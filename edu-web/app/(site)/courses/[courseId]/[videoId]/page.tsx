@@ -9,7 +9,7 @@ import { getAcedLessonSlugs } from "@/lib/lessons";
 import { nestComments } from "@/lib/comments";
 import { getBlockedUserIds } from "@/lib/moderation";
 import { saveQuizAttempt } from "@/lib/actions";
-import { getQuizAces } from "@/lib/gamification/engine";
+import { getLectureMeta, getLecturePage } from "@/lib/catalog";
 import QuizPlayer from "./QuizPlayer";
 import QuizAces from "./QuizAces";
 import MarkWatchedButton from "@/components/MarkWatchedButton";
@@ -25,16 +25,7 @@ export async function generateMetadata({
   params: Promise<{ courseId: string; videoId: string }>;
 }): Promise<Metadata> {
   const { courseId, videoId } = await params;
-  const video = await db.video.findUnique({
-    where: { id: videoId },
-    select: {
-      courseId: true,
-      title: true,
-      description: true,
-      thumbnailUrl: true,
-      course: { select: { title: true } },
-    },
-  });
+  const video = await getLectureMeta(videoId);
   if (!video || video.courseId !== courseId) return {};
 
   const description =
@@ -73,51 +64,30 @@ export default async function VideoPage({
   const t = Number((await searchParams).t);
   const startParam = Number.isFinite(t) && t > 0 ? `?start=${Math.floor(t)}` : "";
 
-  const [video, session] = await Promise.all([
-    db.video.findUnique({ where: { id: videoId }, include: { course: true } }),
-    getServerSession(authOptions),
-  ]);
-
-  if (!video || video.courseId !== courseId) notFound();
+  const [page, session] = await Promise.all([getLecturePage(videoId), getServerSession(authOptions)]);
+  if (!page || page.video.courseId !== courseId) notFound();
+  const { video, questions, siblings, note, aces } = page;
 
   const userId = session?.user?.id ?? null;
 
   // Comments authored by users the viewer has blocked are filtered out of the
   // discussion (App Store Guideline 1.2 block affordance). Signed-out viewers
   // block no one, so this is an empty list for them.
-  const blockedIds = await getBlockedUserIds(userId);
-
-  const [questions, siblings, watched, comments, note] = await Promise.all([
-    db.quizQuestion.findMany({ where: { videoId: video.id, isDraft: false }, orderBy: { position: "asc" } }),
-    db.video.findMany({
-      where: { courseId },
-      // Chronological order so prev/next nav follows lecture order (see course page note).
-      // Manual-order courses are re-sorted by position below.
-      orderBy: [{ publishedAt: "asc" }, { position: "asc" }],
-      select: { id: true, title: true, position: true },
-    }),
+  const [blockedIds, watched] = await Promise.all([
+    getBlockedUserIds(userId),
     userId
       ? db.videoProgress.findUnique({ where: { userId_videoId: { userId, videoId: video.id } } })
       : null,
-    db.comment.findMany({
-      where: { videoId: video.id, ...(blockedIds.length ? { userId: { notIn: blockedIds } } : {}) },
-      include: { user: { select: { id: true, name: true } } },
-      orderBy: { createdAt: "asc" },
-    }),
-    db.lectureNote.findUnique({ where: { videoId: video.id } }),
   ]);
+  const blocked = new Set(blockedIds);
+  const comments = page.comments.filter((c) => !blocked.has(c.userId));
 
   // Problem sets tagged as covering this lecture. Many-to-many, so a lecture can
   // show more than one set and a set can appear on several lectures.
-  const problemSets = (
-    await db.problemSetVideo.findMany({
-      where: { videoId: video.id, problemSet: { isDraft: false } },
-      include: { problemSet: { select: { id: true, title: true, points: true } } },
-    })
-  )
-    .map((link) => link.problemSet)
-    // "1.5 < 1.6 < 1.7 < 1.10", not insertion order.
-    .sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: "base" }));
+  // "1.5 < 1.6 < 1.7 < 1.10", not insertion order.
+  const problemSets = [...page.problemSets].sort((a, b) =>
+    a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: "base" }),
+  );
 
   // Lesson drills tagged as covering this lecture (VideoLesson). Same many-to-many
   // shape as problem sets, and they render in the same Practice section — from a
@@ -125,10 +95,8 @@ export default async function VideoPage({
   // problem set or a drill. Aced state (✦) is server-derived, so it matches the
   // drills hub and the iOS app rather than being recomputed here.
   const lessonMeta = new Map(grammarLessonDrills.map((d) => [d.slug, d]));
-  const lessonDrills = (
-    await db.videoLesson.findMany({ where: { videoId: video.id }, select: { lessonSlug: true } })
-  )
-    .map((l) => lessonMeta.get(l.lessonSlug))
+  const lessonDrills = page.lessonSlugs
+    .map((slug) => lessonMeta.get(slug))
     .filter((d): d is NonNullable<typeof d> => Boolean(d));
   const acedLessons = new Set(
     userId && lessonDrills.length > 0 ? await getAcedLessonSlugs(userId) : [],
@@ -149,13 +117,9 @@ export default async function VideoPage({
     ? saveQuizAttempt.bind(null, video.id, null)
     : undefined;
 
-  const aces = questions.length > 0 ? await getQuizAces(video.id) : [];
-
   // On the last lecture the "Next" slot becomes a "Take Test" CTA — but only if
   // the course actually has a published playlist test.
-  const hasTest =
-    !nextVideo &&
-    (await db.quizQuestion.count({ where: { courseId, videoId: null, isDraft: false } })) > 0;
+  const hasTest = !nextVideo && page.testQuestionCount > 0;
 
   const hasNotes = !!note && !note.isDraft;
   const hasQuiz = questions.length > 0;

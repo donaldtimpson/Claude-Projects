@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { db } from "@/lib/db";
+import { getCourseMapData } from "@/lib/catalog";
 import { layerByLongestPath, type Edge } from "@/lib/course-graph";
 import CourseMapView, { type MapNode, type RecEdge, type RelEdge } from "./CourseMapView";
 
@@ -21,10 +21,7 @@ const PORT_LO = 0.18; // incoming/outgoing ports spread across this band of the 
 const PORT_HI = 0.82;
 
 export default async function CourseMapPage() {
-  const [courses, links] = await Promise.all([
-    db.course.findMany({ select: { id: true, title: true, shortTitle: true } }),
-    db.courseLink.findMany({ select: { fromCourseId: true, toCourseId: true, kind: true } }),
-  ]);
+  const { courses, links } = await getCourseMapData();
 
   // Prefer the clean short name (as shown on mobile) for the map's compact labels.
   const titleById = new Map(courses.map((c) => [c.id, c.shortTitle || c.title]));

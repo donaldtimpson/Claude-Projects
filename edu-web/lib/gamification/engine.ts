@@ -6,6 +6,7 @@
 // to UserAchievement) lives in actions.ts.
 
 import { db } from "@/lib/db";
+import { cachedRead } from "@/lib/cache";
 import {
   BADGE_CATALOG,
   TIERS,
@@ -407,14 +408,18 @@ async function buildAll(): Promise<ScholarEntry[]> {
   return [...real, ...house].sort((a, b) => b.scholar.standing - a.scholar.standing);
 }
 
+// The leaderboard scans every user's whole history, and it's viewed far more often
+// than it changes meaningfully — a few minutes' lag is fine.
+const cachedBuildAll = cachedRead("leaderboard", buildAll, { revalidate: 5 * 60 });
+
 export async function getLeaderboard(): Promise<ScholarEntry[]> {
-  return buildAll();
+  return cachedBuildAll();
 }
 
 export async function getScholarByHandle(
   handle: string,
 ): Promise<(ScholarEntry & { rank: number; total: number }) | null> {
-  const all = await buildAll();
+  const all = await cachedBuildAll();
   const target = handle.toLowerCase();
   const idx = all.findIndex((e) => e.scholar.handle.toLowerCase() === target);
   if (idx === -1) return null;

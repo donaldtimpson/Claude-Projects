@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getCourseMeta, getCoursePage } from "@/lib/catalog";
 import { RESOURCE_KIND_LABELS } from "@/lib/resource-kinds";
 import AnnouncementsFeed from "@/components/AnnouncementsFeed";
 import MarkdownNotes from "@/components/MarkdownNotes";
@@ -19,15 +20,7 @@ export async function generateMetadata({
   params: Promise<{ courseId: string }>;
 }): Promise<Metadata> {
   const { courseId } = await params;
-  const course = await db.course.findUnique({
-    where: { id: courseId },
-    select: {
-      title: true,
-      description: true,
-      thumbnailUrl: true,
-      videos: { select: { thumbnailUrl: true }, orderBy: { position: "asc" }, take: 1 },
-    },
-  });
+  const course = await getCourseMeta(courseId);
   if (!course) return {};
 
   const description =
@@ -68,33 +61,18 @@ function formatDuration(secs: number) {
 export default async function CoursePage({ params }: { params: Promise<{ courseId: string }> }) {
   const { courseId } = await params;
 
-  const [course, session, announcements] = await Promise.all([
-    db.course.findUnique({
-      where: { id: courseId },
-      include: {
-        videos: {
-          // Chronological (oldest lecture first). publishedAt is reliable lecture
-          // order across all courses; position can be reversed for active playlists
-          // that YouTube sorts newest-first.
-          orderBy: [{ publishedAt: "asc" }, { position: "asc" }],
-          include: { _count: { select: { comments: true } } },
-        },
-        _count: { select: { quizQuestions: { where: { isDraft: false } } } },
-        resources: {
-          include: { resource: true },
-          orderBy: [{ position: "asc" }, { resource: { kind: "asc" } }],
-        },
-      },
-    }),
-    getServerSession(authOptions),
-    db.announcement.findMany({
-      where: { OR: [{ courseId }, { courseId: null }] },
-      orderBy: [{ pinned: "desc" }, { createdAt: "desc" }],
-      include: { course: { select: { id: true, title: true } } },
-    }),
-  ]);
-
-  if (!course) notFound();
+  const [page, session] = await Promise.all([getCoursePage(courseId), getServerSession(authOptions)]);
+  if (!page) notFound();
+  const {
+    course,
+    repId,
+    announcements,
+    reviewQuestionCount,
+    sectionCount,
+    problemSets,
+    connectionLinks,
+    otherOfferings,
+  } = page;
 
   // Manual-order courses: honor the hand-arranged position. The query above sorts
   // chronologically (publishedAt, then position) for normal courses; for a manual
@@ -102,13 +80,6 @@ export default async function CoursePage({ params }: { params: Promise<{ courseI
   if (course.manualOrder) {
     course.videos.sort((a, b) => a.position - b.position);
   }
-
-  // Course Review drills the whole pool — per-lecture quizzes AND the course test —
-  // so it's offered whenever the course has any published question (the _count above
-  // only covers the course test).
-  const reviewQuestionCount = await db.quizQuestion.count({
-    where: { isDraft: false, OR: [{ courseId, videoId: null }, { video: { courseId } }] },
-  });
 
   const userId = session?.user?.id ?? null;
   const watchedSet = new Set<string>();
@@ -136,22 +107,8 @@ export default async function CoursePage({ params }: { params: Promise<{ courseI
   // the viewer isn't already enrolled.
   let registrationOpen = false;
   if (course.isCurrent && !myEnrollment) {
-    registrationOpen = (await db.section.count({ where: { courseId: course.id } })) > 0;
+    registrationOpen = sectionCount > 0;
   }
-
-  // Public problem sets for this course (published only; drafts are admin-only).
-  const problemSets = await db.problemSet.findMany({
-    where: { courseId: course.id, isDraft: false },
-    orderBy: { createdAt: "asc" },
-    select: {
-      id: true,
-      title: true,
-      points: true,
-      solution: true,
-      solutionsPublic: true,
-      videos: { select: { video: { select: { id: true, title: true } } } },
-    },
-  });
 
   // Problem-set cards name the lectures they cover, labelled like the lectures
   // themselves (lib/lectures, shared with the mobile API).
@@ -159,17 +116,8 @@ export default async function CoursePage({ params }: { params: Promise<{ courseI
 
   // (Homework moved to the student's class hub: /dashboard/class/[sectionId].)
 
-  // Connections live on the subject's canonical (representative) course; a sibling
-  // offering inherits them. Resolve to the representative, then load its links.
-  const repId = course.canonicalCourseId ?? course.id;
-  const connectionLinks = await db.courseLink.findMany({
-    where: { OR: [{ fromCourseId: repId }, { toCourseId: repId }] },
-    include: {
-      fromCourse: { select: { id: true, title: true } },
-      toCourse: { select: { id: true, title: true } },
-    },
-  });
-
+  // Connections live on the subject's canonical (representative) course (repId); a
+  // sibling offering inherits them.
   // Endpoints are always representatives, so each chip links straight to the
   // canonical offering of the linked subject.
   const buildsOn = connectionLinks
@@ -181,14 +129,6 @@ export default async function CoursePage({ params }: { params: Promise<{ courseI
   const related = connectionLinks
     .filter((l) => l.kind === "RELATED")
     .map((l) => (l.fromCourseId === repId ? l.toCourse : l.fromCourse));
-
-  // Other offerings of this subject (representative + siblings, minus the current
-  // one) so a student can reach the specific version they took.
-  const otherOfferings = await db.course.findMany({
-    where: { OR: [{ id: repId }, { canonicalCourseId: repId }], NOT: { id: course.id } },
-    orderBy: { publishedAt: "desc" },
-    select: { id: true, title: true, publishedAt: true },
-  });
 
   const connectionGroups: { title: string; courses: { id: string; title: string }[] }[] = [
     { title: "Builds on", courses: buildsOn },

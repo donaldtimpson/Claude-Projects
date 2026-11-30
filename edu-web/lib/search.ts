@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { cachedCatalog } from "@/lib/cache";
 
 // Catalog-wide full-text search. Runs Postgres FTS against the GIN expression
 // indexes created in the add_transcript_and_fts migration (the to_tsvector
@@ -106,7 +107,7 @@ function earliestMatchSeconds(segments: unknown, terms: string[]): number | null
   return null;
 }
 
-export async function searchCatalog(rawQuery: string): Promise<SearchResults> {
+async function runSearch(rawQuery: string): Promise<SearchResults> {
   const q = rawQuery.trim();
   if (!q) return { courses: [], lectures: [] };
 
@@ -205,4 +206,14 @@ export async function searchCatalog(rawQuery: string): Promise<SearchResults> {
   if (courses.length === 0 && lectures.length === 0) return fuzzyFallback(q);
 
   return { courses, lectures };
+}
+
+// Transcript search is the heaviest query the site runs, and type-ahead fires it
+// on every pause. Results only change when content does, so cache per query.
+const cachedSearch = cachedCatalog("search", runSearch);
+
+export async function searchCatalog(rawQuery: string): Promise<SearchResults> {
+  const q = rawQuery.trim().toLowerCase().replace(/\s+/g, " ");
+  if (q.length < 2) return { courses: [], lectures: [] };
+  return cachedSearch(q);
 }

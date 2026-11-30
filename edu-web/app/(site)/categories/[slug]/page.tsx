@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { db } from "@/lib/db";
+import { getCategoryPage } from "@/lib/catalog";
 import CourseThumb from "@/components/CourseThumb";
 
 export const dynamic = "force-dynamic";
@@ -12,18 +12,7 @@ export default async function CategoryPage({
 }) {
   const { slug } = await params;
 
-  const category = await db.category.findUnique({
-    where: { slug },
-    include: {
-      courses: {
-        include: {
-          course: {
-            include: { _count: { select: { videos: true } } },
-          },
-        },
-      },
-    },
-  });
+  const category = await getCategoryPage(slug);
 
   if (!category) notFound();
 

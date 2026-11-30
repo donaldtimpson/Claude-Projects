@@ -88,6 +88,22 @@ YOUTUBE_OAUTH_REFRESH_TOKEN
 
 **Quiz authoring (admin):** `app/admin/QuizEditor.tsx` is a shared client component used by both the per-video editor (`/admin/courses/[courseId]`) and the playlist test editor (`/admin/test/[courseId]`). It reads the admin password from the cookie to attach to API calls.
 
+## Database cost (Neon free plan)
+
+Neon's free plan allows 100 CU-hours/month and bills for time **awake**; the compute sleeps
+only after 5 idle minutes, so frequent small reads cost as much as heavy ones. Nov 2026 went over
+and the site was down for days. Guard rails:
+
+- **Public reads go through the data cache** (`lib/cache.ts`, loaders in `lib/catalog.ts`): home,
+  course, lecture, category, map pages, search, leaderboard (5-min timer). Per-viewer data
+  (progress, enrollment, blocks) stays live. New public pages should add a loader there rather
+  than query `db` directly.
+- **Freshness is automatic:** a Prisma extension in `lib/db.ts` expires the `catalog` tag on any
+  write to a model in `CATALOG_MODELS`. Writes from CLI scripts (separate client) show up within
+  an hour. Add a model to `CATALOG_MODELS` if a cached page starts showing it.
+- `app/robots.ts` turns away AI/SEO crawlers and keeps all bots off per-user and query pages.
+- Neon compute is capped at 0.25 CU (set in the Neon console, project TimpsonCourses).
+
 ## Design system & theming (dark default + light)
 
 Everything lives in `app/globals.css`; follow it rather than inventing per-page styles.
@@ -121,7 +137,7 @@ Feature-specific routes are also documented in each feature's section below — 
 
 | Route | Purpose |
 |---|---|
-| `/` | Course grid (server component, revalidates hourly) |
+| `/` | Course grid (catalog reads cached — see "Database cost" below) |
 | `/courses/[courseId]` | Video list, resources, problem sets + playlist test CTA |
 | `/courses/[courseId]/[videoId]` | YouTube embed, video quiz, notes, threaded discussion |
 | `/courses/[courseId]/test` | Full playlist test |

@@ -49,7 +49,7 @@ export default function SearchBox() {
 
   // Debounced fetch, cancelling any in-flight request on each keystroke.
   useEffect(() => {
-    if (q.length < 2) {
+    if (q.length < 3) {
       setResults(null);
       setLoading(false);
       return;
@@ -65,7 +65,7 @@ export default function SearchBox() {
       } finally {
         setLoading(false);
       }
-    }, 250);
+    }, 400);
     return () => {
       clearTimeout(id);
       ctrl.abort();
