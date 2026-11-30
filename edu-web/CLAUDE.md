@@ -137,7 +137,7 @@ Feature-specific routes are also documented in each feature's section below — 
 
 | Route | Purpose |
 |---|---|
-| `/` | Course grid (catalog reads cached — see "Database cost" below) |
+| `/` | Course grid (catalog reads cached — see "Database cost" above) |
 | `/courses/[courseId]` | Video list, resources, problem sets + playlist test CTA |
 | `/courses/[courseId]/[videoId]` | YouTube embed, video quiz, notes, threaded discussion |
 | `/courses/[courseId]/test` | Full playlist test |
