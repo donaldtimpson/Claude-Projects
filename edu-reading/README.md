@@ -205,7 +205,7 @@ launches and devices; each deck owns a range:
 | 5000–5999 | Blending |
 
 `tools/photos/card-index.md` maps every number to its word, asset and source.
-They are **off by default**; switch them on in the grown-ups' area when testing.
+They are **off by default**; "Show card numbers" in the grown-ups' settings turns them on.
 
 ### Adding your own
 
@@ -242,7 +242,7 @@ because a reward system that takes a week to start is not one. There is delibera
 **no streak** — a streak punishes a family holiday and hands the guilt to the
 parent. *Welcome Back* rewards returning instead: it can be gained, never lost.
 
-**Places.** Five themes, unlocked by badges and applied to **the whole app** —
+**Places.** Six themes (Classroom free; Meadow, Beach, Snow, Space, Reef earned), unlocked by badges and applied to **the whole app** —
 ground, cards, word band, accents and chrome. The earlier version changed the sky
 on one tab only, which is decoration wearing a progress bar's clothes.
 
@@ -251,7 +251,7 @@ They **escalate**, and the free one is deliberately the plainest:
 | | |
 |---|---|
 | **Classroom** *(free)* | off-white and neutral — looks like a tool, not a toy |
-| Meadow · Beach · Snow · Space | progressively warmer, more saturated, more playful |
+| Meadow · Beach · Snow · Space · Reef | progressively warmer, more saturated, more playful |
 
 A parent's first impression is therefore calm and trustworthy, the App Store
 screenshots are the restrained version, and the playful looks are something a
