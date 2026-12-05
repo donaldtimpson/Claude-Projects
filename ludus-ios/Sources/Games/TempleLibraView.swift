@@ -1443,7 +1443,7 @@ private struct LibraPlay: View {
         case .write: return "Which equation does the scale show?"
         case .name: return r.apples ? "The sack is alone! How many apples is it?" : "The sack is alone! What is \(x)?"
         case .done: return r.free ? "Level!" : "Solved!"
-        case .demo: return "Watch: the same move on both pans"
+        case .demo: return r.free ? "Watch: the same on each pan balances" : "Watch: the same move on both pans"
         case .solve:
             if r.free { return "Make it balance — add apples!" }
             if model.split != nil { return "Splitting both pans…" }
