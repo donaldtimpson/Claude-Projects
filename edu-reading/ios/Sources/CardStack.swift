@@ -442,16 +442,31 @@ struct AdaptiveCard<Art: View, Caption: View>: View {
                 return min(geo.size.width / aspect, maxArt)
             }()
             VStack(spacing: 0) {
-                art()
-                    .frame(width: geo.size.width, height: artHeight)
-                    .clipped()
+                // The picture area always reaches the word band, so the word sits at
+                // the bottom of every card. A wide photo is centred in it, and the
+                // space around it is a soft, blurred wash of the same picture —
+                // nothing cropped, no blank white.
+                ZStack {
+                    if artHeight < maxArt - 24 {
+                        art()
+                            .frame(width: geo.size.width, height: artHeight)
+                            .scaleEffect(max(maxArt / max(artHeight, 1), 1) * 1.15)
+                            .blur(radius: 30)
+                            .opacity(0.45)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                    art()
+                        .frame(width: geo.size.width, height: artHeight)
+                        .clipped()
+                }
+                .frame(width: geo.size.width, height: maxArt)
+                .clipped()
                 Rectangle().fill(skin.cardEdge).frame(height: 1)
                 caption()
                     .frame(width: geo.size.width, height: band)
                     .background(Skin.live.band)
             }
-            // Centred, so a short card sits in the middle rather than at the top.
-            .frame(width: geo.size.width, height: geo.size.height, alignment: .center)
         }
     }
 }
