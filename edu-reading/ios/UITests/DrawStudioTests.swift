@@ -41,4 +41,44 @@ final class DrawStudioTests: XCTestCase {
         let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         a.name = name; a.lifetime = .keepAlways; add(a)
     }
+
+    /// One touch finishes one part: a finger that keeps going after the head must
+    /// not also place the eyes (the v2.0 review found it placed all three buttons).
+    func testSnowmanOneTouchOnePart() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-screen", "drawpic", "snowman"]
+        app.launch()
+        let canvas = app.otherElements["drawCanvas"]
+        XCTAssertTrue(canvas.waitForExistence(timeout: 5))
+        sleep(2)
+        let f = canvas.frame
+        let side = min(f.width, f.height)
+        let ox = (f.width - side) / 2, oy = (f.height - side) / 2
+        func at(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
+            canvas.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: ox + x * side, dy: oy + y * side))
+        }
+        /// A circle as short chained drags (the finger may lift and carry on).
+        func circle(_ cx: CGFloat, _ cy: CGFloat, _ r: CGFloat, from a0: CGFloat, overshootTo extra: (CGFloat, CGFloat)? = nil) {
+            var a = a0
+            for k in 0..<18 {
+                let b = a - 20
+                let p = (cx + r * cos(a * .pi / 180), cy + r * sin(a * .pi / 180))
+                let q = (cx + r * cos(b * .pi / 180), cy + r * sin(b * .pi / 180))
+                let end = (k == 17 ? extra : nil) ?? q
+                at(p.0, p.1).press(forDuration: 0.02, thenDragTo: at(end.0, end.1), withVelocity: 300, thenHoldForDuration: 0)
+                a = b
+            }
+        }
+        circle(0.5, 0.68, 0.24, from: 90)
+        sleep(1)
+        XCTAssertEqual(canvas.value as? String, "trace 1", "the body should be done")
+        // The head's last segment carries on over BOTH eyes in the same touch.
+        circle(0.5, 0.3, 0.15, from: -90, overshootTo: (0.55, 0.27))
+        sleep(1)
+        attach("snowman-after-head")
+        XCTAssertEqual(canvas.value as? String, "trace 2", "the head only — the eyes need their own taps")
+        at(0.45, 0.27).tap(); at(0.55, 0.27).tap()
+        sleep(1)
+        XCTAssertEqual(canvas.value as? String, "trace 4", "one tap, one eye")
+    }
 }
