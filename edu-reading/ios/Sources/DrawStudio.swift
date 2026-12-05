@@ -21,6 +21,8 @@ struct SavedDrawing: Codable, Identifiable, Equatable {
     var lines: [Line] = []
     var fills: [Int: UInt] = [:]  // part index → colour
     var stickers: [Placed] = []
+    /// Choose-your-own picks: part index → option. Optional so older saves still load.
+    var choices: [Int: Int]? = nil
 
     struct Line: Codable, Equatable {
         var colour: UInt
@@ -130,7 +132,7 @@ struct DrawArt: View {
                     if closed { p.closeSubpath() }
                     return p
                 }
-                let strokes = picture?.strokes ?? []
+                let strokes = picture?.strokes(choices: drawing.choices ?? [:]) ?? []
 
                 if scenery, let scene = picture?.scene {
                     let look = scene.look
@@ -441,7 +443,12 @@ struct GuidedDrawView: View {
 
     private var picture: DrawPicture { swapped ?? start }
     private var next: DrawPicture? { chain ? DrawLibrary.after(picture) : nil }
-    private var strokes: [[Strokes.Stroke]] { picture.strokes }
+    private var strokes: [[Strokes.Stroke]] { picture.strokes(choices: drawing.choices ?? [:]) }
+    /// The current part is waiting for the child to choose its shape.
+    private var choosing: Bool {
+        guard let p = currentPart, picture.parts[p].options != nil else { return false }
+        return drawing.choices?[p] == nil
+    }
     private var currentPart: Int? { step < order.count ? order[step] : nil }
 
     var body: some View {
@@ -495,7 +502,7 @@ struct GuidedDrawView: View {
                 if let h = hintAt {
                     TapHint().position(x: ox + h.x * side, y: oy + h.y * side).allowsHitTesting(false)
                 }
-                if phase == .trace, let p = currentPart, picture.parts[p].kind != .free { marker(p, side: side, ox: ox, oy: oy) }
+                if phase == .trace, !choosing, let p = currentPart, picture.parts[p].kind != .free { marker(p, side: side, ox: ox, oy: oy) }
                 if let d = demo, let p = currentPart, let pts = strokes[p].first?.points, !pts.isEmpty {
                     let q = pts[min(Int(d * CGFloat(pts.count - 1)), pts.count - 1)]
                     Text("👆").font(.system(size: side * 0.11))
@@ -538,6 +545,28 @@ struct GuidedDrawView: View {
 
     @ViewBuilder private var tray: some View {
         switch phase {
+        case .trace where choosing:
+            if let p = currentPart, let opts = picture.parts[p].options {
+                HStack(spacing: 18) {
+                    ForEach(opts.indices, id: \.self) { k in
+                        Button {
+                            var c = drawing.choices ?? [:]; c[p] = k; drawing.choices = c
+                            Buzz.pick()
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { runDemo() }
+                        } label: {
+                            OptionPreview(path: opts[k], ink: picture.parts[p].ink ?? Crayon.ink)
+                                .frame(width: 84, height: 84).padding(10)
+                                .background(Skin.live.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
+                                    .stroke(Theme.go.opacity(0.5), lineWidth: 2))
+                                .shadow(color: .black.opacity(0.08), radius: 5, y: 3)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Choice \(k + 1)")
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
         case .trace:
             HStack(spacing: 16) {
                 Button { runDemo() } label: {
@@ -629,7 +658,7 @@ struct GuidedDrawView: View {
     private func traceGesture(side: CGFloat, ox: CGFloat, oy: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { v in
-                guard phase == .trace, !needsLift, let part = currentPart, let s = strokes[part].first, !s.points.isEmpty else { return }
+                guard phase == .trace, !needsLift, !choosing, let part = currentPart, let s = strokes[part].first, !s.points.isEmpty else { return }
                 stopDemo(); armIdle()
                 let u = CGPoint(x: (v.location.x - ox) / side, y: (v.location.y - oy) / side)
                 let band = max(30 / side, 0.085)
@@ -807,7 +836,7 @@ struct GuidedDrawView: View {
     private func runDemo() {
         stopDemo()
         guard phase == .trace, let part = currentPart, let s = strokes[part].first else { return }
-        if picture.parts[part].kind == .free { return }
+        if picture.parts[part].kind == .free || choosing { return }
         let length = zip(s.points, s.points.dropFirst()).reduce(0) { $0 + dist($1.0, $1.1) }
         let duration = s.isDot ? 0.8 : max(1.1, Double(length) / 0.32)
         demo = 0
@@ -897,6 +926,26 @@ struct GuidedDrawView: View {
     }
 }
 
+/// One choose-your-own option, drawn by itself and zoomed to fill its button.
+private struct OptionPreview: View {
+    let path: String
+    let ink: UInt
+    var body: some View {
+        Canvas { ctx, size in
+            let pts = Strokes.parse(path).flatMap(\.points)
+            guard let first = pts.first else { return }
+            let xs = pts.map(\.x), ys = pts.map(\.y)
+            let w = max(xs.max()! - xs.min()!, 0.05), h = max(ys.max()! - ys.min()!, 0.05)
+            let k = min(size.width / w, size.height / h) * 0.75
+            let ox = size.width / 2 - (xs.min()! + w / 2) * k, oy = size.height / 2 - (ys.min()! + h / 2) * k
+            var p = Path()
+            p.move(to: CGPoint(x: ox + first.x * k, y: oy + first.y * k))
+            for q in pts.dropFirst() { p.addLine(to: CGPoint(x: ox + q.x * k, y: oy + q.y * k)) }
+            ctx.stroke(p, with: .color(Color(hex: ink)), style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
+        }
+    }
+}
+
 /// A small hand that taps, over a shape waiting to be coloured.
 private struct TapHint: View {
     @State private var down = false
@@ -941,8 +990,8 @@ enum ColourTools {
     static let generalStickers = ["⭐️", "❤️", "🌸", "🦋", "🐶", "🐱", "🌈", "☀️", "🎈", "🦄", "🐞", "🍓"]
 
     /// The closed shape under a point, topmost first (given shapes too — the cloud).
-    static func shape(at u: CGPoint, in picture: DrawPicture) -> Int? {
-        let strokes = picture.strokes
+    static func shape(at u: CGPoint, in picture: DrawPicture, choices: [Int: Int] = [:]) -> Int? {
+        let strokes = picture.strokes(choices: choices)
         for i in picture.parts.indices.reversed() where picture.parts[i].closed {
             let pts = strokes[i].first?.points ?? []
             var p = Path()
@@ -1001,7 +1050,7 @@ enum ColourTools {
                 if state.wrappedValue.travel < 12, let picture {
                     // A tap: pour colour into the shape under the finger, or recolour a
                     // line that was tapped.
-                    if let i = shape(at: u, in: picture) {
+                    if let i = shape(at: u, in: picture, choices: drawing.wrappedValue.choices ?? [:]) {
                         state.wrappedValue.history.append(drawing.wrappedValue)
                         drawing.wrappedValue.fills[i] = state.wrappedValue.colour
                         state.wrappedValue.pour = .init(part: i, at: u, start: Date())
@@ -1023,7 +1072,7 @@ enum ColourTools {
                 state.wrappedValue.history.append(drawing.wrappedValue)
                 drawing.wrappedValue.lines.append(.init(colour: state.wrappedValue.colour,
                                                         width: DrawArt.inkWidth * 1.15, points: pts, part: nil,
-                                                        inside: picture.flatMap { shape(at: pts[0], in: $0) }))
+                                                        inside: picture.flatMap { shape(at: pts[0], in: $0, choices: drawing.wrappedValue.choices ?? [:]) }))
             }
     }
 

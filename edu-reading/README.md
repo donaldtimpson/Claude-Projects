@@ -379,8 +379,14 @@ down and across, circles, circles with lines, corners and diagonals. Then:
   newest 120) — the gallery, the My World strip and the home Draw card all show it.
   There is also a blank page.
 
-Parts are `trace`, `dot` or `given` (pre-drawn, so early pictures can be rich);
-closed parts are colorable. Every Play session ends with the next undrawn picture.
+Parts are `trace`, `dot`, `given` (pre-drawn, so early pictures can be rich) or
+`free` (any line inside a dashed area — grass, a tail, a crab's legs — kept open
+across strokes until the child pauses); closed parts are colorable, and color fills
+the child's own outline. A part can offer **choose-your-own** shapes (`.choose`:
+pointy or round ears, a smile or an "o") picked from two big buttons before it is
+drawn; the pick is saved with the drawing. Tracing accepts a closed shape either
+way round, never lets a quick swipe skip a small circle (reach is measured along
+the line and 60% of it must be travelled), and keeps each touch a separate line. Every Play session ends with the next undrawn picture.
 `-screen drawsheet` (DEBUG) renders every finished example at once;
 `-screen drawpic -drawstate colour|alive <name>` opens a picture mid-way.
 `UITests/DrawStudioTests.swift` draws the rain with a finger.

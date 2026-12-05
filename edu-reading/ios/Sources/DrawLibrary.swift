@@ -30,12 +30,21 @@ struct DrawPart {
     var area: CGRect? = nil
     /// What to say when this part comes up (free parts ask for it in words).
     var say: String? = nil
+    /// Choose-your-own: alternative shapes for this part (the first is `path`).
+    /// The child picks one before drawing it — pointy ears or round ones.
+    var options: [String]? = nil
 
     struct Wiggle { let anchor: CGPoint; let degrees: Double; var speed: Double = 2.2 }
 
     static func trace(_ p: String, closed: Bool = false, fill: UInt? = nil, ink: UInt? = nil,
                       wiggle: Wiggle? = nil) -> DrawPart {
         DrawPart(kind: .trace, path: p, closed: closed, fill: fill, ink: ink, wiggle: wiggle)
+    }
+    /// A part the child chooses before drawing: `options[0]` is the default.
+    static func choose(_ options: [String], closed: Bool = false, fill: UInt? = nil, ink: UInt? = nil,
+                       wiggle: Wiggle? = nil, say: String) -> DrawPart {
+        DrawPart(kind: .trace, path: options[0], closed: closed, fill: fill, ink: ink, wiggle: wiggle,
+                 say: say, options: options)
     }
     static func free(_ area: CGRect, sample: String, ink: UInt? = nil, say: String) -> DrawPart {
         DrawPart(kind: .free, path: sample, ink: ink, area: area, say: say)
@@ -106,10 +115,17 @@ struct DrawPicture: Identifiable {
     }
 
     /// Parsed strokes for each part — parsed once per picture, not on every frame and touch.
-    var strokes: [[Strokes.Stroke]] {
-        if let c = DrawPicture.cache[name] { return c }
-        let v = parts.map { Strokes.parse($0.path) }
-        DrawPicture.cache[name] = v
+    var strokes: [[Strokes.Stroke]] { strokes(choices: [:]) }
+
+    /// The strokes with this drawing's choose-your-own picks applied.
+    func strokes(choices: [Int: Int]) -> [[Strokes.Stroke]] {
+        let key = name + choices.sorted { $0.key < $1.key }.map { "|\($0.key):\($0.value)" }.joined()
+        if let c = DrawPicture.cache[key] { return c }
+        let v = parts.indices.map { i -> [Strokes.Stroke] in
+            if let k = choices[i], let opts = parts[i].options, k < opts.count { return Strokes.parse(opts[k]) }
+            return Strokes.parse(parts[i].path)
+        }
+        DrawPicture.cache[key] = v
         return v
     }
     private static var cache: [String: [[Strokes.Stroke]]] = [:]
@@ -166,7 +182,7 @@ enum DrawLibrary {
             .trace("M .2 .5 L .05 .5", ink: orange),
             .trace("M .8 .5 L .95 .5", ink: orange),
             .dot(0.43, 0.46), .dot(0.57, 0.46),
-            .trace("A .5 .53 .08 20 160"),
+            .choose(["A .5 .53 .08 20 160", "A .5 .57 .035 -90 -450"], say: "A smile, or an oh?"),
         ], stickers: [DrawSticker(emoji: "🕶️", at: CGPoint(x: 0.5, y: 0.47), size: 0.2), DrawSticker(emoji: "☁️")],
         motion: .pulse, particles: .sparkles),
 
@@ -187,10 +203,12 @@ enum DrawLibrary {
             .trace("A .5 .3 .15 -90 -450", closed: true, fill: white),
             .dot(0.45, 0.27), .dot(0.55, 0.27),
             .dot(0.5, 0.6), .dot(0.5, 0.7), .dot(0.5, 0.8),
-            .trace("M .29 .58 L .1 .44", ink: brown,
-                   wiggle: .init(anchor: CGPoint(x: 0.29, y: 0.58), degrees: 16, speed: 3)),
-            .trace("M .71 .58 L .9 .44", ink: brown,
-                   wiggle: .init(anchor: CGPoint(x: 0.71, y: 0.58), degrees: -16, speed: 3)),
+            .choose(["M .29 .58 L .1 .44", "M .29 .56 L .16 .3", "M .29 .6 L .08 .7"], ink: brown,
+                    wiggle: .init(anchor: CGPoint(x: 0.29, y: 0.58), degrees: 16, speed: 3),
+                    say: "Which way does his arm go?"),
+            .choose(["M .71 .58 L .9 .44", "M .71 .56 L .84 .3", "M .71 .6 L .92 .7"], ink: brown,
+                    wiggle: .init(anchor: CGPoint(x: 0.71, y: 0.58), degrees: -16, speed: 3),
+                    say: "And his other arm?"),
         ], stickers: [DrawSticker(emoji: "🎩", at: CGPoint(x: 0.5, y: 0.12), size: 0.2),
                       DrawSticker(emoji: "🧣", at: CGPoint(x: 0.5, y: 0.47), size: 0.15),
                       DrawSticker(emoji: "🥕", at: CGPoint(x: 0.53, y: 0.345), size: 0.085)],
@@ -224,8 +242,10 @@ enum DrawLibrary {
 
         DrawPicture(name: "cat", parts: [
             .trace("A .5 .58 .3 -90 -450", closed: true, fill: orange),
-            .trace("M .26 .42 L .25 .12 L .45 .3", closed: true, fill: orange),
-            .trace("M .55 .3 L .75 .12 L .74 .42", closed: true, fill: orange),
+            .choose(["M .26 .42 L .25 .12 L .45 .3", "M .24 .42 A .3 .3 .13 160 380"],
+                    closed: true, fill: orange, say: "Pointy ears, or round ears?"),
+            .choose(["M .55 .3 L .75 .12 L .74 .42", "M .56 .32 A .7 .3 .13 160 380"],
+                    closed: true, fill: orange, say: "And the other one!"),
             .dot(0.4, 0.54), .dot(0.6, 0.54),
             .dot(0.5, 0.64),
             .trace("M .36 .66 L .1 .62", wiggle: .init(anchor: CGPoint(x: 0.36, y: 0.66), degrees: 8)),
@@ -257,7 +277,8 @@ enum DrawLibrary {
             .trace("A .34 .38 .1 -90 -450", closed: true, fill: white),
             .trace("A .66 .38 .1 -90 -450", closed: true, fill: white),
             .dot(0.34, 0.39), .dot(0.66, 0.39),
-            .trace("A .5 .6 .15 20 160"),
+            .choose(["A .5 .6 .15 20 160", "A .5 .66 .05 -90 -450", "M .38 .64 L .62 .64"],
+                    say: "Happy, surprised, or sleepy?"),
         ], stickers: [DrawSticker(emoji: "👑", at: CGPoint(x: 0.5, y: 0.22), size: 0.13), DrawSticker(emoji: "🪷"), DrawSticker(emoji: "🪰")],
         motion: .bounce, particles: .sparkles),
 

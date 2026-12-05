@@ -167,4 +167,29 @@ final class DrawStudioTests: XCTestCase {
         attach("grass-blades")
         XCTAssertEqual(canvas.value as? String, "colour")
     }
+
+    /// Choose-your-own: after the cat's head, the child picks the ears' shape.
+    func testCatOffersEarChoices() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-screen", "drawpic", "cat"]
+        app.launch()
+        let canvas = app.otherElements["drawCanvas"]
+        XCTAssertTrue(canvas.waitForExistence(timeout: 5))
+        sleep(2)
+        let at = mapper(canvas)
+        for k in 0..<18 {
+            let a = (-90 - CGFloat(k) * 20) * .pi / 180, b = (-90 - CGFloat(k + 1) * 20) * .pi / 180
+            at(0.5 + 0.3 * cos(a), 0.58 + 0.3 * sin(a)).press(forDuration: 0.02,
+                thenDragTo: at(0.5 + 0.3 * cos(b), 0.58 + 0.3 * sin(b)), withVelocity: 300, thenHoldForDuration: 0)
+        }
+        sleep(1)
+        XCTAssertEqual(canvas.value as? String, "trace 1")
+        let round = app.buttons["Choice 2"]
+        XCTAssertTrue(round.waitForExistence(timeout: 3), "the ear choices should appear")
+        attach("cat-ear-choice")
+        round.tap()
+        sleep(2)
+        attach("cat-round-ear-guide")
+        XCTAssertFalse(app.buttons["Choice 2"].exists, "choosing moves on to drawing it")
+    }
 }
