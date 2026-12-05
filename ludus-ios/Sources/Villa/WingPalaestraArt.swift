@@ -70,7 +70,7 @@ struct PalaestraBackdrop: View {
                 .frame(width: wide, height: h * (beam - eave)).position(x: cx, y: h * (eave + beam) / 2)
             Rectangle().fill(Fr.stuccoShade).frame(width: wide, height: max(1, h * 0.006)).position(x: cx, y: h * (eave + 0.022))
             Rectangle().fill(Color.black.opacity(0.18)).frame(width: wide, height: max(1, h * 0.004)).position(x: cx, y: h * beam)
-            Text("PALAESTRA").font(luCinzel(w * 0.042, bold: true)).tracking(w * 0.012)
+            Text("LVDVS").font(luCinzel(w * 0.042, bold: true)).tracking(w * 0.012)
                 .foregroundStyle(Fr.trunk.opacity(0.8)).position(x: w * 0.5, y: h * (eave + beam + 0.02) / 2 + h * 0.008)
             // tiled roof with antefixes along the eave
             PlRoof(w: w).frame(width: wide, height: h * (eave - roofTop)).position(x: cx, y: h * (roofTop + eave) / 2)

@@ -6,7 +6,7 @@ import SwiftUI
 // question at THEIR OWN difficulty (a 6-year-old on "+ − to 10" can duel a 10-year-old on "× all
 // tables"); the first to answer their own question right takes the point. A wrong tap locks that
 // player out for a moment (no button mashing) and stays crossed out for the round. First to
-// `target` points wins the laurel.
+// `target` points (shields on the spina) wins the duel.
 //
 // Social only: a duel pays no denarii and earns no laurels, so it can't be farmed (two siblings
 // trading wins, or one child playing both ends) and a handicapped match can't be "unfair" on
@@ -20,12 +20,16 @@ enum DuelSide: String, CaseIterable {
     var other: DuelSide { self == .top ? .bottom : .top }
 }
 
-/// The four challenges, named for the arcade's rank ladder so even the easiest one sounds proud.
+/// The four challenges, shown by what's in them (a picture and the sums) — never by rank names,
+/// which told a child nothing about what they'd be asked. `rank` is only a stable id (UI tests).
 enum DuelLevel: Int, CaseIterable, Identifiable {
     case tiro, legionary, centurion, consul
     var id: Int { rawValue }
     var rank: String { ["Tiro", "Legionary", "Centurion", "Consul"][rawValue] }
     var label: String { ["+ − to 10", "+ − to 20", "× 2, 5, 10", "× all tables"][rawValue] }
+    var icon: String { ["🍎", "🍇", "✋", "🔥"][rawValue] }
+    /// A short example of what the challenge asks.
+    var sample: String { ["3 + 4", "12 − 5", "5 × 6", "7 × 8"][rawValue] }
     /// Little ones get three answers to choose from; everyone else four.
     var choices: Int { self == .tiro ? 3 : 4 }
 
@@ -114,7 +118,15 @@ final class DuelModel: ObservableObject {
     @Published private(set) var round = 0
     @Published var paused = false
     private(set) var target = 7
-    static let lockSeconds = 1.5
+    /// The pause between rounds, answer showing (seconds). DEBUG: LUDUS_DUEL_GAP (UI tests on a slow machine).
+    private(set) var roundGap = 1.6
+    /// How long a wrong tap locks a player out. DEBUG: LUDUS_DUEL_LOCK (UI tests, whose taps are slow).
+    static let lockSeconds: Double = {
+        #if DEBUG
+        if let s = Double(ProcessInfo.processInfo.environment["LUDUS_DUEL_LOCK"] ?? ""), s > 0 { return s }
+        #endif
+        return 1.5
+    }()
     /// Invalidates scheduled steps (lock expiry, next round) after a rematch.
     private var epoch = 0
     private var rng = DuelRNG(seed: UInt64.random(in: 1...UInt64.max))
@@ -143,6 +155,7 @@ final class DuelModel: ObservableObject {
         let env = ProcessInfo.processInfo.environment
         if let s = UInt64(env["LUDUS_DUEL_SEED"] ?? "") { rng = DuelRNG(seed: s) }
         if let n = Int(env["LUDUS_DUEL_TO"] ?? ""), n > 0 { target = n }
+        if let g = Double(env["LUDUS_DUEL_GAP"] ?? ""), g > 0 { roundGap = g }
         switch env["LUDUS_DUEL_DEMO"] {
         case "play":
             top.level = .consul; bottom.level = .tiro
@@ -216,7 +229,10 @@ final class DuelModel: ObservableObject {
 
     /// A press on one of `side`'s answers. Both ends can press at once; whichever right answer
     /// reaches here first takes the round.
-    func tap(_ side: DuelSide, option i: Int) {
+    /// `round` is the round the pressed stone was dealt in: a press on a stone from a round that has
+    /// already moved on (a finger landing mid-change) is ignored, never judged against the new question.
+    func tap(_ side: DuelSide, option i: Int, round r: Int? = nil) {
+        guard r == nil || r == round else { return }
         guard phase == .playing, !paused, !self[side].locked, let q = self[side].q,
               q.options.indices.contains(i), !self[side].wrong.contains(i) else { return }
         if q.options[i] == q.answer {
@@ -224,7 +240,7 @@ final class DuelModel: ObservableObject {
             phase = .roundOver(side)
             Sfx.play(.correct(combo: self[side].score)); Haptics.success()
             let e = epoch
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + roundGap) { [weak self] in
                 guard let self, self.epoch == e else { return }
                 if self[side].score >= self.target {
                     self.phase = .won(side)

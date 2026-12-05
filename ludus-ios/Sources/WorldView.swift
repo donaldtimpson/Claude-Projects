@@ -84,20 +84,41 @@ struct WorldView: View {
                     .ignoresSafeArea(edges: .top)
                 }
                 backButton(wide: wide).padding(.leading, wide ? 20 : 14).padding(.top, wide ? 10 : 6)
+                if world.subject == "Math" {
+                    // The duel, up where it's seen at once (not under the five games).
+                    DuelChip(wide: wide) { duel = true }
+                        // Sideways the tablets fill the right-hand column: sit beside the back button
+                        // on the vista instead, clear of the first tablet's ribbon.
+                        .frame(maxWidth: .infinity, alignment: landscape ? .leading : .trailing)
+                        .padding(landscape ? .leading : .trailing, landscape ? 84 : (wide ? 20 : 14))
+                        .padding(.top, wide ? 13 : 6)
+                        .opacity(shown ? 1 : 0)
+                        .animation(.easeOut(duration: 0.4).delay(0.3), value: shown)
+                }
             }
         }
+        .overlay { ShellToastView() }
         .navigationBarHidden(true)
         .onAppear { shown = true }
+        .onDisappear { ShellVoice.stop() }
         .fullScreenCover(item: $active, onDismiss: { refresh += 1 }) { id in
             ludusGame(id, onClose: { active = nil })
         }
         .fullScreenCover(isPresented: $duel) { LudusStage { DuelView(onClose: { duel = false }) } }
     }
 
+    /// The game to suggest: least progress (lowest level reached), first in the list on a tie.
+    /// None once every game holds gold.
+    private var suggested: GameSpec? {
+        func lv(_ s: GameSpec) -> Int { s.game.map { LudusProgress.maxLevel($0.rawValue) } ?? 0 }
+        return games.filter { $0.medal < .gold }.min { lv($0) < lv($1) }
+    }
+
     private func tablets(wide: Bool) -> some View {
-        VStack(spacing: wide ? 14 : 12) {
+        let next = suggested?.id
+        return VStack(spacing: wide ? 14 : 12) {
             ForEach(Array(games.enumerated()), id: \.element.id) { i, spec in
-                GameTablet(spec: spec, wax: place.wax, wide: wide) { if let id = spec.game { active = id } }
+                GameTablet(spec: spec, wax: place.wax, wide: wide, suggested: spec.id == next) { if let id = spec.game { active = id } }
                     .opacity(shown ? 1 : 0)
                     .offset(y: shown ? 0 : 24)
                     .animation(.spring(response: 0.5, dampingFraction: 0.8).delay(0.12 + Double(i) * 0.06), value: shown)
@@ -239,69 +260,131 @@ struct WorldView: View {
     }
 }
 
-/// One game on the landing page: emblem roundel, title, premise, laurels + highest Gradus.
-/// `wide` = iPad: a size up all round. (Tap goes straight to the game — its intro card already
-/// shows the how-to and the laurel goals, so expanding the tablet first would only add a tap.)
+/// One game on the landing page: emblem roundel (tap it to HEAR what the game is), title, premise
+/// and the game's laurel path; the rest of the tablet plays. `wide` = iPad: a size up all round.
+/// (Play goes straight to the game — its intro already shows and says the how-to.)
 private struct GameTablet: View {
     let spec: GameSpec
     let wax: UInt
     var wide = false
+    var suggested = false
     let onPlay: () -> Void
+    @State private var speaking = false
 
     var body: some View {
         let reached = spec.game.map { LudusProgress.maxLevel($0.rawValue) } ?? 0
-        let medal = spec.medal
-        Button(action: onPlay) {
-            HStack(spacing: wide ? 16 : 14) {
+        HStack(spacing: wide ? 16 : 12) {
+            Button {
+                Haptics.light()
+                withAnimation(.spring(response: 0.25, dampingFraction: 0.5)) { speaking = true }
+                ShellVoice.say("\(spec.title). \(spec.premise)") {
+                    withAnimation(.easeOut(duration: 0.2)) { speaking = false }
+                }
+            } label: {
                 ZStack {
                     Circle().fill(RadialGradient(colors: [luShade(wax, 40), Color(hex: wax), luShade(wax, -45)],
                                                  center: UnitPoint(x: 0.35, y: 0.3), startRadius: 2, endRadius: 40))
                     Circle().strokeBorder(Page.gilt, lineWidth: 2.5)
                     Circle().strokeBorder(Color.black.opacity(0.2), lineWidth: 0.8).padding(4)
-                    Text(spec.icon).font(.system(size: wide ? 36 : 30))
+                    GameEmblem(icon: spec.icon, size: wide ? 36 : 30)
                 }
                 .frame(width: wide ? 72 : 62, height: wide ? 72 : 62)
-                .shadow(color: .black.opacity(0.18), radius: 2, y: 1.5)
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(spec.title.uppercased()).font(luCinzel(wide ? 18 : 16)).foregroundStyle(Prov.ink)
-                        .lineLimit(1).minimumScaleFactor(0.7)
-                    Text(spec.premise).font(luGaramond(wide ? 17 : 15)).foregroundStyle(Prov.ink.opacity(0.75))
-                        .lineLimit(3).fixedSize(horizontal: false, vertical: true)
-                        .multilineTextAlignment(.leading)
-                    HStack(spacing: wide ? 8 : 6) {
-                        // metals tuned to read on parchment (the in-game silver is too pale here)
-                        ForEach([(Medal.bronze, 0xa8612a), (.silver, 0x7f8b97), (.gold, 0xc28a12)], id: \.0) { m, hex in
-                            HStack(spacing: -2.5) {
-                                Image(systemName: "laurel.leading")
-                                Image(systemName: "laurel.trailing")
-                            }
-                            .font(.system(size: wide ? 16 : 14, weight: .bold))
-                            .foregroundStyle(Color(hex: medal >= m ? UInt(hex) : 0xc4ad80))
-                        }
-                        if reached > 0 {
-                            Text("Gradus \(romanNumeral(reached))").font(luCinzel(wide ? 15 : 13, bold: true))
-                                .foregroundStyle(waxInk(wax, 30)).padding(.leading, 4)
-                        }
-                    }
-                    .padding(.top, 2)
+                .shadow(color: speaking ? Page.gilt : .black.opacity(0.18), radius: speaking ? 8 : 2, y: 1.5)
+                .scaleEffect(speaking ? 1.08 : 1)
+                .overlay(alignment: .bottomTrailing) {
+                    Image(systemName: "speaker.wave.2.fill").font(.system(size: wide ? 11 : 9, weight: .bold))
+                        .foregroundStyle(Color(hex: 0xfff3d6))
+                        .frame(width: wide ? 24 : 21, height: wide ? 24 : 21)
+                        .background(Circle().fill(Prov.ink.opacity(0.85)).overlay(Circle().strokeBorder(Page.gilt, lineWidth: 1)))
+                        .offset(x: 3, y: 3)
                 }
-                Spacer(minLength: 4)
-                Image(systemName: "play.fill").font(.system(size: wide ? 19 : 15, weight: .black))
-                    .foregroundStyle(Color(hex: 0xfff3d6))
-                    .frame(width: wide ? 50 : 38, height: wide ? 50 : 38)
-                    .background(Circle().fill(Prov.red).overlay(Circle().strokeBorder(Page.gilt, lineWidth: 1.5)))
+                .padding(.vertical, 4)
+                .contentShape(Rectangle())
             }
-            .padding(.horizontal, wide ? 18 : 14).padding(.vertical, wide ? 14 : 12)
-            .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Page.tablet)
-                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Page.gilt.opacity(0.75), lineWidth: 1.2))
-                    .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(Page.gilt.opacity(0.3), lineWidth: 0.6).padding(4))
-                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(hex: 0x7a5420).opacity(0.22)).offset(y: 2.5))
-            )
+            .buttonStyle(PlaqueButtonStyle())
+            .accessibilityLabel("Hear about \(spec.title)")
+
+            Button(action: onPlay) {
+                HStack(spacing: wide ? 14 : 10) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(spec.title.uppercased()).font(luCinzel(wide ? 18 : 16)).foregroundStyle(Prov.ink)
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                        Text(spec.premise).font(luGaramond(wide ? 17 : 15)).foregroundStyle(Prov.ink.opacity(0.75))
+                            .lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                            .multilineTextAlignment(.leading)
+                        // How far the child has climbed, and the wreaths ahead — the same picture as in the game.
+                        LaurelPath(goal: spec.goal, level: reached, best: reached, style: .parchment, showMarker: false)
+                            .padding(.top, 2)
+                    }
+                    Spacer(minLength: 2)
+                    Image(systemName: "play.fill").font(.system(size: wide ? 19 : 16, weight: .black))
+                        .foregroundStyle(Color(hex: 0xfff3d6))
+                        .frame(width: wide ? 50 : 42, height: wide ? 50 : 42)
+                        .background(Circle().fill(Prov.red).overlay(Circle().strokeBorder(Page.gilt, lineWidth: 1.5)))
+                        .modifier(Breathe(on: suggested))
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(PlaqueButtonStyle())
+            .accessibilityLabel("Play \(spec.title). \(spec.premise)")
+        }
+        .padding(.horizontal, wide ? 18 : 12).padding(.vertical, wide ? 14 : 12)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Page.tablet)
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(suggested ? Prov.red.opacity(0.8) : Page.gilt.opacity(0.75), lineWidth: suggested ? 2 : 1.2))
+                .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(Page.gilt.opacity(0.3), lineWidth: 0.6).padding(4))
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(hex: 0x7a5420).opacity(0.22)).offset(y: 2.5))
+        )
+        .overlay(alignment: .topTrailing) {
+            if suggested {
+                HStack(spacing: 4) {
+                    Image(systemName: "play.fill").font(.system(size: 9, weight: .black))
+                    Text("TRY THIS NEXT").font(luCinzel(wide ? 11 : 10, bold: true)).tracking(1)
+                }
+                .foregroundStyle(Color(hex: 0xfff3d6))
+                .padding(.horizontal, 10).padding(.vertical, 4)
+                .background(Capsule().fill(Prov.red).overlay(Capsule().strokeBorder(Page.gilt, lineWidth: 1)))
+                .shadow(color: .black.opacity(0.2), radius: 2, y: 1)
+                .offset(x: -14, y: -10)
+                .accessibilityLabel("Try this next")
+            }
+        }
+    }
+}
+
+/// A gentle pulse on the suggested game's play button.
+private struct Breathe: ViewModifier {
+    let on: Bool
+    @State private var up = false
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(on && up ? 1.12 : 1)
+            .shadow(color: on ? Color(hex: 0xc99a3a).opacity(up ? 0.9 : 0.2) : .clear, radius: up ? 8 : 2)
+            .onAppear {
+                guard on else { return }
+                withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { up = true }
+            }
+    }
+}
+
+/// On the Temple's page, at the top: the two-player duel (found without scrolling past the games).
+private struct DuelChip: View {
+    let wide: Bool
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Text("⚔️").font(.system(size: wide ? 22 : 19))
+                Text("DUEL A FRIEND").font(luCinzel(wide ? 14 : 12, bold: true)).tracking(1)
+                    .foregroundStyle(Color(hex: 0xfff3d6))
+            }
+            .padding(.horizontal, 14).frame(height: 44)
+            .background(Capsule().fill(Color(hex: 0x7a1f1a)).overlay(Capsule().strokeBorder(Page.gilt, lineWidth: 1.5)))
+            .shadow(color: .black.opacity(0.2), radius: 3, y: 2)
         }
         .buttonStyle(PlaqueButtonStyle())
-        .accessibilityLabel("\(spec.title). \(spec.premise)")
+        .accessibilityLabel("Duel a friend")
     }
 }
 

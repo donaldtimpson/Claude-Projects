@@ -10,13 +10,16 @@ import SwiftUI
 // Continuous difficulty (tuned off `d`, never the level) — kinds of call fade in by tier, old
 // kinds stay as review:
 //   1    MATCH: the banner shows the flag itself; very different flags (no look-alikes of the
-//        target float in kinds 1–3: Australia never beside New Zealand)
-//   2    MATCH among 22 famous flags
-//   3    NAME: the banner shows the country's name (+ its continent chip)
+//        target float in kinds 1–3: Australia never beside New Zealand). Gradus I only — from
+//        d 2 a match call is dealt as a NAME call, so matching identical pictures never lingers.
+//   1.6  NAME among the 8 very different flags (the call is read aloud while d < 3.5)
+//   2.6  NAME among 22 famous flags (+ a continent chip as a hint)
 //   4.5  CONTINENT: "pop a flag from 🦘 Oceania" — balloons coloured by continent
 //   5.5  CONTINENT without the colours, more flags
 //   6.5  NAME among look-alikes (Ireland / Italy / Ivory Coast, Indonesia / Poland / Austria…)
 //   7.5  CAPITAL: "pop the flag of the country whose capital is Nairobi"
+// Balloon colours are dealt at random per balloon — except in the coloured CONTINENT rounds, where
+// the colour IS the clue — so a balloon's colour never matches the banner's chip on a name call.
 // Rise speed 55 → 115 pt/s, spawn gap 1.9 → 0.85 s, balloons on screen 3 → 9, size 58 → 44 —
 // all smooth ramps of `d`.
 //
@@ -67,6 +70,7 @@ private let ffTierC: [FFCountry] = [
     c("Vietnam", "🇻🇳", "as"), c("Bangladesh", "🇧🇩", "as"), c("Pakistan", "🇵🇰", "as"), c("Philippines", "🇵🇭", "as"),
     c("Cuba", "🇨🇺", "na"), c("Honduras", "🇭🇳", "na"), c("Guatemala", "🇬🇹", "na"), c("Uruguay", "🇺🇾", "sa"),
     c("Bolivia", "🇧🇴", "sa"), c("Morocco", "🇲🇦", "af"), c("Ethiopia", "🇪🇹", "af"),
+    c("Egypt", "🇪🇬", nil),     // Sinai is in Asia: a name/capital flag only, never in a continent round
 ]
 private let ffAll = ffTierA + ffTierB + ffTierC
 private func ffFind(_ n: String) -> FFCountry { ffAll.first { $0.name == n }! }
@@ -158,8 +162,8 @@ private func ffTarget(_ kind: Int, n: Int = 4, avoid: String?) -> FFTarget {
         let t = pick(ffTierA)
         return FFTarget(mode: .match, country: t, cont: nil, rings: true, kinds: [t] + unlike(ffTierA, not: t, max(2, n - 1)))
     case 1:
-        let pool = ffTierA + ffTierB, t = pick(pool)
-        return FFTarget(mode: .match, country: t, cont: nil, rings: true, kinds: [t] + unlike(pool, not: t, n - 1))
+        let t = pick(ffTierA)
+        return FFTarget(mode: .name, country: t, cont: nil, rings: true, kinds: [t] + unlike(ffTierA, not: t, max(2, n - 1)))
     case 2:
         let pool = ffTierA + ffTierB, t = pick(pool)
         return FFTarget(mode: .name, country: t, cont: nil, rings: true, kinds: [t] + unlike(pool, not: t, n - 1))
@@ -178,6 +182,7 @@ private struct FFBubble {
     let id = UUID()
     var x: CGFloat, y: CGFloat, r: CGFloat, vx: CGFloat, phase: CGFloat
     let country: FFCountry
+    let hex: UInt                 // its own colour — never a clue, except in coloured continent rounds
     var pop: CGFloat = 0          // > 0 while popping (good)
     var burst: CGFloat = 0        // > 0 while bursting (wrong)
 }
@@ -207,7 +212,13 @@ private final class FlagFrenzyModel: ArcadeModel {
     private var radius: CGFloat { CGFloat(ramp(58, 44, to: 6)) }
 
     private func nextTarget(avoid: String?) -> FFTarget {
-        ffTarget(tier([1, 2, 3, 4.5, 5.5, 6.5, 7.5]), n: rampInt(3, 5, to: 6), avoid: avoid)
+        var kind = tier([1, 1.6, 2.6, 4.5, 5.5, 6.5, 7.5])
+        // Matching a flag to the same picture is Gradus I practice only.
+        if kind == 0 && d >= 2 { kind = 1 }
+        let t = ffTarget(kind, n: rampInt(3, 5, to: 6), avoid: avoid)
+        // Younger players hear name calls read out (they may not read "Kenya" yet).
+        if t.mode == .name && d < 3.5, let c = t.country { LibraryVoice.say("Find the flag of \(c.name)!") }
+        return t
     }
 
     override func onBegin() {
@@ -300,7 +311,7 @@ private final class FlagFrenzyModel: ArcadeModel {
             if gap > bestGap { best = x; bestGap = gap }
         }
         bubbles.append(FFBubble(x: best, y: y ?? size.height + r, r: r, vx: .random(in: -12...12),
-                                phase: .random(in: 0...6.28), country: country))
+                                phase: .random(in: 0...6.28), country: country, hex: ffBalloonHexes.randomElement()!))
     }
 
     // MARK: Input
@@ -393,8 +404,10 @@ private final class FlagFrenzyModel: ArcadeModel {
             let cx = b.x + dx, cy = b.y
             let w = r * 1.84 * squash, h = r * 2.16 * squash
             let body = CGRect(x: cx - w / 2, y: cy - h / 2, width: w, height: h)
-            let hex: UInt = target.rings ? (b.country.cont.flatMap { ffConts[$0]?.tint } ?? Lu.line)
-                                         : ffBalloonHexes[abs(b.country.name.hashValue) % ffBalloonHexes.count]
+            // Only a coloured continent round paints balloons by continent (the colour is that round's
+            // help); every other call uses the balloon's own random colour, so it never points at the answer.
+            let hex: UInt = target.mode == .continent && target.rings
+                ? (b.country.cont.flatMap { ffConts[$0]?.tint } ?? Lu.line) : b.hex
             ctx.opacity = alpha
             // string
             var s = Path()
@@ -461,6 +474,7 @@ private let ffBalloonHexes: [UInt] = [0xe0684f, 0xf5c542, 0x63b96b, 0x4fa6cf, 0x
 private func ffSelfCheck() {
     precondition(Set(ffAll.map(\.name)).count == ffAll.count && Set(ffAll.map(\.flag)).count == ffAll.count, "Flag Frenzy: duplicate")
     for g in ffLookalikes { for n in g { _ = ffFind(n) } }
+    for n in ffCapitals.keys { precondition(ffAll.contains { $0.name == n }, "Flag Frenzy: capital \(n) has no flag") }
     for lv in 0...6 {
         for _ in 0..<300 {
             let t = ffTarget(lv, n: Int.random(in: 3...5), avoid: nil)

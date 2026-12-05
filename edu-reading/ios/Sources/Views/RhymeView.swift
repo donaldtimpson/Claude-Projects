@@ -12,6 +12,9 @@ struct RhymeView: View {
     @Environment(Progress.self) private var progress
     @Environment(Settings.self) private var settings
     @Environment(\.dismiss) private var dismiss
+    /// iPhone in landscape: everything must fit in ~400pt of height.
+    @Environment(\.verticalSizeClass) private var vClass
+    private var compact: Bool { vClass == .compact }
     @Environment(\.session) private var session
     private let c = ReadingContent.shared
     private let accent = Color(hex: 0x7A5EA8)
@@ -32,10 +35,10 @@ struct RhymeView: View {
         GeometryReader { geo in
         // Choice pictures sized from the screen: big on an iPad, never lost in space.
         let cols = CGFloat(max(round?.choices.count ?? 2, 2) > 2 ? 3 : 2)
-        let tile = min((geo.size.width - 36 - 12 * (cols - 1)) / cols, 260)
+        let tile = min((geo.size.width - 36 - 12 * (cols - 1)) / cols, compact ? 130 : 260)
         VStack(spacing: 0) {
             if let round {
-                target(round).padding(.top, 54)
+                target(round).padding(.top, compact ? 6 : 54)
                 Spacer(minLength: 18)
                 let cols = round.choices.count > 2 ? 3 : 2
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: cols),
@@ -63,7 +66,7 @@ struct RhymeView: View {
     private func target(_ round: Round) -> some View {
         Button { if armed { Voice.shared.say(round.target.word) } } label: {
             VStack(spacing: 4) {
-                Text(round.target.image).font(.system(size: 110))
+                Text(round.target.image).font(.system(size: compact ? 62 : 110))
                 Image(systemName: "speaker.wave.2.fill")
                     .font(.system(size: 20)).foregroundStyle(accent)
             }

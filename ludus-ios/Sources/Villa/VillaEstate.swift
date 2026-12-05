@@ -1,20 +1,76 @@
 import SwiftUI
 
-// MARK: - The estate — the villa grows a wing for every world
+// MARK: - The wing rooms — now the covers of the Album's pages
 //
-// The garden (VillaView's original scene) is where a villa starts. Beside it stand eight WINGS, one
-// per world of the arcade: the Library for Language Arts, the Music Room for Music, and so on. A wing
-// opens once the child has won a laurel in that world — so the rooms of the house are a picture of
-// what the child has learned — and is BUILT with silver denarii (a big price, the arcade's main silver
-// sink). Gold is kept for the garden's grand works and real prizes (VillaPrizes.swift), so a child
-// never has to choose between a room and a real reward. A built wing is a room of its own (a fixed
-// 400 × 450 design canvas like the garden's, see `WingRoom`) furnished with silver denarii, item by
-// item, each with its own spot and a one-line fact.
+// Each world of the arcade has a drawn ROOM (the Library for Language Arts, the Music Room for Music…),
+// first made as the villa's wings. In the Album each one is a page's cover: the room furnishes itself,
+// thing by thing, as the child gilds that page's cards, and a finished page gets gold leaf.
+// Each room lives in its own file (Wing<Name>.swift): its furnishings (`VillaItem`s, cheapest first =
+// the order they arrive), where each stands, and the drawings (also used as card pictures, `t:` art).
 //
-// Why: the garden alone held 1,275 denarii of things and 22 aurei — about a week of play — while
-// laurels can earn 240 aurei. Wings add ~3,400 denarii of building and ~6,600 of furnishing, each
-// tied to a subject; prizes priced in either coin are the sink that never runs out. Each wing lives
-// in its own file (Wing<Name>.swift): its items, its room drawing and its card thumbnails.
+// A room is drawn on a fixed design canvas (`wingCanvas`, 400 × 450) scaled to fit; spare room on a
+// wide or tall frame becomes more wall above and more floor below, never a stretched room.
+
+/// The fixed design canvas every room is drawn on.
+let wingCanvas = CGSize(width: 400, height: 450)
+
+/// A room's furnishing (what the villa used to sell; now each arrives as its page gilds).
+struct VillaItem: Identifiable, Hashable {
+    let id: String
+    let name: String
+    let category: VillaCategory
+    let price: VillaPrice
+    let blurb: String
+    var place = ""
+}
+enum VillaPrice: Hashable {
+    case denarii(Int), aurei(Int)
+    var amount: Int { switch self { case .denarii(let n), .aurei(let n): return n } }
+}
+enum VillaCategory { case garden }
+
+/// Every room's furnishings, by wing id.
+let wingFurnishings: [String: [VillaItem]] = [
+    "library": libraryItems, "counting": countingItems, "odeum": odeumItems, "harbor": harborItems,
+    "workshop": workshopItems, "tablinum": tablinumItems, "kitchen": kitchenItems, "palaestra": palaestraItems,
+]
+
+// MARK: - Fresco palette
+
+enum Fr {
+    static let frame = Color(hex: 0x8f2a1e)       // Pompeian red
+    static let frameDeep = Color(hex: 0x6b1d14)
+    static let gold = Color(hex: 0xd9a944)
+    static let skyTop = Color(hex: 0x9cc3cf)
+    static let skyLow = Color(hex: 0xf3dfb0)
+    static let hillBack = Color(hex: 0x9fae7c)
+    static let hillFront = Color(hex: 0x7f9560)
+    static let lawn = Color(hex: 0x86a35a)
+    static let lawnDeep = Color(hex: 0x5f7d3d)
+    static let stucco = Color(hex: 0xf1e2c0)
+    static let stuccoShade = Color(hex: 0xd9c49a)
+    static let ochre = Color(hex: 0xc98a3c)
+    static let tile = Color(hex: 0xb5552f)
+    static let tileDeep = Color(hex: 0x8a3b1f)
+    static let marble = Color(hex: 0xf7f2e6)
+    static let marbleShade = Color(hex: 0xc9c1ae)
+    static let path = Color(hex: 0xd8c39a)
+    static let water = Color(hex: 0x5fa6c4)
+    static let leaf = Color(hex: 0x4f7a3a)
+    static let leafDark = Color(hex: 0x355a29)
+    static let trunk = Color(hex: 0x6e4a2c)
+    static let parchment = Color(hex: 0xf4e7c9)
+    static let ink = Color(hex: 0x3a2412)
+}
+
+/// Covers in a grid hold still (no per-frame redraw); the open page's cover moves.
+private struct CoverStillKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    var coverStill: Bool {
+        get { self[CoverStillKey.self] }
+        set { self[CoverStillKey.self] = newValue }
+    }
+}
 
 struct VillaWing: Identifiable, Hashable {
     let id: String          // "library" — items in it carry `place == id`
@@ -39,70 +95,13 @@ let villaWings: [VillaWing] = [
           blurb: "Your own dock on the sea — ships, maps and a lighthouse."),
     .init(id: "workshop", name: "The Workshop", latin: "Officina", short: "Workshop", landmark: "Mount Vesuvius", subject: "Science", icon: "hammer.fill",
           blurb: "Fire, water and clever machines."),
-    .init(id: "tablinum", name: "The Coin Cabinet", latin: "Tablinum", short: "Coins", landmark: "The Forum", subject: "History", icon: "seal.fill",
-          blurb: "A cabinet of real Roman coins, emperor by emperor."),
+    .init(id: "tablinum", name: "The Tablinum", latin: "Tablinum", short: "Tablinum", landmark: "The Forum", subject: "History", icon: "seal.fill",
+          blurb: "The family's record room: ancestors' masks and a cabinet of Roman coins."),
     .init(id: "kitchen", name: "The Kitchen", latin: "Culina", short: "Kitchen", landmark: "The Market", subject: "Money & Life Skills", icon: "frying.pan.fill",
           blurb: "Bread, olive oil and a busy market table."),
-    .init(id: "palaestra", name: "The Exercise Yard", latin: "Palaestra", short: "Yard", landmark: "The Colosseum", subject: "Logic & Puzzles", icon: "figure.run",
-          blurb: "Puzzles, board games and a racehorse."),
+    .init(id: "palaestra", name: "The Game Court", latin: "Ludus", short: "Games", landmark: "The Colosseum", subject: "Logic & Puzzles", icon: "puzzlepiece.fill",
+          blurb: "A labyrinth, board games and puzzles in the sun."),
 ]
-
-/// Where the Villa screen is looking.
-enum VillaPlace: Hashable {
-    case garden, wing(String), prizes
-    var wing: VillaWing? { if case .wing(let id) = self { return villaWings.first { $0.id == id } }; return nil }
-}
-
-extension LudusEconomy {
-    static func built(_ wing: VillaWing) -> Bool { owns(wing.ownedID) }
-    static var wingsBuilt: Int { villaWings.filter(built).count }
-
-    /// Silver to build the next wing: 250 for the first, 50 more for each after (250 … 600, 3,400 in
-    /// all), so any order works and the last rooms are a real goal.
-    static var nextWingCost: Int { 250 + 50 * wingsBuilt }
-
-    /// A wing opens once the child holds a laurel (has won a game) in its world.
-    static func wingUnlocked(_ wing: VillaWing) -> Bool {
-        ludusWorlds.first { $0.subject == wing.subject }?.games.contains { $0.won } ?? false
-    }
-
-    /// Builds a wing if it is unlocked and affordable.
-    @discardableResult
-    static func build(_ wing: VillaWing) -> Bool {
-        guard !built(wing), wingUnlocked(wing), LudusStore.denarii >= nextWingCost else { return false }
-        LudusStore.defaults.set(LudusStore.denarii - nextWingCost, forKey: LudusStore.denariiKey)
-        var o = owned; o.insert(wing.ownedID)
-        LudusStore.defaults.set(Array(o), forKey: ownedKey)
-        return true
-    }
-
-    /// The thing the child is saving up for, or nil: a catalog item id or a wing's `ownedID`. Set by
-    /// tapping something the child can't afford yet; shown in the Villa and after every game.
-    static var goal: String? {
-        get { LudusStore.defaults.string(forKey: "ludus_villa_goal") }
-        set { LudusStore.defaults.set(newValue, forKey: "ludus_villa_goal") }
-    }
-    /// "12 more denarii for the Fountain" — nil when there's no goal, it's bought, or it's affordable.
-    static var goalLine: String? {
-        guard let g = goalPrice else { return nil }
-        let need = g.amount - (g.gold ? aurei : LudusStore.denarii)
-        if need <= 0 { return "You can buy \(midSentence(g.name)) now!" }
-        let coin = g.gold ? "gold aure\(need == 1 ? "us" : "i")" : "denari\(need == 1 ? "us" : "i")"
-        return "\(need) more \(coin) for \(midSentence(g.name))"
-    }
-
-    /// The goal's name, price and coin (nil when there's no goal or it's already owned).
-    static var goalPrice: (name: String, amount: Int, gold: Bool)? {
-        guard let id = goal, !owns(id) else { return nil }
-        if let wing = villaWings.first(where: { $0.ownedID == id }) { return (wing.name, nextWingCost, false) }
-        guard let item = villaCatalog.first(where: { $0.id == id }) else { return nil }
-        return (item.name, item.price.amount, item.price.gold)
-    }
-
-    static func spendAurei(_ n: Int) {
-        LudusStore.defaults.set(aureiSpent + n, forKey: spentAureiKey)
-    }
-}
 
 // MARK: - The room every wing is drawn in
 //
@@ -119,16 +118,17 @@ struct WingRoom<Content: View>: View {
     var floorLine: CGFloat = 0.62          // where the wall meets the floor (canvas fraction)
     var outdoor = false                    // harbor/yard: sky instead of wall
     @ViewBuilder let content: (_ w: CGFloat, _ h: CGFloat, _ t: Double) -> Content
+    @Environment(\.coverStill) private var still
 
     var body: some View {
         GeometryReader { g in
             let fw = g.size.width, fh = g.size.height
-            let c = VillaPlacement.canvas
+            let c = wingCanvas
             let k = max(0.01, min(fw / c.width, fh / c.height))
             let w = c.width * k, h = c.height * k
             let ox = (fw - w) / 2, oy = (fh - h) * 0.55
             let fy = oy + h * floorLine
-            TimelineView(.animation(minimumInterval: 1 / 30)) { tl in
+            TimelineView(.animation(minimumInterval: 1 / 30, paused: still)) { tl in
                 let t = tl.date.timeIntervalSinceReferenceDate
                 ZStack(alignment: .topLeading) {
                     if outdoor {
@@ -197,95 +197,38 @@ struct WingSpot<Thing: View>: View {
     }
 }
 
-/// What a wing's room needs from the Villa screen.
+/// What a room shows: which furnishings are in, and which one is bouncing (tapped).
 struct WingState {
     let owned: Set<String>
-    let justBought: String?
-    let poke: String?
-    let onTap: (String) -> Void
+    var justBought: String? = nil
+    var poke: String? = nil
+    var onTap: (String) -> Void = { _ in }
     func has(_ id: String) -> Bool { owned.contains(id) }
     func lift(_ id: String) -> CGFloat { justBought == id || poke == id ? 1.14 : 1 }
 }
 
-// MARK: - A wing not built yet
-
-/// What the child would get: the wing's room fully furnished, faded like a sketch, under a builder's
-/// sign — far more tempting than an empty plot.
-struct WingPreview: View {
-    let wing: VillaWing
-    var body: some View {
-        let all = Set(villaCatalog.filter { $0.place == wing.id }.map(\.id) + [wing.ownedID])
-        ZStack {
-            wingRoom(wing, WingState(owned: all, justBought: nil, poke: nil, onTap: { _ in }))
-                .saturation(0.25).opacity(0.55)
-                .allowsHitTesting(false)
-            Color(hex: 0x3a2412).opacity(0.25)
-            VStack(spacing: 4) {
-                Image(systemName: LudusEconomy.wingUnlocked(wing) ? "hammer.fill" : "lock.fill")
-                    .font(.system(size: 22, weight: .bold)).foregroundStyle(Fr.frame)
-                Text(wing.name.uppercased()).font(luCinzel(17, bold: true)).tracking(1).foregroundStyle(Fr.ink)
-                Text(LudusEconomy.wingUnlocked(wing) ? "Ready to build!" : "Not built yet")
-                    .font(luGaramond(14, semibold: true)).foregroundStyle(Fr.ink.opacity(0.75))
-            }
-            .padding(.horizontal, 18).padding(.vertical, 10)
-            .background(RoundedRectangle(cornerRadius: 8).fill(Fr.parchment)
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Fr.trunk, lineWidth: 2)))
-            .shadow(color: .black.opacity(0.3), radius: 6, y: 3)
-        }
-    }
-}
-
-/// The empty plot with a builder's sign: shown in the scene frame until the wing is built.
-struct WingSite: View {
-    let wing: VillaWing
-    var body: some View {
-        WingRoom(floor: Color(hex: 0x9a8a62), outdoor: true) { w, h, _ in
-            ZStack(alignment: .topLeading) {
-                // scaffold
-                ForEach(0..<4, id: \.self) { i in
-                    Rectangle().fill(Color(hex: 0x8a6a42)).frame(width: w * 0.018, height: h * 0.42)
-                        .position(x: w * (0.22 + CGFloat(i) * 0.19), y: h * 0.41)
-                }
-                ForEach(0..<3, id: \.self) { j in
-                    Rectangle().fill(Color(hex: 0x9c7a4c)).frame(width: w * 0.62, height: h * 0.014)
-                        .position(x: w * 0.5, y: h * (0.26 + CGFloat(j) * 0.13))
-                }
-                // low walls started
-                Rectangle().fill(Fr.stucco).frame(width: w * 0.66, height: h * 0.08)
-                    .overlay(Rectangle().stroke(Fr.stuccoShade, lineWidth: 1))
-                    .position(x: w * 0.5, y: h * 0.58)
-                // a pile of bricks and a builder's sign
-                Text("🧱").font(.system(size: w * 0.08)).position(x: w * 0.2, y: h * 0.78)
-                Text("🪵").font(.system(size: w * 0.08)).position(x: w * 0.82, y: h * 0.8)
-                VStack(spacing: 2) {
-                    Image(systemName: wing.icon).font(.system(size: w * 0.06, weight: .bold)).foregroundStyle(Fr.frame)
-                    Text(wing.latin.uppercased()).font(luCinzel(w * 0.05, bold: true)).foregroundStyle(Fr.ink)
-                }
-                .padding(.horizontal, w * 0.04).padding(.vertical, w * 0.02)
-                .background(RoundedRectangle(cornerRadius: 4).fill(Fr.parchment)
-                    .overlay(RoundedRectangle(cornerRadius: 4).stroke(Fr.trunk, lineWidth: 2)))
-                .position(x: w * 0.5, y: h * 0.76)
-            }
-        }
-    }
-}
-
-// MARK: - Registry: each wing's room and thumbnails (see the Wing<Name>.swift files)
-
-let wingCatalog: [VillaItem] = libraryItems + countingItems + odeumItems + harborItems
-    + workshopItems + tablinumItems + kitchenItems + palaestraItems + gildItems
-
-/// Gold leaf for each built wing — a gold sink that needs no grown-up setup (8 × 10 aurei, on top of
-/// the garden's 22 of grand works): the room gets a gilded frieze, gold light and a slow glitter.
-let gildItems: [VillaItem] = villaWings.map { w in
-    VillaItem(id: "gild_" + w.id, name: "Gold Leaf", category: .grand, price: .aurei(10),
-              blurb: "Rich Romans gilded their ceilings — Nero's Golden House glittered with gold leaf.", place: w.id)
-}
-
-func wingRoom(_ wing: VillaWing, _ s: WingState) -> some View {
+/// A room drawn with the things in `s`; gold leaf along the top when `gilded` (a finished page).
+func wingRoom(_ wing: VillaWing, _ s: WingState, gilded: Bool = false) -> some View {
     ZStack {
         wingRoomArt(wing, s)
-        if s.has("gild_" + wing.id) { GildOverlay().allowsHitTesting(false) }
+        if gilded { GildOverlay().allowsHitTesting(false) }
+    }
+}
+
+extension VillaWing {
+    /// Furnishings in the order they arrive (cheapest first, as the villa priced them — except the
+    /// Game Court, where the puzzles and games come first and the athletics after).
+    var furnishings: [VillaItem] {
+        let all = (wingFurnishings[id] ?? []).sorted { $0.price.amount < $1.price.amount }
+        guard id == "palaestra" else { return all }
+        let order = ["pal_tali", "pal_board", "pal_maze", "pal_sand", "pal_dummy", "pal_discus", "pal_weights", "pal_horse"]
+        return all.sorted { (order.firstIndex(of: $0.id) ?? 99) < (order.firstIndex(of: $1.id) ?? 99) }
+    }
+    /// The first `fraction` (0…1) of them.
+    func furnished(_ fraction: Double) -> Set<String> {
+        let all = furnishings
+        let n = Int((Double(all.count) * min(1, max(0, fraction))).rounded(.down))
+        return Set(all.prefix(n).map(\.id))
     }
 }
 
@@ -304,26 +247,10 @@ private func wingRoomArt(_ wing: VillaWing, _ s: WingState) -> some View {
     }
 }
 
-/// The card picture for a wing item (`nil` = not a wing item).
-func wingThumb(_ item: VillaItem) -> AnyView? {
-    if item.id.hasPrefix("gild_") { return AnyView(GildThumb()) }
-    switch item.place {
-    case "library": return AnyView(LibraryThumb(id: item.id))
-    case "counting": return AnyView(CountingThumb(id: item.id))
-    case "odeum": return AnyView(OdeumThumb(id: item.id))
-    case "harbor": return AnyView(HarborThumb(id: item.id))
-    case "workshop": return AnyView(WorkshopThumb(id: item.id))
-    case "tablinum": return AnyView(TablinumThumb(id: item.id))
-    case "kitchen": return AnyView(KitchenThumb(id: item.id))
-    case "palaestra": return AnyView(PalaestraThumb(id: item.id))
-    default: return nil
-    }
-}
-
 // MARK: - Gold leaf
 
 /// A gilded wing: a gold frieze along the top, warm gold light from above and a few slow glints.
-private struct GildOverlay: View {
+struct GildOverlay: View {
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / 15)) { tl in
             let t = tl.date.timeIntervalSinceReferenceDate
@@ -357,26 +284,3 @@ private struct GildOverlay: View {
     }
 }
 
-/// The Gold Leaf card: a gilded laurel wreath.
-private struct GildThumb: View {
-    var body: some View {
-        GeometryReader { g in
-            let w = min(g.size.width, g.size.height)
-            ZStack {
-                Circle().fill(RadialGradient(colors: [Color(hex: 0xfff2c0), .clear], center: .center, startRadius: 0, endRadius: w * 0.5))
-                ForEach(0..<14, id: \.self) { i in
-                    let a = Double(i) / 14 * .pi * 1.7 + .pi * 0.65
-                    Ellipse().fill(LinearGradient(colors: [Color(hex: 0xfbe08a), Fr.gold, Color(hex: 0xa87a1f)], startPoint: .top, endPoint: .bottom))
-                        .frame(width: w * 0.09, height: w * 0.2)
-                        .rotationEffect(.radians(a + .pi / 2))
-                        .offset(x: CGFloat(cos(a)) * w * 0.3, y: CGFloat(sin(a)) * w * 0.3)
-                }
-                Text("AVRVM").font(luCinzel(w * 0.13, bold: true)).foregroundStyle(Color(hex: 0x8a6414))
-            }
-            .frame(width: g.size.width, height: g.size.height)
-        }
-    }
-}
-
-/// "The Library" → "the Library" for use mid-sentence.
-func midSentence(_ name: String) -> String { name.hasPrefix("The ") ? "the " + name.dropFirst(4) : name }

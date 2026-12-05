@@ -3,19 +3,29 @@ import SwiftUI
 // MARK: - The Ludus economy
 //
 // Two coins, two jobs:
-//   • DENARII (silver) — spending money. Every game pays the SAME: 1 per correct answer, +5 per level
-//     climbed (GameKit). Score is each game's own business; denarii are fair across the arcade.
-//   • AUREI (gold) — earned only by LAURELS: bronze 1, silver 2, gold 3 per game (so up to 6 a game).
-//     Never bought with denarii. Computed from progress, so laurels won before this existed count.
+//   • DENARII (silver) — spending money, earned in every game by `pay` below ("frontier pay"). They
+//     buy picture-fact cards for the Album (Album/) and everyday prizes a grown-up writes.
+//   • AUREI (gold) — earned only by LAURELS: bronze 1, silver 2 more, gold 3 more (6 a game, 240 in
+//     all). Computed from progress, never bought. Gold buys the Album's Wonders page and big prizes.
 //
 // RANK is pinned to aurei EARNED (not the balance), so spending never demotes a child:
 //   Tiro → Legionary (5) → Centurion (20) → Tribune (45) → Legate (80) → Consul (130) → Caesar (200).
-//
-// Both coins are spent at the Villa (VillaView): garden, statues, pets, grand works.
 
 enum LudusEconomy {
     static let spentAureiKey = "ludus_aurei_spent"
-    static let ownedKey = "ludus_villa_owned"
+
+    // MARK: Frontier pay — the one payout rule (GameKit's `hit()` calls it)
+    //
+    // A right answer pays 2 when the child plays at or above their OWN best Gradus in that game, else
+    // 1; climbing a level pays 10 when it's a new best, else 5. Relative to the child, so a 7-year-old
+    // at the edge of what they can do earns as much as a 12-year-old at theirs, and farming the easy
+    // first levels of a game you've mastered pays half.
+    //
+    // `level` is the level being played (for a climb: the level just reached); `best` is the child's
+    // best level in this game BEFORE this answer was recorded.
+    static func pay(level: Int, best: Int, climbed: Bool = false) -> Int {
+        climbed ? (level > best ? 10 : 5) : (level >= best ? 2 : 1)
+    }
 
     // MARK: Aurei
 
@@ -29,6 +39,19 @@ enum LudusEconomy {
     }
     static var aureiSpent: Int { LudusStore.defaults.integer(forKey: spentAureiKey) }
     static var aurei: Int { max(0, aureiEarned - aureiSpent) }
+
+    static func spendAurei(_ n: Int) {
+        LudusStore.defaults.set(aureiSpent + n, forKey: spentAureiKey)
+    }
+    static func spendDenarii(_ n: Int) {
+        LudusStore.defaults.set(max(0, LudusStore.denarii - n), forKey: LudusStore.denariiKey)
+    }
+
+    /// Laurels held across the arcade (each game: bronze, silver, gold — 120 in all).
+    static var laurels: Int {
+        ludusWorlds.flatMap(\.games).filter(\.playable).reduce(0) { $0 + $1.medal.rawValue }
+    }
+    static var laurelsPossible: Int { ludusWorlds.flatMap(\.games).filter(\.playable).count * 3 }
 
     // MARK: Rank
 
@@ -44,34 +67,15 @@ enum LudusEconomy {
         return Rank(index: i, name: rankSteps[i].0, next: i + 1 < rankSteps.count ? rankSteps[i + 1].1 : nil)
     }
 
-    // MARK: Villa purchases
+    // MARK: Words
 
-    static var owned: Set<String> {
-        Set(LudusStore.defaults.stringArray(forKey: ownedKey) ?? [])
-    }
-    static func owns(_ id: String) -> Bool { owned.contains(id) }
+    /// "1 denarius" / "12 denarii" — the spoken and written name of an amount of silver.
+    static func silver(_ n: Int) -> String { "\(n) silver coin\(n == 1 ? "" : "s")" }
+    static func gold(_ n: Int) -> String { "\(n) gold coin\(n == 1 ? "" : "s")" }
 
-    /// Buys an item if affordable. Returns true on success.
-    @discardableResult
-    static func buy(_ item: VillaItem) -> Bool {
-        guard !owns(item.id) else { return false }
-        switch item.price {
-        case .denarii(let n):
-            guard LudusStore.denarii >= n else { return false }
-            LudusStore.defaults.set(LudusStore.denarii - n, forKey: LudusStore.denariiKey)
-        case .aurei(let n):
-            guard aurei >= n else { return false }
-            LudusStore.defaults.set(aureiSpent + n, forKey: spentAureiKey)
-        }
-        var o = owned; o.insert(item.id)
-        LudusStore.defaults.set(Array(o), forKey: ownedKey)
-        return true
-    }
-
-    static func canAfford(_ item: VillaItem) -> Bool {
-        switch item.price {
-        case .denarii(let n): return LudusStore.denarii >= n
-        case .aurei(let n): return aurei >= n
-        }
-    }
+    /// The current player's name, or nil (single unnamed player).
+    @MainActor static var playerName: String? { LudusProfiles.shared.current?.name }
 }
+
+/// "The Library" → "the Library" for use mid-sentence.
+func midSentence(_ name: String) -> String { name.hasPrefix("The ") ? "the " + name.dropFirst(4) : name }

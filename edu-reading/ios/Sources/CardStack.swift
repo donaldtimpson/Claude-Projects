@@ -75,6 +75,9 @@ struct CardStack<Content: View>: View {
                     // animate the REMOVAL here however it was asked, and a card
                     // that vanishes where it stands reads as no animation at all.
                     content(index % count)
+                        // Bigger cards (iPad) get bigger text: decks size their type
+                        // from this, so it stays crisp rather than being zoomed.
+                        .environment(\.deckScale, DeckScale.for(geo.size))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .modifier(CardSurfaceStyle(skin: skin))
                         .rotation3DEffect(.degrees(turnIn), axis: (x: 0, y: 1, z: 0),
@@ -516,4 +519,26 @@ struct Flip: ViewModifier {
     func body(content: Content) -> some View {
         content.rotation3DEffect(.degrees(angle), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
     }
+}
+
+
+/// How much bigger than a phone card this card is: 1 on a phone, up to 1.6 on an iPad.
+enum DeckScale {
+    static func `for`(_ size: CGSize) -> CGFloat {
+        min(max(min((size.width - 52) / 380, (size.height - 48) / 640), 1), 1.6)
+    }
+}
+private struct DeckScaleKey: EnvironmentKey { static let defaultValue: CGFloat = 1 }
+extension EnvironmentValues {
+    var deckScale: CGFloat {
+        get { self[DeckScaleKey.self] }
+        set { self[DeckScaleKey.self] = newValue }
+    }
+}
+
+/// Reads the deck scale where it's set — inside the card — for a deck's content.
+struct DeckScaled<Content: View>: View {
+    @Environment(\.deckScale) private var k
+    @ViewBuilder let content: (CGFloat) -> Content
+    var body: some View { content(k) }
 }
