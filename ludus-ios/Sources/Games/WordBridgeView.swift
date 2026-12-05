@@ -115,12 +115,17 @@ private final class BridgeModel: ArcadeModel {
         item = (fresh.isEmpty ? deck : fresh).randomElement()!
         recent = Array((recent + [item.id]).suffix(14))
         ghost = k == .hear && !chance(1, from: 1.3, to: 1.8)
-        var id = 0
-        pile = item.pile.shuffled().map { s in id += 1; return WBStone(id: id, text: s) }
-        placed = isFix ? item.shown.map { s in id += 1; return WBStone(id: id, text: s) } : []
-        sinking = nil; wobble = nil; glow = nil; frogAt = -1; home = false; busy = false
-        lesson = nil; lessonRule = nil; selected = nil; mended = []; nudge = false; found = []
-        roundID += 1
+        // The new round replaces the old one outright (no animated hand-over between sentences).
+        var t = Transaction()
+        t.disablesAnimations = true
+        withTransaction(t) {
+            var id = 0
+            pile = item.pile.shuffled().map { s in id += 1; return WBStone(id: id, text: s) }
+            placed = isFix ? item.shown.map { s in id += 1; return WBStone(id: id, text: s) } : []
+            sinking = nil; wobble = nil; glow = nil; frogAt = -1; home = false; busy = false
+            lesson = nil; lessonRule = nil; selected = nil; mended = []; nudge = false; found = []
+            roundID += 1
+        }
         say()
     }
 
@@ -437,6 +442,8 @@ private struct BridgePlay: View {
             }
             .animation(.spring(response: 0.38, dampingFraction: 0.7), value: model.placed)
             .animation(.easeInOut(duration: 0.3), value: model.sinking)
+            // A new round is a fresh scene: no cross-fade from the last sentence's stones/banner.
+            .id(model.roundID)
         }
         .onChange(of: model.nod) { _ in withAnimation(.linear(duration: 0.5)) { shakes += 1 } }
         .onChange(of: model.frogAt) { _ in

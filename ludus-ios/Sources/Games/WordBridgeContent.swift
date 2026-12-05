@@ -11,9 +11,11 @@ import Foundation
 // and before *and*/*but* joining two sentences ("We ran, and we won"). Capitals per Lesson 19.
 //
 // LUDUS_SELFCHECK parses every accepted order with the little grammar below, lints its capitals
-// and commas, proves every trap stone wrong where it could go, and enumerates every OTHER order of
-// the stones: each one the grammar accepts must be accepted by the item or listed in its `reject`
-// (reviewed by hand: grammatical, but not what the picture/cue says).
+// and commas, proves every trap stone wrong where it could go, and searches (an Earley parser
+// pruning dead prefixes) for EVERY sentence the bank can make — any of its stones, any order. Each
+// one the grammar accepts that says all an answer says must be accepted by the item or listed in
+// its `reject` (reviewed by hand: grammatical, but not what the picture/cue says). Sentences using a
+// wrong-by-meaning trap (a joining word, a saying's wrong word) are counted as hand-checked.
 
 enum WBKind: Int, CaseIterable {
     case hear        // I: picture + spoken sentence, 3–4 stones, end mark already laid
@@ -153,11 +155,12 @@ private func join(_ a: String, _ b: String, _ s: String, traps: [String] = [], r
 // MARK: The items
 
 private let rCap = "A sentence begins with a capital letter."
-private let rName = "Names of people, places and days begin with a capital."
+private let rName = "Names of people, places, and days begin with a capital."
 private let rList = "Use a comma between things in a list — even before *and*."
 private let rOpen = "Put a comma after an opening word or phrase."
 private let rCall = "Set off the name of the person you speak to with a comma."
 private let rJoin = "Two sentences joined by *and* or *but* get a comma before it."
+private let rBut = "*but* joins two things that don't match. " + rJoin
 
 let wbItems: [WBItem] = wbFinishAll([
     // I — hear it, build it (the end mark is laid for you)
@@ -228,8 +231,8 @@ let wbItems: [WBItem] = wbFinishAll([
     build(.apostrophes, "The cat licked its paw .", "🐱🐾", traps: ["it's"], reject: ["The paw licked its cat ."]),
     build(.apostrophes, "The bird built its nest .", "🐦🪺", traps: ["it's"], reject: ["The nest built its bird ."]),
     build(.apostrophes, "It's raining again .", "🌧️", traps: ["Its"]),
-    build(.apostrophes, "The dog's bone is big .", "🐶🦴", traps: ["dogs"], reject: ["The big bone is dogs .", "The bone is big dogs ."]),
-    build(.apostrophes, "The dogs are wet .", "🐶🐶💦", traps: ["dog's"]),
+    build(.apostrophes, "The dog's bone is big .", "🐶🦴", traps: ["dogs"], reject: ["The big bone is dogs .", "The bone is big dogs .", "The dog's big bone is dogs .", "The dog's bone is big dogs ."]),
+    build(.apostrophes, "The dogs are wet .", "🐶🐶💦", traps: ["dog's"], reject: ["The dog's dogs are wet ."]),
     build(.apostrophes, "Their dog is big .", "👧👦🐕", cue: "Whose dog?", traps: ["There", "They're"]),
     build(.apostrophes, "There is a frog in the pond .", "🐸💧", traps: ["Their", "They're"],
           reject: ["There is a pond in the frog .", "There is the frog in a pond .", "There is the pond in a frog ."]),
@@ -237,14 +240,14 @@ let wbItems: [WBItem] = wbFinishAll([
     build(.apostrophes, "You're my best friend .", "🤝", traps: ["Your"]),
     build(.apostrophes, "Is that your coat ?", "🧥", traps: ["you're"]),
     build(.apostrophes, "I ate two apples .", "🍎🍎", traps: ["to"]),
-    build(.apostrophes, "We went to the beach .", "🏖️", traps: ["two", "too"]),
+    build(.apostrophes, "We went to the beach .", "🏖️", traps: ["two"]),
     build(.apostrophes, "Can I come too ?", "🙋", traps: ["to", "two"], marks: "?"),
     build(.apostrophes, "We can't find the key .", "🔑❓", traps: ["cant"]),
     build(.apostrophes, "Who's at the door ?", "🚪✊", traps: ["Whose"]),
     build(.apostrophes, "Whose hat is this ?", "🎩❓", traps: ["Who's"]),
-    build(.apostrophes, "I can hear the sea .", "👂🌊", traps: ["here", "see"]),
-    build(.apostrophes, "The knight rode a white horse .", "🛡️🐴", traps: ["night", "road"], meaning: ["night"],
-          reject: ["The horse rode a white knight .", "The white horse rode a knight .", "The white knight rode a horse ."]),
+    build(.apostrophes, "We swam in the sea .", "🏊🌊", traps: ["see"]),
+    build(.apostrophes, "The knight rode a white horse . | The white knight rode a horse .", "🛡️🐴", traps: ["night", "road"], meaning: ["night"],
+          reject: ["The horse rode a white knight .", "The white horse rode a knight ."]),
     build(.apostrophes, "The bear ate the berries .", "🐻🫐", traps: ["bare"], reject: ["The berries ate the bear ."]),
 
     // VII — fix the sentence
@@ -260,7 +263,7 @@ let wbItems: [WBItem] = wbFinishAll([
     fix("{After>after} lunch , we went {to>two} the lake .", extras: ["too"], rule: ""),
     fix("Mom {,>.} can we have {our>hour} lunch now ?", extras: ["?"], rule: rCall),
     fix("{It's>Its} time for {your>you're} bath .", extras: ["It"], rule: ""),
-    fix("{What>what} a big {bear>bare} {!>?}", extras: ["."], rule: ""),
+    fix("{What>what} a big {bear>bare} !", extras: ["?"], rule: ""),
     fix("We saw {Ana>ana} on {Sunday>sunday} .", extras: [], rule: rName),
 
     // IX — idioms, both ways
@@ -287,25 +290,29 @@ let wbItems: [WBItem] = wbFinishAll([
     join("I was hungry.", "I ate an apple.", "I ate an apple because I was hungry . | Because I was hungry , I ate an apple .",
          traps: ["but"], rule: "*because* tells why.", meaning: ["but"],
          reject: ["I was hungry because I ate an apple .", "Because I ate an apple , I was hungry ."]),
-    join("The sun came out.", "The snow melted.", "The snow melted because the sun came out . | Because the sun came out , the snow melted .",
+    join("The sun came out.", "The snow melted.", "The snow melted because the sun came out . | Because the sun came out , the snow melted . | Because the sun came out , snow melted .",
          traps: ["but"], rule: "*because* tells why.", meaning: ["but"],
          reject: ["The snow came because the sun melted out .", "The snow came out because the sun melted .", "The snow melted out because the sun came .",
                   "The sun came because the snow melted out .", "The sun came out because the snow melted .", "The sun melted because the snow came out .",
                   "The sun melted out because the snow came .", "Because the snow came , the sun melted out .", "Because the snow came out , the sun melted .",
                   "Because the snow melted , the sun came out .", "Because the snow melted out , the sun came .", "Because the sun came , the snow melted out .",
-                  "Because the sun melted , the snow came out .", "Because the sun melted out , the snow came ."]),
+                  "Because the sun melted , the snow came out .", "Because the sun melted out , the snow came .",
+                  "Because snow came , the sun melted out .", "Because snow came out , the sun melted .", "Because snow melted , the sun came out .",
+                  "Because snow melted out , the sun came .", "Because the sun came , snow melted out .", "Because the sun melted , snow came out .",
+                  "Because the sun melted out , snow came ."]),
     join("It was cold.", "We went swimming.", "It was cold , but we went swimming . | We went swimming , but it was cold .",
-         traps: ["because"], rule: "*but* joins two things that don't match. " + rJoin, meaning: ["because"]),
-    join("The box was heavy.", "Ben lifted it.", "The box was heavy , but Ben lifted it .",
-         traps: ["because"], rule: rJoin, meaning: ["because"],
-         reject: ["Ben lifted it , but the box was heavy .", "Ben lifted the box , but it was heavy .", "Ben was heavy , but it lifted the box .",
+         traps: ["because"], rule: rBut, meaning: ["because"]),
+    join("The box was heavy.", "Ben lifted it.", "The box was heavy , but Ben lifted it . | Ben lifted the box , but it was heavy .",
+         traps: ["because"], rule: rBut, meaning: ["because"],
+         reject: ["Ben lifted it , but the box was heavy .", "Ben was heavy , but it lifted the box .",
                   "Ben was heavy , but the box lifted it .", "The box lifted Ben , but it was heavy .", "The box lifted it , but Ben was heavy .",
                   "The box was heavy , but it lifted Ben ."]),
-    join("I like cats.", "My sister likes dogs.", "I like cats , but my sister likes dogs . | My sister likes dogs , but I like cats .",
-         traps: ["because"], rule: rJoin, meaning: ["because"],
-         reject: ["I like dogs , but my sister likes cats .", "My sister likes cats , but I like dogs ."]),
+    join("I like cats.", "My sister likes dogs.", "I like cats , but my sister likes dogs . | My sister likes dogs , but I like cats . | My sister likes dogs , but I like my cats .",
+         traps: ["because"], rule: rBut, meaning: ["because"],
+         reject: ["I like dogs , but my sister likes cats .", "My sister likes cats , but I like dogs .", "My sister likes cats , but I like my dogs .",
+                  "My sister likes my cats , but I like dogs .", "My sister likes my dogs , but I like cats ."]),
     join("We were tired.", "We kept walking.", "We were tired , but we kept walking . | We kept walking , but we were tired .",
-         traps: ["because"], rule: rJoin, meaning: ["because"]),
+         traps: ["because"], rule: rBut, meaning: ["because"]),
     join("The dog barked.", "The cat ran away.", "The dog barked , and the cat ran away . | The cat ran away , and the dog barked .",
          rule: rJoin, reject: ["The cat barked , and the dog ran away .", "The cat barked away , and the dog ran .", "The cat ran , and the dog barked away .",
                                "The dog barked away , and the cat ran .", "The dog ran , and the cat barked away .", "The dog ran away , and the cat barked ."]),
@@ -336,7 +343,7 @@ private func wbFinishAll(_ items: [WBItem]) -> [WBItem] {
         // An explicit end mark the solution already holds is not an extra copy.
         var extra = it.traps
         for m in wbMarks where need[m] != nil { if let i = extra.firstIndex(of: m), it.kind != .join { extra.remove(at: i) } }
-        if it.kind.rawValue >= WBKind.capitals.rawValue && it.kind != .idiom {
+        if it.kind == .capitals || it.kind == .commas {
             for o in it.orders {
                 let f = o[0], low = f.lowercased()
                 if f != low && !wbProper.contains(f) && !pile.contains(low) && !extra.contains(low) { extra.append(low) }
@@ -364,7 +371,7 @@ let wbGloss: [String: String] = [
     "sea": "*sea* = the ocean", "knight": "*knight* = a soldier on horseback", "night": "*night* = when it is dark",
     "rode": "*rode* = went riding", "road": "*road* = a street", "bear": "*bear* = the animal",
     "bare": "*bare* = with nothing on it", "dog's": "*dog's* = belonging to the dog", "dogs": "*dogs* = more than one dog",
-    "can't": "*can't* = can not — the ' stands for the missing letter", "cant": "*can't* needs its ' for the missing letter",
+    "can't": "*can't* = cannot — the ' stands for the missing letters", "cant": "*can't* needs its ' for the missing letter",
     "our": "*our* = belonging to us", "hour": "*hour* = sixty minutes",
 ]
 let wbFamilies: [[String]] = [["their", "there", "they're"], ["your", "you're", "you"], ["its", "it's"], ["to", "two", "too"],
@@ -399,7 +406,14 @@ func wbRule(wrong: String, right: String, pos: Int, item: WBItem) -> String {
     }
     if let g = wbGloss[right.lowercased()], wbFamily(wrong, right) { return g }
     // The item's own rule only for its own trap (a wrong joining word, a wrong word in a saying).
-    if !item.rule.isEmpty && (item.traps.contains(wrong) || item.kind == .idiom) { return item.rule }
+    // Idioms: never give the saying (or its meaning) away on a miss.
+    if item.kind == .idiom {
+        let inIt = item.orders.contains { $0.contains(wrong) }
+        if item.fixedOrder { return inIt ? "A saying keeps its exact words, in order." : "A saying keeps its exact words. *\(wrong)* isn't one of them." }
+        return inIt ? "Rana needs a word that makes sense next." : "*\(wrong)* doesn't fit what the saying means."
+    }
+    if !item.rule.isEmpty && item.traps.contains(wrong) { return item.rule }
+    if item.kind == .fix { return "That word doesn't fit here." }
     return "Rana needs a word that makes sense next."
 }
 
@@ -429,10 +443,11 @@ private let wbLexicon: [String: Set<String>] = {
     ap: we you they \
     swim sleep play eat love make like see need find hear feel have are were live
     a1: swim sleep play eat love make like see need find hear feel have am was live
-    past: won spilled kept ate ran rang went played sang barked melted stayed came licked built rode lost lifted \
+    past: swam won spilled kept ate ran rang went played sang barked melted stayed came licked built rode lost lifted \
     cost told hit saw visited
     Po: me you it us them him her
     Np: rome paris london ana tom ann leo mia ben kayla monday sunday mom
+    Person: ana tom ann leo mia ben kayla mom
     N: frog mouse apple boy cat dog bird sun baby bus duck fox moon hat balloon mat fish tree log owl cookie park nest kite \
     giraffe horse bee cake bell key door sea knight night bear coat friend beach paw bone pond tail drum \
     test piece uncle potato thumb boat box sister lesson lake minute arm leg ear secret problem day lot cup game
@@ -442,7 +457,7 @@ private let wbLexicon: [String: Set<String>] = {
     ms: bath honey mud cake fur milk bread lunch tag money weather bed time hay grass school fun snow water
     A: big red hot brown soft last tall fast huge bright old lame white wet best busy quiet cold heavy \
     hungry tired green easy hard sick good same different asleep long late little great loud couch
-    Vi: won spilled kept live naps digs sings swim cries stops runs sits sleeps sleep play lives plays went played rang ran \
+    Vi: swam won spilled kept live naps digs sings swim cries stops runs sits sleeps sleep play lives plays went played rang ran \
     walking sang barked melted stayed feel came swims
     Vw: rained
     Vwg: raining
@@ -483,8 +498,8 @@ private let wbLexicon: [String: Set<String>] = {
 /// A line with `$` stands for three: one each for a3, ap and a1 (subject–verb agreement).
 private let wbRules: [String: [[String]]] = {
     let text = """
-    Top = S '. | S '! | Q '? | Ex '! | Im '. | Im '! | In ', S '. | In ', S '! | In ', Q '? | In ', Im '. | In ', Im '! | Q ', #Np '? | S ', #Np '.
-    In = #Intj | 'oh 'no | #Np | PP | #Sub Cl
+    Top = S '. | S '! | Q '? | Ex '! | Im '. | Im '! | In ', S '. | In ', S '! | In ', Q '? | In ', Im '. | In ', Im '! | Q ', #Person '? | S ', #Person '.
+    In = #Intj | 'oh 'no | #Person | PP | #Sub Cl
     S = Cl | Cl ', #Conj Cl | Cl #Sub Cl
     Cl = NSa3 VPa3 | NSap VPap | NSa1 VPa1 | 'there #Be NPx Advs | 'it #Vw Advs | 'it #Be&a3 #Vwg Advs | 'it #Be&a3 #Vwg NPo Advs
     NSa3 = #P&a3 | NP3
@@ -493,11 +508,12 @@ private let wbRules: [String: [[String]]] = {
     NSany = NSa3 | NSap | NSa1
     NPo = #Po | NPx
     NPx = NP3 | NPp
-    NP3 = Det Nom3 | Det Nom3 PPn | NomB3 | NomB3 'for NPo | #Np
+    NP3 = Det1 Nom3 | Det1 Nom3 PPn | NomB3 | NomB3 'for NPo | #Np
     NPp = Det NomP | Det NomP PPn | NomBP | NPc 'and NPc | NPc ', NPc ', 'and NPc
-    NPc = Det Nom | NomB | #Np
+    NPc = Det1 Nom3 | Det NomP | NomB | #Np
     PPn = 'of NPo | 'for NPo
     Det = #D | #D #Poss | #Num
+    Det1 = #D | #D #Poss
     Nom = Nom3 | NomP
     Nom3 = Adjs #N | Adjs #Nb&ms
     NomP = Adjs #Nb&pl
@@ -629,42 +645,131 @@ func wbLint(_ o: [String]) -> String? {
 
 func wbGood(_ o: [String]) -> Bool { wbLint(o) == nil && wbParses(o) }
 
-// MARK: - The self-check
+// MARK: - Every sentence the bank can make (Earley parser with prefix pruning)
 
-/// Every distinct order of `stones` whose first word could be laid from `bank` (capital as needed).
-private func wbBuildableOrders(_ stones: [String], bank: [String], limit: Int = 400_000) -> [[String]]? {
-    let marks = stones.filter { wbMarks.contains($0) }
-    guard marks.count == 1 else { return nil }
-    var rest = stones.filter { !wbMarks.contains($0) }.map { t in wbProper.contains(t) ? t : t.lowercased() }
-    rest.sort()
-    var bankCount: [String: Int] = [:]
-    for b in bank { bankCount[b, default: 0] += 1 }
-    var out: [[String]] = []
-    var used = [Bool](repeating: false, count: rest.count)
-    var cur: [String] = []
-    var visited = 0
-    // Each stone is laid from the bank: the first word as a capital, the rest as they are.
-    func dfs() {
-        visited += 1
-        if visited > limit { return }
-        if cur.count == rest.count { out.append(cur + marks); return }
-        for i in rest.indices where !used[i] {
-            if i > 0 && rest[i] == rest[i - 1] && !used[i - 1] { continue }
-            var form = rest[i]
-            if cur.isEmpty {
-                if form == "," { continue }
-                if !wbProper.contains(form) { form = form.prefix(1).uppercased() + form.dropFirst() }
+private struct WBEarley {
+    struct Rule { let lhs: Int; let rhs: [Int] }
+    struct Item: Hashable { let rule: Int; let dot: Int; let origin: Int }
+    var rules: [Rule] = []
+    var byLhs: [[Int]] = []
+    var nullable: Set<Int> = []
+    let g = wbCompiled
+
+    init() {
+        byLhs = Array(repeating: [], count: g.alts.count)
+        for (s, alts) in g.alts.enumerated() where g.terms[s] == nil {
+            for a in alts { byLhs[s].append(rules.count); rules.append(Rule(lhs: s, rhs: a)) }
+        }
+        var changed = true
+        while changed {
+            changed = false
+            for r in rules where !nullable.contains(r.lhs) && r.rhs.allSatisfy({ nullable.contains($0) }) {
+                nullable.insert(r.lhs); changed = true
             }
-            if form == "," && cur.last == "," { continue }
-            guard bankCount[form, default: 0] > 0 else { continue }
-            bankCount[form]! -= 1
-            used[i] = true; cur.append(form); dfs(); cur.removeLast(); used[i] = false
-            bankCount[form]! += 1
         }
     }
-    dfs()
-    return visited > limit ? nil : out
+
+    func matches(_ s: Int, _ w: String) -> Bool {
+        switch g.terms[s] {
+        case .word(let x)?: return x == w
+        case .tags(let need)?: guard let t = wbLexicon[w] else { return false }; return need.allSatisfy { t.contains($0) }
+        case nil: return false
+        }
+    }
+
+    /// Predict + complete inside one chart set.
+    func close(_ set: [Item], at k: Int, chart: [[Item]]) -> [Item] {
+        var out = set
+        var seen = Set(set)
+        var i = 0
+        while i < out.count {
+            let it = out[i]; i += 1
+            let r = rules[it.rule]
+            if it.dot < r.rhs.count {
+                let s = r.rhs[it.dot]
+                guard g.terms[s] == nil else { continue }
+                for ri in byLhs[s] {
+                    let n = Item(rule: ri, dot: 0, origin: k)
+                    if seen.insert(n).inserted { out.append(n) }
+                }
+                if nullable.contains(s) {
+                    let n = Item(rule: it.rule, dot: it.dot + 1, origin: it.origin)
+                    if seen.insert(n).inserted { out.append(n) }
+                }
+            } else {
+                let from = it.origin == k ? out : chart[it.origin]
+                for p in from {
+                    let pr = rules[p.rule]
+                    if p.dot < pr.rhs.count && pr.rhs[p.dot] == r.lhs {
+                        let n = Item(rule: p.rule, dot: p.dot + 1, origin: p.origin)
+                        if seen.insert(n).inserted { out.append(n) }
+                    }
+                }
+            }
+        }
+        return out
+    }
+
+    func start() -> [[Item]] {
+        [close(byLhs[g.top].map { Item(rule: $0, dot: 0, origin: 0) }, at: 0, chart: [])]
+    }
+
+    /// The chart after one more word, or nil if no sentence can go on this way.
+    func scan(_ chart: [[Item]], _ w: String) -> [[Item]]? {
+        let k = chart.count - 1
+        var next: [Item] = []
+        for it in chart[k] {
+            let r = rules[it.rule]
+            if it.dot < r.rhs.count, g.terms[r.rhs[it.dot]] != nil, matches(r.rhs[it.dot], w) {
+                next.append(Item(rule: it.rule, dot: it.dot + 1, origin: it.origin))
+            }
+        }
+        if next.isEmpty { return nil }
+        return chart + [close(next, at: k + 1, chart: chart)]
+    }
+
+    func complete(_ chart: [[Item]]) -> Bool {
+        chart[chart.count - 1].contains { rules[$0.rule].lhs == g.top && $0.dot == rules[$0.rule].rhs.count && $0.origin == 0 }
+    }
 }
+
+/// Every sentence (end mark last, capitals right) of at least `minLen` stones that can be laid
+/// from `bank` and that the grammar accepts. Nil if the search ran past `limit` steps.
+func wbAllSentences(bank: [String], minLen: Int, limit: Int = 3_000_000) -> [[String]]? {
+    let e = WBEarley()
+    var count: [String: Int] = [:]
+    for b in bank { count[b, default: 0] += 1 }
+    let kinds = Array(count.keys).sorted()
+    var out: [[String]] = []
+    var cur: [String] = []
+    var steps = 0
+    func dfs(_ chart: [[WBEarley.Item]]) {
+        steps += 1
+        if steps > limit { return }
+        for s in kinds where count[s]! > 0 {
+            // Capitals: the first stone capitalised, later ones small unless a name.
+            if let f = s.first, f.isLetter {
+                let proper = wbProper.contains(s)
+                if cur.isEmpty { if !f.isUppercase { continue } }
+                else if !proper && s != s.lowercased() { continue }
+            } else if cur.isEmpty { continue }
+            var ch: [[WBEarley.Item]]? = chart
+            for w in wbWords([s]) { ch = ch.flatMap { e.scan($0, w) }; if ch == nil { break } }
+            guard let c = ch else { continue }
+            count[s]! -= 1; cur.append(s)
+            if wbMarks.contains(s) {
+                if cur.count >= minLen && e.complete(c) && wbLint(cur) == nil { out.append(cur) }
+            } else {
+                dfs(c)
+            }
+            cur.removeLast(); count[s]! += 1
+        }
+    }
+    dfs(e.start())
+    return steps > limit ? nil : out
+}
+
+// MARK: - The self-check
 
 func wbSelfCheck(_ items: [WBItem]) -> [String] {
     var problems: [String] = []
@@ -717,34 +822,37 @@ func wbSelfCheck(_ items: [WBItem]) -> [String] {
                     if accepted.contains(s.joined(separator: " ")) { problems.append("trap \(t) is accepted in \(name)") }
                     if it.meaningTraps.contains(t) { meaningTraps += 1; continue }
                     if wbGood(s) { problems.append("trap \(t) fits: \(wbSentence(s))") } else { provedTraps += 1 }
-                    // …and in any order of the stones it would make.
-                    if it.kind != .hear, t.lowercased() != o[i].lowercased(), let alts = wbBuildableOrders(s, bank: it.pile) {
-                        for a in alts where wbGood(a) && !rejected.contains(wbSentence(a)) {
-                            problems.append("trap \(t) makes a good sentence: \(wbSentence(a))")
-                        }
-                    }
                 }
             }
             if !related && it.kind != .idiom { problems.append("trap \(t) has no twin in \(name)") }
         }
-        // Every other order of the stones the grammar likes must be accepted or reviewed.
+        // Every sentence the bank can make — any stones, any order, at least as long as the
+        // shortest answer — that the grammar likes must be accepted or reviewed.
         if it.fixedOrder { continue }
-        var done = Set<String>()
-        for o in it.orders {
-            let key = o.sorted().joined(separator: " ")
-            if !done.insert(key).inserted { continue }
-            var stones = o
-            if it.kind == .hear { stones = o }  // the mark is laid; order the words only
-            guard let alts = wbBuildableOrders(stones, bank: it.kind == .hear ? it.pile + [o.last!] : it.pile) else { skipped += 1; continue }
-            checkedOrders += alts.count
-            for a in alts where wbGood(a) && !accepted.contains(a.joined(separator: " ")) && !rejected.contains(wbSentence(a)) {
-                problems.append("grammatical but not accepted: \(wbSentence(a))  [item \(name)]")
+        let minLen = it.orders.map(\.count).min() ?? 0
+        let fullBank = it.kind == .hear ? it.pile + [it.orders[0].last!] : it.pile
+        guard let all = wbAllSentences(bank: fullBank, minLen: minLen) else { skipped += 1; problems.append("search too big: \(name)"); continue }
+        checkedOrders += all.count
+        // Content words (not a/an/the) of each answer, to tell "says the same" from "leaves part out".
+        let content = it.orders.map { o in o.filter { $0.first?.isLetter == true }.map { $0.lowercased() }.filter { !["a", "an", "the"].contains($0) } }
+        func coversAnswer(_ a: [String]) -> Bool {
+            var have: [String: Int] = [:]
+            for w in a where w.first?.isLetter == true { have[w.lowercased(), default: 0] += 1 }
+            return content.contains { c in
+                var need: [String: Int] = [:]
+                for w in c { need[w, default: 0] += 1 }
+                return need.allSatisfy { have[$0.key, default: 0] >= $0.value }
             }
+        }
+        for a in all where a.contains(where: { it.meaningTraps.contains($0) }) { _ = a; meaningTraps += 1 }
+        for a in all where !accepted.contains(a.joined(separator: " ")) && !rejected.contains(wbSentence(a))
+            && !a.contains(where: { it.meaningTraps.contains($0) }) && coversAnswer(a) {
+            problems.append("grammatical but not accepted: \(wbSentence(a))  [item \(name)]")
         }
         // Rejected orders really are grammatical (or the list is stale).
         for r in it.reject where !wbGood(wbOrders(r)[0]) { problems.append("stale reject: \(r)") }
     }
     for k in WBKind.allCases where !items.contains(where: { $0.kind == k }) { problems.append("no items of kind \(k)") }
-    problems.append("— \(items.count) items, \(checkedOrders) orders enumerated, \(provedTraps) trap placements proved wrong, \(meaningTraps) wrong-by-meaning (hand-checked), \(skipped) skipped")
+    problems.append("— \(items.count) items, \(checkedOrders) grammatical sentences found in the banks, \(provedTraps) trap placements proved wrong, \(meaningTraps) wrong-by-meaning (hand-checked), \(skipped) skipped")
     return problems
 }
