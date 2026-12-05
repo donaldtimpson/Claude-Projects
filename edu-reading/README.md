@@ -355,17 +355,47 @@ files** — the repo is public. They're committed encrypted as
 `~/.config/sound-it-out/sounds.key` and run `tools/sounds/decrypt.sh`. Details in
 `tools/phoneme-clips-LICENSES.md`.
 
-## Writing
+## Drawing and writing
 
-**Draw** comes first: twenty pictures built from the pre-writing strokes in the
-order they develop — line down, line across, circle, cross, diagonals, triangle,
-square, zigzag, waves, arcs, spiral — each finishing as its emoji. **Trace** then
-teaches formation: stroke order, a green numbered start dot, a direction arrow, a
-pen-tip demo, three-line paper, lowercase first. Strokes are hand-authored in
-`Strokes.swift` (a tiny path language, documented there); progress only advances
-*along* a stroke, so a backwards or scribbled letter no longer passes, but the band
-is wide and a lifted finger carries on where it stopped. `-screen strokesheet
-lower|upper|digits|pictures` (DEBUG) draws every stroke set at once for checking.
+**Draw** (`DrawLibrary.swift`, `DrawStudio.swift`) is a studio, rebuilt for v2
+because drawing was v1's weakest part and the thing children like best. A picture
+is built in PARTS, in the order a child would draw it (the snowman's body, head,
+eyes, buttons, arms), from 24 pictures ordered by pre-writing development: lines
+down and across, circles, circles with lines, corners and diagonals. Then:
+
+- **The child's own line is the picture.** The finger always leaves crayon (faint
+  where it wanders, full where it follows the guide); nothing is pasted over it.
+  A stroke may start anywhere near the green dot, and a lifted finger carries on.
+- **A goal and a demo:** the finished picture sits small in the corner, and a hand
+  traces each part slowly — again whenever the child pauses for five seconds.
+- **Color it in:** tap inside a shape to fill it (or tap a line to recolor it),
+  scribble anywhere, add stickers (the snowman's hat lands on his head), undo.
+- **It comes alive:** the picture's motion and particles (snow falls, arms wave,
+  the fish swims, smoke curls from the chimney) and its word is shown and sounded out.
+- **Kept on the fridge** (`DrawingStore`, JSON per profile in Application Support,
+  newest 120) — the gallery, the My World strip and the home Draw card all show it.
+  There is also a blank page.
+
+Parts are `trace`, `dot` or `given` (pre-drawn, so early pictures can be rich);
+closed parts are colorable. Every Play session ends with the next undrawn picture.
+`-screen drawsheet` (DEBUG) renders every finished example at once;
+`-screen drawpic -drawstate colour|alive <name>` opens a picture mid-way.
+`UITests/DrawStudioTests.swift` draws the rain with a finger.
+
+**Trace** teaches letter formation with the same manners: stroke order, a green
+start dot and direction arrow, a slow hand demo that replays when idle, three-line
+paper, lowercase first, and a faint trail wherever the finger goes. Strokes are
+hand-authored in `Strokes.swift` (a tiny path language, documented there; the Draw
+pictures use it too); progress only advances *along* a stroke, so a backwards or
+scribbled letter doesn't pass. `-screen strokesheet lower|upper|digits` (DEBUG)
+draws every stroke set at once for checking.
+
+## Letter Sounds
+
+Hear a sound, tap its letter (two choices while a set is new, three after). It is
+what each Play letter step is built on: a letter step is done when every letter is
+traced and its sound matched twice. (It used to need First Sound, whose pictured
+words never start with a vowel — so the first letter step could never finish.)
 
 ## App Store notes
 
