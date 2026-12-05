@@ -174,6 +174,17 @@ struct DrawArt: View {
 
                 // 2. Guides for the parts still to draw: wide and faint — where the ink goes.
                 for i in guides where i < strokes.count {
+                    if let area = picture?.parts[i].area {
+                        let box = CGRect(x: ox + area.minX * side, y: oy + area.minY * side,
+                                         width: area.width * side, height: area.height * side)
+                        whole.stroke(Path(roundedRect: box, cornerRadius: side * 0.03),
+                                     with: .color((i == current ? Theme.go : Self.paleInk).opacity(i == current ? 0.8 : 0.4)),
+                                     style: StrokeStyle(lineWidth: 2.5, dash: [7, 6]))
+                        if i == current {
+                            whole.draw(Text("✨").font(.system(size: side * 0.06)), at: CGPoint(x: box.midX, y: box.midY))
+                        }
+                        continue
+                    }
                     let pts = strokes[i].first?.points ?? []
                     if strokes[i].first?.isDot == true, let p = pts.first {
                         let r = side * 0.03
@@ -184,7 +195,7 @@ struct DrawArt: View {
                                      style: StrokeStyle(lineWidth: side * (i == current ? 0.075 : 0.05), lineCap: .round, lineJoin: .round))
                     }
                 }
-                if let c = current, c < strokes.count, strokes[c].first?.isDot == false {
+                if let c = current, c < strokes.count, strokes[c].first?.isDot == false, picture?.parts[c].area == nil {
                     whole.stroke(path(strokes[c].first?.points ?? []), with: .color(Theme.go.opacity(0.7)),
                                  style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [2, 9]))
                 }
@@ -464,7 +475,7 @@ struct GuidedDrawView: View {
                 if let h = hintAt {
                     TapHint().position(x: ox + h.x * side, y: oy + h.y * side).allowsHitTesting(false)
                 }
-                if phase == .trace, let p = currentPart { marker(p, side: side, ox: ox, oy: oy) }
+                if phase == .trace, let p = currentPart, picture.parts[p].kind != .free { marker(p, side: side, ox: ox, oy: oy) }
                 if let d = demo, let p = currentPart, let pts = strokes[p].first?.points, !pts.isEmpty {
                     let q = pts[min(Int(d * CGFloat(pts.count - 1)), pts.count - 1)]
                     Text("👆").font(.system(size: side * 0.11))
@@ -585,12 +596,21 @@ struct GuidedDrawView: View {
                 stopDemo(); armIdle()
                 let u = CGPoint(x: (v.location.x - ox) / side, y: (v.location.y - oy) / side)
                 let band = max(30 / side, 0.085)
+                let fresh = !touching
                 if !touching {
                     touching = true
                     // Start on the dot — or anywhere close to where the line has got to.
                     let here = s.points[min(progressPt, s.points.count - 1)]
                     started = dist(u, here) < band * 2.6
                     if !started { pulse() }
+                }
+                if let area = picture.parts[part].area {
+                    // Free drawing inside the area: any line, the child's own.
+                    if fresh { started = area.insetBy(dx: -0.06, dy: -0.06).contains(u) }
+                    if started {
+                        if let last = ink.last { if dist(last, u) > 0.006 { ink.append(u) } } else { ink.append(u) }
+                    } else { faint.append(u) }
+                    return
                 }
                 if s.isDot {
                     // Generous, but never so wide it could take a neighbouring dot too.
@@ -623,7 +643,14 @@ struct GuidedDrawView: View {
                     completePart(part, line: line)
                 }
             }
-            .onEnded { _ in touching = false; started = false; faint = []; needsLift = false }
+            .onEnded { _ in
+                // A free part is done when the finger lifts after a real line.
+                if phase == .trace, let part = currentPart, picture.parts[part].kind == .free {
+                    let length = zip(ink, ink.dropFirst()).reduce(CGFloat(0)) { $0 + dist($1.0, $1.1) }
+                    if length > 0.18 { completePart(part, line: ink) }
+                }
+                touching = false; started = false; faint = []; needsLift = false
+            }
     }
 
     private func completePart(_ part: Int, line: [CGPoint]) {
@@ -642,6 +669,8 @@ struct GuidedDrawView: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { Voice.shared.say("Now color it in!") }
             colourState.acted = Date()
             armColourHint()
+        } else if let say = currentPart.flatMap({ picture.parts[$0].say }) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { Voice.shared.say(say) }
         } else {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { if demo == nil && !touching { runDemo() } }
         }
@@ -678,6 +707,7 @@ struct GuidedDrawView: View {
     private func runDemo() {
         stopDemo()
         guard phase == .trace, let part = currentPart, let s = strokes[part].first else { return }
+        if picture.parts[part].kind == .free { return }
         let length = zip(s.points, s.points.dropFirst()).reduce(0) { $0 + dist($1.0, $1.1) }
         let duration = s.isDot ? 0.8 : max(1.1, Double(length) / 0.32)
         demo = 0

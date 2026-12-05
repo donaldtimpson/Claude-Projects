@@ -14,7 +14,7 @@ import SwiftUI
 // can be rich (a cloud to rain from) while the child only does the easy strokes.
 
 struct DrawPart {
-    enum Kind { case trace, dot, given }
+    enum Kind { case trace, dot, given, free }
     let kind: Kind
     let path: String
     /// A closed shape: it can be coloured in by tapping inside it.
@@ -25,12 +25,20 @@ struct DrawPart {
     var ink: UInt? = nil
     /// The part moves when the picture comes alive (arms wave, wings flap).
     var wiggle: Wiggle? = nil
+    /// A FREE part: drawn any way the child likes inside this area (the cat's tail,
+    /// grass). `path` is then only the sample shown in the finished example.
+    var area: CGRect? = nil
+    /// What to say when this part comes up (free parts ask for it in words).
+    var say: String? = nil
 
     struct Wiggle { let anchor: CGPoint; let degrees: Double; var speed: Double = 2.2 }
 
     static func trace(_ p: String, closed: Bool = false, fill: UInt? = nil, ink: UInt? = nil,
                       wiggle: Wiggle? = nil) -> DrawPart {
         DrawPart(kind: .trace, path: p, closed: closed, fill: fill, ink: ink, wiggle: wiggle)
+    }
+    static func free(_ area: CGRect, sample: String, ink: UInt? = nil, say: String) -> DrawPart {
+        DrawPart(kind: .free, path: sample, ink: ink, area: area, say: say)
     }
     static func dot(_ x: Double, _ y: Double) -> DrawPart { DrawPart(kind: .dot, path: "D \(x) \(y)") }
     static func given(_ p: String, closed: Bool = false, fill: UInt? = nil) -> DrawPart {
@@ -200,6 +208,8 @@ enum DrawLibrary {
             .trace("A .5 .33 .26 -90 -450", closed: true, fill: green),
             .trace("M .44 .57 L .44 .95 L .56 .95 L .56 .57", closed: true, fill: brown),
             .dot(0.38, 0.3), .dot(0.6, 0.24), .dot(0.55, 0.43),
+            .free(CGRect(x: 0.04, y: 0.86, width: 0.92, height: 0.12), sample: "W .08 .93 .92 .025 7",
+                  ink: 0x4CAF50, say: "Now draw some grass!"),
         ], stickers: [DrawSticker(emoji: "🐿️"), DrawSticker(emoji: "🦉"), DrawSticker(emoji: "🍎")],
         motion: .sway, particles: .leaves),
 
@@ -218,6 +228,8 @@ enum DrawLibrary {
             .dot(0.5, 0.64),
             .trace("M .36 .66 L .1 .62", wiggle: .init(anchor: CGPoint(x: 0.36, y: 0.66), degrees: 8)),
             .trace("M .64 .66 L .9 .62", wiggle: .init(anchor: CGPoint(x: 0.64, y: 0.66), degrees: -8)),
+            .free(CGRect(x: 0.74, y: 0.62, width: 0.24, height: 0.34), sample: "M .76 .86 A .84 .74 .12 120 -60",
+                  ink: 0xF28C28, say: "Now give the cat a tail — any way you like!"),
         ], stickers: [DrawSticker(emoji: "🎀", at: CGPoint(x: 0.7, y: 0.33), size: 0.12), DrawSticker(emoji: "🐟")],
         motion: .rock, particles: .hearts),
 
@@ -227,6 +239,8 @@ enum DrawLibrary {
             .trace("M .88 .8 L .1 .8", ink: green),
             .trace("M .14 .8 L .1 .55", ink: green),
             .dot(0.1, 0.52),
+            .free(CGRect(x: 0.06, y: 0.84, width: 0.88, height: 0.13), sample: "W .3 .9 .95 .015 3",
+                  ink: 0x8FC1E3, say: "Snails leave a shiny trail. Draw one!"),
         ], stickers: [DrawSticker(emoji: "🍄"), DrawSticker(emoji: "🌿")], motion: .crawl, particles: .leaves),
 
         DrawPicture(name: "ladybug", parts: [

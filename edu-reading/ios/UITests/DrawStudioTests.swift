@@ -81,4 +81,39 @@ final class DrawStudioTests: XCTestCase {
         sleep(1)
         XCTAssertEqual(canvas.value as? String, "trace 4", "one tap, one eye")
     }
+
+    /// The tree ends with grass the child draws any way they like.
+    func testTreeWithFreeGrass() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-screen", "drawpic", "tree"]
+        app.launch()
+        let canvas = app.otherElements["drawCanvas"]
+        XCTAssertTrue(canvas.waitForExistence(timeout: 5))
+        sleep(2)
+        let f = canvas.frame
+        let side = min(f.width, f.height)
+        let ox = (f.width - side) / 2, oy = (f.height - side) / 2
+        func at(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
+            canvas.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: ox + x * side, dy: oy + y * side))
+        }
+        func drag(_ pts: [(CGFloat, CGFloat)]) {
+            for (a, b) in zip(pts, pts.dropFirst()) {
+                at(a.0, a.1).press(forDuration: 0.02, thenDragTo: at(b.0, b.1), withVelocity: 300, thenHoldForDuration: 0)
+            }
+        }
+        let crown = (0...18).map { k -> (CGFloat, CGFloat) in
+            let a = (-90 - CGFloat(k) * 20) * .pi / 180
+            return (0.5 + 0.26 * cos(a), 0.33 + 0.26 * sin(a))
+        }
+        drag(crown)
+        drag([(0.44, 0.57), (0.44, 0.76), (0.44, 0.95), (0.56, 0.95), (0.56, 0.76), (0.56, 0.57)])
+        at(0.38, 0.3).tap(); at(0.6, 0.24).tap(); at(0.55, 0.43).tap()
+        sleep(2)
+        XCTAssertEqual(canvas.value as? String, "trace 5", "crown, trunk and three apples")
+        // Grass: one free zigzag along the bottom, in a single touch.
+        at(0.1, 0.95).press(forDuration: 0.05, thenDragTo: at(0.9, 0.9), withVelocity: 400, thenHoldForDuration: 0.1)
+        sleep(2)
+        attach("tree-colour")
+        XCTAssertEqual(canvas.value as? String, "colour", "the grass finishes the drawing")
+    }
 }
