@@ -77,6 +77,9 @@ enum LibraryVoice {
         "br": "bɹə", "cr": "kɹə", "dr": "dɹə", "fr": "fɹə", "gr": "gɹə", "pr": "pɹə", "tr": "tɹə",
         "cl": "klə", "fl": "flə", "pl": "plə", "bl": "blə", "gl": "glə", "sl": "sllə",
         "sn": "snə", "sp": "spə", "st": "stə", "sk": "skə", "sm": "smə", "sw": "swə",
+        // Scriptorium's sounds (vowel teams, endings, schwa)
+        "oo": "u", "yoo": "ju", "aw": "ɔ", "awf": "ɔf", "ŭf": "ʌf", "er": "ɝ", "air": "ɛɹ", "eer": "ɪɹ",
+        "shun": "ʃən", "zhun": "ʒən", "ks": "ks", "ə": "ʌ", "əl": "əl",
     ]
 
     /// The utterance for `text`, with every /sound/ marked up as IPA.

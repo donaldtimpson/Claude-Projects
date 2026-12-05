@@ -114,7 +114,7 @@ the intro card (how to play, laurel goals, start level), the level-up banner and
 | Game | Premise | id |
 |---|---|---|
 | Polyphemus Is Hungry | Feed the Cyclops only foods with his sound. | `polyphemus` |
-| Scroll Catcher | Catch the falling letters to spell the word. | `scrollCatcher` |
+| Scriptorium | Hear each sound of the word, then catch the letters that spell it. | `scrollCatcher` |
 | Minerva's Owl | Aim the owl at the moth with the right kind of word. | `minervaOwl` |
 | Stepping Stones | Lay the word stones in sentence order so the frog can hop home. | `wordBridge` |
 | Synonym Snake | Eat the words that fit the sign — dodge the rest. | `synonymSnake` |
