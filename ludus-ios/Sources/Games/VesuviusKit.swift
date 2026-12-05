@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: - Vesuvius drag kit — shared by the Science world's drag-to-character games
 //
-// Dress Marcus and Zookeeper's Breakfast both have the child drag a chunky picture card onto a
+// Zookeeper's Breakfast (and once Dress Marcus) has the child drag a chunky picture card onto a
 // character (or a pen). The pieces: drop zones that report their frames, a generous hit test,
 // a draggable card that springs home when refused (a tap counts too — easiest for a 7-year-old),
 // and a few reaction bits: a speech bubble, a shake, a puff of emoji sparks.
