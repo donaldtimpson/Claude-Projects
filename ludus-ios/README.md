@@ -149,7 +149,7 @@ before "Who's playing?" is asked again; default 600).
 | Omnibus Driver | Passengers hop on and off — how many are riding? | `omnibus` |
 | Times Table Ninja | Slice the fruit from the right times table, dodge the bombs. | `timesTableNinja` |
 | Leo's Fountain | Fill each jug to just the right level — ½, ¾, 0.7, 40%. | `fountain` |
-| Libra | Fill the sack until the great scales balance. | `libra` |
+| Libra | Do the same to both pans until the mystery sack stands alone — then name its weight. | `libra` |
 
 ### The Lighthouse — Geography
 

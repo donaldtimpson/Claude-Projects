@@ -111,8 +111,8 @@ let ludusWorlds: [LudusWorld] = [
               icon: "🥷", howTo: how(("📣", "Hear which table to slice"), ("👉", "Swipe fruit from that table"), ("💣", "Never slice a bomb"))),
         .init(title: "Leo's Fountain", mechanic: "pour", premise: "Fill each jug to just the right level — ½, ¾, 0.7, 40%.", game: .fountain,
               icon: "🦁", howTo: how(("🏺", "Look at how full"), ("✋", "HOLD to pour"), ("💧", "Let go at just the right level"))),
-        .init(title: "Libra", mechanic: "balance", premise: "Fill the sack until the great scales balance.", game: .libra,
-              icon: "⚖️", howTo: how(("🍎", "Look at the other pan"), ("👆", "Tap weights into the sack"), ("⚖️", "Weigh it — make it level!"))),
+        .init(title: "Libra", mechanic: "balance", premise: "Do the same to both pans until the mystery sack stands alone — then name its weight.", game: .libra,
+              icon: "⚖️", howTo: how(("⚖️", "Keep the great scales level"), ("✋", "Drag the same off BOTH pans"), ("❓", "Get the sack alone — what does it weigh?"))),
     ]),
     LudusWorld(name: "Globe Trotters", subject: "Geography", emoji: "🌍", colorHex: Lu.sky, games: [
         .init(title: "Pigeon Post", mechanic: "map-tap", premise: "Pippa the pigeon flies your letters anywhere on the real world map.", game: .pigeonPost,
