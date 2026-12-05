@@ -671,10 +671,11 @@ private struct SSPlayArea: View {
                     ForEach(model.pops) { p in
                         LibraryBurst(glyphs: p.good ? ["✨", "⭐️", "✨", "🌟", "✨"] : ["💥", "🤢", "💥"]).position(center(p.cell))
                     }
-                    if let f = model.asking, model.phase == .playing, let head = model.snake.first {
-                        // Nose to a food, Vipera asks. The card sits at the board's far end from her.
+                    if let f = model.asking, model.phase == .playing {
+                        // Nose to a food, Vipera asks. The card sits at the board's far end from the
+                        // food (which may be across a wrap from her head), so both stay in view.
                         SSAskCard(model: model, food: f, width: min(w - 16, 330))
-                            .position(x: ox + w / 2, y: head.row < model.rows / 2 ? h - 62 : 62)
+                            .position(x: ox + w / 2, y: f.cell.row < model.rows / 2 ? h - 62 : 62)
                             .transition(.scale(scale: 0.85).combined(with: .opacity))
                     }
                 }
@@ -884,10 +885,10 @@ private struct SSAskCard: View {
         VStack(spacing: 8) {
             Button { LibraryVoice.say(model.spoken(food.word)) } label: {
                 HStack(spacing: 6) {
-                    Text("Eat").font(luFont(20, .heavy)).foregroundStyle(Color(hex: 0x2a1d10))
-                    Text(food.word).font(model.pictures ? .system(size: 30) : luFont(22, .black))
-                        .foregroundStyle(Color(hex: 0x2a5a1c)).lineLimit(1).minimumScaleFactor(0.5)
-                    Text("?").font(luFont(20, .heavy)).foregroundStyle(Color(hex: 0x2a1d10))
+                    (Text("Eat ").font(luFont(20, .heavy)).foregroundColor(Color(hex: 0x2a1d10))
+                     + Text(food.word).font(model.pictures ? .system(size: 30) : luFont(22, .black)).foregroundColor(Color(hex: 0x2a5a1c))
+                     + Text("?").font(luFont(20, .heavy)).foregroundColor(Color(hex: 0x2a1d10)))
+                        .lineLimit(1).minimumScaleFactor(0.5)
                     Image(systemName: "speaker.wave.2.fill").font(.system(size: 14, weight: .bold)).foregroundStyle(Color(hex: 0x6a4a22))
                 }
             }
