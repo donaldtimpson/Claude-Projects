@@ -621,10 +621,13 @@ private final class MosaicModel: ArcadeModel {
     var lines = ["MOSAIC SELFCHECK", "mirror maths bad=\(mirrorBad) flagChiral=\(flagChiral)"]
     for lv in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] {
         m.startLevel = lv; m.level = lv
+        var maxMs = 0.0
         var bad = 0, twoGap = 0, notInBasket = 0, decoyIsAnswer = 0, longNumeral = 0
         var kinds: [String: Int] = [:]
         for _ in 0..<(lv >= 8 ? 60 : 120) {
+            let t0 = Date()
             let p = mMake(m)
+            maxMs = max(maxMs, Date().timeIntervalSince(t0) * 1000)
             if !mCheck(p) { bad += 1 }
             if p.gaps.count == 2 { twoGap += 1 }
             let k = "\(p.rule)" + (p.tiles[0].shape == 8 ? "#" : "")
@@ -636,7 +639,7 @@ private final class MosaicModel: ArcadeModel {
             if answers.contains(where: { a in !basket.contains(a) }) { notInBasket += 1 }
             if p.tiles.contains(where: { $0.shape == 8 && mRoman($0.pips).count > 6 }) { longNumeral += 1 }
         }
-        lines.append("L\(lv): bad=\(bad) twoGap=\(twoGap) decoyIsAnswer=\(decoyIsAnswer) notInBasket=\(notInBasket) longNumeral=\(longNumeral) kinds=\(kinds.sorted { $0.key < $1.key }.map { "\($0.key):\($0.value)" }.joined(separator: ","))")
+        lines.append("L\(lv): maxMs=\(Int(maxMs)) bad=\(bad) twoGap=\(twoGap) decoyIsAnswer=\(decoyIsAnswer) notInBasket=\(notInBasket) longNumeral=\(longNumeral) kinds=\(kinds.sorted { $0.key < $1.key }.map { "\($0.key):\($0.value)" }.joined(separator: ","))")
     }
     m.startLevel = 1; m.level = 1
     print(lines.joined(separator: "\n"))

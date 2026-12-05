@@ -376,6 +376,14 @@ private final class ChariotModel: ArcadeModel {
             triedOnce = false; failTrace = nil; wrongCmd = nil; wrongProc = nil
             puzzleID += 1
         }
+        #if DEBUG
+        // LUDUS_CC_COACH=1: start with the answer laid out one square per step (as far as it
+        // fits), so the ×2 coach mark shows without touching the screen.
+        if ProcessInfo.processInfo.environment["LUDUS_CC_COACH"] != nil, pz.procSlots == 0 {
+            let flat = pz.answer.flatMap { Array(repeating: CCCmd(dir: $0.dir), count: $0.times) }
+            program = Array(flat.prefix(pz.slots)).map { CCCmd(dir: $0.dir) }
+        }
+        #endif
         armHint()
     }
 
