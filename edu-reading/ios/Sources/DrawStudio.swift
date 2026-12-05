@@ -563,7 +563,7 @@ struct GuidedDrawView: View {
             withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) { phase = .colour }
             colourState.colour = picture.parts.first(where: { $0.closed && $0.kind != .given })?.fill ?? Crayon.colours[0]
             if colourState.colour == 0xFFFFFF { colourState.colour = Crayon.colours[4] }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { Voice.shared.say("Now colour it in!") }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { Voice.shared.say("Now color it in!") }
         } else {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { if demo == nil && !touching { runDemo() } }
         }

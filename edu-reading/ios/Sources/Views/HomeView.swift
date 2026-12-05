@@ -6,68 +6,82 @@ struct HomeView: View {
     @Environment(Profiles.self) private var profiles
     private let c = ReadingContent.shared
 
-    private let grid = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+    /// Two columns on a phone, more as the screen allows — never giant empty tiles.
+    private let grid = [GridItem(.adaptive(minimum: 150, maximum: 220), spacing: 12)]
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
-                    header
+            GeometryReader { geo in
+                let wide = geo.size.width > 640
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 22) {
+                        header
 
-                    // ONE thing to press. The path decides what's inside; a child who
-                    // can't read the rest of this screen can still start here.
-                    NavigationLink { SessionView() } label: { PlayCard() }
-                        .buttonStyle(.plain)
+                        // ONE thing to press, and beside it the thing children ask for.
+                        // The path decides what's inside Play; a child who can't read
+                        // the rest of this screen can still start here.
+                        let hero = Group {
+                            NavigationLink { SessionView() } label: { PlayCard() }
+                                .buttonStyle(.plain)
+                            NavigationLink { DrawHub() } label: { DrawCard() }
+                                .buttonStyle(.plain)
+                        }
+                        if wide { HStack(spacing: 16) { hero } } else { VStack(spacing: 14) { hero } }
 
-                    if !progress.stickers.isEmpty {
-                        NavigationLink { WorldView() } label: {
-                            StickerBoard(stickers: Array(progress.stickers.suffix(14)), size: 28)
-                                .frame(maxWidth: .infinity)
-                                .padding(12)
-                                .background(Skin.live.card.opacity(0.7), in: RoundedRectangle(cornerRadius: 18))
+                        if !progress.stickers.isEmpty {
+                            NavigationLink { WorldView() } label: {
+                                StickerBoard(stickers: Array(progress.stickers.suffix(wide ? 24 : 14)), size: 28)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(12)
+                                    .background(Skin.live.card.opacity(0.7), in: RoundedRectangle(cornerRadius: 18))
+                            }
+                            .buttonStyle(.plain)
+                        }
+
+                        // Everything else, to explore freely — big pictures rather than a
+                        // list of names, so a pre-reader still has somewhere to aim.
+                        section("LISTEN AND PLAY") {
+                            GridTile(emoji: "🖼️", tint: 0xD9646E, name: "Look and Say") { PictureDecksHub() }
+                            GridTile(emoji: "🔎", tint: 0x3E8FA8, name: "Find It") { QuizView() }
+                            if Voice.shared.hasAnyLetterAudio {
+                                GridTile(emoji: "👂", tint: 0x2E7D6E, name: "Sound Hunt") { SoundGameView(mode: .blend) }
+                                GridTile(emoji: "🔉", tint: 0xC8433A, name: "First Sound") { SoundGameView(mode: .first) }
+                                GridTile(emoji: "🅰️", tint: 0xE0A038, name: "Letter Sounds") { LetterSoundView() }
+                            }
+                            GridTile(emoji: "🎵", tint: 0x7A5EA8, name: "Rhyme Time") { RhymeView() }
+                            GridTile(emoji: "🃏", tint: 0x5C7FC4, name: "Match Up") { MatchView() }
+                        }
+                        section("READ") {
+                            GridTile(emoji: "🔤", tint: 0xE0A038, name: "Letters") { LettersView() }
+                            GridTile(emoji: "🤝", tint: 0x2E7D6E, name: "Blending") { BlendingView() }
+                            GridTile(emoji: "🐱", tint: 0x3E9077, name: "Word Families") { WordBlendingView() }
+                            GridTile(emoji: "📝", tint: 0x3B7EA1, name: "Words") { WordsView() }
+                            GridTile(emoji: "❤️", tint: 0xC8433A, name: "By Heart") { HeartWordsView() }
+                            GridTile(emoji: "💬", tint: 0x7A5EA8, name: "Sentences") { SentencesView() }
+                            GridTile(emoji: "📚", tint: 0x2E9E4F, name: "Little Books") { BooksView() }
+                        }
+                        section("WRITE") {
+                            GridTile(emoji: "✏️", tint: 0x7A5EA8, name: "Trace") { TraceView() }
+                            GridTile(emoji: "🧩", tint: 0xC98A3E, name: "Build a Word") { SpellView() }
+                        }
+                        section("MORE") {
+                            GridTile(emoji: "🎨", tint: 0x4E8FBF, name: "Colors") { ColorsView() }
+                            GridTile(emoji: "🔷", tint: 0x6FA368, name: "Shapes") { ShapesView() }
+                            GridTile(emoji: "🔢", tint: 0xC98A3E, name: "Numbers") { NumbersView() }
+                        }
+
+                        NavigationLink { ParentGateView() } label: {
+                            Label("For grown-ups", systemImage: "lock.fill")
+                                .font(.andika(14))
+                                .foregroundStyle(Skin.live.onSkySoft)
+                                .frame(maxWidth: .infinity, minHeight: 44)
                         }
                         .buttonStyle(.plain)
                     }
-
-                    // Everything else, to explore freely — big pictures rather than a
-                    // list of names, so a pre-reader still has somewhere to aim.
-                    section("LISTEN AND LOOK") {
-                        GridTile(emoji: "🖼️", tint: 0xD9646E, name: "Look and Say") { PictureDecksHub() }
-                        GridTile(emoji: "🔎", tint: 0x3E8FA8, name: "Find It") { QuizView() }
-                        if Voice.shared.hasAnyLetterAudio {
-                            GridTile(emoji: "👂", tint: 0x2E7D6E, name: "Sound Hunt") { SoundGameView(mode: .blend) }
-                            GridTile(emoji: "🔉", tint: 0xC8433A, name: "First Sound") { SoundGameView(mode: .first) }
-                        }
-                        GridTile(emoji: "🎵", tint: 0x7A5EA8, name: "Rhyme Time") { RhymeView() }
-                        GridTile(emoji: "🃏", tint: 0x3E8FA8, name: "Match Up") { MatchView() }
-                        GridTile(emoji: "🎨", tint: 0x4E8FBF, name: "Colours") { ColorsView() }
-                        GridTile(emoji: "🔷", tint: 0x6FA368, name: "Shapes") { ShapesView() }
-                        GridTile(emoji: "🔢", tint: 0xC98A3E, name: "Numbers") { NumbersView() }
-                    }
-                    section("READ") {
-                        GridTile(emoji: "🔤", tint: 0xE0A038, name: "Letters") { LettersView() }
-                        GridTile(emoji: "🤝", tint: 0x2E7D6E, name: "Blending") { BlendingView() }
-                        GridTile(emoji: "🐱", tint: 0x3E9077, name: "Word Families") { WordBlendingView() }
-                        GridTile(emoji: "📝", tint: 0x3B7EA1, name: "Words") { WordsView() }
-                        GridTile(emoji: "❤️", tint: 0xC8433A, name: "By Heart") { HeartWordsView() }
-                        GridTile(emoji: "💬", tint: 0x7A5EA8, name: "Sentences") { SentencesView() }
-                        GridTile(emoji: "📚", tint: 0x2E9E4F, name: "Little Books") { BooksView() }
-                    }
-                    section("WRITE") {
-                        GridTile(emoji: "🖍️", tint: 0xE0724E, name: "Draw") { DrawHub() }
-                        GridTile(emoji: "✏️", tint: 0x7A5EA8, name: "Trace") { TraceView() }
-                        GridTile(emoji: "🧩", tint: 0xC98A3E, name: "Build a Word") { SpellView() }
-                    }
-
-                    NavigationLink { ParentGateView() } label: {
-                        Label("For grown-ups", systemImage: "lock.fill")
-                            .font(.andika(14))
-                            .foregroundStyle(Skin.live.onSkySoft)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .buttonStyle(.plain)
+                    .padding(18)
+                    .frame(maxWidth: 980)
+                    .frame(maxWidth: .infinity)
                 }
-                .padding(18)
             }
             .background(Skin.current.appGround.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
@@ -147,6 +161,41 @@ private struct PlayCard: View {
                            startPoint: .topLeading, endPoint: .bottomTrailing),
             in: RoundedRectangle(cornerRadius: 28, style: .continuous))
         .shadow(color: accent.opacity(0.35), radius: 12, y: 6)
+    }
+}
+
+/// The way into the Draw studio: the child's latest picture if there is one
+/// (their own work, moving), otherwise a snowman waiting to be drawn.
+private struct DrawCard: View {
+    @Environment(Progress.self) private var progress
+    private let store = DrawingStore.shared
+
+    var body: some View {
+        let accent = Color(hex: 0x4E8FBF)
+        HStack(spacing: 18) {
+            Group {
+                if let d = store.drawings.first { DrawArt(drawing: d, alive: true) }
+                else { DrawArt(drawing: DrawLibrary.example(DrawLibrary.find("snowman") ?? DrawLibrary.all[0]), alive: true) }
+            }
+            .padding(8)
+            .frame(width: 104, height: 104)
+            .background(.white, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .shadow(color: .black.opacity(0.15), radius: 6, y: 3)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("🖍️").font(.system(size: 44))
+                Text("Draw").font(.andika(14, bold: true)).foregroundStyle(.white.opacity(0.92))
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, minHeight: 140)
+        .background(
+            LinearGradient(colors: [accent, accent.mixed(with: .black, amount: 0.2)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .shadow(color: accent.opacity(0.35), radius: 12, y: 6)
+        .onAppear { store.load(progress.profileID) }
+        .accessibilityLabel("Draw")
     }
 }
 

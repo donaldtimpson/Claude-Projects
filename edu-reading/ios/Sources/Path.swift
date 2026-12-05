@@ -113,7 +113,7 @@ enum LearningPath {
         var out: [PathStep] = []
 
         out.append(PathStep(
-            id: "words", emoji: "🖼️", title: "Naming things",
+            id: "words", emoji: "🐶", title: "Naming things",
             detail: "Finds 15 different pictures by ear in Find It.",
             // Read mode in Find It credits words READ rather than known; either counts.
             isDone: { $0.knownWords.union($0.readWords).count >= 15 },

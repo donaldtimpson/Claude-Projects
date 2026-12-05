@@ -33,7 +33,7 @@ enum Awards {
               face: "🎯", tint: 0xC98A3E),
         Award(id: "a-sentence", name: "A Whole Sentence", blurb: "You read a sentence",
               face: "📖", tint: 0x7A5EA8),
-        Award(id: "all-colours", name: "Every Colour", blurb: "All eleven colours",
+        Award(id: "all-colours", name: "Every Color", blurb: "All eleven colors",
               face: "🌈", tint: 0xD9646E),
         Award(id: "all-shapes", name: "Every Shape", blurb: "All fifteen shapes",
               face: "🔷", tint: 0x3E8FA8),
