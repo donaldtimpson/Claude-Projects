@@ -671,7 +671,10 @@ private let scHomophones: [String: Set<String>] = {
 private struct SCTile {
     let text: String
     let right: Bool
-    var x: CGFloat, y: CGFloat
+    /// Where it is, as a share of the play area (not points), so turning the iPad keeps the wave
+    /// falling: its column in the row, and how far down the fall (0 under the page, 1 at the desk).
+    let slot: Int
+    var prog: CGFloat = 0
     var delay: Double
     let sway: Double
     var state: State = .falling
@@ -690,8 +693,6 @@ private struct SCLesson: Equatable {
 
 @MainActor
 private final class ScriptModel: ArcadeModel {
-    /// Falling tiles are laid out in points across the old desk: a turn re-deals the wave.
-    override var pausesOnRelayout: Bool { true }
     @Published var word = scCVC[0]
     @Published var owner: [Int] = []
     @Published var filled = 0                  // sounds written, in order
@@ -711,6 +712,9 @@ private final class ScriptModel: ArcadeModel {
     private(set) var glow = false
     private(set) var tileW: CGFloat = 70
     private(set) var tileFont: CGFloat = 30
+    /// The wave's row: how many columns, and the longest spelling (sets the tile width).
+    private var cols = 1, longest: CGFloat = 1
+    private let gap: CGFloat = 20
     var tileH: CGFloat { min(64, tileW * 0.74) }
     private(set) var size: CGSize = .zero
     private var lastTick: Date?
@@ -807,26 +811,40 @@ private final class ScriptModel: ArcadeModel {
     private func spawn() {
         guard let wv = waves[filled], size.width > 0 else { return }
         let n = wv.tiles.count
-        let longest = CGFloat(wv.tiles.map(\.count).max() ?? 1)
-        let gap: CGFloat = 20
-        tileW = min(max(70, 34 + longest * 17), (size.width - 28 - gap * CGFloat(n - 1)) / CGFloat(n))
-        tileFont = min(32, (tileW - 18) / max(1.6, longest * 0.6))
+        cols = n
+        longest = CGFloat(wv.tiles.map(\.count).max() ?? 1)
+        sizeTiles()
         let slots = (0..<n).shuffled()
-        let span = CGFloat(n) * tileW + CGFloat(n - 1) * gap
-        let x0 = (size.width - span) / 2 + tileW / 2
         tiles = wv.tiles.enumerated().map { k, s in
-            let x = x0 + CGFloat(slots[k]) * (tileW + gap)
-            return SCTile(text: s, right: s == word.segs[filled].spell, x: x, y: panelBottom + 30,
-                          delay: Double(slots[k]) * 0.18 + Double.random(in: 0...0.25), sway: Double.random(in: 0...6.28))
+            SCTile(text: s, right: s == word.segs[filled].spell, slot: slots[k],
+                   delay: Double(slots[k]) * 0.18 + Double.random(in: 0...0.25), sway: Double.random(in: 0...6.28))
         }
         waveNo += 1
         glow = missRun >= 2
     }
 
+    /// Tile size for this wave's row across the current width.
+    private func sizeTiles() {
+        let n = CGFloat(cols)
+        tileW = min(max(70, 34 + longest * 17), (size.width - 28 - gap * (n - 1)) / n)
+        tileFont = min(32, (tileW - 18) / max(1.6, longest * 0.6))
+    }
+
+    /// Where a falling tile is in points, from its column and fall progress in today's geometry.
+    private func tileX(_ t: SCTile) -> CGFloat {
+        let n = CGFloat(cols)
+        let span = n * tileW + (n - 1) * gap
+        return (size.width - span) / 2 + tileW / 2 + CGFloat(t.slot) * (tileW + gap)
+    }
+    private var fallTop: CGFloat { panelBottom + 30 }
+    private func tileY(_ t: SCTile) -> CGFloat { fallTop + t.prog * (floorY - fallTop) }
+
     // MARK: Frame loop
 
     func step(_ date: Date, size: CGSize) {
+        let resized = self.size != size
         self.size = size
+        if resized && !tiles.isEmpty { sizeTiles() }
         guard let prev = lastTick else { lastTick = date; return }
         lastTick = date
         let dt = min(max(date.timeIntervalSince(prev), 0), 0.05)
@@ -835,14 +853,13 @@ private final class ScriptModel: ArcadeModel {
 
         var fall = ramp(8.0, 4.0, from: 1, to: 10.5)
         if missRun >= 2 { fall *= 1.35 }
-        let speed = (floorY - panelBottom - 30) / CGFloat(fall)
         var rightFell = false
         for i in tiles.indices {
             switch tiles[i].state {
             case .falling:
                 if tiles[i].delay > 0 { tiles[i].delay -= dt; continue }
-                tiles[i].y += speed * CGFloat(dt)
-                if tiles[i].y >= floorY - 20 { tiles[i].state = .fading; tiles[i].t = 0; if tiles[i].right { rightFell = true } }
+                tiles[i].prog += CGFloat(dt / fall)
+                if tileY(tiles[i]) >= floorY - 20 { tiles[i].state = .fading; tiles[i].t = 0; if tiles[i].right { rightFell = true } }
             case .flying:
                 tiles[i].t = min(1, tiles[i].t + CGFloat(dt) / 0.42)
             case .wrong, .fading:
@@ -948,7 +965,8 @@ private final class ScriptModel: ArcadeModel {
             let arc = sin(e * .pi) * -60
             return CGPoint(x: t.from.x + (t.to.x - t.from.x) * e, y: t.from.y + (t.to.y - t.from.y) * e + arc)
         default:
-            return CGPoint(x: t.x + CGFloat(sin(t.sway + t.y / 46) * 4), y: t.y)
+            let y = tileY(t)
+            return CGPoint(x: tileX(t) + CGFloat(sin(t.sway + y / 46) * 4), y: y)
         }
     }
 
@@ -972,7 +990,7 @@ private final class ScriptModel: ArcadeModel {
 
     /// One decision per wave, like a child: tap the right tile, or a wrong one.
     override func botAct(correct: Bool) {
-        let live = tiles.filter { $0.state == .falling && $0.delay <= 0 && $0.y > panelBottom + 50 }
+        let live = tiles.filter { $0.state == .falling && $0.delay <= 0 && tileY($0) > panelBottom + 50 }
         guard botWave != waveNo, lesson == nil, let right = live.first(where: { $0.right }) else { return }
         botWave = waveNo
         let pick = correct ? right : (live.first { !$0.right } ?? right)
