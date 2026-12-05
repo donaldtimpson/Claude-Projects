@@ -36,6 +36,7 @@ private struct BQ {
     var dots = 0                      // counting dots under the call (the very start)
     var frac: BFrac? = nil            // the call is a fraction (drawn stacked)
     var onLabelOK = false             // the fully labelled 0–10 start may ask a labelled number
+    var rivals: [Int] = []            // fractions: the denominators in play (a hit must rule them all out)
     var span: Double { hi - lo }
 }
 
@@ -216,9 +217,11 @@ private final class BallistaModel: ArcadeModel {
         case 2:   // 0–100: tens first, then any number
             let labels = thin(3.2, all: stride(0, 100, 10), mid: [0, 50, 100], ends: [0, 100])
             let tens = chance(1, from: 3.2, to: 4.6) ? false : true
-            let t = tens ? pick(stride(10, 90, 10), avoid: labels) : pick(stride(3, 97, 1), avoid: labels)
+            // "Tens first": while every ten is printed, the round numbers asked are the fives
+            // between them (15, 35 …); once the labels thin, the tens themselves come in.
+            let t = tens ? pick(stride(5, 95, 5), avoid: labels) : pick(stride(3, 97, 1), avoid: labels)
             return BQ(lo: 0, hi: 100, minor: 10, labels: labels, target: t, call: bFmt(t), say: bSay(t),
-                      tol: max(2.5, 100 * share))
+                      tol: min(4, max(2.5, 100 * share)))
         case 3:   // −10…10
             let labels = thin(4.4, all: stride(-10, 10, 2), mid: [-10, -5, 0, 5, 10], ends: [-10, 0, 10])
             var t = pick(stride(-9, 9, 1), avoid: labels)
@@ -237,9 +240,11 @@ private final class BallistaModel: ArcadeModel {
         case 6:   // decimals: tenths on 0–1, or x.y on 0–10
             if Bool.random() {
                 let labels = thin(7.0, all: stride(0, 1, 0.1), mid: [0, 0.5, 1], ends: [0, 1])
-                let t = pick(stride(0.1, 0.9, 0.1), avoid: labels)
+                // While every tenth is printed, ask the halfway hundredths (0.35); tenths come in
+                // as the labels thin. The window stays under half a 0.05 step.
+                let t = pick(stride(0.05, 0.95, 0.05), avoid: labels)
                 return BQ(lo: 0, hi: 1, minor: 0.1, labels: labels, target: t, call: bFmt(t), say: bSay(t),
-                          tol: max(0.025, share))
+                          tol: min(0.024, max(0.02, share)))
             }
             let labels = thin(7.0, all: stride(0, 10, 1), mid: [0, 5, 10], ends: [0, 10])
             let t = Double(r(1...9)) + Double(r(1...9)) / 10
@@ -291,15 +296,23 @@ private final class BallistaModel: ArcadeModel {
     /// estimate), equivalent names show up (6⁄8 on quarters) and the line grows to 0–2 / 0–3 with
     /// improper and mixed numbers.
     private func fractionQ(start s: Double, share: Double) -> BQ {
-        let dens = d < s + 0.8 ? [2, 3, 4] : [2, 3, 4, 5, 6, 8]
         let late = chance(1, from: s + 1.2, to: s + 2.6)
         var whole = 0, hi = 1.0
         if late && Bool.random() {                       // a longer line: 0–2 or 0–3
             hi = Bool.random() ? 2 : 3
             whole = Int.random(in: 0...(Int(hi) - 1))
         }
-        let dd = dens.randomElement()!
+        // Halves/thirds/quarters first; fifths, sixths, eighths join on 0–1. The long lines keep
+        // to halves/thirds/quarters: 2⅕ vs 2⅙ would need a window narrower than a fingertip.
+        let dens = d < s + 0.8 || hi > 1 ? [2, 3, 4] : [2, 3, 4, 5, 6, 8]
+        var dd = dens.randomElement()!
         var n = Int.random(in: 1...(dd - 1))
+        // On 0–1, skip a fraction with a rival closer than 0.03 (2⁄5 vs 3⁄8): it can't be fairly told apart.
+        for _ in 0..<40 {
+            dd = dens.randomElement()!
+            n = Int.random(in: 1...(dd - 1))
+            if bGcd(n, dd) == 1 && Self.rivalGap(Double(whole) + Double(n) / Double(dd), dens: dens, hi: hi) >= 0.03 { break }
+        }
         while bGcd(n, dd) != 1 { n = Int.random(in: 1...(dd - 1)) }
         var f = BFrac(whole: whole, n: n, d: dd)
         // Ticks: the fraction's own parts early; later sometimes a different split (estimate).
@@ -315,8 +328,24 @@ private final class BallistaModel: ArcadeModel {
         }
         // Past 1, a mixed number or (half the time) the improper fraction.
         if f.whole > 0 && Bool.random() { f = BFrac(whole: 0, n: f.whole * f.d + f.n, d: f.d) }
+        // The window: the usual share of the line, but always under half the gap to the nearest
+        // OTHER fraction in play — so a hit can never be a different fraction (2⁄5 vs 3⁄8, 2¼ vs 2⅓).
+        let gap = Self.rivalGap(f.value, dens: dens, hi: hi)
+        let tol = min(max(0.02, min(hi * share, 0.4 / Double(f.d))), gap * 0.45)
         return BQ(lo: 0, hi: hi, minor: 1 / Double(tickDen), labels: stride(0, hi, 1), target: f.value,
-                  call: f.text, say: f.say, tol: max(0.02, min(hi * share, 0.4 / Double(f.d))), frac: f)
+                  call: f.text, say: f.say, tol: tol, frac: f, rivals: dens)
+    }
+
+    /// The distance from `v` to the nearest different fraction k⁄e (e in `dens`) on 0…hi.
+    static func rivalGap(_ v: Double, dens: [Int], hi: Double) -> Double {
+        var gap = Double.infinity
+        for e in dens {
+            for k in 0...(e * Int(hi)) {
+                let w = Double(k) / Double(e)
+                if abs(w - v) > 1e-9 { gap = min(gap, abs(w - v)) }
+            }
+        }
+        return gap
     }
 
     #if DEBUG
@@ -326,25 +355,40 @@ private final class BallistaModel: ArcadeModel {
     static func selfCheck() {
         let m = BallistaModel()
         var problems: [String] = [], count = 0, rerolled = 0
-        for lv in 1...9 {
-            m.startLevel = lv; m.level = lv
-            for _ in 0..<500 {
+        for step in 0..<54 {                       // d = 1, 1⅙, 1⅓ … 9⅚: the fractional difficulties too
+            let lv = 1 + step / 6
+            m.startLevel = lv; m.level = lv; m.progress = step % 6
+            var stepRerolls = 0
+            for _ in 0..<120 {
                 var q = m.makeQ(); count += 1
                 var n = 0
                 while onLabel(q) && n < 30 { q = m.makeQ(); n += 1 }
-                if n > 0 { rerolled += 1 }
+                if n > 0 { rerolled += 1; stepRerolls += 1 }
                 if onLabel(q) { problems.append("stuck on a milestone \(q.call)") }
                 if q.target < q.lo - 1e-9 || q.target > q.hi + 1e-9 { problems.append("off line \(q.call)") }
                 if q.tol <= 0 { problems.append("tol \(q.call)") }
                 if let f = q.frac {
                     if abs(f.value - q.target) > 1e-9 || f.n <= 0 || f.d < 2 { problems.append("frac \(f.text)") }
-                    if q.tol >= 0.5 / Double(f.d) { problems.append("window ±\(q.tol) too wide for \(f.text)") }
+                    if q.rivals.isEmpty { problems.append("no rivals \(f.text)") }
+                    // No OTHER fraction in play may land inside the hit window (brute force over
+                    // every k⁄e on the line, independent of rivalGap).
+                    for e in q.rivals {
+                        for k in 0...(e * Int(q.hi)) {
+                            let w = Double(k) / Double(e)
+                            if abs(w - q.target) > 1e-9 && abs(w - q.target) <= q.tol {
+                                problems.append("\(k)/\(e) inside the window of \(f.text) ±\(String(format: "%.3f", q.tol))")
+                            }
+                        }
+                    }
+                    if q.tol < 0.008 * q.span { problems.append("window too tight for \(f.text)") }
                 }
                 if q.sub == nil && q.frac == nil && abs((Double(q.call.replacingOccurrences(of: "−", with: "-").replacingOccurrences(of: ",", with: "")) ?? .nan) - q.target) > 1e-9 {
                     problems.append("call \(q.call) ≠ \(q.target)")
                 }
                 if q.call.isEmpty || q.say.isEmpty { problems.append("empty call") }
             }
+            // A phase must not depend on the reroll (that silently swaps in another kind).
+            if stepRerolls > 12 { problems.append(String(format: "d=%.2f rerolls %d/120", m.d, stepRerolls)) }
         }
         print("BALLISTA SELFCHECK questions=\(count) rerolled=\(rerolled) problems=\(problems.count) \(Array(Set(problems)).prefix(6))"); fflush(stdout)
     }

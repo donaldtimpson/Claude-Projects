@@ -53,9 +53,10 @@ private func fGcd(_ a: Int, _ b: Int) -> Int { b == 0 ? a : fGcd(b, a % b) }
 private func fLcm(_ a: Int, _ b: Int) -> Int { a / fGcd(a, b) * b }
 
 private func fSay(_ n: Int, _ d: Int) -> String {
-    let names = [2: "half", 3: "third", 4: "quarter", 5: "fifth", 6: "sixth", 8: "eighth", 9: "ninth", 10: "tenth",
-                 12: "twelfth", 15: "fifteenth", 16: "sixteenth", 20: "twentieth"]
-    let nums = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven"]
+    let names = [2: "half", 3: "third", 4: "quarter", 5: "fifth", 6: "sixth", 7: "seventh", 8: "eighth", 9: "ninth", 10: "tenth",
+                 12: "twelfth", 15: "fifteenth", 16: "sixteenth", 20: "twentieth", 25: "twenty-fifth"]
+    let nums = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven",
+                "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"]
     let base = names[d] ?? "\(d)th"
     if n == 1 { return "one " + base }
     return (n < nums.count ? nums[n] : "\(n)") + " " + (base == "half" ? "halves" : base + "s")
@@ -186,10 +187,22 @@ private final class FountainModel: ArcadeModel {
             later(0.4) { m in
                 m.showAnswer = true
                 withAnimation(.easeInOut(duration: 0.9)) { m.water = m.order.target }
-                LibraryVoice.say("This is " + m.order.say.replacingOccurrences(of: "The bigger: ", with: ""), rate: 0.48)
+                LibraryVoice.say(m.answerLine, rate: 0.48)
             }
             later(2.8) { m in if !m.dying { m.next() } }
         }
+    }
+
+    /// What a miss says aloud: the ANSWER, never the question read back — the card's own amount
+    /// for a single amount ("This is six eighths"), else the worked result ("This is four tenths",
+    /// the bigger one's name), else the level as a decimal.
+    var answerLine: String {
+        let o = order
+        if o.parts.count == 1 { return "This is " + fSayPart(o.parts[0]) }
+        if let r = o.result {
+            return (o.header == "FILL TO THE BIGGER" ? "The bigger is " : "This is ") + fSayPart(r)
+        }
+        return "This is " + fSayDec(o.target)
     }
 
     override func botAct(correct: Bool) {
@@ -208,41 +221,50 @@ private final class FountainModel: ArcadeModel {
         let k = tier(starts, keep: 0.15)
         // The jug's side marks fade out ~2 levels after this kind arrived (never with it).
         let marksGone = chance(1, from: starts[k] + 2, to: starts[k] + 4)
-        // Review at the top: an old kind comes back with that kind's HARDER numbers.
-        let hard = chance(1, from: starts[k] + 2.5, to: starts[k] + 4)
+        // Review at the top: an old kind comes back with that kind's HARDER numbers. Those harder
+        // numbers are new content in their own right, so THEY keep their marks until ~1.2 levels
+        // after they start arriving.
+        let hardFrom = starts[k] + 2.5
+        let hard = chance(1, from: hardFrom, to: starts[k] + 4)
+        let hardMarksGone = chance(1, from: hardFrom + 1.2, to: hardFrom + 3)
         switch k {
         case 0:   // halves and quarters, with a ribbon at the level
-            if hard { return eighths(marksGone: marksGone) }
+            if hard { return eighths(marksGone: hardMarksGone) }
             let (n, dd) = [(1, 2), (1, 4), (3, 4), (1, 2)].randomElement()!
             return FOrder(target: Double(n) / Double(dd), parts: [.frac(n, dd)], say: fSay(n, dd),
                           ribbon: d < 1.8, marks: marksGone ? 0 : dd, picture: d < 2.6)
         case 1:   // halves & quarters (and 2⁄4), marks only
-            if hard { return eighths(marksGone: marksGone) }
+            if hard { return eighths(marksGone: hardMarksGone) }
             let (n, dd) = [(1, 2), (1, 4), (3, 4), (2, 4)].randomElement()!
             return FOrder(target: Double(n) / Double(dd), parts: [.frac(n, dd)], say: fSay(n, dd),
                           marks: marksGone ? 0 : 4, picture: d < 2.6)
         case 2:   // thirds & fifths, then sixths & eighths; at the top ninths, tenths, twelfths
-            let dens = hard ? [6, 8, 9, 10, 12] : (d < 4 ? [3, 5] : [3, 5, 6, 8])
+            // sixths & eighths from 3.8, so they've had 1.2 levels with marks before marks fade (5)
+            let dens = hard ? [6, 8, 9, 10, 12] : (d < 3.8 ? [3, 5] : [3, 5, 6, 8])
+            let gone = hard ? hardMarksGone : marksGone
             let dd = dens.randomElement()!
             var n = r(1, dd - 1)
             while fGcd(n, dd) != 1 || (hard && n == 1) { n = r(1, dd - 1) }
             return FOrder(target: Double(n) / Double(dd), parts: [.frac(n, dd)], say: fSay(n, dd),
-                          marks: marksGone ? (chance(1, from: 5, to: 7) ? [4, 10].filter { $0 != dd }.randomElement()! : 0) : dd)
+                          marks: gone ? (chance(1, from: 5, to: 7) ? [4, 10].filter { $0 != dd }.randomElement()! : 0) : dd)
         case 3:   // decimals: tenths, then hundredths in fives
-            let t = hard || chance(0.5, from: 5.5, to: 7) ? Double(r(1, 9) * 10 + 5) / 100 : Double(r(1, 9)) / 10
-            return FOrder(target: t, parts: [.txt(fDec(t))], say: fSayDec(t), marks: marksGone ? 0 : 10)
+            let hundredths = hard || chance(0.5, from: 5.5, to: 7)
+            let t = hundredths ? Double(r(1, 9) * 10 + 5) / 100 : Double(r(1, 9)) / 10
+            // hundredths arrive from 5.5: their marks (in twentieths) stay until 6.7
+            let gone = hundredths ? chance(1, from: 6.7, to: 8.5) : marksGone
+            return FOrder(target: t, parts: [.txt(fDec(t))], say: fSayDec(t), marks: gone ? 0 : (hundredths ? 20 : 10))
         case 4:   // percentages: tens and quarters, then any five
             let p = hard ? [15, 35, 45, 55, 65, 85, 95, 5].randomElement()! : [10, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90].randomElement()!
             return FOrder(target: Double(p) / 100, parts: [.txt("\(p)%")], say: "\(p) percent",
-                          marks: marksGone ? 0 : (p % 10 == 0 ? 10 : (p % 25 == 0 ? 4 : 20)))
+                          marks: (hard ? hardMarksGone : marksGone) ? 0 : (p % 10 == 0 ? 10 : (p % 25 == 0 ? 4 : 20)))
         case 5:   // equivalent names: 6⁄8 on a jug marked in quarters
             let base = [(1, 2), (1, 3), (2, 3), (1, 4), (3, 4), (2, 5), (3, 5), (4, 5)].randomElement()!
             let m = hard ? r(3, 5) : r(2, 3)
             let n = base.0 * m, dd = base.1 * m
             return FOrder(target: Double(base.0) / Double(base.1), parts: [.frac(n, dd)], say: fSay(n, dd),
-                          marks: marksGone ? 0 : base.1, result: .frac(base.0, base.1))
+                          marks: (hard ? hardMarksGone : marksGone) ? 0 : base.1, result: .frac(base.0, base.1))
         case 6:   // two jugs: match Leo's little jug, or fill to the bigger of two amounts
-            return Bool.random() ? matchJug(hard: hard, marksGone: marksGone) : bigger(hard: hard, marksGone: marksGone)
+            return Bool.random() ? matchJug(hard: hard, marksGone: hardMarksGone) : bigger(hard: hard, marksGone: hard ? hardMarksGone : marksGone)
         default:  // arithmetic
             switch r(0, 3) {
             case 0:   // a/b + c/d
@@ -334,9 +356,10 @@ private final class FountainModel: ArcadeModel {
         let m = FountainModel()
         var problems: [String] = [], count = 0
         var kinds: [String: Int] = [:]
-        for lv in 1...9 {
-            m.startLevel = lv; m.level = lv
-            for _ in 0..<600 {
+        for step in 0..<54 {                       // d = 1, 1⅙, 1⅓ … 9⅚: fractional difficulties too
+            let lv = 1 + step / 6
+            m.startLevel = lv; m.level = lv; m.progress = step % 6
+            for _ in 0..<100 {
                 let o = m.makeOrder(); count += 1
                 kinds[o.header, default: 0] += 1
                 var v: Double?
@@ -358,6 +381,16 @@ private final class FountainModel: ArcadeModel {
                 if let r = o.result, let rv = fValue(r), abs(rv - o.target) > 1e-6 { problems.append("result \(r) ≠ \(o.target)") }
                 if o.marks == 1 || o.marks > 20 { problems.append("marks \(o.marks)") }
                 if o.say.isEmpty { problems.append("say") }
+                // every fraction is spoken with a real name ("twenty-fifths", not "25ths")
+                for part in o.parts + [o.result].compactMap({ $0 }) {
+                    if case .frac(let n, let dd) = part, fSay(n, dd).contains(where: \.isNumber) { problems.append("unnamed \(n)/\(dd)") }
+                }
+                // the miss line speaks the answer, not the question
+                m.order = o
+                let line = m.answerLine
+                if line.contains("Make") || line.contains(" or ") || line.contains(" plus ") || line.contains(" of ") || line.contains("minus") {
+                    problems.append("miss line reads the question: \(line)")
+                }
             }
         }
         print("FOUNTAIN SELFCHECK orders=\(count) kinds=\(kinds) problems=\(problems.count) \(Array(Set(problems)).prefix(6))"); fflush(stdout)
