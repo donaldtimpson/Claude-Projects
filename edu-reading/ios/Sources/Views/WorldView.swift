@@ -138,7 +138,10 @@ struct WorldView: View {
         }
     }
     private var nextWorldHint: String {
-        if let next = Awards.all.first(where: { $0.unlocksWorld != nil && !progress.has($0.id) }) {
+        if let next = Awards.all.first(where: { a in
+            guard let w = a.unlocksWorld, !progress.has(a.id) else { return false }
+            return !progress.worlds.contains(w)
+        }) {
             return "\(next.name) opens a new place."
         }
         return "Every place is open."

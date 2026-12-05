@@ -52,7 +52,7 @@ enum Awards {
         Award(id: "first-quiz", name: "Good Guess", blurb: "You found the right picture",
               face: "🎈", tint: 0x3E8FA8),
         Award(id: "quiz-twenty", name: "Sharp Eyes", blurb: "Twenty right in Find It",
-              face: "👀", tint: 0x2E7D6E, unlocksWorld: "meadow"),
+              face: "👀", tint: 0x2E7D6E),
         // Writing and spelling — doings, not sayings.
         Award(id: "first-write", name: "First Letter Written", blurb: "You traced a letter",
               face: "✏️", tint: 0x7A5EA8),
@@ -120,6 +120,8 @@ private struct AwardToastHost: ViewModifier {
             .overlay(alignment: .top) {
                 if let a = showing {
                     AwardToast(award: a)
+                        // Never blocks the back button or a choice underneath.
+                        .allowsHitTesting(false)
                         .transition(.move(edge: .top).combined(with: .opacity))
                         .padding(.top, 6)
                 }

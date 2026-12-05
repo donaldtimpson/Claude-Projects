@@ -146,13 +146,24 @@ struct SoundGameView: View {
     private func deal() {
         guard let answer = (mode == .first ? answers : bank).randomElement() else { return }
         let n = min(max(settings.quizChoices, 2), 3)
-        // Decoys that start with a different sound, so exactly one choice is right.
         let aSounds = c.sounds(of: answer).map(\.phoneme)
-        let decoys = bank.filter { w in
-            guard w != answer, w.image != answer.image else { return false }
-            let s = c.sounds(of: w).map(\.phoneme)
-            return s.first != aSounds.first
-        }.shuffled().prefix(n - 1)
+        let others = bank.filter { $0 != answer && $0.image != answer.image }
+        let decoys: [Word]
+        if mode == .first {
+            // Decoys that start with a different sound, so exactly one choice is right.
+            decoys = Array(others.filter { c.sounds(of: $0).first?.phoneme != aSounds.first }
+                .shuffled().prefix(n - 1))
+        } else {
+            // Blending: decoys that SHARE the first sound (dog / doll / duck), so the
+            // first sound alone can't give it away — the whole word has to be put
+            // together. Topped up with any other word when the bank runs short.
+            let same = others.filter { w in
+                let s = c.sounds(of: w).map(\.phoneme)
+                return s.first == aSounds.first && s != aSounds
+            }.shuffled()
+            let rest = others.filter { c.sounds(of: $0).map(\.phoneme) != aSounds && !same.contains($0) }.shuffled()
+            decoys = Array((same + rest).prefix(n - 1))
+        }
         let r = Round(answer: answer, choices: (Array(decoys) + [answer]).shuffled())
         round = r
         ruledOut = []; armed = false; flash = nil
