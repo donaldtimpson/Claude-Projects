@@ -131,6 +131,18 @@ enum Seed {
         for w in ReadingContent.shared.pictureWords.prefix(n) { p.readWord(w.word) }
         for l in ReadingContent.shared.letters.prefix(min(n, 26)) { p.metLetter(l.lower) }
         p.pending.removeAll()          // seeding should not fire a stack of toasts
+        // `-seeddrawings`: a fridge with finished pictures, for screenshots.
+        if a.contains("-seeddrawings") {
+            let store = DrawingStore.shared
+            store.load(p.profileID)
+            for name in ["fish", "rocket", "house", "cat", "snowman"] {
+                guard let pic = DrawLibrary.find(name) else { continue }
+                store.keep(DrawLibrary.example(pic))
+                p.drewPicture(name)
+            }
+            for s in ["🦄", "🚀", "🐬", "🌈", "🦖"] { p.keptSticker(s) }
+            p.pending.removeAll()
+        }
     }
 }
 #endif

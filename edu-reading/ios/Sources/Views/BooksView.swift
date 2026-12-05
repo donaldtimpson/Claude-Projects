@@ -11,7 +11,7 @@ import SwiftUI
 struct BooksView: View {
     @Environment(Progress.self) private var progress
     private let c = ReadingContent.shared
-    private var columns: [GridItem] { [GridItem(.adaptive(minimum: 150), spacing: 14)] }
+    private var columns: [GridItem] { [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 14)] }
 
     var body: some View {
         ScrollView {
@@ -75,16 +75,20 @@ struct BookReader: View {
     private var last: Int { book.pages.count + 1 }   // cover, pages…, question
 
     var body: some View {
+        GeometryReader { geo in
+        // Pages scale with the screen: a phone is the baseline, an iPad up to 1.6×.
+        let k = min(max(min(geo.size.width / 393, geo.size.height / 760), 1), 1.6)
         VStack(spacing: 0) {
             TabView(selection: $page) {
-                coverPage.tag(0)
+                coverPage(k).tag(0)
                 ForEach(Array(book.pages.enumerated()), id: \.offset) { i, p in
-                    pageView(p).tag(i + 1)
+                    pageView(p, k).tag(i + 1)
                 }
-                questionPage.tag(last)
+                questionPage(k).tag(last)
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
             Dots(count: last + 1, index: $page, accent: tint).padding(.bottom, 10)
+        }
         }
         .background(Skin.current.ground(tint).ignoresSafeArea())
         .overlay(alignment: .topLeading) { BackChevron { dismiss() }.padding(.leading, 10).padding(.top, 6) }
@@ -104,26 +108,26 @@ struct BookReader: View {
         .onChange(of: page) { Voice.shared.cancelSoundOut(); tapped = nil; active = nil }
     }
 
-    private var coverPage: some View {
-        VStack(spacing: 22) {
+    private func coverPage(_ k: CGFloat) -> some View {
+        VStack(spacing: 22 * k) {
             Spacer()
-            Text(book.cover).font(.system(size: 150))
-            phonicsSentence(book.title, size: 40, sight: c.sightSet)
+            Text(book.cover).font(.system(size: 150 * k))
+            phonicsSentence(book.title, size: 40 * k, sight: c.sightSet)
                 .multilineTextAlignment(.center).padding(.horizontal, 24)
             Spacer(); Spacer()
         }
         .card()
     }
 
-    private func pageView(_ p: ReadingContent.Book.Page) -> some View {
-        VStack(spacing: 26) {
+    private func pageView(_ p: ReadingContent.Book.Page, _ k: CGFloat) -> some View {
+        VStack(spacing: 26 * k) {
             Spacer()
-            Text(p.picture).font(.system(size: p.picture.count > 2 ? 90 : 130))
+            Text(p.picture).font(.system(size: (p.picture.count > 2 ? 90 : 130) * k))
                 .lineLimit(1).minimumScaleFactor(0.5)
             // Each word is its own button: tap for help sounding it out.
             WrapWords(words: p.text.split(separator: " ").map(String.init)) { token in
                 Button { help(token) } label: {
-                    word(token)
+                    word(token, k)
                 }
                 .buttonStyle(.plain)
             }
@@ -133,14 +137,14 @@ struct BookReader: View {
         .card()
     }
 
-    @ViewBuilder private func word(_ token: String) -> some View {
+    @ViewBuilder private func word(_ token: String, _ k: CGFloat) -> some View {
         let bare = Self.bare(token)
         if tapped == bare, let w = c.words.first(where: { $0.word == bare }) {
             // Mid-help on a listed word: draw it grapheme by grapheme, lit as heard.
             let punct = String(token.drop { $0.isLetter })
-            (phonicsParts(c.sounds(of: w), active: active, size: 40) + Text(punct).font(.andika(40)))
+            (phonicsParts(c.sounds(of: w), active: active, size: 40 * k) + Text(punct).font(.andika(40 * k)))
         } else {
-            phonicsSentence(token, size: 40, sight: c.sightSet)
+            phonicsSentence(token, size: 40 * k, sight: c.sightSet)
                 .underline(tapped == bare, color: Theme.go)
         }
     }
@@ -162,14 +166,14 @@ struct BookReader: View {
         }
     }
 
-    private var questionPage: some View {
+    private func questionPage(_ k: CGFloat) -> some View {
         let q = book.question
-        return VStack(spacing: 26) {
+        return VStack(spacing: 26 * k) {
             Spacer()
             Button { Voice.shared.say(q.prompt) } label: {
                 HStack(spacing: 10) {
                     Image(systemName: "speaker.wave.2.fill").foregroundStyle(tint)
-                    Text(q.prompt).font(.andika(24, bold: true)).foregroundStyle(Skin.live.cardInk)
+                    Text(q.prompt).font(.andika(24 * k, bold: true)).foregroundStyle(Skin.live.cardInk)
                         .multilineTextAlignment(.center)
                 }
                 .padding(.horizontal, 20)
@@ -179,8 +183,8 @@ struct BookReader: View {
                 ForEach(q.choices, id: \.self) { e in
                     let right = picked == e, out = ruledOut.contains(e)
                     Button { choose(e) } label: {
-                        Text(e).font(.system(size: 58))
-                            .frame(maxWidth: .infinity).padding(.vertical, 18)
+                        Text(e).font(.system(size: 58 * k))
+                            .frame(maxWidth: .infinity).padding(.vertical, 18 * k)
                             .background(right ? Color(hex: 0x3E9B4F).opacity(0.22) : Skin.live.card)
                             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                             .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
@@ -194,7 +198,7 @@ struct BookReader: View {
             }
             .padding(.horizontal, 18)
             if picked != nil {
-                Text("The End").font(.andika(30, bold: true)).foregroundStyle(tint)
+                Text("The End").font(.andika(30 * k, bold: true)).foregroundStyle(tint)
                     .transition(.scale.combined(with: .opacity))
             }
             Spacer(); Spacer()
