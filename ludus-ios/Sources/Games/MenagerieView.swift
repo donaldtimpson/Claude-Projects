@@ -112,7 +112,10 @@ final class MenagerieModel: ArcadeModel {
 
     private func fresh(_ pool: [EMAnimal]) -> EMAnimal {
         let ok = pool.filter { !recent.contains($0.id) }
-        let pick = (ok.isEmpty ? pool : ok).randomElement()!
+        guard let pick = (ok.isEmpty ? pool : ok).randomElement() ?? EM.deck.randomElement() else {
+            return EMAnimal(id: "kangaroo", look: .emoji("🦘"), name: "Kangaroo", fame: 1, cont: true, homes: ["Oceania"],
+                            biome: nil, star: nil, twins: [], fact: "Kangaroos hop across Australia, in Oceania.", parts: [.country("Australia", lat: nil, lon: nil)])
+        }
         recent.append(pick.id); if recent.count > 8 { recent.removeFirst() }
         return pick
     }
@@ -212,7 +215,7 @@ final class MenagerieModel: ArcadeModel {
     /// "Who lives here?" — a place glows; drag the one animal (of 3–4) that lives there onto it.
     func reverseRound() -> EMRound {
         let n = rampInt(3, 4, from: 8, to: 10)
-        let byCountry = d >= 9.3 && Bool.random()
+        let byCountry = d >= 8.5 && Bool.random()     // well before the clock (9.6)
         var answer: EMAnimal, place: EMPlace, cam: CGRect
         var distract: [EMAnimal]
         if byCountry {
@@ -352,31 +355,37 @@ final class MenagerieModel: ArcadeModel {
                 withAnimation(.easeIn(duration: 0.3)) { self.soft = nil }
             }
         case .right:
+            // Scored at once (a pause can't undo it); the show follows, tied to this round.
             soft = nil
             land(x, p)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
-                guard let self, self.phase == .playing else { return }
-                withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { self.stage = .right; self.reveal = true }
-                self.said = self.round.animal.fact
+            hit()
+            stickers.append((x.look, p))
+            if stickers.count > 14 { stickers.removeFirst() }
+            later(0.35) { m in
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { m.stage = .right; m.reveal = true }
+                m.said = m.round.animal.fact
                 Sfx.play(.sparkle)
-                self.hit()
-                self.stickers.append((x.look, p))
-                if self.stickers.count > 14 { self.stickers.removeFirst() }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.1) { [weak self] in
-                    guard let self, self.phase == .playing else { return }
-                    self.next()
-                }
+                m.later(2.1) { $0.next() }
             }
         case .wrong(let msg):
             soft = nil
             land(x, p)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
-                guard let self, self.phase == .playing else { return }
-                withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { self.stage = .wrong }
-                self.said = msg
-                self.miss(reason: "The animals got away!", delay: 3.6)
-                self.showAnswer(from: p)
+            miss(reason: "The animals got away!", delay: 4.0)
+            later(0.35) { m in
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { m.stage = .wrong }
+                m.said = msg
+                m.showAnswer(from: p)
             }
+        }
+    }
+
+    /// Runs `f` after `t` seconds — only if still playing the SAME round (a pause re-deals; a stale
+    /// callback must never touch the new round).
+    private func later(_ t: Double, _ f: @escaping (MenagerieModel) -> Void) {
+        let id = roundID
+        DispatchQueue.main.asyncAfter(deadline: .now() + t) { [weak self] in
+            guard let self, self.phase == .playing, self.roundID == id else { return }
+            f(self)
         }
     }
 
@@ -388,8 +397,7 @@ final class MenagerieModel: ArcadeModel {
     /// The true range lights up, the map flies there, and the right animal hops home.
     private func showAnswer(from p: CGPoint?) {
         let a = round.animal
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
-            guard let self, self.phase == .playing else { return }
+        later(1.0) { _ in
             let b: EMBiome? = self.round.kind == .biome ? a.biome : nil
             var pin = EM.homePin(a, biome: b)
             if case .some(.continent(let c)) = self.round.place, let q = EM.stats(a).points.first(where: { EM.continent(at: $0) == c }) {
@@ -413,10 +421,7 @@ final class MenagerieModel: ArcadeModel {
             self.said = a.fact
             Sfx.play(.sparkle)
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 4.2) { [weak self] in
-            guard let self, self.phase == .playing, !self.dying else { return }
-            self.next()
-        }
+        later(4.2) { m in if !m.dying { m.next() } }
     }
 
     // MARK: Bot
@@ -617,12 +622,19 @@ struct MenagerieView: View {
         .onChange(of: m.cam.id) { _ in
             camFrom = cam(Date()); camTo = (m.cam.rect, m.cam.fill); camStart = Date(); pan = .zero
         }
+        .onChange(of: m.roundID) { _ in resetTouch() }
         .onChange(of: m.phase) { p in
+            resetTouch()      // a drag cut short by a pause must not stay "held"
             if p == .playing { withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { bob = true } }
             else { withAnimation(.linear(duration: 0.1)) { bob = false } }
         }
     }
     @State private var tickAcc: Double = 0
+    @State private var lastPan = Date.distantPast
+
+    private func resetTouch() {
+        dragging = nil; hover = nil; autoPan = 0; panStart = nil
+    }
 
     /// The camera at a moment: easing from where it was to the round's view, plus the child's pan.
     private func cam(_ now: Date) -> EMCam {
@@ -712,12 +724,16 @@ struct MenagerieView: View {
                     guard m.phase == .playing else { return }
                     if panStart == nil { panStart = pan }
                     let s = cam(Date()).scale
-                    pan = CGPoint(x: panStart!.x - g.translation.width / s, y: panStart!.y - g.translation.height / s)
+                    let start = panStart ?? pan
+                    pan = CGPoint(x: start.x - g.translation.width / s, y: start.y - g.translation.height / s)
+                    lastPan = Date()
                 }
-                .onEnded { _ in panStart = nil })
+                .onEnded { _ in panStart = nil; lastPan = Date() })
             .simultaneousGesture(SpatialTapGesture().onEnded { v in
-                // A tap drops the (single) escaped animal right there — easier than a drag for little hands.
-                guard m.round.tray.count == 1, m.stage == .waiting else { return }
+                // A tap drops the (single) escaped animal right there — easier than a drag for little hands —
+                // but never the tail end of a pan.
+                guard m.round.tray.count == 1, m.stage == .waiting, panStart == nil,
+                      Date().timeIntervalSince(lastPan) > 0.35 else { return }
                 let cc = cam(Date())
                 m.drop(m.round.animal, at: cc.map(v.location), tol: 14 / cc.scale)
             })

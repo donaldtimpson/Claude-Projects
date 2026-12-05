@@ -244,16 +244,13 @@ enum EM {
         return nil
     }
 
-    /// The continent at a point: the atlas' continents, with Russia split at the Urals, French
-    /// Guiana in South America and New Guinea's Indonesian half in Oceania (where it lies).
+    /// The continent at a point — judged exactly as Pigeon Post judges it (`LH.continent(of:at:)`:
+    /// Russia split at the Urals, French Guiana in South America, New Guinea's Indonesian half in Oceania).
     static func continent(at p: CGPoint, tol: CGFloat = 0) -> String? {
         let q = wrap(p)
         if q.y >= LH.iceTop { return "Antarctica" }
         guard let n = countryName(at: q, tol: tol) else { return nil }
         if n == "Galápagos" { return "South America" }
-        let lon = LH.lon(q.x)
-        if n == "France", lon < -30 { return "South America" }
-        if n == "Indonesia", lon >= 131 { return "Oceania" }
         guard let c = GeoAtlas.named(n) else { return nil }
         return LH.continent(of: c, at: q)
     }

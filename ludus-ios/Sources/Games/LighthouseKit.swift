@@ -87,6 +87,9 @@ enum LH {
     /// The continent a country (or, for Russia, which half of it) belongs to.
     static func continent(of c: AtlasCountry, at p: CGPoint? = nil) -> String {
         if c.name == "Russia" { return (p?.x ?? 0) > GeoAtlas.uralsX ? "Asia" : "Europe" }
+        // Where the land lies: French Guiana (part of France) is South America; Indonesia's half of New Guinea is Oceania.
+        if c.name == "France", let p, lon(p.x) < -30 { return "South America" }
+        if c.name == "Indonesia", let p, lon(p.x) >= 131 { return "Oceania" }
         return c.continent
     }
 

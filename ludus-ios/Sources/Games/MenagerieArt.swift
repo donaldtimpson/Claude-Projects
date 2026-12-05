@@ -54,6 +54,7 @@ enum EMCritters {
         case "toucan": toucan(&c)
         case "okapi": okapi(&c)
         case "devil": devil(&c)
+        case "moose": moose(&c)
         default: c.fill(Path(ellipseIn: CGRect(x: 20, y: 30, width: 60, height: 40)), with: .color(.gray))
         }
     }
@@ -257,6 +258,40 @@ enum EMCritters {
         c.fill(oval(84, 15, 14, 11), with: col(0xd9cdb5))           // pale face
         c.fill(oval(70, 4, 8, 12), with: col(0x3a1f14))             // big ears
         eye(&c, 82, 15, 2)
+    }
+
+    // Moose (🫎 needs iOS 16.4): dark brown, long legs, a shoulder hump, a long drooping nose, flat
+    // palm-shaped antlers.
+    static func moose(_ c: inout GraphicsContext) {
+        shadow(&c, 12, 70)
+        for x in [24.0, 34.0, 56.0, 64.0] { line(&c, [CGPoint(x: x, y: 58), CGPoint(x: x, y: 91)], 0x3b2a1e, 5) }
+        var body = Path()
+        body.move(to: CGPoint(x: 16, y: 50)); body.addQuadCurve(to: CGPoint(x: 48, y: 30), control: CGPoint(x: 26, y: 32))
+        body.addQuadCurve(to: CGPoint(x: 70, y: 40), control: CGPoint(x: 60, y: 26))          // the hump
+        body.addLine(to: CGPoint(x: 70, y: 60)); body.addQuadCurve(to: CGPoint(x: 16, y: 60), control: CGPoint(x: 42, y: 68))
+        body.closeSubpath()
+        c.fill(body, with: .linearGradient(Gradient(colors: [Color(hex: 0x6b4a32), Color(hex: 0x4a3222)]), startPoint: CGPoint(x: 40, y: 28), endPoint: CGPoint(x: 40, y: 66)))
+        var head = Path()
+        head.move(to: CGPoint(x: 66, y: 36)); head.addLine(to: CGPoint(x: 78, y: 30))
+        head.addQuadCurve(to: CGPoint(x: 96, y: 50), control: CGPoint(x: 96, y: 36))
+        head.addQuadCurve(to: CGPoint(x: 84, y: 56), control: CGPoint(x: 92, y: 58))
+        head.addLine(to: CGPoint(x: 70, y: 48)); head.closeSubpath()
+        c.fill(head, with: col(0x5a3e2a))
+        c.fill(oval(72, 48, 8, 12), with: col(0x4a3222))                // the bell under the chin
+        eye(&c, 82, 38, 2)
+        c.fill(oval(90, 47, 4, 3), with: col(0x1e140c))
+        for side in [-1.0, 1.0] {                                           // palmate antlers
+            var a = Path()
+            let bx = 76.0 + side * 3
+            a.move(to: CGPoint(x: bx, y: 30))
+            a.addQuadCurve(to: CGPoint(x: bx + side * 20, y: 18), control: CGPoint(x: bx + side * 8, y: 20))
+            a.addLine(to: CGPoint(x: bx + side * 22, y: 8)); a.addLine(to: CGPoint(x: bx + side * 17, y: 13))
+            a.addLine(to: CGPoint(x: bx + side * 15, y: 5)); a.addLine(to: CGPoint(x: bx + side * 11, y: 12))
+            a.addLine(to: CGPoint(x: bx + side * 8, y: 6)); a.addQuadCurve(to: CGPoint(x: bx, y: 28), control: CGPoint(x: bx + side * 2, y: 20))
+            a.closeSubpath()
+            c.fill(a, with: col(0xcbb48a))
+            c.stroke(a, with: col(0x8a7350), lineWidth: 1)
+        }
     }
 
     // Tasmanian devil: black, a white band across the chest, pink ears, mouth open.
