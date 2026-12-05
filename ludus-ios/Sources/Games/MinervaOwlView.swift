@@ -7,12 +7,15 @@ import SwiftUI
 // owl back like a slingshot, aim the dotted line at the right moth and let go — she swoops and
 // snatches it. A wrong moth makes her spit it out, hoot why ("*runs* is a VERB — a doing word"),
 // and then swoop for the right one herself, so every miss shows the answer. Tapping a moth says
-// its word; while the game is easy (d < 3.2) a tap also sends the owl, for small hands.
+// its word (hearing is free); while the game is easy (d < 3.2) a SECOND tap on it sends the owl.
+// The aim line takes the moth whose centre is nearest the line, so a swaying near row can't
+// screen the one behind it. Articles and most terms follow Harvey's English Grammar.
 //
 // Continuous difficulty (GameKit `d`):
-//   parts fade in   noun & verb (d 1) → adjective (2.3) → adverb (3.5) → pronoun & preposition
-//                   (4.6) → conjunction & interjection (5.8) → subject & object (7.2); old parts
-//                   stay as review
+//   parts fade in   noun & verb (d 1) → adjective, articles included (2.3) → adverb (3.5) →
+//                   pronoun & preposition (4.6) → conjunction & interjection (5.8) → subject &
+//                   object (7.2) → predicate noun / predicate adjective / indirect object (8.0) →
+//                   participle / participial noun / infinitive (8.8); old parts stay as review
 //   sentence length 3 words at d 1 → up to 10 by d 8
 //   "catch ALL"     chance of having to catch every one of several targets ramps in from d 3
 //   moths drift     bob 3 → 10 pt, each row sways 0 → 22 pt from d 3.5 → 9 (aim + timing; a row
@@ -29,40 +32,61 @@ private struct OPart {
     let icon: String
 }
 
+// Articles follow Harvey's English Grammar (the owner's grammar course): "A, an, and the are
+// definitive adjectives called Articles", and his parsing lists them as "the — adjective (article)".
+// So an article is tagged d + a: it COUNTS in an adjective round and is never a wrong catch there.
 private let oParts: [Character: OPart] = [
     "n": OPart(tag: "n", name: "NOUN", kid: "naming word", hint: "a person, place or thing", icon: "🧸"),
     "v": OPart(tag: "v", name: "VERB", kid: "doing word", hint: "an action, or a being word like is", icon: "🏃"),
-    "a": OPart(tag: "a", name: "ADJECTIVE", kid: "describing word", hint: "tells what kind or how many", icon: "🌈"),
-    "r": OPart(tag: "r", name: "ADVERB", kid: "how-word", hint: "tells how, when or where", icon: "⏱️"),
+    "a": OPart(tag: "a", name: "ADJECTIVE", kid: "describing word", hint: "what kind, which, how many — a, an, the too", icon: "🌈"),
+    "r": OPart(tag: "r", name: "ADVERB", kid: "how / when / where word", hint: "tells how, when or where", icon: "⏱️"),
     "p": OPart(tag: "p", name: "PRONOUN", kid: "stand-in word", hint: "takes a noun's place: he, she, it, we", icon: "👉"),
-    "e": OPart(tag: "e", name: "PREPOSITION", kid: "where-word", hint: "links a noun to the rest: in, on, for, about", icon: "📦"),
+    "e": OPart(tag: "e", name: "PREPOSITION", kid: "link word", hint: "links a noun to the rest: in, on, for, about", icon: "📦"),
     "c": OPart(tag: "c", name: "CONJUNCTION", kid: "joining word", hint: "joins words or ideas: and, but, or", icon: "🔗"),
     "i": OPart(tag: "i", name: "INTERJECTION", kid: "feeling word", hint: "a burst of feeling: Wow! Ouch!", icon: "❗"),
     "s": OPart(tag: "s", name: "SUBJECT", kid: "who-or-what word", hint: "who or what the sentence is about", icon: "🎯"),
     "o": OPart(tag: "o", name: "OBJECT", kid: "receiving word", hint: "who or what gets the action", icon: "🎁"),
+    // The 12-year-old tiers. Predicate noun / adjective, participle, participial noun and infinitive
+    // are Harvey's terms; "indirect object" is the modern name for what he parses as an objective
+    // with *to* (or *for*) understood ("gave [to] me a kite").
+    "k": OPart(tag: "k", name: "PREDICATE NOUN", kid: "renaming word", hint: "after is / was / became — renames the subject", icon: "🪪"),
+    "j": OPart(tag: "j", name: "PREDICATE ADJECTIVE", kid: "describes the subject", hint: "after is / seems / looks — describes the subject", icon: "🎨"),
+    "g": OPart(tag: "g", name: "INDIRECT OBJECT", kid: "to-whom word", hint: "to or for whom, to understood: gave (to) HIM a kite", icon: "📬"),
+    "t": OPart(tag: "t", name: "PARTICIPLE", kid: "verb that describes", hint: "a verb form describing a noun: the broken cup", icon: "🧩"),
+    "u": OPart(tag: "u", name: "PARTICIPIAL NOUN", kid: "-ing naming word", hint: "an -ing word naming an action: I like skating", icon: "⛸️"),
+    "f": OPart(tag: "f", name: "INFINITIVE", kid: "to + verb", hint: "to + a verb, asserting nothing: to swim", icon: "🏹"),
 ]
 
 /// Parts in the order they fade in (each entry: the tags of that tier).
-private let oTiers: [[Character]] = [["n", "v"], ["a"], ["r"], ["p", "e"], ["c", "i"], ["s", "o"]]
-private let oTierStarts: [Double] = [1, 2.3, 3.5, 4.6, 5.8, 7.2]
+private let oTiers: [[Character]] = [["n", "v"], ["a"], ["r"], ["p", "e"], ["c", "i"], ["s", "o"], ["k", "j", "g"], ["t", "u", "f"]]
+private let oTierStarts: [Double] = [1, 2.3, 3.5, 4.6, 5.8, 7.2, 8.0, 8.8]
+/// Sentence jobs (not parts of speech): a wrong catch is explained by its job first.
+private let oRoles: [Character] = ["s", "o", "g", "k", "j", "f", "u", "t"]
+private let oAdvancedTags: Set<Character> = ["k", "j", "g", "t", "u", "f"]
 
 private struct OToken: Hashable {
-    let text: String
+    let raw: String
     let tags: Set<Character>
-    var bare: String { text.filter { $0.isLetter || $0 == "'" } }
+    /// "to_swim" is one moth: an infinitive (or "Having_eaten") flies as a unit.
+    var text: String { raw.replacingOccurrences(of: "_", with: " ") }
+    var bare: String { text.filter { $0.isLetter || $0 == "'" || $0 == " " } }
 }
 
-/// "The|d dog|ns runs.|v" — each word with its tags (d = article: never a target).
+/// "The|d dog|ns runs.|v" — each word with its tags. An article (d) is also an adjective (a).
 private func oParse(_ s: String) -> [OToken] {
     s.split(separator: " ").map { part in
         let bits = part.split(separator: "|", maxSplits: 1)
-        return OToken(text: String(bits[0]), tags: Set(bits.count > 1 ? Array(bits[1]) : []))
+        var tags = Set(bits.count > 1 ? Array(bits[1]) : [])
+        if tags.contains("d") { tags.insert("a") }
+        return OToken(raw: String(bits[0]), tags: tags)
     }
 }
 
 // Every word is tagged; there are no possessive determiners (my, his…) so pronoun rounds have
 // one honest answer set. n noun · v verb · a adjective · r adverb · p pronoun · e preposition ·
-// c conjunction · i interjection · s simple subject · o direct object · d article.
+// c conjunction · i interjection · s simple subject · o direct object · d article (also a) ·
+// k predicate noun · j predicate adjective · g indirect object · t participle ·
+// u participial noun (gerund) · f infinitive.
 private let oSentences: [[OToken]] = [
     "The|d dog|ns runs.|v", "The|d cat|ns naps.|v", "Birds|ns sing.|v", "Fish|ns swim.|v",
     "The|d baby|ns cries.|v", "A|d frog|ns jumps.|v", "The|d sun|ns shines.|v", "Ducks|ns quack.|v",
@@ -70,7 +94,7 @@ private let oSentences: [[OToken]] = [
     "Sam|ns reads|v books.|no", "Dogs|ns dig|v holes.|no", "Cows|ns eat|v grass.|no", "Tom|ns kicks|v the|d ball.|no",
     // adjectives
     "The|d big|a dog|ns barks.|v", "A|d red|a kite|ns flies.|v", "The|d tiny|a ant|ns works.|v",
-    "Sam|ns has|v a|d green|a hat.|no", "The|d soup|ns is|v hot.|a", "Three|a ducks|ns swim.|v",
+    "Sam|ns has|v a|d green|a hat.|no", "The|d soup|ns is|v hot.|aj", "Three|a ducks|ns swim.|v",
     "The|d fluffy|a cat|ns purrs.|v", "Tall|a trees|ns sway.|v", "The|d hungry|a bear|ns ate|v honey.|no",
     "Kim|ns found|v a|d shiny|a shell.|no",
     // adverbs
@@ -87,30 +111,59 @@ private let oSentences: [[OToken]] = [
     "The|d keys|ns are|v behind|e the|d door.|n",
     // conjunctions & interjections
     "Cats|ns and|c dogs|ns play.|v", "I|ps wanted|v cake,|no but|c we|ps had|v pie.|no",
-    "Wow,|i the|d cake|ns is|v huge!|a", "Oops!|i The|d milk|ns spilled.|v", "Hooray!|i We|ps won!|v",
-    "Ouch!|i That|ps hurt.|v", "Do|v you|ps want|v tea|no or|c juice?|no",
+    "Wow,|i the|d cake|ns is|v huge!|aj", "Oops!|i The|d milk|ns spilled.|v", "Hooray!|i We|ps won!|v",
+    "Ouch!|i It|ps hurt.|v", "Do|v you|ps want|v tea|no or|c juice?|no",
     "We|ps stayed|v inside|r because|c it|ps rained.|v", "Sam|ns ran,|v but|c he|ps missed|v the|d bus.|no",
-    "Hey,|i wait|v for|e me!|p", "The|d sky|ns was|v gray|a and|c cold.|a", "Lena|ns sang|v and|c danced.|v",
+    "Hey,|i wait|v for|e me!|p", "The|d sky|ns was|v gray|aj and|c cold.|aj", "Lena|ns sang|v and|c danced.|v",
     // longer sentences: subjects, objects, words that change jobs
     "The|d tall|a girl|ns kicked|v the|d red|a ball.|no",
     "A|d clever|a crow|ns dropped|v pebbles|no into|e the|d jar.|n",
-    "The|d brave|a knight|ns rescued|v the|d frightened|a dragon.|no",
+    "The|d brave|a knight|ns rescued|v the|d frightened|at dragon.|no",
     "The|d old|a sailor|ns told|v stories|no about|e the|d sea.|n",
     "Marcus|ns carefully|r carried|v the|d heavy|a scroll|no to|e the|d library.|n",
     "Under|e the|d bridge,|n a|d grumpy|a troll|ns counted|v coins.|no",
     "The|d children|ns quickly|r cleaned|v the|d messy|a classroom.|no",
-    "After|e the|d storm,|n the|d farmers|ns repaired|v the|d broken|a fence.|no",
+    "After|e the|d storm,|n the|d farmers|ns repaired|v the|d broken|at fence.|no",
     "Julia|ns wrote|v a|d long|a letter|no to|e Cicero.|n",
     "The|d curious|a students|ns asked|v many|a questions.|no",
     "Suddenly,|r the|d little|a mouse|ns squeaked|v loudly.|r",
     "Wow!|i The|d ancient|a temple|ns has|v forty|a columns.|no",
     "We|ps fish|v in|e the|d river.|n", "The|d fish|ns swam|v away.|r",
-    "Light|v the|d candle.|no", "The|d light|ns is|v bright.|a",
-    "Paint|v the|d fence|no white.|a", "The|d paint|ns is|v wet.|a",
+    "Light|v the|d candle.|no", "The|d light|ns is|v bright.|aj",
+    "Paint|v the|d fence|no white.|a", "The|d paint|ns is|v wet.|aj",
     "She|ps runs|v fast.|r", "The|d fast|a car|ns zoomed|v past.|r",
     "We|ps worked|v hard.|r", "The|d hard|a rock|ns cracked.|v",
     "The|d hungry|a owl|ns quietly|r watched|v the|d dark|a field.|no",
     "Before|e sunrise,|n the|d busy|a baker|ns sold|v warm|a bread|no and|c sweet|a figs.|no",
+].map(oParse)
+
+/// The 12-year-old sentences: complements (predicate noun / adjective, indirect object) and
+/// verbals (participle, participial noun, infinitive) — Harvey's analysis, every word tagged.
+/// Only rounds for those tags draw from here, so the early parts never meet a verbal.
+private let oAdvanced: [[OToken]] = [
+    // predicate nouns — after a copulative verb, renaming the subject (Harvey: "It | is : she")
+    "Leo|ns is|v a|d brave|a lion.|nk", "Whales|ns are|v mammals.|nk", "Marcus|ns became|v a|d soldier.|nk",
+    "She|ps was|v the|d winner.|nk", "Rome|ns is|v an|d old|a city.|nk", "The|d old|a dog|ns is|v a|d hero.|nk",
+    "Rome|ns was|v once|r a|d village.|nk", "The|d owl|ns is|v a|d symbol|nk of|e wisdom.|n",
+    // predicate adjectives — after a copulative verb, describing the subject ("This flower smells sweet")
+    "The|d soup|ns tastes|v salty.|aj", "The|d sky|ns looks|v stormy.|aj", "The|d bread|ns smells|v fresh.|aj",
+    "The|d twins|ns seem|v tired.|aj", "The|d water|ns grew|v cold.|aj", "The|d road|ns was|v long|aj and|c dusty.|aj",
+    // indirect objects — to or for whom (the direct object is the thing given)
+    "Grandma|ns gave|v me|pg a|d kite.|no", "Julia|ns sent|v Cicero|ng a|d letter.|no",
+    "The|d teacher|ns showed|v us|pg a|d map.|no", "Dad|ns told|v the|d children|ng a|d story.|no",
+    "The|d baker|ns handed|v Tom|ng a|d warm|a roll.|no", "Mia|ns bought|v him|pg a|d drum.|no",
+    "The|d queen|ns gave|v the|d sailors|ng gold.|no", "The|d owl|ns brought|v Minerva|ng a|d moth.|no",
+    // participles — verb forms that describe (Harvey: "The broken cup lay upon the floor")
+    "The|d broken|at cup|ns lay|v on|e the|d floor.|n", "A|d rippling|at stream|ns flows|v by|e the|d cottage.|n",
+    "The|d children|ns ran|v off,|r shouting|t with|e joy.|n", "Having_eaten,|t the|d dog|ns slept|v by|e the|d fire.|n",
+    "The|d laughing|at baby|ns grabbed|v the|d spoon.|no", "The|d girl|ns waved,|v smiling|t at|e us.|p",
+    "The|d frightened|at deer|ns ran|v away.|r", "Barking|at dogs|ns woke|v the|d baby.|no",
+    // participial nouns — -ing words naming an action (Harvey: "I like skating")
+    "Swimming|us is|v good|a exercise.|nk", "Reading|us improves|v the|d mind.|no", "I|ps like|v skating.|uo",
+    "He|ps grew|v tired|aj of|e waiting.|u", "Mom|ns enjoys|v baking|uo bread.|n", "Painting|us the|d fence|n took|v hours.|no",
+    // infinitives — to + a verb, asserting nothing (Harvey: "To love is to obey")
+    "We|ps want|v to_swim.|fo", "To_love|fs is|v to_obey.|f", "Marcus|ns stopped|v to_rest.|f",
+    "Ships|ns need|v wind|no to_sail.|f", "Julia|ns loves|v to_paint.|fo", "Leo|ns ran|v to_catch|f the|d bus.|no",
 ].map(oParse)
 
 // MARK: - Model
@@ -165,15 +218,18 @@ private final class OwlModel: ArcadeModel {
         let tags = oTiers[tier(oTierStarts)]
         let want = tags.randomElement()!
         let maxLen = rampInt(3, 10, from: 1, to: 8)
+        // The early parts only meet the plain sentences; the complements and verbals draw from both.
+        let all = oSentences + oAdvanced
+        let source = oAdvancedTags.contains(want) ? Array(all.indices) : Array(oSentences.indices)
         // Sentences with this part, not too long, preferring ones near the length cap so they grow.
-        var pool = oSentences.indices.filter { i in
-            oSentences[i].contains { $0.tags.contains(want) } && oSentences[i].count <= maxLen && !recent.contains(i)
+        var pool = source.filter { i in
+            all[i].contains { $0.tags.contains(want) } && all[i].count <= maxLen && !recent.contains(i)
         }
-        if pool.isEmpty { pool = oSentences.indices.filter { i in oSentences[i].contains { $0.tags.contains(want) } } }
-        let long = pool.filter { oSentences[$0].count >= maxLen - 3 }
+        if pool.isEmpty { pool = source.filter { i in all[i].contains { $0.tags.contains(want) } } }
+        let long = pool.filter { all[$0].count >= maxLen - 3 }
         let pick = (long.isEmpty || Double.random(in: 0..<1) < 0.3 ? pool : long).randomElement()!
         recent = Array((recent + [pick]).suffix(8))
-        tokens = oSentences[pick]
+        tokens = all[pick]
         target = want
         let count = tokens.filter { $0.tags.contains(want) }.count
         need = count > 1 && chance(0.7, from: 3, to: 7) ? count : 1
@@ -181,7 +237,11 @@ private final class OwlModel: ArcadeModel {
         roundID += 1
         // The clock arrives at d 6.4 — after the aim preview (gone at 4), the hint (4.5) and the
         // pronoun & preposition moths (4.6) have settled — and starts generous.
-        let p = d < 6.4 ? 0 : ramp(20, 8, from: 6.4, to: 10)
+        // A complement / verbal round has no clock until its kind has fully faded in (1.5 levels
+        // after it arrives): new content never meets a timer.
+        let kindStart = oTierStarts[oTiers.firstIndex { $0.contains(want) } ?? 0]
+        let fresh = oAdvancedTags.contains(want) && d < kindStart + 1.5
+        let p = d < 6.4 || fresh ? 0 : ramp(20, 8, from: 6.4, to: 10)
         roundPatience = p
         deadline = nil
         dawnWaiting = p > 0
@@ -207,7 +267,24 @@ private final class OwlModel: ArcadeModel {
     /// What to catch, then the sentence: "Catch the verb. The dog runs."
     var cueLine: String {
         let sentence = tokens.map(\.text).joined(separator: " ")
-        return "Catch \(need > 1 ? "every" : "the") \(part.name.lowercased()). \(sentence)"
+        let extra = twoClauses ? " One in each clause." : ""
+        return "Catch \(need > 1 ? "every" : "the") \(part.name.lowercased()).\(extra) \(sentence)"
+    }
+
+    /// Two subjects (or objects) because the sentence has two clauses — "We stayed inside because
+    /// it rained" — rather than one compound subject ("Cats and dogs play"): a verb sits between them.
+    var twoClauses: Bool {
+        guard need > 1, target == "s" || target == "o" else { return false }
+        let at = targets
+        guard let a = at.first, let b = at.last, a < b else { return false }
+        return tokens[(a + 1)..<b].contains { $0.tags.contains("v") }
+    }
+
+    /// The banner's small line: the part's hint, or why there are two of a sentence job.
+    var hintLine: String {
+        guard need > 1, target == "s" || target == "o" else { return part.hint }
+        if twoClauses { return "two clauses — each has its own \(part.name.lowercased())" }
+        return target == "s" ? "two who-or-whats, joined by and / or" : "two who-or-whats get the action"
     }
 
     func sayCue() { LibraryVoice.say(cueLine) }
@@ -259,13 +336,23 @@ private final class OwlModel: ArcadeModel {
     }
 
     private func whyNot(_ t: OToken) -> String {
-        let real = oParts.values.filter { $0.tag != "s" && $0.tag != "o" }.first { t.tags.contains($0.tag) }
-        if t.tags.contains("d") { return "*\(t.bare)* is an article — find the \(part.name.lowercased())" }
-        if target == "s" || target == "o" {
-            return "*\(t.bare)* isn't the \(part.name) — find who or what \(target == "s" ? "the sentence is about" : "gets the action")"
+        func named(_ p: OPart) -> String {
+            if p.tag == "s" || p.tag == "o" { return "the \(p.name)" }
+            return ("AEIOU".contains(p.name.first ?? "x") ? "an " : "a ") + p.name
         }
-        if let real { return "*\(t.bare)* is \(real.name.first.map { "AEIOU".contains($0) } == true ? "an" : "a") \(real.name) — \(real.hint)" }
-        return "*\(t.bare)* isn't the \(part.name.lowercased())"
+        // A sentence job (subject, object, predicate noun, verbal…) is explained by the job.
+        if oRoles.contains(target) {
+            if let r = oRoles.first(where: { t.tags.contains($0) }), let p = oParts[r] {
+                return "*\(t.bare)* is \(named(p)) — \(p.hint)"
+            }
+            if target == "s" || target == "o" { return "*\(t.bare)* isn't \(named(part)) — \(part.hint)" }
+            // A plain word in a complement / verbal round: say what it IS ("by is a PREPOSITION").
+        }
+        // Harvey: an article is a definitive adjective.
+        if t.tags.contains("d") { return "*\(t.bare)* is an article — an adjective, not \(named(part))" }
+        let order: [Character] = ["n", "p", "v", "a", "r", "e", "c", "i"]
+        if let r = order.first(where: { t.tags.contains($0) }), let p = oParts[r] { return "*\(t.bare)* is \(named(p)) — \(p.hint)" }
+        return "*\(t.bare)* isn't \(named(part))"
     }
 
     private func timedOut() {
@@ -311,14 +398,50 @@ private final class OwlModel: ArcadeModel {
 #if DEBUG
 private func oSelfCheck() {
     var problems: [String] = []
-    for s in oSentences {
+    let copulas: Set<String> = ["is", "are", "was", "were", "became", "become", "seem", "seems", "looks", "tastes", "smells", "feels", "felt", "grew"]
+    let participles: Set<String> = ["broken", "frightened", "having eaten"]
+    for (k, s) in (oSentences + oAdvanced).enumerated() {
+        let advanced = k >= oSentences.count
         let line = s.map(\.text).joined(separator: " ")
+        let words = s.map { $0.bare.lowercased() }
         for t in s where t.tags.isEmpty { problems.append("untagged \(t.text) in \(line)") }
-        for t in s where t.tags.contains("s") && !t.tags.contains("n") && !t.tags.contains("p") { problems.append("subject \(t.text)") }
-        for t in s where ["the", "a", "an"].contains(t.bare.lowercased()) && t.tags != ["d"] { problems.append("article \(t.text)") }
+        for t in s where t.tags.contains("s") && t.tags.isDisjoint(with: ["n", "p", "u", "f"]) { problems.append("subject \(t.text)") }
+        for t in s where t.tags.contains("o") && t.tags.isDisjoint(with: ["n", "p", "u", "f"]) { problems.append("object \(t.text)") }
+        for t in s where ["the", "a", "an"].contains(t.bare.lowercased()) && t.tags != ["d", "a"] { problems.append("article \(t.text)") }
+        for t in s where t.tags.contains("d") && !["the", "a", "an"].contains(t.bare.lowercased()) { problems.append("not an article \(t.text)") }
         for t in s where ["my", "his", "her", "your", "their", "our", "its"].contains(t.bare.lowercased()) { problems.append("possessive \(t.text)") }
+        // Every sentence has a verb, and every clause a subject (imperatives excepted: they open on the verb).
+        if !s.contains(where: { $0.tags.contains("v") }) { problems.append("no verb: \(line)") }
+        // Complements need a copulative verb before them; an indirect object needs a direct one after.
+        for (i, t) in s.enumerated() where t.tags.contains("k") || t.tags.contains("j") {
+            if !words[..<i].contains(where: { copulas.contains($0) }) { problems.append("no copula before \(t.text): \(line)") }
+            if t.tags.contains("k") && t.tags.isDisjoint(with: ["n", "p"]) { problems.append("pred noun \(t.text)") }
+            if t.tags.contains("j") && !t.tags.contains("a") { problems.append("pred adj \(t.text)") }
+        }
+        for (i, t) in s.enumerated() where t.tags.contains("g") {
+            if !s[(i + 1)...].contains(where: { $0.tags.contains("o") }) { problems.append("indirect object without object: \(line)") }
+            if t.tags.isDisjoint(with: ["n", "p"]) { problems.append("indirect \(t.text)") }
+        }
+        for t in s where t.tags.contains("f") && !t.raw.lowercased().hasPrefix("to_") { problems.append("infinitive \(t.text)") }
+        for t in s where t.tags.contains("u") && !t.bare.lowercased().hasSuffix("ing") { problems.append("participial noun \(t.text)") }
+        for t in s where t.tags.contains("t") && !t.bare.lowercased().hasSuffix("ing") && !participles.contains(t.bare.lowercased()) { problems.append("participle \(t.text)") }
+        for t in s where t.raw.contains("_") && t.tags.isDisjoint(with: ["f", "t"]) { problems.append("joined \(t.text)") }
+        // Verbals only in the advanced set (the article-adjective participles excepted).
+        if !advanced, s.contains(where: { !$0.tags.isDisjoint(with: ["g", "u", "f"]) }) { problems.append("verbal/indirect in plain set: \(line)") }
+        // A part of speech never doubles as another (roles may stack on one).
+        for t in s {
+            let pos = t.tags.intersection(["n", "p", "v", "r", "e", "c", "i"])
+            if pos.count > 1 { problems.append("two parts \(t.text)") }
+            if pos.isEmpty && t.tags.isDisjoint(with: ["a", "t", "u", "f"]) { problems.append("no part \(t.text)") }
+        }
     }
-    for tier in oTiers { for tag in tier where !oSentences.contains(where: { $0.contains { $0.tags.contains(tag) } }) { problems.append("no \(tag)") } }
+    for (n, tier) in oTiers.enumerated() {
+        let pool = oAdvancedTags.isSuperset(of: tier) ? oSentences + oAdvanced : oSentences
+        for tag in tier {
+            let have = pool.filter { $0.contains { $0.tags.contains(tag) } }.count
+            if have < (n >= 6 ? 4 : 1) { problems.append("only \(have) sentences for \(tag)") }
+        }
+    }
     print("OWL SELFCHECK: \(problems.isEmpty ? "OK" : problems.joined(separator: " | "))")
 }
 #endif
@@ -431,6 +554,7 @@ private struct OwlPlay: View {
     @State private var bursts: [(UUID, CGPoint)] = []
     @State private var shake: CGFloat = 0
     @State private var flap = false
+    @State private var picked: Int?          // a tapped moth (heard, waiting for a second tap)
 
     var body: some View {
         GeometryReader { g in
@@ -444,7 +568,7 @@ private struct OwlPlay: View {
                 ZStack {
                     OliveBranch(width: size.width).position(x: size.width / 2, y: perch.y + 66)
                     if model.d < 4.5 && !aiming && !model.busy {
-                        Text(model.tapFlies ? "👆 Tap a moth — or pull the owl back ✋" : "✋ Pull the owl back, aim, let go!")
+                        Text(model.tapFlies ? (picked == nil ? "👆 Tap a moth to hear it · tap again to catch" : "👆 Tap it again to send the owl") : "✋ Pull the owl back, aim, let go!")
                             .font(luFont(14, .heavy)).foregroundStyle(Color(hex: 0xdfe8ff).opacity(0.9))
                             .padding(.horizontal, 12).padding(.vertical, 6)
                             .background(Capsule().fill(Color(hex: 0x0b1030).opacity(0.7)))
@@ -466,6 +590,8 @@ private struct OwlPlay: View {
             .overlay(alignment: .top) { banner.padding(.top, 58).padding(.horizontal, 14) }
         }
         .onChange(of: model.hoot) { _ in withAnimation(.linear(duration: 0.5)) { shake += 1 } }
+        .onChange(of: model.roundID) { _ in picked = nil }
+        .onChange(of: model.busy) { b in if b { picked = nil } }
         .onChange(of: model.carrying) { c in
             if let c, model.centers.indices.contains(c) {
                 flap.toggle()
@@ -529,22 +655,21 @@ private struct OwlPlay: View {
 
     // MARK: Aiming
 
-    /// The first moth a ray from the perch along `dir` passes through (slab test on each card).
+    /// The moth the aim line points at: of the cards the line passes over (or nearly), the one whose
+    /// CENTRE lies closest to the line, measured against the card's own half-size across the line.
+    /// (Taking the first card crossed let a near row clipped at its edge screen the moth behind it.)
     private func firstHit(from o: CGPoint, dir: CGSize, live: [CGPoint]) -> Int? {
         let l = hypot(dir.width, dir.height); guard l > 1 else { return nil }
         let dx = dir.width / l, dy = dir.height / l
         var best: (Int, CGFloat)?
         for i in live.indices where !model.caught.contains(i) {
             let halfW = (wordWidth(model.tokens[i].text) + 10) / 2, halfH: CGFloat = 30
-            let c = live[i]
-            var tmin: CGFloat = 0, tmax: CGFloat = 4000
-            for (o1, d1, lo, hi) in [(o.x, dx, c.x - halfW, c.x + halfW), (o.y, dy, c.y - halfH, c.y + halfH)] {
-                if abs(d1) < 1e-6 { if o1 < lo || o1 > hi { tmin = 1; tmax = 0 } ; continue }
-                var t1 = (lo - o1) / d1, t2 = (hi - o1) / d1
-                if t1 > t2 { swap(&t1, &t2) }
-                tmin = max(tmin, t1); tmax = min(tmax, t2)
-            }
-            if tmin <= tmax, best == nil || tmin < best!.1 { best = (i, tmin) }
+            let v = CGPoint(x: live[i].x - o.x, y: live[i].y - o.y)
+            guard v.x * dx + v.y * dy > 0 else { continue }               // behind the owl
+            let off = abs(v.x * dy - v.y * dx)                              // centre's distance from the line
+            let reach = halfW * abs(dy) + halfH * abs(dx)                   // card's half-extent across the line
+            let score = off / max(1, reach)
+            if score < 1.15, best == nil || score < best!.1 { best = (i, score) }
         }
         return best?.0
     }
@@ -572,9 +697,16 @@ private struct OwlPlay: View {
             }
             .onEnded { v in
                 defer { withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { pull = .zero }; aiming = false }
-                guard model.phase == .playing, !model.busy else { return }
+                guard model.phase == .playing else { return }
                 let now = Date().timeIntervalSinceReferenceDate
                 let live = base.indices.map { moving(base[$0], $0, now) }
+                if model.busy {
+                    // Hearing is free even mid-swoop or during a lesson: a tap still says the word.
+                    if !aiming, let i = live.indices.first(where: { j in
+                        abs(live[j].x - v.location.x) < (wordWidth(model.tokens[j].text) + 16) / 2 && abs(live[j].y - v.location.y) < 32
+                    }) { LibraryVoice.say(model.tokens[i].bare) }
+                    return
+                }
                 if aiming {
                     guard hypot(pull.width, pull.height) > 30 else { return }
                     let dir = CGSize(width: -pull.width, height: -pull.height)
@@ -588,9 +720,15 @@ private struct OwlPlay: View {
                 } else if let i = live.indices.first(where: { j in
                     !model.caught.contains(j) && abs(live[j].x - v.location.x) < (wordWidth(model.tokens[j].text) + 16) / 2 && abs(live[j].y - v.location.y) < 32
                 }) {
-                    // A tap on a moth: say its word; while it's easy, the owl flies to it too.
-                    LibraryVoice.say(model.tokens[i].bare)
-                    if model.tapFlies { model.centers = live; model.launch(moth: i, toward: live[i]) }
+                    // A tap on a moth says its word — hearing is always free. While it's easy, a
+                    // second tap on the same moth sends the owl (small hands needn't aim).
+                    if model.tapFlies && picked == i {
+                        picked = nil
+                        model.centers = live; model.launch(moth: i, toward: live[i])
+                    } else {
+                        LibraryVoice.say(model.tokens[i].bare)
+                        if model.tapFlies { picked = i; Sfx.play(.tick) }
+                    }
                 }
             }
     }
@@ -609,7 +747,7 @@ private struct OwlPlay: View {
             return firstHit(from: perch, dir: CGSize(width: -pull.width, height: -pull.height), live: live) == i
         }()
         let flutter = CGFloat(abs(sin(t * 9 + Double(i))))
-        MothView(word: tok.text, flutter: flutter, glow: model.glow == i || aimed,
+        MothView(word: tok.text, flutter: flutter, glow: model.glow == i || aimed || picked == i,
                  wrong: model.spat == i, tint: [0xf7c6e0, 0xc6e3f7, 0xf7e7a8, 0xd6f0c2, 0xe3d0f7][i % 5])
             .scaleEffect(carried ? 0.6 : (gone ? 0.2 : 1))
             .opacity(gone ? 0 : 1)
@@ -629,15 +767,17 @@ private struct OwlPlay: View {
                 .background(Circle().fill(Color(hex: 0x24305e)))
             ZStack(alignment: .leading) {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(model.need > 1 ? "CATCH EVERY" : "CATCH THE").font(luFont(11, .heavy)).tracking(1.5)
+                    Text((model.need > 1 ? "CATCH EVERY" : "CATCH THE") + "  ·  " + part.kid.uppercased())
+                        .font(luFont(11, .heavy)).tracking(1.5)
                         .foregroundStyle(Color(hex: 0xb9c7ef))
+                        .lineLimit(1).minimumScaleFactor(0.7)
                     HStack(spacing: 6) {
                         Text(part.name + (model.need > 1 ? "  ×\(model.need)" : ""))
                             .font(luSerif(24, .black)).foregroundStyle(Color(hex: 0xfff3c4))
-                            .lineLimit(1).minimumScaleFactor(0.6)
+                            .lineLimit(1).minimumScaleFactor(0.55)
                     }
-                    Text(part.hint).font(luFont(13, .bold)).foregroundStyle(Color(hex: 0xd8e0f7))
-                        .lineLimit(1).minimumScaleFactor(0.7)
+                    Text(model.hintLine).font(luFont(13, .bold)).foregroundStyle(Color(hex: 0xd8e0f7))
+                        .lineLimit(1).minimumScaleFactor(0.65)
                 }
                 .opacity(model.lesson == nil ? 1 : 0)
                 .transaction { $0.animation = nil }     // steps aside at once: no two lines on top of each other

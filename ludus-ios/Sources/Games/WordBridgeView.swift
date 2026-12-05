@@ -1,103 +1,67 @@
 import SwiftUI
 
-// MARK: - Stepping Stones  (Word Wizards · build a sentence, punctuation, figurative language)
+// MARK: - Rana's Editor  (Word Wizards · build sentences, capitals, punctuation, idioms)
 //
-// Rana the frog wants to cross the river. Hear a sentence; tap its word-stones on the bank IN
-// ORDER and each one splashes into the river as the next stepping stone — Rana hops on. Finish
-// the sentence (with the right end mark) and she leaps home to her lily pad. A wrong stone sinks
-// with a "blub" (a word of the sentence tapped too early just wobbles and stays on the bank),
-// Rana shakes her head, and the right stone glows and drops into place itself.
-// Tapping a stone says its word, so a non-reader can play by ear.
+// Rana the frog hops home across the river on a sentence — and she is an editor: the stones must
+// make a RIGHT sentence. Tap stones on the bank; each one that fits splashes into the river as
+// the next stepping stone and Rana hops on. Capitals, commas and end marks are stones like the
+// words (the first stone is never capitalised for you), and sound-alike or apostrophe stones
+// compete (their/there/they're, its/it's, dog's/dogs). Any order that makes a right sentence about
+// the picture is accepted (each item lists them; LUDUS_SELFCHECK proves the list complete against
+// a little grammar — see WordBridgeContent.swift). A miss shows the corrected sentence with the
+// fixed stone highlighted and a one-line rule; the right stone glows and drops in.
+// Tapping a bank stone always says it — hearing is free.
 //
-// Continuous difficulty (GameKit `d`), content kinds fade in via `tier` and stay as review:
-//   tier 0  3-word picture sentences; first stone capitalised, period already there (d 1)
-//   tier 1  4–6 words, choose the end mark . or ?                                         (2.4)
-//   tier 2  lower-case stones (capitals are YOUR job), . ? !, homophone traps there/their   (3.8)
-//   tier 3  commas: lists, "First,", "Mom,", "When…, "                                       (5.2)
-//   tier 4  apostrophes: it's/its, you're/your, can't, the dog's                             (6.6)
-//   tier 5  similes & idioms: "as busy as a bee", "a piece of cake" (meaning shown after)    (8)
-// Faint "ghost" words in the river fade out between d 1.6 and 2.6; trap stones 0 → 2 from
-// d 3 → 8 (only where the sentence has a real trap); stones get smaller as sentences grow.
-
-private struct WBSentence {
-    let words: [String]       // lower-case except names and "I"; last = end mark
-    let pic: String
-    let traps: [String]
-    var alts: [[String]] = []
-    var note: String = ""      // shown after a figurative sentence: what it means
-}
-
-private func wb(_ s: String, _ pic: String = "", traps: [String] = [], alt: [String] = [], note: String = "") -> WBSentence {
-    WBSentence(words: s.split(separator: " ").map(String.init), pic: pic, traps: traps,
-               alts: alt.map { $0.split(separator: " ").map(String.init) }, note: note)
-}
-
-private let wbTiers: [[WBSentence]] = [
-    [wb("the cat naps .", "🐱💤"), wb("the dog digs .", "🐶🕳️"), wb("a bird sings .", "🐦🎵"), wb("the sun shines .", "☀️"),
-     wb("fish can swim .", "🐟"), wb("the baby cries .", "👶😭"), wb("I see you .", "👀"), wb("we like cake .", "🍰"),
-     wb("frogs eat flies .", "🐸🪰"), wb("pigs love mud .", "🐷"), wb("the bus stops .", "🚌🛑"), wb("bees make honey .", "🐝🍯"),
-     wb("mom hugs me .", "🤗")],
-    [wb("can you see the moon ?", "🌙"), wb("where is my hat ?", "🎩"), wb("the frog is green .", "🐸"),
-     wb("do you like apples ?", "🍎"), wb("we play in the park .", "🛝"), wb("is it time for bed ?", "🛏️"),
-     wb("the red ball is mine .", "🔴"), wb("what is your name ?", "📛"), wb("my cat has soft fur .", "🐱"),
-     wb("who ate the last cookie ?", "🍪"), wb("the owl sleeps all day .", "🦉"), wb("can a fish climb a tree ?", "🐟🌳")],
-    [wb("we went to the beach .", traps: ["two", "too"]), wb("there is a frog in the pond .", traps: ["their"]),
-     wb("the dogs wagged their tails .", traps: ["there"]), wb("I ate two big apples .", traps: ["to", "too"]),
-     wb("she knew the right answer .", traps: ["new", "write"]), wb("can we eat our lunch now ?", traps: ["hour"]),
-     wb("I can hear the sea .", traps: ["here", "see"]), wb("the wind blew the leaves away .", traps: ["blue"], alt: ["the wind blew away the leaves ."]),
-     wb("the knight rode a white horse .", traps: ["night", "road"]), wb("did you see the shooting star ?", traps: ["sea"]),
-     wb("the bear ate the berries .", traps: ["bare"]), wb("she swam faster than her brother .", traps: ["then"]),
-     wb("we ran to the shop .", traps: ["two", "too"]), wb("where are your shoes ?", traps: ["were", "wear"]),
-     wb("watch out for the bee !", traps: ["be"])],
-    [wb("we need eggs, milk and bread .", traps: ["eggs"], alt: ["we need eggs, bread and milk ."]), wb("yes, I would like some tea .", traps: ["yes"]),
-     wb("after lunch, we went swimming .", traps: ["lunch"]), wb("Mom, can we go to the park ?", traps: ["Mom"]),
-     wb("wow, that cake is huge !", traps: ["wow"]), wb("first, wash your hands .", traps: ["first"]),
-     wb("Rome, Athens and Paris are cities .", traps: ["Rome"], alt: ["Rome, Paris and Athens are cities ."]), wb("when the bell rang, we ran outside .", traps: ["rang"]),
-     wb("oh no, the milk spilled !", traps: ["no"])],
-    [wb("it's raining again .", traps: ["its"]), wb("the cat licked its paw .", traps: ["it's"]),
-     wb("you're my best friend .", traps: ["your"]), wb("is that your coat ?", traps: ["you're"]),
-     wb("the dog's bone is buried .", traps: ["dogs"]), wb("we can't find the key .", traps: ["cant"]),
-     wb("they're going to the games .", traps: ["their", "there"]), wb("I don't like rainy days .", traps: ["dont"]),
-     wb("who's knocking at the door ?", traps: ["whose"])],
-    [wb("she is as busy as a bee .", traps: ["snail"], note: "busy as a bee = working hard"),
-     wb("he is as brave as a lion .", traps: ["mouse"], note: "brave as a lion = very brave"),
-     wb("the baby slept like a log .", traps: ["drum"], note: "slept like a log = slept very deeply"),
-     wb("it is raining cats and dogs .", traps: ["frogs"], note: "raining cats and dogs = raining very hard"),
-     wb("her hands were as cold as ice .", traps: ["fire"], note: "cold as ice = very cold"),
-     wb("that test was a piece of cake .", traps: ["pie"], note: "a piece of cake = very easy"),
-     wb("don't let the cat out of the bag .", traps: ["dog"], note: "let the cat out of the bag = tell a secret"),
-     wb("the whole class was all ears .", traps: ["eyes"], note: "all ears = listening closely"),
-     wb("time flies when you are having fun .", traps: ["walks"], note: "time flies = time seems to pass quickly"),
-     wb("he was as quiet as a mouse .", traps: ["lion"], note: "quiet as a mouse = very quiet"),
-     wb("my uncle is a couch potato .", traps: ["carrot"], note: "a couch potato = someone who sits around a lot")],
-]
-private let wbTierStarts: [Double] = [1, 2.4, 3.8, 5.2, 6.6, 8]
-private let wbMarks = [".", "?", "!"]
-
-// MARK: - Model
+// Continuous difficulty (GameKit `d`); content kinds fade in via `tier` and stay as review:
+//   hear         I    a picture + the sentence spoken, 3–4 big stones, end mark laid  (d 1)
+//   picture      III  no read-aloud: build a sentence about the picture, . or ?       (2.5)
+//   capitals          The/the, Rome/rome, I/i stones; . ? ! by meaning               (3.3)
+//   commas       V    lists ("eggs, milk, and bread"), opening words, names called   (4.6)
+//   apostrophes       its/it's, dog's/dogs, their/there/they're, to/two/too…         (5.8)
+//   fix          VII  a laid sentence with 1–2 wrong stones: tap one, swap it          (7)
+//   idiom        IX   meaning → build the saying, or saying → build its meaning       (8)
+//   join              two short sentences → one with and / but / because              (9)
+// Faint "ghost" words in the river fade out between d 1.3 and 1.8 (hear only).
 
 private struct WBStone: Identifiable, Hashable {
     let id: Int
     let text: String
 }
 
+/// How a stone is said aloud when tapped.
+private func wbSpoken(_ t: String) -> String {
+    switch t {
+    case ".": return "period"
+    case "?": return "question mark"
+    case "!": return "exclamation point"
+    case ",": return "comma"
+    default: return t
+    }
+}
+
+// MARK: - Model
+
 @MainActor
 private final class BridgeModel: ArcadeModel {
-    @Published var sentence = wbTiers[0][0]
-    @Published var tierNow = 0
+    @Published var item = wbItems[0]
     @Published var pile: [WBStone] = []
-    @Published var placed: [WBStone] = []
+    @Published var placed: [WBStone] = []    // build: laid so far · fix: the whole sentence in the river
     @Published var sinking: WBStone?
-    @Published var glow: Int?
+    @Published var sinkSlot = 0
+    @Published var glow: Int?                // a bank stone glowing: the right one after a miss
     @Published var frogAt = -1               // index of the stone Rana stands on; -1 = start pad
     @Published var home = false              // Rana reached the far bank
     @Published var roundID = 0
     @Published var busy = false
-    @Published var lesson: String?
+    @Published var lesson: String?           // the corrected sentence, the fixed stone *marked*
+    @Published var lessonRule: String?       // …and the one-line rule
     @Published var ghost = false
     @Published var nod = 0                   // bumps on a wrong stone (Rana shakes her head)
-    @Published var markGiven = false         // the end mark is laid already (tier 0)
-    @Published var wobble: Int?              // a sentence word tapped too early: it shakes, stays
+    @Published var wobble: Int?              // a stone tapped too early (or a right one in fix mode)
+    @Published var selected: Int?            // fix: the river slot picked to swap
+    @Published var mended: Set<Int> = []     // fix: slots already put right
+    @Published var nudge = false             // fix: "tap the wrong stone first"
+    private var found: Set<Int> = []         // fix: mistakes already spotted (each pays once)
 
     private var gen = 0
     private var recent: [String] = []
@@ -105,75 +69,80 @@ private final class BridgeModel: ArcadeModel {
     init() {
         super.init(key: GameID.wordBridge.rawValue)
         #if DEBUG
-        if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { wbSelfCheck() }
+        if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil {
+            DispatchQueue.global(qos: .utility).async {
+                let t0 = Date()
+                let out = wbSelfCheck(wbItems)
+                let bad = out.dropLast()
+                print("BRIDGE SELFCHECK: \(bad.isEmpty ? "OK" : "\(bad.count) PROBLEMS") \(out.last ?? "") in \(Int(Date().timeIntervalSince(t0)))s")
+                bad.forEach { print("BRIDGE SELFCHECK ✗ \($0)") }
+            }
+        }
         #endif
     }
 
-    /// One correct stone is one step; ten steps climb a Gradus (about two sentences).
+    /// One right decision (a stone laid, a mistake found, a swap) is one step; ten climb a Gradus.
     override func perLevel(_ level: Int) -> Int { 10 }
 
-    /// Every accepted order (the sentence and any alternates).
-    var orders: [[String]] { [sentence.words] + sentence.alts }
-    /// The slots to fill (the end mark counts unless it was laid for you).
-    var slots: Int { sentence.words.count }
+    var isFix: Bool { item.kind == .fix }
+    var markGiven: Bool { item.kind == .hear }
+    private var laid: [String] { placed.map(\.text) }
+
+    /// The accepted orders still open after the stones laid so far (hear: without the laid mark).
+    private var open: [[String]] {
+        let done = laid
+        return item.orders.map { markGiven ? Array($0.dropLast()) : $0 }
+            .filter { $0.count >= done.count && Array($0.prefix(done.count)) == done }
+    }
+    /// The sentence the river is laid out for: the first order still open (fix: the river itself).
+    var target: [String] {
+        if isFix { return laid }
+        return (open.first.map { markGiven ? $0 + [item.orders[0].last!] : $0 }) ?? item.orders[0]
+    }
+    var slots: Int { target.count }
 
     override func onBegin() { recent = []; next() }
 
     private func next() {
         gen += 1
-        let t = tier(wbTierStarts)
-        let deck = wbTiers[t].filter { !recent.contains($0.words.joined()) }
-        sentence = (deck.isEmpty ? wbTiers[t] : deck).randomElement()!
-        recent = Array((recent + [sentence.words.joined()]).suffix(10))
-        tierNow = t
-        ghost = !chance(1, from: 1.6, to: 2.6)
-        markGiven = t == 0
-        var stones = sentence.words
-        if markGiven { stones.removeLast() }
-        let trapN = min(sentence.traps.count, rampInt(0, 2, from: 3, to: 8))
-        stones += sentence.traps.shuffled().prefix(trapN)
-        if !markGiven {
-            let others = wbMarks.filter { $0 != sentence.words.last! }
-            stones += t == 1 ? others.filter { $0 != "!" } : others
+        let k = WBKind(rawValue: tier(wbKindStarts)) ?? .hear
+        var deck = wbItems.filter { $0.kind == k }
+        if k == .hear {
+            let most = rampInt(3, 4, from: 1, to: 1.8)
+            deck = deck.filter { $0.orders[0].count - 1 <= most }
         }
-        var id = 0
-        pile = stones.shuffled().map { s in id += 1; return WBStone(id: id, text: s) }
-        placed = []
-        sinking = nil; wobble = nil; glow = nil; frogAt = -1; home = false; lesson = nil; busy = false
-        roundID += 1
+        let fresh = deck.filter { !recent.contains($0.id) }
+        item = (fresh.isEmpty ? deck : fresh).randomElement()!
+        recent = Array((recent + [item.id]).suffix(14))
+        ghost = k == .hear && !chance(1, from: 1.3, to: 1.8)
+        // The new round replaces the old one outright (no animated hand-over between sentences).
+        var t = Transaction()
+        t.disablesAnimations = true
+        withTransaction(t) {
+            var id = 0
+            pile = item.pile.shuffled().map { s in id += 1; return WBStone(id: id, text: s) }
+            placed = isFix ? item.shown.map { s in id += 1; return WBStone(id: id, text: s) } : []
+            sinking = nil; wobble = nil; glow = nil; frogAt = -1; home = false; busy = false
+            lesson = nil; lessonRule = nil; selected = nil; mended = []; nudge = false; found = []
+            roundID += 1
+        }
         say()
     }
 
-    /// The sentence read aloud (with a question lilt the synthesiser takes from the "?").
+    /// I: the sentence itself; later only the cue (never the answer).
     func say() {
-        let words = sentence.words.dropLast().joined(separator: " ")
-        LibraryVoice.say(words + (sentence.words.last == "?" ? "?" : "."), rate: 0.4)
-    }
-
-    /// What the stone looks like: names and "I" keep their capitals; at tier 0–1 the first word
-    /// is capitalised in the pile as a clue; in the river the first stone always gets its capital.
-    func display(_ s: WBStone, placedAt: Int? = nil) -> String {
-        if placedAt == 0 || (tierNow <= 1 && placedAt == nil && s.text == sentence.words.first && pileFirstClue(s)) {
-            return s.text.prefix(1).uppercased() + s.text.dropFirst()
+        if item.kind == .hear {
+            speak(item.orders[0])
+        } else if !item.cue.isEmpty {
+            LibraryVoice.say(item.cue)
         }
-        return s.text
-    }
-    private func pileFirstClue(_ s: WBStone) -> Bool {
-        // Only one pile stone gets the clue capital, even if the first word repeats ("the … the").
-        placed.isEmpty && pile.first { $0.text == sentence.words.first } == s
     }
 
-    /// The stone the river wants next, if `text` would fit (any accepted order).
-    private func fits(_ text: String) -> Bool {
-        let done = placed.map(\.text)
-        return orders.contains { o in o.count > done.count && Array(o.prefix(done.count)) == done && o[done.count] == text }
+    /// Says a whole sentence — with a lift for a question and real excitement for a "!".
+    private func speak(_ stones: [String]) {
+        let text = wbSentence(stones)
+        if stones.last == "!" { LibraryVoice.say(text, rate: 0.5, pitch: 1.32) } else { LibraryVoice.say(text, rate: 0.42) }
     }
-    private var rightNext: WBStone? {
-        let done = placed.map(\.text)
-        guard let o = orders.first(where: { $0.count > done.count && Array($0.prefix(done.count)) == done }) else { return nil }
-        return pile.first { $0.text == o[done.count] }
-    }
-    private var filledAll: Bool { placed.count + (markGiven ? 1 : 0) >= sentence.words.count }
 
     private func later(_ t: Double, _ step: @escaping (BridgeModel) -> Void) {
         let g = gen
@@ -183,57 +152,50 @@ private final class BridgeModel: ArcadeModel {
         }
     }
 
-    func tap(_ s: WBStone) {
-        guard phase == .playing, !busy, pile.contains(s) else { return }
-        if fits(s.text) {
-            lay(s, scoring: true)
-        } else {
-            busy = true
-            // A trap (or a spare end mark) sinks for good. A real word of the sentence tapped too
-            // early only wobbles and stays on the bank: it's needed later.
-            if stillNeeded(s.text) {
-                wobble = s.id
-            } else {
-                pile.removeAll { $0 == s }
-                sinking = s
-            }
-            nod += 1
-            Sfx.play(.thud, volume: 0.7)
-            lesson = whyNot(s)
-            miss(delay: 2.6)
-            later(0.9) { m in
-                m.sinking = nil; m.wobble = nil
-                guard let r = m.rightNext else { return }
-                m.glow = r.id
-                m.later(0.9) { m in
-                    m.glow = nil
-                    if m.dying { return }
-                    m.lay(r, scoring: false)
-                    m.lesson = nil
-                }
-            }
-        }
-    }
+    // MARK: Build
 
-    /// True if `text` is still to come in the sentence (so a stone with it must stay on the bank).
+    private func fits(_ text: String) -> Bool { open.contains { $0.count > laid.count && $0[laid.count] == text } }
+    /// The stone the first open order wants next.
+    private var rightText: String? { open.first { $0.count > laid.count }.map { $0[laid.count] } }
+    private var rightNext: WBStone? { rightText.flatMap { r in pile.first { $0.text == r } } }
+    private var complete: Bool { open.contains { $0.count == laid.count } }
+
+    /// True if `text` is still to come in some open order (so a stone with it must stay on the bank).
     private func stillNeeded(_ text: String) -> Bool {
-        let done = placed.map(\.text)
-        guard let o = orders.first(where: { $0.count > done.count && Array($0.prefix(done.count)) == done }) else { return false }
-        let wanted = o.dropFirst(done.count).filter { $0 == text }.count
+        let wanted = open.map { $0.dropFirst(laid.count).filter { $0 == text }.count }.max() ?? 0
         return pile.filter { $0.text == text }.count <= wanted
     }
 
-    private func whyNot(_ s: WBStone) -> String {
-        guard let r = rightNext else { return "Not that one" }
-        if wbMarks.contains(r.text) && wbMarks.contains(s.text) {
-            let kind = r.text == "?" ? "a question — it asks" : (r.text == "!" ? "a strong feeling or warning" : "a telling sentence")
-            return "This is \(kind): *\(r.text)*"
+    func tap(_ s: WBStone) {
+        guard phase == .playing, !busy, pile.contains(s) else { return }
+        if isFix { swapIn(s); return }
+        if fits(s.text) { lay(s, scoring: true); return }
+        busy = true
+        let right = rightText ?? ""
+        // A trap (or a spare mark) sinks for good. A stone of the sentence tapped too early only
+        // wobbles and stays on the bank: it's needed later.
+        if stillNeeded(s.text) {
+            wobble = s.id
+        } else {
+            pile.removeAll { $0 == s }
+            sinkSlot = placed.count; sinking = s
         }
-        if r.text.lowercased() == s.text.lowercased().replacingOccurrences(of: ",", with: "") || s.text.filter({ $0.isLetter }) == r.text.filter({ $0.isLetter }) {
-            return "Look closely: *\(r.text)* not \(s.text)"
+        nod += 1
+        Sfx.play(.thud, volume: 0.7)
+        lesson = wbSentence(laid + [right], mark: laid.count) + (laid.count + 1 < target.count ? " …" : "")
+        lessonRule = wbRule(wrong: s.text, right: right, pos: laid.count, item: item)
+        miss(delay: 2.8)
+        later(1.0) { m in
+            m.sinking = nil; m.wobble = nil
+            guard let r = m.rightNext else { return }
+            m.glow = r.id
+            m.later(1.1) { m in
+                m.glow = nil
+                if m.dying { return }
+                m.lay(r, scoring: false)
+                m.later(1.4) { m in if !m.home { m.lesson = nil; m.lessonRule = nil } }
+            }
         }
-        if sentence.traps.contains(s.text) { return "Sounds right, but here it's *\(r.text)*" }
-        return "Next comes *\(display(r, placedAt: placed.count))*"
     }
 
     private func lay(_ s: WBStone, scoring: Bool) {
@@ -246,42 +208,125 @@ private final class BridgeModel: ArcadeModel {
         later(0.25) { m in
             m.frogAt = m.placed.count - 1
             Sfx.play(.pop, volume: 0.5)
-            if m.filledAll { m.later(0.45) { $0.finishSentence() } } else { m.busy = false }
+            if m.complete { m.later(0.45) { $0.finishSentence() } } else { m.busy = false }
         }
+    }
+
+    // MARK: Fix
+
+    /// A river stone tapped (fix mode): a wrong one is picked up for swapping.
+    func tapRiver(_ i: Int) {
+        guard phase == .playing, !busy, isFix, placed.indices.contains(i) else { return }
+        LibraryVoice.say(wbSpoken(placed[i].text))
+        if item.fixes[i] != nil && !mended.contains(i) {
+            nudge = false
+            selected = i
+            if found.insert(i).inserted { hit() }
+            return
+        }
+        // A right stone: show the next real mistake, mended.
+        busy = true
+        wobble = placed[i].id
+        nod += 1
+        Sfx.play(.thud, volume: 0.7)
+        guard let slot = item.fixes.keys.sorted().first(where: { !mended.contains($0) }) else { busy = false; return }
+        showFix(slot, rule: "*\(placed[i].text)* is right. " + wbRule(wrong: item.shown[slot], right: item.fixes[slot]!, pos: slot, item: item))
+        miss(delay: 2.8)
+        later(1.0) { m in m.wobble = nil; m.autoMend(slot) }
+    }
+
+    private func swapIn(_ s: WBStone) {
+        guard let slot = selected else {
+            nudge = true; wobble = s.id
+            later(0.6) { $0.wobble = nil }
+            return
+        }
+        let right = item.fixes[slot]!
+        if s.text == right {
+            mend(slot, with: s, scoring: true)
+            return
+        }
+        busy = true
+        nod += 1
+        Sfx.play(.thud, volume: 0.7)
+        wobble = s.id
+        showFix(slot, rule: wbRule(wrong: s.text, right: right, pos: slot, item: item))
+        miss(delay: 2.8)
+        later(1.0) { m in m.wobble = nil; m.autoMend(slot) }
+    }
+
+    private func showFix(_ slot: Int, rule: String) {
+        var fixed = laid
+        fixed[slot] = item.fixes[slot]!
+        lesson = wbSentence(fixed, mark: slot)
+        lessonRule = rule
+    }
+
+    private func autoMend(_ slot: Int) {
+        guard let r = pile.first(where: { $0.text == item.fixes[slot] }) else { return }
+        selected = slot
+        glow = r.id
+        later(1.1) { m in
+            m.glow = nil
+            if m.dying { return }
+            m.mend(slot, with: r, scoring: false)
+            m.later(1.4) { m in if !m.home { m.lesson = nil; m.lessonRule = nil } }
+        }
+    }
+
+    private func mend(_ slot: Int, with s: WBStone, scoring: Bool) {
+        busy = true
+        let old = placed[slot]
+        pile.removeAll { $0 == s }
+        placed[slot] = s
+        sinkSlot = slot; sinking = old
+        mended.insert(slot)
+        selected = nil
+        Sfx.play(.thud); Haptics.tap(0.5)
+        if scoring { hit() }
+        later(0.6) { m in
+            m.sinking = nil
+            if m.mended.count == m.item.fixes.count { m.hopAcross(0) } else { m.busy = false }
+        }
+    }
+
+    /// Fix mode: once every mistake is mended Rana hops the whole sentence.
+    private func hopAcross(_ i: Int) {
+        if i >= placed.count { finishSentence(); return }
+        frogAt = i
+        Sfx.play(.pop, volume: 0.4)
+        later(0.2) { $0.hopAcross(i + 1) }
     }
 
     private func finishSentence() {
         home = true
+        lesson = nil; lessonRule = nil
         Sfx.play(.sparkle)
-        say()
-        if !sentence.note.isEmpty { lesson = sentence.note }
+        speak(markGiven ? laid + [item.orders[0].last!] : laid)
+        if item.kind == .idiom { lessonRule = item.rule }
         // Leftover trap stones sink.
         later(0.5) { m in withAnimation(.easeIn(duration: 0.4)) { m.pile = [] } }
-        later(sentence.note.isEmpty ? 1.8 : 3.0) { $0.next() }
+        later(item.kind == .idiom ? 3.4 : 2.2) { $0.next() }
     }
 
     override func botAct(correct: Bool) {
-        guard !busy else { return }
+        guard !busy, !home else { return }
+        if isFix {
+            if let sel = selected {
+                let right = pile.first { $0.text == item.fixes[sel] }
+                let wrong = pile.filter { $0.text != item.fixes[sel] }
+                if correct || wrong.isEmpty { if let r = right { tap(r) } } else { tap(wrong.randomElement()!) }
+            } else {
+                let bad = item.fixes.keys.filter { !mended.contains($0) }
+                let good = placed.indices.filter { item.fixes[$0] == nil }
+                if correct || good.isEmpty { if let b = bad.randomElement() { tapRiver(b) } } else { tapRiver(good.randomElement()!) }
+            }
+            return
+        }
         let wrong = pile.filter { !fits($0.text) }
         if correct || wrong.isEmpty { if let r = rightNext { tap(r) } } else { tap(wrong.randomElement()!) }
     }
 }
-
-#if DEBUG
-private func wbSelfCheck() {
-    var problems: [String] = []
-    for (t, deck) in wbTiers.enumerated() { for s in deck {
-        let line = s.words.joined(separator: " ")
-        if !wbMarks.contains(s.words.last!) { problems.append("no end mark: \(line)") }
-        for tr in s.traps where s.words.contains(tr) { problems.append("trap \(tr) is in \(line)") }
-        if t == 0 && s.words.count != 4 { problems.append("tier 0 length: \(line)") }
-        if t >= 1 && s.pic.isEmpty && t <= 1 { problems.append("tier 1 picture: \(line)") }
-        if t >= 2 && s.traps.isEmpty { problems.append("no trap: \(line)") }
-        if t == 5 && s.note.isEmpty { problems.append("no meaning: \(line)") }
-    } }
-    print("BRIDGE SELFCHECK: \(problems.isEmpty ? "OK" : problems.joined(separator: " | "))")
-}
-#endif
 
 // MARK: - Views
 
@@ -291,7 +336,7 @@ struct WordBridgeView: View {
 
     var body: some View {
         ArcadeShell(model: model,
-                    spec: GameID.wordBridge.spec ?? GameSpec(title: "Stepping Stones", mechanic: "", premise: "", game: .wordBridge),
+                    spec: GameID.wordBridge.spec ?? GameSpec(title: "Rana's Editor", mechanic: "", premise: "", game: .wordBridge),
                     accent: 0x7fd6c2, onClose: { LibraryVoice.stop(); onClose() },
                     backdrop: { RiverScene() }) {
             BridgePlay(model: model)
@@ -364,6 +409,7 @@ private struct RiverBand: View {
     }
 }
 
+
 private struct BridgePlay: View {
     @ObservedObject var model: BridgeModel
     @Environment(\.ludusColumnBleed) private var bleed
@@ -380,12 +426,12 @@ private struct BridgePlay: View {
                 // The river runs on past the column's edges when sideways.
                 RiverBand(size: CGSize(width: size.width + bleed * 2, height: size.height), top: riverTop(size), bottom: riverBottom(size))
                     .frame(width: size.width, height: size.height)
-                // home lily pad on the far bank
                 LilyPad(size: 70).position(homeP)
                 LilyPad(size: 56).position(start)
-                ForEach(0..<model.slots, id: \.self) { i in slot(i, at: slots[i]) }
-                // sinking stone
-                if let s = model.sinking, let p = slots[safe: model.placed.count] {
+                ForEach(0..<model.slots, id: \.self) { i in
+                    if slots.indices.contains(i) { slot(i, at: slots[i]) }
+                }
+                if let s = model.sinking, let p = slots[safe: model.sinkSlot] {
                     StoneView(text: s.text, small: small, sunk: true)
                         .position(p)
                         .transition(.asymmetric(insertion: .scale(scale: 1.4).combined(with: .opacity), removal: .offset(y: 30).combined(with: .opacity)))
@@ -396,11 +442,13 @@ private struct BridgePlay: View {
             }
             .animation(.spring(response: 0.38, dampingFraction: 0.7), value: model.placed)
             .animation(.easeInOut(duration: 0.3), value: model.sinking)
+            // A new round is a fresh scene: no cross-fade from the last sentence's stones/banner.
+            .id(model.roundID)
         }
         .onChange(of: model.nod) { _ in withAnimation(.linear(duration: 0.5)) { shakes += 1 } }
         .onChange(of: model.frogAt) { _ in
-            withAnimation(.easeOut(duration: 0.14)) { hop = true }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) { withAnimation(.easeIn(duration: 0.16)) { hop = false } }
+            withAnimation(.easeOut(duration: 0.12)) { hop = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.13) { withAnimation(.easeIn(duration: 0.14)) { hop = false } }
         }
         .onChange(of: model.home) { h in
             if h {
@@ -410,53 +458,69 @@ private struct BridgePlay: View {
         }
     }
 
-    private var small: Bool { model.sentence.words.count > 6 }
-    private func riverTop(_ s: CGSize) -> CGFloat { max(210, s.height * 0.3) }
+    /// Smaller stones once the sentence or the bank gets long.
+    private var small: Bool { model.slots > 6 || model.item.pile.count > 9 }
+    private func riverTop(_ s: CGSize) -> CGFloat { max(236, s.height * 0.33) }
     private func riverBottom(_ s: CGSize) -> CGFloat { s.height * 0.68 }
-    private func stoneW(_ s: String) -> CGFloat { CGFloat(max(s.count, 1)) * (small ? 10.5 : 12) + (small ? 22 : 28) }
+    private func stoneW(_ s: String) -> CGFloat {
+        if s.count == 1 && !(s.first?.isLetter ?? false) { return small ? 34 : 40 }
+        return CGFloat(max(s.count, 1)) * (small ? 11.2 : 13) + (small ? 22 : 28)
+    }
 
     /// Slots flow like text across the river, centred row by row.
     private func slotCenters(in size: CGSize) -> [CGPoint] {
-        let words = model.sentence.words
+        let words = model.target
         let maxW = size.width - 74
+        let gapX: CGFloat = small ? 6 : 8
         var rows: [[Int]] = [[]], widths: [CGFloat] = [0]
         for i in words.indices {
-            let w = stoneW(words[i]) + 8
-            // The end mark never wraps onto a row of its own: if it doesn't fit, the last word goes
-            // down with it.
+            let w = stoneW(words[i]) + gapX
+            // A mark never starts a row: if it doesn't fit, the word before it goes down with it.
             if widths[widths.count - 1] + w > maxW && !rows[rows.count - 1].isEmpty {
                 var carry: [Int] = []
-                if i == words.count - 1, rows[rows.count - 1].count > 1, let last = rows[rows.count - 1].popLast() {
-                    carry = [last]; widths[widths.count - 1] -= stoneW(words[last]) + 8
+                let isMark = words[i] == "," || wbMarks.contains(words[i])
+                if isMark, rows[rows.count - 1].count > 1, let last = rows[rows.count - 1].popLast() {
+                    carry = [last]; widths[widths.count - 1] -= stoneW(words[last]) + gapX
                 }
-                rows.append(carry); widths.append(carry.map { stoneW(words[$0]) + 8 }.reduce(0, +))
+                rows.append(carry); widths.append(carry.map { stoneW(words[$0]) + gapX }.reduce(0, +))
             }
             rows[rows.count - 1].append(i); widths[widths.count - 1] += w
         }
         let mid = (riverTop(size) + riverBottom(size)) / 2
-        let gap = min(78, (riverBottom(size) - riverTop(size) - 60) / CGFloat(max(1, rows.count - 1)))
+        let gap = min(94, (riverBottom(size) - riverTop(size) - 56) / CGFloat(max(1, rows.count - 1)))
         var out = [CGPoint](repeating: .zero, count: words.count)
         for (r, row) in rows.enumerated() {
             let y = mid + (CGFloat(r) - CGFloat(rows.count - 1) / 2) * gap
             var x = 66 + (maxW - widths[r]) / 2
-            for i in row { let w = stoneW(words[i]) + 8; out[i] = CGPoint(x: x + w / 2, y: y); x += w }
+            for i in row { let w = stoneW(words[i]) + gapX; out[i] = CGPoint(x: x + w / 2, y: y); x += w }
         }
         return out
     }
 
     @ViewBuilder private func slot(_ i: Int, at p: CGPoint) -> some View {
-        let word = model.sentence.words[i]
-        let isMark = i == model.sentence.words.count - 1
+        let word = model.target[i]
+        let isMark = i == model.target.count - 1
         if i < model.placed.count {
-            StoneView(text: model.display(model.placed[i], placedAt: i), small: small)
-                .position(p)
-                .transition(.scale(scale: 1.5).combined(with: .opacity))
+            let s = model.placed[i]
+            let stone = StoneView(text: s.text, small: small,
+                                  wrong: model.wobble == s.id,
+                                  picked: model.selected == i, mended: model.mended.contains(i))
+                .modifier(LibraryShake(amount: 7, shakes: model.wobble == s.id ? 1 : 0))
+                .animation(.linear(duration: 0.45), value: model.wobble)
+            if model.isFix {
+                Button { model.tapRiver(i) } label: { stone }
+                    .buttonStyle(.plain)
+                    .position(p)
+                    .transition(.scale(scale: 1.5).combined(with: .opacity))
+            } else {
+                stone.position(p).transition(.scale(scale: 1.5).combined(with: .opacity))
+            }
         } else if isMark && model.markGiven {
             StoneView(text: word, small: small).position(p)
         } else {
             // An empty ripple where the next stone goes (a faint ghost word while it's easy).
             let next = i == model.placed.count
-            Text(model.ghost ? (i == 0 ? word.prefix(1).uppercased() + word.dropFirst() : word) : " ")
+            Text(model.ghost ? word : " ")
                 .font(luFont(small ? 17 : 20, .heavy)).foregroundStyle(.white.opacity(0.45))
                 .frame(width: stoneW(word), height: small ? 40 : 46)
                 .background(Ellipse().stroke(Color.white.opacity(next ? 0.75 : 0.3), style: StrokeStyle(lineWidth: next ? 3 : 2, dash: [6, 6])))
@@ -475,19 +539,26 @@ private struct BridgePlay: View {
             .scaleEffect(0.82)
             .offset(y: hop ? -54 : -42)      // perched on the stone's top edge, so its word stays readable
             .position(p)
-            .animation(.spring(response: 0.42, dampingFraction: 0.72), value: model.frogAt)
+            .animation(.spring(response: 0.36, dampingFraction: 0.72), value: model.frogAt)
             .animation(.spring(response: 0.6, dampingFraction: 0.7), value: model.home)
     }
 
     private func pileView(size: CGSize) -> some View {
-        VStack {
+        VStack(spacing: 6) {
             Spacer()
-            FlowRows(spacing: 10, items: model.pile) { s in
+            if model.isFix && !model.home {
+                Text(model.selected == nil ? "SWAP-IN STONES" : "TAP THE STONE TO SWAP IN")
+                    .font(luFont(11, .heavy)).tracking(1.4)
+                    .foregroundStyle(Color(hex: model.selected == nil ? 0x5a4426 : 0x2a1d10).opacity(model.selected == nil ? 0.7 : 1))
+                    .padding(.horizontal, 10).padding(.vertical, 4)
+                    .background(Capsule().fill(Color(hex: 0xf3e2b8).opacity(model.selected == nil ? 0.55 : 0.95)))
+            }
+            FlowRows(spacing: small ? 8 : 10, items: model.pile) { s in
                 Button {
-                    LibraryVoice.say(s.text == "?" ? "question mark" : (s.text == "!" ? "exclamation mark" : (s.text == "." ? "period" : s.text.replacingOccurrences(of: ",", with: ""))))
+                    LibraryVoice.say(wbSpoken(s.text))
                     model.tap(s)
                 } label: {
-                    StoneView(text: model.display(s), small: small, glow: model.glow == s.id, wrong: model.wobble == s.id)
+                    StoneView(text: s.text, small: small, glow: model.glow == s.id, wrong: model.wobble == s.id)
                         .modifier(LibraryShake(amount: 8, shakes: model.wobble == s.id ? 1 : 0))
                         .animation(.linear(duration: 0.45), value: model.wobble)
                         .frame(minHeight: 48)
@@ -496,79 +567,135 @@ private struct BridgePlay: View {
                 .transition(.scale(scale: 0.4).combined(with: .opacity))
             }
             .frame(width: size.width - 24)
-            .frame(height: size.height * 0.27, alignment: .center)
+            .frame(height: size.height * 0.25, alignment: .center)
             .padding(.bottom, 10)
         }
         .animation(.spring(response: 0.35, dampingFraction: 0.7), value: model.pile)
     }
 
+    // MARK: Banner
+
+    private var heading: String {
+        if model.home { return model.item.kind == .idiom ? "SAYING LEARNED!" : "HOP HOME!" }
+        switch model.item.kind {
+        case .hear: return "BUILD WHAT YOU HEAR"
+        case .picture, .capitals: return "SAY WHAT YOU SEE"
+        case .commas: return model.item.cue.isEmpty ? "SAY WHAT YOU SEE" : "ANSWER IN A SENTENCE"
+        case .apostrophes: return "PICK THE RIGHT WORD"
+        case .fix: return "FIX THE SENTENCE"
+        case .idiom: return model.item.title
+        case .join: return "JOIN THEM INTO ONE"
+        }
+    }
+
+    private var prompt: String {
+        if model.home { return wbSentence(model.markGiven ? model.placed.map(\.text) + [model.item.orders[0].last!] : model.placed.map(\.text)) }
+        if model.isFix {
+            if model.nudge { return "First tap a *wrong* stone in the river" }
+            let left = model.item.fixes.count - model.mended.count
+            if model.selected != nil { return "Now tap the stone to swap in" }
+            return left == 1 ? "*1 stone* is wrong — tap it" : "*\(left) stones* are wrong — tap one"
+        }
+        if !model.item.cue.isEmpty {
+            switch model.item.kind {
+            case .idiom where model.item.title == "WHAT DOES IT MEAN?": return "*\(model.item.cue)*"
+            case .join: return model.item.cue
+            default: return model.item.cue
+            }
+        }
+        switch model.item.kind {
+        case .hear: return "Tap the stones in order"
+        case .picture: return "Build a sentence about the picture"
+        case .capitals: return "Capitals and end marks count!"
+        case .commas: return "Commas are stones too"
+        default: return "Build a sentence about the picture"
+        }
+    }
+
+    private var showSpeaker: Bool { model.item.kind == .hear || !model.item.cue.isEmpty }
+
     private var banner: some View {
         HStack(spacing: 12) {
-            if !model.sentence.pic.isEmpty {
-                Text(model.sentence.pic).font(.system(size: 40)).lineLimit(1).minimumScaleFactor(0.5).frame(width: 74)
+            if !model.item.pic.isEmpty {
+                Text(model.item.pic).font(.system(size: 46)).lineLimit(1).minimumScaleFactor(0.4)
+                    .frame(width: 84, height: 62)
+                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.55)))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color(hex: 0x8a5a2b).opacity(0.35), lineWidth: 1.5))
             }
             ZStack(alignment: .leading) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(model.home ? "HOP HOME!" : "BUILD WHAT YOU HEAR").font(luFont(11, .heavy)).tracking(1.4)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(heading).font(luFont(11, .heavy)).tracking(1.4)
                         .foregroundStyle(Color(hex: 0x6a4a22))
-                    Text(model.home ? fullSentence : "Tap the stones in order")
-                        .font(luFont(model.home ? 18 : 16, .heavy)).foregroundStyle(Color(hex: 0x2a1d10))
+                    libMarked(prompt, base: 0x2a1d10, mark: 0x1f6f5c)
+                        .font(luFont(model.home ? 18 : 16, .heavy))
                         .lineLimit(2).minimumScaleFactor(0.6)
+                    if model.home, let r = model.lessonRule {
+                        libMarked(r, base: 0x5a4426, mark: 0x1f6f5c).font(luFont(13, .bold)).lineLimit(2).minimumScaleFactor(0.6)
+                    }
                 }
                 .opacity(model.lesson == nil ? 1 : 0)
                 .transaction { $0.animation = nil }     // steps aside at once for the lesson
                 if let l = model.lesson {
-                    libMarked(l, base: 0x2a1d10, mark: 0xb0371c).font(luFont(17, .heavy))
-                        .lineLimit(2).minimumScaleFactor(0.6)
-                        .transition(.asymmetric(insertion: .opacity, removal: .identity))
+                    VStack(alignment: .leading, spacing: 3) {
+                        libMarked(l, base: 0x2a1d10, mark: 0xb0371c).font(luFont(17, .heavy))
+                            .lineLimit(2).minimumScaleFactor(0.55)
+                        if let r = model.lessonRule {
+                            libMarked(r, base: 0x5a4426, mark: 0xb0371c).font(luFont(13, .bold))
+                                .lineLimit(2).minimumScaleFactor(0.6)
+                        }
+                    }
+                    .transition(.asymmetric(insertion: .opacity, removal: .identity))
                 }
             }
             Spacer(minLength: 0)
-            LibrarySpeakerButton(size: 46) { model.say() }
+            if showSpeaker { LibrarySpeakerButton(size: 46) { model.say() } }
         }
         .padding(.horizontal, 12).padding(.vertical, 10)
-        .frame(minHeight: 72)
+        .frame(minHeight: 84)
         .background(Parchment(radius: 18))
         .animation(.easeOut(duration: 0.2), value: model.lesson)
     }
-
-    private var fullSentence: String {
-        let w = model.sentence.words
-        guard let first = w.first else { return "" }
-        let body = ([first.prefix(1).uppercased() + first.dropFirst()] + w.dropFirst().dropLast()).joined(separator: " ")
-        return body + (w.last ?? "")
-    }
 }
 
-/// A river stone with a word chiselled into it.
+/// A river stone with a word (or a mark) chiselled into it.
 private struct StoneView: View {
     let text: String
     var small = false
     var glow = false
     var wrong = false
     var sunk = false
+    var picked = false
+    var mended = false
+
+    private var isMark: Bool { text.count == 1 && !(text.first?.isLetter ?? false) }
 
     var body: some View {
         Text(text)
-            .font(luFont(small ? 17 : 20, .heavy))
+            .font(luFont(isMark ? (small ? 30 : 34) : (small ? 17 : 20), .heavy))
             .foregroundStyle(Color(hex: 0x2b2620))
             .lineLimit(1).fixedSize()
-            .padding(.horizontal, small ? 11 : 14)
-            .frame(minWidth: 40, minHeight: small ? 40 : 46)
+            .offset(y: isMark && text != "?" && text != "!" ? -7 : 0)
+            .padding(.horizontal, isMark ? 4 : (small ? 11 : 14))
+            .frame(minWidth: isMark ? (small ? 30 : 36) : 40, minHeight: small ? 40 : 46)
             .background(
                 ZStack {
                     RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(hex: 0x6f6a60)).offset(y: 4)
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(LinearGradient(colors: [Color(hex: 0xe9e2d2), Color(hex: 0xb9b09c)], startPoint: .top, endPoint: .bottom))
+                        .fill(LinearGradient(colors: mended ? [Color(hex: 0xe6f4dc), Color(hex: 0xa9c79a)]
+                                                            : [Color(hex: 0xe9e2d2), Color(hex: 0xb9b09c)],
+                                             startPoint: .top, endPoint: .bottom))
                     Circle().fill(Color.white.opacity(0.25)).frame(width: 10).offset(x: -12, y: -10)
                 }
             )
             .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(Color(hex: glow ? 0xffd23f : (wrong ? Lu.coral : 0x6f6a60)), lineWidth: glow || wrong ? 4 : 1.5))
+                .stroke(Color(hex: glow ? 0xffd23f : (wrong || picked ? Lu.coral : (mended ? Lu.mint : 0x6f6a60))),
+                        lineWidth: glow || wrong || picked ? 4 : (mended ? 2.5 : 1.5)))
             .shadow(color: glow ? Color(hex: 0xffd23f).opacity(0.9) : .black.opacity(0.25), radius: glow ? 12 : 3, y: 2)
-            .scaleEffect(glow ? 1.1 : 1)
+            .scaleEffect(glow ? 1.1 : (picked ? 1.08 : 1))
+            .offset(y: picked ? -6 : 0)
             .opacity(sunk ? 0.55 : 1)
             .animation(.easeInOut(duration: 0.4).repeatForever(autoreverses: true), value: glow)
+            .animation(.spring(response: 0.3, dampingFraction: 0.6), value: picked)
     }
 }
 
@@ -586,12 +713,21 @@ private struct LilyPad: View {
     }
 }
 
-/// Rana the frog: round body, big eye bumps, a wide smile.
+/// Rana the frog: round body, big eye bumps, a wide smile — and an editor's pencil behind one eye.
 private struct FrogView: View {
     let happy: Bool
     let sad: Bool
     var body: some View {
         ZStack {
+            // the editor's pencil
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color(hex: 0xf2c14e)).frame(width: 30, height: 6)
+                Capsule().fill(Color(hex: 0xe8899a)).frame(width: 6, height: 6)
+                WBPencilTip().fill(Color(hex: 0xf1dcb4)).frame(width: 7, height: 6).offset(x: 29)
+            }
+            .frame(width: 36, alignment: .leading)
+            .rotationEffect(.degrees(-28))
+            .offset(x: 24, y: -30)
             // back legs
             Ellipse().fill(Color(hex: 0x3f9a3a)).frame(width: 24, height: 16).offset(x: -24, y: 14)
             Ellipse().fill(Color(hex: 0x3f9a3a)).frame(width: 24, height: 16).offset(x: 24, y: 14)
@@ -619,6 +755,16 @@ private struct FrogView: View {
         }
         .frame(width: 70, height: 64)
         .shadow(color: .black.opacity(0.25), radius: 3, y: 3)
+    }
+}
+
+/// A point to the right (the pencil's sharpened tip).
+private struct WBPencilTip: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.minY)); p.addLine(to: CGPoint(x: r.maxX, y: r.midY)); p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
+        p.closeSubpath()
+        return p
     }
 }
 

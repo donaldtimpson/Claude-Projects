@@ -744,7 +744,7 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
 struct ArcadeLayout: Equatable {
     static let columnWidth: CGFloat = 600
     /// Games whose play field is horizontal (number lines, maps, races): full width sideways.
-    static let wideGames: Set<GameID> = [.ballista, .zooFerry, .agrippaMap, .pigeonPost, .chariot, .pharosBeam]
+    static let wideGames: Set<GameID> = [.ballista, .zooFerry, .agrippaMap, .pigeonPost, .pharosBeam]
 
     let landscape: Bool
     let column: Bool

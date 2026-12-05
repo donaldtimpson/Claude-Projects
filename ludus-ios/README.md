@@ -158,7 +158,7 @@ before "Who's playing?" is asked again; default 600).
 | Pigeon Post | Pippa the pigeon flies your letters anywhere on the real world map. | `pigeonPost` |
 | Agrippa's Map | Finish Agrippa's great map — fit each land in, then name them on a map with no holes. | `agrippaMap` |
 | Pharos Beam | Light the way for ships in the dark — guide them past the rocks into Alexandria. | `pharosBeam` |
-| Lost Zoo Ferry | Sail each lost animal home to the right land. | `zooFerry` |
+| The Escaped Menagerie | Drop each escaped animal on the world map where it really lives — continents, habitats, countries. | `zooFerry` |
 | Flag Festival | Pop the balloon with the flag the herald calls — then names, continents and capitals. | `flagFrenzy` |
 
 ### The Library — Language Arts
@@ -168,7 +168,7 @@ before "Who's playing?" is asked again; default 600).
 | Polyphemus Is Hungry | Feed the Cyclops only foods with his sound. | `polyphemus` |
 | Scriptorium | Hear each sound of the word, then catch the letters that spell it. | `scrollCatcher` |
 | Minerva's Owl | Aim the owl at the moth with the right kind of word. | `minervaOwl` |
-| Stepping Stones | Lay the word stones in sentence order so the frog can hop home. | `wordBridge` |
+| Rana's Editor | Rana the frog hops home on your sentence — build it right: capitals, commas, the right word. | `wordBridge` |
 | Synonym Snake | Eat the words that fit the sign — dodge the rest. | `synonymSnake` |
 
 ### The Colosseum — Logic & Puzzles
@@ -176,9 +176,9 @@ before "Who's playing?" is asked again; default 600).
 | Game | Premise | id |
 |---|---|---|
 | Leo's Clues | Leo hides under a helmet — read the clue tablets (NOT / AND / OR, two hiders, one liar) and lift his. | `whereLeo` |
-| Mosaic Mender | Mus the mouse pinched a tile — find the one that fits the pattern. | `mosaicMender` |
-| Chariot Code | Plan the chariot's route with arrows, then press GO. | `chariotCode` |
-| Porta Custos | Only gladiators who follow the rule may enter. | `portaCustos` |
+| Mosaic Mender | The Emperor's mosaic is missing a tile — Mus pinched it! Find the one that fits (rows, 3 × 3 grids, Roman numerals, mirrors). | `mosaicMender` |
+| Chariot Code | Plan the chariot's route with arrows, then press GO — one free fix after a crash; repeats, then a P procedure at the top. | `chariotCode` |
+| Porta Custos | Only gladiators who follow the rule may enter — AND, OR, NOT, EITHER…OR, secret rules. | `portaCustos` |
 | Arena Seating | Seat every fan — no fan twice in a row or a column (sudoku family: boxes, sightlines, cages). | `torches` |
 
 ### Mount Vesuvius — Science
@@ -186,7 +186,7 @@ before "Who's playing?" is asked again; default 600).
 | Game | Premise | id |
 |---|---|---|
 | Vulcan's Forge | Melt, boil and freeze things in the fire inside Vesuvius. | `forge` |
-| Dress Marcus | Dress Marcus for the weather — or he'll freeze! | `dressMarcus` |
+| Eureka! Archimedes' Bath | Sink or float? Predict, drop it in the bath and watch — up to density, other liquids and the king's crown. | `dressMarcus` (id kept from the game it replaced) |
 | Archimedes' Seesaw | Put the weight on the right peg to balance the beam. | `seesaw` |
 | Zookeeper's Breakfast | Give every animal the food it really eats. | `zookeeper` |
 | Critter Sort | Fling each animal into its house — mammal, bird, fish and more. | `critterSort` |
@@ -198,7 +198,7 @@ before "Who's playing?" is asked again; default 600).
 | Milestone Mason | Carve Roman numerals on the milestones of the Via Appia. | `milestone` |
 | The Dig | Build the dig layer by layer — older finds go deeper. | `dig` |
 | Time Guard | Something in the old scene is from the wrong time. Zap it home! | `timeGuard` |
-| Circus Maximus | Steer your chariot through the right gate. | `chariot` |
+| Circus Maximus | A 7-lap chariot race against the Reds, Whites, Blues and Greens — answer Latin-roots questions at each turn to overtake. | `chariot` |
 | Caesar's Wheel | Turn Caesar's secret wheel to read the message. | `caesarWheel` |
 
 ### The Market — Money & Life Skills

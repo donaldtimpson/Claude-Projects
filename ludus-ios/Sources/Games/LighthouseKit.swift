@@ -107,6 +107,12 @@ enum LH {
             // 27.73 N 34.25 E), north of 27.7 N.
             SplitRegion(country: "Egypt", continent: "Asia", path: poly([
                 (31.6, 32.6), (31.6, 35.2), (27.7, 35.2), (27.7, 34.28), (29.97, 32.57)])),
+            // French Guiana (part of France) lies in South America.
+            SplitRegion(country: "France", continent: "South America", path: poly([
+                (6.5, -55.5), (6.5, -50.5), (1.5, -50.5), (1.5, -55.5)])),
+            // Indonesia's half of New Guinea (Papua, from the Bird's Head east) lies in Oceania.
+            SplitRegion(country: "Indonesia", continent: "Oceania", path: poly([
+                (1.0, 131.0), (1.0, 141.2), (-11.0, 141.2), (-11.0, 131.0)])),
         ]
     }()
 
@@ -129,7 +135,7 @@ enum LH {
         case "Egypt":
             if la > 29.9 && lo > 32.1 && lo < 32.6 { return [primary, primary == "Asia" ? "Africa" : "Asia"] }   // the canal zone
         case "Indonesia":
-            if lo > 130.5 { return ["Asia", "Oceania"] }                       // western New Guinea
+            if lo > 130.5 { return [primary, primary == "Oceania" ? "Asia" : "Oceania"] }   // western New Guinea: either counts
         case "Kazakhstan":
             if lo < 52 { return ["Asia", "Europe"] }                           // west of the Ural River
         case "Georgia", "Azerbaijan", "Armenia", "Cyprus":

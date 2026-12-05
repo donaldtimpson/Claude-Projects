@@ -38,7 +38,7 @@ func ludusGame(_ id: GameID, onClose: @escaping () -> Void) -> some View {
     case .libra:           TempleLibraView(onClose: onClose)
     case .flagFrenzy:      FlagFrenzyView(onClose: onClose)
     case .pharosBeam:      PharosBeamView(onClose: onClose)
-    case .zooFerry:        ZooFerryView(onClose: onClose)
+    case .zooFerry:        MenagerieView(onClose: onClose)
     case .pigeonPost:      PigeonPostView(onClose: onClose)
     case .agrippaMap:      AgrippaMapView(onClose: onClose)
     case .minervaOwl:      MinervaOwlView(onClose: onClose)
@@ -54,7 +54,7 @@ func ludusGame(_ id: GameID, onClose: @escaping () -> Void) -> some View {
     case .critterSort:     CritterSwipeView(onClose: onClose)
     case .seesaw:          SeesawView(onClose: onClose)
     case .forge:           ForgeView(onClose: onClose)
-    case .dressMarcus:     DressMarcusView(onClose: onClose)
+    case .dressMarcus:     EurekaBathView(onClose: onClose)
     case .zookeeper:       ZookeeperView(onClose: onClose)
     case .timeGuard:       TimeGuardView(onClose: onClose)
     case .caesarWheel:     CaesarWheelView(onClose: onClose)
@@ -121,31 +121,31 @@ let ludusWorlds: [LudusWorld] = [
               icon: "🧩", howTo: how(("🧩", "Pick a piece from the tray"), ("👆", "Drag it to its place"), ("🏷️", "Later: no holes — drop the names!"))),
         .init(title: "Pharos Beam", mechanic: "compass", premise: "Light the way for ships in the dark — guide them past the rocks into Alexandria.", game: .pharosBeam,
               icon: "draw:pharos", howTo: how(("⛵️", "A ship calls from the dark"), ("👆", "Swing the beam onto it"), ("🧭", "Find N — then read the bearing"))),
-        .init(title: "Lost Zoo Ferry", mechanic: "ferry", premise: "Sail each lost animal home to the right land.", game: .zooFerry,
-              icon: "🦒", howTo: how(("🦘", "An animal is lost"), ("👆", "Drag it onto a ferry"), ("⛴️", "Sail it home!"))),
+        .init(title: "The Escaped Menagerie", mechanic: "map-drop", premise: "The emperor's animals got out! Drop each one on the world map where it really lives.", game: .zooFerry,
+              icon: "🦓", howTo: how(("🦘", "An animal escaped!"), ("👆", "Drag it onto the world map"), ("🗺️", "Drop it where it really lives"))),
         .init(title: "Flag Festival", mechanic: "pop", premise: "Pop the balloon with the flag the herald calls — then names, continents and capitals.", game: .flagFrenzy,
               icon: "🎈", howTo: how(("🚩", "Look at the herald's flag"), ("🎈", "Pop the balloon with it"), ("🌍", "Later: names and capitals"))),
     ]),
     LudusWorld(name: "Word Wizards", subject: "Language Arts", emoji: "✏️", colorHex: Lu.mint, games: [
-        .init(title: "Polyphemus Is Hungry", mechanic: "feed", premise: "Feed the Cyclops only foods with his sound.", game: .polyphemus,
-              icon: "👁️", howTo: how(("👂", "Hear the sound he wants"), ("🍌", "Drag him a food with that sound"), ("🔊", "Tap 🔊 to hear it again"))),
+        .init(title: "Polyphemus Is Hungry", mechanic: "feed", premise: "Feed the Cyclops only foods that start with his sound.", game: .polyphemus,
+              icon: "👁️", howTo: how(("👂", "Hear the sound he wants"), ("👆", "Tap a food to hear it — tap again to feed"), ("🍌", "Or drag it to his mouth"))),
         .init(title: "Scriptorium", mechanic: "spell", premise: "Hear each sound of the word, then catch the letters that spell it.", game: .scrollCatcher,
               icon: "🪶", howTo: how(("👂", "Hear the word and its sounds"), ("👆", "Tap the tile that spells the sound"), ("✨", "Write the word — gild the letter!"))),
         .init(title: "Minerva's Owl", mechanic: "aim", premise: "Aim the owl at the moth with the right kind of word.", game: .minervaOwl,
               icon: "🦉", howTo: how(("🏃", "Hear what to catch"), ("✋", "Pull the owl back, aim"), ("🦋", "Let go — catch the word!"))),
-        .init(title: "Stepping Stones", mechanic: "build", premise: "Lay the word stones in sentence order so the frog can hop home.", game: .wordBridge,
-              icon: "🐸", howTo: how(("👂", "Hear the sentence"), ("🪨", "Tap the stones in order"), ("🪷", "Help the frog hop home!"))),
-        .init(title: "Synonym Snake", mechanic: "snake", premise: "Eat the words that fit the sign — dodge the rest.", game: .synonymSnake,
-              icon: "🐍", howTo: how(("👆", "Tap where to turn"), ("😋", "Eat the ones that fit"), ("🚫", "Dodge the others"))),
+        .init(title: "Rana's Editor", mechanic: "build", premise: "Rana the frog hops home on your sentence — build it right: capitals, commas, the right word.", game: .wordBridge,
+              icon: "🐸", howTo: how(("🖼️", "Look at the picture"), ("🪨", "Tap stones to build a right sentence"), ("✏️", "Later: fix Rana's mistakes!"))),
+        .init(title: "Synonym Snake", mechanic: "snake", premise: "Eat the words that fit the sign — leave the rest.", game: .synonymSnake,
+              icon: "🐍", howTo: how(("👆", "Tap where to turn"), ("😋", "Nose to a word? Yum! or Leave it"), ("🪜", "Later: mild to strong, in order"))),
     ]),
     LudusWorld(name: "Brain Benders", subject: "Logic & Puzzles", emoji: "🧩", colorHex: Lu.grape, games: [
         .init(title: "Leo's Clues", mechanic: "deduce", premise: "Leo the lion cub is hiding under a helmet — read the clue tablets and work out which!", game: .whereLeo,
               icon: "🦁", howTo: how(("📜", "Read the clue tablets"), ("❌", "Tap one to cross helmets out"), ("🦁", "Lift the helmet Leo must be under!"))),
-        .init(title: "Mosaic Mender", mechanic: "pattern", premise: "Mus the mouse pinched a tile — find the one that fits the pattern.", game: .mosaicMender,
-              icon: "🐭", howTo: how(("🔴", "Look at the pattern"), ("🧺", "Pick the tile that fits"), ("☝️", "Drag it up into the gap"))),
-        .init(title: "Chariot Code", mechanic: "coding", premise: "Plan the chariot's route with arrows, then press GO.", game: .chariotCode,
+        .init(title: "Mosaic Mender", mechanic: "pattern", premise: "The Emperor's mosaic is missing a tile — Mus the mouse pinched it! Find the one that fits the pattern.", game: .mosaicMender,
+              icon: "👑", howTo: how(("👑", "Look at the Emperor's pattern"), ("🧺", "Pick the tile that fits"), ("☝️", "Drag it up into the gap"))),
+        .init(title: "Chariot Code", mechanic: "coding", premise: "Plan the chariot's route with arrows, then press GO — crash, and you get one free fix.", game: .chariotCode,
               icon: "🏇", howTo: how(("⬆️", "Tap arrows to plan the route"), ("🍎", "Eat every apple"), ("🏁", "Press GO — reach the flag!"))),
-        .init(title: "Porta Custos", mechanic: "gatekeeper", premise: "Only gladiators who follow the rule may enter.", game: .portaCustos,
+        .init(title: "Porta Custos", mechanic: "gatekeeper", premise: "Only gladiators who follow the rule may enter — AND, OR, NOT, EITHER…OR, and secret rules.", game: .portaCustos,
               icon: "🛡️", howTo: how(("🛡️", "Look at the rule"), ("🚪", "OPEN if he fits it"), ("✋", "SHUT if he doesn't"))),
         .init(title: "Arena Seating", mechanic: "logic grid", premise: "Seat every fan — no fan twice in a row or a column. Fill the arena!", game: .torches,
               icon: "🏟️", howTo: how(("👆", "Tap a seat, then a fan"), ("↔️", "No repeats in a row or column"), ("💡", "Stuck? The hint shows how"))),
@@ -153,8 +153,8 @@ let ludusWorlds: [LudusWorld] = [
     LudusWorld(name: "Lab Rats", subject: "Science", emoji: "🔬", colorHex: Lu.tangerine, games: [
         .init(title: "Vulcan's Forge", mechanic: "heat & cool", premise: "Melt, boil and freeze things in the fire inside Vesuvius.", game: .forge,
               icon: "🔥", howTo: how(("🧊", "Look what to make"), ("🔥", "HOLD to heat it up"), ("❄️", "HOLD snow to cool it"))),
-        .init(title: "Dress Marcus", mechanic: "dress-up", premise: "Dress Marcus for the weather — or he'll freeze!", game: .dressMarcus,
-              icon: "🧥", howTo: how(("🌦️", "Look out the window"), ("🧣", "Drag clothes onto Marcus"), ("😄", "Keep him comfy!"))),
+        .init(title: "Eureka! Archimedes' Bath", mechanic: "sink or float", premise: "Will it sink or float? Guess — then drop it in Archimedes' bath and watch!", game: .dressMarcus,
+              icon: "🛁", howTo: how(("🍎", "Look at the thing"), ("🤔", "Guess: sink or float?"), ("💦", "Drop it in and watch!"))),
         .init(title: "Archimedes' Seesaw", mechanic: "balance", premise: "Put the weight on the right peg to balance the beam.", game: .seesaw,
               icon: "⚖️", howTo: how(("🧱", "Drag the weight"), ("📍", "Drop it on a peg"), ("⚖️", "Make it balance!"))),
         .init(title: "Zookeeper's Breakfast", mechanic: "feed", premise: "Give every animal the food it really eats.", game: .zookeeper,
@@ -169,8 +169,8 @@ let ludusWorlds: [LudusWorld] = [
               icon: "🏺", howTo: how(("🏺", "A new find comes up"), ("👇", "Drop it above or below the others"), ("🪨", "Deeper = older!"))),
         .init(title: "Time Guard", mechanic: "spot", premise: "Something in the old scene is from the wrong time. Zap it home!", game: .timeGuard,
               icon: "⏳", howTo: how(("👀", "Search the old scene"), ("📱", "Tap the wrong-time thing"), ("🌀", "Zap it home!"))),
-        .init(title: "Circus Maximus", mechanic: "race", premise: "Steer your chariot through the right gate.", game: .chariot,
-              icon: "🐎", howTo: how(("🪔", "Look at the Roman thing"), ("👈", "Steer to its gate"), ("🏆", "Win the race!"))),
+        .init(title: "Circus Maximus", mechanic: "race", premise: "Race seven laps round the Circus — Latin roots are your speed.", game: .chariot,
+              icon: "🐎", howTo: how(("🎨", "Pick your team's colour"), ("💧", "At each turn: which gate fits the Latin?"), ("🏆", "Right = overtake! Win the race"))),
         .init(title: "Caesar's Wheel", mechanic: "cipher", premise: "Turn Caesar's secret wheel to read the message.", game: .caesarWheel,
               icon: "🔐", howTo: how(("🔄", "Turn the wheel to the key"), ("🔤", "Watch the word appear"), ("👆", "Tap or spell what it says!"))),
     ]),
