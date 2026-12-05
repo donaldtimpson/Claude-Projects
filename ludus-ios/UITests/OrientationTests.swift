@@ -6,7 +6,7 @@ import XCTest
 final class OrientationTests: XCTestCase {
     func testOrientations() throws {
         let app = XCUIApplication()
-        app.launchEnvironment["LUDUS_MUTE"] = "1"
+        app.launchEnvironment["LUDUS_MUTE"] = "1"; app.launchEnvironment["LUDUS_NO_ONBOARD"] = "1"
         for (k, v) in ProcessInfo.processInfo.environment where k.hasPrefix("LUDUS_") {
             app.launchEnvironment[k] = v
         }

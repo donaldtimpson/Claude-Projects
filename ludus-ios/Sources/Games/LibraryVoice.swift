@@ -33,8 +33,7 @@ enum LibraryVoice {
         }
         // Speak through the silent switch (pre-readers depend on it); mixes with other audio.
         if !sessionReady {
-            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.mixWithOthers])
-            try? AVAudioSession.sharedInstance().setActive(true)
+            LudusAudio.forSpeech()   // off the main thread: activation can stall a launch (LudusAudio)
             sessionReady = true
             synth.delegate = relay
         }

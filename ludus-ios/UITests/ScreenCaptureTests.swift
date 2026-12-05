@@ -16,7 +16,7 @@ final class ScreenCaptureTests: XCTestCase {
         for spec in specs.split(separator: ";") {
             let parts = spec.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
             app.terminate()
-            app.launchEnvironment = ["LUDUS_MUTE": "1"]
+            app.launchEnvironment = ["LUDUS_MUTE": "1", "LUDUS_NO_ONBOARD": "1"]
             if parts.count > 1 {
                 for kv in parts[1].split(separator: ",") {
                     let p = kv.split(separator: "=", maxSplits: 1).map(String.init)
