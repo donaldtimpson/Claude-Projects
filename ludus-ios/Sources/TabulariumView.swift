@@ -278,7 +278,7 @@ struct TabulariumView: View {
             }
             .padding(.horizontal, 6).padding(.vertical, 4)
         } else {
-            Text(short ? "Ave, Consul!" : "The highest rank in Rome. Ave, Consul!").font(luGaramond(17, semibold: true)).foregroundStyle(Tb.parchment)
+            Text(short ? "Ave, Caesar!" : "The highest rank in Rome. Ave, Caesar!").font(luGaramond(17, semibold: true)).foregroundStyle(Tb.parchment)
                 .multilineTextAlignment(.center)
         }
     }
@@ -291,15 +291,15 @@ struct TabulariumView: View {
         return VStack(spacing: 3) {
             HStack(spacing: 6) {
                 LaurelPair(size: 15).foregroundStyle(Tb.gold)
-                Text(left == 0 ? "Every laurel won!" : "\(held) laurels won · \(left) to win")
+                Text(left == 0 ? "Every laurel won!" : "\(held) of \(held + left) laurels won")
                     .font(luGaramond(17, semibold: true)).foregroundStyle(Tb.parchment)
                 if !explain {
-                    Text("· each earns aurei: bronze 1, silver 2, gold 3")
+                    Text("· they earn gold: 1, then 2 and 3 more")
                         .font(luGaramond(15)).foregroundStyle(Tb.parchment.opacity(0.75))
                 }
             }
             if explain {
-                Text("Each laurel earns aurei: bronze 1, silver 2, gold 3")
+                Text("Laurels earn gold aurei: 1 for bronze, 2 more for silver, 3 more for gold — 6 a game")
                     .font(luGaramond(14)).foregroundStyle(Tb.parchment.opacity(0.75))
                     .multilineTextAlignment(.center)
             }

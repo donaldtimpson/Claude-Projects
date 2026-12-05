@@ -1,0 +1,571 @@
+import SwiftUI
+
+// MARK: - Prizes — real rewards a grown-up sets, paid for in silver or gold
+//
+// A grown-up writes the prizes ("Pick tonight's dinner", "20 minutes extra play") and prices each in
+// silver (everyday prizes — silver comes from every right answer) or gold (big ones — gold comes only
+// from laurels). ONE list for the whole family; a claim carries the player who made it. The child
+// holds the price to claim (a tap only says what it costs), the coins are spent, and the claim waits on
+// the board — "Show a grown-up!" — until a grown-up marks it given (or refunds it).
+//
+// Grown-up mode sits behind a 4-digit PIN. Setting the FIRST PIN takes a 3-second hold and a "I'm a
+// grown-up" step. A forgotten PIN is reset from the iPad's Settings app (Settings → Ludus → "Reset
+// prizes PIN"; `GrownUpPIN.honourSettingsReset` runs at launch and on every return to the app) —
+// never by a sum or the device passcode, which the children know.
+//
+// Saved family-wide in `LudusProfiles.root`: `ludus_family_prizes`, `ludus_family_claims` (JSON).
+
+struct FamilyPrize: Codable, Identifiable, Hashable {
+    var id = UUID().uuidString
+    var name: String
+    var emoji: String
+    var cost: Int
+    var silver: Bool? = nil        // nil/false = gold aurei
+    var isSilver: Bool { silver ?? false }
+    var coinImage: String { isSilver ? "CoinSilver" : "CoinGold" }
+    var coinWords: String { isSilver ? LudusEconomy.silver(cost) : LudusEconomy.gold(cost) }
+}
+
+struct PrizeClaim: Codable, Identifiable, Hashable {
+    var id = UUID().uuidString
+    let name: String
+    let emoji: String
+    let date: Date
+    var given = false
+    var player: String? = nil          // LudusProfile id
+    var playerName: String? = nil
+    var cost: Int? = nil
+    var silver: Bool? = nil
+    var refunded: Bool? = nil
+}
+
+@MainActor
+final class PrizeBook: ObservableObject {
+    static let shared = PrizeBook()
+    @Published private(set) var prizes: [FamilyPrize] = []
+    @Published private(set) var claims: [PrizeClaim] = []
+
+    nonisolated static let prizesKey = "ludus_family_prizes"
+    nonisolated static let claimsKey = "ludus_family_claims"
+    private var store: UserDefaults { LudusProfiles.root }
+
+    /// Ideas a grown-up can add with one tap. Silver prices assume ~150–200 silver a day of play.
+    static let suggestions: [FamilyPrize] = [
+        .init(name: "20 minutes extra play", emoji: "⏰", cost: 150, silver: true),
+        .init(name: "Pick tonight's dinner", emoji: "🍝", cost: 200, silver: true),
+        .init(name: "Stay up 15 minutes later", emoji: "🌙", cost: 200, silver: true),
+        .init(name: "A special treat", emoji: "🍦", cost: 250, silver: true),
+        .init(name: "Choose the family movie", emoji: "🎬", cost: 5),
+        .init(name: "Skip one chore", emoji: "🧹", cost: 6),
+        .init(name: "A trip to the park", emoji: "🛝", cost: 8),
+        .init(name: "A new book", emoji: "📕", cost: 15),
+    ]
+
+    func reload() {
+        #if DEBUG
+        // LUDUS_PRIZES_DEMO: four suggested prizes and one claim waiting (for screenshots).
+        if !didDemo, ProcessInfo.processInfo.environment["LUDUS_PRIZES_DEMO"] != nil {
+            didDemo = true
+            prizes = Array(Self.suggestions.prefix(3)) + [Self.suggestions[6]]
+            claims = [PrizeClaim(name: "A trip to the park", emoji: "🛝", date: Date(), player: LudusProfiles.shared.currentID,
+                                 playerName: LudusProfiles.shared.current?.name, cost: 8, silver: false)]
+            save(); return
+        }
+        #endif
+        prizes = Self.decode(store, Self.prizesKey) ?? []
+        claims = Self.decode(store, Self.claimsKey) ?? []
+    }
+    #if DEBUG
+    private var didDemo = false
+    #endif
+
+    /// Claims still waiting for a grown-up (every player's).
+    var pending: [PrizeClaim] { claims.filter { !$0.given && $0.refunded != true } }
+
+    func add(_ p: FamilyPrize) { prizes.append(FamilyPrize(name: p.name, emoji: p.emoji, cost: p.cost, silver: p.silver)); save() }
+    func update(_ p: FamilyPrize) { if let i = prizes.firstIndex(where: { $0.id == p.id }) { prizes[i] = p; save() } }
+    func remove(_ p: FamilyPrize) { prizes.removeAll { $0.id == p.id }; save() }
+
+    func canAfford(_ p: FamilyPrize) -> Bool { p.isSilver ? LudusStore.denarii >= p.cost : LudusEconomy.aurei >= p.cost }
+    func need(_ p: FamilyPrize) -> Int { max(0, p.cost - (p.isSilver ? LudusStore.denarii : LudusEconomy.aurei)) }
+
+    /// The current player spends the coins; the claim goes on the board. False if they can't afford it.
+    func claim(_ p: FamilyPrize) -> Bool {
+        guard canAfford(p) else { return false }
+        if p.isSilver { LudusEconomy.spendDenarii(p.cost) } else { LudusEconomy.spendAurei(p.cost) }
+        let who = LudusProfiles.shared
+        claims.append(PrizeClaim(name: p.name, emoji: p.emoji, date: Date(), player: who.currentID,
+                                 playerName: who.current?.name, cost: p.cost, silver: p.isSilver))
+        save()
+        return true
+    }
+
+    func markGiven(_ c: PrizeClaim) {
+        if let i = claims.firstIndex(where: { $0.id == c.id }) { claims[i].given = true; save() }
+    }
+
+    /// Gives the coins back to whoever claimed it and takes it off the board.
+    func refund(_ c: PrizeClaim) {
+        guard let i = claims.firstIndex(where: { $0.id == c.id }), claims[i].refunded != true else { return }
+        if let cost = c.cost {
+            let d = LudusProfiles.defaults(for: c.player ?? LudusProfiles.firstID)
+            if c.silver == true {
+                d.set(d.integer(forKey: LudusStore.denariiKey) + cost, forKey: LudusStore.denariiKey)
+            } else {
+                d.set(d.integer(forKey: LudusEconomy.spentAureiKey) - cost, forKey: LudusEconomy.spentAureiKey)
+            }
+        }
+        claims[i].refunded = true
+        save()
+    }
+
+    private func save() {
+        store.set(try? JSONEncoder().encode(prizes), forKey: Self.prizesKey)
+        // keep every claim still waiting, and only the latest 60 settled ones
+        let settled = claims.filter { $0.given || $0.refunded == true }.suffix(60)
+        claims = claims.filter { (!$0.given && $0.refunded != true) || settled.contains($0) }
+        store.set(try? JSONEncoder().encode(claims), forKey: Self.claimsKey)
+        objectWillChange.send()
+    }
+
+    nonisolated private static func decode<T: Decodable>(_ d: UserDefaults, _ key: String) -> T? {
+        d.data(forKey: key).flatMap { try? JSONDecoder().decode(T.self, from: $0) }
+    }
+
+    // MARK: Migration: one player's old list (`ludus_prizes`, `ludus_prize_claims`) joins the family's
+
+    private struct LegacyPrize: Decodable { var name: String; var emoji: String; var cost: Int; var silver: Bool? }
+    private struct LegacyClaim: Decodable { var name: String; var emoji: String; var date: Date; var given: Bool }
+
+    nonisolated static func mergeLegacy(from d: UserDefaults, playerID: String) {
+        let root = LudusProfiles.root
+        var prizes: [FamilyPrize] = decode(root, prizesKey) ?? []
+        var claims: [PrizeClaim] = decode(root, claimsKey) ?? []
+        let old: [LegacyPrize] = decode(d, "ludus_prizes") ?? []
+        let oldClaims: [LegacyClaim] = decode(d, "ludus_prize_claims") ?? []
+        guard !old.isEmpty || !oldClaims.isEmpty else { return }
+        for p in old where !prizes.contains(where: { $0.name == p.name && $0.isSilver == (p.silver ?? false) }) {
+            prizes.append(FamilyPrize(name: p.name, emoji: p.emoji, cost: p.cost, silver: p.silver))
+        }
+        for c in oldClaims {
+            claims.append(PrizeClaim(name: c.name, emoji: c.emoji, date: c.date, given: c.given, player: playerID))
+        }
+        root.set(try? JSONEncoder().encode(prizes), forKey: prizesKey)
+        root.set(try? JSONEncoder().encode(claims), forKey: claimsKey)
+        d.removeObject(forKey: "ludus_prizes"); d.removeObject(forKey: "ludus_prize_claims")
+    }
+}
+
+// MARK: - The prize page of the Album
+
+struct PrizeBoard: View {
+    @ObservedObject var album: AlbumBook
+    let onClose: () -> Void
+    @ObservedObject private var book = PrizeBook.shared
+    @State private var manage = false
+    @State private var wanting: String?        // a prize the child can't afford yet: "save for this?"
+
+    var body: some View {
+        VStack(spacing: 0) {
+            AlbumHeader(title: "Prizes", subtitle: "Praemia", silver: album.denarii, gold: album.aurei, onBack: onClose)
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(spacing: 14) {
+                    hall.frame(height: 250).albumFrame()
+                    if book.prizes.isEmpty {
+                        VStack(spacing: 6) {
+                            Text("🎁").font(.system(size: 40))
+                            Text("No prizes yet. Ask a grown-up to add some!")
+                                .font(luGaramond(19, semibold: true)).foregroundStyle(Fr.parchment).multilineTextAlignment(.center)
+                            Text("Grown-ups: hold the Grown-ups button for three seconds.")
+                                .font(luGaramond(14)).foregroundStyle(Fr.parchment.opacity(0.7))
+                        }
+                        .padding(.vertical, 18)
+                        .onAppear { AlbumVoice.say("No prizes yet. Ask a grown-up to add some!") }
+                    } else {
+                        VStack(spacing: 10) { ForEach(book.prizes) { row($0) } }
+                        Text("Hold a price to claim the prize. You can claim a prize again and again.")
+                            .font(luGaramond(14, semibold: true)).foregroundStyle(Fr.parchment.opacity(0.75))
+                            .multilineTextAlignment(.center)
+                    }
+                    GrownUpHold { manage = true }.padding(.top, 6).padding(.bottom, 30)
+                }
+                .padding(.horizontal, 16).padding(.top, 6)
+                .frame(maxWidth: 640).frame(maxWidth: .infinity)
+            }
+        }
+        .onAppear { book.reload() }
+        .sheet(isPresented: $manage, onDismiss: { book.reload(); album.refresh() }) { GrownUpGate { PrizeManager() } }
+    }
+
+    /// The prize hall: claims waiting on the board above the family strongbox.
+    private var hall: some View {
+        WingRoom(wall: Color(hex: 0x5a2a1c), panel: Color(hex: 0x7a3a26), floorLine: 0.7) { w, h, t in
+            ZStack(alignment: .topLeading) {
+                Arca(glint: 0.5 + 0.5 * sin(t * 1.6))
+                    .frame(width: w * 0.3, height: w * 0.22)
+                    .position(x: w * 0.5, y: h * 0.86)
+                VStack(spacing: w * 0.02) {
+                    Text("SHOW A GROWN-UP!").font(luCinzel(w * 0.045, bold: true)).tracking(1.2).foregroundStyle(Fr.gold)
+                    if book.pending.isEmpty {
+                        Text("Prizes you claim wait here until a grown-up gives them to you.")
+                            .font(luGaramond(w * 0.045, semibold: true)).foregroundStyle(Fr.parchment.opacity(0.85))
+                            .multilineTextAlignment(.center)
+                    } else {
+                        ForEach(book.pending.suffix(3)) { c in
+                            HStack(spacing: 8) {
+                                Text(c.emoji).font(.system(size: w * 0.06))
+                                Text(c.name).font(luGaramond(w * 0.045, semibold: true)).foregroundStyle(Fr.ink)
+                                    .lineLimit(1).minimumScaleFactor(0.6)
+                                Spacer(minLength: 0)
+                                if let who = c.playerName {
+                                    Text(who).font(luCinzel(w * 0.032, bold: true)).foregroundStyle(Fr.frame)
+                                }
+                            }
+                            .padding(.horizontal, w * 0.03).padding(.vertical, w * 0.012)
+                            .background(RoundedRectangle(cornerRadius: 6).fill(Fr.parchment))
+                        }
+                        if book.pending.count > 3 {
+                            Text("+\(book.pending.count - 3) more").font(luGaramond(w * 0.04)).foregroundStyle(Fr.parchment)
+                        }
+                    }
+                }
+                .padding(w * 0.04)
+                .frame(width: w * 0.86)
+                .background(RoundedRectangle(cornerRadius: 8).fill(Color(hex: 0x2c1810).opacity(0.92))
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Fr.gold, lineWidth: 2)))
+                .position(x: w * 0.5, y: h * 0.4)
+            }
+        }
+    }
+
+    private func row(_ p: FamilyPrize) -> some View {
+        let afford = book.canAfford(p)
+        let goalID = "prize:" + p.id
+        return VStack(spacing: 8) {
+            HStack(spacing: 12) {
+                Text(p.emoji).font(.system(size: 34))
+                Text(p.name).font(luCinzel(15, bold: true)).foregroundStyle(Fr.ink).lineLimit(2).minimumScaleFactor(0.8)
+                Spacer(minLength: 4)
+                HoldToAct(enabled: afford, onTap: {
+                    if afford {
+                        AlbumVoice.say("\(p.name). \(p.coinWords). Hold the price to claim it.")
+                    } else {
+                        wanting = p.id
+                        AlbumVoice.say("\(p.name). You need \(p.isSilver ? LudusEconomy.silver(book.need(p)) : LudusEconomy.gold(book.need(p))) more. Want to save for it?")
+                    }
+                }, onHold: {
+                    if book.claim(p) {
+                        Sfx.play(.coin); Haptics.success()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { Sfx.play(.sparkle) }
+                        if album.goal == goalID { album.setGoal(nil) }
+                        album.refresh()
+                        AlbumVoice.say("\(p.name)! Show a grown-up to get your prize.")
+                    }
+                }) { prog in
+                    PriceTag(amount: p.cost, gold: !p.isSilver, afford: afford, progress: prog)
+                }
+            }
+            if wanting == p.id && !afford {
+                SaveForThis(saving: album.goal == goalID, need: book.need(p), gold: !p.isSilver) {
+                    album.setGoal(goalID)
+                    AlbumVoice.say("Saving for \(p.name)! You'll see how close you are after every game.")
+                }
+            }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 10)
+        .background(RoundedRectangle(cornerRadius: 14).fill(Fr.parchment)
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(album.goal == goalID ? Fr.gold : Fr.gold.opacity(0.5),
+                                                              lineWidth: album.goal == goalID ? 2.5 : 1)))
+    }
+}
+
+// MARK: - Grown-up mode: write prizes, hand out (or refund) claimed ones
+
+private struct PrizeManager: View {
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var book = PrizeBook.shared
+    @State private var name = ""
+    @State private var emoji = "🎁"
+    @State private var cost = 150
+    @State private var silver = true
+
+    private let emojis = ["🎁", "🍝", "🍦", "🎬", "⏰", "🌙", "🛝", "📕", "🧸", "🎮", "🧹", "🚲", "🎨", "⚽", "🏊", "🍕"]
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if !book.pending.isEmpty {
+                    Section("Waiting for you") {
+                        ForEach(book.pending) { c in
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack {
+                                    Text(c.emoji)
+                                    VStack(alignment: .leading) {
+                                        Text(c.name)
+                                        if let who = c.playerName { Text(who).font(.caption).foregroundStyle(.secondary) }
+                                    }
+                                    Spacer()
+                                    Button("Given ✓") { book.markGiven(c) }.buttonStyle(.borderedProminent).tint(.green)
+                                }
+                                if let cost = c.cost {
+                                    Button("Refund \(cost) \(c.silver == true ? "silver" : "gold")") { book.refund(c) }
+                                        .font(.footnote).buttonStyle(.borderless)
+                                }
+                            }
+                        }
+                    }
+                }
+                Section("Add a prize") {
+                    TextField("Prize (e.g. Pick tonight's dinner)", text: $name)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack { ForEach(emojis, id: \.self) { e in
+                            Text(e).font(.title2).padding(4)
+                                .background(Circle().fill(e == emoji ? Color.yellow.opacity(0.4) : .clear))
+                                .onTapGesture { emoji = e }
+                        } }
+                    }
+                    Picker("Paid in", selection: $silver) {
+                        Text("Silver (everyday)").tag(true)
+                        Text("Gold (big prizes)").tag(false)
+                    }
+                    .pickerStyle(.segmented)
+                    .onChange(of: silver) { s in cost = s ? 150 : 5 }
+                    Stepper(silver ? "Costs \(cost) silver" : "Costs \(cost) gold",
+                            value: $cost, in: silver ? 10...3000 : 1...60, step: silver ? 10 : 1)
+                    Button("Add prize") {
+                        book.add(FamilyPrize(name: name.trimmingCharacters(in: .whitespaces), emoji: emoji, cost: cost, silver: silver))
+                        name = ""
+                    }
+                    .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+                Section("Ideas — tap to add") {
+                    ForEach(PrizeBook.suggestions.filter { s in !book.prizes.contains { $0.name == s.name } }) { s in
+                        Button { book.add(s) } label: {
+                            HStack { Text(s.emoji); Text(s.name).foregroundStyle(.primary); Spacer()
+                                Text("\(s.cost) \(s.isSilver ? "silver" : "gold")").foregroundStyle(.secondary) }
+                        }
+                    }
+                }
+                if !book.prizes.isEmpty {
+                    Section("Prizes for the whole family (swipe to remove)") {
+                        ForEach(book.prizes) { p in
+                            HStack {
+                                Text(p.emoji); Text(p.name); Spacer()
+                                Stepper("\(p.cost) \(p.isSilver ? "silver" : "gold")",
+                                        value: Binding(get: { p.cost }, set: { var q = p; q.cost = $0; book.update(q) }),
+                                        in: p.isSilver ? 10...3000 : 1...60, step: p.isSilver ? 10 : 1)
+                                    .fixedSize()
+                            }
+                        }
+                        .onDelete { idx in idx.map { book.prizes[$0] }.forEach(book.remove) }
+                    }
+                }
+                Section {
+                    Text("Silver: 1 for each right answer (2 when a child plays at their own best level), plus 5–10 for each level climbed — roughly 150–200 on a day of play, so silver suits everyday prizes. Gold comes only from laurels (1 for bronze, 2 more for silver, 3 more for gold: up to 6 a game, 240 in all), so gold suits big ones. Every player shares this list; each claim shows who made it.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            .navigationTitle("Prizes")
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+    }
+}
+
+/// A Roman strongbox: oak body, domed lid, gilt bands and a lock plate.
+struct Arca: View {
+    var glint: Double
+    var body: some View {
+        GeometryReader { g in
+            let w = g.size.width, h = g.size.height
+            let wood = LinearGradient(colors: [Color(hex: 0x8a5a32), Color(hex: 0x5e3a1e)], startPoint: .top, endPoint: .bottom)
+            let gold = LinearGradient(colors: [Color(hex: 0xf7d36b), Fr.gold, Color(hex: 0xa87a1f)], startPoint: .top, endPoint: .bottom)
+            ZStack(alignment: .topLeading) {
+                Ellipse().fill(Color.black.opacity(0.25)).frame(width: w * 1.05, height: h * 0.16).offset(x: -w * 0.025, y: h * 0.9)
+                RoundedRectangle(cornerRadius: w * 0.03).fill(wood)
+                    .frame(width: w, height: h * 0.62).offset(y: h * 0.36)
+                UnevenRoundedRectangle(topLeadingRadius: w * 0.2, bottomLeadingRadius: 2, bottomTrailingRadius: 2, topTrailingRadius: w * 0.2)
+                    .fill(LinearGradient(colors: [Color(hex: 0x9c6a3c), Color(hex: 0x6e4524)], startPoint: .top, endPoint: .bottom))
+                    .frame(width: w, height: h * 0.38).offset(y: 0)
+                ForEach([0.16, 0.5, 0.84], id: \.self) { f in
+                    Rectangle().fill(gold).frame(width: w * 0.07, height: h * 0.98)
+                        .offset(x: w * f - w * 0.035, y: h * 0.01)
+                }
+                Rectangle().fill(gold).frame(width: w, height: h * 0.06).offset(y: h * 0.34)
+                RoundedRectangle(cornerRadius: 3).fill(gold).frame(width: w * 0.16, height: h * 0.24).offset(x: w * 0.42, y: h * 0.4)
+                Capsule().fill(Color(hex: 0x3a2412)).frame(width: w * 0.035, height: h * 0.1).offset(x: w * 0.4825, y: h * 0.47)
+                Rectangle().fill(Color.white.opacity(0.3 * glint)).frame(width: w * 0.035, height: h * 0.8)
+                    .offset(x: w * CGFloat(0.08 + 0.82 * glint), y: h * 0.12)
+                    .blendMode(.screen)
+            }
+            .frame(width: w, height: h, alignment: .topLeading)
+        }
+    }
+}
+
+// MARK: - The grown-up PIN
+
+enum GrownUpPIN {
+    static let key = "ludus_grownup_pin"
+    /// The Settings.bundle switch (Settings → Ludus → "Reset prizes PIN").
+    static let resetKey = "ludus_reset_pin"
+    static var saved: String? { UserDefaults.standard.string(forKey: key) }
+
+    /// Clears the PIN if a grown-up turned on "Reset prizes PIN" in the Settings app (and turns it off).
+    static func honourSettingsReset() {
+        let d = UserDefaults.standard
+        guard d.bool(forKey: resetKey) else { return }
+        d.removeObject(forKey: key)
+        d.set(false, forKey: resetKey)
+    }
+}
+
+/// A 4-digit grown-up PIN in front of `content`. The first time: a grown-up step, then choose and
+/// repeat the PIN. Shared by every player (UserDefaults.standard), so one PIN covers the family.
+struct GrownUpGate<Content: View>: View {
+    @ViewBuilder let content: Content
+    @Environment(\.dismiss) private var dismiss
+    private enum Step { case confirm, pad, forgot }
+    @State private var step: Step = GrownUpPIN.saved == nil ? .confirm : .pad
+    @State private var entry = ""
+    @State private var first: String?
+    @State private var open = false
+    @State private var wrong = false
+    @State private var misses = 0
+    @State private var lockedUntil: Date?
+    private var saved: String? { GrownUpPIN.saved }
+
+    var body: some View {
+        if open { content } else {
+            switch step {
+            case .confirm: confirm
+            case .pad: pad
+            case .forgot: forgot
+            }
+        }
+    }
+
+    private var confirm: some View {
+        VStack(spacing: 18) {
+            HStack { Spacer(); Button("Cancel") { dismiss() } }.padding(.horizontal)
+            Image(systemName: "lock.shield.fill").font(.system(size: 44)).foregroundStyle(.orange)
+            Text("Set up grown-up mode").font(.title2.weight(.semibold))
+            Text("Grown-up mode lets you write prizes, hand them out and give refunds. You'll choose a 4-digit PIN that only grown-ups know.\n\nChildren: please go and fetch a grown-up!")
+                .font(.body).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(.horizontal, 28)
+            Button("I'm a grown-up — choose a PIN") { step = .pad }
+                .buttonStyle(.borderedProminent).padding(.top, 6)
+            Spacer()
+        }
+        .padding(.top, 12)
+    }
+
+    private var forgot: some View {
+        VStack(spacing: 16) {
+            HStack { Button("Back") { step = .pad }; Spacer() }.padding(.horizontal)
+            Text("Forgot the PIN?").font(.title2.weight(.semibold))
+            VStack(alignment: .leading, spacing: 10) {
+                Text("1. Leave Ludus and open the **Settings** app.")
+                Text("2. Scroll down and tap **Ludus**.")
+                Text("3. Turn on **Reset prizes PIN**.")
+                Text("4. Come back to Ludus — the PIN is cleared, and you can choose a new one.")
+            }
+            .font(.body).padding(.horizontal, 28)
+            Text("Prizes and claims are kept.").font(.footnote).foregroundStyle(.secondary)
+            Spacer()
+        }
+        .padding(.top, 12)
+    }
+
+    private var title: String {
+        if saved != nil { return "Grown-up PIN" }
+        return first == nil ? "Choose a 4-digit grown-up PIN" : "Type it again"
+    }
+
+    private var pad: some View {
+        VStack(spacing: 22) {
+            HStack { Spacer(); Button("Cancel") { dismiss() } }.padding(.horizontal)
+            Text(title).font(.title3.weight(.semibold))
+            Text(hint).font(.footnote).foregroundStyle(wrong || lockedUntil != nil ? .red : .secondary)
+            HStack(spacing: 16) {
+                ForEach(0..<4, id: \.self) { i in
+                    Circle().fill(i < entry.count ? Color.primary : Color.secondary.opacity(0.25)).frame(width: 16, height: 16)
+                }
+            }
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(84)), count: 3), spacing: 14) {
+                ForEach(["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫"], id: \.self) { k in
+                    if k.isEmpty { Color.clear.frame(height: 64) } else {
+                        Button { press(k) } label: {
+                            Text(k).font(.title).frame(width: 76, height: 64)
+                                .background(Circle().fill(Color.secondary.opacity(0.15)))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            if saved != nil {
+                Button("Forgot PIN?") { step = .forgot }.font(.footnote)
+            }
+            Spacer()
+        }
+        .padding(.top, 12)
+    }
+
+    private var hint: String {
+        if let until = lockedUntil, until > Date() { return "Too many tries — wait a minute." }
+        if saved == nil {
+            if wrong { return "Those didn't match — choose it again." }
+            return "It keeps prizes in grown-up hands."
+        }
+        return wrong ? "That's not it — try again." : " "
+    }
+
+    private func press(_ k: String) {
+        if let until = lockedUntil {
+            if until > Date() { return }
+            lockedUntil = nil; misses = 0
+        }
+        if k == "⌫" { if !entry.isEmpty { entry.removeLast() }; return }
+        guard entry.count < 4 else { return }
+        entry += k
+        guard entry.count == 4 else { return }
+        if let pin = saved {
+            if entry == pin { open = true } else {
+                wrong = true; entry = ""; misses += 1
+                if misses >= 5 { lockedUntil = Date().addingTimeInterval(60) }
+            }
+        } else if let f = first {
+            if entry == f { UserDefaults.standard.set(entry, forKey: GrownUpPIN.key); open = true }
+            else { first = nil; entry = ""; wrong = true }
+        } else {
+            first = entry; entry = ""; wrong = false
+        }
+    }
+}
+
+/// A small "Grown-ups" control: hold to open (a gilt ring fills) — 2 seconds, or 3 before any PIN is set.
+struct GrownUpHold: View {
+    let action: () -> Void
+    @State private var holding = false
+    private var seconds: Double { GrownUpPIN.saved == nil ? 3 : 2 }
+    var body: some View {
+        HStack(spacing: 6) {
+            ZStack {
+                Circle().stroke(Fr.gold.opacity(0.3), lineWidth: 2)
+                Circle().trim(from: 0, to: holding ? 1 : 0).stroke(Fr.gold, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                Image(systemName: "lock.fill").font(.system(size: 9, weight: .bold)).foregroundStyle(Fr.gold)
+            }
+            .frame(width: 20, height: 20)
+            Text("Grown-ups").font(luGaramond(14, semibold: true)).foregroundStyle(Fr.parchment.opacity(0.85))
+        }
+        .padding(.horizontal, 12).frame(height: 34)
+        .background(Capsule().fill(Color.black.opacity(0.35)).overlay(Capsule().stroke(Fr.gold.opacity(0.4), lineWidth: 1)))
+        .contentShape(Rectangle())
+        .onLongPressGesture(minimumDuration: seconds, maximumDistance: 30) {
+            holding = false; action()
+        } onPressingChanged: { down in
+            withAnimation(down ? .linear(duration: seconds) : .easeOut(duration: 0.2)) { holding = down }
+        }
+        .accessibilityLabel("Grown-ups: hold to manage prizes")
+        .accessibilityIdentifier("prize-grownups")
+    }
+}

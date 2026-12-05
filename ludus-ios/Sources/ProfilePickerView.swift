@@ -490,7 +490,7 @@ private struct PlayerEditor: View {
             }
             Button("Keep", role: .cancel) {}
         } message: {
-            Text("Their coins, laurels, levels and villa will be gone for good. This can’t be undone.")
+            Text("Their coins, laurels, levels and album will be gone for good. This can’t be undone.")
         }
     }
 
@@ -532,8 +532,8 @@ private struct PlayerEditor: View {
 
     private var note: String? {
         switch mode {
-        case .first: return "Their coins, laurels and villa stay theirs. Next you can add another player."
-        case .add: return "A fresh start: their own coins, laurels and villa."
+        case .first: return "Their coins, laurels and album stay theirs. Next you can add another player."
+        case .add: return "A fresh start: their own coins, laurels and album."
         case .edit: return nil
         }
     }

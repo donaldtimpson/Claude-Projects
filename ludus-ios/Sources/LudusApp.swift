@@ -19,13 +19,26 @@ extension Color {
     }
 }
 
+#if DEBUG
+private enum DebugOnce { nonisolated(unsafe) static var album = false }
+#endif
+
 @main
 struct LudusApp: App {
     init() {
         luRegisterFonts()
         _ = LudusProfiles.shared            // picks the player's save before any screen reads it
+        GrownUpPIN.honourSettingsReset()    // Settings → Ludus → "Reset prizes PIN"
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["LUDUS_MIGRATE_DEMO"] != nil { AlbumCheck.seedOldVilla() }
+        #endif
+        Album.migrateAll()                  // once per player: the Villa becomes the Album (economy v2)
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { AlbumCheck.run() }
+        #endif
     }
     @StateObject private var profiles = LudusProfiles.shared
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
@@ -34,6 +47,7 @@ struct LudusApp: App {
                 .id(profiles.currentID)
                 .fullScreenCover(isPresented: $profiles.showPicker) { LudusStage { ProfilePickerView() } }
                 .preferredColorScheme(.dark)
+                .onChange(of: scenePhase) { p in if p == .active { GrownUpPIN.honourSettingsReset() } }
         }
     }
 
@@ -42,21 +56,18 @@ struct LudusApp: App {
         // LUDUS_GAME=<GameID raw value> opens straight into that game (for checks and screenshots);
         // LUDUS_WORLD=<subject> opens straight onto that world's landing page.
         let env = ProcessInfo.processInfo.environment
-        // LUDUS_GRANT=n sets the denarii bank; LUDUS_OWN=id,id… marks villa items owned;
-        // LUDUS_SCREEN=villa|records opens those pages (=players: the picker; see Profiles.swift).
+        // LUDUS_GRANT=n sets the denarii bank; LUDUS_ALBUM=empty|starter|half|full|tarnish sets the album;
+        // LUDUS_SCREEN=album|records opens those pages (=players: the picker; see Profiles.swift).
         let _ = {
             if let n = Int(env["LUDUS_GRANT"] ?? "") { LudusStore.defaults.set(n, forKey: LudusStore.denariiKey) }
             // LUDUS_AUREI=n: n spare gold aurei on top of what laurels earned (spent goes negative).
             if let n = Int(env["LUDUS_AUREI"] ?? "") { LudusStore.defaults.set(-n, forKey: LudusEconomy.spentAureiKey) }
-            if let o = env["LUDUS_OWN"] {
-                LudusStore.defaults.set(o == "all" ? villaCatalog.map(\.id) : o.split(separator: ",").map(String.init),
-                                          forKey: LudusEconomy.ownedKey)
-            }
+            if let m = env["LUDUS_ALBUM"], !DebugOnce.album { DebugOnce.album = true; AlbumCheck.seed(m) }
         }()
         if env["LUDUS_PROFILE_SELFTEST"] != nil {
             ProfileSelfTestView()                         // see Profiles.swift `selfTest`
-        } else if env["LUDUS_SCREEN"] == "villa" {
-            LudusStage { VillaView(onClose: {}) }
+        } else if env["LUDUS_SCREEN"] == "album" {
+            LudusStage { AlbumView(onClose: {}) }
         } else if env["LUDUS_SCREEN"] == "records" {
             LudusStage { TabulariumView(onClose: {}) }
         } else if env["LUDUS_SCREEN"] == "duel" {

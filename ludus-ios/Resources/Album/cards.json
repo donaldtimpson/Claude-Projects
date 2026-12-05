@@ -1,0 +1,5112 @@
+{
+ "version": 1,
+ "prices": {
+  "c": 20,
+  "u": 35,
+  "r": 60,
+  "l": 5
+ },
+ "pages": [
+  {
+   "id": "counting",
+   "title": "Numbers",
+   "latin": "Numeri",
+   "world": "Math",
+   "cover": "counting"
+  },
+  {
+   "id": "harbor",
+   "title": "Lands & Seas",
+   "latin": "Terrae",
+   "world": "Geography",
+   "cover": "harbor"
+  },
+  {
+   "id": "library",
+   "title": "Words & Stories",
+   "latin": "Verba",
+   "world": "Language Arts",
+   "cover": "library"
+  },
+  {
+   "id": "palaestra",
+   "title": "Games & Puzzles",
+   "latin": "Ludi",
+   "world": "Logic & Puzzles",
+   "cover": "palaestra"
+  },
+  {
+   "id": "workshop",
+   "title": "Nature & Science",
+   "latin": "Natura",
+   "world": "Science",
+   "cover": "workshop"
+  },
+  {
+   "id": "tablinum",
+   "title": "Rome & History",
+   "latin": "Historia",
+   "world": "History",
+   "cover": "tablinum"
+  },
+  {
+   "id": "kitchen",
+   "title": "Market & Money",
+   "latin": "Forum",
+   "world": "Money & Life Skills",
+   "cover": "kitchen"
+  },
+  {
+   "id": "odeum",
+   "title": "Music",
+   "latin": "Musica",
+   "world": "Music",
+   "cover": "odeum"
+  },
+  {
+   "id": "wonders",
+   "title": "Wonders of the World",
+   "latin": "Miracula",
+   "world": "",
+   "cover": "wonders"
+  }
+ ],
+ "cards": [
+  {
+   "id": "num_i",
+   "page": "counting",
+   "tier": "c",
+   "name": "I is One",
+   "art": "n:I",
+   "fact": "The Roman numeral I means 1. II is 2 and III is 3.",
+   "q": "What number is the Roman numeral I?",
+   "a": [
+    "1",
+    "n:1"
+   ],
+   "w": [
+    [
+     "10",
+     "n:10"
+    ],
+    [
+     "5",
+     "n:5"
+    ],
+    [
+     "50",
+     "n:50"
+    ]
+   ]
+  },
+  {
+   "id": "num_v",
+   "page": "counting",
+   "tier": "c",
+   "name": "V is Five",
+   "art": "n:V",
+   "fact": "The Roman numeral V means 5. IV is one less than five: 4.",
+   "q": "What number is the Roman numeral V?",
+   "a": [
+    "5",
+    "n:5"
+   ],
+   "w": [
+    [
+     "1",
+     "n:1"
+    ],
+    [
+     "50",
+     "n:50"
+    ],
+    [
+     "10",
+     "n:10"
+    ]
+   ]
+  },
+  {
+   "id": "num_x",
+   "page": "counting",
+   "tier": "c",
+   "name": "X is Ten",
+   "art": "n:X",
+   "fact": "The Roman numeral X means 10. XX is 20 and XXX is 30.",
+   "q": "What number is the Roman numeral X?",
+   "a": [
+    "10",
+    "n:10"
+   ],
+   "w": [
+    [
+     "2",
+     "n:2"
+    ],
+    [
+     "100",
+     "n:100"
+    ],
+    [
+     "5",
+     "n:5"
+    ]
+   ]
+  },
+  {
+   "id": "num_l",
+   "page": "counting",
+   "tier": "u",
+   "name": "L is Fifty",
+   "art": "n:L",
+   "fact": "The Roman numeral L means 50. XL is ten less than fifty: 40.",
+   "q": "What number is the Roman numeral L?",
+   "a": [
+    "50",
+    "n:50"
+   ],
+   "w": [
+    [
+     "1",
+     "n:1"
+    ],
+    [
+     "500",
+     "n:500"
+    ],
+    [
+     "100",
+     "n:100"
+    ]
+   ]
+  },
+  {
+   "id": "num_c",
+   "page": "counting",
+   "tier": "u",
+   "name": "C is a Hundred",
+   "art": "n:C",
+   "fact": "C means 100. Centum is Latin for a hundred, as in century and cent.",
+   "q": "What number is the Roman numeral C?",
+   "a": [
+    "100",
+    "n:100"
+   ],
+   "w": [
+    [
+     "10",
+     "n:10"
+    ],
+    [
+     "1000",
+     "n:1000"
+    ],
+    [
+     "50",
+     "n:50"
+    ]
+   ]
+  },
+  {
+   "id": "num_m",
+   "page": "counting",
+   "tier": "u",
+   "name": "M is a Thousand",
+   "art": "n:M",
+   "fact": "M means 1,000. Mille is Latin for a thousand, as in millipede.",
+   "q": "What number is the Roman numeral M?",
+   "a": [
+    "1000",
+    "n:1000"
+   ],
+   "w": [
+    [
+     "10",
+     "n:10"
+    ],
+    [
+     "100",
+     "n:100"
+    ],
+    [
+     "500",
+     "n:500"
+    ]
+   ]
+  },
+  {
+   "id": "num_xii",
+   "page": "counting",
+   "tier": "r",
+   "name": "Numeral Mosaic",
+   "art": "t:cnt_mosaic",
+   "fact": "XII is 12: X is 10, and II adds 2 more.",
+   "q": "What number is XII?",
+   "a": [
+    "12",
+    "n:12"
+   ],
+   "w": [
+    [
+     "7",
+     "n:7"
+    ],
+    [
+     "102",
+     "n:102"
+    ],
+    [
+     "21",
+     "n:21"
+    ]
+   ]
+  },
+  {
+   "id": "num_triangle",
+   "page": "counting",
+   "tier": "c",
+   "name": "Triangle",
+   "art": "s:triangle.fill",
+   "fact": "A triangle has 3 straight sides and 3 corners.",
+   "q": "How many sides does a triangle have?",
+   "a": [
+    "3",
+    "n:3"
+   ],
+   "w": [
+    [
+     "8",
+     "n:8"
+    ],
+    [
+     "5",
+     "n:5"
+    ],
+    [
+     "4",
+     "n:4"
+    ]
+   ]
+  },
+  {
+   "id": "num_square",
+   "page": "counting",
+   "tier": "c",
+   "name": "Square",
+   "art": "s:square.fill",
+   "fact": "A square has 4 equal sides and 4 square corners.",
+   "q": "How many sides does a square have?",
+   "a": [
+    "4",
+    "n:4"
+   ],
+   "w": [
+    [
+     "8",
+     "n:8"
+    ],
+    [
+     "3",
+     "n:3"
+    ],
+    [
+     "5",
+     "n:5"
+    ]
+   ]
+  },
+  {
+   "id": "num_circle",
+   "page": "counting",
+   "tier": "c",
+   "name": "Circle",
+   "art": "s:circle.fill",
+   "fact": "A circle is perfectly round: every point on it is the same distance from its middle.",
+   "q": "Which shape is perfectly round?",
+   "a": [
+    "Circle",
+    "s:circle.fill"
+   ],
+   "w": [
+    [
+     "Square",
+     "s:square.fill"
+    ],
+    [
+     "Triangle",
+     "s:triangle.fill"
+    ],
+    [
+     "Hexagon",
+     "s:hexagon.fill"
+    ]
+   ]
+  },
+  {
+   "id": "num_hexagon",
+   "page": "counting",
+   "tier": "u",
+   "name": "Hexagon",
+   "art": "s:hexagon.fill",
+   "fact": "A hexagon has 6 sides. Bees build their honeycomb out of hexagons.",
+   "q": "How many sides does a hexagon have?",
+   "a": [
+    "6",
+    "n:6"
+   ],
+   "w": [
+    [
+     "3",
+     "n:3"
+    ],
+    [
+     "4",
+     "n:4"
+    ],
+    [
+     "8",
+     "n:8"
+    ]
+   ]
+  },
+  {
+   "id": "num_zero",
+   "page": "counting",
+   "tier": "u",
+   "name": "Zero",
+   "art": "n:0",
+   "fact": "The Romans had no numeral for zero. The zero we write came to us from India.",
+   "q": "Did the Romans have a numeral for zero?",
+   "a": [
+    "No",
+    ""
+   ],
+   "w": [
+    [
+     "Yes",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "num_dozen",
+   "page": "counting",
+   "tier": "c",
+   "name": "A Dozen",
+   "art": "e:🥚",
+   "fact": "A dozen means 12, like a box of 12 eggs.",
+   "q": "How many is a dozen?",
+   "a": [
+    "12",
+    "n:12"
+   ],
+   "w": [
+    [
+     "2",
+     "n:2"
+    ],
+    [
+     "100",
+     "n:100"
+    ],
+    [
+     "10",
+     "n:10"
+    ]
+   ]
+  },
+  {
+   "id": "num_line",
+   "page": "counting",
+   "tier": "c",
+   "name": "Number Line",
+   "art": "n:0 → 10",
+   "fact": "On a number line, the numbers get bigger as you go to the right.",
+   "q": "On a number line, which way do the numbers get bigger?",
+   "a": [
+    "To the right",
+    "e:➡️"
+   ],
+   "w": [
+    [
+     "To the left",
+     "e:⬅️"
+    ]
+   ],
+   "sig": "ballista"
+  },
+  {
+   "id": "num_add",
+   "page": "counting",
+   "tier": "c",
+   "name": "Adding Up",
+   "art": "n:3 + 4",
+   "fact": "Adding puts groups together: 3 riders and 4 more riders make 7.",
+   "q": "What is 3 + 4?",
+   "a": [
+    "7",
+    "n:7"
+   ],
+   "w": [
+    [
+     "34",
+     "n:34"
+    ],
+    [
+     "5",
+     "n:5"
+    ],
+    [
+     "8",
+     "n:8"
+    ]
+   ],
+   "sig": "omnibus"
+  },
+  {
+   "id": "num_times",
+   "page": "counting",
+   "tier": "u",
+   "name": "Times Tables",
+   "art": "n:2 × 5",
+   "fact": "Times means groups of: 2 × 5 is 2 groups of 5, which makes 10.",
+   "q": "What is 2 × 5?",
+   "a": [
+    "10",
+    "n:10"
+   ],
+   "w": [
+    [
+     "25",
+     "n:25"
+    ],
+    [
+     "7",
+     "n:7"
+    ],
+    [
+     "12",
+     "n:12"
+    ]
+   ],
+   "sig": "timesTableNinja"
+  },
+  {
+   "id": "num_half",
+   "page": "counting",
+   "tier": "u",
+   "name": "One Half",
+   "art": "n:½",
+   "fact": "One half is 1 of 2 equal parts. Two halves make a whole.",
+   "q": "How many halves make a whole?",
+   "a": [
+    "2",
+    "n:2"
+   ],
+   "w": [
+    [
+     "10",
+     "n:10"
+    ],
+    [
+     "3",
+     "n:3"
+    ],
+    [
+     "4",
+     "n:4"
+    ]
+   ],
+   "sig": "fountain"
+  },
+  {
+   "id": "num_libra",
+   "page": "counting",
+   "tier": "c",
+   "name": "Balance Scales",
+   "art": "e:⚖️",
+   "fact": "Libra is Latin for scales. Scales balance when both sides weigh the same.",
+   "q": "When do the scales balance?",
+   "a": [
+    "When both sides weigh the same",
+    "e:⚖️"
+   ],
+   "w": [
+    [
+     "When one side is heavier",
+     "e:🪨"
+    ]
+   ],
+   "sig": "libra"
+  },
+  {
+   "id": "num_abacus",
+   "page": "counting",
+   "tier": "u",
+   "name": "Abacus",
+   "art": "t:cnt_abacus",
+   "fact": "Romans did sums quickly by sliding beads or pebbles along the grooves of an abacus.",
+   "q": "What is an abacus for?",
+   "a": [
+    "Counting",
+    "n:123"
+   ],
+   "w": [
+    [
+     "Cooking",
+     "e:🍳"
+    ],
+    [
+     "Sailing",
+     "e:⛵"
+    ],
+    [
+     "Singing",
+     "e:🎤"
+    ]
+   ]
+  },
+  {
+   "id": "num_pebbles",
+   "page": "counting",
+   "tier": "c",
+   "name": "Counting Pebbles",
+   "art": "t:cnt_pebbles",
+   "fact": "Calculus is Latin for a little pebble. Romans counted with pebbles, and that gave us the word calculate.",
+   "q": "What did Romans count with?",
+   "a": [
+    "Pebbles",
+    "e:🪨"
+   ],
+   "w": [
+    [
+     "Phones",
+     "e:📱"
+    ],
+    [
+     "Robots",
+     "e:🤖"
+    ],
+    [
+     "Computers",
+     "e:💻"
+    ]
+   ]
+  },
+  {
+   "id": "num_chest",
+   "page": "counting",
+   "tier": "c",
+   "name": "Strongbox",
+   "art": "t:cnt_chest",
+   "fact": "Rich Romans kept their coins in an iron-banded strongbox called an arca.",
+   "q": "What did Romans keep in an arca?",
+   "a": [
+    "Coins",
+    "e:🪙"
+   ],
+   "w": [
+    [
+     "Fish",
+     "e:🐟"
+    ],
+    [
+     "Snow",
+     "e:❄️"
+    ],
+    [
+     "Socks",
+     "e:🧦"
+    ]
+   ]
+  },
+  {
+   "id": "num_scale",
+   "page": "counting",
+   "tier": "r",
+   "name": "Steelyard Scale",
+   "art": "t:cnt_scale",
+   "fact": "A steelyard weighs things with a small weight slid along a long arm.",
+   "q": "What is a steelyard for?",
+   "a": [
+    "Weighing things",
+    "e:⚖️"
+   ],
+   "w": [
+    [
+     "Swimming",
+     "e:🏊"
+    ],
+    [
+     "Drawing",
+     "e:🎨"
+    ],
+    [
+     "Sleeping",
+     "e:🛏️"
+    ]
+   ]
+  },
+  {
+   "id": "num_groma",
+   "page": "counting",
+   "tier": "r",
+   "name": "Groma",
+   "art": "t:cnt_groma",
+   "fact": "Roman surveyors used a groma to mark out straight lines and square corners for roads and towns.",
+   "q": "What did a groma help Romans lay out?",
+   "a": [
+    "Straight roads",
+    "e:🛣️"
+   ],
+   "w": [
+    [
+     "Bread",
+     "e:🍞"
+    ],
+    [
+     "Songs",
+     "e:🎵"
+    ],
+    [
+     "Clothes",
+     "e:👕"
+    ]
+   ]
+  },
+  {
+   "id": "num_archimedes",
+   "page": "counting",
+   "tier": "r",
+   "name": "Archimedes",
+   "art": "t:cnt_archimedes",
+   "fact": "Archimedes was a great Greek mathematician. The story says he shouted “Eureka!” (“I have found it!”) in his bath.",
+   "q": "What did Archimedes shout, in the story?",
+   "a": [
+    "Eureka!",
+    ""
+   ],
+   "w": [
+    [
+     "Goodbye!",
+     ""
+    ],
+    [
+     "Hooray!",
+     ""
+    ],
+    [
+     "Hello!",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "geo_italy",
+   "page": "harbor",
+   "tier": "c",
+   "name": "Italy",
+   "art": "e:🇮🇹",
+   "fact": "Italy is shaped like a boot. Its capital, Rome, was the heart of the Roman Empire.",
+   "q": "Which is the flag of Italy?",
+   "a": [
+    "Italy",
+    "e:🇮🇹"
+   ],
+   "w": [
+    [
+     "Japan",
+     "e:🇯🇵"
+    ],
+    [
+     "Brazil",
+     "e:🇧🇷"
+    ],
+    [
+     "France",
+     "e:🇫🇷"
+    ]
+   ],
+   "sig": "flagFrenzy"
+  },
+  {
+   "id": "geo_japan",
+   "page": "harbor",
+   "tier": "c",
+   "name": "Japan",
+   "art": "e:🇯🇵",
+   "fact": "Japan's flag is a red sun on white. Its capital is Tokyo.",
+   "q": "Which is the flag of Japan?",
+   "a": [
+    "Japan",
+    "e:🇯🇵"
+   ],
+   "w": [
+    [
+     "Canada",
+     "e:🇨🇦"
+    ],
+    [
+     "Italy",
+     "e:🇮🇹"
+    ],
+    [
+     "South Korea",
+     "e:🇰🇷"
+    ]
+   ]
+  },
+  {
+   "id": "geo_canada",
+   "page": "harbor",
+   "tier": "c",
+   "name": "Canada",
+   "art": "e:🇨🇦",
+   "fact": "Canada's flag has a red maple leaf. Canada is the second-biggest country in the world.",
+   "q": "Which is the flag of Canada?",
+   "a": [
+    "Canada",
+    "e:🇨🇦"
+   ],
+   "w": [
+    [
+     "Japan",
+     "e:🇯🇵"
+    ],
+    [
+     "United States",
+     "e:🇺🇸"
+    ],
+    [
+     "Peru",
+     "e:🇵🇪"
+    ]
+   ]
+  },
+  {
+   "id": "geo_brazil",
+   "page": "harbor",
+   "tier": "c",
+   "name": "Brazil",
+   "art": "e:🇧🇷",
+   "fact": "Brazil is the biggest country in South America. Much of the Amazon rainforest is there.",
+   "q": "Which is the flag of Brazil?",
+   "a": [
+    "Brazil",
+    "e:🇧🇷"
+   ],
+   "w": [
+    [
+     "Canada",
+     "e:🇨🇦"
+    ],
+    [
+     "Japan",
+     "e:🇯🇵"
+    ],
+    [
+     "Argentina",
+     "e:🇦🇷"
+    ]
+   ]
+  },
+  {
+   "id": "geo_egypt",
+   "page": "harbor",
+   "tier": "c",
+   "name": "Egypt",
+   "art": "e:🇪🇬",
+   "fact": "Egypt is home to the River Nile and the Pyramids of Giza.",
+   "q": "Which is the flag of Egypt?",
+   "a": [
+    "Egypt",
+    "e:🇪🇬"
+   ],
+   "w": [
+    [
+     "Canada",
+     "e:🇨🇦"
+    ],
+    [
+     "Greece",
+     "e:🇬🇷"
+    ],
+    [
+     "India",
+     "e:🇮🇳"
+    ]
+   ]
+  },
+  {
+   "id": "geo_greece",
+   "page": "harbor",
+   "tier": "c",
+   "name": "Greece",
+   "art": "e:🇬🇷",
+   "fact": "Greece's flag has blue and white stripes. Its capital is Athens.",
+   "q": "Which is the flag of Greece?",
+   "a": [
+    "Greece",
+    "e:🇬🇷"
+   ],
+   "w": [
+    [
+     "Japan",
+     "e:🇯🇵"
+    ],
+    [
+     "Brazil",
+     "e:🇧🇷"
+    ],
+    [
+     "Argentina",
+     "e:🇦🇷"
+    ]
+   ]
+  },
+  {
+   "id": "geo_mexico",
+   "page": "harbor",
+   "tier": "c",
+   "name": "Mexico",
+   "art": "e:🇲🇽",
+   "fact": "Mexico's flag shows an eagle on a cactus. Its capital is Mexico City.",
+   "q": "Which is the flag of Mexico?",
+   "a": [
+    "Mexico",
+    "e:🇲🇽"
+   ],
+   "w": [
+    [
+     "Japan",
+     "e:🇯🇵"
+    ],
+    [
+     "Canada",
+     "e:🇨🇦"
+    ],
+    [
+     "Italy",
+     "e:🇮🇹"
+    ]
+   ]
+  },
+  {
+   "id": "geo_uk",
+   "page": "harbor",
+   "tier": "c",
+   "name": "United Kingdom",
+   "art": "e:🇬🇧",
+   "fact": "London, the capital of the United Kingdom, began as a Roman town called Londinium.",
+   "q": "Which is the flag of the United Kingdom?",
+   "a": [
+    "United Kingdom",
+    "e:🇬🇧"
+   ],
+   "w": [
+    [
+     "Japan",
+     "e:🇯🇵"
+    ],
+    [
+     "Brazil",
+     "e:🇧🇷"
+    ],
+    [
+     "United States",
+     "e:🇺🇸"
+    ]
+   ]
+  },
+  {
+   "id": "geo_india",
+   "page": "harbor",
+   "tier": "u",
+   "name": "India",
+   "art": "e:🇮🇳",
+   "fact": "India's flag has a blue wheel in the middle. More people live in India than in any other country.",
+   "q": "Which is the flag of India?",
+   "a": [
+    "India",
+    "e:🇮🇳"
+   ],
+   "w": [
+    [
+     "Japan",
+     "e:🇯🇵"
+    ],
+    [
+     "Canada",
+     "e:🇨🇦"
+    ],
+    [
+     "Ireland",
+     "e:🇮🇪"
+    ]
+   ]
+  },
+  {
+   "id": "geo_australia",
+   "page": "harbor",
+   "tier": "u",
+   "name": "Australia",
+   "art": "e:🇦🇺",
+   "fact": "Australia is a country and a whole continent. Wild kangaroos live there.",
+   "q": "Which is the flag of Australia?",
+   "a": [
+    "Australia",
+    "e:🇦🇺"
+   ],
+   "w": [
+    [
+     "Japan",
+     "e:🇯🇵"
+    ],
+    [
+     "Brazil",
+     "e:🇧🇷"
+    ],
+    [
+     "New Zealand",
+     "e:🇳🇿"
+    ]
+   ]
+  },
+  {
+   "id": "geo_pacific",
+   "page": "harbor",
+   "tier": "u",
+   "name": "Pacific Ocean",
+   "art": "e:🌊",
+   "fact": "The Pacific is the biggest and deepest ocean on Earth.",
+   "q": "Which is the biggest ocean?",
+   "a": [
+    "The Pacific",
+    ""
+   ],
+   "w": [
+    [
+     "The Arctic",
+     ""
+    ],
+    [
+     "The Indian",
+     ""
+    ],
+    [
+     "The Atlantic",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "geo_continents",
+   "page": "harbor",
+   "tier": "u",
+   "name": "Seven Continents",
+   "art": "e:🌍",
+   "fact": "There are 7 continents. Asia is the biggest, and Africa is next.",
+   "q": "How many continents are there?",
+   "a": [
+    "7",
+    "n:7"
+   ],
+   "w": [
+    [
+     "2",
+     "n:2"
+    ],
+    [
+     "30",
+     "n:30"
+    ],
+    [
+     "12",
+     "n:12"
+    ]
+   ]
+  },
+  {
+   "id": "geo_everest",
+   "page": "harbor",
+   "tier": "r",
+   "name": "Mount Everest",
+   "art": "e:🏔️",
+   "fact": "Mount Everest, in the Himalayas, is the highest mountain above sea level.",
+   "q": "Which is the highest mountain on Earth?",
+   "a": [
+    "Mount Everest",
+    "e:🏔️"
+   ],
+   "w": [
+    [
+     "Vesuvius",
+     "e:🌋"
+    ],
+    [
+     "Mount Fuji",
+     "e:🗻"
+    ],
+    [
+     "Mont Blanc",
+     "e:⛰️"
+    ]
+   ]
+  },
+  {
+   "id": "geo_sahara",
+   "page": "harbor",
+   "tier": "u",
+   "name": "Sahara Desert",
+   "art": "e:🐪",
+   "fact": "The Sahara in Africa is the biggest hot desert in the world.",
+   "q": "Which continent is the Sahara Desert in?",
+   "a": [
+    "Africa",
+    ""
+   ],
+   "w": [
+    [
+     "Antarctica",
+     ""
+    ],
+    [
+     "Europe",
+     ""
+    ],
+    [
+     "South America",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "geo_compass",
+   "page": "harbor",
+   "tier": "u",
+   "name": "Compass",
+   "art": "e:🧭",
+   "fact": "A compass needle points north, so travellers can find their way.",
+   "q": "Which way does a compass needle point?",
+   "a": [
+    "North",
+    "e:⬆️"
+   ],
+   "w": [
+    [
+     "South",
+     "e:⬇️"
+    ],
+    [
+     "East",
+     "e:➡️"
+    ],
+    [
+     "West",
+     "e:⬅️"
+    ]
+   ]
+  },
+  {
+   "id": "geo_equator",
+   "page": "harbor",
+   "tier": "u",
+   "name": "Equator",
+   "art": "e:🌐",
+   "fact": "The equator is an imaginary line around the middle of the Earth. Places near it are warm all year.",
+   "q": "Where is the equator?",
+   "a": [
+    "Around the middle of the Earth",
+    ""
+   ],
+   "w": [
+    [
+     "At the North Pole",
+     ""
+    ],
+    [
+     "On the Moon",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "geo_map",
+   "page": "harbor",
+   "tier": "r",
+   "name": "Agrippa's Map",
+   "art": "t:har_map",
+   "fact": "Agrippa, the friend of the emperor Augustus, planned a great map of the whole Roman world for all of Rome to see.",
+   "q": "What does a map show?",
+   "a": [
+    "Places, seen from above",
+    "e:🗺️"
+   ],
+   "w": [
+    [
+     "Songs",
+     "e:🎵"
+    ],
+    [
+     "Recipes",
+     "e:🍲"
+    ],
+    [
+     "Dreams",
+     "e:💭"
+    ]
+   ],
+   "sig": "agrippaMap"
+  },
+  {
+   "id": "geo_pharos",
+   "page": "harbor",
+   "tier": "r",
+   "name": "Little Lighthouse",
+   "art": "t:har_lighthouse",
+   "fact": "A lighthouse shines a light at night so ships can find their way and keep off the rocks.",
+   "q": "What does a lighthouse help ships do?",
+   "a": [
+    "Find their way safely",
+    "e:🚢"
+   ],
+   "w": [
+    [
+     "Catch fish",
+     "e:🎣"
+    ],
+    [
+     "Go faster",
+     "e:💨"
+    ],
+    [
+     "Sink",
+     "e:🌊"
+    ]
+   ],
+   "sig": "pharosBeam"
+  },
+  {
+   "id": "geo_ship",
+   "page": "harbor",
+   "tier": "r",
+   "name": "Merchant Ship",
+   "art": "t:har_ship",
+   "fact": "Roman merchant ships carried grain, wine and olive oil across the Mediterranean Sea.",
+   "q": "What pushed a Roman merchant ship along?",
+   "a": [
+    "Wind in its sails",
+    "e:⛵"
+   ],
+   "w": [
+    [
+     "An engine",
+     "e:⚙️"
+    ],
+    [
+     "Horses",
+     "e:🐎"
+    ],
+    [
+     "Rockets",
+     "e:🚀"
+    ]
+   ]
+  },
+  {
+   "id": "geo_dolphin",
+   "page": "harbor",
+   "tier": "u",
+   "name": "Leaping Dolphin",
+   "art": "t:har_dolphin",
+   "fact": "Dolphins are mammals, not fish. They come up to breathe air through a blowhole.",
+   "q": "How does a dolphin breathe?",
+   "a": [
+    "It breathes air through a blowhole",
+    "e:💨"
+   ],
+   "w": [
+    [
+     "It breathes water through gills",
+     "e:💧"
+    ]
+   ]
+  },
+  {
+   "id": "geo_anchor",
+   "page": "harbor",
+   "tier": "c",
+   "name": "Anchor",
+   "art": "t:har_anchor",
+   "fact": "A heavy anchor digs into the sea floor and holds a ship still.",
+   "q": "What does an anchor do?",
+   "a": [
+    "Holds a ship still",
+    "e:⚓"
+   ],
+   "w": [
+    [
+     "Makes it go faster",
+     "e:💨"
+    ],
+    [
+     "Catches fish",
+     "e:🐟"
+    ]
+   ]
+  },
+  {
+   "id": "geo_pigeon",
+   "page": "harbor",
+   "tier": "c",
+   "name": "Homing Pigeon",
+   "art": "e:🕊️",
+   "fact": "Homing pigeons can find their way home from far away, so people used them to carry messages.",
+   "q": "What did homing pigeons carry?",
+   "a": [
+    "Messages",
+    "e:✉️"
+   ],
+   "w": [
+    [
+     "Ships",
+     "e:🚢"
+    ],
+    [
+     "Cheese",
+     "e:🧀"
+    ],
+    [
+     "Houses",
+     "e:🏠"
+    ]
+   ],
+   "sig": "pigeonPost"
+  },
+  {
+   "id": "geo_kangaroo",
+   "page": "harbor",
+   "tier": "c",
+   "name": "Kangaroo",
+   "art": "e:🦘",
+   "fact": "Wild kangaroos live in Australia. A baby kangaroo is called a joey.",
+   "q": "Where do wild kangaroos live?",
+   "a": [
+    "Australia",
+    "e:🇦🇺"
+   ],
+   "w": [
+    [
+     "Canada",
+     "e:🇨🇦"
+    ],
+    [
+     "Egypt",
+     "e:🇪🇬"
+    ],
+    [
+     "Japan",
+     "e:🇯🇵"
+    ]
+   ],
+   "sig": "zooFerry"
+  },
+  {
+   "id": "geo_nets",
+   "page": "harbor",
+   "tier": "c",
+   "name": "Fishing Nets",
+   "art": "t:har_nets",
+   "fact": "Fishermen throw nets into the sea to catch many fish at once.",
+   "q": "What do fishermen catch with nets?",
+   "a": [
+    "Fish",
+    "e:🐟"
+   ],
+   "w": [
+    [
+     "Birds",
+     "e:🐦"
+    ],
+    [
+     "Clouds",
+     "e:☁️"
+    ],
+    [
+     "Trees",
+     "e:🌳"
+    ]
+   ]
+  },
+  {
+   "id": "lit_cyclops",
+   "page": "library",
+   "tier": "c",
+   "name": "The Cyclops",
+   "art": "e:👁️",
+   "fact": "Polyphemus is a Cyclops, a giant with one eye, in Homer's story the Odyssey.",
+   "q": "How many eyes does a Cyclops have?",
+   "a": [
+    "1",
+    "n:1"
+   ],
+   "w": [
+    [
+     "100",
+     "n:100"
+    ],
+    [
+     "3",
+     "n:3"
+    ],
+    [
+     "2",
+     "n:2"
+    ]
+   ],
+   "sig": "polyphemus"
+  },
+  {
+   "id": "lit_homer",
+   "page": "library",
+   "tier": "r",
+   "name": "Bust of Homer",
+   "art": "t:lib_homer",
+   "fact": "Homer was the Greek poet of the Iliad and the Odyssey.",
+   "q": "Which story did Homer tell?",
+   "a": [
+    "The Odyssey",
+    ""
+   ],
+   "w": [
+    [
+     "Peter Pan",
+     ""
+    ],
+    [
+     "Cinderella",
+     ""
+    ],
+    [
+     "Snow White",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "lit_aeneid",
+   "page": "library",
+   "tier": "r",
+   "name": "Virgil's Aeneid",
+   "art": "t:lib_virgil",
+   "fact": "Virgil wrote the Aeneid, Rome's great poem about Aeneas, who sailed from Troy to Italy.",
+   "q": "Who wrote the Aeneid?",
+   "a": [
+    "Virgil",
+    ""
+   ],
+   "w": [
+    [
+     "Dr. Seuss",
+     ""
+    ],
+    [
+     "Shakespeare",
+     ""
+    ],
+    [
+     "Homer",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "lit_owl",
+   "page": "library",
+   "tier": "c",
+   "name": "Minerva's Owl",
+   "art": "e:🦉",
+   "fact": "The owl was the bird of Minerva, the Roman goddess of wisdom.",
+   "q": "Which bird belonged to Minerva?",
+   "a": [
+    "The owl",
+    "e:🦉"
+   ],
+   "w": [
+    [
+     "The duck",
+     "e:🦆"
+    ],
+    [
+     "The chicken",
+     "e:🐔"
+    ],
+    [
+     "The eagle",
+     "e:🦅"
+    ]
+   ],
+   "sig": "minervaOwl"
+  },
+  {
+   "id": "lit_noun",
+   "page": "library",
+   "tier": "c",
+   "name": "Noun",
+   "art": "e:🍎",
+   "fact": "A noun names a person, place or thing: apple, Rome, Julia.",
+   "q": "Which word is a noun?",
+   "a": [
+    "apple",
+    "e:🍎"
+   ],
+   "w": [
+    [
+     "run",
+     "e:🏃"
+    ],
+    [
+     "happy",
+     "e:😊"
+    ],
+    [
+     "quickly",
+     "e:💨"
+    ]
+   ]
+  },
+  {
+   "id": "lit_verb",
+   "page": "library",
+   "tier": "c",
+   "name": "Verb",
+   "art": "e:🤸",
+   "fact": "A verb is an action word: run, jump, sing.",
+   "q": "Which word is a verb?",
+   "a": [
+    "jump",
+    "e:🤸"
+   ],
+   "w": [
+    [
+     "cat",
+     "e:🐱"
+    ],
+    [
+     "blue",
+     "e:🔵"
+    ],
+    [
+     "chair",
+     "e:🪑"
+    ]
+   ]
+  },
+  {
+   "id": "lit_adjective",
+   "page": "library",
+   "tier": "u",
+   "name": "Adjective",
+   "art": "e:🌈",
+   "fact": "An adjective describes a noun: a red apple, a tiny mouse.",
+   "q": "In “a tiny mouse”, which word is the adjective?",
+   "a": [
+    "tiny",
+    ""
+   ],
+   "w": [
+    [
+     "mouse",
+     ""
+    ],
+    [
+     "a",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "lit_alphabet",
+   "page": "library",
+   "tier": "c",
+   "name": "Alphabet",
+   "art": "n:ABC",
+   "fact": "The letters we write come from the Latin alphabet the Romans used.",
+   "q": "Whose alphabet do our letters come from?",
+   "a": [
+    "The Romans'",
+    "e:🏛️"
+   ],
+   "w": [
+    [
+     "The dinosaurs'",
+     "e:🦖"
+    ],
+    [
+     "The robots'",
+     "e:🤖"
+    ]
+   ]
+  },
+  {
+   "id": "lit_vowels",
+   "page": "library",
+   "tier": "c",
+   "name": "Vowels",
+   "art": "n:AEIOU",
+   "fact": "A, E, I, O and U are vowels. The other letters are consonants, and Y can be either.",
+   "q": "Which letter is a vowel?",
+   "a": [
+    "E",
+    "n:E"
+   ],
+   "w": [
+    [
+     "B",
+     "n:B"
+    ],
+    [
+     "T",
+     "n:T"
+    ],
+    [
+     "K",
+     "n:K"
+    ]
+   ]
+  },
+  {
+   "id": "lit_scrolls",
+   "page": "library",
+   "tier": "r",
+   "name": "Scroll Shelf",
+   "art": "t:lib_shelf",
+   "fact": "Roman books were long scrolls, rolled up and kept in pigeonholes.",
+   "q": "What were Roman books like?",
+   "a": [
+    "Long rolled-up scrolls",
+    "e:📜"
+   ],
+   "w": [
+    [
+     "Tablets with screens",
+     "e:📱"
+    ],
+    [
+     "Tiny stones",
+     "e:🪨"
+    ]
+   ],
+   "sig": "scrollCatcher"
+  },
+  {
+   "id": "lit_tablet",
+   "page": "library",
+   "tier": "c",
+   "name": "Wax Tablet",
+   "art": "t:lib_tablet",
+   "fact": "Roman children wrote on wax tablets with a pointed stylus, then smoothed the wax to write again.",
+   "q": "What did Roman children write on at school?",
+   "a": [
+    "Wax tablets",
+    ""
+   ],
+   "w": [
+    [
+     "Computers",
+     "e:💻"
+    ],
+    [
+     "Leaves",
+     "e:🍃"
+    ]
+   ]
+  },
+  {
+   "id": "lit_synonym",
+   "page": "library",
+   "tier": "u",
+   "name": "Synonyms",
+   "art": "e:🐍",
+   "fact": "Synonyms are words that mean the same thing, like big and large.",
+   "q": "Which word means the same as big?",
+   "a": [
+    "large",
+    ""
+   ],
+   "w": [
+    [
+     "small",
+     ""
+    ],
+    [
+     "slow",
+     ""
+    ],
+    [
+     "red",
+     ""
+    ]
+   ],
+   "sig": "synonymSnake"
+  },
+  {
+   "id": "lit_opposite",
+   "page": "library",
+   "tier": "c",
+   "name": "Opposites",
+   "art": "e:🔥",
+   "fact": "Antonyms are opposites, like hot and cold.",
+   "q": "What is the opposite of hot?",
+   "a": [
+    "cold",
+    "e:❄️"
+   ],
+   "w": [
+    [
+     "loud",
+     "e:📢"
+    ],
+    [
+     "tall",
+     "e:🦒"
+    ],
+    [
+     "fast",
+     "e:🐆"
+    ]
+   ]
+  },
+  {
+   "id": "lit_sentence",
+   "page": "library",
+   "tier": "u",
+   "name": "Sentence",
+   "art": "e:🐸",
+   "fact": "A sentence starts with a capital letter and ends with a full stop, a question mark or an exclamation mark.",
+   "q": "What does a sentence start with?",
+   "a": [
+    "A capital letter",
+    "n:A"
+   ],
+   "w": [
+    [
+     "A number",
+     "n:7"
+    ],
+    [
+     "A full stop",
+     "n:."
+    ]
+   ],
+   "sig": "wordBridge"
+  },
+  {
+   "id": "lit_question",
+   "page": "library",
+   "tier": "c",
+   "name": "Question Mark",
+   "art": "n:?",
+   "fact": "A question mark ends a sentence that asks something.",
+   "q": "Which mark ends a question?",
+   "a": [
+    "Question mark",
+    "n:?"
+   ],
+   "w": [
+    [
+     "Full stop",
+     "n:."
+    ],
+    [
+     "Exclamation mark",
+     "n:!"
+    ],
+    [
+     "Comma",
+     "n:,"
+    ]
+   ]
+  },
+  {
+   "id": "lit_desk",
+   "page": "library",
+   "tier": "u",
+   "name": "Writing Desk",
+   "art": "t:lib_desk",
+   "fact": "Romans wrote with reed pens, dipped in ink made from soot.",
+   "q": "What did Romans make ink from?",
+   "a": [
+    "Soot",
+    "e:🕯️"
+   ],
+   "w": [
+    [
+     "Chocolate",
+     "e:🍫"
+    ],
+    [
+     "Milk",
+     "e:🥛"
+    ],
+    [
+     "Strawberries",
+     "e:🍓"
+    ]
+   ]
+  },
+  {
+   "id": "lit_lamp",
+   "page": "library",
+   "tier": "c",
+   "name": "Oil Lamp",
+   "art": "t:lib_lamp",
+   "fact": "Romans read at night by the light of olive-oil lamps.",
+   "q": "What did Roman lamps burn?",
+   "a": [
+    "Olive oil",
+    "e:🫒"
+   ],
+   "w": [
+    [
+     "Electricity",
+     "e:💡"
+    ],
+    [
+     "Batteries",
+     "e:🔋"
+    ]
+   ]
+  },
+  {
+   "id": "lit_capsa",
+   "page": "library",
+   "tier": "c",
+   "name": "Scroll Bucket",
+   "art": "t:lib_capsa",
+   "fact": "A capsa was a round box for carrying scrolls, like a Roman school bag.",
+   "q": "What did a capsa carry?",
+   "a": [
+    "Scrolls",
+    "e:📜"
+   ],
+   "w": [
+    [
+     "Water",
+     "e:💧"
+    ],
+    [
+     "Bread",
+     "e:🍞"
+    ],
+    [
+     "Frogs",
+     "e:🐸"
+    ]
+   ]
+  },
+  {
+   "id": "lit_couch",
+   "page": "library",
+   "tier": "u",
+   "name": "Reading Couch",
+   "art": "t:lib_couch",
+   "fact": "Romans often read, and even ate, lying down on couches.",
+   "q": "How did Romans often read?",
+   "a": [
+    "Lying on a couch",
+    "e:🛋️"
+   ],
+   "w": [
+    [
+     "Standing on their heads",
+     "e:🙃"
+    ],
+    [
+     "Swimming",
+     "e:🏊"
+    ]
+   ]
+  },
+  {
+   "id": "lit_trojan",
+   "page": "library",
+   "tier": "r",
+   "name": "Trojan Horse",
+   "art": "e:🐴",
+   "fact": "In the old story, Greek soldiers hid inside a giant wooden horse to get into the city of Troy.",
+   "q": "Where did the Greek soldiers hide?",
+   "a": [
+    "Inside a wooden horse",
+    "e:🐴"
+   ],
+   "w": [
+    [
+     "Inside a whale",
+     "e:🐋"
+    ],
+    [
+     "Inside a cake",
+     "e:🎂"
+    ]
+   ]
+  },
+  {
+   "id": "lit_pegasus",
+   "page": "library",
+   "tier": "u",
+   "name": "Pegasus",
+   "art": "e:🐎",
+   "fact": "Pegasus was a horse with wings in the Greek myths.",
+   "q": "What was special about Pegasus?",
+   "a": [
+    "He had wings",
+    "e:🕊️"
+   ],
+   "w": [
+    [
+     "He could talk",
+     "e:💬"
+    ],
+    [
+     "He had a horn",
+     "e:🦄"
+    ]
+   ]
+  },
+  {
+   "id": "lit_medusa",
+   "page": "library",
+   "tier": "u",
+   "name": "Medusa",
+   "art": "e:🐍",
+   "fact": "In the Greek myths, Medusa had snakes for hair.",
+   "q": "What did Medusa have for hair?",
+   "a": [
+    "Snakes",
+    "e:🐍"
+   ],
+   "w": [
+    [
+     "Flowers",
+     "e:🌸"
+    ],
+    [
+     "Spaghetti",
+     "e:🍝"
+    ],
+    [
+     "Feathers",
+     "e:🪶"
+    ]
+   ]
+  },
+  {
+   "id": "lit_tortoise",
+   "page": "library",
+   "tier": "c",
+   "name": "Tortoise and Hare",
+   "art": "e:🐢",
+   "fact": "In Aesop's fable, the slow tortoise beats the speedy hare: slow and steady wins the race.",
+   "q": "Who won the race in Aesop's fable?",
+   "a": [
+    "The tortoise",
+    "e:🐢"
+   ],
+   "w": [
+    [
+     "The hare",
+     "e:🐇"
+    ]
+   ]
+  },
+  {
+   "id": "lit_hercules",
+   "page": "library",
+   "tier": "u",
+   "name": "Hercules",
+   "art": "e:💪",
+   "fact": "Hercules, called Heracles by the Greeks, was the strongest hero, famous for his twelve labours.",
+   "q": "What was Hercules famous for?",
+   "a": [
+    "Being very strong",
+    "e:💪"
+   ],
+   "w": [
+    [
+     "Being very tiny",
+     "e:🐜"
+    ],
+    [
+     "Being invisible",
+     "e:👻"
+    ]
+   ]
+  },
+  {
+   "id": "log_maze",
+   "page": "palaestra",
+   "tier": "r",
+   "name": "Labyrinth",
+   "art": "t:pal_maze",
+   "fact": "In the myth, Theseus found his way out of the Labyrinth by following a thread he had unrolled on the way in.",
+   "q": "How did Theseus find his way out of the Labyrinth?",
+   "a": [
+    "He followed a thread",
+    "e:🧵"
+   ],
+   "w": [
+    [
+     "He flew out",
+     "e:✈️"
+    ],
+    [
+     "He asked a cat",
+     "e:🐱"
+    ]
+   ]
+  },
+  {
+   "id": "log_board",
+   "page": "palaestra",
+   "tier": "r",
+   "name": "Latrunculi Board",
+   "art": "t:pal_board",
+   "fact": "Latrunculi was a Roman strategy game: you capture a piece by trapping it between two of yours.",
+   "q": "How do you capture a piece in latrunculi?",
+   "a": [
+    "Trap it between two of yours",
+    ""
+   ],
+   "w": [
+    [
+     "Roll a six",
+     ""
+    ],
+    [
+     "Shout the loudest",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "log_tali",
+   "page": "palaestra",
+   "tier": "u",
+   "name": "Knucklebones",
+   "art": "t:pal_tali",
+   "fact": "Tali were knucklebones thrown like dice. Each of the four long sides counted a different number.",
+   "q": "What were Roman tali?",
+   "a": [
+    "Knucklebones thrown like dice",
+    "e:🎲"
+   ],
+   "w": [
+    [
+     "Little cakes",
+     "e:🧁"
+    ],
+    [
+     "Tiny shoes",
+     "e:👟"
+    ]
+   ]
+  },
+  {
+   "id": "log_dice",
+   "page": "palaestra",
+   "tier": "c",
+   "name": "Dice",
+   "art": "e:🎲",
+   "fact": "On a normal die, the numbers on opposite faces always add up to 7.",
+   "q": "On a die, which number is opposite the 6?",
+   "a": [
+    "1",
+    "n:1"
+   ],
+   "w": [
+    [
+     "6",
+     "n:6"
+    ],
+    [
+     "3",
+     "n:3"
+    ],
+    [
+     "5",
+     "n:5"
+    ]
+   ]
+  },
+  {
+   "id": "log_knight",
+   "page": "palaestra",
+   "tier": "u",
+   "name": "Chess Knight",
+   "art": "n:♞",
+   "fact": "In chess, the knight moves in an L shape, and it can jump over other pieces.",
+   "q": "What shape does a chess knight move in?",
+   "a": [
+    "An L",
+    "n:L"
+   ],
+   "w": [
+    [
+     "A circle",
+     "n:○"
+    ],
+    [
+     "A zigzag",
+     "n:⌇"
+    ]
+   ]
+  },
+  {
+   "id": "log_king",
+   "page": "palaestra",
+   "tier": "u",
+   "name": "Checkmate",
+   "art": "n:♚",
+   "fact": "A game of chess is won by checkmate: the king is attacked and cannot escape.",
+   "q": "Which chess piece must you trap to win?",
+   "a": [
+    "The king",
+    "n:♚"
+   ],
+   "w": [
+    [
+     "The pawn",
+     "n:♟"
+    ],
+    [
+     "The knight",
+     "n:♞"
+    ]
+   ]
+  },
+  {
+   "id": "log_ttt",
+   "page": "palaestra",
+   "tier": "c",
+   "name": "Three in a Row",
+   "art": "n:✕ ◯ ✕",
+   "fact": "Romans played terni lapilli, “three pebbles”, a game a lot like tic-tac-toe.",
+   "q": "How many in a row win tic-tac-toe?",
+   "a": [
+    "3",
+    "n:3"
+   ],
+   "w": [
+    [
+     "10",
+     "n:10"
+    ],
+    [
+     "2",
+     "n:2"
+    ],
+    [
+     "5",
+     "n:5"
+    ]
+   ]
+  },
+  {
+   "id": "log_pattern",
+   "page": "palaestra",
+   "tier": "c",
+   "name": "Patterns",
+   "art": "n:● ○ ● ○",
+   "fact": "A pattern repeats. Spot its rule and you can say what comes next.",
+   "q": "Red, blue, red, blue, red. What comes next?",
+   "a": [
+    "Blue",
+    "e:🔵"
+   ],
+   "w": [
+    [
+     "Green",
+     "e:🟢"
+    ],
+    [
+     "Yellow",
+     "e:🟡"
+    ],
+    [
+     "Red",
+     "e:🔴"
+    ]
+   ],
+   "sig": "mosaicMender"
+  },
+  {
+   "id": "log_lion",
+   "page": "palaestra",
+   "tier": "c",
+   "name": "Lion Cub",
+   "art": "e:🦁",
+   "fact": "Lions live in family groups called prides. A baby lion is called a cub.",
+   "q": "What is a baby lion called?",
+   "a": [
+    "A cub",
+    "e:🦁"
+   ],
+   "w": [
+    [
+     "A chick",
+     "e:🐣"
+    ],
+    [
+     "A foal",
+     "e:🐴"
+    ],
+    [
+     "A calf",
+     "e:🐮"
+    ]
+   ],
+   "sig": "whereLeo"
+  },
+  {
+   "id": "log_code",
+   "page": "palaestra",
+   "tier": "c",
+   "name": "Program",
+   "art": "n:→ → ↑",
+   "fact": "A program is a list of steps that a computer follows in order.",
+   "q": "What is a program?",
+   "a": [
+    "Steps followed in order",
+    "n:1 2 3"
+   ],
+   "w": [
+    [
+     "A kind of sandwich",
+     "e:🥪"
+    ],
+    [
+     "A loud noise",
+     "e:📢"
+    ]
+   ],
+   "sig": "chariotCode"
+  },
+  {
+   "id": "log_rule",
+   "page": "palaestra",
+   "tier": "u",
+   "name": "If and Then",
+   "art": "e:🚪",
+   "fact": "Logic: if every bird has feathers, and a robin is a bird, then a robin has feathers.",
+   "q": "Every bird has feathers. A robin is a bird. Does a robin have feathers?",
+   "a": [
+    "Yes",
+    "e:✅"
+   ],
+   "w": [
+    [
+     "No",
+     "e:❌"
+    ]
+   ],
+   "sig": "portaCustos"
+  },
+  {
+   "id": "log_torches",
+   "page": "palaestra",
+   "tier": "u",
+   "name": "Torch Puzzle",
+   "art": "e:🔥",
+   "fact": "In a lights-out puzzle, tapping the same light twice undoes it, so each light needs tapping at most once.",
+   "q": "In the torch puzzle, what happens if you tap the same torch twice?",
+   "a": [
+    "It's undone, back as before",
+    ""
+   ],
+   "w": [
+    [
+     "Every torch lights",
+     ""
+    ],
+    [
+     "The torches melt",
+     ""
+    ]
+   ],
+   "sig": "torches"
+  },
+  {
+   "id": "log_odd",
+   "page": "palaestra",
+   "tier": "c",
+   "name": "Odd One Out",
+   "art": "e:🥕",
+   "fact": "Finding the odd one out means spotting the thing that doesn't fit the group.",
+   "q": "Apple, banana, carrot, pear. Which is the odd one out?",
+   "a": [
+    "Carrot",
+    "e:🥕"
+   ],
+   "w": [
+    [
+     "Banana",
+     "e:🍌"
+    ],
+    [
+     "Apple",
+     "e:🍎"
+    ],
+    [
+     "Pear",
+     "e:🍐"
+    ]
+   ]
+  },
+  {
+   "id": "log_sudoku",
+   "page": "palaestra",
+   "tier": "u",
+   "name": "Sudoku",
+   "art": "n:1–9",
+   "fact": "In sudoku, each row, column and box holds every number from 1 to 9 just once.",
+   "q": "In sudoku, how many times can a number appear in one row?",
+   "a": [
+    "Just once",
+    "n:1"
+   ],
+   "w": [
+    [
+     "As many as you like",
+     "n:∞"
+    ],
+    [
+     "Twice",
+     "n:2"
+    ]
+   ]
+  },
+  {
+   "id": "log_cube",
+   "page": "palaestra",
+   "tier": "c",
+   "name": "Cube",
+   "art": "s:cube.fill",
+   "fact": "A cube has 6 square faces. A puzzle cube has a different colour on each face when it is solved.",
+   "q": "How many faces does a cube have?",
+   "a": [
+    "6",
+    "n:6"
+   ],
+   "w": [
+    [
+     "2",
+     "n:2"
+    ],
+    [
+     "12",
+     "n:12"
+    ],
+    [
+     "4",
+     "n:4"
+    ]
+   ]
+  },
+  {
+   "id": "log_jigsaw",
+   "page": "palaestra",
+   "tier": "c",
+   "name": "Jigsaw",
+   "art": "e:🧩",
+   "fact": "Jigsaw tip: do the edge pieces first. They have a straight side.",
+   "q": "Which jigsaw pieces are easiest to start with?",
+   "a": [
+    "Edge pieces, with a straight side",
+    ""
+   ],
+   "w": [
+    [
+     "Pieces from the middle",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "log_tangram",
+   "page": "palaestra",
+   "tier": "u",
+   "name": "Tangram",
+   "art": "s:square.on.square",
+   "fact": "A tangram is 7 flat pieces that fit together into a square, or into hundreds of other shapes.",
+   "q": "How many pieces are in a tangram?",
+   "a": [
+    "7",
+    "n:7"
+   ],
+   "w": [
+    [
+     "100",
+     "n:100"
+    ],
+    [
+     "2",
+     "n:2"
+    ],
+    [
+     "20",
+     "n:20"
+    ]
+   ]
+  },
+  {
+   "id": "log_horse",
+   "page": "palaestra",
+   "tier": "r",
+   "name": "Racehorse",
+   "art": "t:pal_horse",
+   "fact": "Roman chariot racing had four teams: the Reds, the Whites, the Blues and the Greens.",
+   "q": "How many chariot-racing teams were there in Rome?",
+   "a": [
+    "4",
+    "n:4"
+   ],
+   "w": [
+    [
+     "100",
+     "n:100"
+    ],
+    [
+     "1",
+     "n:1"
+    ],
+    [
+     "20",
+     "n:20"
+    ]
+   ]
+  },
+  {
+   "id": "log_discus",
+   "page": "palaestra",
+   "tier": "c",
+   "name": "Discus",
+   "art": "t:pal_discus",
+   "fact": "Throwing the discus was a sport at the ancient Olympic Games.",
+   "q": "What do you do with a discus?",
+   "a": [
+    "Throw it",
+    "e:🥏"
+   ],
+   "w": [
+    [
+     "Eat it",
+     "e:🍽️"
+    ],
+    [
+     "Wear it",
+     "e:👒"
+    ]
+   ]
+  },
+  {
+   "id": "log_post",
+   "page": "palaestra",
+   "tier": "u",
+   "name": "Training Post",
+   "art": "t:pal_dummy",
+   "fact": "Gladiators practised their moves on a wooden post called a palus.",
+   "q": "What did gladiators practise on?",
+   "a": [
+    "A wooden post",
+    "e:🪵"
+   ],
+   "w": [
+    [
+     "A trampoline",
+     "e:🤸"
+    ],
+    [
+     "A video game",
+     "e:🎮"
+    ]
+   ]
+  },
+  {
+   "id": "log_weights",
+   "page": "palaestra",
+   "tier": "c",
+   "name": "Jumping Weights",
+   "art": "t:pal_weights",
+   "fact": "Greek long-jumpers swung stone weights called halteres to jump farther.",
+   "q": "Why did long-jumpers hold weights?",
+   "a": [
+    "To jump farther",
+    ""
+   ],
+   "w": [
+    [
+     "To sink",
+     ""
+    ],
+    [
+     "To fall asleep",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "log_sand",
+   "page": "palaestra",
+   "tier": "c",
+   "name": "Wrestling Sand",
+   "art": "t:pal_sand",
+   "fact": "Wrestlers trained on soft sand, so falls hurt less.",
+   "q": "Why did wrestlers train on sand?",
+   "a": [
+    "So falls hurt less",
+    ""
+   ],
+   "w": [
+    [
+     "To build sandcastles",
+     ""
+    ],
+    [
+     "To find treasure",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "log_olympics",
+   "page": "palaestra",
+   "tier": "c",
+   "name": "Olympic Games",
+   "art": "e:🏅",
+   "fact": "The first Olympic Games were held at Olympia, in Greece.",
+   "q": "Which country were the first Olympic Games in?",
+   "a": [
+    "Greece",
+    "e:🇬🇷"
+   ],
+   "w": [
+    [
+     "Japan",
+     "e:🇯🇵"
+    ],
+    [
+     "Brazil",
+     "e:🇧🇷"
+    ],
+    [
+     "Canada",
+     "e:🇨🇦"
+    ]
+   ]
+  },
+  {
+   "id": "log_sphinx",
+   "page": "palaestra",
+   "tier": "r",
+   "name": "Riddle of the Sphinx",
+   "art": "e:🦁",
+   "fact": "The Sphinx asked: what walks on four legs in the morning, two at noon and three in the evening? A person: a crawling baby, a grown-up, then an old person with a stick.",
+   "q": "What is the answer to the Sphinx's riddle?",
+   "a": [
+    "A person",
+    "e:🧑"
+   ],
+   "w": [
+    [
+     "A dog",
+     "e:🐕"
+    ],
+    [
+     "A spider",
+     "e:🕷️"
+    ],
+    [
+     "A chair",
+     "e:🪑"
+    ]
+   ]
+  },
+  {
+   "id": "sci_volcano",
+   "page": "workshop",
+   "tier": "r",
+   "name": "Vesuvius",
+   "art": "e:🌋",
+   "fact": "Mount Vesuvius erupted in AD 79 and buried the Roman town of Pompeii in ash.",
+   "q": "What buried the town of Pompeii?",
+   "a": [
+    "Ash from Vesuvius",
+    "e:🌋"
+   ],
+   "w": [
+    [
+     "Snow",
+     "e:❄️"
+    ],
+    [
+     "Sand from the sea",
+     "e:🏖️"
+    ]
+   ]
+  },
+  {
+   "id": "sci_ice",
+   "page": "workshop",
+   "tier": "c",
+   "name": "Ice",
+   "art": "e:🧊",
+   "fact": "Water freezes into ice at 0 °C (32 °F).",
+   "q": "What happens to water when it gets very cold?",
+   "a": [
+    "It freezes into ice",
+    "e:🧊"
+   ],
+   "w": [
+    [
+     "It boils",
+     "e:♨️"
+    ],
+    [
+     "It turns to sand",
+     "e:🏖️"
+    ]
+   ],
+   "sig": "forge"
+  },
+  {
+   "id": "sci_steam",
+   "page": "workshop",
+   "tier": "c",
+   "name": "Boiling",
+   "art": "e:♨️",
+   "fact": "At sea level, water boils into steam at 100 °C (212 °F).",
+   "q": "What does boiling water turn into?",
+   "a": [
+    "Steam",
+    "e:💨"
+   ],
+   "w": [
+    [
+     "Ice",
+     "e:🧊"
+    ],
+    [
+     "Rock",
+     "e:🪨"
+    ]
+   ]
+  },
+  {
+   "id": "sci_sun",
+   "page": "workshop",
+   "tier": "c",
+   "name": "The Sun",
+   "art": "e:☀️",
+   "fact": "The Sun is a star, the closest star to Earth.",
+   "q": "What is the Sun?",
+   "a": [
+    "A star",
+    "e:⭐"
+   ],
+   "w": [
+    [
+     "A planet",
+     "e:🪐"
+    ],
+    [
+     "A moon",
+     "e:🌙"
+    ]
+   ]
+  },
+  {
+   "id": "sci_saturn",
+   "page": "workshop",
+   "tier": "u",
+   "name": "Saturn",
+   "art": "e:🪐",
+   "fact": "Saturn has huge bright rings made of ice and rock.",
+   "q": "Which planet has huge bright rings?",
+   "a": [
+    "Saturn",
+    "e:🪐"
+   ],
+   "w": [
+    [
+     "Earth",
+     "e:🌍"
+    ],
+    [
+     "Mars",
+     "e:🔴"
+    ]
+   ]
+  },
+  {
+   "id": "sci_earth",
+   "page": "workshop",
+   "tier": "c",
+   "name": "Earth",
+   "art": "e:🌍",
+   "fact": "Earth is the third planet from the Sun, and the only one we know has life.",
+   "q": "Which planet do we live on?",
+   "a": [
+    "Earth",
+    "e:🌍"
+   ],
+   "w": [
+    [
+     "Saturn",
+     "e:🪐"
+    ],
+    [
+     "Mars",
+     "e:🔴"
+    ]
+   ]
+  },
+  {
+   "id": "sci_moon",
+   "page": "workshop",
+   "tier": "c",
+   "name": "The Moon",
+   "art": "e:🌙",
+   "fact": "The Moon goes around the Earth about once a month.",
+   "q": "What goes around the Earth about once a month?",
+   "a": [
+    "The Moon",
+    "e:🌙"
+   ],
+   "w": [
+    [
+     "The Sun",
+     "e:☀️"
+    ],
+    [
+     "Saturn",
+     "e:🪐"
+    ]
+   ]
+  },
+  {
+   "id": "sci_plants",
+   "page": "workshop",
+   "tier": "c",
+   "name": "Plants",
+   "art": "e:🌱",
+   "fact": "Plants make their own food from sunlight, water and air.",
+   "q": "What do plants need to make their food?",
+   "a": [
+    "Sunlight",
+    "e:☀️"
+   ],
+   "w": [
+    [
+     "Chocolate",
+     "e:🍫"
+    ],
+    [
+     "Darkness",
+     "e:🌑"
+    ]
+   ]
+  },
+  {
+   "id": "sci_mammal",
+   "page": "workshop",
+   "tier": "c",
+   "name": "Mammals",
+   "art": "e:🐄",
+   "fact": "Mammals have hair or fur, and they feed their babies milk.",
+   "q": "Which animal is a mammal?",
+   "a": [
+    "Cow",
+    "e:🐄"
+   ],
+   "w": [
+    [
+     "Fish",
+     "e:🐟"
+    ],
+    [
+     "Snake",
+     "e:🐍"
+    ],
+    [
+     "Eagle",
+     "e:🦅"
+    ]
+   ],
+   "sig": "critterSort"
+  },
+  {
+   "id": "sci_bird",
+   "page": "workshop",
+   "tier": "c",
+   "name": "Birds",
+   "art": "e:🦅",
+   "fact": "Birds have feathers, and their babies hatch from eggs.",
+   "q": "Which animal has feathers?",
+   "a": [
+    "Eagle",
+    "e:🦅"
+   ],
+   "w": [
+    [
+     "Cat",
+     "e:🐈"
+    ],
+    [
+     "Frog",
+     "e:🐸"
+    ],
+    [
+     "Bee",
+     "e:🐝"
+    ]
+   ]
+  },
+  {
+   "id": "sci_frog",
+   "page": "workshop",
+   "tier": "u",
+   "name": "Frog",
+   "art": "e:🐸",
+   "fact": "Frogs are amphibians. They start life as tadpoles, swimming in water.",
+   "q": "What is a baby frog called?",
+   "a": [
+    "A tadpole",
+    ""
+   ],
+   "w": [
+    [
+     "A puppy",
+     "e:🐶"
+    ],
+    [
+     "A chick",
+     "e:🐣"
+    ]
+   ]
+  },
+  {
+   "id": "sci_butterfly",
+   "page": "workshop",
+   "tier": "u",
+   "name": "Butterfly",
+   "art": "e:🦋",
+   "fact": "A caterpillar turns into a butterfly inside a chrysalis.",
+   "q": "What does a caterpillar turn into?",
+   "a": [
+    "A butterfly",
+    "e:🦋"
+   ],
+   "w": [
+    [
+     "A snail",
+     "e:🐌"
+    ],
+    [
+     "A spider",
+     "e:🕷️"
+    ],
+    [
+     "A bee",
+     "e:🐝"
+    ]
+   ]
+  },
+  {
+   "id": "sci_spider",
+   "page": "workshop",
+   "tier": "u",
+   "name": "Spider",
+   "art": "e:🕷️",
+   "fact": "Spiders have 8 legs, so they are not insects. Insects have 6.",
+   "q": "How many legs does a spider have?",
+   "a": [
+    "8",
+    "n:8"
+   ],
+   "w": [
+    [
+     "100",
+     "n:100"
+    ],
+    [
+     "4",
+     "n:4"
+    ],
+    [
+     "6",
+     "n:6"
+    ]
+   ]
+  },
+  {
+   "id": "sci_panda",
+   "page": "workshop",
+   "tier": "c",
+   "name": "Giant Panda",
+   "art": "e:🐼",
+   "fact": "Giant pandas eat almost nothing but bamboo.",
+   "q": "What do giant pandas eat most?",
+   "a": [
+    "Bamboo",
+    "e:🎋"
+   ],
+   "w": [
+    [
+     "Pizza",
+     "e:🍕"
+    ],
+    [
+     "Fish",
+     "e:🐟"
+    ],
+    [
+     "Meat",
+     "e:🍖"
+    ]
+   ],
+   "sig": "zookeeper"
+  },
+  {
+   "id": "sci_lever",
+   "page": "workshop",
+   "tier": "c",
+   "name": "Seesaw",
+   "art": "e:⚖️",
+   "fact": "A seesaw is a lever: when one end goes down, the other end goes up.",
+   "q": "On a seesaw, when one end goes down, the other end goes…",
+   "a": [
+    "Up",
+    "e:⬆️"
+   ],
+   "w": [
+    [
+     "Down",
+     "e:⬇️"
+    ]
+   ],
+   "sig": "seesaw"
+  },
+  {
+   "id": "sci_magnet",
+   "page": "workshop",
+   "tier": "u",
+   "name": "Magnet",
+   "art": "e:🧲",
+   "fact": "A magnet pulls things made of iron, like nails and paper clips.",
+   "q": "What will a magnet pick up?",
+   "a": [
+    "An iron nail",
+    "e:🔩"
+   ],
+   "w": [
+    [
+     "An apple",
+     "e:🍎"
+    ],
+    [
+     "A feather",
+     "e:🪶"
+    ]
+   ]
+  },
+  {
+   "id": "sci_rainbow",
+   "page": "workshop",
+   "tier": "u",
+   "name": "Rainbow",
+   "art": "e:🌈",
+   "fact": "A rainbow appears when sunlight shines through raindrops.",
+   "q": "What do you need to see a rainbow?",
+   "a": [
+    "Sunshine and raindrops",
+    "e:🌦️"
+   ],
+   "w": [
+    [
+     "Snow and night",
+     "e:🌨️"
+    ],
+    [
+     "Wind and sand",
+     "e:🌪️"
+    ]
+   ]
+  },
+  {
+   "id": "sci_coat",
+   "page": "workshop",
+   "tier": "c",
+   "name": "Warm Coat",
+   "art": "e:🧥",
+   "fact": "In cold weather a coat keeps your body's warmth in.",
+   "q": "What should Marcus wear in the snow?",
+   "a": [
+    "A warm coat",
+    "e:🧥"
+   ],
+   "w": [
+    [
+     "Swim shorts",
+     "e:🩳"
+    ],
+    [
+     "Flip-flops",
+     "e:🩴"
+    ]
+   ],
+   "sig": "dressMarcus"
+  },
+  {
+   "id": "sci_anvil",
+   "page": "workshop",
+   "tier": "c",
+   "name": "Anvil and Hammer",
+   "art": "t:wrk_anvil",
+   "fact": "Blacksmiths heat iron until it glows red, then hammer it into shape on an anvil.",
+   "q": "What does a blacksmith hammer iron on?",
+   "a": [
+    "An anvil",
+    ""
+   ],
+   "w": [
+    [
+     "A pillow",
+     "e:🛏️"
+    ],
+    [
+     "A cake",
+     "e:🎂"
+    ]
+   ]
+  },
+  {
+   "id": "sci_glass",
+   "page": "workshop",
+   "tier": "u",
+   "name": "Glass Furnace",
+   "art": "t:wrk_glass",
+   "fact": "Glass is made by melting sand in a very hot furnace. Romans were skilled glass-blowers.",
+   "q": "What is glass made from?",
+   "a": [
+    "Melted sand",
+    "e:🏖️"
+   ],
+   "w": [
+    [
+     "Frozen water",
+     "e:🧊"
+    ],
+    [
+     "Cheese",
+     "e:🧀"
+    ]
+   ]
+  },
+  {
+   "id": "sci_screw",
+   "page": "workshop",
+   "tier": "r",
+   "name": "Archimedes' Screw",
+   "art": "t:wrk_screw",
+   "fact": "Turn an Archimedes' screw and it lifts water uphill.",
+   "q": "What does an Archimedes' screw lift?",
+   "a": [
+    "Water",
+    "e:💧"
+   ],
+   "w": [
+    [
+     "Fire",
+     "e:🔥"
+    ],
+    [
+     "Clouds",
+     "e:☁️"
+    ]
+   ]
+  },
+  {
+   "id": "sci_aeolipile",
+   "page": "workshop",
+   "tier": "r",
+   "name": "Steam Ball",
+   "art": "t:wrk_steam",
+   "fact": "Hero of Alexandria built a ball that spun round with jets of steam, nearly 2,000 years ago.",
+   "q": "What made Hero's ball spin?",
+   "a": [
+    "Steam",
+    "e:💨"
+   ],
+   "w": [
+    [
+     "Batteries",
+     "e:🔋"
+    ],
+    [
+     "Hamsters",
+     "e:🐹"
+    ]
+   ]
+  },
+  {
+   "id": "sci_waterclock",
+   "page": "workshop",
+   "tier": "r",
+   "name": "Water Clock",
+   "art": "t:wrk_clock",
+   "fact": "A water clock tells the time by how much water has dripped from one jar into another.",
+   "q": "What did a water clock use to tell the time?",
+   "a": [
+    "Dripping water",
+    "e:💧"
+   ],
+   "w": [
+    [
+     "Sunlight",
+     "e:☀️"
+    ],
+    [
+     "Batteries",
+     "e:🔋"
+    ]
+   ]
+  },
+  {
+   "id": "sci_pottery",
+   "page": "workshop",
+   "tier": "u",
+   "name": "Potter's Wheel",
+   "art": "t:wrk_wheel",
+   "fact": "Potters shape wet clay on a spinning wheel, then bake it hard in a kiln.",
+   "q": "What do potters shape on their wheel?",
+   "a": [
+    "Clay",
+    "e:🏺"
+   ],
+   "w": [
+    [
+     "Ice",
+     "e:🧊"
+    ],
+    [
+     "Bread",
+     "e:🍞"
+    ]
+   ]
+  },
+  {
+   "id": "his_wolf",
+   "page": "tablinum",
+   "tier": "c",
+   "name": "She-Wolf Coin",
+   "art": "t:coin_wolf",
+   "fact": "Legend says a she-wolf cared for the twins Romulus and Remus, and Romulus founded Rome.",
+   "q": "Who were the twins in the story of Rome?",
+   "a": [
+    "Romulus and Remus",
+    ""
+   ],
+   "w": [
+    [
+     "Jack and Jill",
+     ""
+    ],
+    [
+     "Mario and Luigi",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "his_janus",
+   "page": "tablinum",
+   "tier": "c",
+   "name": "Janus Coin",
+   "art": "t:coin_janus",
+   "fact": "Janus, god of doorways and beginnings, had two faces. January is named after him.",
+   "q": "How many faces did Janus have?",
+   "a": [
+    "2",
+    "n:2"
+   ],
+   "w": [
+    [
+     "10",
+     "n:10"
+    ],
+    [
+     "1",
+     "n:1"
+    ],
+    [
+     "5",
+     "n:5"
+    ]
+   ]
+  },
+  {
+   "id": "his_caesar",
+   "page": "tablinum",
+   "tier": "r",
+   "name": "Julius Caesar",
+   "art": "t:coin_caesar",
+   "fact": "Julius Caesar was a famous Roman general. The month of July is named after him.",
+   "q": "Which month is named after Julius Caesar?",
+   "a": [
+    "July",
+    ""
+   ],
+   "w": [
+    [
+     "December",
+     ""
+    ],
+    [
+     "May",
+     ""
+    ],
+    [
+     "March",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "his_augustus",
+   "page": "tablinum",
+   "tier": "r",
+   "name": "Augustus",
+   "art": "t:coin_augustus",
+   "fact": "Augustus was the first Roman emperor. The month of August is named after him.",
+   "q": "Who was the first Roman emperor?",
+   "a": [
+    "Augustus",
+    ""
+   ],
+   "w": [
+    [
+     "Hercules",
+     ""
+    ],
+    [
+     "Homer",
+     ""
+    ],
+    [
+     "Nero",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "his_nero",
+   "page": "tablinum",
+   "tier": "u",
+   "name": "Nero",
+   "art": "t:coin_nero",
+   "fact": "Nero was emperor when a great fire burned much of Rome, in AD 64.",
+   "q": "What happened in Rome in AD 64?",
+   "a": [
+    "A great fire",
+    "e:🔥"
+   ],
+   "w": [
+    [
+     "A great flood",
+     "e:🌊"
+    ],
+    [
+     "A snowstorm",
+     "e:❄️"
+    ]
+   ]
+  },
+  {
+   "id": "his_trajan",
+   "page": "tablinum",
+   "tier": "u",
+   "name": "Trajan",
+   "art": "t:coin_trajan",
+   "fact": "Under the emperor Trajan, the Roman Empire grew to its biggest size.",
+   "q": "Under which emperor was the Roman Empire biggest?",
+   "a": [
+    "Trajan",
+    ""
+   ],
+   "w": [
+    [
+     "Romulus",
+     ""
+    ],
+    [
+     "Nero",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "his_hadrian",
+   "page": "tablinum",
+   "tier": "r",
+   "name": "Hadrian",
+   "art": "t:coin_hadrian",
+   "fact": "The emperor Hadrian built a great wall across the north of Britain.",
+   "q": "Where is Hadrian's Wall?",
+   "a": [
+    "Britain",
+    "e:🇬🇧"
+   ],
+   "w": [
+    [
+     "Egypt",
+     "e:🇪🇬"
+    ],
+    [
+     "Japan",
+     "e:🇯🇵"
+    ],
+    [
+     "Brazil",
+     "e:🇧🇷"
+    ]
+   ]
+  },
+  {
+   "id": "his_constantine",
+   "page": "tablinum",
+   "tier": "r",
+   "name": "Constantine",
+   "art": "t:coin_constantine",
+   "fact": "Constantine built a new capital, Constantinople. Today it is the city of Istanbul.",
+   "q": "What is Constantinople called today?",
+   "a": [
+    "Istanbul",
+    ""
+   ],
+   "w": [
+    [
+     "Paris",
+     ""
+    ],
+    [
+     "London",
+     ""
+    ],
+    [
+     "Rome",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "his_masks",
+   "page": "tablinum",
+   "tier": "u",
+   "name": "Ancestor Masks",
+   "art": "t:tab_masks",
+   "fact": "Roman families kept wax masks of their ancestors and carried them in funeral parades.",
+   "q": "Whose faces were on the family masks?",
+   "a": [
+    "Their ancestors",
+    "e:👴"
+   ],
+   "w": [
+    [
+     "Animals",
+     "e:🐒"
+    ],
+    [
+     "Movie stars",
+     "e:🌟"
+    ]
+   ]
+  },
+  {
+   "id": "his_colosseum",
+   "page": "tablinum",
+   "tier": "u",
+   "name": "Colosseum",
+   "art": "e:🏟️",
+   "fact": "The Colosseum in Rome held tens of thousands of people, who came to watch gladiators.",
+   "q": "What did crowds watch in the Colosseum?",
+   "a": [
+    "Gladiators",
+    "e:⚔️"
+   ],
+   "w": [
+    [
+     "Movies",
+     "e:🎬"
+    ],
+    [
+     "Robots",
+     "e:🤖"
+    ]
+   ]
+  },
+  {
+   "id": "his_legion",
+   "page": "tablinum",
+   "tier": "c",
+   "name": "Legionary",
+   "art": "e:🛡️",
+   "fact": "Roman soldiers, called legionaries, could march about 20 Roman miles in a day.",
+   "q": "What were Roman soldiers called?",
+   "a": [
+    "Legionaries",
+    "e:🛡️"
+   ],
+   "w": [
+    [
+     "Pirates",
+     "e:🏴‍☠️"
+    ],
+    [
+     "Cowboys",
+     "e:🤠"
+    ],
+    [
+     "Ninjas",
+     "e:🥷"
+    ]
+   ]
+  },
+  {
+   "id": "his_milestone",
+   "page": "tablinum",
+   "tier": "c",
+   "name": "Milestone",
+   "art": "n:MILIA",
+   "fact": "Milestones stood along Roman roads like the Via Appia, carved with Roman numerals.",
+   "q": "What stood beside Roman roads, mile after mile?",
+   "a": [
+    "Milestones",
+    "e:🪨"
+   ],
+   "w": [
+    [
+     "Traffic lights",
+     "e:🚦"
+    ],
+    [
+     "Snowmen",
+     "e:⛄"
+    ]
+   ],
+   "sig": "milestone"
+  },
+  {
+   "id": "his_aqueduct",
+   "page": "tablinum",
+   "tier": "c",
+   "name": "Aqueduct",
+   "art": "e:🌉",
+   "fact": "Aqueducts carried fresh water into Roman cities, sometimes over tall arched bridges.",
+   "q": "What did aqueducts carry?",
+   "a": [
+    "Water",
+    "e:💧"
+   ],
+   "w": [
+    [
+     "Cars",
+     "e:🚗"
+    ],
+    [
+     "Letters",
+     "e:✉️"
+    ]
+   ]
+  },
+  {
+   "id": "his_circus",
+   "page": "tablinum",
+   "tier": "c",
+   "name": "Circus Maximus",
+   "art": "e:🐎",
+   "fact": "The Circus Maximus, Rome's biggest stadium, was built for chariot races.",
+   "q": "What raced at the Circus Maximus?",
+   "a": [
+    "Chariots",
+    "e:🐎"
+   ],
+   "w": [
+    [
+     "Racing cars",
+     "e:🏎️"
+    ],
+    [
+     "Bicycles",
+     "e:🚲"
+    ]
+   ],
+   "sig": "chariot"
+  },
+  {
+   "id": "his_cipher",
+   "page": "tablinum",
+   "tier": "u",
+   "name": "Caesar's Code",
+   "art": "n:A → D",
+   "fact": "Julius Caesar wrote secret messages by moving each letter 3 places along: A became D.",
+   "q": "In Caesar's code, what does A become?",
+   "a": [
+    "D",
+    "n:D"
+   ],
+   "w": [
+    [
+     "Z",
+     "n:Z"
+    ],
+    [
+     "B",
+     "n:B"
+    ],
+    [
+     "C",
+     "n:C"
+    ]
+   ],
+   "sig": "caesarWheel"
+  },
+  {
+   "id": "his_dig",
+   "page": "tablinum",
+   "tier": "c",
+   "name": "The Dig",
+   "art": "e:⛏️",
+   "fact": "Archaeologists dig carefully: the deeper the layer, the older it usually is.",
+   "q": "In a dig, which layers are usually older?",
+   "a": [
+    "The deeper ones",
+    "e:⬇️"
+   ],
+   "w": [
+    [
+     "The top ones",
+     "e:⬆️"
+    ]
+   ],
+   "sig": "dig"
+  },
+  {
+   "id": "his_bcad",
+   "page": "tablinum",
+   "tier": "c",
+   "name": "BC and AD",
+   "art": "e:⏳",
+   "fact": "BC counts the years before the birth of Jesus, and AD the years after it.",
+   "q": "Which came first: 100 BC or AD 100?",
+   "a": [
+    "100 BC",
+    ""
+   ],
+   "w": [
+    [
+     "AD 100",
+     ""
+    ]
+   ],
+   "sig": "timeGuard"
+  },
+  {
+   "id": "his_spartacus",
+   "page": "tablinum",
+   "tier": "u",
+   "name": "Spartacus",
+   "art": "e:⚔️",
+   "fact": "Spartacus was a gladiator who led a huge revolt of enslaved people against Rome.",
+   "q": "Who was Spartacus?",
+   "a": [
+    "A gladiator",
+    "e:⚔️"
+   ],
+   "w": [
+    [
+     "An emperor",
+     "e:👑"
+    ],
+    [
+     "A baker",
+     "e:🍞"
+    ]
+   ]
+  },
+  {
+   "id": "his_cleopatra",
+   "page": "tablinum",
+   "tier": "u",
+   "name": "Cleopatra",
+   "art": "e:👑",
+   "fact": "Cleopatra was the last queen of ancient Egypt.",
+   "q": "Which land did Cleopatra rule?",
+   "a": [
+    "Egypt",
+    "e:🇪🇬"
+   ],
+   "w": [
+    [
+     "Japan",
+     "e:🇯🇵"
+    ],
+    [
+     "Canada",
+     "e:🇨🇦"
+    ]
+   ]
+  },
+  {
+   "id": "his_spqr",
+   "page": "tablinum",
+   "tier": "c",
+   "name": "SPQR",
+   "art": "n:SPQR",
+   "fact": "SPQR stands for “the Senate and People of Rome”.",
+   "q": "What does SPQR stand for?",
+   "a": [
+    "The Senate and People of Rome",
+    ""
+   ],
+   "w": [
+    [
+     "Soldiers, Pigs, Queens and Rivers",
+     ""
+    ],
+    [
+     "Super Pizza Queen of Rome",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "his_toga",
+   "page": "tablinum",
+   "tier": "c",
+   "name": "Toga",
+   "art": "e:🏛️",
+   "fact": "A Roman citizen wore a toga, a big woollen cloth wrapped around the body, on special days.",
+   "q": "What was a toga?",
+   "a": [
+    "A big cloth to wear",
+    ""
+   ],
+   "w": [
+    [
+     "A kind of bread",
+     "e:🍞"
+    ],
+    [
+     "A boat",
+     "e:⛵"
+    ]
+   ]
+  },
+  {
+   "id": "his_latin",
+   "page": "tablinum",
+   "tier": "c",
+   "name": "Latin",
+   "art": "n:AQUA",
+   "fact": "Romans spoke Latin. Many English words come from it, like aquarium from aqua, water.",
+   "q": "What language did the Romans speak?",
+   "a": [
+    "Latin",
+    ""
+   ],
+   "w": [
+    [
+     "Japanese",
+     ""
+    ],
+    [
+     "English",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "his_hannibal",
+   "page": "tablinum",
+   "tier": "u",
+   "name": "Hannibal",
+   "art": "e:🐘",
+   "fact": "Hannibal of Carthage crossed the Alps with war elephants to attack Rome.",
+   "q": "Which animals did Hannibal bring over the Alps?",
+   "a": [
+    "Elephants",
+    "e:🐘"
+   ],
+   "w": [
+    [
+     "Penguins",
+     "e:🐧"
+    ],
+    [
+     "Kangaroos",
+     "e:🦘"
+    ]
+   ]
+  },
+  {
+   "id": "his_mosaic",
+   "page": "tablinum",
+   "tier": "c",
+   "name": "Mosaics",
+   "art": "e:🧩",
+   "fact": "Romans made pictures called mosaics out of thousands of tiny tiles called tesserae.",
+   "q": "What are mosaics made of?",
+   "a": [
+    "Tiny tiles",
+    ""
+   ],
+   "w": [
+    [
+     "Spaghetti",
+     "e:🍝"
+    ],
+    [
+     "Feathers",
+     "e:🪶"
+    ]
+   ]
+  },
+  {
+   "id": "mon_penny",
+   "page": "kitchen",
+   "tier": "c",
+   "name": "Penny",
+   "art": "n:1¢",
+   "fact": "A penny is worth 1 cent. It is the only copper-coloured US coin.",
+   "q": "How many cents is a penny worth?",
+   "a": [
+    "1",
+    "n:1¢"
+   ],
+   "w": [
+    [
+     "25",
+     "n:25¢"
+    ],
+    [
+     "10",
+     "n:10¢"
+    ],
+    [
+     "5",
+     "n:5¢"
+    ]
+   ]
+  },
+  {
+   "id": "mon_nickel",
+   "page": "kitchen",
+   "tier": "c",
+   "name": "Nickel",
+   "art": "n:5¢",
+   "fact": "A nickel is worth 5 cents, and it is bigger than a dime.",
+   "q": "How many cents is a nickel worth?",
+   "a": [
+    "5",
+    "n:5¢"
+   ],
+   "w": [
+    [
+     "25",
+     "n:25¢"
+    ],
+    [
+     "1",
+     "n:1¢"
+    ],
+    [
+     "10",
+     "n:10¢"
+    ]
+   ]
+  },
+  {
+   "id": "mon_dime",
+   "page": "kitchen",
+   "tier": "c",
+   "name": "Dime",
+   "art": "n:10¢",
+   "fact": "A dime is worth 10 cents. It is the smallest US coin, but worth more than a penny or a nickel.",
+   "q": "How many cents is a dime worth?",
+   "a": [
+    "10",
+    "n:10¢"
+   ],
+   "w": [
+    [
+     "1",
+     "n:1¢"
+    ],
+    [
+     "25",
+     "n:25¢"
+    ],
+    [
+     "5",
+     "n:5¢"
+    ]
+   ]
+  },
+  {
+   "id": "mon_quarter",
+   "page": "kitchen",
+   "tier": "c",
+   "name": "Quarter",
+   "art": "n:25¢",
+   "fact": "A quarter is worth 25 cents. Four quarters make a dollar.",
+   "q": "How many quarters make a dollar?",
+   "a": [
+    "4",
+    "n:4"
+   ],
+   "w": [
+    [
+     "25",
+     "n:25"
+    ],
+    [
+     "2",
+     "n:2"
+    ],
+    [
+     "10",
+     "n:10"
+    ]
+   ]
+  },
+  {
+   "id": "mon_dollar",
+   "page": "kitchen",
+   "tier": "u",
+   "name": "Dollar",
+   "art": "n:$1",
+   "fact": "A dollar is worth 100 cents.",
+   "q": "How many cents make a dollar?",
+   "a": [
+    "100",
+    "n:100"
+   ],
+   "w": [
+    [
+     "10",
+     "n:10"
+    ],
+    [
+     "1000",
+     "n:1000"
+    ],
+    [
+     "50",
+     "n:50"
+    ]
+   ]
+  },
+  {
+   "id": "mon_saving",
+   "page": "kitchen",
+   "tier": "c",
+   "name": "Saving",
+   "art": "e:🐷",
+   "fact": "Saving means keeping some money now, so you can buy something bigger later.",
+   "q": "You save 5 coins a day. How many do you have after 2 days?",
+   "a": [
+    "10",
+    "n:10"
+   ],
+   "w": [
+    [
+     "52",
+     "n:52"
+    ],
+    [
+     "5",
+     "n:5"
+    ],
+    [
+     "7",
+     "n:7"
+    ]
+   ],
+   "sig": "porcus"
+  },
+  {
+   "id": "mon_change",
+   "page": "kitchen",
+   "tier": "u",
+   "name": "Giving Change",
+   "art": "e:🧾",
+   "fact": "To give change, count up from the price to the money paid.",
+   "q": "Figs cost 7 cents. You pay 10 cents. How much change do you get?",
+   "a": [
+    "3 cents",
+    "n:3¢"
+   ],
+   "w": [
+    [
+     "17 cents",
+     "n:17¢"
+    ],
+    [
+     "10 cents",
+     "n:10¢"
+    ],
+    [
+     "1 cent",
+     "n:1¢"
+    ]
+   ],
+   "sig": "figStall"
+  },
+  {
+   "id": "mon_clock",
+   "page": "kitchen",
+   "tier": "c",
+   "name": "Clock Hands",
+   "art": "e:🕒",
+   "fact": "On a clock, the short hand shows the hour and the long hand shows the minutes.",
+   "q": "Which hand shows the hour?",
+   "a": [
+    "The short hand",
+    ""
+   ],
+   "w": [
+    [
+     "The long hand",
+     ""
+    ]
+   ],
+   "sig": "clockTower"
+  },
+  {
+   "id": "mon_hour",
+   "page": "kitchen",
+   "tier": "c",
+   "name": "An Hour",
+   "art": "e:⏰",
+   "fact": "There are 60 minutes in an hour.",
+   "q": "How many minutes are in an hour?",
+   "a": [
+    "60",
+    "n:60"
+   ],
+   "w": [
+    [
+     "10",
+     "n:10"
+    ],
+    [
+     "100",
+     "n:100"
+    ],
+    [
+     "24",
+     "n:24"
+    ]
+   ]
+  },
+  {
+   "id": "mon_halfpast",
+   "page": "kitchen",
+   "tier": "u",
+   "name": "Half Past",
+   "art": "e:🕧",
+   "fact": "Half past means 30 minutes after the hour. Half an hour is 30 minutes.",
+   "q": "How many minutes are in half an hour?",
+   "a": [
+    "30",
+    "n:30"
+   ],
+   "w": [
+    [
+     "50",
+     "n:50"
+    ],
+    [
+     "15",
+     "n:15"
+    ],
+    [
+     "60",
+     "n:60"
+    ]
+   ]
+  },
+  {
+   "id": "mon_day",
+   "page": "kitchen",
+   "tier": "c",
+   "name": "A Day",
+   "art": "e:🌗",
+   "fact": "There are 24 hours in a day.",
+   "q": "How many hours are in a day?",
+   "a": [
+    "24",
+    "n:24"
+   ],
+   "w": [
+    [
+     "7",
+     "n:7"
+    ],
+    [
+     "60",
+     "n:60"
+    ],
+    [
+     "12",
+     "n:12"
+    ]
+   ]
+  },
+  {
+   "id": "mon_week",
+   "page": "kitchen",
+   "tier": "c",
+   "name": "A Week",
+   "art": "e:📅",
+   "fact": "There are 7 days in a week.",
+   "q": "How many days are in a week?",
+   "a": [
+    "7",
+    "n:7"
+   ],
+   "w": [
+    [
+     "100",
+     "n:100"
+    ],
+    [
+     "12",
+     "n:12"
+    ],
+    [
+     "5",
+     "n:5"
+    ]
+   ]
+  },
+  {
+   "id": "mon_year",
+   "page": "kitchen",
+   "tier": "u",
+   "name": "A Year",
+   "art": "e:🗓️",
+   "fact": "A year has 12 months and 365 days, or 366 in a leap year.",
+   "q": "How many months are in a year?",
+   "a": [
+    "12",
+    "n:12"
+   ],
+   "w": [
+    [
+     "100",
+     "n:100"
+    ],
+    [
+     "7",
+     "n:7"
+    ],
+    [
+     "52",
+     "n:52"
+    ]
+   ]
+  },
+  {
+   "id": "mon_deal",
+   "page": "kitchen",
+   "tier": "u",
+   "name": "Better Deal",
+   "art": "e:🛒",
+   "fact": "To find the better deal, compare how much you get for the same money.",
+   "q": "Which is the better deal: 2 apples for 10 cents, or 4 apples for 10 cents?",
+   "a": [
+    "4 apples for 10 cents",
+    "n:4 🍎"
+   ],
+   "w": [
+    [
+     "2 apples for 10 cents",
+     "n:2 🍎"
+    ]
+   ],
+   "sig": "donkeyDeal"
+  },
+  {
+   "id": "mon_oven",
+   "page": "kitchen",
+   "tier": "r",
+   "name": "Bread Oven",
+   "art": "t:kit_oven",
+   "fact": "At Pompeii, archaeologists found a real Roman loaf, baked in AD 79, still inside a baker's oven.",
+   "q": "What did Roman bakers bake in their ovens?",
+   "a": [
+    "Bread",
+    "e:🍞"
+   ],
+   "w": [
+    [
+     "Ice cream",
+     "e:🍦"
+    ],
+    [
+     "Shoes",
+     "e:👟"
+    ]
+   ],
+   "sig": "bakery"
+  },
+  {
+   "id": "mon_honey",
+   "page": "kitchen",
+   "tier": "c",
+   "name": "Honey Pots",
+   "art": "t:kit_honey",
+   "fact": "Bees make honey from the nectar of flowers. Romans sweetened their food with honey.",
+   "q": "Who makes honey?",
+   "a": [
+    "Bees",
+    "e:🐝"
+   ],
+   "w": [
+    [
+     "Cows",
+     "e:🐄"
+    ],
+    [
+     "Fish",
+     "e:🐟"
+    ],
+    [
+     "Snails",
+     "e:🐌"
+    ]
+   ]
+  },
+  {
+   "id": "mon_oil",
+   "page": "kitchen",
+   "tier": "c",
+   "name": "Olive Oil Jars",
+   "art": "t:kit_amphorae",
+   "fact": "Romans used olive oil for cooking, for their lamps, and even for washing.",
+   "q": "What is olive oil made from?",
+   "a": [
+    "Olives",
+    "e:🫒"
+   ],
+   "w": [
+    [
+     "Carrots",
+     "e:🥕"
+    ],
+    [
+     "Lemons",
+     "e:🍋"
+    ]
+   ]
+  },
+  {
+   "id": "mon_figs",
+   "page": "kitchen",
+   "tier": "c",
+   "name": "Fig Basket",
+   "art": "t:kit_figs",
+   "fact": "Figs were a favourite Roman fruit, eaten fresh or dried.",
+   "q": "What kind of food is a fig?",
+   "a": [
+    "A fruit",
+    "e:🍇"
+   ],
+   "w": [
+    [
+     "A fish",
+     "e:🐟"
+    ],
+    [
+     "A cheese",
+     "e:🧀"
+    ]
+   ]
+  },
+  {
+   "id": "mon_quern",
+   "page": "kitchen",
+   "tier": "u",
+   "name": "Grain Mill",
+   "art": "t:kit_quern",
+   "fact": "A quern is two heavy stones that grind grain into flour.",
+   "q": "What does a quern turn grain into?",
+   "a": [
+    "Flour",
+    ""
+   ],
+   "w": [
+    [
+     "Milk",
+     "e:🥛"
+    ],
+    [
+     "Juice",
+     "e:🧃"
+    ]
+   ]
+  },
+  {
+   "id": "mon_hearth",
+   "page": "kitchen",
+   "tier": "u",
+   "name": "Cooking Hearth",
+   "art": "t:kit_hearth",
+   "fact": "Roman cooks cooked on a raised hearth over a charcoal fire.",
+   "q": "What did Roman cooks burn on the hearth?",
+   "a": [
+    "Charcoal",
+    "e:🔥"
+   ],
+   "w": [
+    [
+     "Electricity",
+     "e:⚡"
+    ],
+    [
+     "Batteries",
+     "e:🔋"
+    ]
+   ]
+  },
+  {
+   "id": "mon_market",
+   "page": "kitchen",
+   "tier": "r",
+   "name": "Market Table",
+   "art": "t:kit_table",
+   "fact": "Romans bought meat, fish and vegetables at a food market called a macellum.",
+   "q": "Where did Romans buy their food?",
+   "a": [
+    "At the market",
+    "e:🧺"
+   ],
+   "w": [
+    [
+     "At the library",
+     "e:📚"
+    ],
+    [
+     "At the baths",
+     "e:🛁"
+    ]
+   ]
+  },
+  {
+   "id": "mon_garum",
+   "page": "kitchen",
+   "tier": "r",
+   "name": "Garum Jar",
+   "art": "t:kit_garum",
+   "fact": "Garum was a very salty Roman sauce made from fish.",
+   "q": "What was garum made from?",
+   "a": [
+    "Fish",
+    "e:🐟"
+   ],
+   "w": [
+    [
+     "Chocolate",
+     "e:🍫"
+    ],
+    [
+     "Strawberries",
+     "e:🍓"
+    ]
+   ]
+  },
+  {
+   "id": "mon_denarius",
+   "page": "kitchen",
+   "tier": "u",
+   "name": "Denarius",
+   "art": "i:CoinSilver",
+   "fact": "The denarius was Rome's silver coin. The word dinar, still used for money today, comes from it.",
+   "q": "What was a denarius made of?",
+   "a": [
+    "Silver",
+    "i:CoinSilver"
+   ],
+   "w": [
+    [
+     "Wood",
+     "e:🪵"
+    ],
+    [
+     "Chocolate",
+     "e:🍫"
+    ]
+   ]
+  },
+  {
+   "id": "mon_aureus",
+   "page": "kitchen",
+   "tier": "r",
+   "name": "Aureus",
+   "art": "i:CoinGold",
+   "fact": "The aureus was a Roman gold coin, worth 25 silver denarii.",
+   "q": "Which Roman coin was made of gold?",
+   "a": [
+    "The aureus",
+    "i:CoinGold"
+   ],
+   "w": [
+    [
+     "The denarius",
+     "i:CoinSilver"
+    ]
+   ]
+  },
+  {
+   "id": "mus_piano",
+   "page": "odeum",
+   "tier": "c",
+   "name": "Piano",
+   "art": "e:🎹",
+   "fact": "A piano has 88 keys: 52 white and 36 black.",
+   "q": "What colours are a piano's keys?",
+   "a": [
+    "Black and white",
+    "e:🎹"
+   ],
+   "w": [
+    [
+     "Red and green",
+     "e:🍉"
+    ],
+    [
+     "Blue and yellow",
+     "e:💙"
+    ]
+   ],
+   "sig": "pianoMouse"
+  },
+  {
+   "id": "mus_violin",
+   "page": "odeum",
+   "tier": "c",
+   "name": "Violin",
+   "art": "e:🎻",
+   "fact": "A violin has 4 strings, and it is played with a bow.",
+   "q": "How many strings does a violin have?",
+   "a": [
+    "4",
+    "n:4"
+   ],
+   "w": [
+    [
+     "1",
+     "n:1"
+    ],
+    [
+     "10",
+     "n:10"
+    ],
+    [
+     "6",
+     "n:6"
+    ]
+   ]
+  },
+  {
+   "id": "mus_guitar",
+   "page": "odeum",
+   "tier": "c",
+   "name": "Guitar",
+   "art": "e:🎸",
+   "fact": "Most guitars have 6 strings, plucked or strummed with the fingers.",
+   "q": "How do you play a guitar?",
+   "a": [
+    "Pluck or strum its strings",
+    "e:🎸"
+   ],
+   "w": [
+    [
+     "Blow into it",
+     "e:💨"
+    ],
+    [
+     "Hit it with sticks",
+     "e:🥁"
+    ]
+   ]
+  },
+  {
+   "id": "mus_trumpet",
+   "page": "odeum",
+   "tier": "c",
+   "name": "Trumpet",
+   "art": "e:🎺",
+   "fact": "You play a trumpet by buzzing your lips into its mouthpiece.",
+   "q": "How do you make a trumpet sound?",
+   "a": [
+    "Buzz your lips into it",
+    "e:👄"
+   ],
+   "w": [
+    [
+     "Pluck its strings",
+     "e:🎸"
+    ],
+    [
+     "Tap it with a stick",
+     "e:🥢"
+    ]
+   ]
+  },
+  {
+   "id": "mus_drum",
+   "page": "odeum",
+   "tier": "u",
+   "name": "Tympanum",
+   "art": "t:ode_drum",
+   "fact": "The tympanum was a Roman hand drum, beaten to keep a steady beat for dancing.",
+   "q": "What does a drummer keep?",
+   "a": [
+    "The beat",
+    "e:🥁"
+   ],
+   "w": [
+    [
+     "The sheep",
+     "e:🐑"
+    ],
+    [
+     "The cheese",
+     "e:🧀"
+    ]
+   ],
+   "sig": "galleyDrum"
+  },
+  {
+   "id": "mus_lyre",
+   "page": "odeum",
+   "tier": "r",
+   "name": "Lyre",
+   "art": "t:ode_lyre",
+   "fact": "A lyre has strings stretched over a sound box. Greek and Roman poets sang to its music.",
+   "q": "How do you play a lyre?",
+   "a": [
+    "Pluck its strings",
+    ""
+   ],
+   "w": [
+    [
+     "Blow into it",
+     ""
+    ],
+    [
+     "Bang it like a drum",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "mus_pipes",
+   "page": "odeum",
+   "tier": "c",
+   "name": "Pan Pipes",
+   "art": "t:ode_pipes",
+   "fact": "Pan pipes are tubes of different lengths: the shorter the tube, the higher the note.",
+   "q": "Which pipe plays the higher note?",
+   "a": [
+    "The shorter one",
+    ""
+   ],
+   "w": [
+    [
+     "The longer one",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "mus_organ",
+   "page": "odeum",
+   "tier": "r",
+   "name": "Water Organ",
+   "art": "t:ode_organ",
+   "fact": "The hydraulis, a water organ, was invented by Ctesibius of Alexandria more than 2,000 years ago.",
+   "q": "What was a hydraulis?",
+   "a": [
+    "A water organ",
+    "e:💧"
+   ],
+   "w": [
+    [
+     "A water slide",
+     "e:🛝"
+    ],
+    [
+     "A water bottle",
+     "e:🍶"
+    ]
+   ]
+  },
+  {
+   "id": "mus_cornu",
+   "page": "odeum",
+   "tier": "r",
+   "name": "Cornu",
+   "art": "t:ode_cornu",
+   "fact": "The cornu was a big curved horn that the Roman army used to send signals.",
+   "q": "What did the army use the cornu for?",
+   "a": [
+    "Sending signals",
+    "e:📣"
+   ],
+   "w": [
+    [
+     "Cooking",
+     "e:🍳"
+    ],
+    [
+     "Sleeping",
+     "e:😴"
+    ]
+   ]
+  },
+  {
+   "id": "mus_masks",
+   "page": "odeum",
+   "tier": "r",
+   "name": "Theatre Masks",
+   "art": "t:ode_masks",
+   "fact": "Actors wore masks: a smiling one for comedy and a sad one for tragedy.",
+   "q": "Which mask is for a sad play?",
+   "a": [
+    "The tragedy mask",
+    "e:😢"
+   ],
+   "w": [
+    [
+     "The comedy mask",
+     "e:😄"
+    ]
+   ],
+   "sig": "comedyTragedy"
+  },
+  {
+   "id": "mus_cymbals",
+   "page": "odeum",
+   "tier": "c",
+   "name": "Cymbals",
+   "art": "t:ode_cymbals",
+   "fact": "Cymbals are metal plates you crash together.",
+   "q": "How do you play cymbals?",
+   "a": [
+    "Crash them together",
+    ""
+   ],
+   "w": [
+    [
+     "Blow into them",
+     ""
+    ],
+    [
+     "Pluck them",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "mus_aulos",
+   "page": "odeum",
+   "tier": "u",
+   "name": "Double Pipes",
+   "art": "t:ode_aulos",
+   "fact": "The aulos was a pair of pipes played with reeds, a bit like playing two oboes at once.",
+   "q": "How many pipes does an aulos have?",
+   "a": [
+    "2",
+    "n:2"
+   ],
+   "w": [
+    [
+     "20",
+     "n:20"
+    ],
+    [
+     "10",
+     "n:10"
+    ],
+    [
+     "1",
+     "n:1"
+    ]
+   ]
+  },
+  {
+   "id": "mus_forte",
+   "page": "odeum",
+   "tier": "c",
+   "name": "Forte",
+   "art": "m:f",
+   "fact": "In music, forte, written f, means loud.",
+   "q": "What does forte mean?",
+   "a": [
+    "Loud",
+    "e:📢"
+   ],
+   "w": [
+    [
+     "Soft",
+     "e:🤫"
+    ]
+   ],
+   "sig": "maestroMouse"
+  },
+  {
+   "id": "mus_pianosoft",
+   "page": "odeum",
+   "tier": "c",
+   "name": "Piano Means Soft",
+   "art": "m:p",
+   "fact": "In music, piano, written p, means soft. The piano's full name, pianoforte, means soft-loud.",
+   "q": "What does piano mean in music?",
+   "a": [
+    "Soft",
+    "e:🤫"
+   ],
+   "w": [
+    [
+     "Loud",
+     "e:📢"
+    ]
+   ]
+  },
+  {
+   "id": "mus_tempo",
+   "page": "odeum",
+   "tier": "c",
+   "name": "Tempo",
+   "art": "e:⏱️",
+   "fact": "Tempo is how fast or slow the music goes.",
+   "q": "What is tempo?",
+   "a": [
+    "How fast the music goes",
+    ""
+   ],
+   "w": [
+    [
+     "What colour the music is",
+     ""
+    ],
+    [
+     "How loud the music is",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "mus_echo",
+   "page": "odeum",
+   "tier": "c",
+   "name": "Echo",
+   "art": "e:⛰️",
+   "fact": "An echo is a sound bouncing back to you off a cliff or a cave wall.",
+   "q": "What makes an echo?",
+   "a": [
+    "Sound bouncing back",
+    "e:🔊"
+   ],
+   "w": [
+    [
+     "Water dripping",
+     "e:💧"
+    ],
+    [
+     "Light shining",
+     "e:💡"
+    ]
+   ],
+   "sig": "echoCave"
+  },
+  {
+   "id": "mus_orchestra",
+   "page": "odeum",
+   "tier": "u",
+   "name": "Orchestra",
+   "art": "e:🎼",
+   "fact": "An orchestra has four families: strings, woodwinds, brass and percussion.",
+   "q": "Which family is the drum in?",
+   "a": [
+    "Percussion",
+    "e:🥁"
+   ],
+   "w": [
+    [
+     "Strings",
+     "e:🎻"
+    ],
+    [
+     "Brass",
+     "e:🎺"
+    ]
+   ]
+  },
+  {
+   "id": "mus_staff",
+   "page": "odeum",
+   "tier": "u",
+   "name": "Music Staff",
+   "art": "e:🎵",
+   "fact": "Music is written on five lines called a staff.",
+   "q": "How many lines are on a music staff?",
+   "a": [
+    "5",
+    "n:5"
+   ],
+   "w": [
+    [
+     "100",
+     "n:100"
+    ],
+    [
+     "2",
+     "n:2"
+    ],
+    [
+     "7",
+     "n:7"
+    ]
+   ]
+  },
+  {
+   "id": "mus_mozart",
+   "page": "odeum",
+   "tier": "u",
+   "name": "Mozart",
+   "art": "n:♪",
+   "fact": "Wolfgang Amadeus Mozart wrote his first little pieces of music when he was only 5.",
+   "q": "How old was Mozart when he began writing music?",
+   "a": [
+    "5",
+    "n:5"
+   ],
+   "w": [
+    [
+     "90",
+     "n:90"
+    ],
+    [
+     "50",
+     "n:50"
+    ],
+    [
+     "30",
+     "n:30"
+    ]
+   ]
+  },
+  {
+   "id": "mus_beethoven",
+   "page": "odeum",
+   "tier": "u",
+   "name": "Beethoven",
+   "art": "n:♫",
+   "fact": "Ludwig van Beethoven kept writing great music even after he became deaf.",
+   "q": "What happened to Beethoven's hearing?",
+   "a": [
+    "He became deaf",
+    "e:🦻"
+   ],
+   "w": [
+    [
+     "It became super-strong",
+     "e:🦇"
+    ]
+   ]
+  },
+  {
+   "id": "mus_sax",
+   "page": "odeum",
+   "tier": "u",
+   "name": "Saxophone",
+   "art": "e:🎷",
+   "fact": "The saxophone was invented by Adolphe Sax in the 1840s.",
+   "q": "Who invented the saxophone?",
+   "a": [
+    "Adolphe Sax",
+    ""
+   ],
+   "w": [
+    [
+     "Julius Caesar",
+     ""
+    ],
+    [
+     "Homer",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "mus_vibrate",
+   "page": "odeum",
+   "tier": "u",
+   "name": "Vibrations",
+   "art": "e:🔔",
+   "fact": "Every sound is made by something vibrating, shaking back and forth very fast.",
+   "q": "What makes every sound?",
+   "a": [
+    "Something vibrating",
+    "e:〰️"
+   ],
+   "w": [
+    [
+     "Something melting",
+     "e:🫠"
+    ],
+    [
+     "Something sleeping",
+     "e:😴"
+    ]
+   ]
+  },
+  {
+   "id": "mus_voice",
+   "page": "odeum",
+   "tier": "c",
+   "name": "Your Voice",
+   "art": "e:🎤",
+   "fact": "Your voice is an instrument: air from your lungs makes your vocal cords vibrate.",
+   "q": "What vibrates when you sing?",
+   "a": [
+    "Your vocal cords",
+    "e:🎤"
+   ],
+   "w": [
+    [
+     "Your toes",
+     "e:🦶"
+    ],
+    [
+     "Your hair",
+     "e:💇"
+    ]
+   ]
+  },
+  {
+   "id": "mus_rhythm",
+   "page": "odeum",
+   "tier": "c",
+   "name": "Rhythm",
+   "art": "e:👏",
+   "fact": "Rhythm is the pattern of long and short sounds in music. You can clap it!",
+   "q": "What is rhythm?",
+   "a": [
+    "A pattern of long and short sounds",
+    "e:👏"
+   ],
+   "w": [
+    [
+     "A kind of cheese",
+     "e:🧀"
+    ]
+   ]
+  },
+  {
+   "id": "won_pyramid",
+   "page": "wonders",
+   "tier": "l",
+   "name": "Great Pyramid",
+   "art": "w:pyramid",
+   "fact": "The Great Pyramid of Giza in Egypt is the oldest of the Seven Wonders, and the only one still standing.",
+   "q": "Which of the Seven Wonders is still standing?",
+   "a": [
+    "The Great Pyramid",
+    "w:pyramid"
+   ],
+   "w": [
+    [
+     "The Colossus of Rhodes",
+     "w:colossus"
+    ],
+    [
+     "The Hanging Gardens",
+     "w:gardens"
+    ]
+   ]
+  },
+  {
+   "id": "won_gardens",
+   "page": "wonders",
+   "tier": "l",
+   "name": "Hanging Gardens",
+   "art": "w:gardens",
+   "fact": "The Hanging Gardens of Babylon were said to be terraces piled high with trees and flowers. No one is sure they really existed.",
+   "q": "What grew in the Hanging Gardens?",
+   "a": [
+    "Trees and flowers",
+    "e:🌳"
+   ],
+   "w": [
+    [
+     "Ice",
+     "e:🧊"
+    ],
+    [
+     "Rocks",
+     "e:🪨"
+    ]
+   ]
+  },
+  {
+   "id": "won_zeus",
+   "page": "wonders",
+   "tier": "l",
+   "name": "Statue of Zeus",
+   "art": "w:zeus",
+   "fact": "A giant statue of Zeus, made of ivory and gold, sat in his temple at Olympia.",
+   "q": "What was the statue of Zeus made of?",
+   "a": [
+    "Ivory and gold",
+    "e:✨"
+   ],
+   "w": [
+    [
+     "Chocolate",
+     "e:🍫"
+    ],
+    [
+     "Paper",
+     "e:📄"
+    ]
+   ]
+  },
+  {
+   "id": "won_artemis",
+   "page": "wonders",
+   "tier": "l",
+   "name": "Temple of Artemis",
+   "art": "w:temple",
+   "fact": "The Temple of Artemis at Ephesus was a giant marble temple with more than 100 columns.",
+   "q": "Which goddess was the temple at Ephesus built for?",
+   "a": [
+    "Artemis",
+    ""
+   ],
+   "w": [
+    [
+     "Minerva",
+     ""
+    ],
+    [
+     "Venus",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "won_mausoleum",
+   "page": "wonders",
+   "tier": "l",
+   "name": "Mausoleum",
+   "art": "w:mausoleum",
+   "fact": "The tomb of King Mausolus was so grand that big tombs are still called mausoleums.",
+   "q": "What is a mausoleum?",
+   "a": [
+    "A grand tomb",
+    ""
+   ],
+   "w": [
+    [
+     "A museum of mice",
+     "e:🐭"
+    ],
+    [
+     "A swimming pool",
+     "e:🏊"
+    ]
+   ]
+  },
+  {
+   "id": "won_colossus",
+   "page": "wonders",
+   "tier": "l",
+   "name": "Colossus of Rhodes",
+   "art": "w:colossus",
+   "fact": "The Colossus was a giant bronze statue of the sun god Helios, by the harbour of Rhodes.",
+   "q": "What was the Colossus made of?",
+   "a": [
+    "Bronze",
+    ""
+   ],
+   "w": [
+    [
+     "Ice",
+     "e:🧊"
+    ],
+    [
+     "Cheese",
+     "e:🧀"
+    ]
+   ]
+  },
+  {
+   "id": "won_pharos",
+   "page": "wonders",
+   "tier": "l",
+   "name": "Lighthouse of Alexandria",
+   "art": "w:lighthouse",
+   "fact": "The great lighthouse of Alexandria stood on the island of Pharos, which is why pharos came to mean lighthouse.",
+   "q": "Which city had the great lighthouse?",
+   "a": [
+    "Alexandria",
+    ""
+   ],
+   "w": [
+    [
+     "Paris",
+     ""
+    ],
+    [
+     "London",
+     ""
+    ],
+    [
+     "Rome",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "won_pantheon",
+   "page": "wonders",
+   "tier": "l",
+   "name": "Pantheon",
+   "art": "w:pantheon",
+   "fact": "The Pantheon in Rome has a giant concrete dome with a round hole at the top, called the oculus.",
+   "q": "What is at the very top of the Pantheon's dome?",
+   "a": [
+    "A round hole",
+    "n:◯"
+   ],
+   "w": [
+    [
+     "A slide",
+     "e:🛝"
+    ],
+    [
+     "A clock",
+     "e:🕰️"
+    ]
+   ]
+  },
+  {
+   "id": "won_wall",
+   "page": "wonders",
+   "tier": "l",
+   "name": "Great Wall of China",
+   "art": "w:wall",
+   "fact": "The Great Wall of China stretches for thousands of kilometres across hills and mountains.",
+   "q": "Which country is the Great Wall in?",
+   "a": [
+    "China",
+    "e:🇨🇳"
+   ],
+   "w": [
+    [
+     "Italy",
+     "e:🇮🇹"
+    ],
+    [
+     "Brazil",
+     "e:🇧🇷"
+    ]
+   ]
+  },
+  {
+   "id": "won_stonehenge",
+   "page": "wonders",
+   "tier": "l",
+   "name": "Stonehenge",
+   "art": "w:stonehenge",
+   "fact": "Stonehenge in England is a ring of giant standing stones more than 4,000 years old.",
+   "q": "What is Stonehenge made of?",
+   "a": [
+    "Giant stones",
+    "e:🪨"
+   ],
+   "w": [
+    [
+     "Ice",
+     "e:🧊"
+    ],
+    [
+     "Cake",
+     "e:🎂"
+    ]
+   ]
+  },
+  {
+   "id": "won_machu",
+   "page": "wonders",
+   "tier": "l",
+   "name": "Machu Picchu",
+   "art": "w:machu",
+   "fact": "Machu Picchu is a city of the Inca, built high in the mountains of Peru.",
+   "q": "Which country is Machu Picchu in?",
+   "a": [
+    "Peru",
+    "e:🇵🇪"
+   ],
+   "w": [
+    [
+     "Japan",
+     "e:🇯🇵"
+    ],
+    [
+     "Egypt",
+     "e:🇪🇬"
+    ]
+   ]
+  },
+  {
+   "id": "won_petra",
+   "page": "wonders",
+   "tier": "l",
+   "name": "Petra",
+   "art": "w:petra",
+   "fact": "Petra, in Jordan, is a city carved right into rose-red rock.",
+   "q": "What is Petra carved into?",
+   "a": [
+    "Rock",
+    "e:🪨"
+   ],
+   "w": [
+    [
+     "Ice",
+     "e:🧊"
+    ],
+    [
+     "Cake",
+     "e:🎂"
+    ]
+   ]
+  }
+ ]
+}

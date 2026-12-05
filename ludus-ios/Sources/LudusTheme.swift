@@ -111,8 +111,11 @@ enum LudusStore {
         for: UserDefaults.standard.string(forKey: "ludus_current_profile") ?? LudusProfiles.firstID)
 
     static var denarii: Int { LudusStore.defaults.integer(forKey: denariiKey) }
+    /// Pays a finished run's coins (GameKit `finish`). Also counts the run — the Album's market stall
+    /// restocks after every game.
     static func award(_ n: Int) {
         LudusStore.defaults.set(denarii + n, forKey: denariiKey)
+        LudusStore.defaults.set(Album.runs + 1, forKey: Album.runsKey)
     }
     static func recordBest(_ game: String, _ score: Int) -> Bool {
         let key = bestKey(game)

@@ -1,7 +1,7 @@
 import SwiftUI
 
 // Players on a shared iPad. Each child has their own save — coins, laurels, levels, best scores,
-// villa — so a younger sibling never inherits an older one's rank.
+// album — so a younger sibling never inherits an older one's rank.
 //
 // The FIRST player keeps `UserDefaults.standard` (where every save lived before profiles existed),
 // so nothing needs migrating: the child who was already playing simply becomes player one. Every
@@ -100,6 +100,8 @@ final class LudusProfiles: ObservableObject {
     func add(name: String, emblem: Int, wax: Int) -> LudusProfile {
         let id = all.isEmpty ? Self.firstID : UUID().uuidString
         let p = LudusProfile(id: id, name: Self.clean(name), emblem: emblem, wax: wax)
+        // a brand-new player starts on today's economy (nothing to migrate)
+        if id != Self.firstID { Self.defaults(for: id).set(Album.economyVersion, forKey: Album.versionKey) }
         all.append(p); save()
         // Player one IS whoever was playing: make it current (it already is, by save).
         if all.count == 1 { setCurrent(id) }
@@ -119,7 +121,8 @@ final class LudusProfiles: ObservableObject {
         guard all.count > 1, let i = all.firstIndex(where: { $0.id == id }) else { return }
         let d = Self.defaults(for: id)
         for k in d.dictionaryRepresentation().keys where k.hasPrefix("ludus_") && k != Self.listKey
-            && k != Self.currentKey && k != LudusSettings.soundKey { d.removeObject(forKey: k) }
+            && k != Self.currentKey && k != LudusSettings.soundKey && !k.hasPrefix("ludus_family_")
+            && k != GrownUpPIN.key { d.removeObject(forKey: k) }
         if id != Self.firstID { UserDefaults.standard.removePersistentDomain(forName: Self.suiteName(for: id)) }
         all.remove(at: i); save()
         if currentID == id {
@@ -177,13 +180,13 @@ final class LudusProfiles: ObservableObject {
         check(one.name == "Prima Ludens", "name cleaned")
         check(LudusStore.denarii == preBank, "player one still has the pre-existing bank")
         LudusProgress.record(level: 3, for: "ballista")
-        LudusStore.defaults.set(["test-item"], forKey: LudusEconomy.ownedKey)
+        Album.store(AlbumSave(cards: ["num_i": CardState(got: Date())]))
 
         let two = add(name: "Secunda", emblem: 1, wax: 1)
         select(two.id)
         check(LudusStore.defaults !== Self.root, "player two has a separate store")
         check(LudusStore.denarii == 0, "player two starts with an empty bank (got \(LudusStore.denarii))")
-        check(LudusProgress.maxLevel("ballista") == 0 && LudusEconomy.owned.isEmpty, "player two starts fresh")
+        check(LudusProgress.maxLevel("ballista") == 0 && Album.load().cards.isEmpty, "player two starts fresh")
         LudusStore.award(50)
         check(LudusStore.denarii == 50, "award lands in player two's bank")
 

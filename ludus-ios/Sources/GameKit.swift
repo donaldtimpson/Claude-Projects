@@ -215,11 +215,12 @@ class ArcadeModel: ObservableObject {
         combo += 1
         ease = max(0, ease - 0.15)
         let pts = points * min(combo, 5)
-        score += pts; den += 1          // denarii are fair across games: 1 a right answer…
+        score += pts                    // denarii: "frontier pay" (LudusEconomy.pay) — 2 at the child's own best, else 1…
+        den += LudusEconomy.pay(level: level, best: LudusProgress.maxLevel(key))
         progress += 1
         if progress >= perLevel(level) {
             progress = 0; level += 1; levelUps += 1
-            den += 5                         // …and 5 for every level climbed
+            den += LudusEconomy.pay(level: level, best: LudusProgress.maxLevel(key), climbed: true)   // …+10 a new best level, else +5
             heartBack = hearts < maxHearts
             hearts = min(maxHearts, hearts + 1)
             LudusProgress.record(level: level, for: key)
@@ -813,7 +814,7 @@ private struct ArcadeOverView: View {
                         let gained = [0, 1, 3, 6][result.medalAfter.rawValue] - [0, 1, 3, 6][result.medalBefore.rawValue]
                         HStack(spacing: 6) {
                             Image("CoinGold").resizable().frame(width: 24, height: 24)
-                            Text("+\(gained) aure\(gained == 1 ? "us" : "i") for your villa")
+                            Text("+\(gained) gold aure\(gained == 1 ? "us" : "i") for wonders and prizes")
                                 .font(luFont(16, .heavy)).foregroundStyle(Color(hex: Lu.gold))
                         }
                     }
@@ -845,12 +846,8 @@ private struct ArcadeOverView: View {
                 if result.newBest && !result.newMedal {
                     Text("★ NEW BEST! ★").font(luFont(15)).foregroundStyle(Color(hex: Lu.mint))
                 }
-                // What the child is saving up for at the Villa (held on a shop card).
-                if let goal = LudusEconomy.goalLine {
-                    Label(goal, systemImage: "scope")
-                        .font(luFont(14, .bold)).foregroundStyle(Color(hex: Lu.gold))
-                        .multilineTextAlignment(.center)
-                }
+                // The saving goal (or the next stall card) as a picture and a fill bar — Album/AlbumKit.swift.
+                EconomyGoalView()
                 LudusButton(title: "Play Again", action: onAgain).padding(.top, 10)
                 HStack(spacing: 28) {
                     Button("Change level", action: onMenu)
