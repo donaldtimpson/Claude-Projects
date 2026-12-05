@@ -22,7 +22,7 @@ enum LibraryVoice {
     /// bare sound (IPA, see `phonics`), not the letter name. `then` runs once the voice is done
     /// (finished, cut off by the next line, or — when sound is off — after a reading-time pause),
     /// so a game can start its clock AFTER the directions instead of during them.
-    static func say(_ text: String, rate: Float = 0.42, then done: (() -> Void)? = nil) {
+    static func say(_ text: String, rate: Float = 0.42, pitch: Float = 1.05, then done: (() -> Void)? = nil) {
         let once = Once(done)
         let isRepeat = repeatNext
         repeatNext = false
@@ -41,7 +41,7 @@ enum LibraryVoice {
         if synth.isSpeaking { synth.stopSpeaking(at: .immediate) }
         let u = AVSpeechUtterance(attributedString: spoken(text))
         u.rate = rate
-        u.pitchMultiplier = 1.05
+        u.pitchMultiplier = pitch
         u.voice = voice
         if isRepeat {
             // Hold every line still waiting and hand it on to this one.
