@@ -110,6 +110,10 @@ and the site was down for days. Guard rails:
   bots": ai_scraper, headless_chrome, automated_browser, http_library — ~6K requests/day), which no
   user-agent list can catch. Verified search engines still pass. A `curl` to the site now gets a
   429 challenge; that's expected — use a browser, or a Vercel bypass, to test production.
+  Native apps can't solve the challenge, so a custom rule **"Mobile API"** (path starts with
+  `/api/mobile/` → Bypass) lets iOS/Android through; without it the apps fail to load. Any new
+  non-browser client needs the same treatment. Firewall changes are drafts until
+  `vercel firewall publish` (run from `edu-web/`, the linked folder; it asks a human to confirm).
 - **Finding the culprit:** the Hobby plan's `vercel logs` only reaches back 30 min and is unreliable;
   use the dashboard instead: Observability → **AI Traffic** (bots by name) and **CDN Requests**
   (by route). Neon's per-hour usage API is paid-only; `pg_stat_activity` shows the last queries.
