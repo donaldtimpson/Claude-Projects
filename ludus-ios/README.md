@@ -198,7 +198,7 @@ before "Who's playing?" is asked again; default 600).
 | Milestone Mason | Carve Roman numerals on the milestones of the Via Appia. | `milestone` |
 | The Dig | Build the dig layer by layer — older finds go deeper. | `dig` |
 | Time Guard | Something in the old scene is from the wrong time. Zap it home! | `timeGuard` |
-| Circus Maximus | Steer your chariot through the right gate. | `chariot` |
+| Circus Maximus | A 7-lap chariot race against the Reds, Whites, Blues and Greens — answer Latin-roots questions at each turn to overtake. | `chariot` |
 | Caesar's Wheel | Turn Caesar's secret wheel to read the message. | `caesarWheel` |
 
 ### The Market — Money & Life Skills
