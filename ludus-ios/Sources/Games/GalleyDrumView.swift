@@ -12,12 +12,20 @@ import SwiftUI
 // beats you missed (or the extra taps), and the captain plays the rhythm again while the cards
 // light up, so the ear and eye both get the answer.
 //
+// The voyage: every Gradus is one leg between two Roman harbours (Ostia → Neapolis → Syracusae
+// → Carthago …), raced against a rival galley. Each good bar rows your galley one stroke nearer;
+// the rival sails on steadily every round, hit or miss, so a clean run docks first and a few
+// misses let him slip past. The chart strip mid-screen shows both ships, the course and the port.
+//
+// Each card's dots carry a little timing gauge after you drum: a marker left of the notch = early,
+// right = late, green = right on the beat — and the captain says "a bit late" when you drag.
+//
 // Timing is judged against the audio clock: ToneSynth.playTimed returns when the first click
 // actually reaches the speaker (output latency included), and taps are stamped with
 // CACurrentMediaTime on touch-down.
 //
 // Continuous ladder (all off `d`):
-//   tempo 76 → 112 bpm; timing window ±0.27 s → ±0.09 s (never more than 45% of the gap) —
+//   tempo 76 → 112 bpm by 8.5, then on to 132 by 10.5 (rounds with tika-tika hold at 116); timing window ±0.27 s → ±0.09 s (never more than 45% of the gap) —
 //        a third of a beat either side at first, so a 7-year-old's "near enough" counts;
 //   1    keep a steady beat, 4 taps, the drum glows on every beat
 //   1.5  the glow fades out by 2.5
@@ -74,21 +82,61 @@ private final class GalleyModel: ArcadeModel {
     @Published var demo = false             // the captain is replaying the right rhythm
     @Published var demoT0 = 0.0
     @Published var distance = 0.0
+    @Published var offsets: [Int: Double] = [:]   // onset → tap error (s), negative = early
+    @Published var youPos = 0.0                   // this leg, 0 … 1
+    @Published var rivalPos = 0.0
+    @Published var leg = 1                        // which leg (= Gradus) is being sailed
+    @Published var docked: String?               // "⚓ First into Neapolis!" when a leg ends
+    var timingWord: String? = nil                 // "a bit late" after a good but dragging bar
+    private var legDone = false
     private var expected: [Double] = []     // media times of your onsets
     private var window = 0.2
+    var timingTolerance: Double { window }
     private var token = 0
     private var botPlanned = -1
 
-    init() { super.init(key: GameID.galleyDrum.rawValue) }
+    private var freshRun = true
+    private var disruption: NSObjectProtocol?
+
+    init() {
+        super.init(key: GameID.galleyDrum.rawValue)
+        // A call, Siri or pulled headphones stop the click track mid-bar: judging against it would be
+        // unfair, so the run pauses (resume deals a fresh bar).
+        disruption = NotificationCenter.default.addObserver(forName: ToneSynth.disrupted, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.phase == .playing, self.stage != .idle, self.stage != .judged else { return }
+                self.pause()
+            }
+        }
+    }
+
+    override func begin(level start: Int? = nil) {
+        freshRun = true
+        super.begin(level: start)
+    }
     override func perLevel(_ level: Int) -> Int { 5 }
-    override func onBegin() { distance = 0; next(after: 0.8) }
+    override func onBegin() {
+        if freshRun || leg != level {
+            // A new run (or a new leg): both galleys at the quay.
+            distance = 0; youPos = 0; rivalPos = 0; leg = level; docked = nil; legDone = false
+        } else if !legDone {
+            // Resuming after a pause: the race stands where it was — your galley as far as the
+            // level's progress, the rival not a stroke further.
+            youPos = Double(progress) / Double(perLevel(level))
+        }
+        freshRun = false
+        next(after: 0.8)
+    }
+
+    /// The rival's stroke per round: he needs ~8 rounds for a leg of 5 good bars.
+    private var rivalStep: Double { 0.65 / Double(perLevel(level)) }
 
     var beat: Double { 60 / round.bpm }
     /// Where your turn starts (in beats from t0): after the 4-click count-in, and after the captain's phrase when echoing.
     var yourStart: Double { 4 + (round.echo ? Double(round.beatsLong) : 0) }
 
     func makeRound() -> GDRound {
-        let bpm = ramp(76, 112, to: 9)
+        var bpm = ramp(76, 112, to: 8.5) + ramp(0, 20, from: 8.5, to: 10.5)
         let kind = tier([1, 2.6], fadeIn: 1.2, keep: 0.25)
         if kind == 0 {
             let n = d >= 3.2 ? 8 : 4
@@ -119,6 +167,7 @@ private final class GalleyModel: ArcadeModel {
             if (d < 6 && cells.first == .sh) || onsets < 2 || (allTa && d > 3) || cells.filter({ $0 == .sh }).count > bars + 0 { continue }
             break
         }
+        if cells.contains(.tika) { bpm = min(bpm, 116) }
         return GDRound(echo: true, cells: cells, bpm: bpm, guide: false,
                        showCards: Double.random(in: 0..<1) >= ramp(0, 0.8, from: 6, to: 9))
     }
@@ -135,7 +184,10 @@ private final class GalleyModel: ArcadeModel {
 
     private func start() {
         round = makeRound()
-        hitOnsets = []; missedOnsets = []; extras = 0; lesson = nil; demo = false
+        hitOnsets = []; missedOnsets = []; extras = 0; lesson = nil; demo = false; offsets = [:]; timingWord = nil
+        if legDone {          // a new leg: both ships back at the quay of the port just reached
+            legDone = false; youPos = 0; rivalPos = 0; leg = level; docked = nil
+        }
         let b = beat
         var ev: [ToneEvent] = []
         for i in 0..<4 { ev.append(ToneEvent(at: Double(i) * b, midi: i == 0 ? 88 : 81, vel: 0.9, dur: 0.08, voice: .block)) }
@@ -180,6 +232,7 @@ private final class GalleyModel: ArcadeModel {
         }
         if let i = best {
             hitOnsets.insert(i)
+            offsets[i] = t - expected[i]
             strokes += 1
         } else {
             extras += 1
@@ -192,14 +245,28 @@ private final class GalleyModel: ArcadeModel {
         let missed = Set(expected.indices).subtracting(hitOnsets)
         // Very young drummers: a stray extra tap is forgiven at first.
         let extraOK = d < 2.2 ? 1 : 0
+        rivalPos = min(1, rivalPos + rivalStep)
         if missed.isEmpty && extras <= extraOK {
             surge += 1
             distance += 1
             Sfx.play(.whoosh, volume: 0.6)
-            hit()
-            next(after: 0.9)
+            // How was the timing, on average? (Only worth a word when it clearly drags or rushes.)
+            let mean = offsets.values.reduce(0, +) / Double(max(1, offsets.count))
+            if abs(mean) > window * 0.4 { timingWord = mean > 0 ? "a bit late!" : "a bit early!" }
+            let per = Double(perLevel(level))
+            let climbed = hit()
+            if climbed {
+                youPos = 1; legDone = true
+                let port = gdPorts[(leg) % gdPorts.count]
+                docked = rivalPos >= 1 ? "⚓ \(port) — the rival got there first!" : "⚓ First into \(port)!"
+            } else {
+                youPos = Double(progress) / per
+                if rivalPos >= 1 && docked == nil { docked = "🚩 The rival has docked — keep rowing!" }
+            }
+            next(after: climbed ? 1.6 : 0.9)
             return
         }
+        if rivalPos >= 1 && docked == nil { docked = "🚩 The rival has docked — keep rowing!" }
         missedOnsets = missed
         if !missed.isEmpty {
             lesson = round.echo ? "Listen again: " + round.cells.map(\.label).joined(separator: " · ")
@@ -265,7 +332,9 @@ struct GalleyDrumView: View {
                 }
                 .frame(height: 44)
                 Spacer(minLength: 0)
-                GDDrum(model: model).frame(height: 250).padding(.bottom, 4)
+                GDVoyage(model: model).frame(height: 128)
+                Spacer(minLength: 0)
+                GDDrum(model: model).frame(height: 236).padding(.bottom, 4)
             }
             .padding(.horizontal, 12)
         }
@@ -374,7 +443,7 @@ private struct GDShip: View {
             case .countIn: return beatNow < 0 ? "Ready…" : "\(min(4, Int(beatNow) + 1))!"
             case .captain: return "Listen!"
             case .yours: return model.round.echo ? "Your turn!" : "Drum!"
-            case .judged: return model.demo ? "Like this!" : (model.lesson == nil ? "Bene! 👍" : nil)
+            case .judged: return model.demo ? "Like this!" : (model.lesson == nil ? (model.timingWord.map { "Bene — \($0)" } ?? "Bene! 👍") : nil)
             case .idle: return nil
             }
         }()
@@ -509,11 +578,17 @@ private struct GDCards: View {
                             let idx = onsetIdx[j]
                             let missed = model.missedOnsets.contains(idx)
                             let got = model.hitOnsets.contains(idx)
+                            let x = g.size.width * CGFloat((o + 0.5 / Double(max(1, c.onsets.count)) * (c.beats == 1 ? 1 : 0)) / Double(c.beats)) + (c.beats > 1 ? dot(c) : 0)
+                            let off = model.offsets[idx]
+                            let good = off.map { abs($0) <= model.timingTolerance * 0.4 } ?? true
                             Circle()
-                                .fill(Color(hex: missed ? Lu.coral : (got ? Lu.mint : 0x5a3216)))
+                                .fill(Color(hex: missed ? Lu.coral : (got ? (good ? Lu.mint : 0xe0a030) : 0x5a3216)))
                                 .frame(width: dot(c), height: dot(c))
-                                .position(x: g.size.width * CGFloat((o + 0.5 / Double(max(1, c.onsets.count)) * (c.beats == 1 ? 1 : 0)) / Double(c.beats)) + (c.beats > 1 ? dot(c) : 0),
-                                          y: g.size.height / 2)
+                                .position(x: x, y: g.size.height / 2)
+                            if let off {
+                                GDTick(offset: off / model.timingTolerance, width: min(28, max(14, g.size.width / CGFloat(max(1, c.onsets.count)) - 4)))
+                                    .position(x: x, y: max(5, g.size.height / 2 - dot(c) / 2 - 7))
+                            }
                         }
                     }
                 }
@@ -594,6 +669,143 @@ private struct GDDrum: View {
         .onChange(of: model.skin) { _ in
             withAnimation(.easeOut(duration: 0.05)) { squash = true }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.07) { withAnimation(.spring(response: 0.2, dampingFraction: 0.4)) { squash = false } }
+        }
+    }
+}
+
+/// One tap's timing: a little bar with a centre notch and a marker where the tap landed (left =
+/// early, right = late), green when it was right on the beat.
+private struct GDTick: View {
+    let offset: Double          // tap error ÷ the timing window, −1 … 1
+    let width: CGFloat
+    var body: some View {
+        let o = max(-1, min(1, offset))
+        let good = abs(o) <= 0.4
+        ZStack {
+            Capsule().fill(Color(hex: 0x5a3216).opacity(0.25)).frame(width: width, height: 4)
+            Rectangle().fill(Color(hex: 0x5a3216).opacity(0.6)).frame(width: 1.5, height: 8)
+            Circle().fill(Color(hex: good ? Lu.mint : 0xe0a030)).frame(width: 7, height: 7)
+                .overlay(Circle().stroke(Color(hex: 0x4a2a10), lineWidth: 1))
+                .offset(x: CGFloat(o) * width / 2)
+        }
+        .frame(width: width, height: 9)
+    }
+}
+
+/// Roman harbours, one leg per Gradus.
+private let gdPorts = ["Ostia", "Neapolis", "Syracusae", "Carthago", "Alexandria", "Rhodos", "Athenae",
+                       "Brundisium", "Massilia", "Gades", "Tarraco", "Roma"]
+
+/// The chart strip in the open sea: today's leg from one port to the next, with the course
+/// dotted across, buoys at each stroke of the leg, your galley (red sail) and the rival (blue),
+/// and the harbour's lighthouse at the far end.
+private struct GDVoyage: View {
+    @ObservedObject var model: GalleyModel
+
+    var body: some View {
+        let from = gdPorts[(model.leg - 1) % gdPorts.count], to = gdPorts[model.leg % gdPorts.count]
+        let per = model.perLevel(model.level)
+        GeometryReader { g in
+            let w = g.size.width, h = g.size.height
+            let x0 = w * 0.1, x1 = w * 0.84
+            let lane = { (p: Double) in x0 + (x1 - x0) * CGFloat(p) }
+            ZStack {
+                // The parchment chart
+                RoundedRectangle(cornerRadius: 14)
+                    .fill(LinearGradient(colors: [Color(hex: 0x24527e).opacity(0.9), Color(hex: 0x163a5e).opacity(0.9)], startPoint: .top, endPoint: .bottom))
+                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(hex: 0xd8b878).opacity(0.7), lineWidth: 2))
+                Canvas { c, s in
+                    // Wave marks
+                    for i in 0..<14 {
+                        let x = Double((i * 53) % Int(max(1, s.width))), y = 18 + Double((i * 37) % Int(max(1, s.height - 30)))
+                        var p = Path(); p.move(to: CGPoint(x: x, y: y))
+                        p.addQuadCurve(to: CGPoint(x: x + 14, y: y), control: CGPoint(x: x + 7, y: y - 5))
+                        c.stroke(p, with: .color(.white.opacity(0.18)), lineWidth: 1.5)
+                    }
+                    // Islands
+                    for (ix, iy, r) in [(0.34, 0.2, 10.0), (0.62, 0.17, 7.0), (0.08, 0.86, 9.0)] {
+                        let rect = CGRect(x: ix * s.width - r, y: iy * s.height - r * 0.6, width: r * 2, height: r * 1.2)
+                        c.fill(Path(ellipseIn: rect), with: .color(Color(hex: 0xc9a86a)))
+                        c.fill(Path(ellipseIn: rect.insetBy(dx: r * 0.35, dy: r * 0.25).offsetBy(dx: 0, dy: -2)), with: .color(Color(hex: 0x5f8a4a)))
+                    }
+                    // The course
+                    for lane in [0.42, 0.66] {
+                        var p = Path(); p.move(to: CGPoint(x: x0, y: s.height * lane)); p.addLine(to: CGPoint(x: x1, y: s.height * lane))
+                        c.stroke(p, with: .color(Color(hex: 0xf3e3c0).opacity(0.45)), style: StrokeStyle(lineWidth: 2, dash: [4, 6]))
+                    }
+                }
+                // Buoys: one per good bar the leg needs
+                ForEach(1..<per, id: \.self) { i in
+                    Circle().fill(Color(hex: Double(i) / Double(per) <= model.youPos ? Lu.gold : 0xd8d0c0)).frame(width: 7, height: 7)
+                        .position(x: lane(Double(i) / Double(per)), y: h * 0.42)
+                }
+                // Ports
+                Text(from).font(luFont(12, .heavy)).foregroundStyle(Color(hex: 0xf3e3c0).opacity(0.85))
+                    .lineLimit(1).fixedSize()
+                    .frame(width: w - 16, alignment: .leading)
+                    .position(x: w / 2, y: h * 0.13)
+                GDLighthouse().frame(width: 26, height: 46)
+                    .position(x: w * 0.92, y: h * 0.5)
+                Text("⚓ " + to).font(luFont(13, .black)).foregroundStyle(Color(hex: Lu.gold))
+                    .lineLimit(1).fixedSize()
+                    .frame(width: w - 16, alignment: .trailing)
+                    .position(x: w / 2, y: h * 0.13)
+                // The rival (blue sail) and you (red stripes)
+                GDMiniShip(sail: 0x3a7ac8, stripe: 0xdbe8f5)
+                    .frame(width: 40, height: 30)
+                    .position(x: lane(model.rivalPos), y: h * 0.66 - 8)
+                    .animation(.easeInOut(duration: 0.9), value: model.rivalPos)
+                GDMiniShip(sail: 0xf3e3c0, stripe: 0xb83a2a)
+                    .frame(width: 46, height: 34)
+                    .position(x: lane(model.youPos), y: h * 0.42 - 10)
+                    .animation(.spring(response: 0.7, dampingFraction: 0.75), value: model.youPos)
+                // Leg title / docking news
+                Text(model.docked ?? "Leg \(model.leg): race to \(to)!")
+                    .font(luFont(13, .heavy)).foregroundStyle(Color(hex: Lu.ink))
+                    .padding(.horizontal, 10).padding(.vertical, 3)
+                    .background(Capsule().fill(Color.black.opacity(0.35)))
+                    .position(x: w * 0.47, y: h * 0.88)
+                    .lineLimit(1).minimumScaleFactor(0.6)
+            }
+        }
+    }
+}
+
+/// A small galley seen side-on, for the chart.
+private struct GDMiniShip: View {
+    let sail: UInt, stripe: UInt
+    var body: some View {
+        Canvas { c, s in
+            let w = s.width, h = s.height
+            var hull = Path()
+            hull.move(to: CGPoint(x: 0, y: h * 0.62)); hull.addLine(to: CGPoint(x: w, y: h * 0.62))
+            hull.addQuadCurve(to: CGPoint(x: w * 0.8, y: h * 0.92), control: CGPoint(x: w * 0.95, y: h * 0.9))
+            hull.addLine(to: CGPoint(x: w * 0.15, y: h * 0.92))
+            hull.addQuadCurve(to: CGPoint(x: 0, y: h * 0.62), control: CGPoint(x: w * 0.02, y: h * 0.9))
+            c.fill(hull, with: .color(Color(hex: 0x6a3a1a)))
+            c.fill(Path(CGRect(x: w * 0.47, y: h * 0.05, width: 2, height: h * 0.6)), with: .color(Color(hex: 0x3a2010)))
+            let sailRect = CGRect(x: w * 0.27, y: h * 0.08, width: w * 0.44, height: h * 0.44)
+            c.fill(Path(roundedRect: sailRect, cornerRadius: 3), with: .color(Color(hex: sail)))
+            c.fill(Path(CGRect(x: sailRect.midX - 2, y: sailRect.minY, width: 4, height: sailRect.height)), with: .color(Color(hex: stripe)))
+            for i in 0..<4 {
+                var o = Path(); let x = w * (0.2 + Double(i) * 0.17)
+                o.move(to: CGPoint(x: x, y: h * 0.8)); o.addLine(to: CGPoint(x: x - 4, y: h))
+                c.stroke(o, with: .color(Color(hex: 0xc89a5a)), lineWidth: 1.2)
+            }
+        }
+    }
+}
+
+/// The harbour's lighthouse (a Pharos in miniature): stone tiers and a fire on top.
+private struct GDLighthouse: View {
+    var body: some View {
+        Canvas { c, s in
+            let w = s.width, h = s.height
+            c.fill(Path(ellipseIn: CGRect(x: w * 0.2, y: 0, width: w * 0.6, height: h * 0.22)), with: .radialGradient(
+                Gradient(colors: [Color(hex: 0xfff0a0), Color(hex: 0xffa040).opacity(0)]), center: CGPoint(x: w / 2, y: h * 0.11), startRadius: 1, endRadius: w * 0.4))
+            c.fill(Path(CGRect(x: w * 0.38, y: h * 0.16, width: w * 0.24, height: h * 0.2)), with: .color(Color(hex: 0xe8dcc0)))
+            c.fill(Path(CGRect(x: w * 0.3, y: h * 0.36, width: w * 0.4, height: h * 0.26)), with: .color(Color(hex: 0xd8c8a0)))
+            c.fill(Path(CGRect(x: w * 0.2, y: h * 0.62, width: w * 0.6, height: h * 0.38)), with: .color(Color(hex: 0xc8b488)))
         }
     }
 }
