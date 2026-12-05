@@ -151,6 +151,7 @@ private final class PorcusModel: ArcadeModel {
         if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil || ProcessInfo.processInfo.environment["LUDUS_SELFTEST"] != nil { selfTest() }
         #endif
         shelf = []
+        takeBackHint = false; tookBack = false
         newTask()
     }
 
@@ -182,9 +183,18 @@ private final class PorcusModel: ArcadeModel {
             self.mood = .calm
         }
         if sum > task.target {
-            say = "Cough, cough! Too much — " + sumLine
-            resolve(false, cough: true)
-            if !tookBack { takeBackHint = true }
+            if !tookBack {
+                // Until the child has once taken a coin back, an overshoot doesn't end the round:
+                // he coughs, and the hint shows how to fix it right now.
+                mood = .cough
+                say = "Cough, cough! Too much — " + sumLine + " Tap me to take one back!"
+                takeBackHint = true
+                Haptics.light()
+                if d < 4 { LibraryVoice.say("Too much! Tap me to take one back.") }
+            } else {
+                say = "Cough, cough! Too much — " + sumLine
+                resolve(false, cough: true)
+            }
         } else if sum == task.target && !needsPay {
             resolve(true)
         } else if task.showTotal {
@@ -197,6 +207,7 @@ private final class PorcusModel: ArcadeModel {
         guard phase == .playing, stage == .feeding, !fed.isEmpty else { return }
         fed.removeLast()
         tookBack = true; takeBackHint = false
+        if mood == .cough { mood = .calm }
         Sfx.play(.tick); Haptics.light()
         say = task.showTotal ? "\(usMoney(sum))…" : "Clink! One back out."
     }
@@ -243,6 +254,8 @@ private final class PorcusModel: ArcadeModel {
         guard stage == .feeding else { return }
         if botSerial != serial { botSerial = serial; botGood = correct }
         let left = task.target - sum
+        // Over (while take-back is still being taught): tap Porcus to get a coin back, as a child would.
+        if left < 0 { shakeOut(); return }
         if !botGood {
             if Bool.random(), let big = task.tray.first(where: { $0.cents > left }) { feed(big) }
             else if left > 1 { feed(usFewest(left - 1, from: task.tray).first ?? .penny); if sum == task.target - 1 { pay() } }

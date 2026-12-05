@@ -59,9 +59,12 @@ private func ctDuration(_ m: Int) -> String {
     return parts.joined(separator: " ")
 }
 
-/// A time of day (0…1439 minutes from midnight) → "11:40 a.m." (noon is 12:00 p.m., midnight 12:00 a.m.).
+/// A time of day (0…1439 minutes from midnight) → "11:40 a.m."; exactly 12:00 is written
+/// "12:00 noon" / "12:00 midnight" (it is neither a.m. nor p.m. in plain speech).
 func ctAmPm(_ t24: Int) -> String {
     let t = ((t24 % 1440) + 1440) % 1440
+    if t == 720 { return "12:00 noon" }
+    if t == 0 { return "12:00 midnight" }
     return ctDigital(t % 720) + (t < 720 ? " a.m." : " p.m.")
 }
 
@@ -100,6 +103,7 @@ struct CTTask {
     var half = 0                 // the target's half of the day: 0 a.m., 1 p.m.
     var fixedHalf: Int?          // the sky's half for set rounds with a known part of day (bedtime…)
     var askHalf = false          // the a.m./p.m. switch is part of the answer
+    var forward = true           // elapsed: counting on (true) or back (false)
     var startHalf = 0            // the given time's half (where the switch starts)
     var shownHalf = 0            // read rounds: the half of the time the clock shows
     var answerText: String { read ? choices[answer] : (askHalf ? ctAmPm(target + half * 720) : ctDigital(target)) }
@@ -209,7 +213,10 @@ private func ctTask(_ m: ArcadeModel, read: Bool) -> CTTask {
 @MainActor
 private func ctElapsed(_ m: ArcadeModel, k: Int, read: Bool, n: Int) -> CTTask {
     var given24: Int, dur: Int, forward = true
-    var who: String, pic: String, line: String
+    enum Story { case job(Int), train, movie }
+    let story: Story
+    let jobs = [("🧑‍🍳", "🍞", "The bread goes in", "bakes for"), ("👧", "📺", "The show starts", "lasts"),
+                ("🧔", "🚶", "We leave", "walk for"), ("👩‍🏫", "📝", "The test starts", "takes")]
     if k == 6 {
         dur = 5 * Int.random(in: m.rampInt(3, 5, from: 7.5, to: 9)...m.rampInt(9, 11, from: 7.5, to: 9))
         if Bool.random() {                                   // crosses noon
@@ -218,36 +225,51 @@ private func ctElapsed(_ m: ArcadeModel, k: Int, read: Bool, n: Int) -> CTTask {
         } else {
             given24 = 7 * 60 + 5 * Int.random(in: 0...(13 * 12))   // 7:00 a.m. … 8:00 p.m.
         }
-        // (The a.m./p.m. never ends a sentence, so no "a.m.." double stop.)
-        let jobs = [("🧑‍🍳", "🍞", "The bread goes in", "bakes for"), ("👧", "📺", "The show starts", "lasts"),
-                    ("🧔", "🚶", "We leave", "walk for"), ("👩‍🏫", "📝", "The test starts", "takes")]
-        let j = jobs.randomElement()!
-        who = j.0; pic = j.1
-        line = read ? "\(j.2) at the time on the clock, \(ctPartOfDay(given24)), and \(j.3) \(dur) minutes. When is it over?"
-                    : "\(j.2) at \(ctAmPm(given24)) and \(j.3) \(dur) minutes. When is it over?"
+        story = .job(Int.random(in: 0..<jobs.count))
     } else {
         dur = 60 + 5 * Int.random(in: 1...m.rampInt(14, 23, from: 9, to: 11))
         if Bool.random() {
             given24 = Bool.random() ? 10 * 60 + 5 * Int.random(in: 0...23) : 6 * 60 + 5 * Int.random(in: 0...(15 * 12))
-            who = "🧑‍✈️"; pic = "🚂"
-            line = read ? "The train leaves at the time on the clock, \(ctPartOfDay(given24)). The trip takes \(ctDuration(dur)). When does it arrive?"
-                        : "The train leaves at \(ctAmPm(given24)) and the trip takes \(ctDuration(dur)). When does it arrive?"
+            story = .train
         } else {
             forward = false
             // A late show that ends after midnight, or an afternoon/evening one.
             given24 = Bool.random() ? 5 * Int.random(in: 0...18) : 13 * 60 + 5 * Int.random(in: 0...(10 * 12))
-            who = "🧑‍🎤"; pic = "🎬"
-            line = read ? "The movie ends at the time on the clock, \(ctPartOfDay(given24)). It is \(ctDuration(dur)) long. When did it start?"
-                        : "The movie ends at \(ctAmPm(given24)) and is \(ctDuration(dur)) long. When did it start?"
+            story = .movie
         }
     }
-    let ans24 = ((given24 + (forward ? dur : -dur)) % 1440 + 1440) % 1440
+    // Never an answer of exactly noon or midnight: "12:00" there is neither before nor after
+    // noon, so the a.m./p.m. question has no fair answer for a child.
+    var ans24 = 0
+    for _ in 0..<4 {
+        ans24 = ((given24 + (forward ? dur : -dur)) % 1440 + 1440) % 1440
+        if ans24 % 720 != 0 { break }
+        dur += 5
+    }
+    // (The a.m./p.m. never ends a sentence, so no "a.m.." double stop.)
+    let who: String, pic: String, line: String
+    switch story {
+    case .job(let i):
+        let j = jobs[i]
+        who = j.0; pic = j.1
+        line = read ? "\(j.2) at the time on the clock, \(ctPartOfDay(given24)), and \(j.3) \(dur) minutes. When is it over?"
+                    : "\(j.2) at \(ctAmPm(given24)) and \(j.3) \(dur) minutes. When is it over?"
+    case .train:
+        who = "🧑‍✈️"; pic = "🚂"
+        line = read ? "The train leaves at the time on the clock, \(ctPartOfDay(given24)). The trip takes \(ctDuration(dur)). When does it arrive?"
+                    : "The train leaves at \(ctAmPm(given24)) and the trip takes \(ctDuration(dur)). When does it arrive?"
+    case .movie:
+        who = "🧑‍🎤"; pic = "🎬"
+        line = read ? "The movie ends at the time on the clock, \(ctPartOfDay(given24)). It is \(ctDuration(dur)) long. When did it start?"
+                    : "The movie ends at \(ctAmPm(given24)) and is \(ctDuration(dur)) long. When did it start?"
+    }
     var t = CTTask(target: ans24 % 720, start: given24 % 720, snap: 5, who: who, picture: pic, big: "", line: line, say: line)
     t.kind = k; t.age = m.d - ctTiers[k]
     t.half = ans24 / 720
     t.startHalf = given24 / 720
     t.shownHalf = t.startHalf
     t.askHalf = true
+    t.forward = forward
     if read {
         // Wrong-but-tempting: the other half of the day, an hour off, the wrong way round, a notch off.
         let crosses = t.half != t.startHalf
@@ -263,6 +285,37 @@ private func ctElapsed(_ m: ArcadeModel, k: Int, read: Bool, n: Int) -> CTTask {
     }
     return t
 }
+
+/// What the bubble says after a round: the headline, and (on a miss) the reason. Shared by the
+/// view and the self-check so every line the child sees is checked.
+func ctFeedback(_ t: CTTask, right: Bool, setBy: Int) -> (String, String) {
+    if right { return ("Cock-a-doodle-doo! 🎉", "") }
+    let head = t.read ? "It's \(t.answerText)" : "It should be \(t.answerText)"
+    let why: String
+    if t.read {
+        if t.kind >= 6 {
+            if t.half != t.startHalf {
+                // Which edge of the day did it cross? Forward: a.m. → p.m. is past noon.
+                // Backward: a p.m. end with an a.m. start went back before noon.
+                let noon = t.forward ? t.startHalf == 0 : t.startHalf == 1
+                why = t.forward ? "It went past \(noon ? "noon" : "midnight") — so it's \(t.half == 1 ? "p.m." : "a.m.") now."
+                                : "It started before \(noon ? "noon" : "midnight") — so it was \(t.half == 1 ? "p.m." : "a.m.") then."
+            } else {
+                why = t.forward ? "Count on from the clock's time." : "Count back from the clock's time."
+            }
+        } else if t.kind != 4 {
+            why = "That's \(ctWords(t.target))."
+        } else {
+            why = ""
+        }
+    } else if t.askHalf && setBy == ((t.target % 720) + 720) % 720 {
+        why = "Right time — but it's \(t.half == 1 ? "p.m. (after noon)" : "a.m. (before noon)")."
+    } else {
+        why = "You set \(ctDigital(setBy)) — that's \(ctWords(setBy))"
+    }
+    return (head, why)
+}
+
 
 // MARK: - Model
 
@@ -318,7 +371,30 @@ private final class ClockModel: ArcadeModel {
                 if tg % t.snap != 0 { errs.append("unreachable \(ctDigital(tg)) snap \(t.snap)") }
                 if t.minuteLocked && (tg % 60 != 0 || st % 60 != 0) { errs.append("locked off the hour") }
                 if ctWords(tg).isEmpty { errs.append("words") }
-                if t.line.contains("..") && !t.line.contains("…") { errs.append("double stop: \(t.line)") }
+                // Every string the child sees or hears: card, speech, choices, and the feedback for
+                // a right answer, a wrong time, and the right time in the wrong half.
+                var shown = [t.line, t.say] + t.choices
+                for (r, by) in [(true, tg), (false, (tg + 5) % 720), (false, tg)] {
+                    let fb = ctFeedback(t, right: r, setBy: by); shown += [fb.0, fb.1]
+                }
+                for s in shown where s.contains("a.m..") || s.contains("p.m..") || s.contains("..") && !s.contains("…") {
+                    errs.append("double stop: \(s)")
+                }
+                // Feedback about crossing noon/midnight must match the direction and the halves.
+                if t.kind >= 6 && t.read {
+                    let why = ctFeedback(t, right: false, setBy: tg).1
+                    let given = st + t.startHalf * 720
+                    if t.half != t.startHalf {
+                        // The edge crossed: going forward from a.m., or back from p.m., it's noon.
+                        let noon = t.forward ? given < 720 : given >= 720
+                        if !why.contains(noon ? "noon" : "midnight") || why.contains(noon ? "midnight" : " noon") {
+                            errs.append("crossing words: \(t.line) → \(why)")
+                        }
+                    } else if why.contains("noon") || why.contains("midnight") {
+                        errs.append("says crossed but didn't: \(why)")
+                    }
+                }
+                if t.askHalf && tg == 0 { errs.append("answer at exactly noon/midnight: \(t.line)") }
                 if read {
                     if t.choices.count < 2 || t.choices.count > 4 { errs.append("\(t.choices.count) choices") }
                     if Set(t.choices).count != t.choices.count { errs.append("duplicate choices \(t.choices)") }
@@ -342,9 +418,16 @@ private final class ClockModel: ArcadeModel {
                                         (3 * 60 + 30, "half past three"), (4 * 60 + 1, "one minute past four"), (9 * 60 + 53, "seven minutes to ten")]
         for (t, w) in checks where ctWords(t) != w { errs.append("words \(t): \(ctWords(t)) ≠ \(w)") }
         if ctDigital(0) != "12:00" || ctDigital(7 * 60 + 5) != "7:05" { errs.append("digital") }
-        if ctAmPm(0) != "12:00 a.m." || ctAmPm(720) != "12:00 p.m." || ctAmPm(11 * 60 + 40 + 35) != "12:15 p.m." || ctAmPm(-50) != "11:10 p.m." {
+        if ctAmPm(0) != "12:00 midnight" || ctAmPm(720) != "12:00 noon" || ctAmPm(11 * 60 + 40 + 35) != "12:15 p.m."
+            || ctAmPm(-50) != "11:10 p.m." || ctAmPm(5) != "12:05 a.m." {
             errs.append("a.m./p.m.")
         }
+        // Hand-made crossing cases: 1:30 p.m. − 2 h 50 started before NOON (not midnight).
+        var back = CTTask(target: 10 * 60 + 40, start: 60 + 30, snap: 5)
+        back.read = true; back.kind = 6; back.choices = ["10:40 a.m."]; back.half = 0; back.startHalf = 1; back.forward = false; back.askHalf = true
+        if !ctFeedback(back, right: false, setBy: 0).1.contains("before noon") { errs.append("backward noon") }
+        var late = back; late.half = 1; late.startHalf = 0; late.target = 10 * 60; late.start = 30
+        if !ctFeedback(late, right: false, setBy: 0).1.contains("before midnight") { errs.append("backward midnight") }
         marketLog("CLOCK SELFTEST: \(errs.isEmpty ? "OK" : "\(errs.count) errors \(Array(Set(errs)).prefix(8))")")
     }
     #endif
@@ -367,7 +450,9 @@ private final class ClockModel: ArcadeModel {
         if d < 6.5 {
             LibraryVoice.say(task.say) { [weak self] in self?.startClock(s) }
         } else {
-            DispatchQueue.main.asyncAfter(deadline: .now() + min(3, LibraryVoice.readingTime(task.line) * 0.5)) { [weak self] in
+            // Not spoken any more, but the clock still waits as long as the card takes to say,
+            // so a long elapsed-time card gets its full reading time first.
+            DispatchQueue.main.asyncAfter(deadline: .now() + LibraryVoice.readingTime(task.say)) { [weak self] in
                 self?.startClock(s)
             }
         }
@@ -602,22 +687,14 @@ private struct CTPlay: View {
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 2) {
                         if model.stage == .done, let r = model.right {
-                            Text(r ? "Cock-a-doodle-doo! 🎉" : (t.read ? "It's \(t.answerText)" : "It should be \(t.answerText)"))
+                            let fb = ctFeedback(t, right: r, setBy: model.setBy)
+                            Text(fb.0)
                                 .font(luFont(19, .heavy)).foregroundStyle(Color(hex: r ? 0x2f7a3a : 0xa33a24))
                                 .lineLimit(2).minimumScaleFactor(0.7)
-                            if !r {
-                                Group {
-                                    if t.read {
-                                        if t.kind < 6 && t.kind != 4 { Text("That's \(ctWords(t.target)).") }
-                                        else if t.kind >= 6 { Text(t.half != t.startHalf ? "It went past \(t.half == 1 ? "noon" : "midnight") — so it's \(t.half == 1 ? "p.m." : "a.m.") now." : "Count on from the clock's time.") }
-                                    } else if t.askHalf && model.setBy == ((t.target % 720) + 720) % 720 {
-                                        Text("Right time — but it's \(t.half == 1 ? "p.m. (after noon)" : "a.m. (before noon)").")
-                                    } else {
-                                        Text("You set \(ctDigital(model.setBy)) — that's \(ctWords(model.setBy))")
-                                    }
-                                }
-                                .font(luFont(14, .bold)).foregroundStyle(Color(hex: Lu.inkDark).opacity(0.75))
-                                .lineLimit(2).minimumScaleFactor(0.7)
+                            if !fb.1.isEmpty {
+                                Text(fb.1)
+                                    .font(luFont(14, .bold)).foregroundStyle(Color(hex: Lu.inkDark).opacity(0.75))
+                                    .lineLimit(2).minimumScaleFactor(0.7)
                             }
                         } else {
                             HStack(spacing: 8) {

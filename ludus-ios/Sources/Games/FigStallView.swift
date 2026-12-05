@@ -201,6 +201,7 @@ private final class FigStallModel: ArcadeModel {
         patience = d < 5.8 || sale.age < 1 ? 0 : ramp(45, 20, from: 5.8, to: 10)
         deadline = nil
         let s = serial
+        countPending = nil        // a stale count from the last sale is never said over this one
         if d < 3 {
             // Said exactly as the bubble shows it.
             LibraryVoice.say("\(order) Here's \(sale.paidSum) cents.")
@@ -230,15 +231,29 @@ private final class FigStallModel: ArcadeModel {
         guard phase == .playing, stage == .giving else { return }
         given.append(k)
         Sfx.play(.coin, volume: 0.7); Haptics.tap(0.45)
+        // Count up out loud, the cashier's way — "38… 39… 40… 50!" — right up to the last piece.
+        if givenSum <= sale.change && d < 3.5 && sale.showTrack {
+            let v = sale.total + givenSum
+            sayCount((v < 100 ? "\(v)" : usMoney(v)) + (givenSum == sale.change ? "!" : ""))
+        }
         if givenSum > sale.change {
             note = "Too much! The change is \(usMoney(sale.change))."
             resolve(false)
         } else if givenSum == sale.change && !needsDone {
             resolve(true)
-        } else if d < 3.5 && sale.showTrack {
-            // Count up out loud, the cashier's way: "38… 39… 40… 50!"
-            let v = sale.total + givenSum
-            LibraryVoice.say(v < 100 ? "\(v)" : usMoney(v))
+        }
+    }
+
+    /// Says a running total without cutting the one being said: a tap made while a number is
+    /// still being spoken waits, and only the newest waiting total is said next.
+    private var countSpeaking = false, countPending: String?
+    private func sayCount(_ s: String) {
+        if countSpeaking { countPending = s; return }
+        countSpeaking = true
+        LibraryVoice.say(s) { [weak self] in
+            guard let self else { return }
+            self.countSpeaking = false
+            if let p = self.countPending { self.countPending = nil; self.sayCount(p) }
         }
     }
 
@@ -273,7 +288,9 @@ private final class FigStallModel: ArcadeModel {
             miss(delay: 3.4)
         }
         let s = serial
-        DispatchQueue.main.asyncAfter(deadline: .now() + (right ? 1.3 : 3.6)) { [weak self] in
+        // A little longer after a counted-aloud win, so "…40, 50!" finishes before the next order.
+        let counted = d < 3.5 && sale.showTrack
+        DispatchQueue.main.asyncAfter(deadline: .now() + (right ? (counted ? 1.9 : 1.3) : 3.6)) { [weak self] in
             guard let self, self.serial == s, self.phase == .playing, !self.dying else { return }
             self.next()
         }

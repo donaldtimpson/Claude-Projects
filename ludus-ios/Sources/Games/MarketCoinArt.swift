@@ -1,11 +1,12 @@
 import SwiftUI
 
-// MARK: - Coin emblems (the "tails" side of each US coin)
+// MARK: - Coin emblems
 //
-// The silver coins used to differ only by size. Each now carries the picture from its real
-// reverse, drawn bold enough to read at 30 pt: the penny's union shield, the nickel's Monticello
-// (Jefferson's house: steps, columns, a dome), the dime's torch, and the quarter's eagle with its
-// wings spread. A child can tell them apart by picture, as well as by size and colour.
+// The silver coins used to differ only by size. Each now carries a picture a child can tell
+// apart, drawn bold enough to read at 30 pt: the penny's union shield (its reverse since 2010),
+// the nickel's Monticello (Jefferson's house: steps, columns, a dome), the dime's torch (its
+// reverse since 1946), and — because the quarter's reverse keeps changing — Washington's head
+// from its obverse.
 
 /// The emblem shape for a coin, in a unit-ish rect (fill it with the coin's low colour).
 struct USCoinEmblem: Shape {
@@ -15,7 +16,7 @@ struct USCoinEmblem: Shape {
         case .penny: return shield(r)
         case .nickel: return monticello(r)
         case .dime: return torch(r)
-        default: return eagle(r)
+        default: return washington(r)
         }
     }
 
@@ -71,21 +72,12 @@ struct USCoinEmblem: Shape {
         return p
     }
 
-    /// The eagle, wings spread wide and raised.
-    private func eagle(_ r: CGRect) -> Path {
-        var p = Path()
-        p.addEllipse(in: CGRect(origin: pt(r, 0.39, 0.34), size: CGSize(width: r.width * 0.22, height: r.height * 0.42)))   // body
-        p.addEllipse(in: CGRect(origin: pt(r, 0.41, 0.16), size: CGSize(width: r.width * 0.18, height: r.height * 0.18)))   // head
-        for s in [CGFloat(-1), 1] {                                                                                          // wings
-            func q(_ x: CGFloat, _ y: CGFloat) -> CGPoint { pt(r, 0.5 + s * x, y) }
-            p.move(to: q(0.08, 0.4))
-            p.addCurve(to: q(0.5, 0.06), control1: q(0.24, 0.3), control2: q(0.4, 0.2))
-            p.addLine(to: q(0.44, 0.24)); p.addLine(to: q(0.5, 0.26)); p.addLine(to: q(0.4, 0.38))
-            p.addLine(to: q(0.46, 0.42)); p.addLine(to: q(0.3, 0.5))
-            p.addQuadCurve(to: q(0.08, 0.56), control: q(0.16, 0.56))
-            p.closeSubpath()
-        }
-        p.move(to: pt(r, 0.42, 0.74)); p.addLine(to: pt(r, 0.5, 0.94)); p.addLine(to: pt(r, 0.58, 0.74)); p.closeSubpath()   // tail
+    /// Washington's head (facing left), the quarter's obverse since 1932 — its reverse has changed
+    /// many times (eagle, state and park designs, women), so no reverse is drawn as "the" quarter.
+    private func washington(_ r: CGRect) -> Path {
+        var p = USProfile().path(in: CGRect(origin: pt(r, 0.18, 0.04), size: CGSize(width: r.width * 0.64, height: r.height * 0.84)))
+        // His tied-back queue of hair, so the head reads as Washington's and not a plain bust.
+        p.addEllipse(in: CGRect(origin: pt(r, 0.68, 0.34), size: CGSize(width: r.width * 0.16, height: r.height * 0.14)))
         return p
     }
 }

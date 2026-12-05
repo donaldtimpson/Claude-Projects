@@ -10,11 +10,14 @@ import SwiftUI
     m.level = keep
 }
 
-/// Self-test output: printed and appended to Documents/market_selftest.txt (readable from the host).
+/// Self-test output: printed and written to Documents/market_selftest.txt (readable from the host).
+/// The file starts fresh with each launch, so an old "OK" line can't hide a new failure.
+nonisolated(unsafe) private var marketLogFresh = true
 func marketLog(_ s: String) {
     print(s)
     let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("market_selftest.txt")
-    let old = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+    let old = marketLogFresh ? "" : ((try? String(contentsOf: url, encoding: .utf8)) ?? "")
+    marketLogFresh = false
     try? (old + s + "\n").write(to: url, atomically: true, encoding: .utf8)
 }
 #endif
@@ -133,8 +136,8 @@ struct MarketChoiceButton: View {
 // Real sizes, real colours: the dime is the SMALLEST coin (17.91 mm) though worth more than the
 // penny (19.05) and nickel (21.21); the quarter is the biggest (24.26). Penny = copper, the rest
 // silver; dimes and quarters have a ridged (reeded) edge, pennies and nickels are smooth.
-// Coins show their reverse (MarketCoinArt.swift): penny shield, nickel Monticello, dime torch,
-// quarter eagle; the nickel's metal is a duller grey. Bills keep a simple portrait silhouette.
+// Coins carry a picture each (MarketCoinArt.swift): penny shield, nickel Monticello, dime torch
+// (their reverses), quarter Washington's head (its obverse); the nickel's metal is a duller grey. Bills keep a simple portrait silhouette.
 
 enum USMoney: Int, CaseIterable, Hashable, Comparable {
     case penny = 1, nickel = 5, dime = 10, quarter = 25, one = 100, five = 500, ten = 1000, twenty = 2000
