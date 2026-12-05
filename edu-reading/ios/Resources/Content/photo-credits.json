@@ -640,22 +640,6 @@
     "source": "https://www.flickr.com/photos/22714323@N06/3216348493"
   },
   {
-    "word": "goose",
-    "asset": "goose",
-    "title": "",
-    "creator": "digitalART2",
-    "license": "by",
-    "source": "https://www.flickr.com/photos/44237541@N00/2181934550"
-  },
-  {
-    "word": "goose",
-    "asset": "goose-2",
-    "title": "",
-    "creator": "©Moon Photography by Mel",
-    "license": "by",
-    "source": "https://www.flickr.com/photos/70263051@N00/2375491289"
-  },
-  {
     "word": "bee",
     "asset": "bee",
     "title": "",
@@ -864,16 +848,16 @@
     "source": "https://www.flickr.com/photos/62295966@N07/15212122077"
   },
   {
-    "word": "melon",
-    "asset": "melon",
+    "word": "watermelon",
+    "asset": "watermelon",
     "title": "",
     "creator": "waferboard",
     "license": "by",
     "source": "https://www.flickr.com/photos/60944931@N00/5966455913"
   },
   {
-    "word": "melon",
-    "asset": "melon-2",
+    "word": "watermelon",
+    "asset": "watermelon-2",
     "title": "",
     "creator": "Jamiesrabbits",
     "license": "by",
@@ -982,14 +966,6 @@
     "creator": "Smabs Sputzer (1956-2017)",
     "license": "by",
     "source": "https://www.flickr.com/photos/10413717@N08/4935996570"
-  },
-  {
-    "word": "cheese",
-    "asset": "cheese-2",
-    "title": "",
-    "creator": "_gee_",
-    "license": "by",
-    "source": "https://www.flickr.com/photos/32426344@N00/4090407169"
   },
   {
     "word": "rice",
@@ -1272,20 +1248,12 @@
     "source": "https://www.flickr.com/photos/93095839@N08/8645969039"
   },
   {
-    "word": "bag",
-    "asset": "bag",
-    "title": "",
-    "creator": "Denna Jones",
-    "license": "by",
-    "source": "https://www.flickr.com/photos/95267793@N00/2381701367"
-  },
-  {
-    "word": "bag",
-    "asset": "bag-2",
-    "title": "",
-    "creator": "Denna Jones",
-    "license": "by",
-    "source": "https://www.flickr.com/photos/95267793@N00/3371006146"
+    "word": "backpack",
+    "asset": "backpack",
+    "title": "A small blue kids' backpack",
+    "creator": "Faisal Ahammad",
+    "license": "cc0",
+    "source": "https://wordpress.org/photos/photo/18769e115f/"
   },
   {
     "word": "broom",
@@ -1326,14 +1294,6 @@
     "creator": "Markus Grossalber",
     "license": "by",
     "source": "https://www.flickr.com/photos/58883622@N02/11153760234"
-  },
-  {
-    "word": "blanket",
-    "asset": "blanket",
-    "title": "",
-    "creator": "andymudrak",
-    "license": "by",
-    "source": "https://www.flickr.com/photos/66477724@N03/49820901073"
   },
   {
     "word": "stairs",
@@ -1417,7 +1377,7 @@
   },
   {
     "word": "kettle",
-    "asset": "kettle",
+    "asset": "kettle-2",
     "title": "",
     "creator": "www.trek.today",
     "license": "by",
@@ -1425,7 +1385,7 @@
   },
   {
     "word": "kettle",
-    "asset": "kettle-2",
+    "asset": "kettle",
     "title": "",
     "creator": "sanjoyg",
     "license": "by",
@@ -1760,12 +1720,12 @@
     "source": "https://www.flickr.com/photos/15323831@N05/5883815136"
   },
   {
-    "word": "sea",
-    "asset": "sea",
-    "title": "",
-    "creator": "Unknown",
+    "word": "ocean",
+    "asset": "ocean",
+    "title": "Blue Ocean Waves",
+    "creator": "Image Catalog",
     "license": "cc0",
-    "source": "https://www.rawpixel.com/image/3297720/free-photo-image-best-stone-pictures-images-cc0-creative-commons"
+    "source": "https://www.flickr.com/photos/132795455@N08/20545162514"
   },
   {
     "word": "sand",
@@ -1814,14 +1774,6 @@
     "creator": "VinothChandar",
     "license": "by",
     "source": "https://www.flickr.com/photos/44345361@N06/5709631052"
-  },
-  {
-    "word": "hill",
-    "asset": "hill-2",
-    "title": "",
-    "creator": "r-z",
-    "license": "by",
-    "source": "https://www.flickr.com/photos/66795748@N00/3690169484"
   },
   {
     "word": "rock",
@@ -1888,16 +1840,8 @@
     "source": "https://www.flickr.com/photos/132033298@N04/38571618195"
   },
   {
-    "word": "puddle",
-    "asset": "puddle",
-    "title": "",
-    "creator": "*rboed*",
-    "license": "by",
-    "source": "https://www.flickr.com/photos/92082510@N04/15193237024"
-  },
-  {
     "word": "farm",
-    "asset": "farm",
+    "asset": "farm-2",
     "title": "",
     "creator": "Elvert Barnes",
     "license": "by",
@@ -1905,15 +1849,7 @@
   },
   {
     "word": "farm",
-    "asset": "farm-2",
-    "title": "",
-    "creator": "Nicholas_T",
-    "license": "by",
-    "source": "https://www.flickr.com/photos/14922165@N00/2596953126"
-  },
-  {
-    "word": "farm",
-    "asset": "farm-3",
+    "asset": "farm",
     "title": "",
     "creator": "Me in ME",
     "license": "by",
@@ -1928,8 +1864,8 @@
     "source": "https://www.flickr.com/photos/34608255@N08/4606556120"
   },
   {
-    "word": "shop",
-    "asset": "shop",
+    "word": "store",
+    "asset": "store",
     "title": "",
     "creator": "decar66",
     "license": "by",
@@ -2120,22 +2056,6 @@
     "source": "https://www.flickr.com/photos/186236561@N02/49618047631"
   },
   {
-    "word": "eye",
-    "asset": "eye",
-    "title": "",
-    "creator": "Ivan Radic",
-    "license": "by",
-    "source": "https://www.flickr.com/photos/26344495@N05/15698387110"
-  },
-  {
-    "word": "eye",
-    "asset": "eye-2",
-    "title": "",
-    "creator": "Ivan Radic",
-    "license": "by",
-    "source": "https://www.flickr.com/photos/26344495@N05/16105023612"
-  },
-  {
     "word": "shoe",
     "asset": "shoe",
     "title": "",
@@ -2320,24 +2240,8 @@
     "source": "https://www.flickr.com/photos/92334668@N07/11123538363"
   },
   {
-    "word": "ride",
-    "asset": "ride",
-    "title": "",
-    "creator": "dadblunders",
-    "license": "by",
-    "source": "https://www.flickr.com/photos/17176594@N06/8644936719"
-  },
-  {
     "word": "water",
     "asset": "water",
-    "title": "Glass of water.",
-    "creator": "by claire",
-    "license": "by",
-    "source": "https://www.flickr.com/photos/35137234@N06/4230612281"
-  },
-  {
-    "word": "water",
-    "asset": "water-2",
     "title": "Glass of Water",
     "creator": "Greg Riegler Photography",
     "license": "by",
@@ -2536,14 +2440,6 @@
     "source": "https://www.flickr.com/photos/22083482@N03/4071663770"
   },
   {
-    "word": "stick",
-    "asset": "stick",
-    "title": "Walking Stick - Wood & Silver, Continental Europe, circa 1880",
-    "creator": "Museums Victoria",
-    "license": "by",
-    "source": "https://collections.museumsvictoria.com.au/items/1452669"
-  },
-  {
     "word": "ant",
     "asset": "ant",
     "title": "Ant 842",
@@ -2616,16 +2512,16 @@
     "source": "https://www.flickr.com/photos/44345361@N06/5139245960"
   },
   {
-    "word": "motorbike",
-    "asset": "motorbike",
+    "word": "motorcycle",
+    "asset": "motorcycle",
     "title": "Triumph Motorcycle",
     "creator": "hyku",
     "license": "by",
     "source": "https://www.flickr.com/photos/12734746@N00/432332907"
   },
   {
-    "word": "motorbike",
-    "asset": "motorbike-2",
+    "word": "motorcycle",
+    "asset": "motorcycle-2",
     "title": "Ducati motorcycle",
     "creator": "Matthew Paul Argall",
     "license": "by",
@@ -2752,8 +2648,8 @@
     "source": "https://stocksnap.io/photo/pineapple-fruit-A7Z4GHXHSB"
   },
   {
-    "word": "fire engine",
-    "asset": "fire engine",
+    "word": "fire truck",
+    "asset": "fire truck",
     "title": "Hillsboro Oregon Fire Truck",
     "creator": "born1945",
     "license": "by",
@@ -3160,14 +3056,6 @@
     "source": "https://www.flickr.com/photos/23409087@N00/4781388665"
   },
   {
-    "word": "foot",
-    "asset": "foot",
-    "title": "Man standing in a grass field bare foot",
-    "creator": "Ivan Radic",
-    "license": "by",
-    "source": "https://www.flickr.com/photos/26344495@N05/51407843045"
-  },
-  {
     "word": "hat",
     "asset": "hat",
     "title": "Hat",
@@ -3206,14 +3094,6 @@
     "creator": "tami.vroma",
     "license": "by",
     "source": "https://www.flickr.com/photos/32314864@N02/3022849925"
-  },
-  {
-    "word": "park",
-    "asset": "park-2",
-    "title": "playground",
-    "creator": "SmartSignBrooklyn",
-    "license": "by",
-    "source": "https://www.flickr.com/photos/102473613@N07/10213718205"
   },
   {
     "word": "shirt",
@@ -3256,8 +3136,8 @@
     "source": "https://wordpress.org/photos/photo/94669c8604/"
   },
   {
-    "word": "sofa",
-    "asset": "sofa",
+    "word": "couch",
+    "asset": "couch",
     "title": "Couch",
     "creator": "brianteutsch",
     "license": "by",
