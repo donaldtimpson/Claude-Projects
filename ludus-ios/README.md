@@ -22,39 +22,84 @@ speaks (Library, Market…) can take a few seconds in the simulator while speech
   (`WorldView.swift`). The seals' gilt ring segments = games won in that world. Sideways
   iPads use "Atlas and Ledger": the map is a left column and a lacquer side panel holds the
   plaque, the arrival card (it slides in from the edge) and the rank + coins.
-- **Coins on the home bar → the Villa** (`VillaView.swift`): where the arcade's money goes.
-- **Rank on the home bar → the Tabularium** (`TabulariumView.swift`): rank ladder, every
-  game's laurels, the sound switch.
+- **The coin corner of the home bar → the Album** (`Album/`): where silver is spent (a fan of
+  cards + the silver count; a gold dot when a card is ready to gild or buy).
+- **Rank, and the laurel corner, on the home bar → the Tabularium** (`TabulariumView.swift`):
+  rank ladder, every game's laurels, the sound switch. The bar shows the laurel COUNT, never the
+  gold balance (gold shows only where it's spent: the Wonders page and Prizes).
+- **First launch** (`Onboarding.swift`): a spoken "What's your name?" seal-maker (grown-up skip),
+  then a pointing hand at the Temple. **"Who's playing?"** comes back after 10+ min away when 2+
+  children share the device (`Profiles.swift`).
 - **Worlds catalog** (`Worlds.swift`) — every game's title, premise, how-to and routing.
 
 ## The economy (`Economy.swift`)
 
-- **Denarii** (silver) — spending money. Every game pays the same: 1 per right answer,
-  +5 per level climbed. (Score is each game's own business.)
+- **Denarii** (silver) — spending money, by **frontier pay** (`LudusEconomy.pay`, called from
+  GameKit's `hit()`): a right answer pays 2 when the child plays at or above their *own* best
+  Gradus in that game, else 1; a level climbed pays +10 when it's a new best, else +5. Relative to
+  the child, so the youngest earn as much as the oldest, and farming easy levels pays half.
+  (Score is each game's own business.)
 - **Aurei** (gold) — earned only by **laurels**: bronze 1, silver +2, gold +3 per game (up to
   6 a game, 240 in all). Computed from progress — never bought, never stored separately.
 - **Rank** = aurei *earned* (not the balance), so spending never demotes, and it runs the
   whole way to the 240 the laurels can earn: Tiro → Legionary (5) → Centurion (20) →
   Tribune (45) → Legate (80) → Consul (130) → Caesar (200).
-- **The Villa estate** (`VillaView.swift`, `Villa/`) — where both coins go:
-  - **The garden** — the starting scene: garden, water, statues, pets for denarii; grand works
-    (golden eagle, chariot, golden roof, elephant) for aurei. Catalog: `gardenCatalog`.
-  - **Eight wings**, one per world (`Villa/VillaEstate.swift`): a wing opens once the child holds
-    a laurel in that world and is built with denarii (250, then +50 each); each is a drawn room
-    furnished with ~8 themed denarii items, each with a true one-line fact (`Villa/Wing*.swift`).
-    An unbuilt wing shows a faded preview of the furnished room.
-  - **Prizes** (`Villa/VillaPrizes.swift`) — real rewards a grown-up writes and prices in silver
-    (everyday) or gold (big), claimable again and again; the claim waits on the board until a
-    grown-up marks it given. Grown-up mode is behind a 4-digit PIN set on first use.
-  - **Saving goal** — tapping something the child can't afford yet makes it the goal; the
-    game-over card then says how close it is ("40 more denarii for the Fountain").
-  - Rough budget at ~150 denarii a day: garden 1,275 + wings 3,400 to build + ~6,600 to furnish
-    ≈ 75 days of things; silver prizes never run out. Gold: 22 for grand works, the rest prizes.
+- **The Album** (`Album/`, content in `Resources/Album/cards.json`) — a collectible card album:
+  - **Pages**: eight world pages of 24 picture-fact cards (12 common at 20 silver, 8 uncommon at
+    35, 4 rare at 60 — 760 a page ≈ 4–5 days of play) and a **Wonders** page of 12 legendary cards
+    bought with gold (5 each). New pages ship as data: add a page and its cards to `cards.json`.
+  - **The market stall**: three face-up cards, restocked after every game (`LudusStore.award`
+    counts runs); no packs, no odds, no duplicates. A tap only says the name and price (spoken);
+    **press and hold** buys. Can't afford it? No buzzer — "Save for this" makes it the goal.
+  - **Gilding**: a bought card is grey (a shadow) until the child answers its question — spoken,
+    with picture choices: 2 while the child is new, 3 from 4 laurels, 4 from 20 (`Album.choiceCount`).
+    Right = the card turns over gold. A miss shows and reads the answer, costs nothing, and the
+    card can be tried again after the next game.
+  - **Tarnish**: gilded cards dull after 7 days, then 14, 28, up to 60 (spaced review). One right
+    answer polishes; "Polish 5 cards" pays 2 silver each. A dull card still counts.
+  - **Covers**: each world page's cover is its drawn room (`Villa/Wing*.swift`, the old villa
+    wings), furnishing itself as the page gilds; a finished page gets gold leaf. The Colosseum's
+    room is now *The Game Court* (Logic). The Wonders cover is a skyline of the twelve.
+  - **Laurel gifts**: winning a game gives its *signature card* (one per game, `sig` in the JSON).
+  - **Prizes** (`Album/Prizes.swift`) — real rewards a grown-up writes and prices in silver
+    (everyday) or gold (big). One list for the whole family; each claim carries the player who
+    made it. Hold to claim; the claim waits on the board until a grown-up marks it given — or
+    refunds it. Grown-up mode is behind a 4-digit PIN: setting the first one takes a 3-second hold
+    and an "I'm a grown-up" step. A forgotten PIN is reset from the iPad's **Settings → Ludus →
+    Reset prizes PIN** (`Resources/Settings.bundle`, honoured at launch and on every return).
+  - **Saving goal** — one at a time (a card or a prize), shown as a picture and a fill bar in the
+    Album and after every game (`EconomyGoalView`).
+- **Migration** (`Album.migrate`, economy version 2): once per player, the villa's things and the
+  coins are reset (laurels, levels and bests untouched); the child gets 200 silver and every
+  laurel-holding game's signature card already gilded; per-player prize lists merge into the
+  family list; a spoken "Your villa became an album" card shows once on the map.
 
 ## GameKit — how every game is built (`GameKit.swift`)
 
 A game = an `ArcadeModel` subclass + its play view inside `ArcadeShell`, which owns the HUD,
-the intro card (how to play, laurel goals, start level), the level-up banner and game-over.
+the intro, the 3-2-1, the laurel moment, the pause card and game-over (views in `ShellViews.swift`).
+The shell is built for a 7-year-old who can barely read:
+
+- **It speaks** (`ShellVoice`, on `LibraryVoice`): the how-to (each picture step lights as it's
+  read), the laurel moment, the game-over summary, "Now hearts count!". Silent under the sound
+  switch / `LUDUS_MUTE`.
+- **Intro:** the full spoken how-to for a game's first two plays (`LudusPlays`), then straight
+  into a 3-2-1 — or, once a laurel opened a later start, a quick "where do you start?" card.
+  "?" in the HUD pauses and reads the how-to again.
+- **One picture of progress, the laurel path** (`LaurelPath`): steps 1…8 with bronze / silver /
+  gold wreaths on the game's goal levels, Arabic numbers. Same picture in the intro, HUD, pause,
+  game-over and the world page's tablets. "Win" = the bronze laurel, everywhere.
+- **HUD:** ✕ (44 pt) · ? · laurel path · hearts over the run's coin purse (coins fly into it on
+  every payout). Level 1 shows PRACTICE instead of hearts (misses are free there).
+- **Laurel moment:** a laurel won mid-run sets `phase = .celebrating` — play freezes behind the
+  same `phase == .playing` guards as a pause; the wreath drops, the voice says it, "Keep going"
+  re-deals through `onBegin()`. Plain level-ups never cover play: the HUD marker bounces.
+- **Game over** is a celebration: the path climbs from the run's start to how far it got, the
+  coins count up, then ↻ Again · ⏭ Start at <laurel level> · 🏛 Back (64-pt pictures).
+  `ArcadeShell.goalView` (= `ArcadeHooks.goalView`) is a slot for the economy's goal widget; the app
+  sets it at launch to `EconomyGoalView` (saving goal or next stall card, picture + fill bar).
+- **Payout:** `ArcadeModel.payout(_:)` is THE one place the denarii rates live; it asks
+  `LudusEconomy.pay` (frontier pay: 2 / 1 per answer, +10 / +5 per level).
 
 - **Continuous difficulty.** Tune everything off `model.d` — a smooth number that climbs a
   little with every right answer (2.5 = halfway through Gradus II) and eases back after a
@@ -74,18 +119,25 @@ the intro card (how to play, laurel goals, start level), the level-up banner and
 - **iPad = the phone layout, scaled.** `LudusStage` (GameKit.swift) lays every screen out at
   phone height (900 pt), as wide as the screen's shape allows, and scales it to fill a tablet
   (≈1.3× on iPad, 1.5× on a 13" Pro). Games are staged by `ArcadeShell`; the map, world pages,
-  Villa and Tabularium are wrapped at their presentation. Screen-relative geometry uses the
+  Album and Tabularium are wrapped at their presentation. Screen-relative geometry uses the
   `LudusStage.space` coordinate space or `LudusStage.screen`, never `.global` / `UIScreen`.
 - **Pausing is free.** ✕ mid-run or leaving the app sets `phase = .paused`; resume re-deals via
-  `onBegin()`. Keep every timer and callback behind `phase == .playing`.
+  `onBegin()`. Keep every timer and callback behind `phase == .playing` (`.celebrating` relies
+  on the same guards). Leaving from the pause card closes the game at once with a "+N kept" toast.
 
 ### Debug hooks (DEBUG builds, via env / `SIMCTL_CHILD_…`)
 
 `LUDUS_GAME=<id>` open a game · `LUDUS_AUTOPLAY=1` skip the intro · `LUDUS_BOT=0.9`
 (+`LUDUS_BOT_EVERY`) autoplay · `LUDUS_START_LEVEL=n` · `LUDUS_WORLD=<subject>` ·
-`LUDUS_SCREEN=villa|records` · `LUDUS_GRANT=n` denarii · `LUDUS_AUREI=n` spare gold · `LUDUS_OWN=all|id,id` /
-`LUDUS_VILLA_OWN=id+id` villa items (wings are `wing_<id>`) · `LUDUS_PLACE=garden|prizes|<wing>` · `LUDUS_PRIZES_DEMO=1` ·
-`LUDUS_MUTE=1` · `LUDUS_SELFCHECK=1` (per-game content checks) · `LUDUS_TOUR` (map tour).
+`LUDUS_SCREEN=album|records` · `LUDUS_GRANT=n` denarii · `LUDUS_AUREI=n` spare gold ·
+`LUDUS_ALBUM=empty|starter|half|full|tarnish` album state · `LUDUS_ALBUM_PAGE=<page id>|prizes` ·
+`LUDUS_RECALL=<card id>` (+`LUDUS_RECALL_POLISH=1`) open a card's question · `LUDUS_MIGRATE_DEMO=1`
+(an old villa save, migrated at launch: shows the welcome card) · `LUDUS_PRIZES_DEMO=1` ·
+`LUDUS_MUTE=1` · `LUDUS_SELFCHECK=1` (per-game content checks + the Album's cards, stall, tarnish,
+pay and migration: "ALBUM SELFCHECK … PASS") · `LUDUS_TOUR` (map tour) ·
+`LUDUS_INTRO=full|quick|count` · `LUDUS_PAUSE=1` (open the ? card) · `LUDUS_ONBOARD=1|temple` /
+`LUDUS_NO_ONBOARD=1` (first-launch tour; UI tests turn it off) · `LUDUS_REASK_AFTER=s` (seconds away
+before "Who's playing?" is asked again; default 600).
 
 ## The games
 
@@ -97,15 +149,15 @@ the intro card (how to play, laurel goals, start level), the level-up banner and
 | Omnibus Driver | Passengers hop on and off — how many are riding? | `omnibus` |
 | Times Table Ninja | Slice the fruit from the right times table, dodge the bombs. | `timesTableNinja` |
 | Leo's Fountain | Fill each jug to just the right level — ½, ¾, 0.7, 40%. | `fountain` |
-| Libra | Fill the sack until the great scales balance. | `libra` |
+| Libra | Do the same to both pans until the mystery sack stands alone — then name its weight. | `libra` |
 
 ### The Lighthouse — Geography
 
 | Game | Premise | id |
 |---|---|---|
 | Pigeon Post | Pippa the pigeon flies your letters anywhere on the real world map. | `pigeonPost` |
-| Agrippa's Map | Finish Agrippa's great map — drag each land into its place. | `agrippaMap` |
-| Pharos Beam | Swing the lighthouse beam to the ship that calls. | `pharosBeam` |
+| Agrippa's Map | Finish Agrippa's great map — fit each land in, then name them on a map with no holes. | `agrippaMap` |
+| Pharos Beam | Light the way for ships in the dark — guide them past the rocks into Alexandria. | `pharosBeam` |
 | Lost Zoo Ferry | Sail each lost animal home to the right land. | `zooFerry` |
 | Flag Festival | Pop the balloon with the flag the herald calls — then names, continents and capitals. | `flagFrenzy` |
 
@@ -127,7 +179,7 @@ the intro card (how to play, laurel goals, start level), the level-up banner and
 | Mosaic Mender | Mus the mouse pinched a tile — find the one that fits the pattern. | `mosaicMender` |
 | Chariot Code | Plan the chariot's route with arrows, then press GO. | `chariotCode` |
 | Porta Custos | Only gladiators who follow the rule may enter. | `portaCustos` |
-| Torches of the Arena | Light every torch — but each tap flips its neighbours. | `torches` |
+| Arena Seating | Seat every fan — no fan twice in a row or a column (sudoku family: boxes, sightlines, cages). | `torches` |
 
 ### Mount Vesuvius — Science
 
@@ -144,7 +196,7 @@ the intro card (how to play, laurel goals, start level), the level-up banner and
 | Game | Premise | id |
 |---|---|---|
 | Milestone Mason | Carve Roman numerals on the milestones of the Via Appia. | `milestone` |
-| The Dig | Bury each find in its layer — the deeper, the older. | `dig` |
+| The Dig | Build the dig layer by layer — older finds go deeper. | `dig` |
 | Time Guard | Something in the old scene is from the wrong time. Zap it home! | `timeGuard` |
 | Circus Maximus | Steer your chariot through the right gate. | `chariot` |
 | Caesar's Wheel | Turn Caesar's secret wheel to read the message. | `caesarWheel` |

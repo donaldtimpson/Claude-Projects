@@ -33,8 +33,7 @@ enum LibraryVoice {
         }
         // Speak through the silent switch (pre-readers depend on it); mixes with other audio.
         if !sessionReady {
-            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.mixWithOthers])
-            try? AVAudioSession.sharedInstance().setActive(true)
+            LudusAudio.forSpeech()   // off the main thread: activation can stall a launch (LudusAudio)
             sessionReady = true
             synth.delegate = relay
         }
@@ -56,6 +55,9 @@ enum LibraryVoice {
         // seconds), don't hold the game hostage.
         DispatchQueue.main.asyncAfter(deadline: .now() + readingTime(text) * 1.6 + 3) { once.run() }
     }
+
+    /// True while a line is being spoken (lets a later line wait its turn instead of cutting in).
+    static var speaking: Bool { synth.isSpeaking }
 
     static func stop() {
         if synth.isSpeaking { synth.stopSpeaking(at: .immediate) }

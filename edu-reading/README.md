@@ -14,9 +14,10 @@ cd ios && xcodegen generate && open SoundItOut.xcodeproj
 
 ## How a child drives it
 
-**Tap the card, or swipe it away. That is the entire interface.** No Next button,
-no Back button, no chips — a child taps whatever is on screen expecting something
-to happen, so anything that is not the card is a trap. Levels advance on their own;
+**In the card decks: tap the card, or swipe it away. That is the entire interface.**
+No Next button, no chips — a child taps whatever is on screen expecting something
+to happen, so anything that is not the card is a trap. (The games are different:
+Trace, Build a Word and the Draw studio have their own big controls.) Levels advance on their own;
 everything a grown-up would choose lives behind the parental gate.
 
 **Turning a card.** Tap once and the card says what is on it; tap again and it
@@ -146,7 +147,8 @@ grown-ups' area.
 
 ### Two decks, not one
 
-**Photos** and **Drawings** are separate decks. They were interleaved at first —
+**Photos** and **Drawings** can be separate decks (Settings → Pictures; the
+default, Both, mixes them). They were interleaved at first —
 the argument being that meeting a real dog and a drawn one teaches the category —
 but testing showed the drawings are reliably legible while a fair number of the
 photographs are not, and a bad photograph interrupting a good deck is worse than
@@ -155,8 +157,9 @@ less to look past.
 
 ### Every tinted surface is opaque
 
-`Color.mixed(with:amount:)` blends toward another colour and stays opaque. Nothing
-in the app tints with `.opacity()`, because a translucent wash composites over
+`Color.mixed(with:amount:)` blends toward another colour and stays opaque. Surfaces
+that carry chrome (grounds, cards, tiles) never tint with `.opacity()` — small
+state washes in the games do — because a translucent wash composites over
 whatever is behind it — in dark mode the deck's accent ground turned near-black and
 swallowed the dark back chevron drawn on top of it. The app also pins
 `.preferredColorScheme(.light)`: the palette is a single fixed light one, chosen
@@ -376,8 +379,14 @@ down and across, circles, circles with lines, corners and diagonals. Then:
   newest 120) — the gallery, the My World strip and the home Draw card all show it.
   There is also a blank page.
 
-Parts are `trace`, `dot` or `given` (pre-drawn, so early pictures can be rich);
-closed parts are colorable. Every Play session ends with the next undrawn picture.
+Parts are `trace`, `dot`, `given` (pre-drawn, so early pictures can be rich) or
+`free` (any line inside a dashed area — grass, a tail, a crab's legs — kept open
+across strokes until the child pauses); closed parts are colorable, and color fills
+the child's own outline. A part can offer **choose-your-own** shapes (`.choose`:
+pointy or round ears, a smile or an "o") picked from two big buttons before it is
+drawn; the pick is saved with the drawing. Tracing accepts a closed shape either
+way round, never lets a quick swipe skip a small circle (reach is measured along
+the line and 60% of it must be travelled), and keeps each touch a separate line. Every Play session ends with the next undrawn picture.
 `-screen drawsheet` (DEBUG) renders every finished example at once;
 `-screen drawpic -drawstate colour|alive <name>` opens a picture mid-way.
 `UITests/DrawStudioTests.swift` draws the rain with a finger.

@@ -69,6 +69,14 @@ Answer **No** to every data-collection question. No tracking, no third parties.
 ## Export compliance
 Info.plist already sets `ITSAppUsesNonExemptEncryption = false` → no extra docs.
 
+## Screenshots (v2)
+Ready to upload, not in git: `edu-reading/store-screenshots/v2/` — `iphone-*.png`
+(1320×2868, the 6.9" set) and `ipad-*.png` (2064×2752, the 13" set), in order:
+home, snowman alive, house colouring, fridge, Look and Say, a Little Book,
+Letter Sounds, My World. To regenerate: DEBUG build on an iPhone 17 Pro Max /
+iPad Pro 13-inch simulator, first launch `-seed 30 -seeddrawings`, then each
+`-screen …` (see SoundItOutApp.swift), `xcrun simctl io <id> screenshot`.
+
 ## What's New (version 2.0.0)
 ```
 A big new version.

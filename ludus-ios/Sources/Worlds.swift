@@ -47,7 +47,7 @@ func ludusGame(_ id: GameID, onClose: @escaping () -> Void) -> some View {
     case .polyphemus:      PolyphemusView(onClose: onClose)
     case .scrollCatcher:   ScriptoriumView(onClose: onClose)
     case .portaCustos:     PortaCustosView(onClose: onClose)
-    case .torches:         TorchesView(onClose: onClose)
+    case .torches:         ArenaSeatingView(onClose: onClose)   // was Torches of the Arena (id kept for laurels)
     case .chariotCode:     ChariotCodeView(onClose: onClose)
     case .whereLeo:        WhereLeoView(onClose: onClose)
     case .mosaicMender:    MosaicMenderView(onClose: onClose)
@@ -106,21 +106,21 @@ let ludusWorlds: [LudusWorld] = [
         .init(title: "Ballista", mechanic: "aim", premise: "Aim the legion's ballista at the number on the long number line.", game: .ballista,
               icon: "🎯", howTo: how(("📣", "Hear the number"), ("👉", "Drag to aim along the line"), ("🏺", "Let go — smash the pot!"))),
         .init(title: "Omnibus Driver", mechanic: "story-sum", premise: "Passengers hop on and off — how many are riding?", game: .omnibus,
-              icon: "🚌", howTo: how(("👀", "Watch who gets on and off"), ("🧠", "Keep count in your head"), ("👆", "Tap how many are riding"))),
+              icon: "🚌", howTo: how(("👀", "Watch who gets on and off"), ("🧠", "Keep the count stop after stop"), ("👆", "Tap the answer"))),
         .init(title: "Times Table Ninja", mechanic: "slash", premise: "Slice the fruit from the right times table, dodge the bombs.", game: .timesTableNinja,
               icon: "🥷", howTo: how(("📣", "Hear which table to slice"), ("👉", "Swipe fruit from that table"), ("💣", "Never slice a bomb"))),
-        .init(title: "Leo's Fountain", mechanic: "pour", premise: "Fill each jug to just the right level — ½, ¾, 0.7, 40%.", game: .fountain,
-              icon: "🦁", howTo: how(("🏺", "Look at how full"), ("✋", "HOLD to pour"), ("💧", "Let go at just the right level"))),
-        .init(title: "Libra", mechanic: "balance", premise: "Fill the sack until the great scales balance.", game: .libra,
-              icon: "⚖️", howTo: how(("🍎", "Look at the other pan"), ("👆", "Tap weights into the sack"), ("⚖️", "Weigh it — make it level!"))),
+        .init(title: "Leo's Fountain", mechanic: "fill", premise: "Fill each jug to just the right level — ½, ¾, 0.7, 40%.", game: .fountain,
+              icon: "🦁", howTo: how(("🏺", "Look at how full"), ("☝️", "Drag up to fill, down to tip out"), ("✅", "Tap SERVE when it's just right"))),
+        .init(title: "Libra", mechanic: "balance", premise: "Do the same to both pans until the mystery sack stands alone — then name its weight.", game: .libra,
+              icon: "⚖️", howTo: how(("⚖️", "Keep the great scales level"), ("✋", "Drag the same off BOTH pans"), ("❓", "Get the sack alone — what does it weigh?"))),
     ]),
     LudusWorld(name: "Globe Trotters", subject: "Geography", emoji: "🌍", colorHex: Lu.sky, games: [
         .init(title: "Pigeon Post", mechanic: "map-tap", premise: "Pippa the pigeon flies your letters anywhere on the real world map.", game: .pigeonPost,
               icon: "🕊️", howTo: how(("✉️", "Read where the letter goes"), ("👆", "Tap that place on the map"), ("🕊️", "Pippa flies it there!"))),
-        .init(title: "Agrippa's Map", mechanic: "jigsaw", premise: "Finish Agrippa's great map — drag each land into its place.", game: .agrippaMap,
-              icon: "🧩", howTo: how(("🧩", "Pick a piece from the tray"), ("👆", "Drag it to its place"), ("🗺️", "Finish the map!"))),
-        .init(title: "Pharos Beam", mechanic: "compass", premise: "Swing the lighthouse beam to the ship that calls.", game: .pharosBeam,
-              icon: "🗼", howTo: how(("⛵️", "A ship calls from the fog"), ("👆", "Drag the beam to it"), ("🧭", "N is up — until it isn't!"))),
+        .init(title: "Agrippa's Map", mechanic: "jigsaw", premise: "Finish Agrippa's great map — fit each land in, then name them on a map with no holes.", game: .agrippaMap,
+              icon: "🧩", howTo: how(("🧩", "Pick a piece from the tray"), ("👆", "Drag it to its place"), ("🏷️", "Later: no holes — drop the names!"))),
+        .init(title: "Pharos Beam", mechanic: "compass", premise: "Light the way for ships in the dark — guide them past the rocks into Alexandria.", game: .pharosBeam,
+              icon: "draw:pharos", howTo: how(("⛵️", "A ship calls from the dark"), ("👆", "Swing the beam onto it"), ("🧭", "Find N — then read the bearing"))),
         .init(title: "Lost Zoo Ferry", mechanic: "ferry", premise: "Sail each lost animal home to the right land.", game: .zooFerry,
               icon: "🦒", howTo: how(("🦘", "An animal is lost"), ("👆", "Drag it onto a ferry"), ("⛴️", "Sail it home!"))),
         .init(title: "Flag Festival", mechanic: "pop", premise: "Pop the balloon with the flag the herald calls — then names, continents and capitals.", game: .flagFrenzy,
@@ -147,8 +147,8 @@ let ludusWorlds: [LudusWorld] = [
               icon: "🏇", howTo: how(("⬆️", "Tap arrows to plan the route"), ("🍎", "Eat every apple"), ("🏁", "Press GO — reach the flag!"))),
         .init(title: "Porta Custos", mechanic: "gatekeeper", premise: "Only gladiators who follow the rule may enter.", game: .portaCustos,
               icon: "🛡️", howTo: how(("🛡️", "Look at the rule"), ("🚪", "OPEN if he fits it"), ("✋", "SHUT if he doesn't"))),
-        .init(title: "Torches of the Arena", mechanic: "lights-out", premise: "Light every torch — but each tap flips its neighbours.", game: .torches,
-              icon: "🔥", howTo: how(("👆", "Tap a torch"), ("➕", "It and its neighbours flip"), ("🔥", "Light them all!"))),
+        .init(title: "Arena Seating", mechanic: "logic grid", premise: "Seat every fan — no fan twice in a row or a column. Fill the arena!", game: .torches,
+              icon: "🏟️", howTo: how(("👆", "Tap a seat, then a fan"), ("↔️", "No repeats in a row or column"), ("💡", "Stuck? The hint shows how"))),
     ]),
     LudusWorld(name: "Lab Rats", subject: "Science", emoji: "🔬", colorHex: Lu.tangerine, games: [
         .init(title: "Vulcan's Forge", mechanic: "heat & cool", premise: "Melt, boil and freeze things in the fire inside Vesuvius.", game: .forge,
@@ -165,8 +165,8 @@ let ludusWorlds: [LudusWorld] = [
     LudusWorld(name: "Time Travelers", subject: "History", emoji: "🏛️", colorHex: Lu.gold, games: [
         .init(title: "Milestone Mason", mechanic: "carve", premise: "Carve Roman numerals on the milestones of the Via Appia.", game: .milestone,
               icon: "🪨", howTo: how(("✋", "V is a hand of five, X is ten"), ("🪨", "Tap stone letters to carve"), ("🔍", "Read stones, fix bad carvings!"))),
-        .init(title: "The Dig", mechanic: "dig", premise: "Bury each find in its layer — the deeper, the older.", game: .dig,
-              icon: "🦴", howTo: how(("🏺", "Look at the find"), ("👇", "Drag it down to its layer"), ("🦖", "Deeper = longer ago!"))),
+        .init(title: "The Dig", mechanic: "dig", premise: "Build the dig layer by layer — older finds go deeper.", game: .dig,
+              icon: "🏺", howTo: how(("🏺", "A new find comes up"), ("👇", "Drop it above or below the others"), ("🪨", "Deeper = older!"))),
         .init(title: "Time Guard", mechanic: "spot", premise: "Something in the old scene is from the wrong time. Zap it home!", game: .timeGuard,
               icon: "⏳", howTo: how(("👀", "Search the old scene"), ("📱", "Tap the wrong-time thing"), ("🌀", "Zap it home!"))),
         .init(title: "Circus Maximus", mechanic: "race", premise: "Steer your chariot through the right gate.", game: .chariot,

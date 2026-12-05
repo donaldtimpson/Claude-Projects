@@ -3,17 +3,29 @@ import SwiftUI
 // MARK: - Agrippa's Map  (Globe Trotters · jigsaw on the real map)
 //
 // Marcus Agrippa's great map of the world hung in a colonnade in Rome. Here it lies unfinished on
-// the mapmaker's desk: pieces of the world wait in the tray — drag each into its place. A piece
-// dropped near its home snaps in with a thud; a wrong drop slides it to where it really belongs
-// (the hole flashes) — every miss shows the answer. A finished board gets a wax seal.
+// the mapmaker's desk and you finish it. Every miss shows the answer: the piece (or name) slides to
+// where it really belongs and that land flashes; the map also says where you dropped it ("That's
+// Laos!"). A finished board gets a wax seal.
+//
+// Three ways to finish a board:
+//   HOLES   pieces of the world in the tray, each with a dashed hole waiting on the map;
+//   NAMES   no holes at all — the map is whole, every border drawn: drag each NAME TAG onto its land
+//           (the shape can't give it away, only knowing where the country is does);
+//   BLANK   a blank map — coastlines only, no borders: drop each country's piece where it lies.
 //
 // Continuous difficulty (tuned off `d`):
-//   boards fade in by tier — the continents on the world map (1) → famous countries of a continent
-//   (2.5) → more countries (4.5) → smaller ones (6.5); old boards stay as review;
-//   pieces per board 2 → 5; the holes' dashed outlines fade out (d 3 → 7) so the place must be
-//   known, not just matched; snap tolerance 64 pt → 22 pt.
+//   boards fade in by tier — continents on the world (1) → famous countries with holes (2.5) → more
+//   countries with holes (3.8) → NAMES (5) → BLANK map (6.2) → the hard neighbourhoods (7.4: the
+//   Balkans, the Baltic, Central Asia, Indochina, Central America, West Africa… — less famous
+//   countries whose neighbours look alike, as names or on the blank map); old boards stay as review;
+//   pieces per board 2 → 5; the holes' dashed outlines fade (d 4.6 → 6.5), after the no-hole boards
+//   have arrived; snap tolerance 64 pt → 22 pt.
+// The sheet fills the phone: a country board is a screen-shaped window of its continent around its
+// pieces (off-centre at random), so pieces are 2–3× the size they'd be on a whole-continent map.
 
 private struct APPart { let path: Path; let clip: CGRect? }
+
+private enum APMode { case holes, names, blank }
 
 private struct APPiece: Identifiable {
     let id: String
@@ -21,7 +33,8 @@ private struct APPiece: Identifiable {
     let badge: String
     let parts: [APPart]
     let box: CGRect                       // map space
-    var home: CGPoint { CGPoint(x: box.midX, y: box.midY) }
+    var pin: CGPoint? = nil               // NAMES: where the tag sits (inside the land)
+    var home: CGPoint { pin ?? CGPoint(x: box.midX, y: box.midY) }
 }
 
 private struct APBoard {
@@ -30,6 +43,7 @@ private struct APBoard {
     let pieces: [APPiece]
     let backdrop: [APPart]                // land already drawn (not pieces)
     let continentBoard: Bool
+    var mode: APMode = .holes
 }
 
 /// Sub-outlines of a country (islands etc.) as separate paths.
@@ -90,18 +104,23 @@ private func apContinent(_ cont: String) -> APPiece {
 
 private let apRanks: [String: Int] = Dictionary(GeoShapes.all.map { ($0.name, $0.rank) }, uniquingKeysWith: { a, _ in a })
 
-/// A country of a continent board as a piece (mainland + nearby islands only).
-private func apCountry(_ c: AtlasCountry, _ cont: String) -> APPiece {
-    let win = LH.region(cont).insetBy(dx: -20, dy: -20)
-    let parts = apParts(c, window: win)
-    return APPiece(id: c.name, name: apShort[c.name] ?? c.name, badge: apFlag(c.name), parts: parts, box: apBox(parts))
+/// Territories and disputed lands are drawn on the map but never asked as a piece.
+private let apNeverAsked: Set<String> = ["Russia", "Western Sahara", "Somaliland", "Somalia", "Northern Cyprus", "Palestine",
+                                         "Kosovo", "Taiwan", "Puerto Rico", "Falkland Islands / Malvinas", "New Caledonia"]
+
+/// A country as a piece: its outline inside `window` (mainland + nearby islands).
+private func apCountry(_ c: AtlasCountry, window: CGRect, names: Bool) -> APPiece {
+    let parts = apParts(c, window: window)
+    return APPiece(id: c.name, name: apShort[c.name] ?? c.name, badge: apFlag(c.name), parts: parts, box: apBox(parts),
+                   pin: names ? LH.pin(c) : nil)
 }
 
 /// Tray labels are small: the long official names get their everyday short form.
 private let apShort: [String: String] = [
     "Democratic Republic of the Congo": "DR Congo", "Central African Republic": "Central African Rep.",
     "Bosnia and Herzegovina": "Bosnia", "Dominican Republic": "Dominican Rep.", "United Arab Emirates": "UAE",
-    "Trinidad and Tobago": "Trinidad", "Equatorial Guinea": "Eq. Guinea",
+    "Trinidad and Tobago": "Trinidad", "Equatorial Guinea": "Eq. Guinea", "Côte d'Ivoire": "Ivory Coast",
+    "North Macedonia": "N. Macedonia",
 ]
 
 private let apISO: [String: String] = {
@@ -118,6 +137,33 @@ private func apFlag(_ name: String) -> String {
 /// Boards of countries are drawn from these continents (Oceania is too small for a board).
 private let apBoardContinents = ["Africa", "Asia", "Europe", "North America", "South America"]
 
+/// The hard boards: neighbourhoods of less-famous countries whose neighbours look alike.
+private struct APCluster { let title: String; let cont: String; let names: [String] }
+private let apClusters: [APCluster] = [
+    APCluster(title: "the Balkans", cont: "Europe", names: ["Serbia", "Bosnia and Herzegovina", "Croatia", "Montenegro", "North Macedonia", "Albania", "Slovenia", "Bulgaria"]),
+    APCluster(title: "the Baltic", cont: "Europe", names: ["Estonia", "Latvia", "Lithuania", "Belarus"]),
+    APCluster(title: "Central Europe", cont: "Europe", names: ["Czechia", "Slovakia", "Austria", "Hungary", "Slovenia", "Switzerland"]),
+    APCluster(title: "Eastern Europe", cont: "Europe", names: ["Moldova", "Romania", "Ukraine", "Belarus"]),
+    APCluster(title: "West Africa", cont: "Africa", names: ["Guinea", "Guinea-Bissau", "Sierra Leone", "Liberia", "Senegal", "Gambia"]),
+    APCluster(title: "the Gulf of Guinea", cont: "Africa", names: ["Ghana", "Togo", "Benin", "Côte d'Ivoire", "Nigeria"]),
+    APCluster(title: "Southern Africa", cont: "Africa", names: ["Zambia", "Zimbabwe", "Malawi", "Mozambique", "Botswana", "Namibia"]),
+    APCluster(title: "the Great Lakes", cont: "Africa", names: ["Rwanda", "Burundi", "Uganda", "Tanzania", "Kenya"]),
+    APCluster(title: "the Sahel", cont: "Africa", names: ["Mali", "Niger", "Chad", "Burkina Faso", "Mauritania"]),
+    APCluster(title: "Northeast Africa", cont: "Africa", names: ["Ethiopia", "Eritrea", "Djibouti", "South Sudan", "Sudan"]),
+    APCluster(title: "Central Asia", cont: "Asia", names: ["Uzbekistan", "Turkmenistan", "Kyrgyzstan", "Tajikistan", "Afghanistan", "Kazakhstan"]),
+    APCluster(title: "the Middle East", cont: "Asia", names: ["Syria", "Iraq", "Jordan", "Lebanon", "Israel"]),
+    APCluster(title: "Indochina", cont: "Asia", names: ["Laos", "Cambodia", "Thailand", "Myanmar", "Vietnam"]),
+    APCluster(title: "Arabia", cont: "Asia", names: ["Saudi Arabia", "Yemen", "Oman", "United Arab Emirates", "Qatar", "Kuwait"]),
+    APCluster(title: "the Caucasus", cont: "Asia", names: ["Georgia", "Armenia", "Azerbaijan"]),
+    APCluster(title: "South Asia", cont: "Asia", names: ["Nepal", "Bhutan", "Bangladesh", "Sri Lanka", "Pakistan"]),
+    APCluster(title: "Central America", cont: "North America", names: ["Guatemala", "Honduras", "El Salvador", "Nicaragua", "Costa Rica", "Panama", "Belize"]),
+    APCluster(title: "the Caribbean", cont: "North America", names: ["Cuba", "Haiti", "Dominican Republic", "Jamaica", "Bahamas"]),
+    APCluster(title: "the Andes", cont: "South America", names: ["Ecuador", "Peru", "Bolivia", "Chile"]),
+    APCluster(title: "southern South America", cont: "South America", names: ["Paraguay", "Uruguay", "Bolivia", "Argentina"]),
+    APCluster(title: "South America's north coast", cont: "South America", names: ["Guyana", "Suriname", "Venezuela", "Colombia"]),
+]
+private func apAtlas(_ name: String) -> AtlasCountry? { GeoAtlas.countries.first { $0.name == name } }
+
 @MainActor
 private final class AgrippaModel: ArcadeModel {
     @Published var board: APBoard
@@ -125,16 +171,22 @@ private final class AgrippaModel: ArcadeModel {
     @Published var boardID = 0
     @Published var flash: (id: String, wrong: Bool, at: Date)?
     @Published var flyer: (piece: String, from: CGPoint, start: Date)?     // a wrong piece sliding home (map space)
+    @Published var wrongLand: String?                                      // NAMES: the land a wrong tag landed on
     @Published var note: String?
     @Published var sealed = false
+    /// The sheet's shape (height ÷ width), reported by the view, so a board's window fills it.
+    var sheetAspect: CGFloat = 1.45
     private var lastTitle = ""
 
     init() {
         board = APBoard(title: "", region: LH.world, pieces: [], backdrop: [], continentBoard: true)
         super.init(key: GameID.agrippaMap.rawValue)
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { selfCheck() }
+        #endif
     }
 
-    var holeAlpha: Double { ramp(1, 0, from: 3, to: 7) }
+    var holeAlpha: Double { ramp(1, 0, from: 4.6, to: 6.5) }
     var tolPt: CGFloat { CGFloat(ramp(64, 22, to: 9)) }
     var remaining: [APPiece] { board.pieces.filter { !placed.contains($0.id) && flyer?.piece != $0.id } }
 
@@ -144,14 +196,30 @@ private final class AgrippaModel: ArcadeModel {
         var b = makeBoard()
         if b.title == lastTitle { b = makeBoard() }
         lastTitle = b.title
-        board = b; placed = []; flash = nil; flyer = nil; note = nil; sealed = false
+        board = b; placed = []; flash = nil; flyer = nil; note = nil; sealed = false; wrongLand = nil
         boardID += 1
     }
 
-    private func makeBoard() -> APBoard {
+    // MARK: Making boards
+
+    /// A window of the sheet's shape `w` map units wide that holds all of `focus`, off-centre at random.
+    private func window(around focus: CGRect, width w0: CGFloat) -> CGRect {
+        let a = max(0.6, sheetAspect)
+        var w = max(w0, focus.width * 1.25), h = w * a
+        if focus.height * 1.25 > h { h = focus.height * 1.25; w = h / a }
+        let x = CGFloat.random(in: (focus.maxX + w * 0.06 - w)...max(focus.maxX + w * 0.06 - w, focus.minX - w * 0.06))
+        let y = CGFloat.random(in: (focus.maxY + h * 0.06 - h)...max(focus.maxY + h * 0.06 - h, focus.minY - h * 0.06))
+        return CGRect(x: x, y: y, width: w, height: h)
+    }
+
+    private func makeBoard(kind forced: Int? = nil) -> APBoard {
         let n = rampInt(2, 5, to: 7)
-        let kind = tier([1, 2.5, 4.5, 6.5])
-        if kind == 0 {
+        var kind = forced ?? tier([1, 2.5, 3.8, 5, 6.2, 7.4])
+        #if DEBUG
+        if forced == nil, let k = Int(ProcessInfo.processInfo.environment["LUDUS_AP_KIND"] ?? "") { kind = k }
+        #endif
+        switch kind {
+        case 0:
             let all = ["Africa", "Asia", "Europe", "North America", "South America", "Oceania"].map(apContinent)
             // Early on the big, easy shapes go missing first.
             let easy = ["Africa", "South America", "Oceania", "North America"]
@@ -160,35 +228,73 @@ private final class AgrippaModel: ArcadeModel {
             let ids = Set(pieces.map(\.id))
             let back = all.filter { !ids.contains($0.id) }.flatMap(\.parts)
             return APBoard(title: "the World", region: LH.world.insetBy(dx: 0, dy: 40), pieces: pieces, backdrop: back, continentBoard: true)
+        case 5:
+            return clusterBoard(n: max(3, n), mode: Bool.random() ? .names : .blank)
+        default:
+            let mode: APMode = kind == 3 ? .names : (kind == 4 ? .blank : .holes)
+            let maxRank = [1: 2, 2: 3, 3: 3, 4: 4][kind] ?? 3
+            let minRank = [1: 1, 2: 3, 3: 2, 4: 3][kind] ?? 1
+            let width: CGFloat = [1: 125, 2: 105, 3: 115, 4: 105][kind] ?? 110
+            return neighbourhoodBoard(n: n, mode: mode, minRank: minRank, maxRank: maxRank, width: width)
         }
-        let maxRank = [2, 3, 5][kind - 1]
-        let minRank = [1, 3, 4][kind - 1]
-        let options = apBoardContinents.filter { cont in
-            GeoAtlas.countries.filter { $0.continent == cont && (apRanks[$0.name] ?? 9) >= minRank && (apRanks[$0.name] ?? 9) <= maxRank }.count >= 2
-        }
-        let cont = options.randomElement() ?? "Europe"
-        let region = LH.region(cont)
-        let usable = GeoAtlas.countries.filter { c in
-            c.continent == cont && c.name != "Russia" && (apRanks[c.name] ?? 9) <= maxRank &&
-            LH.mainBox(c).width >= 5 && LH.mainBox(c).height >= 4 && region.intersects(LH.mainBox(c))
-        }
-        // At least one piece of the newest kind, the rest from everything up to it.
-        let fresh = usable.filter { (apRanks[$0.name] ?? 9) >= minRank }.shuffled()
-        var chosen = Array(fresh.prefix(max(1, n / 2)))
-        for c in usable.shuffled() where chosen.count < n && !chosen.contains(where: { $0.name == c.name }) { chosen.append(c) }
-        let pieces = chosen.map { apCountry($0, cont) }
-        let ids = Set(pieces.map(\.id))
-        let win = region.insetBy(dx: -60, dy: -60)
-        let back = GeoAtlas.countries.filter { !ids.contains($0.name) && $0.box.intersects(win) }
-            .flatMap { apParts($0, window: win) }
-        return APBoard(title: cont, region: region, pieces: pieces, backdrop: back, continentBoard: false)
     }
 
-    /// A piece dropped with its centre at map point `p`; `tol` = snap distance in map units.
+    /// A screen-shaped window of one continent around a seed country, with `n` pieces inside it.
+    private func neighbourhoodBoard(n: Int, mode: APMode, minRank: Int, maxRank: Int, width: CGFloat) -> APBoard {
+        for attempt in 0..<30 {
+            let cont = apBoardContinents.randomElement()!
+            let region = LH.region(cont)
+            let usable = GeoAtlas.countries.filter { c in
+                let mb = LH.mainBox(c), r = apRanks[c.name] ?? 9
+                return c.continent == cont && !apNeverAsked.contains(c.name) && r <= maxRank &&
+                    (mode == .names ? mb.width >= 2.5 : (mb.width >= 5 && mb.height >= 4)) && region.intersects(mb)
+            }
+            let fresh = usable.filter { (apRanks[$0.name] ?? 9) >= minRank }
+            guard let seed = fresh.randomElement() else { continue }
+            let w = width * (attempt > 15 ? 1.4 : 1)
+            let win = window(around: LH.mainBox(seed), width: w)
+            let inside = usable.filter { $0.name != seed.name && win.insetBy(dx: 2, dy: 2).contains(LH.mainBox($0)) }.shuffled()
+            guard inside.count >= 1 else { continue }
+            let chosen = [seed] + Array(inside.prefix(n - 1))
+            return board(chosen, title: cont, region: win, mode: mode)
+        }
+        return clusterBoard(n: n, mode: mode)
+    }
+
+    private func clusterBoard(n: Int, mode: APMode) -> APBoard {
+        let cl = apClusters.randomElement()!
+        let all = cl.names.compactMap(apAtlas)
+        let chosen = Array(all.shuffled().prefix(n))
+        let focus = chosen.map(LH.mainBox).reduce(CGRect.null) { $0.union($1) }
+        let win = window(around: focus, width: focus.width * 1.3)
+        return board(chosen, title: cl.title, region: win, mode: mode)
+    }
+
+    private func board(_ chosen: [AtlasCountry], title: String, region: CGRect, mode: APMode) -> APBoard {
+        let pieces = chosen.map { apCountry($0, window: region.insetBy(dx: -30, dy: -30), names: mode == .names) }
+        let ids = Set(pieces.map(\.id))
+        let win = region.insetBy(dx: -40, dy: -40)
+        let back = GeoAtlas.countries.filter { !ids.contains($0.name) && $0.box.intersects(win) }
+            .flatMap { apParts($0, window: win) }
+        return APBoard(title: title, region: region, pieces: pieces, backdrop: back, continentBoard: false, mode: mode)
+    }
+
+    // MARK: Play
+
+    /// A piece (or a name tag) dropped at map point `p`; `tol` = snap distance in map units.
     func drop(_ id: String, at p: CGPoint, tol: CGFloat) {
         guard phase == .playing, let piece = board.pieces.first(where: { $0.id == id }), !placed.contains(id), flyer == nil else { return }
-        let dist = hypot(p.x - piece.home.x, p.y - piece.home.y)
-        if dist <= tol {
+        let right: Bool
+        var landed: String?
+        if board.mode == .names {
+            // Judged by the land under the pin: inside the country, or a fingertip from its middle.
+            let under = LH.country(at: p)
+            landed = under?.name
+            right = under?.name == piece.id || hypot(p.x - piece.home.x, p.y - piece.home.y) <= tol * 0.5
+        } else {
+            right = hypot(p.x - piece.home.x, p.y - piece.home.y) <= tol
+        }
+        if right {
             withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { _ = placed.insert(id) }
             flash = (id, false, Date())
             note = "\(piece.badge) \(piece.name)!"
@@ -196,32 +302,44 @@ private final class AgrippaModel: ArcadeModel {
             hit()
             checkDone()
         } else {
-            // Where did it land? Name it, then slide the piece home.
-            let near = board.pieces.first { !placed.contains($0.id) && $0.id != id && hypot(p.x - $0.home.x, p.y - $0.home.y) <= tol }
-            note = near.map { "That's where \($0.name) goes!" } ?? "\(piece.name) goes here!"
+            // Where did it land? Name it, then slide the piece (or tag) home.
+            if board.mode == .names {
+                let here = landed.map { apShort[$0] ?? $0 }
+                note = here.map { "That's \($0) — \(piece.name) is here!" } ?? "That's the sea — \(piece.name) is here!"
+                wrongLand = landed
+            } else {
+                let near = board.pieces.first { !placed.contains($0.id) && $0.id != id && hypot(p.x - $0.home.x, p.y - $0.home.y) <= tol }
+                note = near.map { "That's where \($0.name) goes!" } ?? "\(piece.name) goes here!"
+            }
             flyer = (id, p, Date())
             flash = (id, true, Date())
             Sfx.play(.whoosh)
             miss(reason: "The map got muddled!", delay: 1.8)
+            let bid = boardID
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { [weak self] in
-                guard let self, self.phase == .playing else { return }
+                guard let self, self.phase == .playing, self.boardID == bid else { return }
                 self.flyer = nil
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { _ = self.placed.insert(id) }
                 Sfx.play(.thud)
                 self.checkDone()
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { [weak self] in
+                guard let self, self.boardID == bid else { return }
+                self.wrongLand = nil
             }
         }
     }
 
     private func checkDone() {
         guard placed.count == board.pieces.count else { return }
+        let bid = boardID
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
-            guard let self, self.phase == .playing else { return }
+            guard let self, self.phase == .playing, self.boardID == bid else { return }
             withAnimation(.spring(response: 0.4, dampingFraction: 0.55)) { self.sealed = true }
             Sfx.play(.sparkle); Haptics.success()
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.7) { [weak self] in
-            guard let self, self.phase == .playing, !self.dying else { return }
+            guard let self, self.phase == .playing, !self.dying, self.boardID == bid else { return }
             self.newBoard()
         }
     }
@@ -230,12 +348,57 @@ private final class AgrippaModel: ArcadeModel {
         guard let p = remaining.first, flyer == nil else { return }
         if correct { drop(p.id, at: p.home, tol: 4) }
         else {
+            // A plainly wrong spot: the far corner — checked to be outside the piece (a big country
+            // can reach the corner on a NAMES board), else any grid point that is.
             let r = board.region
-            let far = CGPoint(x: p.home.x > r.midX ? r.minX + r.width * 0.15 : r.maxX - r.width * 0.15,
+            func wrong(_ q: CGPoint) -> Bool {
+                LH.country(at: q)?.name != p.id && hypot(q.x - p.home.x, q.y - p.home.y) > max(8, r.width * 0.12)
+            }
+            var far = CGPoint(x: p.home.x > r.midX ? r.minX + r.width * 0.15 : r.maxX - r.width * 0.15,
                               y: p.home.y > r.midY ? r.minY + r.height * 0.15 : r.maxY - r.height * 0.15)
+            if !wrong(far) {
+                var grid: [CGPoint] = []
+                for i in 1...9 {
+                    for j in 1...9 {
+                        let fx = CGFloat(i) / 10, fy = CGFloat(j) / 10
+                        grid.append(CGPoint(x: r.minX + r.width * fx, y: r.minY + r.height * fy))
+                    }
+                }
+                far = grid.filter(wrong).randomElement() ?? far
+            }
             drop(p.id, at: far, tol: 4)
         }
     }
+
+    #if DEBUG
+    /// LUDUS_SELFCHECK: every cluster name is a real atlas country; every board of every kind has 2+
+    /// pieces, all inside the shown window; a NAMES pin lies inside its own country (so the right
+    /// drop is judged right); no territory/disputed land is ever a piece.
+    private func selfCheck() {
+        for cl in apClusters {
+            for n in cl.names { precondition(apAtlas(n) != nil, "Agrippa: no atlas country \(n)") }
+        }
+        var boards = 0
+        for kind in 0...5 {
+            for _ in 0..<60 {
+                let b = makeBoard(kind: kind)
+                precondition(b.pieces.count >= 2, "Agrippa: board with \(b.pieces.count) pieces (kind \(kind))")
+                for p in b.pieces {
+                    precondition(!apNeverAsked.contains(p.id) || kind == 0, "Agrippa: asked \(p.id)")
+                    if kind > 0 {
+                        precondition(b.region.insetBy(dx: -2, dy: -2).intersects(p.box), "Agrippa: \(p.id) outside the window")
+                        precondition(b.region.contains(p.home), "Agrippa: \(p.id)'s home outside the window")
+                    }
+                    if b.mode == .names, let c = apAtlas(p.id) {
+                        precondition(LH.country(at: p.home)?.name == c.name, "Agrippa: \(p.id) pin not inside it")
+                    }
+                }
+                boards += 1
+            }
+        }
+        print("SELFCHECK agrippaMap OK: \(apClusters.count) clusters, \(boards) boards dealt")
+    }
+    #endif
 }
 
 // MARK: - Drawing
@@ -283,6 +446,23 @@ private struct APPieceShape: View {
     }
 }
 
+/// A name tag (NAMES boards): the flag and the name on a parchment label.
+private struct APTag: View {
+    let piece: APPiece
+    var lifted = false
+    var body: some View {
+        HStack(spacing: 5) {
+            Text(piece.badge).font(.system(size: 16))
+            Text(piece.name).font(luFont(13, .heavy)).foregroundStyle(Color(hex: lhInk))
+                .lineLimit(1).minimumScaleFactor(0.6)
+        }
+        .padding(.horizontal, 10).padding(.vertical, 7)
+        .background(Capsule().fill(LinearGradient(colors: [Color(hex: 0xfbf0d6), Color(hex: 0xefdcb2)], startPoint: .top, endPoint: .bottom)))
+        .overlay(Capsule().stroke(Color(hex: 0x9c7b33), lineWidth: 1.5))
+        .shadow(color: .black.opacity(lifted ? 0.45 : 0.25), radius: lifted ? 6 : 2, y: lifted ? 4 : 1)
+    }
+}
+
 // MARK: - View
 
 struct AgrippaMapView: View {
@@ -292,6 +472,9 @@ struct AgrippaMapView: View {
     @State private var dragAt: CGPoint = .zero          // finger, in the "ap" space
     @State private var boardFrame: CGRect = .zero
 
+    /// How far above the finger a dragged piece's middle / a tag's pin sits (so the finger never hides it).
+    private var lift: CGFloat { m.board.mode == .names ? 40 : 46 }
+
     var body: some View {
         ArcadeShell(model: m, spec: GameID.agrippaMap.spec ?? GameSpec(title: "Agrippa's Map", mechanic: "", premise: "", game: .agrippaMap),
                     accent: Lu.gold, onClose: onClose, backdrop: { APDesk() }) {
@@ -300,9 +483,12 @@ struct AgrippaMapView: View {
                     HUDSpace(58)
                     ribbon
                     GeometryReader { outer in
-                        // The sheet takes the board's own shape (no acres of empty sea).
+                        // A country board fills the sheet (its window was cut to this shape); the
+                        // world board keeps the world's shape.
                         let r = m.board.region
-                        let h = min(outer.size.height, max(220, outer.size.width * r.height / max(r.width, 1) * 1.04))
+                        let h = m.board.continentBoard
+                            ? min(outer.size.height, max(220, outer.size.width * r.height / max(r.width, 1) * 1.04))
+                            : outer.size.height
                         VStack(spacing: 0) {
                             Spacer(minLength: 0)
                             GeometryReader { g in
@@ -313,12 +499,14 @@ struct AgrippaMapView: View {
                             .frame(height: h)
                             Spacer(minLength: 0)
                         }
+                        .onAppear { m.sheetAspect = outer.size.height / max(1, outer.size.width) }
+                        .onChange(of: outer.size) { s in m.sheetAspect = s.height / max(1, s.width) }
                     }
                     // Sideways on a tablet the tray runs the full width: bigger pieces, so they
                     // don't huddle in the middle of it.
-                    tray(big: root.size.width > 900).frame(height: root.size.width > 900 ? 150 : 142)
+                    tray(big: root.size.width > 900).frame(height: m.board.mode == .names ? 104 : (root.size.width > 900 ? 150 : 132))
                 }
-                .padding(.horizontal, 12).padding(.bottom, 6)
+                .padding(.horizontal, 10).padding(.bottom, 6)
                 .overlay { draggedPiece(root.size) }
             }
             .coordinateSpace(name: "ap")
@@ -328,15 +516,22 @@ struct AgrippaMapView: View {
     private var cam: LH.Camera { LH.Camera(m.board.region, boardFrame.size) }
 
     private var ribbon: some View {
-        HStack(spacing: 10) {
+        let b = m.board
+        let hint: String
+        switch b.mode {
+        case .holes: hint = "Drag each piece home"
+        case .names: hint = "No holes! Drag each name onto its land"
+        case .blank: hint = "A blank map! Drop each land where it lies"
+        }
+        return HStack(spacing: 10) {
             Text("🏛️").font(.system(size: 30))
             VStack(alignment: .leading, spacing: 0) {
                 Text("AGRIPPA'S MAP OF").font(luFont(11, .heavy)).tracking(1.5).foregroundStyle(Color(hex: lhInkSoft))
-                Text(m.board.title.isEmpty ? " " : (m.board.continentBoard ? "The World" : m.board.title))
-                    .font(luSerif(26, .black)).foregroundStyle(Color(hex: lhInk)).lineLimit(1).minimumScaleFactor(0.6)
+                Text(b.title.isEmpty ? " " : (b.continentBoard ? "The World" : b.title.prefix(1).uppercased() + b.title.dropFirst()))
+                    .font(luSerif(26, .black)).foregroundStyle(Color(hex: lhInk)).lineLimit(1).minimumScaleFactor(0.5)
             }
             Spacer(minLength: 0)
-            Text(m.note ?? "Drag each piece home")
+            Text(m.note ?? hint)
                 .font(luFont(13, .heavy)).foregroundStyle(Color(hex: lhInk))
                 .multilineTextAlignment(.trailing).lineLimit(2).minimumScaleFactor(0.6)
                 .frame(maxWidth: 150, alignment: .trailing)
@@ -377,12 +572,32 @@ struct AgrippaMapView: View {
         cam.apply(&c)
         let line = 0.8 / cam.scale
         let b = m.board
-        LH.drawGrid(c, step: 30, alpha: 0.18, line: line, color: Color(hex: 0x3b5a66))
-        // Land already on the map.
-        apFill(c, b.backdrop, .color(Color(hex: 0xe8d7ae)))
-        apStroke(c, b.backdrop, Color(hex: 0x7a5a36).opacity(0.6), StrokeStyle(lineWidth: line, lineJoin: .round))
+        let landHex: UInt = 0xe8d7ae
+        let border = Color(hex: 0x7a5a36).opacity(0.6)
+        LH.drawGrid(c, step: b.continentBoard ? 30 : 10, alpha: 0.18, line: line, color: Color(hex: 0x3b5a66))
+        let unplaced = b.pieces.filter { !m.placed.contains($0.id) }.flatMap(\.parts)
+        switch b.mode {
+        case .blank:
+            // Coastlines only: stroke every land first, then fill them all over it — the shared
+            // borders are covered by the neighbours' fills; only the coast's outer edge stays.
+            let land = b.backdrop + unplaced
+            apStroke(c, land, Color(hex: 0x6b4a26), StrokeStyle(lineWidth: line * 2.6, lineJoin: .round))
+            apFill(c, land, .color(Color(hex: landHex)))
+            // …and a land-coloured hairline over every edge, so no seam between neighbours shows.
+            apStroke(c, land, Color(hex: landHex), StrokeStyle(lineWidth: line * 1.3, lineJoin: .round))
+        case .names:
+            apFill(c, b.backdrop + unplaced, .color(Color(hex: landHex)))
+            apStroke(c, b.backdrop + unplaced, border, StrokeStyle(lineWidth: line, lineJoin: .round))
+        case .holes:
+            apFill(c, b.backdrop, .color(Color(hex: landHex)))
+            apStroke(c, b.backdrop, border, StrokeStyle(lineWidth: line, lineJoin: .round))
+        }
         if b.continentBoard {
             c.fill(LH.antarctica, with: .color(Color(hex: 0xeef4f2)))
+        }
+        // NAMES: the land a wrong tag landed on blushes.
+        if let w = m.wrongLand, let land = GeoAtlas.countries.first(where: { $0.name == w }) {
+            c.fill(land.path, with: .color(Color(hex: Lu.coral).opacity(0.55)))
         }
         // Holes and placed pieces.
         let holeA = m.holeAlpha
@@ -392,9 +607,9 @@ struct AgrippaMapView: View {
             if isPlaced {
                 apFill(c, p.parts, .color(Color(hex: apPieceHex(p, b))))
                 apStroke(c, p.parts, Color(hex: 0x4a2f12), StrokeStyle(lineWidth: line * 1.3, lineJoin: .round))
-            } else {
+            } else if b.mode == .holes {
                 // Unplaced: plain parchment; at low d a dark cut-out with a dashed edge.
-                apFill(c, p.parts, .color(Color(hex: 0xe8d7ae)))
+                apFill(c, p.parts, .color(Color(hex: landHex)))
                 apFill(c, p.parts, .color(Color(hex: 0x5b4127).opacity(0.55 * holeA)))
                 apStroke(c, p.parts, Color(hex: 0x3b2410).opacity(holeA), StrokeStyle(lineWidth: line * 1.8, dash: [4 / cam.scale, 3 / cam.scale]))
             }
@@ -407,14 +622,33 @@ struct AgrippaMapView: View {
                 }
             }
         }
-        // A wrong piece sliding to its home.
+        // A wrong piece (or tag) sliding to its home.
+        var flying: (APPiece, CGPoint)?
         if let fl = m.flyer, let p = b.pieces.first(where: { $0.id == fl.piece }) {
             let t = LH.smooth(now.timeIntervalSince(fl.start) / 0.8)
             let dx = (fl.from.x - p.home.x) * (1 - t), dy = (fl.from.y - p.home.y) * (1 - t)
-            var mc = c
-            mc.translateBy(x: dx, y: dy)
-            apFill(mc, p.parts, .color(Color(hex: apPieceHex(p, b))))
-            apStroke(mc, p.parts, Color(hex: Lu.coral), StrokeStyle(lineWidth: line * 2.5))
+            if b.mode == .names {
+                flying = (p, CGPoint(x: p.home.x + dx, y: p.home.y + dy))
+            } else {
+                var mc = c
+                mc.translateBy(x: dx, y: dy)
+                apFill(mc, p.parts, .color(Color(hex: apPieceHex(p, b))))
+                apStroke(mc, p.parts, Color(hex: Lu.coral), StrokeStyle(lineWidth: line * 2.5))
+            }
+        }
+        // NAMES: the placed names, written on their lands (view space, so they stay readable).
+        if b.mode == .names {
+            func label(_ p: APPiece, at mp: CGPoint, hex: UInt) {
+                let v = cam.view(mp)
+                let t = ctx.resolve(Text("\(p.badge) \(p.name)").font(luFont(12, .heavy)).foregroundColor(Color(hex: lhInk)))
+                let s = t.measure(in: CGSize(width: 300, height: 40))
+                let r = CGRect(x: v.x - s.width / 2 - 6, y: v.y - s.height / 2 - 3, width: s.width + 12, height: s.height + 6)
+                ctx.fill(Path(roundedRect: r, cornerRadius: r.height / 2), with: .color(Color(hex: 0xfbf0d6).opacity(0.95)))
+                ctx.stroke(Path(roundedRect: r, cornerRadius: r.height / 2), with: .color(Color(hex: hex)), lineWidth: 1.5)
+                ctx.draw(t, at: v)
+            }
+            for p in b.pieces where m.placed.contains(p.id) { label(p, at: p.home, hex: 0x9c7b33) }
+            if let (p, at) = flying { label(p, at: at, hex: Lu.coral) }
         }
         // Compass rose in the corner (decoration).
         let rc = CGPoint(x: 34, y: cam.size.height - 34)
@@ -437,56 +671,91 @@ struct AgrippaMapView: View {
                 .fill(LinearGradient(colors: [Color(hex: 0x5a3a1c), Color(hex: 0x3f2712)], startPoint: .top, endPoint: .bottom))
                 .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(hex: 0x2a190b), lineWidth: 2))
                 .shadow(color: .black.opacity(0.4), radius: 6, y: 3)
-            HStack(spacing: 6) {
-                ForEach(m.board.pieces) { p in slot(p, big: big) }
+            if m.board.mode == .names {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 8) {
+                    ForEach(m.board.pieces) { p in tagSlot(p) }
+                }
+                .padding(.horizontal, 8)
+                .id(m.boardID)
+            } else {
+                HStack(spacing: 6) {
+                    ForEach(m.board.pieces) { p in slot(p, big: big) }
+                }
+                .padding(.horizontal, 8)
+                .id(m.boardID)
             }
-            .padding(.horizontal, 8)
-            .id(m.boardID)
         }
     }
 
-    private func slot(_ p: APPiece, big: Bool) -> some View {
-        let gone = m.placed.contains(p.id) || dragging == p.id || m.flyer?.piece == p.id
-        return VStack(spacing: 2) {
-            APPieceShape(piece: p, hex: apPieceHex(p, m.board))
-                .frame(height: big ? 92 : 84)
-            Text("\(p.badge) \(p.name)").font(luFont(big ? 13 : 12, .heavy)).foregroundStyle(Color(hex: 0xf6ecd4))
-                .lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
-                .frame(height: 32)
-        }
-        .frame(maxWidth: big ? 112 : 80)
-        .padding(.vertical, 4)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Color.black.opacity(0.18)))
-        .opacity(gone ? 0.15 : 1)
-        .contentShape(Rectangle())
-        .gesture(DragGesture(minimumDistance: 2, coordinateSpace: .named("ap"))
+    private func gone(_ p: APPiece) -> Bool { m.placed.contains(p.id) || dragging == p.id || m.flyer?.piece == p.id }
+
+    private func dragGesture(_ p: APPiece) -> some Gesture {
+        DragGesture(minimumDistance: 2, coordinateSpace: .named("ap"))
             .onChanged { g in
-                guard !gone || dragging == p.id, m.phase == .playing else { return }
+                guard !gone(p) || dragging == p.id, m.phase == .playing else { return }
                 if dragging == nil { dragging = p.id; Sfx.play(.tick); Haptics.light() }
                 dragAt = g.location
             }
             .onEnded { g in
                 guard dragging == p.id else { return }
                 dragging = nil
-                let center = CGPoint(x: g.location.x - boardFrame.minX, y: g.location.y - 46 - boardFrame.minY)
+                let point = CGPoint(x: g.location.x - boardFrame.minX, y: g.location.y - lift - boardFrame.minY)
                 let camNow = cam
-                m.drop(p.id, at: camNow.map(center), tol: m.tolPt / camNow.scale)
-            })
+                m.drop(p.id, at: camNow.map(point), tol: m.tolPt / camNow.scale)
+            }
+    }
+
+    private func slot(_ p: APPiece, big: Bool) -> some View {
+        VStack(spacing: 2) {
+            APPieceShape(piece: p, hex: apPieceHex(p, m.board))
+                .frame(height: big ? 92 : 78)
+            Text("\(p.badge) \(p.name)").font(luFont(big ? 13 : 12, .heavy)).foregroundStyle(Color(hex: 0xf6ecd4))
+                .lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
+                .frame(height: 30)
+        }
+        .frame(maxWidth: big ? 112 : 80)
+        .padding(.vertical, 4)
+        .background(RoundedRectangle(cornerRadius: 10).fill(Color.black.opacity(0.18)))
+        .opacity(gone(p) ? 0.15 : 1)
+        .contentShape(Rectangle())
+        .gesture(dragGesture(p))
         .allowsHitTesting(!m.placed.contains(p.id) && m.flyer == nil)
     }
 
-    /// The piece under the finger: true map scale (so it matches its hole), lifted above the finger.
+    private func tagSlot(_ p: APPiece) -> some View {
+        APTag(piece: p)
+            .opacity(gone(p) ? 0.15 : 1)
+            .contentShape(Rectangle())
+            .gesture(dragGesture(p))
+            .allowsHitTesting(!m.placed.contains(p.id) && m.flyer == nil)
+    }
+
+    /// Under the finger: a piece at true map scale (so it matches its place), or a name tag on a
+    /// pin — lifted above the finger, so the finger never hides where it will land.
     @ViewBuilder private func draggedPiece(_ size: CGSize) -> some View {
         if let id = dragging, let p = m.board.pieces.first(where: { $0.id == id }) {
-            let k = cam.scale
-            let w = max(p.box.width * k, 10), h = max(p.box.height * k, 10)
-            ZStack {
-                if max(w, h) < 40 { Circle().stroke(Color(hex: Lu.gold), lineWidth: 3).frame(width: 46, height: 46) }
-                APPieceShape(piece: p, hex: apPieceHex(p, m.board), scale: k)
-                    .frame(width: w + 8, height: h + 8)
+            if m.board.mode == .names {
+                ZStack {
+                    Rectangle().fill(Color(hex: 0x3b2410)).frame(width: 2, height: 26)
+                        .position(x: dragAt.x, y: dragAt.y - lift - 13)
+                    Circle().fill(Color(hex: 0xc0392b)).frame(width: 10, height: 10)
+                        .overlay(Circle().stroke(.white, lineWidth: 1.5))
+                        .position(x: dragAt.x, y: dragAt.y - lift)
+                    APTag(piece: p, lifted: true).fixedSize()
+                        .position(x: dragAt.x, y: dragAt.y - lift - 40)
+                }
+                .allowsHitTesting(false)
+            } else {
+                let k = cam.scale
+                let w = max(p.box.width * k, 10), h = max(p.box.height * k, 10)
+                ZStack {
+                    if max(w, h) < 40 { Circle().stroke(Color(hex: Lu.gold), lineWidth: 3).frame(width: 46, height: 46) }
+                    APPieceShape(piece: p, hex: apPieceHex(p, m.board), scale: k)
+                        .frame(width: w + 8, height: h + 8)
+                }
+                .position(x: dragAt.x, y: dragAt.y - lift)
+                .allowsHitTesting(false)
             }
-            .position(x: dragAt.x, y: dragAt.y - 46)
-            .allowsHitTesting(false)
         }
     }
 }
