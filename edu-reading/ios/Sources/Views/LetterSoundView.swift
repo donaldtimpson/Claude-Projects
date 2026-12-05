@@ -15,6 +15,9 @@ struct LetterSoundView: View {
 
     @Environment(Progress.self) private var progress
     @Environment(\.dismiss) private var dismiss
+    /// iPhone in landscape: everything must fit in ~400pt of height.
+    @Environment(\.verticalSizeClass) private var vClass
+    private var compact: Bool { vClass == .compact }
     @Environment(\.session) private var session
     private let c = ReadingContent.shared
     private let accent = Color(hex: 0xE0A038)
@@ -50,11 +53,11 @@ struct LetterSoundView: View {
             let wide = geo.size.width > 600
             VStack(spacing: 0) {
                 if let round {
-                    prompt(round).padding(.top, wide ? 90 : 64)
+                    prompt(round).padding(.top, compact ? 6 : (wide ? 90 : 64))
                     Spacer(minLength: 20)
                     HStack(spacing: wide ? 28 : 14) {
                         ForEach(round.choices, id: \.lower) {
-                            choice($0, in: round, side: min((geo.size.width - 60) / CGFloat(round.choices.count) - 14, wide ? 220 : 150))
+                            choice($0, in: round, side: min((geo.size.width - 60) / CGFloat(round.choices.count) - 14, compact ? 150 : (wide ? 220 : 150), geo.size.height * 0.42))
                         }
                     }
                     .padding(.horizontal, 18)
@@ -76,9 +79,9 @@ struct LetterSoundView: View {
     private func prompt(_ round: Round) -> some View {
         Button { if armed { play(round, generation, narrate: false) } } label: {
             Image(systemName: "waveform")
-                .font(.system(size: 60, weight: .semibold))
+                .font(.system(size: compact ? 40 : 60, weight: .semibold))
                 .foregroundStyle(accent)
-                .frame(width: 140, height: 140)
+                .frame(width: compact ? 96 : 140, height: compact ? 96 : 140)
                 .background(Skin.live.card, in: Circle())
                 .overlay(Circle().stroke(accent.opacity(lit ? 0.9 : 0.15), lineWidth: lit ? 6 : 2))
                 .scaleEffect(lit ? 1.08 : 1)

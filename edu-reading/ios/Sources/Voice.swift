@@ -19,6 +19,11 @@ final class Voice: NSObject {
     /// Called when the current utterance or recording finishes, so a caller can
     /// hold off on accepting input until the word has actually been said.
     private var onDone: (() -> Void)?
+    /// The utterance or player that owns `onDone`. A callback from anything else —
+    /// typically the utterance a new one just interrupted — is ignored; otherwise
+    /// the old one's "cancelled" would run the NEW one's completion straight away
+    /// (choices unlocking while the prompt is still being said).
+    private var owner: AnyObject?
 
     private override init() {
         super.init()
@@ -28,24 +33,26 @@ final class Voice: NSObject {
     }
 
     func say(_ text: String, then done: (() -> Void)? = nil) {
-        onDone = done
         let key = text.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ".!?, "))
         if let url = Bundle.main.url(forResource: key, withExtension: "m4a") {
             player = try? AVAudioPlayer(contentsOf: url)
             player?.delegate = self
-            player?.play()
+            owner = player; onDone = done
+            if player?.play() != true { finish(from: player) }
             return
         }
         synth.stopSpeaking(at: .immediate)
         let u = AVSpeechUtterance(string: text)
+        owner = u; onDone = done
         u.rate = 0.36           // a beginning reader needs it slow
         u.pitchMultiplier = 1.05
         u.postUtteranceDelay = 0
         synth.speak(u)
     }
 
-    private func finish() {
-        let d = onDone; onDone = nil
+    private func finish(from source: AnyObject?) {
+        guard source == nil || source === owner else { return }
+        let d = onDone; onDone = nil; owner = nil
         DispatchQueue.main.async { d?() }
     }
 
@@ -185,14 +192,15 @@ final class Voice: NSObject {
             return
         }
         synth.stopSpeaking(at: .immediate)
+        player = try? AVAudioPlayer(contentsOf: url)
+        player?.delegate = self
+        owner = player
         onDone = { [weak self] in
             DispatchQueue.main.asyncAfter(deadline: .now() + gap) {
                 self?.playClips(Array(clips.dropFirst()), gap: gap, then: done)
             }
         }
-        player = try? AVAudioPlayer(contentsOf: url)
-        player?.delegate = self
-        if player?.play() != true { finish() }
+        if player?.play() != true { finish(from: player) }
     }
 
     private var soundOutRun = 0
@@ -236,9 +244,9 @@ final class Voice: NSObject {
 }
 
 extension Voice: AVSpeechSynthesizerDelegate, AVAudioPlayerDelegate {
-    func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) { finish() }
-    func speechSynthesizer(_ s: AVSpeechSynthesizer, didCancel u: AVSpeechUtterance) { finish() }
-    func audioPlayerDidFinishPlaying(_ p: AVAudioPlayer, successfully f: Bool) { finish() }
+    func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) { finish(from: u) }
+    func speechSynthesizer(_ s: AVSpeechSynthesizer, didCancel u: AVSpeechUtterance) { finish(from: u) }
+    func audioPlayerDidFinishPlaying(_ p: AVAudioPlayer, successfully f: Bool) { finish(from: p) }
 }
 
 /// A small physical yes and no. Feedback a child feels is more definite than

@@ -83,6 +83,7 @@ private struct RootView: View {
                 case "rhyme":      RhymeView()
                 case "soundhunt":  SoundGameView(mode: .blend)
                 case "firstsound": SoundGameView(mode: .first)
+                case "lettersound": LetterSoundView()
                 case "match":      MatchView()
                 case "words":      WordsView()
                 case "sentences":  SentencesView()

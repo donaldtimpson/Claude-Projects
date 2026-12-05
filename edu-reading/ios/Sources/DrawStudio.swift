@@ -435,6 +435,7 @@ struct GuidedDrawView: View {
     @State private var freeToken = 0              // a new touch keeps a free part open
     @State private var colourReady = true         // short grace after the switch to colouring
     @State private var hop = false                // tap a finished picture: it jumps
+    @Environment(\.verticalSizeClass) private var vClass
     @State private var hintAt: CGPoint?           // colouring hint: a tapping hand here
     @State private var hintTimer: Timer?
 
@@ -446,14 +447,23 @@ struct GuidedDrawView: View {
     var body: some View {
         ZStack {
             Skin.current.appGround.ignoresSafeArea()
-            VStack(spacing: 14) {
-                Spacer(minLength: 78)
-                // Square: the drawing (and its scene) fills the card — no empty bands.
-                canvasCard.aspectRatio(1, contentMode: .fit)
-                Spacer(minLength: 4)
-                tray.frame(minHeight: 120)
+            if vClass == .compact {
+                // iPhone in landscape: canvas and tools side by side.
+                HStack(spacing: 16) {
+                    canvasCard.aspectRatio(1, contentMode: .fit)
+                    VStack { Spacer(minLength: 70); tray; Spacer() }.frame(maxWidth: 380)
+                }
+                .padding(.horizontal, 56).padding(.vertical, 8)
+            } else {
+                VStack(spacing: 14) {
+                    Spacer(minLength: 78)
+                    // Square: the drawing (and its scene) fills the card — no empty bands.
+                    canvasCard.aspectRatio(1, contentMode: .fit)
+                    Spacer(minLength: 4)
+                    tray.frame(minHeight: 120)
+                }
+                .padding(.horizontal, 16).padding(.bottom, 12)
             }
-            .padding(.horizontal, 16).padding(.bottom, 12)
         }
         .overlay(alignment: .topLeading) { BackChevron { dismiss() }.padding(.leading, 10).padding(.top, 6) }
         .overlay(alignment: .topTrailing) { goal.padding(.trailing, 12).padding(.top, 4) }
