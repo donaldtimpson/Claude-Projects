@@ -187,8 +187,9 @@ private enum TGGen {
             }
         }
         // Rounds the game asks for most must always be possible.
-        for era in TGEra.allCases where round(era: era, tier: 0, n: 8, k: 1, classic: false, avoid: nil) == nil {
-            problems.append("no full gadget round in \(era)")
+        for era in TGEra.allCases {
+            let ok = (0..<60).filter { _ in round(era: era, tier: 0, n: 8, k: 1, classic: false, avoid: nil) != nil }.count
+            if ok < 57 { problems.append("full gadget rounds in \(era): \(ok)/60") }
         }
         print("TG-SELFCHECK rounds=\(rounds) problems=\(problems.count) \(problems.prefix(5))"); fflush(stdout)
     }
@@ -595,7 +596,7 @@ private struct TGThingView: View {
     private var zapped: Bool { found }
     private var reveal: Bool { if case .missed = stage { return item.intruder && !found }; return false }
     private var wrongTap: Bool { if case .missed(let t) = stage { return t == item.id }; return false }
-    private var faded: Bool { stage != .asking && !item.intruder && !wrongTap }
+    private var faded: Bool { active && stage != .asking && !item.intruder && !wrongTap }
 
     var body: some View {
         Button(action: action) {

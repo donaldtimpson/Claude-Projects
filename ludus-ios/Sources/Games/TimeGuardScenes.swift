@@ -48,7 +48,7 @@ func tgPlace(_ key: String) -> TGPlace {
     case "🐊", "🦆", "#reedBoat": return .water
     case "🐎", "🐐", "🐄", "🐖", "🐕", "🦬", "🦣", "🐻", "🦌", "🐺", "🚗", "🚲", "🚂", "🛹", "🚦", "🌵", "🪨", "🛞", "🦃":
         return .ground
-    case "🛡️", "#scutum", "⚔️", "🏹", "🪓", "🔔", "💡", "#wreath", "#lyre", "#lantern", "🗝️": return .wall
+    case "🛡️", "#scutum", "⚔️", "🏹", "🪓", "🔔", "💡", "#wreath", "#lyre", "#lantern", "🗝️", "🕰️": return .wall
     default: return .small
     }
 }
@@ -71,7 +71,7 @@ let tgScenes: [TGSceneDef] = [
                         TGLocal(x: 0.86, y: 0.71, folk: TGFolk(hat: .helmet, tunic: 0xa82820, skin: 0xf0c49a, beard: true), side: -1)],
                slots: [TGSlot(x: 0.12, y: 0.555, kind: .small), TGSlot(x: 0.30, y: 0.555, kind: .small),
                        TGSlot(x: 0.69, y: 0.36, kind: .wall), TGSlot(x: 0.93, y: 0.40, kind: .wall),
-                       TGSlot(x: 0.16, y: 0.80, kind: .ground), TGSlot(x: 0.40, y: 0.83, kind: .ground), TGSlot(x: 0.70, y: 0.835, kind: .ground),
+                       TGSlot(x: 0.16, y: 0.80, kind: .ground), TGSlot(x: 0.40, y: 0.80, kind: .ground), TGSlot(x: 0.70, y: 0.81, kind: .ground),
                        TGSlot(x: 0.27, y: 0.23, kind: .sky), hand(0), hand(1)],
                top: 0x7fb6e0, bottom: 0xa49a84),
     TGSceneDef(era: .feast, title: "Roman Feast", when: "About 2,000 years ago",
@@ -80,7 +80,7 @@ let tgScenes: [TGSceneDef] = [
                         TGLocal(x: 0.85, y: 0.60, folk: TGFolk(hat: .hair(0x3a2412), tunic: 0x4f7fb0, skin: 0xd9a27a, beard: false), side: -1)],
                slots: [TGSlot(x: 0.37, y: 0.635, kind: .small), TGSlot(x: 0.50, y: 0.615, kind: .small), TGSlot(x: 0.63, y: 0.635, kind: .small),
                        TGSlot(x: 0.20, y: 0.34, kind: .wall), TGSlot(x: 0.80, y: 0.34, kind: .wall),
-                       TGSlot(x: 0.16, y: 0.82, kind: .ground), TGSlot(x: 0.50, y: 0.84, kind: .ground), TGSlot(x: 0.84, y: 0.82, kind: .ground),
+                       TGSlot(x: 0.16, y: 0.80, kind: .ground), TGSlot(x: 0.50, y: 0.81, kind: .ground), TGSlot(x: 0.84, y: 0.80, kind: .ground),
                        TGSlot(x: 0.50, y: 0.30, kind: .sky), hand(0), hand(1)],
                top: 0x8e2f25, bottom: 0xd9ccb0),
     TGSceneDef(era: .egypt, title: "Pharaoh's Egypt", when: "Over 3,000 years ago",
@@ -90,7 +90,7 @@ let tgScenes: [TGSceneDef] = [
                slots: [TGSlot(x: 0.40, y: 0.655, kind: .small), TGSlot(x: 0.58, y: 0.655, kind: .small),
                        TGSlot(x: 0.885, y: 0.33, kind: .wall), TGSlot(x: 0.885, y: 0.47, kind: .wall),
                        TGSlot(x: 0.30, y: 0.52, kind: .water), TGSlot(x: 0.60, y: 0.53, kind: .water),
-                       TGSlot(x: 0.14, y: 0.86, kind: .ground), TGSlot(x: 0.48, y: 0.83, kind: .ground), TGSlot(x: 0.86, y: 0.87, kind: .ground),
+                       TGSlot(x: 0.14, y: 0.81, kind: .ground), TGSlot(x: 0.48, y: 0.80, kind: .ground), TGSlot(x: 0.86, y: 0.81, kind: .ground),
                        TGSlot(x: 0.20, y: 0.23, kind: .sky), hand(0), hand(1)],
                top: 0xf2a541, bottom: 0xd9b46a),
     TGSceneDef(era: .castle, title: "Knight's Castle", when: "About 700 years ago",
@@ -99,7 +99,7 @@ let tgScenes: [TGSceneDef] = [
                         TGLocal(x: 0.87, y: 0.76, folk: TGFolk(hat: .hood, tunic: 0x6b5a8a, skin: 0xe8b88e, beard: false), side: -1)],
                slots: [TGSlot(x: 0.27, y: 0.625, kind: .small), TGSlot(x: 0.50, y: 0.625, kind: .small), TGSlot(x: 0.73, y: 0.625, kind: .small),
                        TGSlot(x: 0.28, y: 0.42, kind: .wall), TGSlot(x: 0.72, y: 0.42, kind: .wall),
-                       TGSlot(x: 0.37, y: 0.84, kind: .ground), TGSlot(x: 0.63, y: 0.85, kind: .ground),
+                       TGSlot(x: 0.37, y: 0.81, kind: .ground), TGSlot(x: 0.63, y: 0.81, kind: .ground),
                        TGSlot(x: 0.50, y: 0.29, kind: .sky), hand(0), hand(1)],
                top: 0x5e5a56, bottom: 0x6e665c),
     TGSceneDef(era: .west, title: "Wild West Town", when: "About 150 years ago",
@@ -108,25 +108,25 @@ let tgScenes: [TGSceneDef] = [
                         TGLocal(x: 0.66, y: 0.73, folk: TGFolk(hat: .hair(0x8a5a2a), tunic: 0x4f7fb0, skin: 0xf0c49a, beard: false), side: 1)],
                slots: [TGSlot(x: 0.505, y: 0.585, kind: .small), TGSlot(x: 0.925, y: 0.6, kind: .small),
                        TGSlot(x: 0.25, y: 0.37, kind: .wall), TGSlot(x: 0.79, y: 0.37, kind: .wall),
-                       TGSlot(x: 0.14, y: 0.84, kind: .ground), TGSlot(x: 0.50, y: 0.86, kind: .ground), TGSlot(x: 0.86, y: 0.84, kind: .ground),
+                       TGSlot(x: 0.14, y: 0.81, kind: .ground), TGSlot(x: 0.50, y: 0.81, kind: .ground), TGSlot(x: 0.86, y: 0.81, kind: .ground),
                        TGSlot(x: 0.62, y: 0.22, kind: .sky), hand(0), hand(1)],
                top: 0xe8743b, bottom: 0xa25a2e),
     TGSceneDef(era: .diner, title: "1950s Diner", when: "About 70 years ago",
-               things: ["🍔", "🍟", "🥤", "🍦", "🥧", "☕️", "📻", "🚗", "📺", "🍒", "🌭", "🥛", "🍩", "📰"],
+               things: ["🍔", "🍟", "🥤", "🍦", "🥧", "☕️", "📻", "🚗", "📺", "🍒", "🌭", "🥛", "🍩", "📰", "🕰️"],
                locals: [TGLocal(x: 0.20, y: 0.75, folk: TGFolk(hat: .hair(0x2a1a10), tunic: 0xe0684f, skin: 0xf0c49a, beard: false), side: 1),
                         TGLocal(x: 0.66, y: 0.75, folk: TGFolk(hat: .hair(0xd9a441), tunic: 0x4f9fd0, skin: 0xe8b88e, beard: false), side: -1)],
                slots: [TGSlot(x: 0.14, y: 0.575, kind: .small), TGSlot(x: 0.40, y: 0.575, kind: .small), TGSlot(x: 0.64, y: 0.575, kind: .small),
                        TGSlot(x: 0.62, y: 0.40, kind: .wall), TGSlot(x: 0.82, y: 0.40, kind: .wall),
-                       TGSlot(x: 0.42, y: 0.86, kind: .ground), TGSlot(x: 0.88, y: 0.85, kind: .ground),
-                       TGSlot(x: 0.25, y: 0.31, kind: .sky), hand(0), hand(1)],
+                       TGSlot(x: 0.42, y: 0.81, kind: .ground), TGSlot(x: 0.88, y: 0.81, kind: .ground),
+                       TGSlot(x: 0.94, y: 0.375, kind: .small), TGSlot(x: 0.25, y: 0.31, kind: .sky), hand(0), hand(1)],
                top: 0x8fd3c7, bottom: 0x2a2a2a),
     TGSceneDef(era: .cave, title: "Ice Age Cave", when: "Over 12,000 years ago",
                things: ["🦣", "🪨", "🦴", "🐺", "🦌", "🐻", "🍄", "🫐", "🐟", "🪶", "🐚"],
                locals: [TGLocal(x: 0.33, y: 0.72, folk: TGFolk(hat: .hair(0x3a2412), tunic: 0x9a7a5a, skin: 0xd9a27a, beard: true), side: -1),
                         TGLocal(x: 0.68, y: 0.72, folk: TGFolk(hat: .hair(0x5a3a22), tunic: 0x8a6a4a, skin: 0xe0b088, beard: false), side: 1)],
-               slots: [TGSlot(x: 0.10, y: 0.585, kind: .small), TGSlot(x: 0.28, y: 0.60, kind: .small),
+               slots: [TGSlot(x: 0.07, y: 0.585, kind: .small), TGSlot(x: 0.19, y: 0.59, kind: .small), TGSlot(x: 0.31, y: 0.60, kind: .small),
                        TGSlot(x: 0.62, y: 0.40, kind: .wall), TGSlot(x: 0.88, y: 0.45, kind: .wall),
-                       TGSlot(x: 0.14, y: 0.84, kind: .ground), TGSlot(x: 0.86, y: 0.84, kind: .ground), TGSlot(x: 0.88, y: 0.64, kind: .ground),
+                       TGSlot(x: 0.14, y: 0.81, kind: .ground), TGSlot(x: 0.86, y: 0.81, kind: .ground), TGSlot(x: 0.88, y: 0.64, kind: .ground),
                        TGSlot(x: 0.20, y: 0.31, kind: .sky), hand(0), hand(1)],
                top: 0x1d120c, bottom: 0x3b2516),
 ]
@@ -263,7 +263,7 @@ private struct TGPainter {
         for x in [0.0, 0.70] as [CGFloat] {
             rect(x, 0.60, 0.30, 0.07, 0x6a3a1e, corner: 6)
             rect(x + 0.01, 0.585, 0.28, 0.035, 0xc98a2a, corner: 8)
-            oval(x + (x == 0 ? 0.0 : 0.22), 0.565, 0.08, 0.04, 0x4f7fb0)
+            oval(x + (x == 0 ? 0.01 : 0.19), 0.57, 0.10, 0.03, 0x4f7fb0)
         }
         oval(0.28, 0.635, 0.44, 0.05, 0x4a2a14)
         oval(0.28, 0.625, 0.44, 0.05, 0x8a5a30)
@@ -435,18 +435,23 @@ private struct TGPainter {
     // MARK: Ice-Age cave — rock walls, a mouth onto snowy hills, paintings, the fire.
     func cave() {
         rect(0, 0, 1, 1, 0x3a2618)
-        // The cave mouth: dusk sky and snowy hills.
-        var mouth = Path()
-        mouth.move(to: pt(0, 0.50)); mouth.addCurve(to: pt(0.44, 0.48), control1: pt(0.02, 0.14), control2: pt(0.40, 0.12))
-        mouth.addLine(to: pt(0, 0.50)); mouth.closeSubpath()
-        ctx.fill(mouth, with: .linearGradient(Gradient(colors: [Color(hex: 0x4a5a8a), Color(hex: 0xd9b0a0)]),
-                                              startPoint: pt(0.2, 0.18), endPoint: pt(0.2, 0.48)))
-        oval(-0.1, 0.40, 0.4, 0.14, 0xeef2f6); oval(0.16, 0.42, 0.34, 0.12, 0xdfe6ee)
-        // Rock texture.
+        // Rock texture first, then the mouth cut through it.
         for i in 0..<16 {
             let x = CGFloat((i * 37) % 100) / 100, y = CGFloat((i * 53) % 100) / 100
             oval(x, y, 0.16, 0.07, i.isMultiple(of: 2) ? 0x4a3222 : 0x2e1e12, 0.5)
         }
+        // The cave mouth: dusk sky and snowy hills, seen through the opening.
+        var mouth = Path()
+        mouth.move(to: pt(0, 0.50)); mouth.addCurve(to: pt(0.44, 0.48), control1: pt(0.02, 0.14), control2: pt(0.40, 0.12))
+        mouth.addLine(to: pt(0, 0.50)); mouth.closeSubpath()
+        var inside = ctx
+        inside.clip(to: mouth)
+        inside.fill(mouth, with: .linearGradient(Gradient(colors: [Color(hex: 0x4a5a8a), Color(hex: 0xd9b0a0)]),
+                                                 startPoint: pt(0.2, 0.18), endPoint: pt(0.2, 0.48)))
+        inside.fill(Path(ellipseIn: r(-0.1, 0.40, 0.4, 0.14)), with: c(0xeef2f6))
+        inside.fill(Path(ellipseIn: r(0.16, 0.42, 0.34, 0.12)), with: c(0xdfe6ee))
+        inside.fill(Path(ellipseIn: r(0.30, 0.22, 0.05, 0.025)), with: c(0xfff3c4, 0.8))
+        ctx.stroke(mouth, with: c(0x1d120c), lineWidth: 6)
         // Paintings: ochre and charcoal animals on the right wall.
         ctx.draw(Text("🦬").font(.system(size: w * 0.10)), at: pt(0.66, 0.26))
         ctx.draw(Text("🦌").font(.system(size: w * 0.07)), at: pt(0.86, 0.30))
@@ -559,14 +564,14 @@ struct TGDrawnThing: View {
                 var arms = Path()
                 arms.move(to: P(0.24, 0.10)); arms.addQuadCurve(to: P(0.34, 0.86), control: P(0.04, 0.6))
                 arms.move(to: P(0.76, 0.10)); arms.addQuadCurve(to: P(0.66, 0.86), control: P(0.96, 0.6))
-                stroke(arms, 0x8a5a2a, 6)
-                fill(Path(roundedRect: CGRect(x: 0.28 * s, y: 0.76 * s, width: 0.44 * s, height: 0.18 * s), cornerRadius: 0.06 * s), 0xa86a32)
+                stroke(arms, 0xe8b04a, 6)
+                fill(Path(roundedRect: CGRect(x: 0.28 * s, y: 0.76 * s, width: 0.44 * s, height: 0.18 * s), cornerRadius: 0.06 * s), 0xd9a42a)
                 stroke(Path { $0.move(to: P(0.18, 0.16)); $0.addLine(to: P(0.82, 0.16)) }, 0x6a3e1a, 4)
                 for k in 0..<5 { let x = 0.36 + CGFloat(k) * 0.07; stroke(Path { $0.move(to: P(x, 0.16)); $0.addLine(to: P(x, 0.78)) }, 0xf3e3c0, 1.4) }
             case "#ankh":
-                stroke(oval(0.32, 0.04, 0.36, 0.36), 0xd9a42a, 7)
-                stroke(Path { $0.move(to: P(0.5, 0.40)); $0.addLine(to: P(0.5, 0.96)) }, 0xd9a42a, 8)
-                stroke(Path { $0.move(to: P(0.18, 0.48)); $0.addLine(to: P(0.82, 0.48)) }, 0xd9a42a, 8)
+                stroke(oval(0.32, 0.04, 0.36, 0.36), 0x1f7fa0, 8)
+                stroke(Path { $0.move(to: P(0.5, 0.40)); $0.addLine(to: P(0.5, 0.96)) }, 0x1f7fa0, 9)
+                stroke(Path { $0.move(to: P(0.18, 0.48)); $0.addLine(to: P(0.82, 0.48)) }, 0x1f7fa0, 9)
             case "#lantern":
                 stroke(Path { $0.addArc(center: P(0.5, 0.2), radius: 0.16 * s, startAngle: .degrees(180), endAngle: .degrees(360), clockwise: false) }, 0x3a3a3a, 3)
                 fill(Path(CGRect(x: 0.3 * s, y: 0.22 * s, width: 0.4 * s, height: 0.06 * s)), 0x4a4a4a)

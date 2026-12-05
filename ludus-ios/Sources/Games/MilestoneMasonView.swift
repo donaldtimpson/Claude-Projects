@@ -704,7 +704,7 @@ private struct MMStone: View {
                     if text.isEmpty {
                         Text("?").font(luSerif(width * 0.3, .black)).foregroundStyle(Color(hex: 0x8a8170).opacity(0.5))
                     }
-                    MMCarving(text: text, painted: painted, fontSize: fontSize,
+                    MMCarving(text: text, painted: painted, fontSize: o.kind == .fix ? fontSize * 0.82 : fontSize,
                               tappable: o.kind == .fix && model.stage == .carving && model.picked == nil,
                               marked: o.kind == .fix && model.stage != .right ? (showAnswer ? o.wrongAt : model.picked) : nil,
                               markGood: showAnswer,
