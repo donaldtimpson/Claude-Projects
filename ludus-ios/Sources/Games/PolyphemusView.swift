@@ -130,7 +130,7 @@ private let pStarts: [PSet] = [
 // IV — the end of the word, and long vowels (foods only). No "no" word ends in (or has) the sound.
 private let pEnds: [PSet] = [
     PSet(kind: .end, bib: "-ch", cue: f("beach", "🏖️"),
-         yes: [f("peach", "🍑"), f("sandwich", "🥪"), f("spinach", "🥬")],
+         yes: [f("peach", "🍑"), f("spinach", "🥬")],     // (sandwich: often said with a soft -ch, so not here)
          no: [f("pear", "🍐"), f("salad", "🥗"), f("bread", "🍞"), f("corn", "🌽"), f("rice", "🍚"), f("milk", "🥛")]),
     PSet(kind: .end, bib: "-n", cue: f("sun", "☀️"),
          yes: [f("corn", "🌽"), f("popcorn", "🍿"), f("melon", "🍈"), f("lemon", "🍋"), f("onion", "🧅"), f("bacon", "🥓")],
@@ -343,7 +343,7 @@ private struct PRound {
         case .syllables: return "Which food has \(bib)? Clap it out, like \(cue.word)."
         case .stress: return "Which food goes \(bib.replacingOccurrences(of: "-", with: " ")), like \(cue.word)?"
         case .silent: return "Which word has a silent letter — one you write but don't say?"
-        case .homograph: return "Read the sentence. Which word rhymes with the coloured word, said the way it is here?"
+        case .homograph: return "Read the sentence. Which word rhymes with the colored word, said the way it is here?"
         }
     }
 
@@ -621,10 +621,10 @@ private final class PolyModel: ArcadeModel {
         roundID += 1
         fed = nil; tooSlow = false
         stage = .waiting
-        // The top kinds (beats, stress, silent letters, homographs) are new at d 8–9.6: their clock
-        // stays generous (they take reading and clapping out), never the tight end of the ramp.
-        let fresh: Set<PKind> = [.syllables, .stress, .silent, .homograph]
-        let patience = fresh.contains(round.kind) && self.patience > 0 ? max(self.patience, 18) : self.patience
+        // The top kinds (beats & stress from d 8, silent letters & homographs from 8.8) get NO clock
+        // until they've fully faded in (1.5 levels later): new content never meets a timer.
+        let freshUntil: [PKind: Double] = [.syllables: 9.5, .stress: 9.5, .silent: 10.3, .homograph: 10.3]
+        let patience = d < (freshUntil[round.kind] ?? 0) ? 0 : self.patience
         roundPatience = patience
         deadline = nil
         // The patience clock starts once he has finished asking — a child should listen, not race

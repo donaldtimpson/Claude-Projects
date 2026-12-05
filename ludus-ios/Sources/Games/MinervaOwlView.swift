@@ -9,7 +9,7 @@ import SwiftUI
 // and then swoop for the right one herself, so every miss shows the answer. Tapping a moth says
 // its word (hearing is free); while the game is easy (d < 3.2) a SECOND tap on it sends the owl.
 // The aim line takes the moth whose centre is nearest the line, so a swaying near row can't
-// screen the one behind it. Terms and article handling follow Harvey's English Grammar.
+// screen the one behind it. Articles and most terms follow Harvey's English Grammar.
 //
 // Continuous difficulty (GameKit `d`):
 //   parts fade in   noun & verb (d 1) → adjective, articles included (2.3) → adverb (3.5) →
@@ -46,10 +46,12 @@ private let oParts: [Character: OPart] = [
     "i": OPart(tag: "i", name: "INTERJECTION", kid: "feeling word", hint: "a burst of feeling: Wow! Ouch!", icon: "❗"),
     "s": OPart(tag: "s", name: "SUBJECT", kid: "who-or-what word", hint: "who or what the sentence is about", icon: "🎯"),
     "o": OPart(tag: "o", name: "OBJECT", kid: "receiving word", hint: "who or what gets the action", icon: "🎁"),
-    // The 12-year-old tiers, in the grammar course's (Harvey's) terms.
+    // The 12-year-old tiers. Predicate noun / adjective, participle, participial noun and infinitive
+    // are Harvey's terms; "indirect object" is the modern name for what he parses as an objective
+    // with *to* (or *for*) understood ("gave [to] me a kite").
     "k": OPart(tag: "k", name: "PREDICATE NOUN", kid: "renaming word", hint: "after is / was / became — renames the subject", icon: "🪪"),
     "j": OPart(tag: "j", name: "PREDICATE ADJECTIVE", kid: "describes the subject", hint: "after is / seems / looks — describes the subject", icon: "🎨"),
-    "g": OPart(tag: "g", name: "INDIRECT OBJECT", kid: "to-whom word", hint: "to or for whom: gave HIM a kite", icon: "📬"),
+    "g": OPart(tag: "g", name: "INDIRECT OBJECT", kid: "to-whom word", hint: "to or for whom, to understood: gave (to) HIM a kite", icon: "📬"),
     "t": OPart(tag: "t", name: "PARTICIPLE", kid: "verb that describes", hint: "a verb form describing a noun: the broken cup", icon: "🧩"),
     "u": OPart(tag: "u", name: "PARTICIPIAL NOUN", kid: "-ing naming word", hint: "an -ing word naming an action: I like skating", icon: "⛸️"),
     "f": OPart(tag: "f", name: "INFINITIVE", kid: "to + verb", hint: "to + a verb, asserting nothing: to swim", icon: "🏹"),
@@ -110,7 +112,7 @@ private let oSentences: [[OToken]] = [
     // conjunctions & interjections
     "Cats|ns and|c dogs|ns play.|v", "I|ps wanted|v cake,|no but|c we|ps had|v pie.|no",
     "Wow,|i the|d cake|ns is|v huge!|aj", "Oops!|i The|d milk|ns spilled.|v", "Hooray!|i We|ps won!|v",
-    "Ouch!|i That|ps hurt.|v", "Do|v you|ps want|v tea|no or|c juice?|no",
+    "Ouch!|i It|ps hurt.|v", "Do|v you|ps want|v tea|no or|c juice?|no",
     "We|ps stayed|v inside|r because|c it|ps rained.|v", "Sam|ns ran,|v but|c he|ps missed|v the|d bus.|no",
     "Hey,|i wait|v for|e me!|p", "The|d sky|ns was|v gray|aj and|c cold.|aj", "Lena|ns sang|v and|c danced.|v",
     // longer sentences: subjects, objects, words that change jobs
@@ -158,7 +160,7 @@ private let oAdvanced: [[OToken]] = [
     "The|d frightened|at deer|ns ran|v away.|r", "Barking|at dogs|ns woke|v the|d baby.|no",
     // participial nouns — -ing words naming an action (Harvey: "I like skating")
     "Swimming|us is|v good|a exercise.|nk", "Reading|us improves|v the|d mind.|no", "I|ps like|v skating.|uo",
-    "He|ps grew|v tired|aj of|e waiting.|u", "Mom|ns enjoys|v baking|uo bread.|no", "Painting|us the|d fence|no took|v hours.|no",
+    "He|ps grew|v tired|aj of|e waiting.|u", "Mom|ns enjoys|v baking|uo bread.|n", "Painting|us the|d fence|n took|v hours.|no",
     // infinitives — to + a verb, asserting nothing (Harvey: "To love is to obey")
     "We|ps want|v to_swim.|fo", "To_love|fs is|v to_obey.|f", "Marcus|ns stopped|v to_rest.|f",
     "Ships|ns need|v wind|no to_sail.|f", "Julia|ns loves|v to_paint.|fo", "Leo|ns ran|v to_catch|f the|d bus.|no",
@@ -235,7 +237,11 @@ private final class OwlModel: ArcadeModel {
         roundID += 1
         // The clock arrives at d 6.4 — after the aim preview (gone at 4), the hint (4.5) and the
         // pronoun & preposition moths (4.6) have settled — and starts generous.
-        let p = d < 6.4 ? 0 : ramp(20, 8, from: 6.4, to: 10)
+        // A complement / verbal round has no clock until its kind has fully faded in (1.5 levels
+        // after it arrives): new content never meets a timer.
+        let kindStart = oTierStarts[oTiers.firstIndex { $0.contains(want) } ?? 0]
+        let fresh = oAdvancedTags.contains(want) && d < kindStart + 1.5
+        let p = d < 6.4 || fresh ? 0 : ramp(20, 8, from: 6.4, to: 10)
         roundPatience = p
         deadline = nil
         dawnWaiting = p > 0
@@ -691,9 +697,16 @@ private struct OwlPlay: View {
             }
             .onEnded { v in
                 defer { withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { pull = .zero }; aiming = false }
-                guard model.phase == .playing, !model.busy else { return }
+                guard model.phase == .playing else { return }
                 let now = Date().timeIntervalSinceReferenceDate
                 let live = base.indices.map { moving(base[$0], $0, now) }
+                if model.busy {
+                    // Hearing is free even mid-swoop or during a lesson: a tap still says the word.
+                    if !aiming, let i = live.indices.first(where: { j in
+                        abs(live[j].x - v.location.x) < (wordWidth(model.tokens[j].text) + 16) / 2 && abs(live[j].y - v.location.y) < 32
+                    }) { LibraryVoice.say(model.tokens[i].bare) }
+                    return
+                }
                 if aiming {
                     guard hypot(pull.width, pull.height) > 30 else { return }
                     let dir = CGSize(width: -pull.width, height: -pull.height)

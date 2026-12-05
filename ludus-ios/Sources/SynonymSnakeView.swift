@@ -44,7 +44,7 @@ private let ssPictureSets: [SSSet] = [
           opposite: ["🍎", "🚗", "⚽️", "🧦", "🎈", "🍌", "✏️", "🏠"]),
     SSSet(target: "THINGS THAT GO", hint: "🚗", good: ["🚗", "🚌", "🚲", "✈️", "🚂", "🚀", "🚜", "⛵️"],
           opposite: ["🍎", "🪑", "🧦", "🌳", "🎂", "🏠", "🧸"]),
-    SSSet(target: "SWEETS", hint: "🍭", good: ["🍰", "🍩", "🍪", "🍭", "🍬", "🧁", "🍫", "🍦"],
+    SSSet(target: "TREATS", hint: "🍭", good: ["🍰", "🍩", "🍪", "🍭", "🍬", "🧁", "🍫", "🍦"],
           opposite: ["🥦", "🥕", "🧦", "🚗", "🐟", "⚽️", "✏️"]),
 ]
 // Every list has ≥ 5 right words and ≥ 4 traps, so a set never has to repeat a word (a set
@@ -54,10 +54,10 @@ private let ssEasy: [SSSet] = [
     SSSet(target: "SMALL", hint: "🐭", good: ["little", "tiny", "mini", "wee", "teeny"], opposite: ["big", "huge", "large", "giant"]),
     SSSet(target: "HAPPY", hint: "😀", good: ["glad", "joyful", "cheerful", "merry", "jolly"], opposite: ["sad", "upset", "grumpy", "gloomy"]),
     SSSet(target: "SAD", hint: "😢", good: ["unhappy", "upset", "gloomy", "glum", "miserable"], opposite: ["happy", "glad", "cheerful", "joyful"]),
-    SSSet(target: "FAST", hint: "🐇", good: ["quick", "speedy", "rapid", "swift", "brisk"], opposite: ["slow", "sluggish", "unhurried", "plodding"]),
-    SSSet(target: "COLD", hint: "🧊", good: ["chilly", "icy", "freezing", "frosty", "wintry"], opposite: ["hot", "warm", "boiling", "scorching"]),
-    SSSet(target: "SHOUT", hint: "📣", good: ["yell", "scream", "holler", "bellow", "roar"], opposite: ["whisper", "murmur", "mumble", "mutter"]),
-    SSSet(target: "WET", hint: "💧", good: ["damp", "soggy", "soaked", "drenched", "moist"], opposite: ["dry", "parched", "arid", "bone-dry"]),
+    SSSet(target: "FAST", hint: "🐇", good: ["quick", "speedy", "rapid", "swift", "zippy"], opposite: ["slow", "poky", "crawling", "slow-moving"]),
+    SSSet(target: "COLD", hint: "🧊", good: ["chilly", "icy", "freezing", "frosty", "frozen"], opposite: ["hot", "warm", "boiling", "scorching"]),
+    SSSet(target: "SHOUT", hint: "📣", good: ["yell", "scream", "roar", "howl", "call out"], opposite: ["whisper", "mumble", "hush", "speak softly"]),
+    SSSet(target: "WET", hint: "💧", good: ["damp", "soggy", "soaked", "drenched", "moist"], opposite: ["dry", "dried", "dusty", "dried-out"]),
     SSSet(target: "SCARED", hint: "😱", good: ["afraid", "frightened", "fearful", "terrified", "alarmed"], opposite: ["brave", "bold", "calm", "fearless"]),
     SSSet(target: "TIRED", hint: "😴", good: ["sleepy", "weary", "worn out", "drowsy", "exhausted"], opposite: ["awake", "lively", "rested", "energetic"]),
 ]
@@ -77,7 +77,7 @@ private let ssHard: [SSSet] = [
     SSSet(target: "TIMID", hint: "🐢", good: ["shy", "bashful", "meek", "mousy", "sheepish"], opposite: ["bold", "daring", "confident", "fearless"]),
     SSSet(target: "FRAGILE", hint: "🥚", good: ["delicate", "breakable", "flimsy", "brittle", "frail"], opposite: ["sturdy", "tough", "solid", "durable"]),
     SSSet(target: "GLOOMY", hint: "🌧️", good: ["dismal", "dreary", "bleak", "somber", "cheerless"], opposite: ["cheerful", "bright", "sunny", "merry"]),
-    SSSet(target: "HUNGRY", hint: "🍽️", good: ["starving", "famished", "ravenous", "peckish", "voracious"], opposite: ["full", "stuffed", "satisfied", "sated"]),
+    SSSet(target: "HUNGRY", hint: "🍽️", good: ["starving", "famished", "ravenous", "starved", "voracious"], opposite: ["full", "stuffed", "satisfied", "sated"]),
     SSSet(target: "CALM", hint: "🌊", good: ["peaceful", "tranquil", "serene", "relaxed", "placid"], opposite: ["frantic", "anxious", "restless", "agitated"]),
     SSSet(target: "HONEST", hint: "🤝", good: ["truthful", "sincere", "frank", "trustworthy", "candid"], opposite: ["sneaky", "deceitful", "dishonest", "lying"]),
     SSSet(target: "STRANGE", hint: "👽", good: ["odd", "peculiar", "bizarre", "weird", "unusual"], opposite: ["normal", "ordinary", "usual", "typical"]),
@@ -128,8 +128,8 @@ private let ssScales: [SSScale] = [
     SSScale(idea: "SCARED", hint: "😱", steps: ["nervous", "scared", "terrified"], traps: ["brave", "calm", "bold"]),
     SSScale(idea: "RAIN", hint: "🌧️", steps: ["drizzle", "rain", "downpour"], traps: ["sunshine", "drought", "dry spell"]),
     SSScale(idea: "WIND", hint: "🌬️", steps: ["breeze", "gale", "hurricane"], traps: ["still", "calm", "lull"]),
-    SSScale(idea: "LIKE", hint: "❤️", steps: ["like", "love", "adore"], traps: ["hate", "dislike", "loathe"]),
-    SSScale(idea: "EAT", hint: "🍽️", steps: ["nibble", "eat", "devour"], traps: ["refuse", "starve", "skip"]),
+    SSScale(idea: "LOVE", hint: "❤️", steps: ["like", "love", "adore"], traps: ["hate", "dislike", "loathe"]),
+    SSScale(idea: "EATING", hint: "🍽️", steps: ["nibble", "eat", "devour"], traps: ["refuse", "starve", "skip"]),
     SSScale(idea: "SMALL", hint: "🔬", steps: ["small", "tiny", "microscopic"], traps: ["big", "huge", "giant"]),
 ]
 
@@ -273,7 +273,7 @@ private final class SynonymSnakeModel: ArcadeModel {
         case .same: return "Eat words that mean \(round.set.target.lowercased())!"
         case .opposite: return "Eat the opposites of \(round.set.target.lowercased())!"
         case .root: return "Eat words from the root that means \(rootMeaning)!"
-        case .shades: return "Eat the \(round.set.target.lowercased()) words in order — the mildest first, the strongest last!"
+        case .shades: return "Eat the words for \(round.set.target.lowercased()) in order — the mildest first, the strongest last!"
         }
     }
     private var rootMeaning: String { round.set.hint.filter { $0.isLetter || $0 == " " }.trimmingCharacters(in: .whitespaces) }
@@ -382,7 +382,15 @@ private final class SynonymSnakeModel: ArcadeModel {
         asking = nil
         botGoal = nil
         let right = shouldEat(f)
-        if eat {
+        if eat && round.mode == .shades && f.good && !right {
+            // A later step of the scale, bitten too soon: she spits it back out (it stays on the
+            // board for later — eating it would lose it from the scale for good).
+            mood = -1
+            hop(i)
+            teach(lessonForBite(f))
+            miss(delay: 1.6)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in if self?.phase == .playing { self?.mood = 0 } }
+        } else if eat {
             let cell = next(from: head)
             foods.remove(at: i)
             usedThisSet.insert(f.word)
@@ -412,17 +420,22 @@ private final class SynonymSnakeModel: ArcadeModel {
                 refill()
             }
         } else {
-            // Left alone: the food hops to another square, out of her way.
-            hop(i)
             if !f.good {
-                // A trap, dodged — a right decision.
+                // A trap, dodged — a right decision, paid once: the trap is gone for this set
+                // (another unused trap may take its place), so leaving can't be farmed.
+                foods.remove(at: i)
+                usedThisSet.insert(f.word)
+                refill()
                 Sfx.play(.whoosh)
                 hit()
                 teach("Good — *\(shown(f.word))* doesn't fit", speak: false)
             } else if round.mode == .shades && !right {
-                Sfx.play(.whoosh)          // a later step of the scale: fine, come back for it
+                hop(i)                     // a later step of the scale: fine, come back for it
+                Sfx.play(.whoosh)
             } else {
-                combo = 0
+                // A right word left alone: no heart and no lost streak (stopping to hear a word
+                // is free) — she says it's a right one, and it hops away.
+                hop(i)
                 Sfx.play(.tick)
                 teach(lessonForLeave(f))
             }
@@ -441,8 +454,8 @@ private final class SynonymSnakeModel: ArcadeModel {
             if foods.contains(where: { $0.cell.row == r && abs($0.cell.col - c) < 2 || ($0.cell.col == c && abs($0.cell.row - r) < 1) }) { continue }
             free.append(cell)
         } }
-        if let cell = free.randomElement() { foods.append(SSFood(cell: cell, word: f.word, good: f.good, trap: f.trap)) }
-        else { usedThisSet.insert(f.word); refill() }
+        // Nowhere to hop: it stays put (never dropped — a shades step must stay on the board).
+        foods.append(SSFood(cell: free.randomElement() ?? f.cell, word: f.word, good: f.good, trap: f.trap))
     }
 
     /// A right word that's on the board now (never one that isn't).
@@ -456,7 +469,7 @@ private final class SynonymSnakeModel: ArcadeModel {
         let r = rightOnBoard(besides: f).map(shown)
         switch round.mode {
         case .pictures:
-            let one = ["FRUIT": "a fruit", "ANIMALS": "an animal", "THINGS THAT GO": "a thing that goes", "SWEETS": "a sweet"][round.set.target] ?? t
+            let one = ["FRUIT": "a fruit", "ANIMALS": "an animal", "THINGS THAT GO": "a thing that goes", "TREATS": "a treat"][round.set.target] ?? t
             return "*\(shown(f.word))* isn't \(one)" + (r.map { " — eat the *\($0)*" } ?? "")
         case .same:
             return "*\(f.word)* is the OPPOSITE of \(t)" + (r.map { " — *\($0)* means \(t)" } ?? "")
@@ -474,7 +487,7 @@ private final class SynonymSnakeModel: ArcadeModel {
         let t = round.set.target.lowercased()
         switch round.mode {
         case .pictures:
-            let one = ["FRUIT": "a fruit", "ANIMALS": "an animal", "THINGS THAT GO": "a thing that goes", "SWEETS": "a sweet"][round.set.target] ?? t
+            let one = ["FRUIT": "a fruit", "ANIMALS": "an animal", "THINGS THAT GO": "a thing that goes", "TREATS": "a treat"][round.set.target] ?? t
             return "*\(shown(f.word))* IS \(one) — eat it!"
         case .same: return "*\(f.word)* DOES mean \(t) — eat it!"
         case .opposite: return "*\(f.word)* IS the opposite of \(t) — eat it!"
