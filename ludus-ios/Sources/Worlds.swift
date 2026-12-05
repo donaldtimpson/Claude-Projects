@@ -174,13 +174,13 @@ let ludusWorlds: [LudusWorld] = [
         .init(title: "Caesar's Wheel", mechanic: "cipher", premise: "Turn Caesar's secret wheel to read the message.", game: .caesarWheel,
               icon: "🔐", howTo: how(("🔄", "Turn the wheel"), ("🔤", "Watch the word appear"), ("👆", "Tap what it says!"))),
     ]),
-    LudusWorld(name: "The Money Stall", subject: "Money & Life Skills", emoji: "🪙", colorHex: Lu.gold, games: [
+    LudusWorld(name: "The Market", subject: "Money & Life Skills", emoji: "🪙", colorHex: Lu.gold, games: [
         .init(title: "Porcus the Piggy Bank", mechanic: "drag coins", premise: "Feed Porcus real coins — exactly the price of the prize.", game: .porcus,
               icon: "🐷", howTo: how(("🏷️", "Look at the price tag"), ("🪙", "Drag coins into Porcus"), ("🎉", "Exactly right? He buys it!"))),
         .init(title: "The Fig Stall", mechanic: "make change", premise: "Run the fruit stall — count up and give the right change.", game: .figStall,
-              icon: "🧺", howTo: how(("💵", "They pay you"), ("👆", "Tap coins from the till"), ("➡️", "Count up to what they paid"))),
-        .init(title: "The Clock Tower", mechanic: "turn the hands", premise: "Set the town clock to the time people need.", game: .clockTower,
-              icon: "🕰️", howTo: how(("👀", "Look at the time they want"), ("👆", "Turn the clock hands"), ("🔔", "Ring the bell!"))),
+              icon: "🧺", howTo: how(("💵", "They pay you"), ("👆", "Tap coins from the till"), ("➡️", "Count up: small coins first"))),
+        .init(title: "The Clock Tower", mechanic: "turn the hands", premise: "Read the town clock, and set it to the time people need.", game: .clockTower,
+              icon: "🕰️", howTo: how(("👀", "Read the clock — tap its time"), ("👆", "Or turn the hands to set it"), ("🔔", "Ring the bell!"))),
         .init(title: "Ursa's Measuring Cups", mechanic: "scoop", premise: "Scoop just the right amount with the baker bear's nested cups — then bake!", game: .bakery,
               icon: "🥣", howTo: how(("📜", "Read the recipe"), ("🥄", "Tap a cup to scoop it in"), ("🥧", "Fill every step — then bake!"))),
         .init(title: "Market Day", mechanic: "shop", premise: "Take Asellus the donkey to market with a list and a purse — pick the best stall, save for the bread, check your change.", game: .donkeyDeal,
