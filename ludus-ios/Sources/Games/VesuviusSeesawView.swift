@@ -546,7 +546,7 @@ private struct SeesawPlay: View {
             ForEach(Array((-n...n).filter { $0 != 0 }), id: \.self) { p in
                 let x = width / 2 + CGFloat(p) * gap
                 let hovering = model.hover?.peg == p
-                let showFix = model.stage == .fix && p == model.round.answerPeg
+                let showFix = model.stage == .fix && (model.round.needs == 2 ? model.round.answer2.values.contains(p) : p == model.round.answerPeg)
                 ZStack {
                     Capsule().fill(Color(hex: hovering || showFix ? Lu.gold : 0x4a2c12))
                         .frame(width: hovering ? 12 : 8, height: 14)

@@ -16,7 +16,7 @@ import SwiftUI
 //
 // The physics is honest: a substance sits AT its melting / boiling point while it changes state
 // (the heat goes into melting, not warming), every material has its real melting point, and heat
-// leaks toward room temperature when the fire is low (slowly in a hot mould, so casts start hot
+// leaks toward room temperature when the fire is low (slowly in a hot mold, so casts start hot
 // and must be actively cooled with snow).
 //
 // PREDICTION rounds (from d≈4.6): two pots on one fire — "Which melts first?" — tap a pot, then
@@ -165,7 +165,7 @@ private func fOrder(tier t: Int, d: Double) -> FOrder {
         case 1: return FOrder(mat: fWater, start: .liquid, startT: 18, goal: .state(.solid), lo: -30, hi: -1,
                               say: "Freeze the water into ice!", done: "Water → ice!", icon: "🧊", title: "MAKE IT SOLID")
         case 2: return FOrder(mat: m("wax"), start: .solid, startT: 20, goal: .state(.liquid), lo: 60, hi: 90,
-                              ruinAbove: 95, ruinWhy: "Too hot! Hot wax smokes — keep it under 90°C",
+                              ruinAbove: 95, ruinWhy: "Too hot! Candle makers keep wax under 90°C",
                               say: "Melt the candle wax — no hotter than 90°C!", done: "Melted wax!", icon: "🕯️", title: "MAKE IT LIQUID")
         case 3: return FOrder(mat: fWater, start: .gas, startT: 118, goal: .state(.liquid), lo: 1, hi: 99, ruinFrozen: true,
                               say: "Cool the steam back into water!", done: "Steam → water drops!", icon: "💧", title: "MAKE IT LIQUID")
@@ -179,7 +179,8 @@ private func fOrder(tier t: Int, d: Double) -> FOrder {
         let mat = m(k)
         let w = max(0.1, min(0.2, 0.2 - (d - 3.8) / 5.2 * 0.1))
         let step: Double = mat.span > 1000 ? 50 : 10
-        let ceil = niceUp(mat.melt + w * mat.span, step)
+        // Rock: lava is about 1,000–1,250°C, so its window stops there.
+        let ceil = k == "rock" ? 1250 : niceUp(mat.melt + w * mat.span, step)
         let what = k == "rock" ? "the rock into lava" : "the \(mat.name)"
         if Bool.random() {
             return FOrder(mat: mat, start: .solid, startT: 20, goal: .state(.liquid), lo: mat.melt, hi: ceil,
@@ -205,8 +206,11 @@ private func fOrder(tier t: Int, d: Double) -> FOrder {
 private func cap(_ s: String) -> String { s.prefix(1).uppercased() + s.dropFirst() }
 
 /// Melting-point pairs for "which melts first?", easy (far apart) to hard (close).
-private let fPairsEasy: [(String, String)] = [("water", "iron"), ("chocolate", "gold"), ("water", "tin"), ("wax", "lead"), ("chocolate", "iron"), ("tin", "gold")]
-private let fPairsHard: [(String, String)] = [("tin", "lead"), ("silver", "gold"), ("chocolate", "wax"), ("gold", "iron"), ("lead", "silver"), ("water", "chocolate")]
+/// Like with like only: kitchen things on a gentle fire (the sweep stays below 100°C, so no
+/// water turns to steam and no chocolate is heated to absurd temperatures), metals on a forge fire.
+private let fKitchen: Set<String> = ["water", "chocolate", "wax"]
+private let fPairsEasy: [(String, String)] = [("water", "wax"), ("tin", "gold"), ("lead", "iron"), ("tin", "iron")]
+private let fPairsHard: [(String, String)] = [("water", "chocolate"), ("chocolate", "wax"), ("tin", "lead"), ("lead", "silver"), ("silver", "gold"), ("gold", "iron")]
 
 private func fPredict(d: Double) -> FPredict {
     let roll = Double.random(in: 0..<1)
@@ -236,7 +240,7 @@ private func fPredict(d: Double) -> FPredict {
         let nm = mats.map(\.name)
         return FPredict(kind: .freezeFirst, mats: mats, labels: nm, answer: hi,
                         say: "Both are melted. As they cool, which turns SOLID first — the \(nm[0]) or the \(nm[1])?",
-                        fact: "The \(nm[hi]) freezes at \(Int(mats[hi].melt))°C, the \(nm[low]) only at \(Int(mats[low].melt))°C — a higher melting point freezes sooner",
+                        fact: "The \(nm[hi]) turns solid at \(Int(mats[hi].melt))°C, the \(nm[low]) only at \(Int(mats[low].melt))°C — a higher melting point sets sooner",
                         from: top + pad, to: cold)
     }
     let nm = mats.map { $0.key == "water" ? "ice" : $0.name }
@@ -314,6 +318,27 @@ private func fRuin(_ o: FOrder, _ h: Double) -> String? {
     return nil
 }
 
+/// How long the pot must keep boiling: longer than it takes to boil dry with the bellows held
+/// flat out, so holding BLOW alone always boils it dry first.
+private func fBoilDwell(_ o: FOrder, pace: Double, dwell: Double) -> Double {
+    let p = FHeat(mat: o.mat)
+    let net = o.mat.span * 0.2 * pace - ((o.mat.boil ?? 100) - 20) * o.leak
+    return max(dwell, p.L2 / max(1, net) * 1.3)
+}
+
+/// What a timed-out order says (each its own).
+private func fTimeoutLine(_ o: FOrder) -> String {
+    guard o.cooling else { return "The fire went out!" }
+    switch o.goal {
+    case .state(.solid):
+        if o.mat.key == "water" { return "Too slow — the snow ran out before it froze!" }
+        if o.mat.key == "rock" { return "Too slow — the lava's still glowing!" }
+        return "Too slow — the \(o.mat.name) is still molten!"
+    default:
+        return o.start == .gas ? "Too slow — the steam drifted away!" : "Too slow — the drink got warm!"
+    }
+}
+
 /// One step of the pot's heat (the same rule the game ticks and the self-check simulate).
 private func fStep(_ o: FOrder, heat: Double, flame: Double, cooling: Double, pace: Double, dt: Double) -> Double {
     let p = FHeat(mat: o.mat)
@@ -358,9 +383,12 @@ private func fgSelfCheck() -> String? {
                         cool += ((snow ? 1 : 0) - cool) * min(1, dt / 0.15)
                         h = fStep(o, heat: h, flame: flame, cooling: cool, pace: pace, dt: dt)
                         if fRuin(o, h) != nil { break }
-                        let handsOff = flame < 0.8 && cool < 0.8
+                        let handsOff = !fire && !snow && flame < 0.8 && cool < 0.8
                         if o.goal == .evaporate {
                             if fGoalMet(o, h) { ring += dt / 4 * max(0.3, (p.read(h).t - 25) / 60) }
+                        } else if o.goal == .boiling {
+                            if fGoalMet(o, h) && flame > 0.2 { ring += dt / fBoilDwell(o, pace: pace, dwell: dwell) }
+                            else if !fGoalMet(o, h) { ring = max(0, ring - dt / (dwell * 1.5)) }
                         } else if fGoalMet(o, h) && handsOff {
                             ring += dt / dwell
                         } else if !fGoalMet(o, h) {
@@ -375,6 +403,7 @@ private func fgSelfCheck() -> String? {
         }
     }
     // Predictions: the answer really is the lower (melt) / higher (freeze) melting point.
+    for (a, b) in fPairsEasy + fPairsHard where fKitchen.contains(a) != fKitchen.contains(b) { return "pair \(a)/\(b) mixes kitchen and metal" }
     for _ in 0..<300 {
         let q = fPredict(d: Double.random(in: 4.6...10))
         switch q.kind {
@@ -383,6 +412,8 @@ private func fgSelfCheck() -> String? {
         case .sublime: if (q.mats[0].key == "dryice") != (q.answer == 1) { return "sublimation answer" }
         }
         if q.mats.count == 2 && abs(q.mats[0].melt - q.mats[1].melt) < 25 { return "pair too close" }
+        if q.mats.contains(where: { $0.key == "water" }) && max(q.from, q.to) >= 100 { return "water would boil in a prediction" }
+        if q.mats.contains(where: { fKitchen.contains($0.key) }) && max(q.from, q.to) > 100 { return "kitchen pot overheated" }
     }
     return nil
 }
@@ -482,7 +513,7 @@ private final class ForgeModel: ArcadeModel {
             return
         }
         predict = nil
-        var o = fOrder(tier: t == 5 ? 5 : (t > 3 ? t : t), d: d)
+        var o = fOrder(tier: t, d: d)
         if o.say == order.say { o = fOrder(tier: t, d: d) }
         order = o
         heat = FHeat(mat: o.mat).h(forT: o.startT, state: o.start)
@@ -528,7 +559,7 @@ private final class ForgeModel: ArcadeModel {
         heat = fStep(order, heat: heat, flame: flame, cooling: cooling, pace: pace, dt: dt)
         if fuelLit, let f = fuel {
             fuel = max(0, f - dt)
-            if fuel == 0 { fail(order.cooling ? "Too slow — the mould cracked!" : "The fire went out!"); return }
+            if fuel == 0 { fail(fTimeoutLine(order)); return }
         }
         // State bookkeeping.
         let s = physics.state(heat)
@@ -539,11 +570,22 @@ private final class ForgeModel: ArcadeModel {
         }
         if let why = fRuin(order, heat) { fail(why); return }
         let met = fGoalMet(order, heat)
-        let handsOff = flame < 0.8 && cooling < 0.8
+        let handsOff = !bellows && !snow && flame < 0.8 && cooling < 0.8
         if order.goal == .evaporate {
             if met { evap = min(1, evap + dt / 4 * max(0.3, (reading.t - 25) / 60)) }
             hold = evap
             if evap >= 1 { succeed() }
+            return
+        }
+        if order.goal == .boiling {
+            // Boiling needs the fire: the ring fills while it bubbles with the fire lit.
+            if met && flame > 0.2 {
+                hold = min(1, hold + dt / fBoilDwell(order, pace: pace, dwell: dwell))
+                if hold >= 1 { succeed() }
+            } else if !met {
+                hold = max(0, hold - dt / (dwell * 1.5))
+            }
+            letGoHint = false
             return
         }
         if met && (handsOff || processGoal) {

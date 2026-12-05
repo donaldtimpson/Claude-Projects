@@ -86,20 +86,20 @@ private let chCritters: [CCritter] = [
     c("🦤", "dodo", "bird", "it couldn't fly, but it had feathers and laid eggs"),
     // Fish
     c("🐠", "clownfish", "fish"), c("🐡", "pufferfish", "fish"), c("🐟", "trout", "fish"),
-    c("🦈", "shark", "fish", "it's huge, but it breathes with gills and swims with fins",
-      clues: ["as long as a bus", "breathes with gills", "has fins"]),
+    c("🦈", "shark", "fish", "some sharks are as big as a bus, but a shark breathes with gills and swims with fins",
+      clues: ["can grow as big as a bus", "breathes with gills", "has fins"]),
     c("", "seahorse", "fish", "it looks like a little horse, but it breathes with gills and has fins",
       clues: ["looks like a tiny horse", "breathes with gills", "has fins"]),
     // Reptiles
     c("🐍", "snake", "reptile"), c("🦎", "lizard", "reptile"), c("🐢", "tortoise", "reptile"), c("🐊", "crocodile", "reptile"),
     c("🐢", "sea turtle", "reptile", hue: 40, "it lives in the sea, but has dry, scaly skin and breathes air",
       clues: ["lives in the sea", "breathes air", "has dry, scaly skin"]),
-    c("🦎", "chameleon", "reptile", hue: 90, "it changes colour, but it has dry, scaly skin",
-      clues: ["changes colour", "has dry, scaly skin", "lays eggs on land"]),
+    c("🦎", "chameleon", "reptile", hue: 90, "it changes color, but it has dry, scaly skin",
+      clues: ["changes color", "has dry, scaly skin", "lays eggs on land"]),
     // Amphibians
     c("🐸", "frog", "amphibian"),
     c("🐸", "toad", "amphibian", hue: -60, "its skin is dry and bumpy, but it starts life as a tadpole in water",
-      clues: ["bumpy skin", "hops", "starts life as a tadpole"]),
+      clues: ["has bumpy skin", "hops", "starts life as a tadpole"]),
     c("", "newt", "amphibian"),
     c("", "axolotl", "amphibian",
       "it lives in water all its life and keeps its gills, but it has smooth, damp skin and legs — it's a kind of salamander",
@@ -110,7 +110,7 @@ private let chCritters: [CCritter] = [
     c("🐝", "bee", "insect"), c("🐜", "ant", "insect"), c("🦋", "butterfly", "insect"), c("🐞", "ladybug", "insect"),
     c("🪲", "beetle", "insect"), c("🦗", "grasshopper", "insect"), c("🪰", "fly", "insect"), c("🦟", "mosquito", "insect"),
     c("🐛", "caterpillar", "insect", "its stubby back legs fool you, but it has 6 true legs — it's a young butterfly or moth",
-      clues: ["has lots of stubby legs", "only 6 of them are true legs", "grows into a butterfly"]),
+      clues: ["has lots of stubby legs", "has only 6 true legs", "grows into a butterfly"]),
     // Arachnids
     c("🕷️", "spider", "arachnid", "it looks like a bug, but it has 8 legs and 2 body parts — not an insect",
       clues: ["has 8 legs", "has 2 body parts", "spins silk"]),
@@ -123,8 +123,8 @@ private let chCritters: [CCritter] = [
       clues: ["has 10 legs", "has a hard shell", "has no backbone"]),
     c("🦞", "lobster", "other", "it has 10 legs and a hard shell — it's a crustacean"),
     c("🪱", "worm", "other", "it has no legs at all — a worm is not an insect"),
-    c("🐌", "snail", "other", "it has a shell and no legs — a snail is a mollusc, not an insect"),
-    c("🐙", "octopus", "other", "it has 8 arms, not legs, and no bones at all — it's a mollusc, not an arachnid",
+    c("🐌", "snail", "other", "it has a shell and no legs — a snail is a mollusk, not an insect"),
+    c("🐙", "octopus", "other", "it has 8 arms, not legs, and no bones at all — it's a mollusk, not an arachnid",
       clues: ["has 8 arms", "has no bones at all", "lives in the sea"]),
     c("", "centipede", "other", "it has far more than 6 legs — one pair on every body part; it's not an insect",
       clues: ["has a long body", "has lots and lots of legs", "has no backbone"]),
@@ -177,6 +177,9 @@ private final class CritterModel: ArcadeModel {
     @Published var cheers = 0
     /// The last animal sorted into each house (it peeks out of the door).
     @Published var residents: [String: CCritter] = [:]
+    /// Houses opened so far this run — a resume or "keep going" after a laurel never closes one,
+    /// even if a miss eased `d` back below its opening point.
+    private var maxOpened = 0
     private let clock = VesRunClock()
     private var recent: [String] = []
     private var timeout: DispatchWorkItem?
@@ -200,9 +203,10 @@ private final class CritterModel: ArcadeModel {
 
     override func onBegin() {
         clock.reset()
-        houses = []
+        let fresh = score == 0 && den == 0
+        if fresh { maxOpened = 0; residents = [:] }
+        houses = Array(chHouses.prefix(maxOpened))
         recent = []
-        residents = [:]
         openHouses(announce: false)
         serve()
     }
@@ -210,7 +214,8 @@ private final class CritterModel: ArcadeModel {
     /// Opens every house whose time has come (never closes one). Returns the news line.
     @discardableResult
     private func openHouses(announce: Bool) -> String? {
-        let n = max(houses.count, chOpens.filter { $0 <= d }.count)
+        let n = max(houses.count, maxOpened, chOpens.filter { $0 <= d }.count)
+        maxOpened = n
         guard n > houses.count else { return nil }
         let added = Array(chHouses[houses.count..<n])
         withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { houses = Array(chHouses.prefix(n)) }
@@ -260,10 +265,10 @@ private final class CritterModel: ArcadeModel {
         }
     }
 
-    /// "has fur" → "has fur"; "tiny" → "is tiny"; "as long as a bus" → "is as long as a bus".
+    /// "has fur" → "has fur"; "tiny" → "is tiny".
     private func clueSentence(_ k: String) -> String {
         let verbs = ["has", "lays", "feeds", "flies", "lives", "breathes", "swims", "can", "keeps", "looks", "changes",
-                     "starts", "hops", "spins", "drinks", "grows", "only"]
+                     "starts", "hops", "spins", "drinks", "grows"]
         return verbs.contains(where: { k.hasPrefix($0) }) ? k : "is " + k
     }
 
@@ -499,7 +504,10 @@ private struct CritterPlay: View {
             model.houses.firstIndex { $0.id == id }.map { spots[$0] } ?? center
         }
         switch model.stage {
-        case .waiting: return CGPoint(x: center.x + drag.width * 0.6, y: center.y + drag.height * 0.6)
+        case .waiting:
+            // A mystery crate (with its clue chips) sits higher, clear of the cart.
+            let lift: CGFloat = model.mystery ? 52 : 0
+            return CGPoint(x: center.x + drag.width * 0.6, y: center.y - lift + drag.height * 0.6)
         case .flying(let id): return spot(id)
         case .home: return spot(model.critter.cls)
         case .bounced(let id):

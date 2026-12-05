@@ -80,7 +80,7 @@ private let eaters: [Eater] = [
           fact: "Koalas eat almost nothing but eucalyptus leaves"),
     Eater(emoji: "🦫", name: "beaver", food: F.bark, near: [F.nectar, F.cactus], far: [F.fish, F.meat, F.ants],
           fact: "Beavers gnaw tree bark and twigs — they don't eat fish"),
-    Eater(emoji: "🐝", name: "bee", food: F.nectar, near: [F.leaves, F.grass, F.bark], far: [F.meat, F.fish],
+    Eater(emoji: "🐝", name: "honeybee", food: F.nectar, near: [F.leaves, F.grass, F.bark], far: [F.meat, F.fish],
           fact: "Bees drink flower nectar and turn it into honey"),
     Eater(emoji: "🦋", name: "butterfly", food: F.nectar, near: [F.leaves, F.grass, F.acorns], far: [F.meat, F.fish],
           fact: "Butterflies sip nectar — it's their caterpillars that munch leaves"),
@@ -176,7 +176,7 @@ private let webs: [FoodWeb] = [
     FoodWeb(place: "ocean",
             nodes: [WNode(emoji: "🌿", name: "algae", x: 0.5, y: 0.88), WNode(emoji: "🦐", name: "krill", x: 0.5, y: 0.6),
                     WNode(emoji: "🐟", name: "fish", x: 0.18, y: 0.42), WNode(emoji: "🐋", name: "blue whale", x: 0.82, y: 0.34),
-                    WNode(emoji: "🐧", name: "penguin", x: 0.22, y: 0.12), WNode(emoji: "🦭", name: "seal", x: 0.62, y: 0.1)],
+                    WNode(emoji: "🐧", name: "penguin", x: 0.22, y: 0.12), WNode(emoji: "🦭", name: "leopard seal", x: 0.62, y: 0.1)],
             edges: [(0, 1), (1, 2), (1, 3), (2, 4), (4, 5)],
             asks: [WAsk(eats: true, subject: 3, answer: 1, wrong: [5, 4]),
                    WAsk(eats: false, subject: 4, answer: 5, wrong: [1, 0]),
@@ -578,7 +578,7 @@ private final class ZooModel: ArcadeModel {
 
     override func botAct(correct: Bool) {
         guard !locked, showing, !round.tray.isEmpty else { return }
-        // Release the item over the centre of a zone, through the same hit test a finger uses.
+        // Release the item over the center of a zone, through the same hit test a finger uses.
         func fling(_ item: Int, _ zone: Int) {
             guard let f = dropFrames[zone] else { drop(item, on: zone); return }
             release(item, at: CGPoint(x: f.midX, y: f.midY))
@@ -905,7 +905,7 @@ private struct FoodWebView: View {
                     VStack(spacing: 0) {
                         Text(n.emoji).font(.system(size: 34))
                         Text(n.name).font(luFont(11, .heavy)).foregroundStyle(Color(hex: Lu.ink))
-                            .lineLimit(1).minimumScaleFactor(0.6).fixedSize()
+                            .lineLimit(1).minimumScaleFactor(0.6).frame(width: 60)
                     }
                     .frame(width: 62, height: 60)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Color(hex: Lu.panel)))
@@ -991,7 +991,7 @@ private struct AnimalActor: View {
     }
 }
 
-/// A giant anteater, side on, facing left: long tube snout, grey-brown coat, the black-and-white
+/// A giant anteater, side on, facing left: long tube snout, gray-brown coat, the black-and-white
 /// shoulder stripe, a big bushy tail.
 private struct AnteaterArt: View {
     var body: some View {
