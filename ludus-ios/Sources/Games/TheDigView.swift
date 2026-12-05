@@ -369,7 +369,11 @@ private final class DigModel: ArcadeModel {
         let gap = rampInt(5, 2, from: 1, to: 5.5)
         tiesOn = d >= 7.9
         let tie = tiesOn && chance(0.55, from: 7.9, to: 9.2)
-        let trap: DigTrap = chance(0.55, from: 8.4, to: 9.6) ? (Bool.random() ? .fossil : .pit) : .none
+        var trap: DigTrap = chance(0.55, from: 8.4, to: 9.6) ? (Bool.random() ? .fossil : .pit) : .none
+        #if DEBUG
+        // LUDUS_DIG_TRAP=pit|fossil forces that trap into every section (for checking it).
+        if let t = ProcessInfo.processInfo.environment["LUDUS_DIG_TRAP"] { trap = t == "pit" ? .pit : .fossil }
+        #endif
         let s = DigGen.section(n: n, gap: gap, dates: datesShown, tie: tie, trap: trap, easy: d < 2.5)
         if tie || trap != .none { datesShown = true }
         queue = s.finds; pit = s.pit
@@ -798,6 +802,14 @@ private struct DigPlay: View {
                         .position(x: g.size.width * 0.74, y: (L.layers[j].midY + 4) / 2)
                         .allowsHitTesting(false)
                 }
+                // "Same time?" tags sit above the pit so it never hides them.
+                if model.tiesOn && model.stage == .waiting {
+                    ForEach(Array(L.layers.enumerated()), id: \.offset) { i, r in
+                        sameTimeTag(hover: hv == .layer(i))
+                            .position(x: r.maxX - 74, y: r.midY + 2)
+                            .onTapGesture { model.drop(.layer(i)) }
+                    }
+                }
                 DigSideMarks(height: L.floorY).allowsHitTesting(false).zIndex(3)
                 trowel(L).zIndex(4)
                 brush(L).zIndex(4)
@@ -844,14 +856,6 @@ private struct DigPlay: View {
             }
             .padding(.leading, layer.finds.count > 1 ? 10 : lead)
             .padding(.top, 5)
-            if model.tiesOn && model.stage == .waiting {
-                Text("same time?")
-                    .font(luFont(10, .heavy)).foregroundStyle(Color(hex: hover ? 0x2a1a0c : Lu.ink).opacity(0.9))
-                    .padding(.horizontal, 7).padding(.vertical, 3)
-                    .background(Capsule().fill(hover ? Color(hex: Lu.gold) : Color.black.opacity(0.3)))
-                    .overlay(Capsule().stroke(Color(hex: Lu.ink).opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
-                    .frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 30)
-            }
         }
         .overlay(DigWavy(seed: layer.id).stroke(Color(hex: missed ? 0xff7a50 : (hover ? Lu.gold : 0x2a1a10)).opacity(missed || hover ? 1 : 0.55),
                                                 lineWidth: missed || hover ? 4 : 1.2))
@@ -860,6 +864,14 @@ private struct DigPlay: View {
         .contentShape(Rectangle())
         .onTapGesture { if model.tiesOn { model.drop(.layer(i)) } }
         .zIndex(missed ? 2 : 0)
+    }
+
+    private func sameTimeTag(hover: Bool) -> some View {
+        Text("same time?")
+            .font(luFont(10, .heavy)).foregroundStyle(Color(hex: hover ? 0x2a1a0c : Lu.ink).opacity(0.9))
+            .padding(.horizontal, 7).padding(.vertical, 3)
+            .background(Capsule().fill(hover ? Color(hex: Lu.gold) : Color(hex: 0x2a1a10).opacity(0.75)))
+            .overlay(Capsule().stroke(Color(hex: Lu.ink).opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
     }
 
     private func gapView(_ k: Int, _ r: CGRect, hover: Bool, count: Int) -> some View {
@@ -1181,21 +1193,18 @@ private struct DigCoin: View {
                 .padding(d * 0.06)
             switch face {
             case .laurel:
-                // Caesar: profile head facing right, a laurel wreath round it.
-                Ellipse().fill(ink.opacity(0.55)).frame(width: d * 0.36, height: d * 0.44).offset(x: -d * 0.02)
-                Ellipse().fill(ink.opacity(0.55)).frame(width: d * 0.12, height: d * 0.12).offset(x: d * 0.17, y: -d * 0.02)
-                ForEach(0..<5, id: \.self) { k in
-                    Ellipse().fill(Color(hex: 0x4f7a3a).opacity(0.9)).frame(width: d * 0.1, height: d * 0.05)
-                        .rotationEffect(.degrees(-30 + Double(k) * 16))
-                        .offset(x: -d * 0.16 + CGFloat(k) * d * 0.075, y: -d * 0.2 + abs(CGFloat(k) - 2) * d * 0.02)
+                // Caesar: profile facing right, a laurel wreath round his head.
+                DigProfile().fill(ink.opacity(0.55)).frame(width: d * 0.46, height: d * 0.6).offset(x: d * 0.01, y: d * 0.02)
+                ForEach(0..<6, id: \.self) { k in
+                    Ellipse().fill(Color(hex: 0x4f7a3a).opacity(0.9)).frame(width: d * 0.1, height: d * 0.045)
+                        .rotationEffect(.degrees(-50 + Double(k) * 18))
+                        .offset(x: -d * 0.15 + CGFloat(k) * d * 0.055, y: -d * 0.15 - (2.5 - abs(CGFloat(k) - 2.5)) * d * 0.018)
                 }
-                Ellipse().fill(ink.opacity(0.55)).frame(width: d * 0.18, height: d * 0.1).offset(y: d * 0.22)
             case .bun:
-                // Victoria: head facing left, hair drawn up in a bun at the back.
-                Ellipse().fill(ink.opacity(0.6)).frame(width: d * 0.34, height: d * 0.42).offset(x: -d * 0.03)
-                Circle().fill(ink.opacity(0.75)).frame(width: d * 0.16).offset(x: d * 0.15, y: -d * 0.06)
-                Ellipse().fill(ink.opacity(0.6)).frame(width: d * 0.08, height: d * 0.1).offset(x: -d * 0.2, y: d * 0.02)
-                Capsule().fill(ink.opacity(0.5)).frame(width: d * 0.26, height: d * 0.08).offset(y: d * 0.24)
+                // Victoria: profile facing left, hair drawn back into a bun.
+                DigProfile().fill(ink.opacity(0.6)).frame(width: d * 0.46, height: d * 0.6).scaleEffect(x: -1).offset(x: -d * 0.01, y: d * 0.02)
+                Circle().fill(ink.opacity(0.8)).frame(width: d * 0.15).offset(x: d * 0.13, y: -d * 0.05)
+                Capsule().fill(ink.opacity(0.45)).frame(width: d * 0.22, height: d * 0.04).rotationEffect(.degrees(-20)).offset(x: d * 0.02, y: -d * 0.12)
             case .twoFigures:
                 // Augustus's grandsons Gaius and Lucius, each with a round shield and a spear.
                 ForEach([-1.0, 1.0], id: \.self) { side in
@@ -1211,6 +1220,28 @@ private struct DigCoin: View {
         }
         .frame(width: d, height: d)
         .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
+    }
+}
+
+/// A head-and-shoulders profile facing right: crown, brow, nose, lips, chin, neck.
+private struct DigProfile: Shape {
+    func path(in r: CGRect) -> Path {
+        func P(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + r.width * x, y: r.minY + r.height * y) }
+        return Path { p in
+            p.move(to: P(0.18, 1.0))
+            p.addLine(to: P(0.28, 0.74))
+            p.addQuadCurve(to: P(0.08, 0.36), control: P(0.0, 0.62))
+            p.addQuadCurve(to: P(0.55, 0.02), control: P(0.12, 0.02))
+            p.addQuadCurve(to: P(0.82, 0.3), control: P(0.8, 0.06))
+            p.addLine(to: P(0.98, 0.46))   // nose
+            p.addLine(to: P(0.84, 0.5))
+            p.addLine(to: P(0.88, 0.56))   // lips
+            p.addLine(to: P(0.83, 0.6))
+            p.addQuadCurve(to: P(0.7, 0.72), control: P(0.86, 0.7))   // chin
+            p.addLine(to: P(0.66, 0.8))
+            p.addQuadCurve(to: P(0.86, 1.0), control: P(0.7, 0.94))
+            p.closeSubpath()
+        }
     }
 }
 
