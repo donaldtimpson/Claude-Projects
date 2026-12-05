@@ -42,6 +42,11 @@ private struct EBItem: Equatable {
     let rho: Double           // g/cm³ — the WHOLE object, air inside included
     var size: CGFloat = 1     // drawing scale (1 ≈ 60 pt)
     var why: String = ""      // one line: what it does in fresh water, and why
+    var plural = false        // "the grapes sink", not "sinks"
+
+    func does(_ verb: String) -> String { plural ? verb : verb + "s" }   // sink → sinks
+    var itIs: String { plural ? "they're" : "it's" }
+    var isAre: String { plural ? "are" : "is" }
 
     /// Drawn box (w, h) in points.
     var box: CGSize {
@@ -119,7 +124,7 @@ private enum EB {
     static let brick = EBItem(name: "Brick", noun: "the brick", art: .emoji("🧱"), rho: 1.9, size: 0.9,
                               why: "A brick is heavy for its size — it sinks!")
     static let obviousSink = [rock, key, anchor, spoon, brick]
-    static let obviousFloat = [duck, ball, leaf, feather, boat, ice, balloon]
+    static let obviousFloat = [duck, ball, leaf, feather, boat, balloon]
 
     // Tier 1 — surprises.
     static let log = EBItem(name: "Big log", noun: "the big log", art: .emoji("🪵"), rho: 0.6, size: 1.55,
@@ -129,11 +134,11 @@ private enum EB {
     static let apple = EBItem(name: "Apple", noun: "the apple", art: .emoji("🍎"), rho: 0.8, size: 0.85,
                               why: "An apple is about a quarter air — it floats!")
     static let grapes = EBItem(name: "Grapes", noun: "the grapes", art: .emoji("🍇"), rho: 1.08, size: 0.75,
-                               why: "Grapes are a little denser than water — they sink.")
+                               why: "Grapes are a little denser than water — they sink.", plural: true)
     static let pumpkin = EBItem(name: "Big pumpkin", noun: "the big pumpkin", art: .emoji("🎃"), rho: 0.6, size: 1.4,
                                 why: "A big pumpkin is hollow inside — it floats!")
-    static let egg = EBItem(name: "Fresh egg", noun: "the egg", art: .emoji("🥚"), rho: 1.03, size: 0.75,
-                            why: "A fresh egg is just a bit denser than water — it sinks, slowly.")
+    static let egg = EBItem(name: "Fresh egg", noun: "the egg", art: .emoji("🥚"), rho: 1.08, size: 0.75,
+                            why: "A fresh egg is a bit denser than water — it sinks. (An old egg floats — it gains an air pocket.)")
     static let potato = EBItem(name: "Potato", noun: "the potato", art: .emoji("🥔"), rho: 1.08, size: 0.85,
                                why: "A potato is a little denser than water — it sinks.")
     static let orange = EBItem(name: "Orange", noun: "the orange", art: .emoji("🍊"), rho: 0.85, size: 0.85,
@@ -149,7 +154,7 @@ private enum EB {
     static let ring = EBItem(name: "Gold ring", noun: "the gold ring", art: .emoji("💍"), rho: 19.3, size: 0.55,
                              why: "Gold is over 19 times denser than water — the ring sinks.")
     static let surpriseSink = [coin, grapes, egg, potato, marble, ring]
-    static let surpriseFloat = [log, apple, pumpkin, orange, candle, pencil, bread]
+    static let surpriseFloat = [log, apple, pumpkin, orange, candle, pencil, bread, ice]
 
     /// Pairs for "which one sinks / floats?": (big, small). In most the BIG one floats.
     static let sizePairs: [(EBItem, EBItem)] = [(log, coin), (pumpkin, grapes), (log, marble), (pumpkin, ring),
@@ -235,7 +240,7 @@ private func ebRound(_ kind: EBRound.Kind, d: Double, recent: [String], wantSink
         r.choices = sinkFloat
         let sinks = it.rho > liquid.rho
         r.answer = sinks ? 0 : 1
-        r.verdict = sinks ? "It sinks!" : "It floats!"
+        r.verdict = it.plural ? (sinks ? "They sink!" : "They float!") : (sinks ? "It sinks!" : "It floats!")
         r.why = why ?? it.why
         r.ask = "\(it.name): sink or float?"
         r.say = r.ask
@@ -256,10 +261,10 @@ private func ebRound(_ kind: EBRound.Kind, d: Double, recent: [String], wantSink
         let sinker = pair.first { $0.rho > 1 }!, floater = pair.first { $0.rho < 1 }!
         r.ask = askSink ? "Which one sinks?" : "Which one floats?"
         r.say = r.ask
-        r.verdict = askSink ? "\(cap(sinker.noun)) sinks!" : "\(cap(floater.noun)) floats!"
+        r.verdict = askSink ? "\(cap(sinker.noun)) \(sinker.does("sink"))!" : "\(cap(floater.noun)) \(floater.does("float"))!"
         r.why = surprising
-            ? "Size doesn't decide! \(cap(floater.noun)) floats; \(sinker.noun) sinks — it's heavy for its size."
-            : "\(cap(sinker.noun)) is heavy for its size; \(floater.noun) is light for its size."
+            ? "Size doesn't decide! \(cap(floater.noun)) \(floater.does("float")); \(sinker.noun) \(sinker.does("sink")) — \(sinker.itIs) heavy for \(sinker.plural ? "their" : "its") size."
+            : "\(cap(sinker.noun)) \(sinker.isAre) heavy for \(sinker.plural ? "their" : "its") size; \(floater.noun) \(floater.isAre) light for \(floater.plural ? "their" : "its") size."
     case .shape:
         let sets: [(EBItem?, EBItem, String)] = [
             (EB.clayLump, EB.clayBoat, "This clay lump sank. Same clay, made into a boat:"),
@@ -267,7 +272,7 @@ private func ebRound(_ kind: EBRound.Kind, d: Double, recent: [String], wantSink
             (EB.bolt, EB.ship, "A steel bolt sinks. A whole ship of steel:"),
             (EB.ship, EB.bolt, "A steel ship floats. A solid steel bolt:"),
             (EB.orange, EB.peeled, "An orange floats. Peel it:"),
-            (nil, EB.ebony, "Ebony is a kind of wood."),
+            (nil, EB.ebony, "Ebony is a kind of wood:"),
         ]
         let fit = sets.filter { ($0.1.rho > 1) == wantSink }
         let s = fit.filter { !recent.contains($0.1.name) }.randomElement() ?? fit.randomElement()!
@@ -285,7 +290,7 @@ private func ebRound(_ kind: EBRound.Kind, d: Double, recent: [String], wantSink
             why = d < 6.5 ? "Salt makes the water denser than \(it.noun) — now it floats!"
                           : "Salty water is 1.2 g/cm³; \(it.noun) is only about \(ebFmt(it.rho)) — it floats!"
         } else if it.rho > 1.2 {
-            why = "Even salty water is far less dense than \(it.noun.replacingOccurrences(of: "the ", with: "")) — it still sinks."
+            why = "Even salty water is far less dense than \(it.noun) — it still sinks."
         } else {
             why = "It floated in fresh water — salty water is denser still, so it floats even higher."
         }
@@ -402,7 +407,7 @@ private func ebRound(_ kind: EBRound.Kind, d: Double, recent: [String], wantSink
         r.verdict = pure ? "Pure gold!" : "A cheat — not pure gold!"
         r.why = pure
             ? "\(ebFmt(mass)) ÷ \(ebFmt(vol)) = 19.3 g/cm³ — exactly gold's density."
-            : "\(ebFmt(mass)) ÷ \(ebFmt(vol)) ≈ \(String(format: "%.1f", rho)) g/cm³ — less than gold's 19.3: lighter silver was mixed in!"
+            : "\(ebFmt(mass)) ÷ \(ebFmt(vol)) ≈ \(String(format: "%.1f", rho)) g/cm³ — less than gold's 19.3: less dense silver (lighter for its size) was mixed in!"
     }
     return r
 }
@@ -504,6 +509,7 @@ private final class EurekaModel: ArcadeModel {
     private let clock = VesRunClock()
     private var recent: [String] = []
     private var outcomes: [Bool] = []
+    private var toldCrown = false
 
     init() {
         super.init(key: GameID.dressMarcus.rawValue)   // the slot Dress Marcus held (laurels carry over)
@@ -515,6 +521,7 @@ private final class EurekaModel: ArcadeModel {
     override func onBegin() {
         clock.reset()
         leaping = false
+        if phase == .playing && score == 0 { toldCrown = false }
         newRound()
     }
 
@@ -531,8 +538,15 @@ private final class EurekaModel: ArcadeModel {
         // Balance sinks and floats; never three the same in a row.
         var wantSink = Bool.random()
         if outcomes.suffix(2).count == 2 && Set(outcomes.suffix(2)).count == 1 { wantSink = !outcomes.last! }
-        let r = ebRound(k, d: d, recent: recent, wantSink: wantSink)
-        outcomes.append(r.items.count == 1 ? r.answer == 0 : wantSink)
+        var r = ebRound(k, d: d, recent: recent, wantSink: wantSink)
+        // The crown is a legend: say so the first time it comes up in a run.
+        if r.kind == .crown && !toldCrown {
+            toldCrown = true
+            r.ask = "The story goes (Vitruvius tells it): is the king's crown pure gold?"
+            r.say = "The story goes — the Roman writer Vitruvius tells it — that a king asked Archimedes: is my new crown pure gold?"
+        }
+        // Only true sink/float questions count towards the balance.
+        if [.obvious, .surprise, .shape, .salty, .compute].contains(r.kind) { outcomes.append(r.answer == 0) }
         recent = Array((recent + r.items.map(\.name)).suffix(5))
         // Swapped at once (no transition): the last round's things never linger under the new
         // question. The new things slide onto the shelf on `roundStart`'s clock instead.
@@ -567,6 +581,10 @@ private final class EurekaModel: ArcadeModel {
     private func reveal() {
         guard phase == .playing else { return }
         withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { stage = .result }
+        // Young players hear what happened and why; the next round waits until the voice is done.
+        let speak = d < 4
+        var hold = 2.3
+        var ended = false
         if right {
             cheers += 1
             hit()
@@ -577,13 +595,23 @@ private final class EurekaModel: ArcadeModel {
                 clock.after(2.0) {
                     withAnimation(.spring(response: 0.5, dampingFraction: 0.65)) { self.leaping = false }
                 }
-                clock.after(2.9) { self.next() }
-            } else {
-                clock.after(2.3) { self.next() }
+                hold = 2.9
             }
         } else {
-            let last = miss(delay: 3.4)
-            if !last { clock.after(3.8) { self.next() } }
+            ended = miss(delay: speak ? 5.5 : 3.4)
+            hold = 3.8
+        }
+        if speak {
+            let token = roundID
+            let start = Date()
+            LibraryVoice.say(round.verdict + " " + round.why) {
+                guard !ended, self.roundID == token else { return }
+                // At least as long as the silent pause, plus a beat after the voice.
+                let wait = max(0.6, hold - Date().timeIntervalSince(start))
+                self.clock.after(wait) { self.next() }
+            }
+        } else if !ended {
+            clock.after(hold) { self.next() }
         }
     }
 
@@ -674,7 +702,7 @@ private struct EurekaPlay: View {
         let r = model.round
         let done = model.stage == .result
         return HStack(spacing: 8) {
-            if !done { LibrarySpeakerButton(size: 34) { LibraryVoice.say(r.say) } }
+            LibrarySpeakerButton(size: 34) { LibraryVoice.say(done ? r.verdict + " " + r.why : r.say) }
             VStack(spacing: 2) {
                 if done {
                     Text((model.right ? "✓ " : "✗ ") + r.verdict)
@@ -967,7 +995,9 @@ private struct BathScene: View {
             RoundedRectangle(cornerRadius: 4).fill(Color(hex: 0xfffaf0)).frame(width: 30, height: 10).position(x: 12, y: top - 2)
             RoundedRectangle(cornerRadius: 4).fill(Color(hex: 0xfffaf0)).frame(width: 30, height: 10).position(x: W - 12, y: top - 2)
             if r.liquid != .water {
-                Text(r.liquid == .salty ? "🧂 VERY SALTY WATER" : "\(r.liquid.name.uppercased()) · \(ebFmt(r.liquid.rho)) g/cm³")
+                Text(r.liquid == .salty ? "🧂 VERY SALTY WATER"
+                     : r.liquid == .mercury ? "☠️ MERCURY · a liquid metal, poisonous! · 13.5 g/cm³"
+                     : "\(r.liquid.name.uppercased()) · \(ebFmt(r.liquid.rho)) g/cm³")
                     .font(luFont(12, .black)).foregroundStyle(Color(hex: 0x3b2410))
                     .padding(.horizontal, 8).padding(.vertical, 3)
                     .background(Capsule().fill(Color(hex: 0xf7ecd0)).overlay(Capsule().stroke(Color(hex: 0xb08a4a), lineWidth: 1.5)))
