@@ -8,14 +8,18 @@ import SwiftUI
 // stone was close enough, otherwise it stands there with its number flag and a bracket showing how
 // far off the shot was (so every miss shows where the number really lives).
 //
-// Strand: number sense → place value → negatives → decimals → estimation with expressions.
+// Strand: number sense → place value → negatives → fractions → decimals → estimation with expressions.
 // Everything is tuned off the continuous difficulty `d` (GameKit):
 //   • content kinds fade in via `tier`: 0–10 (snaps to whole numbers, every milestone labelled,
-//     dots under the call, read aloud) → 0–20 → 0–100 → −10…10 → 0–1000 → decimals → mixed
+//     dots under the call, read aloud) → 0–20 → 0–100 → −10…10 → 0–1000 → fractions (on 0–1 ticked
+//     in that fraction's parts, then other parts / mixed numbers on 0–3) → decimals → mixed
 //     challenges (sums/products to place, "halfway between", 0–10 000);
+//   • the called number is never one printed on a milestone (except the labelled 0–10 start);
 //   • within each kind the milestone labels thin out (every one → a few → only the ends); on 0–10
 //     the dots go first (~I¾), the labels thin only after 0–20 has arrived — one new thing at a time;
-//   • the hit window shrinks from ~5 % of the line to ~1.8 %.
+//   • the hit window shrinks from ~5 % of the line to ~1.8 %;
+//   • a row of clay pots stands on the line's stakes: every stone smashes the pot where it lands,
+//     and a hit bursts the hidden gold pot at the number.
 
 // MARK: Content
 
@@ -30,8 +34,27 @@ private struct BQ {
     var snap: Double? = nil           // aim snaps to this step (the whole-number tiers)
     var tol: Double                   // hit window (± value units)
     var dots = 0                      // counting dots under the call (the very start)
+    var frac: BFrac? = nil            // the call is a fraction (drawn stacked)
+    var onLabelOK = false             // the fully labelled 0–10 start may ask a labelled number
     var span: Double { hi - lo }
 }
+
+/// A fraction or mixed number for the call: whole + n⁄d.
+private struct BFrac: Equatable {
+    var whole = 0, n: Int, d: Int
+    var value: Double { Double(whole) + Double(n) / Double(d) }
+    var text: String { whole > 0 ? "\(whole) \(n)/\(d)" : "\(n)/\(d)" }
+    var say: String {
+        let names = [2: "half", 3: "third", 4: "quarter", 5: "fifth", 6: "sixth", 8: "eighth", 10: "tenth"]
+        let nums = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
+        let base = names[d] ?? "\(d)th"
+        let part = n == 1 ? (d == 2 ? "one half" : "one " + base)
+                          : (n < nums.count ? nums[n] : "\(n)") + " " + (d == 2 ? "halves" : base + "s")
+        return whole > 0 ? nums[whole] + " and " + part : part
+    }
+}
+
+private func bGcd(_ a: Int, _ b: Int) -> Int { b == 0 ? a : bGcd(b, a % b) }
 
 /// A number the way a child writes it: true minus sign, thousands comma, ≤ 2 decimals.
 private func bFmt(_ v: Double) -> String {
@@ -73,7 +96,9 @@ private final class BallistaModel: ArcadeModel {
 
     private var gen = 0
 
-    init() { super.init(key: GameID.ballista.rawValue) }
+    init() {
+        super.init(key: GameID.ballista.rawValue)
+    }
 
     override func onBegin() { next() }
 
@@ -85,13 +110,15 @@ private final class BallistaModel: ArcadeModel {
         }
     }
 
+    @Published var broken: Double?        // the tick whose pot the stone smashed (a miss)
+
     private func next() {
         gen += 1
         var nq = makeQ()
         var guardN = 0
-        while abs(nq.target - q.target) < 1e-9 && guardN < 8 { nq = makeQ(); guardN += 1 }
+        while (abs(nq.target - q.target) < 1e-9 || Self.onLabel(nq)) && guardN < 30 { nq = makeQ(); guardN += 1 }
         q = nq
-        stage = .aiming; aim = nil; shot = nil; wasHit = false; bullseye = false
+        stage = .aiming; aim = nil; shot = nil; wasHit = false; bullseye = false; broken = nil
         roundID += 1
         if d < 3.6 { LibraryVoice.say(q.say, rate: 0.45) }
     }
@@ -115,9 +142,25 @@ private final class BallistaModel: ArcadeModel {
         later(0.72) { m in m.land() }
     }
 
+    /// The called number is printed on a milestone (a free bullseye) — not allowed past the start.
+    static func onLabel(_ q: BQ) -> Bool {
+        !q.onLabelOK && q.labels.contains { abs($0 - q.target) < q.span * 1e-6 }
+    }
+
+    /// The stakes that carry a clay pot: every tick, or every k-th when ticks are dense.
+    static func potTicks(_ q: BQ) -> [Double] {
+        let n = Int((q.span / q.minor).rounded())
+        let every = max(1, Int((Double(n) / 20).rounded(.up)))
+        return Swift.stride(from: 0, through: n, by: every).map { q.lo + Double($0) * q.minor }
+    }
+
     private func land() {
         guard let s = shot else { return }
         let err = abs(s - q.target)
+        // The pot nearest the landing spot shatters (if the stone came down on one).
+        let pots = Self.potTicks(q)
+        let gap = pots.count > 1 ? pots[1] - pots[0] : q.span
+        if let near = pots.min(by: { abs($0 - s) < abs($1 - s) }), abs(near - s) <= gap * 0.3 { broken = near }
         stage = .landed
         if err <= q.tol + 1e-9 {
             wasHit = true
@@ -148,7 +191,8 @@ private final class BallistaModel: ArcadeModel {
 
     private func makeQ() -> BQ {
         let share = ramp(0.05, 0.018, from: 3, to: 9.5)       // hit window as a share of the line
-        let k = tier([1, 2.2, 3.2, 4.5, 5.6, 6.6, 7.6], keep: 0.15)
+        let starts: [Double] = [1, 2.2, 3.2, 4.4, 5.4, 6.2, 7.0, 7.8]
+        let k = tier(starts, keep: 0.15)
         func r(_ x: ClosedRange<Int>) -> Int { Int.random(in: x) }
         /// Thins the milestone labels as `d` climbs past `start`: every one → the given middle set → the ends.
         func thin(_ start: Double, all: [Double], mid: [Double], ends: [Double]) -> [Double] {
@@ -164,7 +208,7 @@ private final class BallistaModel: ArcadeModel {
             let labels = thin(1.9, all: stride(0, 10, 1), mid: [0, 5, 10], ends: [0, 10])
             let t = labels.count > 3 ? Double(r(1...9)) : pick(stride(1, 9, 1), avoid: labels)
             return BQ(lo: 0, hi: 10, minor: 1, labels: labels, target: t, call: bFmt(t), say: bSay(t),
-                      snap: 1, tol: 0.4, dots: d < 1.75 ? Int(t) : 0)
+                      snap: 1, tol: 0.4, dots: d < 1.75 ? Int(t) : 0, onLabelOK: labels.count > 3)
         case 1:   // 0–20
             let labels = thin(2.2, all: stride(0, 20, 2), mid: [0, 10, 20], ends: [0, 20])
             let t = pick(stride(1, 19, 1), avoid: labels)
@@ -176,24 +220,28 @@ private final class BallistaModel: ArcadeModel {
             return BQ(lo: 0, hi: 100, minor: 10, labels: labels, target: t, call: bFmt(t), say: bSay(t),
                       tol: max(2.5, 100 * share))
         case 3:   // −10…10
-            let labels = thin(4.5, all: stride(-10, 10, 2), mid: [-10, -5, 0, 5, 10], ends: [-10, 0, 10])
+            let labels = thin(4.4, all: stride(-10, 10, 2), mid: [-10, -5, 0, 5, 10], ends: [-10, 0, 10])
             var t = pick(stride(-9, 9, 1), avoid: labels)
             if t >= 0 && Double.random(in: 0..<1) < 0.7 { t = -max(1, t) }      // mostly negatives
+            if labels.contains(t) { t = pick(stride(-9, -1, 1), avoid: labels) }
             return BQ(lo: -10, hi: 10, minor: 1, labels: labels, target: t, call: bFmt(t), say: bSay(t), snap: 1, tol: 0.4)
         case 4:   // 0–1000
-            let labels = thin(5.6, all: stride(0, 1000, 100), mid: [0, 500, 1000], ends: [0, 1000])
-            let coarse = !chance(1, from: 5.6, to: 7)
-            let t = coarse ? pick(stride(50, 950, 50), avoid: labels) : Double(r(1...99) * 10)
+            let labels = thin(5.4, all: stride(0, 1000, 100), mid: [0, 500, 1000], ends: [0, 1000])
+            let coarse = !chance(1, from: 5.4, to: 6.8)
+            // Fine targets are any ten — but never one printed on a milestone (that was a free bullseye).
+            let t = pick(coarse ? stride(50, 950, 50) : stride(10, 990, 10), avoid: labels)
             return BQ(lo: 0, hi: 1000, minor: 100, labels: labels, target: t, call: bFmt(t), say: bSay(t),
                       tol: 1000 * share)
-        case 5:   // decimals: tenths on 0–1, or x.y on 0–10
+        case 5:   // fractions
+            return fractionQ(start: starts[5], share: share)
+        case 6:   // decimals: tenths on 0–1, or x.y on 0–10
             if Bool.random() {
-                let labels = thin(6.6, all: stride(0, 1, 0.1), mid: [0, 0.5, 1], ends: [0, 1])
+                let labels = thin(7.0, all: stride(0, 1, 0.1), mid: [0, 0.5, 1], ends: [0, 1])
                 let t = pick(stride(0.1, 0.9, 0.1), avoid: labels)
                 return BQ(lo: 0, hi: 1, minor: 0.1, labels: labels, target: t, call: bFmt(t), say: bSay(t),
                           tol: max(0.025, share))
             }
-            let labels = thin(6.6, all: stride(0, 10, 1), mid: [0, 5, 10], ends: [0, 10])
+            let labels = thin(7.0, all: stride(0, 10, 1), mid: [0, 5, 10], ends: [0, 10])
             let t = Double(r(1...9)) + Double(r(1...9)) / 10
             return BQ(lo: 0, hi: 10, minor: 1, labels: labels, target: (t * 10).rounded() / 10, call: bFmt(t), say: bSay(t),
                       tol: max(0.2, 10 * share))
@@ -208,14 +256,14 @@ private final class BallistaModel: ArcadeModel {
                 let a = r(12...60) * 10, b = r(5...35) * 10
                 let plus = a + b <= 990 && Bool.random()
                 let t = Double(plus ? a + b : a - b)
-                if t <= 0 { fallthrough }
+                if t <= 0 || t == 500 { fallthrough }
                 return BQ(lo: 0, hi: 1000, minor: 100, labels: [0, 500, 1000], target: t,
                           call: "\(a) \(plus ? "+" : "−") \(b)", sub: "work it out, then aim",
                           say: "\(a) \(plus ? "plus" : "minus") \(b)", tol: 1000 * share)
             case 2:   // signed sums on −20…20
                 let a = r(-12...12), b = r(-12...12)
                 let t = Double(a + b)
-                if b == 0 || abs(t) > 19 || a == 0 { fallthrough }
+                if b == 0 || abs(t) > 19 || a == 0 || t == 0 { fallthrough }
                 let bs = b < 0 ? "− \(-b)" : "+ \(b)"
                 return BQ(lo: -20, hi: 20, minor: 5, labels: [-20, 0, 20], target: t,
                           call: "\(bFmt(Double(a))) \(bs)", sub: "work it out, then aim",
@@ -230,12 +278,77 @@ private final class BallistaModel: ArcadeModel {
                           call: "Halfway", sub: "between \(a) and \(b)", say: "halfway between \(a) and \(b)",
                           tol: 1000 * share)
             default:  // 0–10 000
-                let t = Double(r(1...19) * 500 + (Bool.random() ? 0 : r(1...4) * 100))
+                var t = Double(r(1...19) * 500 + (Bool.random() ? 0 : r(1...4) * 100))
+                if t == 5000 { t = 5500 }
                 return BQ(lo: 0, hi: 10_000, minor: 1000, labels: [0, 5000, 10_000], target: min(9900, t),
                           call: bFmt(min(9900, t)), say: bSay(min(9900, t)), tol: 10_000 * share)
             }
         }
     }
+
+    /// Fractions on the line. It arrives on 0–1 ticked in the fraction's own parts (count the
+    /// parts); ~1.2 levels on, the ticks may be in OTHER parts (place 2⁄3 on a line in quarters —
+    /// estimate), equivalent names show up (6⁄8 on quarters) and the line grows to 0–2 / 0–3 with
+    /// improper and mixed numbers.
+    private func fractionQ(start s: Double, share: Double) -> BQ {
+        let dens = d < s + 0.8 ? [2, 3, 4] : [2, 3, 4, 5, 6, 8]
+        let late = chance(1, from: s + 1.2, to: s + 2.6)
+        var whole = 0, hi = 1.0
+        if late && Bool.random() {                       // a longer line: 0–2 or 0–3
+            hi = Bool.random() ? 2 : 3
+            whole = Int.random(in: 0...(Int(hi) - 1))
+        }
+        let dd = dens.randomElement()!
+        var n = Int.random(in: 1...(dd - 1))
+        while bGcd(n, dd) != 1 { n = Int.random(in: 1...(dd - 1)) }
+        var f = BFrac(whole: whole, n: n, d: dd)
+        // Ticks: the fraction's own parts early; later sometimes a different split (estimate).
+        var tickDen = dd
+        if late && Double.random(in: 0..<1) < 0.5 {
+            let other = [2, 3, 4, 5, 10].filter { $0 != dd && dd % $0 != 0 && $0 % dd != 0 }
+            tickDen = other.randomElement() ?? dd
+        }
+        // Equivalent names: 6⁄8 on a line in quarters.
+        if late && whole == 0 && tickDen == dd && dd <= 4 && Bool.random() {
+            let m = dd == 2 ? [2, 3, 4].randomElement()! : 2
+            f = BFrac(whole: 0, n: n * m, d: dd * m)
+        }
+        // Past 1, a mixed number or (half the time) the improper fraction.
+        if f.whole > 0 && Bool.random() { f = BFrac(whole: 0, n: f.whole * f.d + f.n, d: f.d) }
+        return BQ(lo: 0, hi: hi, minor: 1 / Double(tickDen), labels: stride(0, hi, 1), target: f.value,
+                  call: f.text, say: f.say, tol: max(0.02, min(hi * share, 0.4 / Double(f.d))), frac: f)
+    }
+
+    #if DEBUG
+    /// LUDUS_SELFCHECK: every question at every difficulty is on its line, fractions mean what they
+    /// say, windows are positive and narrower than the gap between neighbouring fractions, and the
+    /// milestone reroll in `next()` can always escape a labelled target.
+    static func selfCheck() {
+        let m = BallistaModel()
+        var problems: [String] = [], count = 0, rerolled = 0
+        for lv in 1...9 {
+            m.startLevel = lv; m.level = lv
+            for _ in 0..<500 {
+                var q = m.makeQ(); count += 1
+                var n = 0
+                while onLabel(q) && n < 30 { q = m.makeQ(); n += 1 }
+                if n > 0 { rerolled += 1 }
+                if onLabel(q) { problems.append("stuck on a milestone \(q.call)") }
+                if q.target < q.lo - 1e-9 || q.target > q.hi + 1e-9 { problems.append("off line \(q.call)") }
+                if q.tol <= 0 { problems.append("tol \(q.call)") }
+                if let f = q.frac {
+                    if abs(f.value - q.target) > 1e-9 || f.n <= 0 || f.d < 2 { problems.append("frac \(f.text)") }
+                    if q.tol >= 0.5 / Double(f.d) { problems.append("window ±\(q.tol) too wide for \(f.text)") }
+                }
+                if q.sub == nil && q.frac == nil && abs((Double(q.call.replacingOccurrences(of: "−", with: "-").replacingOccurrences(of: ",", with: "")) ?? .nan) - q.target) > 1e-9 {
+                    problems.append("call \(q.call) ≠ \(q.target)")
+                }
+                if q.call.isEmpty || q.say.isEmpty { problems.append("empty call") }
+            }
+        }
+        print("BALLISTA SELFCHECK questions=\(count) rerolled=\(rerolled) problems=\(problems.count) \(Array(Set(problems)).prefix(6))"); fflush(stdout)
+    }
+    #endif
 }
 
 // MARK: - View
@@ -252,6 +365,9 @@ struct TempleBallistaView: View {
             BallistaPlay(model: model)
         }
         .onDisappear { LibraryVoice.stop() }
+        #if DEBUG
+        .onAppear { if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { BallistaModel.selfCheck() } }
+        #endif
     }
 }
 
@@ -324,7 +440,7 @@ private struct BallistaPlay: View {
         GeometryReader { g in
             let w = g.size.width, h = g.size.height
             let x0: CGFloat = 30, x1 = w - 30
-            let lineY = h * 0.56
+            let lineY = h * 0.6
             let engine = CGPoint(x: w / 2, y: h - 74)
             let xOf: (Double) -> CGFloat = { v in x0 + CGFloat((v - q.lo) / q.span) * (x1 - x0) }
             let vOf: (CGFloat) -> Double = { x in q.lo + Double((x - x0) / (x1 - x0)) * q.span }
@@ -347,6 +463,15 @@ private struct BallistaPlay: View {
                         })
 
                 NumberLine(q: q, x0: x0, x1: x1, y: lineY)
+                    .allowsHitTesting(false)
+
+                PotRow(q: q, x0: x0, x1: x1, y: lineY, broken: model.stage == .landed ? model.broken : nil,
+                       burst: model.stage == .landed && model.wasHit ? q.target : nil)
+                    .id(model.roundID)
+                    .transition(.opacity)
+                    .allowsHitTesting(false)
+
+                FieldDressing(w: w, h: h, lineY: lineY)
                     .allowsHitTesting(false)
 
                 aimGuide(engine: engine, lineY: lineY, xOf: xOf)
@@ -403,8 +528,20 @@ private struct BallistaPlay: View {
             VStack(spacing: 2) {
                 Text(model.q.sub == nil ? "HIT" : "AIM FOR").font(luFont(12, .heavy)).tracking(2)
                     .foregroundStyle(Color(hex: 0x5b3a1c))
-                Text(q.call).font(luSerif(q.call.count > 7 ? 34 : 46, .black)).foregroundStyle(Color(hex: 0x2b1708))
-                    .lineLimit(1).minimumScaleFactor(0.5)
+                if let f = q.frac {
+                    HStack(spacing: 8) {
+                        if f.whole > 0 { Text("\(f.whole)").font(luSerif(46, .black)) }
+                        VStack(spacing: 0) {
+                            Text("\(f.n)").font(luSerif(28, .black))
+                            Capsule().frame(width: f.n > 9 || f.d > 9 ? 36 : 26, height: 3.5)
+                            Text("\(f.d)").font(luSerif(28, .black))
+                        }
+                    }
+                    .foregroundStyle(Color(hex: 0x2b1708))
+                } else {
+                    Text(q.call).font(luSerif(q.call.count > 7 ? 34 : 46, .black)).foregroundStyle(Color(hex: 0x2b1708))
+                        .lineLimit(1).minimumScaleFactor(0.5)
+                }
                 if let s = q.sub {
                     Text(s).font(luFont(16, .heavy)).foregroundStyle(Color(hex: 0x5b3a1c))
                         .lineLimit(1).minimumScaleFactor(0.6)
@@ -466,7 +603,7 @@ private struct BallistaPlay: View {
             let tx = xOf(q.target)
             ZStack(alignment: .topLeading) {
                 if model.wasHit {
-                    Shards().position(x: tx, y: lineY - 26)
+                    GoldBurst().position(x: tx, y: lineY - 34)
                     Text(model.bullseye ? "BULLSEYE!" : (model.roundID % 2 == 0 ? "SMASH!" : "CRACK!"))
                         .font(luFont(30)).foregroundStyle(Color(hex: Lu.gold))
                         .shadow(color: .black.opacity(0.5), radius: 0, x: 2, y: 2)
@@ -482,12 +619,151 @@ private struct BallistaPlay: View {
                         .stroke(Color(hex: Lu.coral), style: StrokeStyle(lineWidth: 3, lineCap: .round))
                     }
                     PotOnPost(label: q.sub == nil ? q.call : bFmt(q.target))
+                        .scaleEffect(0.9)
                         .position(x: tx, y: lineY - 44)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
             .animation(.spring(response: 0.4, dampingFraction: 0.6), value: model.stage)
         }
+    }
+}
+
+/// The clay pots on the line's stakes. The stone smashes the one it comes down on (`broken`); a
+/// hit makes a gold pot burst at the number (`burst`, drawn by the reveal), and the stake pot there
+/// goes with it.
+private struct PotRow: View {
+    let q: BQ
+    let x0: CGFloat, x1: CGFloat, y: CGFloat
+    let broken: Double?
+    let burst: Double?
+    @State private var shown = false
+
+    var body: some View {
+        let ticks = BallistaModel.potTicks(q)
+        let gap = (x1 - x0) / CGFloat(max(1, ticks.count - 1))
+        let size = max(14, min(30, gap * 0.78))
+        ZStack(alignment: .topLeading) {
+            ForEach(Array(ticks.enumerated()), id: \.offset) { i, v in
+                let x = x0 + CGFloat((v - q.lo) / q.span) * (x1 - x0)
+                let gone = isGone(v)
+                ClayPot(size: size, tint: i % 3)
+                    .position(x: x, y: y - 22 - size * 0.5)
+                    .scaleEffect(shown ? 1 : 0.2, anchor: .bottom)
+                    .opacity(gone ? 0 : 1)
+                    .animation(.spring(response: 0.35, dampingFraction: 0.6).delay(Double(i) * 0.015), value: shown)
+                if gone && broken.map({ abs($0 - v) < q.span * 1e-6 }) == true {
+                    Shards().position(x: x, y: y - 22 - size * 0.5)
+                }
+            }
+        }
+        .onAppear { shown = true }
+    }
+
+    private func isGone(_ v: Double) -> Bool {
+        if let b = broken, abs(b - v) < q.span * 1e-6 { return true }
+        if let t = burst, abs(t - v) < q.span * 1e-6 { return true }
+        return false
+    }
+}
+
+/// A plain clay pot (amphora-ish): a round belly, a neck, a rim, a highlight.
+private struct ClayPot: View {
+    let size: CGFloat
+    var tint = 0
+    var body: some View {
+        let body: [UInt] = [0xc8683a, 0xb85a32, 0xd27a48]
+        ZStack {
+            RoundedRectangle(cornerRadius: size * 0.08).fill(Color(hex: 0x8a3f1f))
+                .frame(width: size * 0.5, height: size * 0.16).offset(y: -size * 0.46)
+            RoundedRectangle(cornerRadius: size * 0.06).fill(Color(hex: body[tint % 3]))
+                .frame(width: size * 0.36, height: size * 0.3).offset(y: -size * 0.32)
+            Ellipse().fill(LinearGradient(colors: [Color(hex: body[tint % 3]), Color(hex: 0x8a3f1f)], startPoint: .leading, endPoint: .trailing))
+                .frame(width: size, height: size * 0.82).offset(y: size * 0.06)
+            Capsule().fill(Color(hex: 0xf3d3a0).opacity(0.55)).frame(width: size * 0.7, height: max(1.5, size * 0.08)).offset(y: size * 0.02)
+            Ellipse().fill(Color.white.opacity(0.35)).frame(width: size * 0.18, height: size * 0.3).offset(x: -size * 0.24, y: -size * 0.02)
+        }
+        .frame(width: size, height: size * 1.1)
+    }
+}
+
+/// The field between the line and the engine: a stack of stones, wildflowers, a target post and
+/// a basket of spare pots, so the near grass reads as a busy practice range, not a lawn.
+private struct FieldDressing: View {
+    let w: CGFloat, h: CGFloat, lineY: CGFloat
+    var body: some View {
+        let top = lineY + 52, bottom = h - 150
+        ZStack(alignment: .topLeading) {
+            // Furrows of the worn range, receding toward the line.
+            ForEach(0..<4) { i in
+                let yy = top + (bottom - top) * CGFloat(i) / 3
+                Capsule().fill(Color(hex: 0x3f7530).opacity(0.35))
+                    .frame(width: w * (0.55 + CGFloat(i) * 0.12), height: 3)
+                    .position(x: w / 2, y: yy)
+            }
+            // Wildflowers
+            ForEach(0..<12) { i in
+                let x = w * CGFloat([0.06, 0.2, 0.31, 0.7, 0.82, 0.93, 0.12, 0.88, 0.26, 0.74, 0.4, 0.62][i])
+                let yy = top + (bottom - top + 40) * CGFloat([0.1, 0.5, 0.2, 0.15, 0.55, 0.3, 0.85, 0.9, 0.95, 0.75, 0.05, 0.08][i])
+                Text(["🌼", "🌸", "🌾"][i % 3]).font(.system(size: i % 3 == 2 ? 22 : 15)).position(x: x, y: yy)
+            }
+            // A pile of practice stones by the engine.
+            ZStack {
+                ForEach(0..<6) { i in
+                    let p = [(0, 0), (18, 0), (36, 0), (9, -14), (27, -14), (18, -28)][i]
+                    Circle().fill(RadialGradient(colors: [Color(hex: 0xd9d4c7), Color(hex: 0x7d766a)], center: UnitPoint(x: 0.35, y: 0.3),
+                                                 startRadius: 1, endRadius: 11))
+                        .frame(width: 19).offset(x: CGFloat(p.0), y: CGFloat(p.1))
+                }
+            }
+            .position(x: w * 0.14, y: h - 62)
+            // A basket of spare pots.
+            ZStack {
+                ClayPot(size: 24, tint: 1).offset(x: -14, y: -16)
+                ClayPot(size: 24, tint: 2).offset(x: 12, y: -18)
+                ClayPot(size: 22).offset(x: -1, y: -26)
+                RoundedRectangle(cornerRadius: 8).fill(LinearGradient(colors: [Color(hex: 0xc99a5a), Color(hex: 0x8a5a2b)], startPoint: .top, endPoint: .bottom))
+                    .frame(width: 64, height: 30)
+                ForEach(0..<3) { i in
+                    Rectangle().fill(Color(hex: 0x6b4220).opacity(0.5)).frame(width: 60, height: 2).offset(y: CGFloat(i - 1) * 8)
+                }
+            }
+            .position(x: w * 0.2, y: bottom - 10)
+            // A straw target on a post.
+            ZStack {
+                Rectangle().fill(Color(hex: 0x6b4220)).frame(width: 6, height: 50).offset(y: 22)
+                Circle().fill(Color(hex: 0xe9d29a)).frame(width: 46)
+                Circle().stroke(Color(hex: 0xb8322a), lineWidth: 5).frame(width: 32)
+                Circle().fill(Color(hex: 0xb8322a)).frame(width: 11)
+            }
+            .position(x: w * 0.84, y: bottom - 30)
+        }
+        .frame(width: w, height: h)
+    }
+}
+
+/// A gold pot bursting: gold shards, coins and a flash.
+private struct GoldBurst: View {
+    @State private var go = false
+    var body: some View {
+        ZStack {
+            Circle().fill(RadialGradient(colors: [Color(hex: 0xfff3b0), Color(hex: Lu.gold).opacity(0)], center: .center, startRadius: 2, endRadius: 60))
+                .frame(width: 120, height: 120).scaleEffect(go ? 1.4 : 0.3).opacity(go ? 0 : 1)
+            ForEach(0..<10) { i in
+                let a = Double(i) / 10 * 2 * .pi - .pi / 2
+                ShardShape().fill(Color(hex: i % 2 == 0 ? Lu.gold : 0xc0643a))
+                    .frame(width: 16, height: 13)
+                    .rotationEffect(.degrees(go ? Double(i * 80) : 0))
+                    .offset(x: go ? CGFloat(cos(a)) * 80 : 0, y: go ? CGFloat(sin(a)) * 56 + 26 : 0)
+                    .opacity(go ? 0 : 1)
+            }
+            ForEach(0..<5) { i in
+                Text("🪙").font(.system(size: 20))
+                    .offset(x: go ? CGFloat(i - 2) * 26 : 0, y: go ? -70 - CGFloat(i % 2) * 18 : 0)
+                    .opacity(go ? 0 : 1)
+            }
+        }
+        .onAppear { withAnimation(.easeOut(duration: 0.9)) { go = true } }
     }
 }
 
