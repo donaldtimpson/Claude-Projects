@@ -37,6 +37,9 @@ struct SpellView: View {
     private var sounds: [Sound] { round.map { c.sounds(of: $0) } ?? [] }
 
     var body: some View {
+        GeometryReader { geo in
+        // Everything scales with the screen: a phone is the baseline, an iPad up to 1.7×.
+        let k = min(max(geo.size.width / 393, 1), 1.7)
         ZStack {
             Skin.current.appGround.ignoresSafeArea()
             if let round {
@@ -44,7 +47,7 @@ struct SpellView: View {
                     Spacer(minLength: 0)
                     Button { say() } label: {
                         if let img = round.image {
-                            Text(img).font(.system(size: 116))
+                            Text(img).font(.system(size: 116 * k))
                         } else {
                             Image(systemName: "speaker.wave.2.circle.fill")
                                 .font(.system(size: 96)).foregroundStyle(accent)
@@ -52,13 +55,14 @@ struct SpellView: View {
                     }
                     .buttonStyle(.plain)
 
-                    slots
+                    slots(k)
                     Spacer(minLength: 0)
-                    trayView
+                    trayView(k)
                 }
                 .padding(20)
                 .overlay { if done { ReadItCelebration(accent: accent).allowsHitTesting(false) } }
             }
+        }
         }
         .overlay(alignment: .topLeading) {
             BackChevron { dismiss() }.padding(.leading, 10).padding(.top, 6)
@@ -76,8 +80,8 @@ struct SpellView: View {
         .onDisappear { Voice.shared.cancelSoundOut() }
     }
 
-    private var slots: some View {
-        HStack(spacing: 8) {
+    private func slots(_ k: CGFloat) -> some View {
+        HStack(spacing: 8 * k) {
             ForEach(Array(sounds.enumerated()), id: \.offset) { i, s in
                 let next = i == placed && !done
                 let wide = s.grapheme.count > 1
@@ -85,12 +89,12 @@ struct SpellView: View {
                     ZStack {
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
                             .fill(i == active ? Theme.go.opacity(0.18) : Skin.live.card)
-                            .frame(width: wide ? 78 : 56, height: 64)
+                            .frame(width: (wide ? 78 : 56) * k, height: 64 * k)
                             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
                                 .stroke(next ? accent : (i == active ? Theme.go : Skin.live.cardEdge),
                                         lineWidth: next || i == active ? 2.5 : 1.5))
                         if i < placed {
-                            phonicsParts([s], active: nil, size: 34)
+                            phonicsParts([s], active: nil, size: 34 * k)
                         }
                     }
                 }
@@ -100,12 +104,14 @@ struct SpellView: View {
         }
     }
 
-    private var trayView: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: 12)], spacing: 12) {
+    private func trayView(_ k: CGFloat) -> some View {
+        // A fixed number of columns, so a short tray sits centred, not hugging the left.
+        LazyVGrid(columns: Array(repeating: GridItem(.fixed(72 * k), spacing: 12 * k), count: max(1, min(tray.count, 5))),
+                  spacing: 12 * k) {
             ForEach(tray) { tile in
                 Button { tap(tile) } label: {
-                    phonics(tile.grapheme, size: 32)
-                        .frame(width: 72, height: 66)
+                    phonics(tile.grapheme, size: 32 * k)
+                        .frame(width: 72 * k, height: 66 * k)
                         .background(Skin.live.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
                             .stroke(accent.opacity(0.45), lineWidth: 1.5))
