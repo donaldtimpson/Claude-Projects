@@ -105,6 +105,11 @@ and the site was down for days. Guard rails:
   (and keeps every bot off per-user, query and print pages); `proxy.ts` hard-403s them, since
   robots.txt is only advisory and new bots aren't on it. Dec 2026: an unlisted `meta-webindexer`
   plus two uncached pages (problem set, print notes) kept the DB awake ~80% of the time.
+- **Vercel Firewall (dashboard, not code):** Bot Protection = **Challenge** and AI Bots = **Deny**,
+  set 2026-12-05. Most of the traffic was bots posing as browsers (the Firewall overview's "unknown
+  bots": ai_scraper, headless_chrome, automated_browser, http_library — ~6K requests/day), which no
+  user-agent list can catch. Verified search engines still pass. A `curl` to the site now gets a
+  429 challenge; that's expected — use a browser, or a Vercel bypass, to test production.
 - **Finding the culprit:** the Hobby plan's `vercel logs` only reaches back 30 min and is unreliable;
   use the dashboard instead: Observability → **AI Traffic** (bots by name) and **CDN Requests**
   (by route). Neon's per-hour usage API is paid-only; `pg_stat_activity` shows the last queries.
