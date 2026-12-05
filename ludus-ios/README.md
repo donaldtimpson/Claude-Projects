@@ -176,9 +176,9 @@ before "Who's playing?" is asked again; default 600).
 | Game | Premise | id |
 |---|---|---|
 | Leo's Clues | Leo hides under a helmet — read the clue tablets (NOT / AND / OR, two hiders, one liar) and lift his. | `whereLeo` |
-| Mosaic Mender | Mus the mouse pinched a tile — find the one that fits the pattern. | `mosaicMender` |
-| Chariot Code | Plan the chariot's route with arrows, then press GO. | `chariotCode` |
-| Porta Custos | Only gladiators who follow the rule may enter. | `portaCustos` |
+| Mosaic Mender | The Emperor's mosaic is missing a tile — Mus pinched it! Find the one that fits (rows, 3 × 3 grids, Roman numerals, mirrors). | `mosaicMender` |
+| Chariot Code | Plan the chariot's route with arrows, then press GO — one free fix after a crash; repeats, then a P procedure at the top. | `chariotCode` |
+| Porta Custos | Only gladiators who follow the rule may enter — AND, OR, NOT, EITHER…OR, secret rules. | `portaCustos` |
 | Arena Seating | Seat every fan — no fan twice in a row or a column (sudoku family: boxes, sightlines, cages). | `torches` |
 
 ### Mount Vesuvius — Science

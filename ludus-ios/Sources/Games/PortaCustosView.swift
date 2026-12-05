@@ -15,13 +15,20 @@ import SwiftUI
 //   kind 4 (d 4)    OR, AND with a weapon, NOT; four of everything
 //   kind 5 (d 5)    numbers on shields: even, odd, > 5, < 4 (alone, or with a colour / animal)
 //   kind 6 (d 6.5)  "this but not that", OR across features, numbers + a feature
-//   SECRET rules fade in from d 5.5 (80 % of rules by d 7): a wall of ✓ / ✗ clue gladiators to
-//   work out — one feature (d 5.5), its NOT (d 7), colour + animal (d 8).
-//   Logic words match the course to come: AND, OR (inclusive — either or both), NOT.
+//   kind 7 (d 8.5)  EITHER … OR — one or the other, NOT both (exclusive); half the gladiators
+//                   turned away carry BOTH features, the case that sets it apart from OR
+//   SECRET rules fade in from d 5.5 (80 % of rules by d 7, easing to 50 % from 8.5 so the
+//   EITHER…OR plaques get the stage): a wall of ✓ / ✗ clue gladiators to work out — one feature
+//   (d 5.5), its NOT (d 7), colour + animal (d 8), colour EITHER…OR animal (d 9.5). Each wall
+//   rules out every rule shape the plaques teach (one feature, NOT, AND, OR, "A but not B", and
+//   EITHER…OR from IX), so it never fits two rules.
+//   Logic words match the Logic course: AND, OR (inclusive — one, the other, or both), NOT, EITHER…OR.
+//   A plaque with OR says "this one, that one, or both"; EITHER…OR says "one or the other — NOT both".
 // A NEW rule gets the stage first (the plaque glows; 1.5 s, or 3–4 s for a clue wall) before
 // anyone marches. No clock until d 2.5: the gladiator walks up and waits ("May I come in?").
 // From then waiting means SHUT, and the march quickens smoothly: 9 s → 4.5 s for visible rules,
-// 8 s → 5.5 s for secret ones.
+// 8 s → 5.5 s for secret ones. A SHUT by waiting stops him but scores nothing (idling isn't
+// playing); a gladiator who should have come in still costs a heart.
 
 // MARK: Gladiators and rules
 
@@ -80,12 +87,21 @@ private struct PCTerm: Hashable {
     func holds(_ g: PCGladiator) -> Bool { atom.holds(g) != not }
 }
 
-/// One or two terms joined by AND (default) or OR.
+/// How two terms join: AND (both), OR (inclusive — one, the other, or both), XOR ("either … or", one or
+/// the other but NOT both — the Logic course's exclusive or).
+private enum PCJoin: Hashable { case and, or, xor }
+
+/// One or two terms joined by AND (default), OR or EITHER…OR.
 private struct PCRule: Hashable {
     var terms: [PCTerm]
-    var isOr = false
+    var join = PCJoin.and
+    var isOr: Bool { join == .or }
     func admits(_ g: PCGladiator) -> Bool {
-        isOr ? terms.contains { $0.holds(g) } : terms.allSatisfy { $0.holds(g) }
+        switch join {
+        case .and: return terms.allSatisfy { $0.holds(g) }
+        case .or: return terms.contains { $0.holds(g) }
+        case .xor: return terms.filter { $0.holds(g) }.count == 1
+        }
     }
 }
 
@@ -131,6 +147,8 @@ private func pcVisible(_ level: Int, avoiding old: PCRule?) -> (PCPool, PCRule) 
         let b = atoms.filter { $0.kind != a.kind }.randomElement()!
         return (a, b)
     }
+    let feats = PCColour.allCases.map { PCAtom.colour($0) } + PCPet.allCases.map { PCAtom.pet($0) }
+        + PCWeapon.allCases.map { PCAtom.weapon($0) }
     var last: (PCPool, PCRule)?
     for _ in 0..<200 {
         var pool: PCPool
@@ -153,7 +171,7 @@ private func pcVisible(_ level: Int, avoiding old: PCRule?) -> (PCPool, PCRule) 
             let cs = pool.colours.map { PCAtom.colour($0) }, ps = pool.pets.map { PCAtom.pet($0) }
             let ws = pool.weapons.map { PCAtom.weapon($0) }
             switch Int.random(in: 0..<3) {
-            case 0: rule = PCRule(terms: [t(cs.randomElement()!), t(ps.randomElement()!)], isOr: true)
+            case 0: rule = PCRule(terms: [t(cs.randomElement()!), t(ps.randomElement()!)], join: .or)
             case 1: rule = PCRule(terms: [t((cs + ps).randomElement()!), t(ws.randomElement()!)])
             default: rule = PCRule(terms: [t((cs + ps + ws).randomElement()!, not: true)])
             }
@@ -163,18 +181,21 @@ private func pcVisible(_ level: Int, avoiding old: PCRule?) -> (PCPool, PCRule) 
             switch Int.random(in: 0..<3) {
             case 0: rule = PCRule(terms: [t(n)])
             case 1: rule = PCRule(terms: [t(n), t(.colour(PCColour.allCases.randomElement()!))])
-            default: rule = PCRule(terms: [t(n), t(.pet(PCPet.allCases.randomElement()!))], isOr: true)
+            default: rule = PCRule(terms: [t(n), t(.pet(PCPet.allCases.randomElement()!))], join: .or)
             }
-        default:
+        case 6:
             pool = .all
-            let feats = PCColour.allCases.map { PCAtom.colour($0) } + PCPet.allCases.map { PCAtom.pet($0) }
-                + PCWeapon.allCases.map { PCAtom.weapon($0) }
             let (a, b) = two(feats)
             switch Int.random(in: 0..<3) {
             case 0: rule = PCRule(terms: [t(a), t(b, not: true)])
-            case 1: rule = PCRule(terms: [t(a), t(b)], isOr: true)
+            case 1: rule = PCRule(terms: [t(a), t(b)], join: .or)
             default: rule = PCRule(terms: [t(pcNumberAtoms.randomElement()!), t(a)])
             }
+        default:
+            // EITHER … OR (exclusive): one or the other, NOT both — the gladiator with both is out.
+            pool = .all
+            let (a, b) = two(feats + [.even, .odd])
+            rule = PCRule(terms: [t(a), t(b)], join: .xor)
         }
         last = (pool, rule)
         if rule != old && pcNontrivial(rule, pool) { return (pool, rule) }
@@ -196,15 +217,18 @@ private struct PCClue: Identifiable {
 private let pcSingles: [PCAtom] = PCColour.allCases.map { .colour($0) } + PCPet.allCases.map { .pet($0) }
     + PCWeapon.allCases.map { .weapon($0) } + [.even, .odd]
 
-/// Secret rules a level may pick: one feature (VI), or its NOT (VII), or colour + animal (VIII+).
+/// Secret rules a level may pick: one feature (VI), or its NOT (VII), colour + animal (VIII), and
+/// at the top colour EITHER…OR animal (IX+).
 private func pcSecrets(_ level: Int) -> [[PCRule]] {
     let ones = pcSingles.map { PCRule(terms: [PCTerm(atom: $0)]) }
     let nots = pcSingles.map { PCRule(terms: [PCTerm(atom: $0, not: true)]) }
-    var ands: [PCRule] = []
+    var ands: [PCRule] = [], xors: [PCRule] = []
     for c in PCColour.allCases { for p in PCPet.allCases {
         ands.append(PCRule(terms: [PCTerm(atom: .colour(c)), PCTerm(atom: .pet(p))]))
+        xors.append(PCRule(terms: [PCTerm(atom: .colour(c)), PCTerm(atom: .pet(p))], join: .xor))
     } }
-    if level >= 8 { return [ones, nots, ands, ands] }
+    if level >= 9 { return [ones, nots, ands, xors, xors] }
+    if level == 8 { return [ones, nots, ands, ands] }
     if level == 7 { return [ones, nots] }
     return [ones]
 }
@@ -213,63 +237,92 @@ private func pcSecrets(_ level: Int) -> [[PCRule]] {
 /// plaques teach (> 5, < 4) — or clues of 7 ✓ 9 ✓ 2 ✗ 4 ✗ would fit "> 5" as well as "odd".
 private let pcSuspects: [PCAtom] = pcSingles + [.over(5), .under(4)]
 
-/// What a player might suspect: any one feature, any two features together, and (VII+) any
-/// NOT — de-duplicated by meaning ("odd" and "not even" admit the same gladiators). Clues must
-/// rule out every one of these but the secret, which is a far wider net than the secrets drawn.
-private func pcHypotheses(_ level: Int) -> [PCRule] {
-    var hs = pcSuspects.map { PCRule(terms: [PCTerm(atom: $0)]) }
-    if level >= 7 { hs += pcSuspects.map { PCRule(terms: [PCTerm(atom: $0, not: true)]) } }
+/// Every rule a player might suspect — every shape of rule the plaques have taught: any one
+/// feature, any NOT, and any two features joined by AND, OR, "A but not B" (and, from IX, where
+/// the plaques teach it, EITHER…OR). De-duplicated by meaning ("odd" and "not even" admit the same
+/// gladiators) and with rules that admit everyone or no one dropped. Clues must rule out every one
+/// of these but the secret — a far wider net than the secrets drawn — so no clue wall fits two.
+private func pcHypotheses(xor: Bool) -> [PCHyp] {
+    func t(_ a: PCAtom, _ not: Bool = false) -> PCTerm { PCTerm(atom: a, not: not) }
+    var hs = pcSuspects.map { PCRule(terms: [t($0)]) } + pcSuspects.map { PCRule(terms: [t($0, true)]) }
     for (i, a) in pcSuspects.enumerated() {
-        for b in pcSuspects[(i + 1)...] where a.kind != b.kind {
-            hs.append(PCRule(terms: [PCTerm(atom: a), PCTerm(atom: b)]))
+        for b in pcSuspects[(i + 1)...] {
+            hs.append(PCRule(terms: [t(a), t(b)]))
+            hs.append(PCRule(terms: [t(a), t(b)], join: .or))
+            hs.append(PCRule(terms: [t(a), t(b, true)]))          // a but not b
+            hs.append(PCRule(terms: [t(b), t(a, true)]))          // b but not a
+            if xor { hs.append(PCRule(terms: [t(a), t(b)], join: .xor)) }
         }
     }
-    var seen = Set<[Bool]>(), uniq: [PCRule] = []
-    for r in hs where seen.insert(pcEveryone.map(r.admits)).inserted { uniq.append(r) }
+    var seen = Set<[Bool]>(), uniq: [PCHyp] = []
+    for r in hs {
+        let v = pcEveryone.map(r.admits)
+        guard v.contains(true), v.contains(false) else { continue }
+        if seen.insert(v).inserted { uniq.append(PCHyp(rule: r, admits: v)) }
+    }
     return uniq
 }
 
-private let pcHypoCache: [Int: [PCRule]] = [6: pcHypotheses(6), 7: pcHypotheses(7)]
-private func pcHypo(_ level: Int) -> [PCRule] { pcHypoCache[min(7, level)]! }
+/// A suspect rule with its verdict on every gladiator in `pcEveryone`, worked out once (the
+/// clue search tests hundreds of suspects against each candidate clue).
+private struct PCHyp {
+    let rule: PCRule
+    let admits: [Bool]
+}
+
+private let pcHypoPlain = pcHypotheses(xor: false)
+private let pcHypoXor = pcHypotheses(xor: true)
+/// The suspects a wall must rule out. EITHER…OR joins them once the child has met it (d ≥ 8.5),
+/// whatever level the secret rule is drawn from — older wall kinds recur as review.
+private func pcHypo(xor: Bool) -> [PCHyp] { xor ? pcHypoXor : pcHypoPlain }
 
 /// Clue gladiators (labelled ✓ / ✗ by the secret rule) chosen until exactly ONE suspect rule
 /// still fits them all — so the secret is always deducible. 2–5 clues in each row.
-private func pcExamples(_ truth: PCRule, _ cands: [PCRule]) -> [PCClue]? {
+private func pcExamples(_ truth: PCRule, _ cands: [PCHyp]) -> [PCClue]? {
     var alive = cands
     var clues: [PCClue] = []
     func count(_ ok: Bool) -> Int { clues.filter { $0.admitted == ok }.count }
     while alive.count > 1 || count(true) < 2 || count(false) < 2 {
         if clues.count >= 10 { return nil }
         let needRow: Bool? = alive.count > 1 ? nil : (count(true) < 2)
-        var best: (g: PCGladiator, ok: Bool, rest: [PCRule], score: Int)?
+        var best: (i: Int, ok: Bool, rest: [PCHyp], score: Int)?
         for _ in 0..<120 {
-            let g = PCPool.all.random(), ok = truth.admits(g)
+            let i = Int.random(in: 0..<pcEveryone.count)
+            let g = pcEveryone[i], ok = truth.admits(g)
             if count(ok) >= 5 || (needRow != nil && ok != needRow!) { continue }
             if clues.contains(where: { $0.g.colour == g.colour && $0.g.pet == g.pet && $0.g.weapon == g.weapon }) { continue }
-            let rest = alive.filter { $0.admits(g) == ok }
+            let rest = alive.filter { $0.admits[i] == ok }
             let score = rest.count * 10 + count(ok)       // fewest suspects left, then balance rows
-            if best == nil || score < best!.score { best = (g, ok, rest, score) }
+            if best == nil || score < best!.score { best = (i, ok, rest, score) }
         }
         guard let b = best, needRow != nil || b.rest.count < alive.count else { return nil }
-        clues.append(PCClue(g: b.g, admitted: b.ok, example: true))
+        let e = pcEveryone[b.i]                          // a fresh copy (its own id)
+        clues.append(PCClue(g: PCGladiator(colour: e.colour, pet: e.pet, weapon: e.weapon, number: e.number),
+                            admitted: b.ok, example: true))
         alive = b.rest
     }
     return clues.shuffled()
 }
 
-private func pcHidden(_ level: Int, avoiding old: PCRule?) -> (PCRule, [PCClue])? {
+private func pcHidden(_ level: Int, xor: Bool, avoiding old: PCRule?) -> (PCRule, [PCClue])? {
     let pools = pcSecrets(level)
     for _ in 0..<60 {
         let truth = pools.randomElement()!.randomElement()!
         if truth == old { continue }
-        if let ex = pcExamples(truth, pcHypo(level)) { return (truth, ex) }
+        if let ex = pcExamples(truth, pcHypo(xor: xor || level >= 9)) { return (truth, ex) }
     }
     return nil
 }
 
-/// A gladiator for the rule: about half follow it.
+/// A gladiator for the rule: about half follow it. Under EITHER…OR, half of those turned away
+/// have BOTH features — the case that makes "either…or" different from OR.
 private func pcWalker(_ rule: PCRule, _ pool: PCPool) -> PCGladiator {
     let want = Bool.random()
+    let both = rule.join == .xor && !want && Bool.random()
+    for _ in 0..<400 {
+        let g = pool.random()
+        if rule.admits(g) == want && (!both || rule.terms.allSatisfy { $0.holds(g) }) { return g }
+    }
     for _ in 0..<400 { let g = pool.random(); if rule.admits(g) == want { return g } }
     return pool.random()
 }
@@ -294,6 +347,7 @@ private struct PCOutcome {
     var right: Bool
     var shouldEnter: Bool
     var reveal: Bool       // a secret rule, shown because the player missed
+    var timedOut = false   // nobody called: the bars stopped him, but that earns nothing
 }
 
 @MainActor
@@ -348,13 +402,14 @@ private final class PortaModel: ArcadeModel {
         let old = rule
         ruleStale = false
         sinceRule = 0
-        var secret = chance(0.8, from: 5.5, to: 7)
-        var kind = 1 + tier([1, 2, 3, 4, 5, 6.5])
+        // Secret walls take over from VI; from 8.5 the EITHER…OR plaques win some of the stage back.
+        var secret = Double.random(in: 0..<1) < ramp(0, 0.8, from: 5.5, to: 7) - ramp(0, 0.3, from: 8.5, to: 9.5)
+        var kind = 1 + tier([1, 2, 3, 4, 5, 6.5, 8.5])
         #if DEBUG
-        // LUDUS_PC_KIND=n: always a visible rule of content kind n (1…6), to check how it reads.
+        // LUDUS_PC_KIND=n: always a visible rule of content kind n (1…7), to check how it reads.
         if let k = Int(ProcessInfo.processInfo.environment["LUDUS_PC_KIND"] ?? "") { kind = k; secret = false }
         #endif
-        if secret, let h = pcHidden(6 + tier([5.5, 7, 8]), avoiding: old) {
+        if secret, let h = pcHidden(6 + tier([5.5, 7, 8, 9.5]), xor: d >= 8.5, avoiding: old) {
             rule = h.0; pool = .all; clues = h.1; hidden = true
         } else {
             (pool, rule) = pcVisible(kind, avoiding: old)
@@ -375,7 +430,7 @@ private final class PortaModel: ArcadeModel {
         withAnimation(.easeOut(duration: 0.25)) { outcome = nil; gateOpen = false; crowd = "🙂" }
         // A NEW rule gets the stage to itself first (the plaque glows, nobody marches), so the
         // march never starts while the child is still reading it — longer for a clue wall.
-        let study = !fresh ? 0.05 : (hidden ? ramp(4, 3, from: 5.5, to: 10) : 1.5)
+        let study = !fresh ? 0.05 : (hidden ? ramp(4, 3, from: 5.5, to: 10) : (rule.join == .xor ? 3 : 1.5))
         withAnimation(.easeOut(duration: 0.2)) { studying = fresh }
         later(study) { [unowned self] in march() }
     }
@@ -390,19 +445,22 @@ private final class PortaModel: ArcadeModel {
         withTransaction(t) { walker = w; x = 0 }
         waits = d < 2.5
         walkDur = waits ? 3.5 : (hidden ? ramp(8, 5.5, from: 5.5, to: 11) : ramp(9, 4.5, from: 2.5, to: 11))
+        // EITHER…OR is the newest idea: its gladiators march slower while it beds in.
+        if !waits && !hidden && rule.join == .xor { walkDur += ramp(2.5, 1, from: 8.5, to: 10.5) }
         later(0.05) { [unowned self] in
             walkStart = Date()
             withAnimation(waits ? .easeOut(duration: walkDur) : .linear(duration: walkDur)) { x = waits ? 0.9 : 1 }
             later(walkDur) { [unowned self] in
                 guard decision == nil else { return }
                 if waits { withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { asking = true } }
-                else { decide(open: false) }
+                else { decide(open: false, timedOut: true) }
             }
         }
     }
 
-    /// The player's call (OPEN / SHUT button, or SHUT by waiting until he reaches the bars).
-    func decide(open: Bool) {
+    /// The player's call (OPEN / SHUT button) — or, `timedOut`, nobody called and he walked into
+    /// the bars. A timed-out SHUT that happens to be right scores nothing: idling isn't playing.
+    func decide(open: Bool, timedOut: Bool = false) {
         guard phase == .playing, decision == nil, let w = walker else { return }
         decision = open
         asking = false
@@ -413,23 +471,24 @@ private final class PortaModel: ArcadeModel {
             let d = 0.4 + Double(1.45 - p) * 0.6
             withAnimation(.easeIn(duration: d)) { x = 1.45 }
             mood = right ? .happy : .sneaky
-            later(d * 0.7) { [unowned self] in resolve(w, entered: true, should: should) }
+            later(d * 0.7) { [unowned self] in resolve(w, entered: true, should: should, timedOut: false) }
         } else {
             let d = 0.1 + Double(1 - p) * 0.5
             withAnimation(.easeIn(duration: d)) { x = 1 }
             later(d) { [unowned self] in
                 mood = right ? .dizzy : .sad
                 withAnimation(.spring(response: 0.4, dampingFraction: 0.42)) { x = 0.8 }
-                resolve(w, entered: false, should: should)
+                resolve(w, entered: false, should: should, timedOut: timedOut)
             }
         }
     }
 
-    private func resolve(_ w: PCGladiator, entered: Bool, should: Bool) {
+    private func resolve(_ w: PCGladiator, entered: Bool, should: Bool, timedOut: Bool) {
         let right = entered == should
+        let idle = timedOut && right
         withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-            outcome = PCOutcome(walker: w, right: right, shouldEnter: should, reveal: hidden && !right)
-            crowd = right ? "🙌" : "😱"
+            outcome = PCOutcome(walker: w, right: right, shouldEnter: should, reveal: hidden && !right, timedOut: idle)
+            crowd = idle ? "😴" : (right ? "🙌" : "😱")
         }
         Sfx.play(entered ? .whoosh : .thud, volume: 0.7)
         if hidden {
@@ -437,7 +496,8 @@ private final class PortaModel: ArcadeModel {
             if !right { ruleStale = true }       // the secret is out — a fresh one next
         }
         sinceRule += 1
-        if right { hit(points: hidden ? 2 : 1) } else { miss(delay: 2.3) }
+        if idle { combo = 0 }                    // no point, no heart — and the streak is over
+        else if right { hit(points: hidden ? 2 : 1) } else { miss(delay: 2.3) }
         let wait = right ? 1.05 : 2.5            // a miss lingers so the reason sinks in
         later(wait - 0.3) { [unowned self] in withAnimation(.easeIn(duration: 0.3)) { leaving = true } }
         later(wait) { [unowned self] in if !dying { nextWalker() } }
@@ -468,25 +528,44 @@ private final class PortaModel: ArcadeModel {
     var lines: [String] = []
     for level in 1...10 {
         var trivial = 0, follow = 0, total = 0
-        var exCounts: [Int] = [], ambiguous = 0, failed = 0
-        let cands = level >= 6 ? pcHypo(level) : []
-        for _ in 0..<300 {
+        var exCounts: [Int] = [], ambiguous = 0, failed = 0, xorAmbiguous = 0, bothOut = 0, xorWrong = 0
+        let cands = level >= 6 ? pcHypo(xor: level >= 9) : []
+        for k in 0..<300 {
             let (pool, rule) = pcVisible(level, avoiding: nil)
             if !pcNontrivial(rule, pool) { trivial += 1 }
-            for _ in 0..<4 { total += 1; if rule.admits(pcWalker(rule, pool)) { follow += 1 } }
-            if level >= 6 {
-                guard let h = pcHidden(level, avoiding: nil) else { failed += 1; continue }
+            for _ in 0..<4 {
+                total += 1
+                let g = pcWalker(rule, pool)
+                if rule.admits(g) { follow += 1 }
+                if rule.join == .xor {
+                    // EITHER…OR by hand: in iff exactly one of the two holds.
+                    let a = rule.terms[0].holds(g), b = rule.terms[1].holds(g)
+                    if rule.admits(g) != (a != b) { xorWrong += 1 }
+                    if a && b { bothOut += 1 }
+                }
+            }
+            if level >= 6 && k < 120 {
+                // Each wall kind as drawn before EITHER…OR is taught (d < 8.5) and after (as review).
+                let xorTime = k % 2 == 1 || level >= 9
+                guard let h = pcHidden(level, xor: xorTime, avoiding: nil) else { failed += 1; continue }
                 let (truth, ex) = h
                 exCounts.append(ex.count)
-                let fits = cands.filter { c in ex.allSatisfy { c.admits($0.g) == $0.admitted } }
+                let fits = (xorTime ? pcHypoXor : cands).map(\.rule).filter { c in ex.allSatisfy { c.admits($0.g) == $0.admitted } }
                 if fits.count != 1 || pcEveryone.map(fits[0].admits) != pcEveryone.map(truth.admits) { ambiguous += 1 }
                 if ex.filter(\.admitted).count > 5 || ex.filter({ !$0.admitted }).count > 5 { ambiguous += 1 }
+                // From d 8.5 a wall must not ALSO fit an EITHER…OR rule: a failure, not info.
+                if xorTime {
+                    let xfits = pcHypoXor.map(\.rule).filter { c in ex.allSatisfy { c.admits($0.g) == $0.admitted } }
+                    if xfits.count != 1 { xorAmbiguous += 1 }
+                }
             }
         }
         var s = "L\(level): visible trivial=\(trivial) follow=\(follow)/\(total)"
+        if level >= 7 { s += " xorWrong=\(xorWrong) bothOut=\(bothOut)" }
         if level >= 6 {
             let avg = Double(exCounts.reduce(0, +)) / Double(max(1, exCounts.count))
-            s += " secret ambiguous=\(ambiguous) failed=\(failed) clues avg=\(String(format: "%.1f", avg)) max=\(exCounts.max() ?? 0)"
+            s += " secret ambiguous=\(ambiguous) failed=\(failed) clues avg=\(String(format: "%.1f", avg)) max=\(exCounts.max() ?? 0) alsoFitsXor(d≥8.5)=\(xorAmbiguous) hyps=\(cands.count)"
+            if ambiguous + failed + xorAmbiguous > 0 { s += "  ❌ FAIL" }
         }
         lines.append(s)
     }
@@ -592,12 +671,17 @@ private struct PCRuleRow: View {
     var joinHex: UInt = Lu.gold            // the AND / OR words (darker on the sand strip)
     var body: some View {
         HStack(spacing: size * 0.16) {
+            if rule.join == .xor {
+                // EITHER … OR: the Logic course's exclusive or (one or the other, not both).
+                Text("EITHER").font(luFont(size * 0.2, .heavy)).foregroundStyle(Color(hex: joinHex))
+                    .fixedSize()
+            }
             ForEach(Array(rule.terms.enumerated()), id: \.offset) { i, term in
                 if i > 0 {
                     // AND = "+" with its word; OR is just the word (a big "or" over a small
                     // "OR" read as "or or").
                     VStack(spacing: -2) {
-                        if rule.isOr {
+                        if rule.join != .and {
                             Text("OR").font(luFont(size * 0.3, .heavy))
                         } else {
                             Text("+").font(luFont(size * 0.55))
@@ -605,6 +689,7 @@ private struct PCRuleRow: View {
                         }
                     }
                     .foregroundStyle(Color(hex: joinHex))
+                    .fixedSize()                   // never squeezed away in the narrow verdict strip
                 }
                 PCChip(term: term, size: size, mark: marks.map { term.holds($0) })
             }
@@ -793,22 +878,24 @@ private struct PCBackdrop: View {
     }
 }
 
-/// A small clue card for the secret-rule wall.
+/// A clue card for the secret-rule wall: the animal and the weapon across the top, the shield
+/// (colour + number) big below — every feature a rule can name, large enough to read on a phone.
 private struct PCMini: View {
     let g: PCGladiator
-    let size: CGFloat
+    let width: CGFloat, height: CGFloat
     var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 10).fill(Color(hex: Lu.ink).opacity(0.92))
-            PCShield(hex: g.colour.hex, label: g.number.map(String.init), size: size * 0.6).offset(y: size * 0.12)
+        VStack(spacing: 0) {
             HStack(spacing: 0) {
-                Text(g.pet?.emoji ?? "").font(.system(size: size * 0.32))
+                Text(g.pet?.emoji ?? "").font(.system(size: width * 0.4))
                 Spacer(minLength: 0)
-                Text(g.weapon.emoji).font(.system(size: size * 0.3))
+                Text(g.weapon.emoji).font(.system(size: width * 0.36))
             }
-            .padding(.horizontal, 2).offset(y: -size * 0.27)
+            .padding(.horizontal, 3)
+            PCShield(hex: g.colour.hex, label: g.number.map(String.init), size: height * 0.56)
         }
-        .frame(width: size, height: size)
+        .padding(.vertical, 3)
+        .frame(width: width, height: height)
+        .background(RoundedRectangle(cornerRadius: 10).fill(Color(hex: Lu.ink).opacity(0.92)))
     }
 }
 
@@ -913,23 +1000,33 @@ struct PortaCustosView: View {
                     Text("Secret rule").font(luSerif(15, .heavy)).textCase(.uppercase).tracking(2)
                 }
                 .foregroundStyle(Color(hex: Lu.gold))
-                clueRow(true)
-                clueRow(false)
+                GeometryReader { g in
+                    VStack(spacing: 6) {
+                        clueRow(true, width: g.size.width)
+                        clueRow(false, width: g.size.width)
+                    }
+                }
             } else {
                 HStack(spacing: 6) {
                     Text("🚪").font(.system(size: 18))
                     Text("Only let in").font(luSerif(15, .heavy)).textCase(.uppercase).tracking(2)
                 }
                 .foregroundStyle(Color(hex: Lu.gold))
-                PCRuleRow(rule: model.rule, size: model.rule.terms.count == 1 ? 104 : 84)
+                PCRuleRow(rule: model.rule, size: model.rule.terms.count == 1 ? 104 : (model.rule.join == .xor ? 76 : 84))
                     .id(model.ruleVersion)
                     .transition(.scale(scale: 0.4).combined(with: .opacity))
                 Spacer(minLength: 0)
+                // The two ORs, told apart in words (the Logic course's inclusive vs exclusive or).
+                if model.rule.join != .and {
+                    Text(model.rule.join == .xor ? "one or the other — NOT both" : "this one, that one, or both")
+                        .font(luFont(14, .heavy)).foregroundStyle(Color(hex: 0xfff4dc))
+                        .padding(.top, 4)
+                }
             }
         }
         .padding(.vertical, 10).padding(.horizontal, 10)
         .frame(maxWidth: .infinity)
-        .frame(height: 168)
+        .frame(height: model.hidden ? 200 : 176)
         .background(RoundedRectangle(cornerRadius: 14)
             .fill(LinearGradient(colors: [Color(hex: 0x6a4a34), Color(hex: 0x4a3224)], startPoint: .top, endPoint: .bottom)))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(hex: 0xd9a84a), lineWidth: 3))
@@ -950,20 +1047,23 @@ struct PortaCustosView: View {
         .animation(.spring(response: 0.4, dampingFraction: 0.55), value: model.ruleVersion)
     }
 
-    private func clueRow(_ ok: Bool) -> some View {
-        HStack(spacing: 5) {
+    /// A row of clue cards, as big as five across the plaque allow (they were 56 pt on a phone,
+    /// and the animal and weapon on them were hard to read).
+    private func clueRow(_ ok: Bool, width: CGFloat) -> some View {
+        let w = min(76, (width - 26 - 4 * 4) / 5)
+        return HStack(spacing: 4) {
             Image(systemName: ok ? "checkmark.circle.fill" : "xmark.circle.fill")
-                .font(.system(size: 24, weight: .bold))
+                .font(.system(size: 22, weight: .bold))
                 .foregroundStyle(.white, Color(hex: ok ? Lu.mint : Lu.coral))
-                .frame(width: 30)
+                .frame(width: 26)
             ForEach(model.clues.filter { $0.admitted == ok }) { c in
-                PCMini(g: c.g, size: 56)
+                PCMini(g: c.g, width: w, height: w * 1.18)
                     .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(hex: ok ? Lu.mint : Lu.coral), lineWidth: 2.5))
                     .transition(.scale.combined(with: .opacity))
             }
             Spacer(minLength: 0)
         }
-        .frame(height: 58)
+        .frame(height: w * 1.18 + 2)
     }
 
     // MARK: Verdict strip — the rule ticked against the gladiator who just reached the gate
@@ -971,7 +1071,11 @@ struct PortaCustosView: View {
     @ViewBuilder private var strip: some View {
         if let o = model.outcome {
             HStack(spacing: 10) {
-                if model.hidden && !o.reveal {
+                if o.timedOut {
+                    // He walked into the bars on his own: right, but nobody chose — no point.
+                    Text("⏰ Too slow — no point").font(luFont(18, .heavy)).foregroundStyle(Color(hex: Lu.inkDark))
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                } else if model.hidden && !o.reveal {
                     Text("✓").font(luFont(34)).foregroundStyle(Color(hex: Lu.mint))
                 } else {
                     VStack(spacing: 2) {
@@ -980,11 +1084,15 @@ struct PortaCustosView: View {
                         }
                         PCRuleRow(rule: model.rule, size: o.reveal ? 42 : 48, marks: o.walker, joinHex: 0x8a5a1a)
                     }
-                    Image(systemName: "arrow.right").font(.system(size: 20, weight: .heavy))
-                        .foregroundStyle(Color(hex: 0x5a3414).opacity(0.7))
+                    if model.rule.join != .xor {   // EITHER…OR is wide: no room for the arrow
+                        Image(systemName: "arrow.right").font(.system(size: 20, weight: .heavy))
+                            .foregroundStyle(Color(hex: 0x5a3414).opacity(0.7))
+                    }
                 }
                 Text(o.shouldEnter ? "🚪 IN" : "⛔ OUT")
                     .font(luFont(22)).foregroundStyle(Color(hex: Lu.inkDark))
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 12).padding(.vertical, 8)
                     .background(Capsule().fill(Color(hex: o.right ? Lu.mint : Lu.coral)))
                     .scaleEffect(o.right ? 1 : 1.08)

@@ -10,34 +10,247 @@ import SwiftUI
 //   d 1    A B A B …               (two colours)
 //   d 2.2  A B C / A A B / A B B   (longer units, the gap moves inside the row)
 //   d 3.4  growing dots (1 2 3 …, or counting down) and tiles that turn a quarter each step
-//   d 4.6  two rules at once — shapes in twos, colours in threes
-//   d 5.8  grids: every row has its shape, every column its colour
-//   d 7    grids where each row slides one along (a Latin square)
-//   d 8    mirror mosaics — the right half reflects the left
-// Basket size grows 2 → 5, and the wrong tiles creep closer to the right one (one feature off).
+//   d 4.4  Roman-numeral tiles counting up: I II III IV … (small digits help until d≈6)
+//   d 5.4  two rules at once — shapes in twos, colours in threes
+//   d 6.2  3 × 3 grids, one rule ACROSS and one DOWN: shape by row + colour by column, a tile
+//          that turns ¼ each step across while the colour changes down, or numerals that go up by
+//          one step across and another down (II IV VI / V VII IX …)
+//   d 7    numeral sequences that skip-count, count down, double or halve; Latin squares
+//   d 7.8  mirror mosaics of LOPSIDED tiles (half-squares, flags, turned triangles): the right
+//          half is the left half's reflection, so the copy is wrong — the reflected tile is right
+//   d 8.8  four-way mirrors (left↔right and top↔bottom), and square / triangle / Fibonacci
+//          numerals (I IV IX XVI …)
+//   from d 8.4 some rounds have TWO gaps (up to half by d 10), filled one after the other
+// Basket size grows 2 → 5, and the wrong tiles creep closer to the right one (one feature off;
+// for mirrors the un-mirrored copy; for numbers the next-door numbers and the other rule's guess).
+// Every puzzle is checked as it's made: each gap has exactly one tile that fits (`mCheck`).
 
 // MARK: Tiles
 
 private struct MTile: Hashable {
-    var shape: Int          // 0 circle, 1 square, 2 triangle, 3 diamond, 4 half, 5 star, 6 dots
+    var shape: Int          // 0 circle, 1 square, 2 triangle, 3 diamond, 4 half, 5 star, 6 dots, 7 flag, 8 numeral
     var colour: Int         // index into mColours
-    var rot = 0             // quarter turns (triangle, half)
-    var pips = 0            // shape 6
+    var rot = 0             // quarter turns clockwise (triangle, half, flag)
+    var flip = false        // flag only: drawn mirror-image (before the turn)
+    var pips = 0            // dots (shape 6) or the number on a numeral (shape 8)
 }
 
 private let mColours: [UInt] = [0xc8553d, 0x3e6e9a, 0xe0a83a, 0x5d8a3a, 0x2f2a33]
-private let mPlainShapes = [0, 1, 3, 5]        // look the same however you mirror or turn them
+private let mPlainShapes = [0, 1, 3, 5]        // never turned (a star stays upright)
+private let mTurnShapes = [2, 4, 7]            // lopsided: turning — and mirroring — shows
 
 private func mRandom(_ shapes: [Int] = mPlainShapes) -> MTile {
     MTile(shape: shapes.randomElement()!, colour: Int.random(in: 0..<mColours.count))
 }
 
+/// A lopsided tile in a random pose (a triangle only on its side, so a mirror moves it).
+private func mLopsided(colour: Int? = nil) -> MTile {
+    let s = mTurnShapes.randomElement()!
+    var t = MTile(shape: s, colour: colour ?? Int.random(in: 0..<mColours.count))
+    t.rot = s == 2 ? [1, 3].randomElement()! : Int.random(in: 0..<4)
+    if s == 7 { t.flip = Bool.random() }
+    return t
+}
+
+/// The tile reflected left↔right. Rendering = flip (flag), then turn `rot` quarter-turns clockwise:
+/// reflecting T·F^f gives T^-r·F^(1-f). The half-square (lower-left corner at rot 0) is its own
+/// reflection across a diagonal, so its mirror is a turn: corner BL↔BR, TL↔TR = rot 3 − r.
+/// The triangle (apex up at rot 0) mirrors to rot −r. Checked against real point sets in the selfcheck.
+private func mH(_ t: MTile) -> MTile {
+    var o = t
+    switch t.shape {
+    case 2: o.rot = (4 - t.rot) % 4
+    case 4: o.rot = (7 - t.rot) % 4
+    case 7: o.rot = (4 - t.rot) % 4; o.flip.toggle()
+    default: break
+    }
+    return o
+}
+
+/// The tile reflected top↔bottom (= a half-turn after a left↔right mirror).
+private func mV(_ t: MTile) -> MTile {
+    var o = t
+    switch t.shape {
+    case 2: o.rot = (6 - t.rot) % 4
+    case 4: o.rot = (5 - t.rot) % 4
+    case 7: o.rot = (6 - t.rot) % 4; o.flip.toggle()
+    default: break
+    }
+    return o
+}
+
+private func mRoman(_ n: Int) -> String {
+    guard n > 0 else { return "–" }
+    let table: [(Int, String)] = [(100, "C"), (90, "XC"), (50, "L"), (40, "XL"), (10, "X"), (9, "IX"),
+                                  (5, "V"), (4, "IV"), (1, "I")]
+    var n = n, out = ""
+    for (v, s) in table { while n >= v { out += s; n -= v } }
+    return out
+}
+
+/// How a puzzle's tiles are tied together — what the fit check tests.
+private enum MRule { case row, grid, latin, mirror, quad }
+
 private struct MPuzzle {
     var rows: Int, cols: Int
     var tiles: [MTile]
-    var gap: Int
-    var mirror = false
-    var answer: MTile { tiles[gap] }
+    var gaps: [Int]                 // one, or two (filled in this order)
+    var rule: MRule = .row
+    var hint = false                // numerals also show small digits
+    var mirror: Bool { rule == .mirror || rule == .quad }
+    func answer(_ k: Int) -> MTile { tiles[gaps[k]] }
+}
+
+// MARK: The fit check
+//
+// A row's features (shape, colour, pose, number) each have to follow SOME rule a child might see —
+// repeat every q (q ≤ half the row), turn a steady amount, or for numbers: add a steady amount,
+// multiply / halve, add a growing amount (steady 2nd difference), or add the last two. A grid's
+// features follow one rule across and one down: the same along each row, the same down each column,
+// or adding steady steps across and down. Latin squares: every row the same set, no repeats in a
+// column. Mirrors: each tile is its partner's reflection. `mCheck` tries EVERY value in each gap and
+// passes only if the intended tile is the single one that fits.
+
+private func mPeriodic(_ v: [Int]) -> Bool {
+    let n = v.count
+    for q in 1...max(1, n / 2) where (q..<n).allSatisfy({ v[$0] == v[$0 - q] }) { return true }
+    return false
+}
+
+private func mNumberRow(_ v: [Int]) -> Bool {
+    let n = v.count
+    guard n >= 3 else { return true }
+    let d = (1..<n).map { v[$0] - v[$0 - 1] }
+    if Set(d).count == 1 { return true }                                         // add a steady amount
+    if (2..<n).allSatisfy({ d[$0 - 1] - d[$0 - 2] == d[1] - d[0] }) { return true }  // steady 2nd difference
+    if (2..<n).allSatisfy({ v[$0] == v[$0 - 1] + v[$0 - 2] }) { return true }   // add the last two
+    for k in 2...3 {
+        if (1..<n).allSatisfy({ v[$0] == v[$0 - 1] * k }) { return true }        // × k
+        if (1..<n).allSatisfy({ v[$0 - 1] == v[$0] * k }) { return true }        // ÷ k
+    }
+    return mPeriodic(v)
+}
+
+private func mTurnRow(_ o: [Int]) -> Bool {
+    // pose = rot + 4·flip: a steady quarter-turn step with the flip unchanged, or a repeat
+    if Set(o.map { $0 / 4 }).count == 1 {
+        let r = o.map { $0 % 4 }
+        let s = (r[1] - r[0] + 4) % 4
+        if (1..<r.count).allSatisfy({ (r[$0] - r[$0 - 1] + 4) % 4 == s }) { return true }
+    }
+    return mPeriodic(o)
+}
+
+private func mGridFits(_ v: [Int], rows: Int, cols: Int, additive: Bool, mod: Int? = nil) -> Bool {
+    func at(_ r: Int, _ c: Int) -> Int { v[r * cols + c] }
+    let rowConst = (0..<rows).allSatisfy { r in (0..<cols).allSatisfy { at(r, $0) == at(r, 0) } }
+    let colConst = (0..<cols).allSatisfy { c in (0..<rows).allSatisfy { at($0, c) == at(0, c) } }
+    if rowConst || colConst { return true }
+    guard additive else { return false }
+    if let m = mod {
+        guard Set(v.map { $0 / 4 }).count == 1 else { return false }
+        let dx = (at(0, 1) - at(0, 0) + m) % m, dy = (at(1, 0) - at(0, 0) + m) % m
+        return (0..<rows).allSatisfy { r in (0..<cols).allSatisfy { c in
+            ((at(r, c) - at(0, 0) - c * dx - r * dy) % m + m) % m == 0 } }
+    }
+    let dx = at(0, 1) - at(0, 0), dy = at(1, 0) - at(0, 0)
+    return (0..<rows).allSatisfy { r in (0..<cols).allSatisfy { c in at(r, c) == at(0, 0) + c * dx + r * dy } }
+}
+
+/// The values one feature can take in each gap so that the feature still follows a rule. Returns
+/// every fitting combination (1 gap: [[v]], 2 gaps: [[v1, v2]]).
+private func mFeatureFits(_ p: MPuzzle, _ f: (MTile) -> Int, domain: ClosedRange<Int>, kind: Int) -> [[Int]] {
+    var v = p.tiles.map(f)
+    var out: [[Int]] = []
+    func test() -> Bool {
+        if p.rule == .row {
+            switch kind {
+            case 2: return mTurnRow(v)
+            case 3: return mNumberRow(v)
+            default: return mPeriodic(v)
+            }
+        }
+        return mGridFits(v, rows: p.rows, cols: p.cols, additive: kind >= 2, mod: kind == 2 ? 4 : nil)
+    }
+    if p.gaps.count == 1 {
+        for a in domain { v[p.gaps[0]] = a; if test() { out.append([a]) } }
+    } else {
+        for a in domain { for b in domain {
+            v[p.gaps[0]] = a; v[p.gaps[1]] = b
+            if test() { out.append([a, b]) }
+        } }
+    }
+    return out
+}
+
+/// Every tile a gap could hold in a mirror / Latin check.
+private let mUniverse: [MTile] = {
+    var u: [MTile] = []
+    for c in 0..<mColours.count {
+        for s in mPlainShapes { u.append(MTile(shape: s, colour: c)) }
+        for r in 0..<4 {
+            u.append(MTile(shape: 2, colour: c, rot: r))
+            u.append(MTile(shape: 4, colour: c, rot: r))
+            u.append(MTile(shape: 7, colour: c, rot: r))
+            u.append(MTile(shape: 7, colour: c, rot: r, flip: true))
+        }
+    }
+    return u
+}()
+
+private func mWholeFits(_ p: MPuzzle, _ t: [MTile]) -> Bool {
+    let R = p.rows, C = p.cols
+    switch p.rule {
+    case .latin:
+        let set0 = Set(t[0..<C])
+        guard set0.count == C else { return false }
+        for r in 0..<R where Set(t[r * C..<(r + 1) * C]) != set0 { return false }
+        for c in 0..<C where Set((0..<R).map { t[$0 * C + c] }).count != R { return false }
+        return true
+    case .mirror, .quad:
+        for r in 0..<R { for c in 0..<C / 2 where t[r * C + C - 1 - c] != mH(t[r * C + c]) { return false } }
+        if p.rule == .quad {
+            for r in 0..<R / 2 { for c in 0..<C where t[(R - 1 - r) * C + c] != mV(t[r * C + c]) { return false } }
+        }
+        return true
+    default:
+        return false
+    }
+}
+
+/// True when every gap has exactly one tile that fits — the intended one.
+private func mCheck(_ p: MPuzzle) -> Bool {
+    let want = p.gaps.map { p.tiles[$0] }
+    switch p.rule {
+    case .latin, .mirror, .quad:
+        var t = p.tiles, fits = 0
+        if p.gaps.count == 1 {
+            for a in mUniverse { t[p.gaps[0]] = a; if mWholeFits(p, t) { fits += 1; if a != want[0] { return false } } }
+        } else {
+            // Only tiles a single gap could hold on its own need pairing up.
+            for a in mUniverse { for b in mUniverse {
+                t[p.gaps[0]] = a; t[p.gaps[1]] = b
+                if mWholeFits(p, t) { fits += 1; if a != want[0] || b != want[1] { return false } }
+            } }
+        }
+        return fits == 1
+    case .row, .grid:
+        // Numbers: every value up to three times the biggest one showing (×3 is the steepest rule).
+        let top = p.tiles.enumerated()
+            .filter { !p.gaps.contains($0.offset) && ($0.element.shape == 6 || $0.element.shape == 8) }
+            .map(\.element.pips).max()
+        let checks: [((MTile) -> Int, ClosedRange<Int>, Int)] = [
+            ({ $0.shape }, 0...8, 0),
+            ({ $0.colour }, 0...(mColours.count - 1), 0),
+            ({ $0.rot + ($0.flip ? 4 : 0) }, 0...7, 2),
+            ({ $0.pips }, 0...(top.map { $0 * 3 + 10 } ?? 0), 3),
+        ]
+        for (f, dom, kind) in checks {
+            let fits = mFeatureFits(p, f, domain: dom, kind: kind)
+            guard fits.count == 1, fits[0] == want.map(f) else { return false }
+        }
+        return true
+    }
 }
 
 // MARK: Pattern makers
@@ -50,22 +263,75 @@ private func mDistinct(_ n: Int, shapes: Bool) -> [MTile] {
     return (0..<n).map { i in MTile(shape: shapes ? ss[i % ss.count] : one, colour: cs[i % cs.count]) }
 }
 
+/// A numeral sequence of the given difficulty band (0 count, 1 skip / double / down, 2 squares …).
+private func mNumbers(_ band: Int) -> [Int] {
+    switch band {
+    case 0:
+        let s = Int.random(in: 1...4)
+        return (0..<6).map { s + $0 }
+    case 1:
+        switch Int.random(in: 0..<5) {
+        case 0: let k = [2, 5, 10].randomElement()!; return (0..<6).map { k * ($0 + 1) }
+        case 1: let s = [10, 12, 15].randomElement()!; return (0..<6).map { s - $0 }
+        case 2: let s = [1, 3].randomElement()!; return (0..<5).map { s << $0 }
+        case 3: let s = [48, 80, 64].randomElement()!; return (0..<5).map { s >> $0 }
+        default: let k = 3, s = Int.random(in: 1...3); return (0..<6).map { s + k * $0 }
+        }
+    default:
+        switch Int.random(in: 0..<5) {
+        case 0: return (1...6).map { $0 * $0 }
+        case 1: return (1...6).map { $0 * ($0 + 1) / 2 }
+        case 2: return [1, 2, 3, 5, 8, 13]
+        case 3: return [1, 3, 9, 27, 81]
+        default: let s = Int.random(in: 1...3); return [0, 1, 3, 6, 10, 15].map { s + $0 }
+        }
+    }
+}
+
 @MainActor
 private func mMake(_ m: ArcadeModel) -> MPuzzle {
+    for _ in 0..<60 {
+        var p = mMakeOne(m)
+        // Two gaps at the top (grids, Latin squares and mirrors), from 8.4 up to half by 10.
+        if p.gaps.count == 1 && p.rows > 1 && m.chance(0.5, from: 8.4, to: 10) {
+            let first = p.gaps[0]
+            let others = (0..<p.tiles.count).filter { $0 != first }.shuffled()
+            for g in others.prefix(8) {
+                var q = p
+                q.gaps = [first, g].sorted()
+                if mCheck(q) { p = q; break }
+            }
+        }
+        if mCheck(p) { return p }
+    }
+    // A plain A B A B never fails the check.
+    let u = mDistinct(2, shapes: true)
+    return MPuzzle(rows: 1, cols: 6, tiles: (0..<6).map { u[$0 % 2] }, gaps: [5])
+}
+
+@MainActor
+private func mMakeOne(_ m: ArcadeModel) -> MPuzzle {
     func gapIn(_ n: Int, minIdx: Int) -> Int {
         m.chance(1, from: 2, to: 5) ? Int.random(in: minIdx..<n) : n - 1
     }
-    switch m.tier([1, 2.2, 3.4, 4.6, 5.8, 7, 8]) {
+    let hint = !m.chance(1, from: 5.6, to: 7)
+    func numerals(_ vals: [Int], minIdx: Int) -> MPuzzle? {
+        guard vals.allSatisfy({ mRoman($0).count <= 6 }) else { return nil }
+        let c = Int.random(in: 0..<mColours.count)
+        let tiles = vals.map { MTile(shape: 8, colour: c, pips: $0) }
+        return MPuzzle(rows: 1, cols: tiles.count, tiles: tiles, gaps: [gapIn(tiles.count, minIdx: minIdx)], hint: hint)
+    }
+    switch m.tier([1, 2.2, 3.4, 4.4, 5.4, 6.2, 7, 7.8, 8.8]) {
     case 0:   // A B A B A B
         let u = mDistinct(2, shapes: m.d < 1.6)
         let n = 6
-        return MPuzzle(rows: 1, cols: n, tiles: (0..<n).map { u[$0 % 2] }, gap: gapIn(n, minIdx: 2))
+        return MPuzzle(rows: 1, cols: n, tiles: (0..<n).map { u[$0 % 2] }, gaps: [gapIn(n, minIdx: 2)])
     case 1:   // units of three
         let t = mDistinct(3, shapes: Bool.random())
         let units = [[t[0], t[1], t[2]], [t[0], t[0], t[1]], [t[0], t[1], t[1]]]
         let u = units.randomElement()!
         let n = m.rampInt(6, 8, from: 2.2, to: 5)
-        return MPuzzle(rows: 1, cols: n, tiles: (0..<n).map { u[$0 % 3] }, gap: gapIn(n, minIdx: 3))
+        return MPuzzle(rows: 1, cols: n, tiles: (0..<n).map { u[$0 % 3] }, gaps: [gapIn(n, minIdx: 3)])
     case 2:   // growing dots, or a turning tile
         let c = Int.random(in: 0..<mColours.count)
         if Bool.random() {
@@ -73,92 +339,152 @@ private func mMake(_ m: ArcadeModel) -> MPuzzle {
             let n = 5
             let start = down ? 6 : Int.random(in: 1...2)
             let tiles = (0..<n).map { MTile(shape: 6, colour: c, pips: down ? start - $0 : start + $0) }
-            return MPuzzle(rows: 1, cols: n, tiles: tiles, gap: gapIn(n, minIdx: 2))
+            return MPuzzle(rows: 1, cols: n, tiles: tiles, gaps: [gapIn(n, minIdx: 2)])
         } else {
-            let shape = [2, 4].randomElement()!
+            var base = mLopsided(colour: c)
+            if base.shape == 2 { base.rot = 0 }
             let step = m.chance(0.5, from: 4, to: 7) ? 3 : 1          // clockwise, or anticlockwise
-            let r0 = Int.random(in: 0..<4)
             let n = 6
-            let tiles = (0..<n).map { MTile(shape: shape, colour: c, rot: (r0 + step * $0) % 4) }
-            return MPuzzle(rows: 1, cols: n, tiles: tiles, gap: gapIn(n, minIdx: 2))
+            let tiles = (0..<n).map { i -> MTile in var t = base; t.rot = (base.rot + step * i) % 4; return t }
+            return MPuzzle(rows: 1, cols: n, tiles: tiles, gaps: [gapIn(n, minIdx: 2)])
         }
-    case 3:   // two rules at once: shape period 2, colour period 3 (or turning + two colours)
+    case 3:   // Roman numerals counting up
+        return numerals(mNumbers(0).prefix(m.rampInt(5, 6, from: 4.4, to: 6)).map { $0 }, minIdx: 2)
+            ?? MPuzzle(rows: 1, cols: 5, tiles: (1...5).map { MTile(shape: 8, colour: 1, pips: $0) }, gaps: [4], hint: hint)
+    case 4:   // two rules at once: shape period 2, colour period 3 (or turning + two colours)
         let n = 8
         if Bool.random() {
             let ss = Array(mPlainShapes.shuffled().prefix(2)), cs = Array(Array(0..<mColours.count).shuffled().prefix(3))
             let tiles = (0..<n).map { MTile(shape: ss[$0 % 2], colour: cs[$0 % 3]) }
-            return MPuzzle(rows: 1, cols: n, tiles: tiles, gap: Int.random(in: 6..<n))
+            return MPuzzle(rows: 1, cols: n, tiles: tiles, gaps: [Int.random(in: 6..<n)])
         } else {
             let cs = Array(Array(0..<mColours.count).shuffled().prefix(2))
-            let r0 = Int.random(in: 0..<4)
-            let tiles = (0..<n).map { MTile(shape: 4, colour: cs[$0 % 2], rot: (r0 + $0) % 4) }
-            return MPuzzle(rows: 1, cols: n, tiles: tiles, gap: Int.random(in: 4..<n))
+            var base = mLopsided()
+            if base.shape == 2 { base.rot = 0 }
+            let tiles = (0..<n).map { i -> MTile in
+                var t = base; t.colour = cs[i % 2]; t.rot = (base.rot + i) % 4; return t
+            }
+            return MPuzzle(rows: 1, cols: n, tiles: tiles, gaps: [Int.random(in: 4..<n)])
         }
-    case 4:   // grid: shape by row, colour by column
-        let rows = 3, cols = m.rampInt(3, 4, from: 6, to: 8)
-        let ss = Array(mPlainShapes.shuffled().prefix(rows)), cs = Array(Array(0..<mColours.count).shuffled().prefix(cols))
-        let tiles = (0..<rows * cols).map { MTile(shape: ss[$0 / cols], colour: cs[$0 % cols]) }
-        return MPuzzle(rows: rows, cols: cols, tiles: tiles, gap: Int.random(in: 0..<rows * cols))
-    case 5:   // Latin square: each row slides one along
+    case 5:   // 3 × 3: one rule across, one rule down
+        let rows = 3, cols = 3
+        let cs = Array(Array(0..<mColours.count).shuffled().prefix(3))
+        var tiles: [MTile]
+        switch Int.random(in: 0..<3) {
+        case 0:   // shape by row, colour by column
+            let ss = Array(mPlainShapes.shuffled().prefix(rows))
+            tiles = (0..<9).map { MTile(shape: ss[$0 / cols], colour: cs[$0 % cols]) }
+        case 1:   // turns a quarter each step across; colour changes down
+            var base = mLopsided()
+            if base.shape == 2 { base.rot = 0 }
+            let step = Bool.random() ? 1 : 3
+            tiles = (0..<9).map { i -> MTile in
+                var t = base; t.colour = cs[i / cols]; t.rot = (base.rot + step * (i % cols)) % 4; return t
+            }
+        default:  // numerals: + dx across, + dy down
+            let a = Int.random(in: 1...3), dx = Int.random(in: 1...2), dy = [2, 3, 4, 5].filter { $0 != dx }.randomElement()!
+            let c = Int.random(in: 0..<mColours.count)
+            tiles = (0..<9).map { MTile(shape: 8, colour: c, pips: a + ($0 % cols) * dx + ($0 / cols) * dy) }
+            return MPuzzle(rows: rows, cols: cols, tiles: tiles, gaps: [Int.random(in: 0..<9)], rule: .grid, hint: hint)
+        }
+        return MPuzzle(rows: rows, cols: cols, tiles: tiles, gaps: [Int.random(in: 0..<9)], rule: .grid)
+    case 6:   // numerals that skip, double, halve or count down — or a Latin square
+        if Bool.random(), let p = numerals(mNumbers(1), minIdx: 2) { return p }
         let n = m.rampInt(3, 4, from: 7.5, to: 9.5)
         let base = mDistinct(n, shapes: true)
         let dir = Bool.random() ? 1 : n - 1
         let tiles = (0..<n * n).map { i in base[(i % n + (i / n) * dir) % n] }
-        return MPuzzle(rows: n, cols: n, tiles: tiles, gap: Int.random(in: n..<n * n))
-    default:  // mirror: right half reflects left
-        let rows = m.rampInt(3, 4, from: 8, to: 10), half = 2
-        var tiles = Array(repeating: MTile(shape: 0, colour: 0), count: rows * half * 2)
-        for r in 0..<rows {
-            for c in 0..<half {
-                var t = mRandom(mPlainShapes + [2])
-                if t.shape == 2 { t.rot = Bool.random() ? 0 : 2 }   // up/down triangles mirror to themselves
-                tiles[r * 4 + c] = t
-                tiles[r * 4 + 3 - c] = t
-            }
-        }
-        let gap = Int.random(in: 0..<rows) * 4 + Int.random(in: 2...3)
-        return MPuzzle(rows: rows, cols: 4, tiles: tiles, gap: gap, mirror: true)
+        return MPuzzle(rows: n, cols: n, tiles: tiles, gaps: [Int.random(in: n..<n * n)], rule: .latin)
+    case 7:   // mirror of lopsided tiles: the right half reflects the left
+        let rows = m.rampInt(3, 4, from: 8, to: 10)
+        var tiles = Array(repeating: MTile(shape: 0, colour: 0), count: rows * 4)
+        for r in 0..<rows { for c in 0..<2 {
+            let t = Double.random(in: 0..<1) < 0.75 ? mLopsided() : mRandom()
+            tiles[r * 4 + c] = t
+            tiles[r * 4 + 3 - c] = mH(t)
+        } }
+        // The gap goes where the copy would be WRONG (the tile isn't its own reflection) — on a
+        // flag when there is one: a half-square or triangle mirrored looks like the same tile
+        // turned, so only a flag makes the child tell a reflection from a turn.
+        let cands = (0..<tiles.count).filter { tiles[$0] != mH(tiles[$0]) }
+        let flags = cands.filter { tiles[$0].shape == 7 }
+        return MPuzzle(rows: rows, cols: 4, tiles: tiles, gaps: [(flags.isEmpty ? cands : flags).randomElement() ?? 0], rule: .mirror)
+    default:  // four-way mirror, or the hardest numerals
+        if Bool.random(), let p = numerals(mNumbers(2), minIdx: 1) { return p }
+        var tiles = Array(repeating: MTile(shape: 0, colour: 0), count: 16)
+        for r in 0..<2 { for c in 0..<2 {
+            let t = Double.random(in: 0..<1) < 0.8 ? mLopsided() : mRandom([0, 1, 3])   // no stars: they'd turn upside down
+            tiles[r * 4 + c] = t
+            tiles[r * 4 + 3 - c] = mH(t)
+            tiles[(3 - r) * 4 + c] = mV(t)
+            tiles[(3 - r) * 4 + 3 - c] = mH(mV(t))
+        } }
+        let cands = (0..<16).filter { tiles[$0] != mH(tiles[$0]) || tiles[$0] != mV(tiles[$0]) }
+        let flags = cands.filter { tiles[$0].shape == 7 }
+        return MPuzzle(rows: 4, cols: 4, tiles: tiles, gaps: [(flags.isEmpty ? cands : flags).randomElement() ?? 0], rule: .quad)
     }
 }
 
-/// Wrong tiles for the basket: one feature off from the answer (or two, early on).
+/// Wrong tiles for the basket: the most tempting near-misses first, then one feature off from an
+/// answer (or two, early on). Never equal to any answer.
 @MainActor
 private func mDecoys(_ p: MPuzzle, _ k: Int, close: Bool) -> [MTile] {
-    let a = p.answer
-    var out = Set<MTile>()
+    let answers = Set(p.gaps.map { p.tiles[$0] })
+    let a = p.answer(0)
+    var out: [MTile] = []
+    func add(_ t: MTile) { if !answers.contains(t) && !out.contains(t) && out.count < k { out.append(t) } }
+    if close {
+        switch p.rule {
+        case .mirror, .quad:
+            // The copy (not reflected), and the wrong reflection.
+            for g in p.gaps { add(mH(p.tiles[g])); add(mV(p.tiles[g])) }
+        default:
+            if a.shape == 8 || a.shape == 6 {
+                // Next-door numbers, and what "add the same again" would have said.
+                let i = p.gaps[0]
+                if p.rule == .row && i >= 2 {
+                    var t = a; t.pips = p.tiles[i - 1].pips * 2 - p.tiles[i - 2].pips
+                    if t.pips > 0 { add(t) }
+                }
+                for dv in [1, -1, 2, -2] { var t = a; t.pips = a.pips + dv; if t.pips > 0 && (a.shape == 8 || t.pips <= 6) { add(t) } }
+            }
+        }
+        // Tiles from the mosaic itself are tempting too.
+        for t in p.tiles.shuffled() where p.rule != .mirror && p.rule != .quad { add(t) }
+    }
     var tries = 0
-    // Tiles from the mosaic itself are the most tempting decoys.
-    for t in p.tiles.shuffled() where t != a && out.count < k && close { out.insert(t) }
-    while out.count < k && tries < 200 {
+    while out.count < k && tries < 300 {
         tries += 1
-        var t = a
+        var t = p.answer(Int.random(in: 0..<p.gaps.count))
         let flips = close ? 1 : 2
         var kinds = [0, 1]
-        if a.shape == 2 || a.shape == 4 { kinds.append(2) }
-        if a.shape == 6 { kinds = [3, 3, 0] }
+        if mTurnShapes.contains(t.shape) { kinds.append(2) }
+        if t.shape == 6 || t.shape == 8 { kinds = [3, 3, 0] }
         for kind in kinds.shuffled().prefix(flips) {
             switch kind {
             case 0: t.colour = (t.colour + Int.random(in: 1..<mColours.count)) % mColours.count
-            case 1: if a.shape == 2 || a.shape == 4 { t.rot = (t.rot + Int.random(in: 1...3)) % 4 }
-                    else { t.shape = mPlainShapes.filter { $0 != a.shape }.randomElement()! }
-            case 2: t.rot = (t.rot + Int.random(in: 1...3)) % 4
-            default: t.pips = max(1, min(6, a.pips + [-2, -1, 1, 2].randomElement()!))
+            case 1: if mTurnShapes.contains(t.shape) { t.rot = (t.rot + Int.random(in: 1...3)) % 4 }
+                    else { t.shape = mPlainShapes.filter { $0 != t.shape }.randomElement()! }
+            case 2: if t.shape == 7 { t.flip.toggle() } else { t.rot = (t.rot + Int.random(in: 1...3)) % 4 }
+            default: t.pips = t.shape == 6 ? max(1, min(6, t.pips + [-2, -1, 1, 2].randomElement()!))
+                                           : max(1, t.pips + [-3, -2, -1, 1, 2, 3].randomElement()!)
             }
         }
-        if t != a { out.insert(t) }
+        add(t)
     }
-    return Array(out.prefix(k))
+    return out
 }
 
 // MARK: - Model
 
 @MainActor
 private final class MosaicModel: ArcadeModel {
-    @Published var puzzle = MPuzzle(rows: 1, cols: 6, tiles: Array(repeating: MTile(shape: 0, colour: 0), count: 6), gap: 5)
+    @Published var puzzle = MPuzzle(rows: 1, cols: 6, tiles: Array(repeating: MTile(shape: 0, colour: 0), count: 6), gaps: [5])
     @Published var basket: [MTile] = []
     @Published var holeOpen = false          // the mouse has taken the tile
     @Published var mouseX: CGFloat = -0.2    // 0…1 across the mosaic
-    @Published var placed: MTile?            // what sits in the gap now
+    @Published var placed: [Int: MTile] = [:]   // what sits in each gap now (by tile index)
+    @Published var current = 0               // which gap (index into puzzle.gaps) is being filled
     @Published var bounced: MTile?           // a wrong tile popping back out
     @Published var glowRight = false
     @Published var sparkle = false
@@ -167,7 +493,12 @@ private final class MosaicModel: ArcadeModel {
 
     private var gen = 0
 
-    init() { super.init(key: GameID.mosaicMender.rawValue) }
+    init() {
+        super.init(key: GameID.mosaicMender.rawValue)
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { mSelfCheck(self) }
+        #endif
+    }
 
     override func perLevel(_ level: Int) -> Int { 5 }
     override func onBegin() { newRound() }
@@ -180,16 +511,22 @@ private final class MosaicModel: ArcadeModel {
         }
     }
 
+    var gapIndex: Int? { current < puzzle.gaps.count ? puzzle.gaps[current] : nil }
+    var answer: MTile? { gapIndex.map { puzzle.tiles[$0] } }
+
     func newRound() {
         gen += 1
         let p = mMake(self)
-        let k = max(p.rows > 1 ? 2 : 1, rampInt(1, 4, to: 7))
+        let answers = Set(p.gaps.map { p.tiles[$0] }).count
+        // Six tiles fit a phone — five when they carry numerals, so XLVIII stays readable.
+        let room = p.tiles.contains { $0.shape == 8 } ? 5 : 6
+        let k = min(room - answers, max(p.rows > 1 ? 2 : 1, rampInt(1, 4, to: 7)) + (p.gaps.count - 1))
         let decoys = mDecoys(p, k, close: chance(1, from: 2, to: 6))
         var t = Transaction(); t.disablesAnimations = true
         withTransaction(t) {
             puzzle = p
-            basket = (decoys + [p.answer]).shuffled()
-            holeOpen = true; placed = nil; bounced = nil; glowRight = false; sparkle = false
+            basket = (decoys + Array(Set(p.gaps.map { p.tiles[$0] }))).shuffled()
+            holeOpen = true; placed = [:]; current = 0; bounced = nil; glowRight = false; sparkle = false
             mouseX = -0.25
             busy = false
             roundID += 1
@@ -202,37 +539,118 @@ private final class MosaicModel: ArcadeModel {
     }
 
     func place(_ tile: MTile) {
-        guard phase == .playing, !busy, placed == nil else { return }
+        guard phase == .playing, !busy, let gi = gapIndex, let ans = answer else { return }
         busy = true
-        let right = tile == puzzle.answer
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { placed = tile }
+        let right = tile == ans
+        let more = current + 1 < puzzle.gaps.count
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { placed[gi] = tile }
         Sfx.play(.thud, volume: 0.6)
         if right {
-            later(0.2) { [unowned self] in
-                withAnimation(.easeOut(duration: 0.5)) { sparkle = true }
-                Sfx.play(.sparkle)
-            }
             hit()
-            later(1.3) { [unowned self] in newRound() }
+            if more {
+                later(0.45) { [unowned self] in
+                    withAnimation(.easeOut(duration: 0.25)) { current += 1 }
+                    busy = false
+                }
+            } else {
+                later(0.2) { [unowned self] in
+                    withAnimation(.easeOut(duration: 0.5)) { sparkle = true }
+                    Sfx.play(.sparkle)
+                }
+                later(1.3) { [unowned self] in newRound() }
+            }
         } else {
             let last = miss(delay: 2.2)
             later(0.6) { [unowned self] in
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { placed = nil; bounced = tile; glowRight = true }
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { placed[gi] = nil; bounced = tile; glowRight = true }
             }
             later(1.3) { [unowned self] in
-                withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) { placed = puzzle.answer }
+                withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) { placed[gi] = ans }
                 Sfx.play(.sparkle)
             }
-            if !last { later(2.6) { [unowned self] in newRound() } }
+            if !last {
+                if more {
+                    later(2.4) { [unowned self] in
+                        withAnimation(.easeOut(duration: 0.25)) { current += 1; glowRight = false; bounced = nil }
+                        busy = false
+                    }
+                } else {
+                    later(2.6) { [unowned self] in newRound() }
+                }
+            }
         }
     }
 
     override func botAct(correct: Bool) {
-        guard !busy else { return }
-        if correct { place(puzzle.answer) }
-        else { place(basket.first { $0 != puzzle.answer } ?? puzzle.answer) }
+        guard !busy, let ans = answer else { return }
+        if correct { place(ans) }
+        else { place(basket.first { $0 != ans } ?? ans) }
     }
 }
+
+#if DEBUG
+/// LUDUS_SELFCHECK=1: (1) the mirror maths matches the drawn shapes — reflect each lopsided tile's
+/// outline and compare with the outline of `mH` / `mV` of it; (2) at every difficulty, hundreds of
+/// rounds: every gap has exactly one fitting tile (re-run of `mCheck`), every answer is in the
+/// basket, no decoy equals an answer, numerals stay short; tallies the kinds seen.
+@MainActor private func mSelfCheck(_ m: MosaicModel) {
+    // (1) Outlines in a −1…1 box, y down, as drawn: triangle apex up, half-square in the lower
+    // left, flag with its pole on the left and pennant up top pointing right.
+    let outline: [Int: [(Double, Double)]] = [
+        2: [(0, -1), (1, 1), (-1, 1)],
+        4: [(-1, -1), (1, 1), (-1, 1)],
+        7: [(-0.7, -0.9), (-0.45, -0.9), (-0.45, 0.9), (-0.7, 0.9), (0.8, -0.45), (-0.45, 0)],
+    ]
+    func pose(_ t: MTile) -> Set<[Int]> {
+        Set(outline[t.shape]!.map { p -> [Int] in
+            var (x, y) = p
+            if t.flip { x = -x }
+            for _ in 0..<t.rot { (x, y) = (-y, x) }       // a quarter-turn clockwise (y down)
+            return [Int((x * 100).rounded()), Int((y * 100).rounded())]
+        })
+    }
+    var mirrorBad = 0
+    for s in mTurnShapes { for r in 0..<4 { for f in (s == 7 ? [false, true] : [false]) {
+        let t = MTile(shape: s, colour: 0, rot: r, flip: f)
+        let reflectedX = Set(pose(t).map { [-$0[0], $0[1]] }), reflectedY = Set(pose(t).map { [$0[0], -$0[1]] })
+        if pose(mH(t)) != reflectedX { mirrorBad += 1 }
+        if pose(mV(t)) != reflectedY { mirrorBad += 1 }
+        if mH(mH(t)) != t || mV(mV(t)) != t { mirrorBad += 1 }
+    } } }
+    // A flag's reflection is never just a turn of it (so mirror puzzles really test mirroring).
+    var flagChiral = true
+    for r in 0..<4 {
+        let t = MTile(shape: 7, colour: 0, rot: r)
+        for r2 in 0..<4 where pose(MTile(shape: 7, colour: 0, rot: r2)) == pose(mH(t)) { flagChiral = false }
+    }
+    // (2) Generated rounds.
+    var lines = ["MOSAIC SELFCHECK", "mirror maths bad=\(mirrorBad) flagChiral=\(flagChiral)"]
+    for lv in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] {
+        m.startLevel = lv; m.level = lv
+        var maxMs = 0.0
+        var bad = 0, twoGap = 0, notInBasket = 0, decoyIsAnswer = 0, longNumeral = 0
+        var kinds: [String: Int] = [:]
+        for _ in 0..<(lv >= 8 ? 60 : 120) {
+            let t0 = Date()
+            let p = mMake(m)
+            maxMs = max(maxMs, Date().timeIntervalSince(t0) * 1000)
+            if !mCheck(p) { bad += 1 }
+            if p.gaps.count == 2 { twoGap += 1 }
+            let k = "\(p.rule)" + (p.tiles[0].shape == 8 ? "#" : "")
+            kinds[k, default: 0] += 1
+            let decoys = mDecoys(p, 4, close: Bool.random())
+            let answers = p.gaps.map { p.tiles[$0] }
+            if decoys.contains(where: { answers.contains($0) }) { decoyIsAnswer += 1 }
+            let basket = decoys + answers
+            if answers.contains(where: { a in !basket.contains(a) }) { notInBasket += 1 }
+            if p.tiles.contains(where: { $0.shape == 8 && mRoman($0.pips).count > 6 }) { longNumeral += 1 }
+        }
+        lines.append("L\(lv): maxMs=\(Int(maxMs)) bad=\(bad) twoGap=\(twoGap) decoyIsAnswer=\(decoyIsAnswer) notInBasket=\(notInBasket) longNumeral=\(longNumeral) kinds=\(kinds.sorted { $0.key < $1.key }.map { "\($0.key):\($0.value)" }.joined(separator: ","))")
+    }
+    m.startLevel = 1; m.level = 1
+    print(lines.joined(separator: "\n"))
+}
+#endif
 
 // MARK: - Tile pictures
 
@@ -253,6 +671,19 @@ private struct MHalf: Shape {      // the lower-left half of a square
         p.move(to: CGPoint(x: r.minX, y: r.minY))
         p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
         p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// A pennant on a pole: pole on the left, the flag up top pointing right (lopsided every way).
+private struct MFlag: Shape {
+    func path(in r: CGRect) -> Path {
+        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.midX + x * r.width / 2, y: r.midY + y * r.height / 2) }
+        var p = Path()
+        p.move(to: pt(-0.7, -0.9)); p.addLine(to: pt(-0.45, -0.9)); p.addLine(to: pt(-0.45, 0.9)); p.addLine(to: pt(-0.7, 0.9))
+        p.closeSubpath()
+        p.move(to: pt(-0.45, -0.9)); p.addLine(to: pt(0.8, -0.45)); p.addLine(to: pt(-0.45, 0))
         p.closeSubpath()
         return p
     }
@@ -288,6 +719,7 @@ private struct MStar: Shape {
 private struct MTileView: View {
     let tile: MTile
     let s: CGFloat
+    var hint = false                 // numerals: small digits underneath
     var body: some View {
         let col = Color(hex: mColours[tile.colour])
         let ink = LinearGradient(colors: [luShade(mColours[tile.colour], 30), col], startPoint: .top, endPoint: .bottom)
@@ -301,7 +733,20 @@ private struct MTileView: View {
             case 3: MDiamond().fill(ink).padding(s * 0.12)
             case 4: MHalf().fill(ink).padding(s * 0.08).rotationEffect(.degrees(Double(tile.rot) * 90))
             case 5: MStar().fill(ink).padding(s * 0.1)
-            default: MPips(n: tile.pips, colour: col).padding(s * 0.12)
+            case 6: MPips(n: tile.pips, colour: col).padding(s * 0.12)
+            case 7: MFlag().fill(ink).padding(s * 0.12)
+                    .scaleEffect(x: tile.flip ? -1 : 1, y: 1)
+                    .rotationEffect(.degrees(Double(tile.rot) * 90))
+            default:
+                VStack(spacing: 0) {
+                    Text(mRoman(tile.pips))
+                        .font(luSerif(s * 0.42, .black)).foregroundStyle(col)
+                        .lineLimit(1).minimumScaleFactor(0.35)
+                        .padding(.horizontal, s * 0.06)
+                    if hint {
+                        Text("\(tile.pips)").font(luFont(s * 0.18, .heavy)).foregroundStyle(Color(hex: 0x8a7350))
+                    }
+                }
             }
         }
         .frame(width: s, height: s)
@@ -411,8 +856,12 @@ struct MosaicMenderView: View {
         case .pleased: line = ["Splendid!", "Magnificent!", "Bravo, little tiler!", "Perfect fit!"][model.roundID % 4]
         case .cross: line = "Bah! THIS one fits!"
         case .neutral:
-            line = !model.holeOpen ? "Ah, my beautiful floor…"
-                : (model.puzzle.mirror ? "Both halves match! Which fits?" : "Mus took a tile! Which fits?")
+            let p = model.puzzle
+            if !model.holeOpen { line = "Ah, my beautiful floor…" }
+            else if p.gaps.count > 1 { line = model.current == 0 ? "Mus took TWO tiles! The glowing one first." : "One more! Which fits?" }
+            else if p.rule == .quad { line = "Mirrored both ways! Which fits?" }
+            else if p.rule == .mirror { line = "A mirror! Reflect it — which fits?" }
+            else { line = "Mus took a tile! Which fits?" }
         }
         return HStack(spacing: 6) {
             MEmperor(s: 118, mood: mood)
@@ -441,21 +890,25 @@ struct MosaicMenderView: View {
             ForEach(0..<p.tiles.count, id: \.self) { i in
                 let x = CGFloat(i % p.cols) * (s + gap) + s / 2, y = CGFloat(i / p.cols) * (s + gap) + s / 2
                 Group {
-                    if i == p.gap && model.holeOpen {
+                    if p.gaps.contains(i) && model.holeOpen {
+                        // With two gaps, the one being filled glows; the other waits, dimmer.
+                        let now = model.gapIndex == i && p.gaps.count > 1
                         ZStack {
                             RoundedRectangle(cornerRadius: s * 0.1).fill(Color(hex: 0x2a1a12))
                             RoundedRectangle(cornerRadius: s * 0.1)
-                                .stroke(Color(hex: Lu.gold).opacity(0.8), style: StrokeStyle(lineWidth: 2.5, dash: [6, 4]))
-                            if let t = model.placed {
-                                MTileView(tile: t, s: s)
+                                .stroke(Color(hex: Lu.gold).opacity(model.gapIndex == i || p.gaps.count == 1 ? 0.95 : 0.4),
+                                        style: StrokeStyle(lineWidth: now ? 4 : 2.5, dash: now ? [] : [6, 4]))
+                                .shadow(color: Color(hex: Lu.gold).opacity(now ? 0.9 : 0), radius: 6)
+                            if let t = model.placed[i] {
+                                MTileView(tile: t, s: s, hint: p.hint)
                                     .transition(.scale(scale: 1.5).combined(with: .opacity))
                             } else {
-                                Text("?").font(luFont(s * 0.45)).foregroundStyle(Color(hex: Lu.gold).opacity(0.7))
+                                Text("?").font(luFont(s * 0.45)).foregroundStyle(Color(hex: Lu.gold).opacity(model.gapIndex == i ? 0.85 : 0.4))
                             }
                         }
                         .frame(width: s, height: s)
                     } else {
-                        MTileView(tile: p.tiles[i], s: s)
+                        MTileView(tile: p.tiles[i], s: s, hint: p.hint)
                     }
                 }
                 .scaleEffect(model.sparkle ? 1.06 : 1)
@@ -466,9 +919,13 @@ struct MosaicMenderView: View {
                 Rectangle().fill(Color(hex: Lu.gold).opacity(0.85)).frame(width: 2, height: h + 10)
                     .position(x: w / 2, y: h / 2)
             }
-            if model.sparkle {
+            if p.rule == .quad {
+                Rectangle().fill(Color(hex: Lu.gold).opacity(0.85)).frame(width: w + 10, height: 2)
+                    .position(x: w / 2, y: h / 2)
+            }
+            if model.sparkle, let lg = p.gaps.last {
                 Text("✨").font(.system(size: s * 0.8))
-                    .position(x: CGFloat(p.gap % p.cols) * (s + gap) + s / 2, y: CGFloat(p.gap / p.cols) * (s + gap))
+                    .position(x: CGFloat(lg % p.cols) * (s + gap) + s / 2, y: CGFloat(lg / p.cols) * (s + gap))
                     .transition(.scale.combined(with: .opacity))
             }
             // Mus the mouse, running along the bottom edge with the tile.
@@ -493,15 +950,17 @@ struct MosaicMenderView: View {
     }
 
     private var basket: some View {
-        HStack(spacing: model.basket.count > 4 ? 8 : 12) {   // five tiles at 12 overran a 402-pt phone
+        HStack(spacing: model.basket.count > 4 ? 7 : 12) {   // five tiles at 12 overran a 402-pt phone
             ForEach(Array(model.basket.enumerated()), id: \.offset) { _, t in
                 let isDragging = drag?.0 == t
-                MTileView(tile: t, s: model.basket.count > 4 ? 60 : 70)
-                    .shadow(color: model.glowRight && t == model.puzzle.answer ? Color(hex: Lu.gold) : .black.opacity(0.35),
-                            radius: model.glowRight && t == model.puzzle.answer ? 12 : 3, y: 2)
+                let isAnswer = model.answer == t
+                let inGap = model.gapIndex.flatMap { model.placed[$0] } == t
+                MTileView(tile: t, s: model.basket.count > 5 ? 50 : (model.basket.count > 4 ? 60 : 70), hint: model.puzzle.hint)
+                    .shadow(color: model.glowRight && isAnswer ? Color(hex: Lu.gold) : .black.opacity(0.35),
+                            radius: model.glowRight && isAnswer ? 12 : 3, y: 2)
                     .scaleEffect(isDragging ? 1.15 : 1)
                     .offset(isDragging ? drag!.1 : .zero)
-                    .opacity((model.placed == t && !model.glowRight) || (model.placed == t && t == model.puzzle.answer) ? 0.25 : 1)
+                    .opacity(inGap ? 0.25 : 1)
                     .rotationEffect(.degrees(model.bounced == t ? 10 : 0))
                     .zIndex(isDragging ? 2 : 1)
                     .gesture(DragGesture(minimumDistance: 0)
