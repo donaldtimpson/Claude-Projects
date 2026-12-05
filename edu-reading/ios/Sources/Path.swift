@@ -20,6 +20,7 @@ enum Activity: Hashable {
     case rhyme(Int)
     case soundHunt(Int)
     case firstSound(Int, [String])          // limited to these letters' sounds
+    case letterSound(Int, [String], [String]) // hear a sound, tap its letter: (n, learning, known)
     case letters([String])                  // these letters' cards
     case trace([String])                    // these letters
     case words(String, [String]?)           // a level, optionally only these graphemes
@@ -36,6 +37,7 @@ enum Activity: Hashable {
         case .rhyme: return "🎵"
         case .soundHunt: return "👂"
         case .firstSound: return "🔉"
+        case .letterSound: return "🅰️"
         case .letters: return "🔤"
         case .trace: return "✏️"
         case .words: return "📝"
@@ -47,7 +49,7 @@ enum Activity: Hashable {
 
     /// Activities that need the phoneme clips are dropped when there are none.
     var needsSounds: Bool {
-        switch self { case .soundHunt, .firstSound: return true; default: return false }
+        switch self { case .soundHunt, .firstSound, .letterSound: return true; default: return false }
     }
 }
 
@@ -91,7 +93,8 @@ enum LearningPath {
         out.append(PathStep(
             id: "words", emoji: "🖼️", title: "Naming things",
             detail: "Finds 15 different pictures by ear in Find It.",
-            isDone: { $0.knownWords.count >= 15 },
+            // Read mode in Find It credits words READ rather than known; either counts.
+            isDone: { $0.knownWords.union($0.readWords).count >= 15 },
             activities: { _ in [.lookMix(8), .find(5), .draw(1)] }))
 
         out.append(PathStep(
@@ -106,17 +109,21 @@ enum LearningPath {
         var taught: [String] = []
         for (n, letters) in sets {
             let lower = letters.map(\.lower)
-            let phon = letters.map { c.phoneme(of: $0) }
+            // Only sounds the app can actually play can be asked — a letter whose clip
+            // is missing must not hold the path shut.
+            let phon = letters.map { c.phoneme(of: $0) }.filter { Voice.shared.hasPhoneme($0) }
+            let before = taught
             taught += lower
             out.append(PathStep(
                 id: "letters-\(n)", emoji: "🔤",
                 title: "Letters: " + lower.joined(separator: " "),
-                detail: "Each sound picked out twice in First Sound, and each letter traced.",
+                detail: "Each letter's sound matched to its letter twice (Letter Sounds), and each letter traced.",
                 isDone: { p in
                     lower.allSatisfy { p.wroteLetters.contains($0) } &&
                     (phon.allSatisfy { (p.soundHits[$0] ?? 0) >= 2 } || !Voice.shared.hasAnyLetterAudio)
                 },
-                activities: { _ in [.letters(lower), .firstSound(5, lower), .trace(Array(lower.prefix(3)))] }))
+                activities: { _ in [.letters(lower), .letterSound(6, lower, before), .trace(Array(lower.prefix(3))),
+                                    .firstSound(4, lower)] }))
             if n == 2 {
                 let allowed = taught + ["ss", "ll", "ff", "zz"]
                 let pool = c.words.filter { w in

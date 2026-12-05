@@ -94,7 +94,7 @@ struct SessionView: View {
     private func rounds(_ a: Activity) -> Int {
         switch a {
         case .find(let n), .draw(let n), .rhyme(let n), .soundHunt(let n),
-             .firstSound(let n, _), .spell(let n, _): return n
+             .firstSound(let n, _), .letterSound(let n, _, _), .spell(let n, _): return n
         case .trace(let ls): return ls.count
         default: return 1        // decks finish at their last card; a book at its end
         }
@@ -108,6 +108,7 @@ struct SessionView: View {
         case .rhyme: RhymeView()
         case .soundHunt: SoundGameView(mode: .blend)
         case .firstSound(_, let ls): SoundGameView(mode: .first, only: ls)
+        case .letterSound(_, let ls, let known): LetterSoundView(only: ls, known: known)
         case .letters(let ls): LettersView(only: ls)
         case .trace(let ls): TraceView(only: ls)
         case .words(let level, let allowed): WordsView(level: level, allowed: allowed)

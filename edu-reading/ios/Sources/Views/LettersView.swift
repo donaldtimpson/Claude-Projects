@@ -75,7 +75,6 @@ struct LettersView: View {
         .onAppear {
             if pool.isEmpty { pool = makePool() }
             index = start
-            if !pool.isEmpty { progress.metLetter( pool[start % pool.count].lower) }
         }
     }
 }
