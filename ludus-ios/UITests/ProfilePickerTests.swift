@@ -65,7 +65,7 @@ final class ProfilePickerTests: XCTestCase {
 
     private func launch(_ env: [String: String]) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchEnvironment = env.merging(["LUDUS_MUTE": "1"]) { a, _ in a }
+        app.launchEnvironment = env.merging(["LUDUS_MUTE": "1", "LUDUS_NO_ONBOARD": "1"]) { a, _ in a }
         XCUIDevice.shared.orientation = .portrait
         app.launch()
         return app

@@ -26,13 +26,25 @@ struct LudusApp: App {
         _ = LudusProfiles.shared            // picks the player's save before any screen reads it
     }
     @StateObject private var profiles = LudusProfiles.shared
+    @StateObject private var onboarding = Onboarding.shared
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
             root
-                // A new player = a fresh tree, so every screen re-reads that player's save.
-                .id(profiles.currentID)
+                .overlay {
+                    // First launch: make your seal (Onboarding.swift).
+                    if onboarding.stage == .naming {
+                        LudusStage { OnboardingNameView() }.transition(.opacity)
+                    }
+                }
+                .onAppear { onboarding.start() }
+                // A new player = a fresh tree, so every screen re-reads that player's save. (`session`
+                // bumps to close everything before re-asking "Who's playing?" after a long break.)
+                .id("\(profiles.currentID)#\(profiles.session)")
                 .fullScreenCover(isPresented: $profiles.showPicker) { LudusStage { ProfilePickerView() } }
+                .onChange(of: profiles.showPicker) { up in if !up { onboarding.start() } }
+                .onChange(of: scenePhase) { p in profiles.sceneChanged(active: p == .active) }
                 .preferredColorScheme(.dark)
         }
     }
