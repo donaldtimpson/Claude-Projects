@@ -190,15 +190,15 @@ let wbItems: [WBItem] = wbFinishAll([
     build(.capitals, "We went to Rome .", "🏛️", traps: ["rome"], rule: rName),
     build(.capitals, "Ana lives in Rome .", "👧🏛️", traps: ["ana", "rome"], rule: rName, reject: ["Rome lives in Ana ."]),
     build(.capitals, "I like my red hat .", "🎩", traps: ["i"], rule: "*I* is always a capital."),
-    build(.capitals, "What a tall tree !", "🌳", rule: "A sentence of strong feeling ends with *!*"),
-    build(.capitals, "What a big cake !", "🎂", rule: "A sentence of strong feeling ends with *!*"),
-    build(.capitals, "How fast the horse runs !", "🐎💨", rule: "A sentence of strong feeling ends with *!*"),
-    build(.capitals, "Watch out for the bee !", "🐝⚠️", marks: "!?", rule: "A warning ends with *!*"),
+    build(.capitals, "What a tall tree !", "🌳", rule: "Strong feeling ends with an *exclamation point* ( ! )"),
+    build(.capitals, "What a big cake !", "🎂", rule: "Strong feeling ends with an *exclamation point* ( ! )"),
+    build(.capitals, "How fast the horse runs !", "🐎💨", rule: "Strong feeling ends with an *exclamation point* ( ! )"),
+    build(.capitals, "Watch out for the bee !", "🐝⚠️", marks: "!?", rule: "A warning ends with an *exclamation point* ( ! )"),
     build(.capitals, "Can we go to Rome on Monday ? | Can we go on Monday to Rome ?", "🏛️📅",
           traps: ["rome", "monday"], rule: rName, reject: ["Can we go on Rome to Monday ?", "Can we go to Monday on Rome ?"]),
-    build(.capitals, "Is the baby asleep ?", "👶💤", rule: "A question ends with *?*"),
+    build(.capitals, "Is the baby asleep ?", "👶💤", rule: "A question ends with a *question mark* ( ? )"),
     build(.capitals, "Leo plays in Rome .", "👦🏛️", traps: ["leo", "rome"], rule: rName, reject: ["Rome plays in Leo ."]),
-    build(.capitals, "Where is the cat ?", "🐱❓", rule: "A question ends with *?*"),
+    build(.capitals, "Where is the cat ?", "🐱❓", rule: "A question ends with a *question mark* ( ? )"),
     build(.capitals, "Rome is big and old . | Rome is old and big .", "🏛️", traps: ["rome"], rule: rName),
     build(.capitals, "How tall the giraffe is ! | How tall is the giraffe ?", "🦒",
           rule: "*How tall the giraffe is!* feels; *How tall is the giraffe?* asks."),
@@ -251,7 +251,7 @@ let wbItems: [WBItem] = wbFinishAll([
     fix("{The>the} dog ate {its>it's} bone .", extras: ["they're"], rule: ""),
     fix("My friends lost {their>there} kite .", extras: ["they're"], rule: ""),
     fix("{I>i} live in {Rome>rome} .", extras: ["Live"], rule: ""),
-    fix("Where is my hat {?>.}", extras: ["!"], rule: "A question ends with *?*"),
+    fix("Where is my hat {?>.}", extras: ["!"], rule: "A question ends with a *question mark* ( ? )"),
     fix("{You're>Your} late for {your>you're} lesson .", extras: ["You"], rule: ""),
     fix("The {dog's>dogs} tail is long .", extras: ["Dog's"], rule: ""),
     fix("Can we go {to>too} the park {?>.}", extras: ["two", "!"], rule: ""),
@@ -380,9 +380,11 @@ func wbFamily(_ a: String, _ b: String) -> Bool {
 
 /// The one-line rule for laying `wrong` where `right` belongs (at `pos` in the sentence).
 func wbRule(wrong: String, right: String, pos: Int, item: WBItem) -> String {
-    let mood: [String: String] = [".": "A telling sentence or a command ends with *.*", "?": "A question asks — it ends with *?*",
-                                  "!": "Strong feeling or a warning ends with *!*"]
+    let mood: [String: String] = [".": "A telling sentence or a command ends with a *period* ( . )",
+                                  "?": "A question asks — it ends with a *question mark* ( ? )",
+                                  "!": "Strong feeling or a warning ends with an *exclamation point* ( ! )"]
     if wbMarks.contains(right) && wbMarks.contains(wrong) { return mood[right]! }
+    if wbMarks.contains(right) { return "The sentence is done. " + mood[right]! }
     if right == "," {
         if item.kind == .join && item.rule.contains("because") { return "When the *because* part comes first, a comma follows it." }
         return item.rule.isEmpty ? rList : item.rule
