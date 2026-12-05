@@ -17,6 +17,7 @@ enum Activity: Hashable {
     case lookMix(Int)                       // Look and Say Mix, n cards
     case find(Int)                          // Find It (by ear), n right
     case draw(Int)                          // Draw, n pictures
+    case drawWord([String])                 // Draw a picture of a word being read
     case rhyme(Int)
     case soundHunt(Int)
     case firstSound(Int, [String])          // limited to these letters' sounds
@@ -33,7 +34,7 @@ enum Activity: Hashable {
         switch self {
         case .lookMix: return "🖼️"
         case .find: return "🔎"
-        case .draw: return "🖍️"
+        case .draw, .drawWord: return "🖍️"
         case .rhyme: return "🎵"
         case .soundHunt: return "👂"
         case .firstSound: return "🔉"
@@ -53,6 +54,7 @@ enum Activity: Hashable {
         case .lookMix: return "Look and say!"
         case .find: return "Find it!"
         case .draw: return "Let's draw!"
+        case .drawWord: return "Draw a word!"
         case .rhyme: return "Rhyme time!"
         case .soundHunt: return "Sound hunt!"
         case .firstSound: return "First sounds!"
@@ -79,6 +81,8 @@ struct PathStep: Identifiable {
     let detail: String         // for the grown-up: what "done" means here
     let isDone: (Progress) -> Bool
     let activities: (Progress) -> [Activity]
+    /// The words this step reads, if any — so its closing picture can be one of them.
+    var words: [String] = []
 }
 
 enum LearningPath {
@@ -103,7 +107,10 @@ enum LearningPath {
         // Every session closes with a picture to draw — the part children ask for,
         // and a calm way to end. (Steps that already draw keep theirs at the end.)
         acts.removeAll { if case .draw = $0 { return true }; return false }
-        return Array(acts.prefix(4)) + [.draw(1)]
+        // A reading step closes by drawing one of its own words (sun, fish, kite…):
+        // read it, draw it, and the finished picture sounds it out.
+        let drawable = DrawLibrary.all.map(\.name).filter { steps[i].words.contains($0) }
+        return Array(acts.prefix(4)) + [drawable.isEmpty ? .draw(1) : .drawWord(drawable)]
     }
 
     // MARK: building
@@ -155,7 +162,8 @@ enum LearningPath {
                     id: "first-words", emoji: "📝", title: "First words: sat, pin, dog",
                     detail: "6 words read or built from the letters met so far.",
                     isDone: { p in pool.filter { p.knows(word: $0) || p.spelledWords.contains($0) }.count >= min(6, pool.count) },
-                    activities: { _ in [.words("CVC", allowed), .spell(3, "CVC"), .soundHunt(4)] }))
+                    activities: { _ in [.words("CVC", allowed), .spell(3, "CVC"), .soundHunt(4)] },
+                    words: pool))
             }
         }
 
@@ -177,7 +185,8 @@ enum LearningPath {
                     a.append(.sentences(i + 1))
                     if let book, !p.books.contains(book.title) { a.append(.book(book.title)) }
                     return a
-                }))
+                },
+                words: pool))
         }
         return out
     }

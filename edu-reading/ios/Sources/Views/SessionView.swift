@@ -99,6 +99,7 @@ struct SessionView: View {
 
     private func rounds(_ a: Activity) -> Int {
         switch a {
+        case .drawWord: return 1
         case .find(let n), .draw(let n), .rhyme(let n), .soundHunt(let n),
              .firstSound(let n, _), .letterSound(let n, _, _), .spell(let n, _): return n
         case .trace(let ls): return ls.count
@@ -111,6 +112,9 @@ struct SessionView: View {
         case .lookMix(let n): PictureWordsView(mix: true, mixSize: n)
         case .find: QuizView()
         case .draw: GuidedDrawView(picture: DrawLibrary.next(for: progress))
+        case .drawWord(let names):
+            let pics = names.compactMap(DrawLibrary.find)
+            GuidedDrawView(picture: pics.first { !progress.drawings.contains($0.name) } ?? pics.randomElement() ?? DrawLibrary.next(for: progress))
         case .rhyme: RhymeView()
         case .soundHunt: SoundGameView(mode: .blend)
         case .firstSound(_, let ls): SoundGameView(mode: .first, only: ls)

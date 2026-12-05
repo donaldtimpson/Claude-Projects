@@ -195,6 +195,15 @@ enum DrawLibrary {
             .dot(0.37, 0.45), .dot(0.63, 0.45), .dot(0.38, 0.68), .dot(0.62, 0.68),
         ], stickers: [DrawSticker(emoji: "🍃"), DrawSticker(emoji: "🌼")], motion: .crawl, particles: .sparkles),
 
+        DrawPicture(name: "frog", parts: [
+            .trace("E .5 .62 .32 .24 -90 -450", closed: true, fill: green),
+            .trace("A .34 .38 .1 -90 -450", closed: true, fill: white),
+            .trace("A .66 .38 .1 -90 -450", closed: true, fill: white),
+            .dot(0.34, 0.39), .dot(0.66, 0.39),
+            .trace("A .5 .6 .15 20 160"),
+        ], stickers: [DrawSticker(emoji: "👑", at: CGPoint(x: 0.5, y: 0.22), size: 0.13), DrawSticker(emoji: "🪷"), DrawSticker(emoji: "🪰")],
+        motion: .bounce, particles: .bubbles),
+
         // ── Corners and diagonals ──────────────────────────────────
         DrawPicture(name: "kite", parts: [
             .trace("M .5 .05 L .78 .38 L .5 .72 L .22 .38 L .5 .05", closed: true, fill: purple),
