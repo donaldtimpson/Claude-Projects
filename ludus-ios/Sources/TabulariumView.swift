@@ -32,6 +32,23 @@ struct TabulariumView: View {
     let onClose: () -> Void
     @State private var sound = LudusSettings.sound
     @ObservedObject private var profiles = LudusProfiles.shared
+    @State private var duel = false
+
+    /// Laurels held across the arcade — counted ONE way everywhere: each bronze, silver and gold
+    /// wreath is one laurel (so a game with gold holds three), out of three per game.
+    static var laurels: (held: Int, total: Int) {
+        let specs = ludusWorlds.flatMap { $0.games.filter(\.playable) }
+        return (specs.reduce(0) { $0 + $1.medal.rawValue }, specs.count * 3)
+    }
+
+    /// Read the rank out on arrival (a pre-reader can't read the inscription).
+    private func announce() {
+        let (held, _) = Self.laurels
+        let r = LudusEconomy.rank
+        var s = "You are a \(r.name)! You have \(held) laurel\(held == 1 ? "" : "s")."
+        if held == 0 { s = "You are a \(r.name)! Win a game to earn your first laurel." }
+        ShellVoice.say(s)
+    }
 
     var body: some View {
         #if DEBUG
@@ -50,6 +67,7 @@ struct TabulariumView: View {
                             ladder(vertical: true)
                             Spacer(minLength: 0)
                             playerButton(wide: true)
+                            duelButton(wide: true)
                         }
                         .frame(width: 320)
                         ScrollView(showsIndicators: false) {
@@ -66,7 +84,11 @@ struct TabulariumView: View {
                             topBar(wide: wide)
                             ladder(vertical: false, compact: wide)
                             wall(columns: wide ? 2 : 1, wide: wide, emblem: wide ? 44 : 54)
-                            playerButton(wide: wide).padding(.top, 6)
+                            HStack(spacing: 10) {
+                                playerButton(wide: wide)
+                                duelButton(wide: wide)
+                            }
+                            .padding(.top, 6)
                         }
                         .frame(maxWidth: wide ? 640 : .infinity)
                         .padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 24)
@@ -76,6 +98,24 @@ struct TabulariumView: View {
             }
         }
         .statusBarHidden(true)
+        .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { announce() } }
+        .onDisappear { ShellVoice.stop() }
+        .fullScreenCover(isPresented: $duel) { LudusStage { DuelView(onClose: { duel = false }) } }
+    }
+
+    /// The two-player duel, from the hall too (not only on the Temple's page).
+    private func duelButton(wide: Bool) -> some View {
+        Button { duel = true } label: {
+            HStack(spacing: 8) {
+                Text("⚔️").font(.system(size: wide ? 22 : 19))
+                Text("Duel").font(luCinzel(wide ? 17 : 15)).foregroundStyle(Tb.parchment)
+            }
+            .padding(.horizontal, 18).frame(minHeight: wide ? 64 : 56)
+            .background(Capsule().fill(Tb.redDeep).overlay(Capsule().stroke(Tb.gold, lineWidth: 1.5)))
+            .shadow(color: .black.opacity(0.3), radius: 4, y: 2)
+        }
+        .buttonStyle(PlaqueButtonStyle())
+        .accessibilityLabel("Duel a friend")
     }
 
     // MARK: Chrome
@@ -169,14 +209,15 @@ struct TabulariumView: View {
             } else if compact {
                 HStack(spacing: 18) {
                     VStack(spacing: 6) {
-                        rankArt(rank.index, width: 220)
+                        Button(action: announce) { rankArt(rank.index, width: 220) }.buttonStyle(PlaqueButtonStyle())
                         nextBar(rank: rank, earned: earned, short: true)
                     }
                     .frame(width: 230)
                     track(rank: rank)
                 }
             } else {
-                rankArt(rank.index, width: 300)
+                Button(action: announce) { rankArt(rank.index, width: 300) }.buttonStyle(PlaqueButtonStyle())
+                    .accessibilityLabel("Rank: \(rank.name). Hear it")
                 track(rank: rank)
                 nextBar(rank: rank, earned: earned)
             }
@@ -278,28 +319,27 @@ struct TabulariumView: View {
             }
             .padding(.horizontal, 6).padding(.vertical, 4)
         } else {
-            Text(short ? "Ave, Consul!" : "The highest rank in Rome. Ave, Consul!").font(luGaramond(17, semibold: true)).foregroundStyle(Tb.parchment)
+            Text(short ? "Ave, Caesar!" : "The highest rank in Rome. Ave, Caesar!").font(luGaramond(17, semibold: true)).foregroundStyle(Tb.parchment)
                 .multilineTextAlignment(.center)
         }
     }
 
     /// Laurels held and still to win, across the arcade — and what each is worth.
     private func laurelTally(explain: Bool) -> some View {
-        let specs = ludusWorlds.flatMap { $0.games.filter(\.playable) }
-        let held = specs.reduce(0) { $0 + $1.medal.rawValue }
-        let left = specs.count * 3 - held
+        let (held, total) = Self.laurels
+        let left = total - held
         return VStack(spacing: 3) {
             HStack(spacing: 6) {
                 LaurelPair(size: 15).foregroundStyle(Tb.gold)
-                Text(left == 0 ? "Every laurel won!" : "\(held) laurels won · \(left) to win")
+                Text(left == 0 ? "Every laurel won!" : "\(held) of \(total) laurels")
                     .font(luGaramond(17, semibold: true)).foregroundStyle(Tb.parchment)
                 if !explain {
-                    Text("· each earns aurei: bronze 1, silver 2, gold 3")
+                    Text("· gold coins: bronze +1, silver +2, gold +3")
                         .font(luGaramond(15)).foregroundStyle(Tb.parchment.opacity(0.75))
                 }
             }
             if explain {
-                Text("Each laurel earns aurei: bronze 1, silver 2, gold 3")
+                Text("Laurels earn gold aurei: 1 for bronze, 2 more for silver, 3 more for gold — 6 a game")
                     .font(luGaramond(14)).foregroundStyle(Tb.parchment.opacity(0.75))
                     .multilineTextAlignment(.center)
             }
@@ -342,7 +382,8 @@ private struct WorldPlaque: View {
     var body: some View {
         let place = worldPlaces[world.subject] ?? .init(name: world.name, key: "Temple", wax: 0x8a5a34)
         let games = world.games.filter(\.playable)
-        let left = games.count * 3 - games.reduce(0) { $0 + $1.medal.rawValue }
+        let held = games.reduce(0) { $0 + $1.medal.rawValue }
+        let left = games.count * 3 - held
         let won = games.filter(\.won).count
         VStack(spacing: 10) {
             HStack(spacing: 10) {
@@ -357,11 +398,13 @@ private struct WorldPlaque: View {
                 if left == 0 {
                     Image(systemName: "crown.fill").font(.system(size: 18, weight: .bold)).foregroundStyle(Tb.metal(.gold))
                 } else {
-                    VStack(spacing: -2) {
-                        Text("\(left)").font(luCinzel(19)).foregroundStyle(Tb.ink)
-                        Text("to win").font(luGaramond(13, semibold: true)).foregroundStyle(Tb.ink.opacity(0.65))
+                    VStack(spacing: -1) {
+                        Text("\(held)/\(games.count * 3)").font(luCinzel(18)).foregroundStyle(Tb.ink).monospacedDigit()
+                        LaurelPair(size: 12).foregroundStyle(Tb.metal(.gold))
                     }
                     .fixedSize()
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(held) of \(games.count * 3) laurels")
                 }
             }
             HStack(spacing: 6) {
@@ -395,7 +438,7 @@ private struct Emblem: View {
                     .padding(medal == .none ? 2 : 4)
                 Circle().strokeBorder(medal == .none ? Tb.ink.opacity(0.22) : Tb.metal(medal),
                                       lineWidth: medal == .none ? 1.5 : 4)
-                Text(spec.icon).font(.system(size: size * 0.46))
+                GameEmblem(icon: spec.icon, size: size * 0.46)
             }
             .frame(width: size, height: size)
             .saturation(medal == .none ? 0.55 : 1)

@@ -53,8 +53,7 @@ enum Activity: Hashable {
         switch self {
         case .lookMix: return "Look and say!"
         case .find: return "Find it!"
-        case .draw: return "Let's draw!"
-        case .drawWord: return "Draw a word!"
+        case .draw, .drawWord: return "Drawing time!"
         case .rhyme: return "Rhyme time!"
         case .soundHunt: return "Sound hunt!"
         case .firstSound: return "First sounds!"
@@ -66,6 +65,11 @@ enum Activity: Hashable {
         case .sentences: return "Read a sentence!"
         case .book: return "Story time!"
         }
+    }
+
+    /// Card decks and books show their own position dots.
+    var hasOwnDots: Bool {
+        switch self { case .lookMix, .letters, .words, .sentences, .book: return true; default: return false }
     }
 
     /// Activities that need the phoneme clips are dropped when there are none.
@@ -110,7 +114,11 @@ enum LearningPath {
         // A reading step closes by drawing one of its own words (sun, fish, kite…):
         // read it, draw it, and the finished picture sounds it out.
         let drawable = DrawLibrary.all.map(\.name).filter { steps[i].words.contains($0) }
-        return Array(acts.prefix(4)) + [drawable.isEmpty ? .draw(1) : .drawWord(drawable)]
+        // A level's book is what closes the level — it must never be trimmed away.
+        let book = acts.first { if case .book = $0 { return true }; return false }
+        acts.removeAll { if case .book = $0 { return true }; return false }
+        return Array(acts.prefix(book == nil ? 4 : 3)) + (book.map { [$0] } ?? [])
+            + [drawable.isEmpty ? .draw(1) : .drawWord(drawable)]
     }
 
     // MARK: building
@@ -151,8 +159,13 @@ enum LearningPath {
                     lower.allSatisfy { p.wroteLetters.contains($0) } &&
                     (phon.allSatisfy { (p.soundHits[$0] ?? 0) >= 2 } || !Voice.shared.hasAnyLetterAudio)
                 },
-                activities: { _ in [.letters(lower), .letterSound(6, lower, before), .trace(Array(lower.prefix(3))),
-                                    .firstSound(4, lower)] }))
+                // Trace the letters NOT yet written (three at a time), so every letter
+                // in the set is reached from Play alone — the step needs them all.
+                activities: { p in
+                    let toWrite = lower.filter { !p.wroteLetters.contains($0) }
+                    return [.letters(lower), .letterSound(6, lower, before),
+                            .trace(Array((toWrite.isEmpty ? lower : toWrite).prefix(3))), .firstSound(4, lower)]
+                }))
             if n == 2 {
                 let allowed = taught + ["ss", "ll", "ff", "zz"]
                 let pool = c.words.filter { w in

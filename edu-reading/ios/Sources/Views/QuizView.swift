@@ -120,8 +120,6 @@ struct QuizView: View {
                     }
                     .buttonStyle(.plain)
                 }
-                Text(reads ? "Find the picture" : "Tap to hear it again")
-                    .font(.andika(13)).foregroundStyle(Skin.live.onSkySoft)
             }
         }
     }

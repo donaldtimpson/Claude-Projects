@@ -24,12 +24,22 @@ targets:
     sources:
       - path: Sources
       - path: Resources
+    # The launch screen: the home's red lacquer with the LUDUS plaque (no white flash on a cold
+    # launch). Merged with the generated Info.plist keys below.
+    info:
+      path: Support/Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen:
+          UIColorName: LaunchGround
+          UIImageName: TopPlaque
+          UIImageRespectsSafeAreaInsets: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.timpsonlyceum.Ludus
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_CFBundleDisplayName: Ludus
-        INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         # Phones stay portrait. iPads turn every way: each screen has a sideways layout (games play
         # in an upright column with the HUD in side rails; see ArcadeLayout and LudusStage), and
