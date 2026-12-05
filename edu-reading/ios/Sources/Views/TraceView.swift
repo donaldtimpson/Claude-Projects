@@ -9,22 +9,18 @@ import SwiftUI
 // carry on from where it stopped, and wandering off simply doesn't advance — there
 // is still no wrong and no scolding. A pen-tip demo shows each new letter first.
 //
-// The same engine runs the Draw lane: pictures built from the pre-writing strokes
-// (lines, circles, crosses, zigzags), which finish by turning into their emoji.
+// Drawing pictures has its own studio (DrawStudio.swift); this is letters and digits.
 
 /// One thing to trace, already parsed into strokes.
 struct TraceItem: Equatable {
     let key: String
     let strokes: [Strokes.Stroke]
-    let ruled: Bool           // letters sit on three-line paper; pictures don't
-    let emoji: String?        // a picture's reward
+    let ruled: Bool           // letters sit on three-line paper
 
     static func == (a: TraceItem, b: TraceItem) -> Bool { a.key == b.key }
 }
 
 struct TraceView: View {
-    /// Letters (a / A / 1) or the Draw lane's pictures.
-    var pictures = false
     /// In a Play session: just these letters.
     var only: [String]? = nil
 
@@ -32,7 +28,7 @@ struct TraceView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.session) private var session
     private let c = ReadingContent.shared
-    private var accent: Color { pictures ? Color(hex: 0xE0724E) : Color(hex: 0x7A5EA8) }
+    private var accent: Color { Color(hex: 0x7A5EA8) }
 
     enum Mode: CaseIterable {
         case lower, upper, digit
@@ -50,7 +46,6 @@ struct TraceView: View {
 
     private var keys: [String] {
         if let only { return only }
-        if pictures { return Strokes.pictures.map(\.name) }
         switch mode {
         case .lower: return c.letters.map(\.lower).sorted()
         case .upper: return c.letters.map(\.upper).sorted()
@@ -60,10 +55,7 @@ struct TraceView: View {
 
     private var item: TraceItem {
         let k = keys[index % max(keys.count, 1)]
-        if pictures, let p = Strokes.pictures.first(where: { $0.name == k }) {
-            return TraceItem(key: k, strokes: Strokes.parse(p.path), ruled: false, emoji: p.emoji)
-        }
-        return TraceItem(key: k, strokes: Strokes.strokes(for: k) ?? [], ruled: true, emoji: nil)
+        return TraceItem(key: k, strokes: Strokes.strokes(for: k) ?? [], ruled: true)
     }
 
     var body: some View {
@@ -80,7 +72,7 @@ struct TraceView: View {
         }
         .overlay(alignment: .topLeading) { BackChevron { dismiss() }.padding(.leading, 10).padding(.top, 6) }
         .overlay(alignment: .topTrailing) {
-            if !pictures && only == nil { modeToggle.padding(.trailing, 10).padding(.top, 6) }
+            if only == nil { modeToggle.padding(.trailing, 10).padding(.top, 6) }
         }
         .toolbar(.hidden, for: .navigationBar)
         .noBackSwipe()
@@ -128,7 +120,6 @@ struct TraceView: View {
     /// A letter says its SOUND as it appears; a picture says its name.
     private func announce() {
         let k = item.key
-        if pictures { Voice.shared.say(k); return }
         if mode == .digit { Voice.shared.say(k); return }
         if let l = c.letters.first(where: { $0.lower == k.lowercased() }) {
             Voice.shared.phoneme(c.phoneme(of: l))
@@ -141,13 +132,8 @@ struct TraceView: View {
         Buzz.yes()
         Voice.shared.celebrate()
         let k = item.key
-        if pictures {
-            progress.drewPicture(k)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { Voice.shared.say(k) }
-        } else {
-            progress.wroteLetter(k)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { announce() }
-        }
+        progress.wroteLetter(k)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { announce() }
         session?.scored()
         let token = advanceToken
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) { if token == advanceToken { step(1) } }
@@ -210,10 +196,6 @@ struct StrokeTracer: View {
                     Text("👆").font(.system(size: max(34, map.band * 1.5)))
                         .position(x: p.x + map.band * 0.2, y: p.y + map.band * 0.55)
                         .allowsHitTesting(false)
-                }
-                if done, let e = item.emoji {
-                    Text(e).font(.system(size: min(geo.size.width, geo.size.height) * 0.55))
-                        .transition(.scale(scale: 0.2).combined(with: .opacity))
                 }
                 if done { ReadItCelebration(accent: accent).allowsHitTesting(false) }
             }
