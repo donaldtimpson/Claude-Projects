@@ -235,10 +235,14 @@ class ArcadeModel: ObservableObject {
 
     /// THE payout rates, in denarii. Every game pays the same (fair across the arcade); change the
     /// rates here and nowhere else. The HUD flies `lastPay` coins into the purse on each payout.
+    /// Frontier pay (`LudusEconomy.pay`): 2 a right answer at or above the child's own best Gradus in
+    /// this game, else 1; +10 for climbing to a new best level, else +5. Called before the new level
+    /// is recorded, so `maxLevel` is still the best from before this answer.
     func payout(_ event: PayoutEvent) -> Int {
+        let best = LudusProgress.maxLevel(key)
         switch event {
-        case .rightAnswer: return 1
-        case .levelUp: return 5
+        case .rightAnswer: return LudusEconomy.pay(level: level, best: best)
+        case .levelUp: return LudusEconomy.pay(level: level, best: best, climbed: true)
         }
     }
 

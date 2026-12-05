@@ -98,7 +98,7 @@ func luShade(_ hex: UInt, _ amt: Int) -> Color {
 
 /// Roman rank from total banked denarii — the app-wide progression marker.
 /// The child's Roman rank. Pinned to aurei EARNED from laurels (see Economy.swift) — never to the
-/// denarii balance, so spending at the Villa can't demote anyone. (The parameter is legacy; ignored.)
+/// denarii balance, so spending in the Album can't demote anyone. (The parameter is legacy; ignored.)
 func ludusRank(forDenarii _: Int = 0) -> String { LudusEconomy.rank.name }
 
 // MARK: Shared keys (one economy across every game)
@@ -111,8 +111,11 @@ enum LudusStore {
         for: UserDefaults.standard.string(forKey: "ludus_current_profile") ?? LudusProfiles.firstID)
 
     static var denarii: Int { LudusStore.defaults.integer(forKey: denariiKey) }
+    /// Pays a finished run's coins (GameKit `finish`). Also counts the run — the Album's market stall
+    /// restocks after every game.
     static func award(_ n: Int) {
         LudusStore.defaults.set(denarii + n, forKey: denariiKey)
+        if n > 0 { LudusStore.defaults.set(Album.runs + 1, forKey: Album.runsKey) }   // a run with no right answer (start and quit) is not a game
     }
     static func recordBest(_ game: String, _ score: Int) -> Bool {
         let key = bestKey(game)

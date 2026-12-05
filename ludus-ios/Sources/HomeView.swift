@@ -263,7 +263,8 @@ struct HomeView: View {
     @State private var zoomAnchor = UnitPoint.center
     @State private var mapHidden = false             // map + its ambience off while a landing page covers it
     @State private var showRecords = false           // the Tabularium (rank, laurels, sound) — opened from the rank
-    @State private var showVilla = false             // the Villa (where coins are spent) — opened from the bar's coins
+    @State private var showAlbum = false             // the Album (where coins are spent) — opened from the bar's coin corner
+    @State private var albumWelcome = false          // once, after the update: "Your villa became an album"
 
     var body: some View {
         NavigationStack {
@@ -321,7 +322,14 @@ struct HomeView: View {
             .navigationBarHidden(true)
         }
         .tint(Prov.red)
-        .fullScreenCover(isPresented: $showVilla) { LudusStage { VillaView(onClose: { showVilla = false }) } }
+        .fullScreenCover(isPresented: $showAlbum) { LudusStage { AlbumView(onClose: { showAlbum = false }) } }
+        .overlay {
+            if albumWelcome {
+                AlbumWelcomeCard(onOpen: { closeWelcome(); showAlbum = true }, onClose: { closeWelcome() })
+                    .transition(.opacity)
+            }
+        }
+        .onAppear { if Album.load().welcome == true { albumWelcome = true } }
         .fullScreenCover(isPresented: $showRecords) { LudusStage { TabulariumView(onClose: { showRecords = false }) } }
     }
 
@@ -622,7 +630,7 @@ struct HomeView: View {
             .frame(width: w, height: Chrome.barTab + Chrome.barShadow)
             .clipped()
             .overlay(alignment: .bottom) {
-                // The coin corners open the Villa — the place the arcade's coins are spent.
+                // The coin corner opens the Album (where silver is spent); the laurel corner, the records.
                 HStack(spacing: 5.5) {
                     silverButton(pad: .trailing)
                     Spacer(minLength: 0)
@@ -644,30 +652,48 @@ struct HomeView: View {
         .accessibilityLabel("Rank: \(ludusRank()). Open the hall of records")
     }
 
-    // The coins open the Villa — the place the arcade's coins are spent. `pad` = the side whose
-    // 14-pt margin is part of the tap target.
+    // The coin corner opens the Album — where silver is spent: a little fan of cards, the silver
+    // count, and a gold dot when something there is ready (a card to gild, one to buy). `pad` = the
+    // side whose 14-pt margin is part of the tap target.
     private func silverButton(pad: Edge.Set) -> some View {
-        Button { openVilla() } label: {
+        Button { openAlbum() } label: {
             HStack(spacing: 5.5) {
-                Image("CoinSilver").resizable().frame(width: Chrome.coin, height: Chrome.coin)
+                AlbumGlyph(size: Chrome.coin, ready: albumReady)
                 coinText("\(denarii)")
             }
             .padding(.vertical, 10).padding(pad, 14).contentShape(Rectangle())
         }
         .buttonStyle(PlaqueButtonStyle())
-        .accessibilityLabel("\(denarii) denarii. Open your villa")
+        .accessibilityLabel("Your album. \(denarii) silver coins")
+        // After the first game: a one-time hand pointing at the album (where the coins go).
+        .overlay(alignment: .top) {
+            if albumHint && onboarding.stage == .none && !albumWelcome {
+                AlbumHint().offset(x: 10, y: -78)
+            }
+        }
     }
 
+    private var albumHint: Bool { _ = denarii; return Album.hintDue }
+
+    /// Laurels held (not the gold balance — gold shows only where it's spent); opens the records.
     private func goldButton(pad: Edge.Set) -> some View {
-        Button { openVilla() } label: {
+        Button { openRecords() } label: {
             HStack(spacing: 5.5) {
-                coinText("\(LudusEconomy.aurei)")
-                Image("CoinGold").resizable().frame(width: Chrome.coin, height: Chrome.coin)
+                coinText("\(laurels)")
+                LaurelGlyph(size: Chrome.coin)
             }
             .padding(.vertical, 10).padding(pad, 14).contentShape(Rectangle())
         }
         .buttonStyle(PlaqueButtonStyle())
-        .accessibilityLabel("\(LudusEconomy.aurei) aurei. Open your villa")
+        .accessibilityLabel("\(laurels) laurels won. Open the hall of records")
+    }
+
+    private var laurels: Int { _ = denarii; return LudusEconomy.laurels }
+    private var albumReady: Bool { _ = denarii; return Album.homeBadge }
+
+    private func closeWelcome() {
+        var s = Album.load(); s.welcome = nil; Album.store(s)
+        withAnimation(.easeOut(duration: 0.2)) { albumWelcome = false }
     }
 
     private func openRecords() {
@@ -676,10 +702,11 @@ struct HomeView: View {
         showRecords = true
     }
 
-    private func openVilla() {
+    private func openAlbum() {
         guard !isTraveling else { return }
         Haptics.tap(); Sfx.play(.coin)
-        showVilla = true
+        Album.hintSeen()
+        showAlbum = true
     }
 
     private func coinText(_ v: String) -> some View {
@@ -720,7 +747,7 @@ struct HomeView: View {
     // The map is a left column; this lacquer slab (SidePanel: the bar's lacquer and gilt moulding
     // turned down its map-facing edge) carries the chrome: the plaque at the top, the arrival card in
     // the middle — it slides in from the panel's outer edge, then unrolls — and the ledger (rank →
-    // Tabularium, coins → Villa) at the bottom. Nothing covers the map, so the camera frames the
+    // Tabularium, coins → Album) at the bottom. Nothing covers the map, so the camera frames the
     // whole column and an open card stays while its landmark is selected.
 
     private func sidePanel(_ lay: HomeLayout) -> some View {
