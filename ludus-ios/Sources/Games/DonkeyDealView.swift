@@ -17,7 +17,7 @@ import SwiftUI
 // The stall you pick is the one you pay: overspend early and the purse may be too light for the
 // bread at the end. Home again, the cart unloads what you bought and a new list begins.
 //
-// Difficulty is continuous (`d`). Kinds arrive at 1 (cheaper + change), 1.8 (treat), 3.4
+// Difficulty is continuous (`d`). Kinds arrive at 1 (cheaper + change), 2.0 (treat), 3.4
 // (dollars-and-cents traps), 4.4 (pack deals), 6.6 (% off), 7.6 (buy 2 get 1 free). Pennies are
 // drawn and 2 choices until 2.6. The market bell (a timer) starts at 5.6 — 1.2 after the last
 // new kind and 1.0 before the next — and is half as long again for any kind still new.
@@ -30,7 +30,7 @@ enum MDKind: Int, CaseIterable { case cheaper, treat, decimal, deal, percent, b2
 private func mdStart(_ k: MDKind) -> Double {
     switch k {
     case .cheaper, .change: return 1
-    case .treat: return 1.8
+    case .treat: return 2.0
     case .decimal: return 3.4
     case .deal: return 4.4
     case .percent: return 6.6
@@ -289,9 +289,12 @@ func mdDominated(_ opts: [(size: Int, total: Int)]) -> Bool {
         // A plain price at or above a sale's ORIGINAL price is obviously worse — no maths needed.
         let plains = effs[discounts...]
         guard plains.allSatisfy({ p in bases.allSatisfy { p < $0 } }) else { continue }
+        // Two sales where one is as cheap or cheaper before AND a bigger cut: no maths needed.
+        let sales = opts.filter { $0.pct > 0 }
+        guard !mdObviousSales(sales.map { (base: $0.total, pct: $0.pct) }) else { continue }
         let best = mdArgMin(effs)
         let (o, c) = mdShuffle(opts, correct: best)
-        return MDStop(kind: .percent, pic: g.pic, name: g.one,
+        return MDStop(kind: .percent, pic: g.pic, name: mdA(g.one),
                       ask: "\(mdA(g.one, cap: true)): which costs \(n == 2 ? "LESS" : "LEAST")?",
                       say: "\(mdA(g.one, cap: true)). Which costs \(n == 2 ? "less" : "least")?",
                       hint: "Take the % off first",
@@ -299,6 +302,12 @@ func mdDominated(_ opts: [(size: Int, total: Int)]) -> Bool {
                       why: "$\(effs[best]) is the lowest after the discount")
     }
     return nil
+}
+
+/// True when some sale starts no dearer than another AND takes at least as much off.
+func mdObviousSales(_ s: [(base: Int, pct: Int)]) -> Bool {
+    for i in s.indices { for j in s.indices where i != j && s[i].base <= s[j].base && s[i].pct >= s[j].pct { return true } }
+    return false
 }
 
 private func gcdInt(_ a: Int, _ b: Int) -> Int { b == 0 ? a : gcdInt(b, a % b) }
@@ -375,14 +384,19 @@ private let mdToys: [MDGood] = [
     } else {
         // Too dear: P - T < bread.
         let spread = max(step * 3, max(0, margin) / 3)
-        T = Int.random(in: dearFrom...max(dearFrom, min(cap, dearFrom + spread)))
+        // …but within the purse when it can be (so you COULD buy it — just not and the bread too).
+        let upper = P >= dearFrom ? min(cap, dearFrom + spread, P) : dearFrom
+        T = Int.random(in: dearFrom...max(dearFrom, upper))
         T = (T + step - 1) / step * step
+        if T > P && T - step >= dearFrom { T -= step }
     }
     let g = (T > 150 ? mdToys : mdTreats).randomElement()!
     let buy = P - T >= b
+    // A factual question, not a value judgement: YES buys it, NO walks on.
     let opts = [
-        MDOption(pic: g.pic, title: usMoney(T), sub: g.one.capitalized, cost: T, total: T),
-        MDOption(pic: "👛", title: "Save it", sub: "Keep walking", cost: 0, total: 0, deal: .each),
+        MDOption(pic: g.pic, title: "YES", ribbon: usMoney(T), sub: "Buy the \(g.one)",
+                 pennies: d < 2.6 ? T : 0, cost: T, total: T),
+        MDOption(pic: "👛", title: "NO", sub: "Not enough", cost: 0, total: 0, deal: .each),
     ]
     let left = P - T
     let why: String
@@ -391,11 +405,11 @@ private let mdToys: [MDGood] = [
     } else if left >= 0 {
         why = "\(usMoney(P)) − \(usMoney(T)) = \(usMoney(left)) — not enough for bread (\(usMoney(b)))"
     } else {
-        why = "Only \(usMoney(P)) — save it for the bread (\(usMoney(b)))"
+        why = "Only \(usMoney(P)) — no, not even for the \(g.one)"
     }
     return MDStop(kind: .treat, pic: g.pic, name: g.one,
-                  ask: "\(mdA(g.one, cap: true))! Buy it — and still afford the bread?",
-                  say: "\(mdA(g.one, cap: true)) for \(mdSay(T))! You have \(mdSay(P)), and bread costs \(mdSay(b)). Can you buy it?",
+                  ask: "\(mdA(g.one, cap: true)) for \(usMoney(T)): can you buy it AND still afford the bread?",
+                  say: "\(mdA(g.one, cap: true)) for \(mdSay(T)). You have \(mdSay(P)), and bread costs \(mdSay(b)). Can you buy it, and still afford the bread?",
                   hint: "You have \(usMoney(P)) · bread is \(usMoney(b))",
                   options: opts, correct: buy ? 0 : 1, why: why,
                   bread: b, tender: 0, purseAt: P)
@@ -456,7 +470,7 @@ private func mdTenderName(_ t: Int) -> (text: String, said: String) {
     var k = 3
     while values.count < n { if !values.contains(c + k) { values.append(c + k) }; k += 1 }
     let opts = values.map { v in
-        MDOption(pic: "🪙", title: v == 0 ? "No change" : usMoney(v),
+        MDOption(pic: "🪙", title: v == 0 ? (paysTender ? "No change" : "Nothing left") : usMoney(v),
                  pennies: d < 2.6 ? v : 0,
                  coins: d >= 2.6 && v > 0 && v < 100 ? usFewest(v, from: USMoney.coins) : [],
                  cost: 0, total: v)
@@ -486,7 +500,11 @@ private func mdTenderName(_ t: Int) -> (text: String, said: String) {
 /// you'll pay the baker with — so every overspend comes out of the bread money.
 @MainActor func mdPlan(_ m: ArcadeModel) -> MDTrip {
     let decisions = m.rampInt(2, 3, from: 2.4, to: 3.4)
-    let treat = m.chance(0.55, from: 1.8, to: 3.3)
+    var treat = m.chance(0.55, from: mdStart(.treat), to: 3.5)
+    #if DEBUG
+    // LUDUS_MD_TREAT=1: every trip from d 2.0 has a treat stop (for checking it).
+    if ProcessInfo.processInfo.environment["LUDUS_MD_TREAT"] != nil && m.d >= mdStart(.treat) { treat = true }
+    #endif
     var stops: [MDStop] = []
     var used = Set<String>()
     func pick(_ pool: [MDGood]) -> MDGood {
@@ -669,6 +687,7 @@ final class MarketDayModel: ArcadeModel {
             pay(st.bread); haul.append("🍞")
             if let slot = st.listSlot { got[slot] = .bought }
         case .treat:
+            if i == nil { note = "Too slow — the stall packed up!" }
             if i == 0 {
                 if st.options[0].cost <= purse { pay(st.options[0].cost); haul.append(st.pic) }
                 else { note = "Not enough money in the purse!" }
@@ -737,7 +756,7 @@ final class MarketDayModel: ArcadeModel {
     /// their numbers, Level I is 2 pictured choices with no bell, and the bell obeys the rule.
     private func selfCheck() {
         var errs: [String] = []
-        var count = [MDKind: Int](), bigBest = 0, deals = 0, buys = 0, treats = 0
+        var count = [MDKind: Int](), bigBest = 0, deals = 0, buys = 0, treats = 0, overPurse = 0
         func err(_ s: String) { errs.append(s) }
         func check(_ st: MDStop, d: Double) {
             count[st.kind, default: 0] += 1
@@ -747,7 +766,6 @@ final class MarketDayModel: ArcadeModel {
             if Set(o.map { $0.title + $0.ribbon }).count != o.count { err("same sign \(st.kind) \(o.map(\.title))") }
             if !(2...4).contains(o.count) { err("count \(o.count) \(st.kind)") }
             if d < 2.6 && o.count != 2 { err("Level I \(st.kind) has \(o.count) choices") }
-            if mdPatience(st.kind, d: d) > 0 && d < mdTimerFrom { err("early bell") }
             // The value each choice really costs for what you need (lower = right).
             var val: [Int] = []
             switch st.kind {
@@ -770,6 +788,7 @@ final class MarketDayModel: ArcadeModel {
                 val = o.map { $0.pct > 0 ? $0.total - $0.total * $0.pct / 100 : $0.total }
                 let bases = o.filter { $0.pct > 0 }.map(\.total)
                 if bases.isEmpty { err("no discount") }
+                if mdObviousSales(o.filter { $0.pct > 0 }.map { (base: $0.total, pct: $0.pct) }) { err("obvious sales") }
                 for x in o where x.pct == 0 && bases.contains(where: { x.total >= $0 }) { err("plain ≥ base") }
             case .b2g1:
                 val = o.map { x in
@@ -784,6 +803,9 @@ final class MarketDayModel: ArcadeModel {
                 let buy = st.purseAt - o[0].total >= st.bread
                 if buy { buys += 1 }
                 if st.correct != (buy ? 0 : 1) { err("treat answer") }
+                if d < 2.6 && o[0].pennies != o[0].total { err("treat pennies") }
+                if o[0].total > st.purseAt { overPurse += 1 }
+                if d < mdStart(.treat) { err("treat before its start") }
                 if o[0].total <= 0 || o[0].total > 500 { err("treat price \(o[0].total)") }
                 return
             case .change:
@@ -802,6 +824,16 @@ final class MarketDayModel: ArcadeModel {
         let keepStart = startLevel, keepLevel = level
         startLevel = 1
         for k in MDKind.allCases where abs(mdTimerFrom - mdStart(k)) < 0.8 { err("bell within 0.8 of \(k)") }
+        // The bell: silent below its start for every kind; from there generous (>= 10 s), and
+        // half as long again for a kind still new.
+        for k in MDKind.allCases {
+            for t in stride(from: 1.0, through: 11.0, by: 0.05) {
+                let p = mdPatience(k, d: t)
+                if t < mdTimerFrom && p != 0 { err("bell at d\(t) for \(k)") }
+                if t >= mdTimerFrom && p < 10 { err("bell too short \(p) at d\(t) for \(k)") }
+                if t >= mdTimerFrom && t < mdStart(k) + 1.2 && mdPatience(k, d: mdStart(k) + 1.3) >= p { err("no newness bonus \(k)") }
+            }
+        }
         marketSweep(self) {
             let trip = mdPlan(self)
             var P = trip.purse
@@ -825,7 +857,7 @@ final class MarketDayModel: ArcadeModel {
             }
         }
         // Treats at many purse sizes.
-        for lv in [1, 2, 3, 5, 8] {
+        for lv in [2, 3, 5, 8] {
             level = lv
             for _ in 0..<300 {
                 let (b, _) = mdBread(self)
@@ -834,7 +866,7 @@ final class MarketDayModel: ArcadeModel {
         }
         level = keepLevel; startLevel = keepStart
         let kinds = MDKind.allCases.map { "\($0)=\(count[$0, default: 0])" }.joined(separator: " ")
-        marketLog("MARKET DAY SELFCHECK: \(errs.isEmpty ? "OK" : "\(errs.count) errors \(Array(Set(errs)).prefix(10))") · \(kinds) · biggest-pack best \(bigBest)/\(deals) · treat buy \(buys)/\(treats)")
+        marketLog("MARKET DAY SELFCHECK: \(errs.isEmpty ? "OK" : "\(errs.count) errors \(Array(Set(errs)).prefix(10))") · \(kinds) · biggest-pack best \(bigBest)/\(deals) · treat buy \(buys)/\(treats), over purse \(overPurse)")
     }
     #endif
 }
@@ -1375,7 +1407,7 @@ private struct MDPlay: View {
             let bw = min(180, (w - 20 - 8 * (n - 1)) / n)
             let total = n * bw + 8 * (n - 1)
             let cx = (w - total) / 2 + CGFloat(c) * (bw + 8) + bw / 2
-            dx = max(-w * 0.28, min(w * 0.28, cx - w * 0.62))
+            dx = max(-w * 0.1, min(w * 0.28, cx - w * 0.62))   // (the cart stays on screen)
         }
         let roll = pos * Double(w) / 26 + Double(dx) / 26
         return MDDonkey(gait: gait, roll: roll, mood: model.stage == .done ? model.right : nil,
