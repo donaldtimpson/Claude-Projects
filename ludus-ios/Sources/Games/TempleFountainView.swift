@@ -1,35 +1,47 @@
 import SwiftUI
 
-// MARK: - Leo's Fountain  (Number Crunchers · pour)
+// MARK: - Leo's Fountain  (Number Crunchers · fill)
 //
 // In a sunny courtyard a bronze lion-head spout (Leo) fills glass jugs. The order card says how
-// full: ½, ¾, 2⁄3, 0.7, 40 %, ½ + ¼ … Press and HOLD anywhere: Leo opens his mouth and water pours.
-// Let go to stop — one pour per jug. Close enough to the order: Leo grins and the jug sparkles.
-// Off: a gold ribbon drops onto the jug at the right level and the water slides to it ("this is
-// ¾"), so every miss shows the answer. Pour over the brim and it splashes everywhere.
+// full: ½, ¾, 2⁄3, 0.7, 40 % … DRAG up anywhere and Leo pours — the water follows your finger;
+// drag down and it drains out of the jug's little tap. Nudge it until you think it's right, then
+// tap SERVE. Close enough to the order: Leo grins and the jug sparkles. Off: a gold ribbon drops
+// onto the jug at the right level and the water slides to it ("this is ¾"), so every miss shows
+// the answer. There is no clock: the skill is knowing where ¾ (or 0.35, or 5⁄8) lives on the jug.
 //
-// Strand: fractions as "how full" → unit & non-unit fractions → decimals → percentages →
-// equivalents → fraction / decimal arithmetic. Tuned off `d`:
+// (It used to be hold-to-pour, let go to stop — at the top that left a ±0.1 s window, a reflex
+// test rather than a fractions one.)
+//
+// Strand: fractions as "how full" → thirds/fifths → decimals → percentages → equivalents →
+// comparing two jugs → fraction / decimal arithmetic. Tuned off `d`:
 //   • content kind via `tier` (halves & quarters with a ribbon at the target → marks only →
-//     thirds/fifths/sixths → tenths as decimals → percentages & equivalents → sums/differences);
+//     thirds/fifths/sixths → tenths as decimals → percentages → equivalent names → two jugs:
+//     match Leo's little jug in other parts / fill to the bigger of two → sums & differences);
 //   • each kind arrives WITH marks on the jug; they fade out ~2 levels after that kind came in (and
 //     later lie in a DIFFERENT denominator, so it's estimation) — so a new kind never also loses
 //     its marks at once;
-//   • the flow speeds up (a full jug in ~6 s → ~2.8 s) and the "close enough" window shrinks (±7.5 % → ±3.5 %).
+//   • an older kind drawn as review at the top uses harder numbers of that kind (5⁄8 not 2⁄4,
+//     0.35 not 0.5, 65 % not 50 %), so review never drops back to starting numbers;
+//   • the "close enough" band narrows (±7 % of the jug → ±4 %).
 
 // MARK: Content
 
-private enum FPart: Hashable { case frac(Int, Int), txt(String) }
+private enum FPart: Hashable { case frac(Int, Int), txt(String), blank(Int) }   // blank(d) = "?⁄d"
 
 private struct FOrder {
     var target: Double
     var parts: [FPart]
     var say: String
+    var header = "FILL IT TO"
     var ribbon = false           // the target level is drawn on the jug (the very start)
     var marks = 0                // parts the jug's side is marked in (0 = no marks)
     var picture = false          // a little jug icon on the card shows the level
-    var result: FPart? = nil     // the worked answer for a sum ("2⁄3"), shown on the ribbon after a miss
+    var result: FPart? = nil     // the worked answer ("= 2⁄3"), shown on the ribbon after a miss
+    var ref: FRef? = nil         // Leo's own little jug, to match
 }
+
+/// Leo's little jug: filled to `level`, marked in `marks` parts, its label under it.
+private struct FRef { var level: Double; var marks: Int; var label: FPart }
 
 /// n⁄d in lowest terms, as a card part.
 private func fReduced(_ n: Int, _ d: Int) -> FPart {
@@ -38,11 +50,13 @@ private func fReduced(_ n: Int, _ d: Int) -> FPart {
 }
 
 private func fGcd(_ a: Int, _ b: Int) -> Int { b == 0 ? a : fGcd(b, a % b) }
+private func fLcm(_ a: Int, _ b: Int) -> Int { a / fGcd(a, b) * b }
 
 private func fSay(_ n: Int, _ d: Int) -> String {
-    let names = [2: "half", 3: "third", 4: "quarter", 5: "fifth", 6: "sixth", 8: "eighth", 9: "ninth", 10: "tenth",
-                 12: "twelfth", 15: "fifteenth", 16: "sixteenth", 20: "twentieth"]
-    let nums = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven"]
+    let names = [2: "half", 3: "third", 4: "quarter", 5: "fifth", 6: "sixth", 7: "seventh", 8: "eighth", 9: "ninth", 10: "tenth",
+                 12: "twelfth", 15: "fifteenth", 16: "sixteenth", 20: "twentieth", 25: "twenty-fifth"]
+    let nums = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven",
+                "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"]
     let base = names[d] ?? "\(d)th"
     if n == 1 { return "one " + base }
     return (n < nums.count ? nums[n] : "\(n)") + " " + (base == "half" ? "halves" : base + "s")
@@ -64,28 +78,47 @@ private func fDec(_ x: Double) -> String {
     return s
 }
 
+/// The value a single card part names (a fraction, "0.35", "40%").
+private func fValue(_ p: FPart) -> Double? {
+    switch p {
+    case .frac(let n, let d): return Double(n) / Double(d)
+    case .txt(let s):
+        if s.hasSuffix("%"), let v = Double(s.dropLast()) { return v / 100 }
+        return Double(s)
+    case .blank: return nil
+    }
+}
+private func fSayPart(_ p: FPart) -> String {
+    switch p {
+    case .frac(let n, let d): return fSay(n, d)
+    case .txt(let s): return s.hasSuffix("%") ? "\(s.dropLast()) percent" : fSayDec(Double(s) ?? 0)
+    case .blank(let d): return "how many " + (fSay(2, d).split(separator: " ").last.map(String.init) ?? "parts")
+    }
+}
+
 // MARK: Model
 
 @MainActor
 private final class FountainModel: ArcadeModel {
-    enum Stage { case ready, pouring, judging, done }
+    enum Stage { case ready, judging, done }
 
     @Published var order = FOrder(target: 0.5, parts: [.frac(1, 2)], say: "one half", ribbon: true, marks: 2, picture: true)
     @Published var stage: Stage = .ready
-    @Published var water: Double = 0           // settled level (0…1.1)
-    @Published var pourStart: Date?
+    @Published var water: Double = 0           // the level (0…1)
     @Published var good = false
     @Published var perfect = false
-    @Published var spilled = false
     @Published var showAnswer = false
-    @Published var verdict = ""                 // fixed at judging (the water then slides to the answer)
+    @Published var verdict = ""
     @Published var roundID = 0
+    /// When the level last rose / fell (drives Leo's stream and the tap's drips).
+    var lastRise = Date.distantPast
+    var lastFall = Date.distantPast
+    private var lastPourSound = Date.distantPast
 
-    var flow: Double { ramp(0.16, 0.36, to: 9) }          // jugs per second
-    var tol: Double { ramp(0.075, 0.035, to: 9.5) }       // at the top: ±3.5 % at 0.36 jugs/s ≈ ±0.1 s
+    /// The "close enough" band, as a share of the jug.
+    var tol: Double { ramp(0.07, 0.04, to: 9) }
 
     private var gen = 0
-    private var overflow: DispatchWorkItem?
 
     init() { super.init(key: GameID.fountain.rawValue) }
 
@@ -101,53 +134,44 @@ private final class FountainModel: ArcadeModel {
 
     private func next() {
         gen += 1
-        overflow?.cancel()
         var o = makeOrder()
         var n = 0
         while abs(o.target - order.target) < 0.001 && n < 6 { o = makeOrder(); n += 1 }
         order = o
-        water = 0; pourStart = nil; good = false; perfect = false; spilled = false; showAnswer = false; verdict = ""
+        water = 0; good = false; perfect = false; showAnswer = false; verdict = ""
         stage = .ready
         roundID += 1
-        if d < 4 { LibraryVoice.say("Fill it to " + o.say, rate: 0.45) }
+        if d < 4 { sayOrder() }
     }
 
-    func sayOrder() { LibraryVoice.say("Fill it to " + order.say, rate: 0.45) }
-
-    /// The live level while pouring (time-based, so no per-frame state).
-    func liveLevel(at t: Date) -> Double {
-        guard let s = pourStart else { return water }
-        return water + flow * max(0, t.timeIntervalSince(s))
+    func sayOrder() {
+        let line = order.header == "FILL IT TO" ? "Fill it to " + order.say : order.say
+        LibraryVoice.say(line, rate: 0.45)
     }
 
-    func startPour() {
+    /// The finger moved the level (drag up = Leo pours, drag down = the tap drains).
+    func setLevel(_ v: Double) {
         guard phase == .playing, stage == .ready else { return }
-        stage = .pouring
-        pourStart = Date()
-        Sfx.play(.whoosh, volume: 0.5)
-        Haptics.light()
-        let left = (1.0 - water) / flow
-        let item = DispatchWorkItem { [weak self] in
-            guard let self, self.stage == .pouring else { return }
-            self.spilled = true
-            self.stopPour()
-        }
-        overflow = item
-        DispatchQueue.main.asyncAfter(deadline: .now() + left, execute: item)
+        let nv = min(1, max(0, v))
+        if nv > water + 0.0005 {
+            lastRise = Date()
+            if lastRise.timeIntervalSince(lastPourSound) > 0.45 { lastPourSound = lastRise; Sfx.play(.whoosh, volume: 0.22) }
+        } else if nv < water - 0.0005 { lastFall = Date() }
+        water = nv
     }
 
-    func stopPour() {
-        guard stage == .pouring, let s = pourStart else { return }
-        overflow?.cancel()
-        water = min(1, water + flow * Date().timeIntervalSince(s))
-        pourStart = nil
+    var canServe: Bool { stage == .ready && water > 0.004 && phase == .playing }
+
+    func serve() {
+        guard canServe else { return }
         stage = .judging
-        later(0.35) { $0.judge() }
+        Haptics.tap(0.6)
+        later(0.3) { $0.judge() }
     }
 
     private func judge() {
         let err = abs(water - order.target)
-        if !spilled && err <= tol {
+        if err <= tol + 1e-9 {
             good = true
             perfect = err <= tol * 0.35
             verdict = perfect ? "PERFECT!" : "LOVELY!"
@@ -157,93 +181,221 @@ private final class FountainModel: ArcadeModel {
             later(1.3) { $0.next() }
         } else {
             good = false
-            verdict = spilled ? "SPLASH!" : (water > order.target ? "Too full!" : "Not enough!")
+            verdict = water > order.target ? "Too full!" : "Not enough!"
             stage = .done
-            if spilled { Sfx.play(.whoosh) }
-            miss(reason: spilled ? "Splash!" : "Out of hearts!", delay: 2.6)
+            miss(reason: "Out of hearts!", delay: 2.6)
             later(0.4) { m in
                 m.showAnswer = true
                 withAnimation(.easeInOut(duration: 0.9)) { m.water = m.order.target }
-                LibraryVoice.say("This is " + m.order.say, rate: 0.48)
+                LibraryVoice.say(m.answerLine, rate: 0.48)
             }
             later(2.8) { m in if !m.dying { m.next() } }
         }
+    }
+
+    /// What a miss says aloud: the ANSWER, never the question read back — the card's own amount
+    /// for a single amount ("This is six eighths"), else the worked result ("This is four tenths",
+    /// the bigger one's name), else the level as a decimal.
+    var answerLine: String {
+        let o = order
+        if o.parts.count == 1 { return "This is " + fSayPart(o.parts[0]) }
+        if let r = o.result {
+            return (o.header == "FILL TO THE BIGGER" ? "The bigger is " : "This is ") + fSayPart(r)
+        }
+        return "This is " + fSayDec(o.target)
     }
 
     override func botAct(correct: Bool) {
         guard stage == .ready else { return }
         let aim = correct ? order.target + Double.random(in: -0.3...0.3) * tol
                           : order.target + (Bool.random() || order.target < 0.25 ? 1 : -1) * tol * Double.random(in: 1.8...3)
-        startPour()
-        let t = max(0.05, (min(0.99, aim) - water) / flow)
-        later(t) { $0.stopPour() }
+        setLevel(min(0.99, max(0.01, aim)))
+        serve()
     }
 
     // MARK: Orders
 
     private func makeOrder() -> FOrder {
         func r(_ a: Int, _ b: Int) -> Int { Int.random(in: a...b) }
-        let starts: [Double] = [1, 2, 3, 4.3, 5.3, 6.3, 7.3]
+        let starts: [Double] = [1, 2, 3, 4.2, 5.2, 6.2, 7.0, 7.8]
         let k = tier(starts, keep: 0.15)
         // The jug's side marks fade out ~2 levels after this kind arrived (never with it).
         let marksGone = chance(1, from: starts[k] + 2, to: starts[k] + 4)
+        // Review at the top: an old kind comes back with that kind's HARDER numbers. Those harder
+        // numbers are new content in their own right, so THEY keep their marks until ~1.2 levels
+        // after they start arriving.
+        let hardFrom = starts[k] + 2.5
+        let hard = chance(1, from: hardFrom, to: starts[k] + 4)
+        let hardMarksGone = chance(1, from: hardFrom + 1.2, to: hardFrom + 3)
         switch k {
         case 0:   // halves and quarters, with a ribbon at the level
+            if hard { return eighths(marksGone: hardMarksGone) }
             let (n, dd) = [(1, 2), (1, 4), (3, 4), (1, 2)].randomElement()!
             return FOrder(target: Double(n) / Double(dd), parts: [.frac(n, dd)], say: fSay(n, dd),
                           ribbon: d < 1.8, marks: marksGone ? 0 : dd, picture: d < 2.6)
-        case 1:   // halves & quarters & whole-ish, marks only
+        case 1:   // halves & quarters (and 2⁄4), marks only
+            if hard { return eighths(marksGone: hardMarksGone) }
             let (n, dd) = [(1, 2), (1, 4), (3, 4), (2, 4)].randomElement()!
             return FOrder(target: Double(n) / Double(dd), parts: [.frac(n, dd)], say: fSay(n, dd),
                           marks: marksGone ? 0 : 4, picture: d < 2.6)
-        case 2:   // thirds, fifths, sixths, eighths
-            let dd = [3, 5, 6, 8].randomElement()!, n = r(1, dd - 1)
-            if fGcd(n, dd) != 1 { fallthrough }
+        case 2:   // thirds & fifths, then sixths & eighths; at the top ninths, tenths, twelfths
+            // sixths & eighths from 3.8, so they've had 1.2 levels with marks before marks fade (5)
+            let dens = hard ? [6, 8, 9, 10, 12] : (d < 3.8 ? [3, 5] : [3, 5, 6, 8])
+            let gone = hard ? hardMarksGone : marksGone
+            let dd = dens.randomElement()!
+            var n = r(1, dd - 1)
+            while fGcd(n, dd) != 1 || (hard && n == 1) { n = r(1, dd - 1) }
             return FOrder(target: Double(n) / Double(dd), parts: [.frac(n, dd)], say: fSay(n, dd),
-                          marks: marksGone ? (chance(1, from: 5, to: 7) ? [4, 10].randomElement()! : 0) : dd)
-        case 3:   // decimals
-            let t = Double(r(1, 9)) / 10 + (chance(0.5, from: 5, to: 7) ? 0.05 : 0)
-            return FOrder(target: t, parts: [.txt(fDec(t))], say: fSayDec(t),
-                          marks: marksGone ? 0 : 10)
-        case 4:   // percentages
-            let p = [10, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90].randomElement()!
+                          marks: gone ? (chance(1, from: 5, to: 7) ? [4, 10].filter { $0 != dd }.randomElement()! : 0) : dd)
+        case 3:   // decimals: tenths, then hundredths in fives
+            let hundredths = hard || chance(0.5, from: 5.5, to: 7)
+            let t = hundredths ? Double(r(1, 9) * 10 + 5) / 100 : Double(r(1, 9)) / 10
+            // hundredths arrive from 5.5: their marks (in twentieths) stay until 6.7
+            let gone = hundredths ? chance(1, from: 6.7, to: 8.5) : marksGone
+            return FOrder(target: t, parts: [.txt(fDec(t))], say: fSayDec(t), marks: gone ? 0 : (hundredths ? 20 : 10))
+        case 4:   // percentages: tens and quarters, then any five
+            let p = hard ? [15, 35, 45, 55, 65, 85, 95, 5].randomElement()! : [10, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90].randomElement()!
             return FOrder(target: Double(p) / 100, parts: [.txt("\(p)%")], say: "\(p) percent",
-                          marks: marksGone ? 0 : (p % 10 == 0 ? 10 : 4))
-        case 5:   // equivalents & non-unit fractions in bigger denominators
-            let base = [(1, 2), (1, 3), (2, 3), (1, 4), (3, 4), (2, 5), (3, 5)].randomElement()!
-            let m = r(2, 4)
+                          marks: (hard ? hardMarksGone : marksGone) ? 0 : (p % 10 == 0 ? 10 : (p % 25 == 0 ? 4 : 20)))
+        case 5:   // equivalent names: 6⁄8 on a jug marked in quarters
+            let base = [(1, 2), (1, 3), (2, 3), (1, 4), (3, 4), (2, 5), (3, 5), (4, 5)].randomElement()!
+            let m = hard ? r(3, 5) : r(2, 3)
             let n = base.0 * m, dd = base.1 * m
             return FOrder(target: Double(base.0) / Double(base.1), parts: [.frac(n, dd)], say: fSay(n, dd),
-                          marks: marksGone ? 0 : base.1)
+                          marks: (hard ? hardMarksGone : marksGone) ? 0 : base.1, result: .frac(base.0, base.1))
+        case 6:   // two jugs: match Leo's little jug, or fill to the bigger of two amounts
+            return Bool.random() ? matchJug(hard: hard, marksGone: hardMarksGone) : bigger(hard: hard, marksGone: hard ? hardMarksGone : marksGone)
         default:  // arithmetic
             switch r(0, 3) {
             case 0:   // a/b + c/d
                 let pairs = [((1, 2), (1, 4)), ((1, 3), (1, 3)), ((1, 4), (1, 4)), ((1, 3), (1, 6)), ((1, 2), (1, 3)),
-                             ((1, 4), (1, 2)), ((2, 5), (1, 5)), ((1, 6), (1, 2)), ((1, 8), (1, 2))]
+                             ((1, 4), (1, 2)), ((2, 5), (1, 5)), ((1, 6), (1, 2)), ((1, 8), (1, 2)), ((1, 4), (1, 3)),
+                             ((3, 8), (1, 4)), ((1, 5), (1, 2))]
                 let (a, b) = pairs.randomElement()!
                 let t = Double(a.0) / Double(a.1) + Double(b.0) / Double(b.1)
-                let lcm = a.1 * b.1 / fGcd(a.1, b.1)
+                let lcm = fLcm(a.1, b.1)
                 return FOrder(target: t, parts: [.frac(a.0, a.1), .txt("+"), .frac(b.0, b.1)],
                               say: fSay(a.0, a.1) + " plus " + fSay(b.0, b.1), marks: marksGone ? 0 : lcm,
                               result: fReduced(a.0 * (lcm / a.1) + b.0 * (lcm / b.1), lcm))
             case 1:   // 1 − a/b
-                let (n, dd) = [(1, 3), (1, 4), (3, 4), (2, 5), (1, 6), (3, 8)].randomElement()!
+                let (n, dd) = [(1, 3), (1, 4), (3, 4), (2, 5), (1, 6), (3, 8), (5, 8), (3, 10)].randomElement()!
                 return FOrder(target: 1 - Double(n) / Double(dd), parts: [.txt("1 −"), .frac(n, dd)],
                               say: "one minus " + fSay(n, dd), marks: marksGone ? 0 : dd, result: fReduced(dd - n, dd))
             case 2:   // a fraction of a fraction
-                let (a, b) = [((1, 2), (1, 2)), ((1, 2), (3, 4)), ((2, 3), (3, 4)), ((1, 3), (3, 4)), ((1, 2), (4, 5))].randomElement()!
+                let (a, b) = [((1, 2), (1, 2)), ((1, 2), (3, 4)), ((2, 3), (3, 4)), ((1, 3), (3, 4)), ((1, 2), (4, 5)),
+                              ((3, 4), (2, 3)), ((1, 2), (2, 3))].randomElement()!
                 let t = Double(a.0 * b.0) / Double(a.1 * b.1)
                 return FOrder(target: t, parts: [.frac(a.0, a.1), .txt("of"), .frac(b.0, b.1)],
                               say: fSay(a.0, a.1) + " of " + fSay(b.0, b.1), marks: marksGone || a.1 * b.1 > 12 ? 0 : a.1 * b.1,
                               result: fReduced(a.0 * b.0, a.1 * b.1))
             default:  // decimals sum
                 let a = Double(r(1, 4)) / 10, b = Double(r(1, 9)) * 0.05
-                let t = a + b
-                return FOrder(target: t, parts: [.txt("\(fDec(a)) + \(fDec(b))")],
-                              say: fSayDec(a) + " plus " + fSayDec(b), marks: marksGone ? 0 : 10, result: .txt(fDec(t)))
+                let t = ((a + b) * 100).rounded() / 100
+                return FOrder(target: t, parts: [.txt(fDec(a)), .txt("+"), .txt(fDec(b))],
+                              say: fSayDec(a) + " plus " + fSayDec(b), marks: marksGone ? 0 : 20, result: .txt(fDec(t)))
             }
         }
     }
+
+    private func eighths(marksGone: Bool) -> FOrder {
+        let n = [1, 3, 5, 7].randomElement()!
+        return FOrder(target: Double(n) / 8, parts: [.frac(n, 8)], say: fSay(n, 8), marks: marksGone ? 0 : 8)
+    }
+
+    /// Leo's little jug holds a/b (it's labelled); yours is marked in OTHER parts — fill yours just
+    /// as full: 2⁄3 = ?⁄6. At the top the label may be a decimal or a percent, and your jug unmarked.
+    private func matchJug(hard: Bool, marksGone: Bool) -> FOrder {
+        let base = [(1, 2), (1, 3), (2, 3), (1, 4), (3, 4), (2, 5), (3, 5), (4, 5), (1, 5)].randomElement()!
+        let m = base.1 == 2 ? [3, 4, 5].randomElement()! : (base.1 == 5 ? 2 : [2, 3].randomElement()!)
+        let big = base.1 * m
+        let t = Double(base.0) / Double(base.1)
+        var label = FPart.frac(base.0, base.1)
+        if hard && (base.1 == 2 || base.1 == 4 || base.1 == 5) && Bool.random() {
+            let pct = Int((t * 100).rounded())
+            label = Bool.random() ? .txt("\(pct)%") : .txt(fDec(t))
+        }
+        return FOrder(target: t, parts: [label, .txt("="), .blank(big)],
+                      say: "Make your jug as full as Leo's: " + fSayPart(label) + " is how many " + (fSay(2, big).split(separator: " ").last.map(String.init) ?? "") + "?",
+                      header: "MATCH LEO'S LITTLE JUG", marks: hard && marksGone ? 0 : big,
+                      result: .frac(base.0 * m, big), ref: FRef(level: t, marks: base.1, label: label))
+    }
+
+    /// Fill to the bigger of two amounts (fractions; at the top a fraction against a decimal or %).
+    private func bigger(hard: Bool, marksGone: Bool) -> FOrder {
+        let fr = [(1, 2), (1, 3), (2, 3), (1, 4), (3, 4), (2, 5), (3, 5), (4, 5), (3, 8), (5, 8), (5, 6), (1, 6), (7, 10), (3, 10)]
+        for _ in 0..<60 {
+            let a = fr.randomElement()!
+            var bPart: FPart
+            if hard && Bool.random() {
+                let v = [0.3, 0.45, 0.55, 0.6, 0.7, 0.8, 0.35, 0.65].randomElement()!
+                bPart = Bool.random() ? .txt(fDec(v)) : .txt("\(Int((v * 100).rounded()))%")
+            } else {
+                let b = fr.randomElement()!
+                bPart = .frac(b.0, b.1)
+            }
+            let aPart = FPart.frac(a.0, a.1)
+            guard let av = fValue(aPart), let bv = fValue(bPart) else { continue }
+            // Far enough apart to tell by the level, close enough to need thought.
+            guard abs(av - bv) > tol * 1.6, abs(av - bv) < 0.3 else { continue }
+            let parts = Bool.random() ? [aPart, .txt("or"), bPart] : [bPart, .txt("or"), aPart]
+            let win = av > bv ? aPart : bPart
+            let dens = [aPart, bPart].compactMap { p -> Int? in if case .frac(_, let d) = p { return d }; return nil }
+            let l = dens.reduce(1) { fLcm($0, $1) }
+            return FOrder(target: max(av, bv), parts: parts,
+                          say: "The bigger: " + fSayPart(parts[0]) + " or " + fSayPart(parts[2]),
+                          header: "FILL TO THE BIGGER", marks: marksGone || l > 12 || dens.count < 2 ? 0 : l, result: win)
+        }
+        return eighths(marksGone: marksGone)
+    }
+
+    #if DEBUG
+    /// LUDUS_SELFCHECK: every order at every difficulty names a level that really is its target
+    /// (fractions, decimals, percents, sums, "of", matches and "the bigger" all re-evaluated from
+    /// the card), sits inside the jug, and its worked answer equals the target.
+    static func selfCheck() {
+        let m = FountainModel()
+        var problems: [String] = [], count = 0
+        var kinds: [String: Int] = [:]
+        for step in 0..<54 {                       // d = 1, 1⅙, 1⅓ … 9⅚: fractional difficulties too
+            let lv = 1 + step / 6
+            m.startLevel = lv; m.level = lv; m.progress = step % 6
+            for _ in 0..<100 {
+                let o = m.makeOrder(); count += 1
+                kinds[o.header, default: 0] += 1
+                var v: Double?
+                let p = o.parts
+                if p.count == 1 { v = fValue(p[0]) }
+                else if p.count == 3, case .txt(let op) = p[1] {
+                    switch op {
+                    case "+": if let a = fValue(p[0]), let b = fValue(p[2]) { v = a + b }
+                    case "of": if let a = fValue(p[0]), let b = fValue(p[2]) { v = a * b }
+                    case "or": if let a = fValue(p[0]), let b = fValue(p[2]) { v = max(a, b); if abs(a - b) <= m.tol { problems.append("too close \(p)") } }
+                    case "=": v = fValue(p[0]); if let r = o.ref, abs(r.level - (v ?? -1)) > 1e-9 { problems.append("ref \(p)") }
+                        if case .blank(let d) = p[2], let rr = o.result, case .frac(let n, let dd) = rr, dd != d || abs(Double(n) / Double(dd) - o.target) > 1e-9 { problems.append("blank \(p)") }
+                    default: break
+                    }
+                } else if p.count == 2, case .txt("1 −") = p[0], let b = fValue(p[1]) { v = 1 - b }
+                guard let val = v else { problems.append("unchecked \(p)"); continue }
+                if abs(val - o.target) > 1e-6 { problems.append("\(p) = \(val) ≠ \(o.target)") }
+                if o.target <= 0.02 || o.target > 1 { problems.append("out of jug \(o.target)") }
+                if let r = o.result, let rv = fValue(r), abs(rv - o.target) > 1e-6 { problems.append("result \(r) ≠ \(o.target)") }
+                if o.marks == 1 || o.marks > 20 { problems.append("marks \(o.marks)") }
+                if o.say.isEmpty { problems.append("say") }
+                // every fraction is spoken with a real name ("twenty-fifths", not "25ths")
+                for part in o.parts + [o.result].compactMap({ $0 }) {
+                    if case .frac(let n, let dd) = part, fSay(n, dd).contains(where: \.isNumber) { problems.append("unnamed \(n)/\(dd)") }
+                }
+                // the miss line speaks the answer, not the question
+                m.order = o
+                let line = m.answerLine
+                if line.contains("Make") || line.contains(" or ") || line.contains(" plus ") || line.contains(" of ") || line.contains("minus") {
+                    problems.append("miss line reads the question: \(line)")
+                }
+            }
+        }
+        print("FOUNTAIN SELFCHECK orders=\(count) kinds=\(kinds) problems=\(problems.count) \(Array(Set(problems)).prefix(6))"); fflush(stdout)
+    }
+    #endif
 }
 
 // MARK: - View
@@ -254,12 +406,15 @@ struct TempleFountainView: View {
 
     var body: some View {
         ArcadeShell(model: model,
-                    spec: GameID.fountain.spec ?? GameSpec(title: "Leo's Fountain", mechanic: "pour", premise: "", game: .fountain),
+                    spec: GameID.fountain.spec ?? GameSpec(title: "Leo's Fountain", mechanic: "fill", premise: "", game: .fountain),
                     accent: Lu.sky, onClose: { LibraryVoice.stop(); onClose() },
                     backdrop: { Courtyard() }) {
             FountainPlay(model: model)
         }
         .onDisappear { LibraryVoice.stop() }
+        #if DEBUG
+        .onAppear { if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { FountainModel.selfCheck() } }
+        #endif
     }
 }
 
@@ -320,29 +475,30 @@ private struct Courtyard: View {
 
 private struct FountainPlay: View {
     @ObservedObject var model: FountainModel
-    @State private var holding = false
+    @State private var dragFrom: Double?
 
     var body: some View {
         GeometryReader { g in
             let w = g.size.width, h = g.size.height
-            let jugW = min(150, w * 0.38), jugH = min(250, h * 0.32)
-            let jugBottom = h * 0.79
-            let jugRect = CGRect(x: w / 2 - jugW / 2, y: jugBottom - jugH, width: jugW, height: jugH)
-            let mouth = CGPoint(x: w / 2, y: jugRect.minY - 64)
+            let two = model.order.ref != nil
+            let jugW = min(150, w * 0.38), jugH = min(250, h * 0.3)
+            let jugBottom = h * 0.76
+            let jugCX = two ? w * 0.64 : w / 2
+            let jugRect = CGRect(x: jugCX - jugW / 2, y: jugBottom - jugH, width: jugW, height: jugH)
+            let mouth = CGPoint(x: jugCX, y: jugRect.minY - 64)
+            // Leo's little jug: shorter and narrower, so matching it takes the fraction, not the eye.
+            let refRect = CGRect(x: w * 0.2 - jugW * 0.33, y: jugBottom - jugH * 0.62, width: jugW * 0.66, height: jugH * 0.62)
 
             ZStack(alignment: .topLeading) {
-                // Hold anywhere to pour.
+                // Drag anywhere: up pours, down drains. The level follows the finger 1:1 with the jug.
                 Color.clear.contentShape(Rectangle())
                     .gesture(DragGesture(minimumDistance: 0)
-                        .onChanged { _ in
-                            guard !holding else { return }
-                            holding = true
-                            model.startPour()
+                        .onChanged { v in
+                            guard model.stage == .ready else { return }
+                            if dragFrom == nil { dragFrom = model.water; Haptics.light() }
+                            model.setLevel((dragFrom ?? 0) - Double(v.translation.height / jugRect.height))
                         }
-                        .onEnded { _ in
-                            holding = false
-                            model.stopPour()
-                        })
+                        .onEnded { _ in dragFrom = nil })
 
                 // The order card sits just under the HUD row (not under the pills).
                 VStack(spacing: 0) {
@@ -353,29 +509,36 @@ private struct FountainPlay: View {
                 .frame(width: w, height: h)
 
                 TimelineView(.animation(minimumInterval: 1 / 60, paused: model.phase != .playing)) { tl in
-                    let lv = model.stage == .pouring ? model.liveLevel(at: tl.date) : model.water
+                    let lv = model.water
                     let t = tl.date.timeIntervalSinceReferenceDate
+                    let pouring = tl.date.timeIntervalSince(model.lastRise) < 0.18
+                    let draining = tl.date.timeIntervalSince(model.lastFall) < 0.25
                     ZStack(alignment: .topLeading) {
-                        if model.stage == .pouring {
+                        if pouring {
                             Stream(t: t)
                                 .frame(width: 16, height: max(0, jugRect.maxY - jugRect.height * CGFloat(min(1, lv)) - mouth.y - 10))
                                 .position(x: mouth.x, y: (mouth.y + 10 + jugRect.maxY - jugRect.height * CGFloat(min(1, lv))) / 2)
                         }
+                        if let r = model.order.ref {
+                            Jug(level: r.level, t: t + 1.3, order: FOrder(target: r.level, parts: [], say: "", marks: r.marks),
+                                showRibbon: false, answerLabel: false, glow: false, draining: false)
+                                .frame(width: refRect.width, height: refRect.height)
+                                .position(x: refRect.midX, y: refRect.midY)
+                            refTag(r.label).position(x: refRect.midX, y: refRect.maxY + 24)
+                        }
                         Jug(level: lv, t: t, order: model.order, showRibbon: model.order.ribbon || model.showAnswer,
-                            answerLabel: model.showAnswer, glow: model.good, spilled: model.spilled)
+                            answerLabel: model.showAnswer, glow: model.good, draining: draining)
                             .frame(width: jugRect.width, height: jugRect.height)
                             .position(x: jugRect.midX, y: jugRect.midY)
+                        LionSpout(open: pouring, mood: mood)
+                            .position(x: mouth.x, y: mouth.y - 23)
                     }
                 }
                 .allowsHitTesting(false)
 
-                LionSpout(open: model.stage == .pouring, mood: mood)
-                    .position(x: mouth.x, y: mouth.y - 23)
-                    .allowsHitTesting(false)
+                verdict.position(x: jugRect.midX, y: jugRect.minY + 34).allowsHitTesting(false)
 
-                verdict.position(x: w / 2, y: jugRect.midY).allowsHitTesting(false)
-
-                holdHint.position(x: w / 2, y: h - 34).allowsHitTesting(false)
+                serveBar.position(x: w / 2, y: h - 52)
             }
         }
     }
@@ -387,18 +550,34 @@ private struct FountainPlay: View {
         }
     }
 
+    private func refTag(_ p: FPart) -> some View {
+        HStack(spacing: 4) {
+            Text("🦁").font(.system(size: 16))
+            partView(p, size: 18)
+        }
+        .padding(.horizontal, 8).padding(.vertical, 4)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Color(hex: 0xf8f3e6)))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(hex: 0x2f6f99), lineWidth: 2))
+        .fixedSize()
+    }
+
+    @ViewBuilder private func partView(_ part: FPart, size: CGFloat) -> some View {
+        switch part {
+        case .frac(let n, let d): FracView(n: n, d: d, size: size)
+        case .blank(let d): FracView(n: nil, d: d, size: size)
+        case .txt(let s):
+            let op = ["+", "=", "or", "of", "1 −"].contains(s)
+            Text(s).font(op ? luFont(size * 0.8, .heavy) : luSerif(size * 1.15, .black)).foregroundStyle(Color(hex: 0x14283a))
+                .lineLimit(1).minimumScaleFactor(0.5).fixedSize()
+        }
+    }
+
     private var orderCard: some View {
         HStack(spacing: 12) {
             VStack(spacing: 2) {
-                Text("FILL IT TO").font(luFont(12, .heavy)).tracking(2).foregroundStyle(Color(hex: 0x2c4a63))
+                Text(model.order.header).font(luFont(12, .heavy)).tracking(2).foregroundStyle(Color(hex: 0x2c4a63))
                 HStack(spacing: 10) {
-                    ForEach(Array(model.order.parts.enumerated()), id: \.offset) { _, part in
-                        switch part {
-                        case .frac(let n, let d): FracView(n: n, d: d, size: 34)
-                        case .txt(let s): Text(s).font(luSerif(s.count > 6 ? 30 : 40, .black)).foregroundStyle(Color(hex: 0x14283a))
-                            .lineLimit(1).minimumScaleFactor(0.5)
-                        }
-                    }
+                    ForEach(Array(model.order.parts.enumerated()), id: \.offset) { _, part in partView(part, size: 34) }
                     if model.order.picture { MiniJug(fill: model.order.target).frame(width: 30, height: 46) }
                 }
             }
@@ -425,27 +604,50 @@ private struct FountainPlay: View {
         }
     }
 
-    private var holdHint: some View {
-        HStack(spacing: 8) {
-            Image(systemName: model.stage == .pouring ? "drop.fill" : "hand.point.up.fill").font(.system(size: 20, weight: .bold))
-            Text(model.stage == .pouring ? "let go to stop" : "HOLD to pour").font(luFont(18, .heavy))
+    /// "↕ drag to fill" until there's water, then the SERVE button.
+    private var serveBar: some View {
+        HStack(spacing: 12) {
+            HStack(spacing: 6) {
+                Image(systemName: "arrow.up.and.down").font(.system(size: 18, weight: .heavy))
+                Text(model.water > 0.004 ? "nudge" : "drag up to fill").font(luFont(16, .heavy))
+            }
+            .foregroundStyle(Color(hex: 0x2b2216))
+            .padding(.horizontal, 14).frame(height: 52)
+            .background(Capsule().fill(Color(hex: 0xf3ead6).opacity(0.92)))
+            .allowsHitTesting(false)
+            Button { model.serve() } label: {
+                HStack(spacing: 8) {
+                    Text("🏺").font(.system(size: 22))
+                    Text("SERVE").font(luFont(24))
+                }
+                .foregroundStyle(Color(hex: Lu.inkDark))
+                .padding(.horizontal, 24).frame(height: 58)
+                .background(Capsule().fill(LinearGradient(colors: [Color(hex: 0xffe08a), Color(hex: Lu.gold)], startPoint: .top, endPoint: .bottom))
+                    .shadow(color: .black.opacity(0.3), radius: 0, x: 0, y: 4))
+                .overlay(Capsule().stroke(Color(hex: 0x9c7b33), lineWidth: 3))
+            }
+            .buttonStyle(.plain)
+            .disabled(!model.canServe)
+            .opacity(model.canServe ? 1 : 0.45)
         }
-        .foregroundStyle(Color(hex: 0x2b2216))
-        .padding(.horizontal, 18).padding(.vertical, 10)
-        .background(Capsule().fill(Color(hex: 0xf3ead6).opacity(0.92)))
-        .opacity(model.stage == .ready || model.stage == .pouring ? 1 : 0)
+        .opacity(model.stage == .ready ? 1 : 0)
+        .animation(.easeOut(duration: 0.2), value: model.canServe)
     }
 }
 
-/// A stacked fraction: numerator over a bar over denominator.
+/// A stacked fraction: numerator (or a "?" box) over a bar over denominator.
 private struct FracView: View {
-    let n: Int, d: Int
+    let n: Int?, d: Int
     var size: CGFloat = 34
     var color = Color(hex: 0x14283a)
     var body: some View {
         VStack(spacing: 1) {
-            Text("\(n)").font(luSerif(size, .black))
-            Capsule().frame(width: size * (n > 9 || d > 9 ? 1.25 : 0.8), height: max(3, size * 0.09))
+            if let n { Text("\(n)").font(luSerif(size, .black)) }
+            else {
+                Text("?").font(luSerif(size * 0.85, .black)).frame(width: size * 0.9, height: size * 1.05)
+                    .background(RoundedRectangle(cornerRadius: 5).stroke(color, style: StrokeStyle(lineWidth: 2, dash: [4, 3])))
+            }
+            Capsule().frame(width: size * ((n ?? 0) > 9 || d > 9 ? 1.25 : 0.8), height: max(3, size * 0.09))
             Text("\(d)").font(luSerif(size, .black))
         }
         .foregroundStyle(color)
@@ -499,7 +701,7 @@ private struct Jug: View {
     let showRibbon: Bool
     let answerLabel: Bool
     let glow: Bool
-    let spilled: Bool
+    let draining: Bool
 
     var body: some View {
         GeometryReader { g in
@@ -539,10 +741,15 @@ private struct Jug: View {
                 RoundedRectangle(cornerRadius: 16).stroke(Color.white.opacity(0.85), lineWidth: 5)
                 Capsule().fill(Color.white.opacity(0.45)).frame(width: 8, height: h * 0.6).position(x: 18, y: h * 0.42)
                 Capsule().fill(Color(hex: 0xe9e2d1)).frame(width: w + 12, height: 12).position(x: w / 2, y: 0)
-                if spilled {
-                    ForEach(0..<6) { i in
-                        Circle().fill(Color(hex: 0x7cc6f2)).frame(width: 10)
-                            .position(x: i < 3 ? -8 - CGFloat(i * 9) : w + 8 + CGFloat((i - 3) * 9), y: 10 + CGFloat(i % 3) * 30)
+                // The little bronze tap at the foot (drag down: it drips the water out).
+                Capsule().fill(Color(hex: 0xb7832e)).frame(width: 16, height: 7).position(x: w + 4, y: h - 22)
+                Circle().fill(Color(hex: 0x8f5f1f)).frame(width: 7).position(x: w + 11, y: h - 19)
+                if draining {
+                    ForEach(0..<3) { i in
+                        let f = CGFloat((t * 2.2 + Double(i) / 3).truncatingRemainder(dividingBy: 1))
+                        Circle().fill(Color(hex: 0x7cc6f2)).frame(width: 7, height: 9)
+                            .position(x: w + 11, y: h - 14 + f * 34)
+                            .opacity(Double(1 - f))
                     }
                 }
             }
@@ -560,6 +767,7 @@ private struct Jug: View {
                         FracView(n: n, d: d, size: 16)
                     }
                 case .txt(let s): Text("= " + s).font(luFont(15, .heavy)).foregroundStyle(Color(hex: 0x14283a))
+                case .blank: EmptyView()
                 }
             } else if order.parts.count == 1, case .frac(let n, let d) = order.parts[0] {
                 FracView(n: n, d: d, size: 16)
