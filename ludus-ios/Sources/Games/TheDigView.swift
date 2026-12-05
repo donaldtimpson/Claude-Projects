@@ -9,9 +9,10 @@ import SwiftUI
 // complete the brush sweeps each layer and its dates appear.
 //
 // Difficulty runs on `d` (GameKit), never a clock:
-//   • finds per section: 2 (one decision: above or below?) → 6, rampInt(2, 6, to: 6);
+//   • finds per section: 2 (one decision: above or below?) → 5 without dates, 6 with them;
 //   • how far apart in time: the finds' eras (`DigGen.rank`) at least 5 apart at first (a stone
-//     axe vs a toy car) → 1 apart by d≈5.5 (a Bronze Age sword vs a Greek vase);
+//     axe vs a toy car) → 2 apart by d≈5.5 (a Bronze Age sword vs a Roman lamp); closer than that
+//     only once the dates are printed;
 //   • tier([1, 6.3]): pictures + names → finds printed with their REAL dates (BC/AD, across the
 //     year 1 — there is no year 0), chosen close together so the child must read the numbers.
 //     Egypt, Greece and Rome are only ever ordered by these dates (a Ptolemaic coin of Cleopatra
@@ -19,8 +20,8 @@ import SwiftUI
 //   • from d≈7.9 a layer can be SHARED: finds of the same age from different places (dates
 //     overlap → same layer), so every layer becomes a drop target too;
 //   • from d≈8.4 traps: a fossil (millions of years older than people — it goes to the very
-//     bottom) or a find from a PIT dug down from above (it lies beside an old layer, but its date
-//     says where it belongs).
+//     bottom) or a find from a PIT dug down from the top: it lies down beside an old layer, but
+//     a pit is cut from above, so the find is newer than every layer the pit cuts through.
 // Every miss puts the find where it belongs and shows the dates. `LUDUS_SELFCHECK=1` re-parses
 // every printed date and brute-checks thousands of generated sections for a unique right answer.
 
@@ -49,8 +50,8 @@ let digFinds: [DigFind] = {
         // Stone Age
         ("🪨", "Flint hand axe", "the hand axe", -300_000, -40_000, "Europe", true, false),
         ("🦣", "Mammoth-ivory carving", "the ivory carving", -38_000, -33_000, "Germany", true, false),
-        ("🪡", "Bone sewing needle", "the bone needle", -23_000, -12_000, "France", false, false),
-        ("🏹", "Flint arrowhead", "the arrowhead", -7_000, -2_500, "Britain", true, false),
+        ("🪡", "Bone sewing needle", "the bone needle", -20_000, -12_000, "France", false, false),
+        ("🏹", "Flint arrowhead", "the arrowhead", -4_000, -2_500, "Britain", true, false),
         ("🫙", "Early farmers' clay pot", "the farmers' pot", -5_500, -4_500, "Germany", false, false),
         // Bronze Age and early Egypt
         ("🪲", "Scarab of Pharaoh Amenhotep III", "the scarab", -1_390, -1_352, "Egypt", false, false),
@@ -60,16 +61,16 @@ let digFinds: [DigFind] = {
         ("🏺", "Greek painted vase", "the Greek vase", -620, -480, "Greece", false, false),
         ("🦉", "Athenian owl coin", "the owl coin", -454, -404, "Greece", false, false),
         ("🐈", "Egyptian cat mummy", "the cat mummy", -664, -332, "Egypt", false, true),
-        ("🪙", "Coin of Julius Caesar", "Caesar's coin", -49, -44, "Rome", false, false),
+        ("#caesar", "Coin of Julius Caesar", "Caesar's coin", -49, -44, "Rome", false, false),
         ("👑", "Coin of Queen Cleopatra", "Cleopatra's coin", -51, -30, "Egypt", false, true),
-        ("🥈", "Silver coin of Augustus", "the Augustus coin", -2, 14, "Rome", false, true),
-        ("🔪", "Knife-shaped coin of Wang Mang", "the knife coin", 7, 9, "China", false, true),
+        ("#augustus", "Augustus coin with his grandsons", "the Augustus coin", -2, 14, "Rome", false, true),
+        ("#knife", "Knife-shaped coin of Wang Mang", "the knife coin", 7, 9, "China", false, true),
         ("🍞", "Burnt loaf of bread from Pompeii", "the Pompeii loaf", 79, 79, "Italy", false, false),
         ("✉️", "Roman birthday invitation", "the invitation", 97, 105, "Britain", false, true),
         ("🪔", "Roman oil lamp", "the oil lamp", 100, 300, "Rome", false, false),
         // Early Middle Ages around the world
         ("🐎", "Glazed clay horse, Tang China", "the Tang horse", 700, 755, "China", false, true),
-        ("🎭", "Maya jade mask", "the jade mask", 680, 800, "Mexico", false, true),
+        ("#jade", "Maya jade mask", "the jade mask", 680, 800, "Mexico", false, true),
         ("💍", "Viking silver arm ring", "the Viking arm ring", 850, 1_000, "Scandinavia", false, false),
         // Middle Ages
         ("♟️", "Lewis chess piece", "the chess piece", 1_150, 1_200, "Scotland", false, false),
@@ -77,11 +78,11 @@ let digFinds: [DigFind] = {
         ("📖", "Page of Gutenberg's Bible", "the Gutenberg page", 1_454, 1_455, "Germany", false, false),
         // Explorers
         ("🧭", "Ship's compass", "the ship's compass", 1_490, 1_600, "Portugal", false, true),
-        ("💰", "Spanish piece of eight", "the piece of eight", 1_650, 1_700, "Spain", false, false),
+        ("#cob", "Spanish piece of eight", "the piece of eight", 1_650, 1_700, "Spain", false, false),
         ("🫖", "Blue Delft teapot", "the Delft teapot", 1_680, 1_720, "Holland", false, true),
         // Steam and Victorians
         ("🚂", "Tin toy steam train", "the toy train", 1_880, 1_910, "Germany", false, false),
-        ("🪙", "Victorian penny", "the Victorian penny", 1_860, 1_894, "Britain", false, false),
+        ("#penny", "Victorian penny", "the Victorian penny", 1_860, 1_894, "Britain", false, false),
         ("💡", "Old light bulb", "the light bulb", 1_880, 1_910, "USA", false, false),
         // The 1900s and now
         ("🧸", "Old teddy bear", "the teddy bear", 1_905, 1_930, "Germany", true, false),
@@ -104,7 +105,7 @@ let digFinds: [DigFind] = {
 /// Finds of the same time from different places: their dates overlap, so they share a layer.
 let digTies: [[String]] = [
     ["Egyptian cat mummy", "Athenian owl coin"],
-    ["Silver coin of Augustus", "Knife-shaped coin of Wang Mang"],
+    ["Augustus coin with his grandsons", "Knife-shaped coin of Wang Mang"],
     ["Glazed clay horse, Tang China", "Maya jade mask"],
     ["Spanish piece of eight", "Blue Delft teapot"],
 ]
@@ -119,8 +120,14 @@ enum DigDates {
         return "\(group(-lo)) BC – AD \(hi)"
     }
     static func year(_ y: Int) -> String { y < 0 ? "\(group(-y)) BC" : (y >= 1_000 ? "\(y)" : "AD \(y)") }
+    private static let enFormatter: NumberFormatter = {
+        let f = NumberFormatter()
+        f.locale = Locale(identifier: "en_US")
+        f.numberStyle = .decimal
+        return f
+    }()
     static func group(_ n: Int) -> String {
-        n >= 10_000 ? NumberFormatter.localizedString(from: NSNumber(value: n), number: .decimal) : "\(n)"
+        n >= 10_000 ? enFormatter.string(from: NSNumber(value: n)) ?? "\(n)" : "\(n)"
     }
 
     /// Reads a printed range back (self-check: what the child sees is the data).
@@ -256,9 +263,10 @@ enum DigGen {
         // Brute: thousands of sections at every setting; play each arrival and count right slots.
         var sets = 0, short = 0, arrivals = 0, pits = 0
         for k in 0..<4_000 {
-            let n = 2 + k % 5
-            let gap = 1 + (k / 5) % 5
             let dates = k % 3 == 0, tie = k % 7 == 0
+            // The game's own settings: without dates at most 5 finds, eras ≥ 2 apart (5 at n = 2).
+            let n = dates || tie ? 2 + k % 5 : 2 + k % 4
+            let gap = dates || tie ? 1 : max(2, min(5, 7 - n - (k / 5) % 3))
             let trap: DigTrap = k % 11 == 0 ? .fossil : (k % 13 == 0 ? .pit : .none)
             let easy = k % 17 == 0 && n <= 3
             let s = section(n: n, gap: easy ? 4 : gap, dates: dates, tie: tie, trap: trap, easy: easy)
@@ -271,7 +279,7 @@ enum DigGen {
                 if !digTies.contains(where: { Set($0) == Set([a.name, b.name]) }) { problems.append("overlap \(a.name) / \(b.name)") }
             } }
             if !dates && !tie && !easy {
-                for a in core { for b in core where a.id < b.id && abs(rank(a) - rank(b)) < 1 { problems.append("same era w/o dates \(a.name) / \(b.name)") } }
+                for a in core { for b in core where a.id < b.id && abs(rank(a) - rank(b)) < 2 { problems.append("eras too close w/o dates \(a.name) / \(b.name)") } }
                 if core.contains(where: \.datesOnly) { problems.append("dates-only find without dates") }
             }
             var layers: [[DigFind]] = []
@@ -354,9 +362,11 @@ private final class DigModel: ArcadeModel {
 
     func newSection() {
         roundNo += 1; sectionNo += 1
-        let n = rampInt(2, 6, to: 6)
-        let gap = rampInt(5, 1, from: 1, to: 5.5)
         datesShown = tier([1, 6.3]) == 1
+        // Without dates, eras stay at least 2 apart (so 5 finds at most): closer pairs like a Viking
+        // arm ring vs a Lewis chessman need the dates to be fair.
+        let n = datesShown ? rampInt(2, 6, to: 6) : min(5, rampInt(2, 6, to: 6))
+        let gap = rampInt(5, 2, from: 1, to: 5.5)
         tiesOn = d >= 7.9
         let tie = tiesOn && chance(0.55, from: 7.9, to: 9.2)
         let trap: DigTrap = chance(0.55, from: 8.4, to: 9.6) ? (Bool.random() ? .fossil : .pit) : .none
@@ -431,8 +441,8 @@ private final class DigModel: ArcadeModel {
             good = true
             hit()
             Sfx.play(.thud)
-            line = f.fossil ? "A fossil — deepest of all!" : (wasPit ? "Yes! The date wins." : ["Yes!", "Right!", "Spot on!", "Good digging!"].randomElement()!)
-            sub = f.fossil ? "Millions of years before people." : (wasPit ? "The pit was dug down from above." : (datesShown ? f.dates : ""))
+            line = f.fossil ? "A fossil — deepest of all!" : (wasPit ? "The pit was dug down from the top!" : ["Yes!", "Right!", "Spot on!", "Good digging!"].randomElement()!)
+            sub = f.fossil ? "Millions of years before people." : (wasPit ? "So it's newer than every layer it cuts." : (datesShown ? f.dates : ""))
             later(1.2) { $0.nextFind() }
         } else {
             insert(f, at: right)
@@ -462,7 +472,7 @@ private final class DigModel: ArcadeModel {
                 other = before[k - 1].finds[0]
                 text = "Newer than \(other.the) — higher!"
             }
-            if wasPit { return (text, "A pit was dug down from above — trust the date.") }
+            if wasPit { return (text, "The pit was dug down from the top — so it's newer than every layer it cuts.") }
             let crosses = (f.hi < 0 && other.lo > 0) || (other.hi < 0 && f.lo > 0)
             if crosses && max(f.hi, other.hi) < 1_000 && min(f.lo, other.lo) > -1_000 {
                 return (text, "BC comes before AD — and there's no year 0.")
@@ -599,7 +609,8 @@ private struct DigPlay: View {
         .onChange(of: model.trowelTick) { _ in
             trowelOn = true
             pat.toggle()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { trowelOn = false }
+            let tick = model.trowelTick
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { if model.trowelTick == tick { trowelOn = false } }
         }
     }
 
@@ -717,7 +728,7 @@ private struct DigPlay: View {
             Circle().stroke(Color(hex: 0x6a4224), lineWidth: 5).frame(width: 84, height: 84)
             DigMesh().stroke(Color(hex: 0x6a4a2a).opacity(0.5), lineWidth: 1).frame(width: 70, height: 70).clipShape(Circle())
             if let f = model.current {
-                Text(f.emoji).font(.system(size: 50))
+                DigGlyph(emoji: f.emoji, size: 50)
                     .shadow(color: .black.opacity(0.35), radius: lifted ? 8 : 3, y: lifted ? 6 : 2)
                     .scaleEffect(lifted ? 1.2 : 1)
                     .offset(drag)
@@ -817,7 +828,7 @@ private struct DigPlay: View {
                     HStack(spacing: 6) {
                         ZStack {
                             Ellipse().fill(Color.black.opacity(0.22)).frame(width: emojiSize * 1.35, height: emojiSize * 0.9)
-                            Text(f.emoji).font(.system(size: emojiSize))
+                            DigGlyph(emoji: f.emoji, size: emojiSize)
                                 .rotationEffect(.degrees(Double((f.id * 29) % 40) - 20))
                         }
                         VStack(alignment: .leading, spacing: 2) {
@@ -1133,5 +1144,157 @@ private struct DigBrush: View {
             }
             .shadow(color: .black.opacity(0.4), radius: 3, y: 2)
         }
+    }
+}
+
+// MARK: Drawn finds (objects no emoji shows well); `emoji` "#name" picks one.
+
+private struct DigGlyph: View {
+    let emoji: String
+    let size: CGFloat
+    var body: some View {
+        switch emoji {
+        case "#caesar": DigCoin(size: size, metal: [0xf0f0ee, 0x9a9da2], face: .laurel)
+        case "#penny": DigCoin(size: size, metal: [0xd99a6c, 0x8a4a28], face: .bun)
+        case "#augustus": DigCoin(size: size, metal: [0xe8e8e4, 0x8e9196], face: .twoFigures)
+        case "#cob": DigCob(size: size)
+        case "#knife": DigKnifeCoin(size: size)
+        case "#jade": DigJadeMask(size: size)
+        default: Text(emoji).font(.system(size: size))
+        }
+    }
+}
+
+/// A struck coin: metal disc, beaded rim, and its design.
+private struct DigCoin: View {
+    enum Face { case laurel, bun, twoFigures }
+    let size: CGFloat
+    let metal: [UInt]
+    let face: Face
+    var body: some View {
+        let d = size * 1.05
+        let ink = luShade(metal[1], -30)
+        ZStack {
+            Circle().fill(RadialGradient(colors: [Color(hex: metal[0]), Color(hex: metal[1])], center: .init(x: 0.35, y: 0.3),
+                                         startRadius: 1, endRadius: d * 0.7))
+            Circle().stroke(ink.opacity(0.6), style: StrokeStyle(lineWidth: max(1, d * 0.035), dash: [1, d * 0.05]))
+                .padding(d * 0.06)
+            switch face {
+            case .laurel:
+                // Caesar: profile head facing right, a laurel wreath round it.
+                Ellipse().fill(ink.opacity(0.55)).frame(width: d * 0.36, height: d * 0.44).offset(x: -d * 0.02)
+                Ellipse().fill(ink.opacity(0.55)).frame(width: d * 0.12, height: d * 0.12).offset(x: d * 0.17, y: -d * 0.02)
+                ForEach(0..<5, id: \.self) { k in
+                    Ellipse().fill(Color(hex: 0x4f7a3a).opacity(0.9)).frame(width: d * 0.1, height: d * 0.05)
+                        .rotationEffect(.degrees(-30 + Double(k) * 16))
+                        .offset(x: -d * 0.16 + CGFloat(k) * d * 0.075, y: -d * 0.2 + abs(CGFloat(k) - 2) * d * 0.02)
+                }
+                Ellipse().fill(ink.opacity(0.55)).frame(width: d * 0.18, height: d * 0.1).offset(y: d * 0.22)
+            case .bun:
+                // Victoria: head facing left, hair drawn up in a bun at the back.
+                Ellipse().fill(ink.opacity(0.6)).frame(width: d * 0.34, height: d * 0.42).offset(x: -d * 0.03)
+                Circle().fill(ink.opacity(0.75)).frame(width: d * 0.16).offset(x: d * 0.15, y: -d * 0.06)
+                Ellipse().fill(ink.opacity(0.6)).frame(width: d * 0.08, height: d * 0.1).offset(x: -d * 0.2, y: d * 0.02)
+                Capsule().fill(ink.opacity(0.5)).frame(width: d * 0.26, height: d * 0.08).offset(y: d * 0.24)
+            case .twoFigures:
+                // Augustus's grandsons Gaius and Lucius, each with a round shield and a spear.
+                ForEach([-1.0, 1.0], id: \.self) { side in
+                    ZStack {
+                        Capsule().fill(ink.opacity(0.65)).frame(width: d * 0.09, height: d * 0.34)
+                        Circle().fill(ink.opacity(0.65)).frame(width: d * 0.09).offset(y: -d * 0.21)
+                        Circle().stroke(ink.opacity(0.75), lineWidth: max(1, d * 0.025)).frame(width: d * 0.15).offset(x: CGFloat(side) * -d * 0.06, y: d * 0.02)
+                        Rectangle().fill(ink.opacity(0.65)).frame(width: max(1, d * 0.02), height: d * 0.5).offset(x: CGFloat(side) * d * 0.07, y: -d * 0.04)
+                    }
+                    .offset(x: CGFloat(side) * d * 0.13)
+                }
+            }
+        }
+        .frame(width: d, height: d)
+        .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
+    }
+}
+
+/// A Spanish "cob": a lumpy, hand-cut silver piece of eight with a cross stamped on it.
+private struct DigCob: View {
+    let size: CGFloat
+    var body: some View {
+        let d = size * 1.05
+        ZStack {
+            DigLump().fill(RadialGradient(colors: [Color(hex: 0xf2f2ee), Color(hex: 0x8a8d92)], center: .init(x: 0.35, y: 0.3),
+                                          startRadius: 1, endRadius: d * 0.7))
+            DigLump().stroke(Color(hex: 0x5a5d62).opacity(0.6), lineWidth: 1)
+            // Jerusalem-style cross with little balls in the quarters.
+            Rectangle().fill(Color(hex: 0x4a4d52).opacity(0.7)).frame(width: d * 0.07, height: d * 0.5)
+            Rectangle().fill(Color(hex: 0x4a4d52).opacity(0.7)).frame(width: d * 0.5, height: d * 0.07)
+            ForEach(0..<4, id: \.self) { k in
+                Circle().fill(Color(hex: 0x4a4d52).opacity(0.6)).frame(width: d * 0.08)
+                    .offset(x: (k % 2 == 0 ? -1 : 1) * d * 0.14, y: (k < 2 ? -1 : 1) * d * 0.14)
+            }
+        }
+        .frame(width: d, height: d * 0.92)
+        .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
+    }
+}
+
+private struct DigLump: Shape {
+    func path(in r: CGRect) -> Path {
+        let pts: [(CGFloat, CGFloat)] = [(0.5, 0.02), (0.8, 0.1), (0.98, 0.38), (0.9, 0.72), (0.66, 0.97),
+                                         (0.3, 0.92), (0.06, 0.74), (0.02, 0.4), (0.2, 0.12)]
+        return Path { p in
+            p.move(to: CGPoint(x: r.minX + r.width * pts[0].0, y: r.minY + r.height * pts[0].1))
+            for (i, q) in pts.enumerated() {
+                let n = pts[(i + 1) % pts.count]
+                p.addQuadCurve(to: CGPoint(x: r.minX + r.width * n.0, y: r.minY + r.height * n.1),
+                               control: CGPoint(x: r.minX + r.width * (q.0 + n.0) / 2 * 1.02, y: r.minY + r.height * (q.1 + n.1) / 2 * 0.98))
+            }
+            p.closeSubpath()
+        }
+    }
+}
+
+/// Wang Mang's bronze knife coin: a round coin head with a square hole, on a long blade.
+private struct DigKnifeCoin: View {
+    let size: CGFloat
+    var body: some View {
+        let d = size * 1.1
+        let bronze = LinearGradient(colors: [Color(hex: 0xb08a4a), Color(hex: 0x5e7a52)], startPoint: .topLeading, endPoint: .bottomTrailing)
+        ZStack {
+            RoundedRectangle(cornerRadius: d * 0.04).fill(bronze)
+                .frame(width: d * 0.2, height: d * 0.62).offset(y: d * 0.18)
+            Circle().fill(bronze).frame(width: d * 0.38).offset(y: -d * 0.25)
+            Circle().stroke(Color(hex: 0x3e4a32).opacity(0.6), lineWidth: 1.2).frame(width: d * 0.3).offset(y: -d * 0.25)
+            Rectangle().fill(Color.black.opacity(0.55)).frame(width: d * 0.1, height: d * 0.1).offset(y: -d * 0.25)
+            ForEach(0..<3, id: \.self) { k in
+                Rectangle().fill(Color(hex: 0x3e4a32).opacity(0.55)).frame(width: d * 0.08, height: 1.4)
+                    .offset(y: d * (0.04 + 0.1 * CGFloat(k)))
+            }
+        }
+        .rotationEffect(.degrees(-24))
+        .frame(width: d * 0.8, height: d)
+        .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
+    }
+}
+
+/// A Maya jade mosaic mask: green face, white shell eyes with dark pupils, red-lipped mouth.
+private struct DigJadeMask: View {
+    let size: CGFloat
+    var body: some View {
+        let d = size * 1.05
+        ZStack {
+            RoundedRectangle(cornerRadius: d * 0.3)
+                .fill(LinearGradient(colors: [Color(hex: 0x7fd3a0), Color(hex: 0x1f7a52)], startPoint: .top, endPoint: .bottom))
+                .frame(width: d * 0.72, height: d * 0.9)
+            DigMesh().stroke(Color(hex: 0x0f4a30).opacity(0.35), lineWidth: 0.8).frame(width: d * 0.72, height: d * 0.9)
+                .clipShape(RoundedRectangle(cornerRadius: d * 0.3))
+            ForEach([-1.0, 1.0], id: \.self) { side in
+                Ellipse().fill(Color(hex: 0xf4f0e2)).frame(width: d * 0.2, height: d * 0.11)
+                    .overlay(Circle().fill(Color(hex: 0x1a1a1a)).frame(width: d * 0.07))
+                    .offset(x: CGFloat(side) * d * 0.15, y: -d * 0.12)
+            }
+            Capsule().fill(Color(hex: 0x1f7a52)).frame(width: d * 0.08, height: d * 0.2).offset(y: d * 0.04)
+            Capsule().fill(Color(hex: 0xa8483a)).frame(width: d * 0.26, height: d * 0.07).offset(y: d * 0.25)
+        }
+        .frame(width: d, height: d)
+        .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
     }
 }
