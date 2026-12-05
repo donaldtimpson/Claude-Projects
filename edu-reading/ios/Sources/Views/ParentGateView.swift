@@ -96,7 +96,7 @@ private struct AdultView: View {
                         })) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Listen for their voice").font(.andika(16)).foregroundStyle(Theme.ink)
-                            Text("The card listens while it's up — for a read word, a number, a colour or a shape — and moves on when they say it. It only ever says yes; it never tells a child they got it wrong.")
+                            Text("The card listens while it's up — for a read word, a number, a color or a shape — and moves on when they say it. It only ever says yes; it never tells a child they got it wrong.")
                                 .font(.andika(12)).foregroundStyle(Theme.inkSoft)
                         }
                     }
@@ -155,6 +155,16 @@ private struct AdultView: View {
                         }
                     }
                     .tint(Theme.go)
+
+                    Toggle(isOn: Binding(get: { settings.showCardIds },
+                                         set: { settings.showCardIds = $0; settings.save() })) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Show card numbers").font(.andika(16)).foregroundStyle(Theme.ink)
+                            Text("A small number on each card, so a wrong picture or word is easy to tell us about.")
+                                .font(.andika(12)).foregroundStyle(Theme.inkSoft)
+                        }
+                    }
+                    .tint(Theme.go)
                 }
 
                 section("GAMES") {
@@ -194,8 +204,8 @@ private struct AdultView: View {
                 section("THANK YOU") {
                     // CC BY / CC BY-SA attribution for everything the app ships.
                     credit("Andika", "SIL International, under the Open Font License. A typeface drawn for beginning readers — single-storey a and g, and letterforms that can't be confused with one another.")
-                    credit("Phonics sounds", "Phonics sounds: Phonicademy (phonicademy.com). Used under the Phonicademy Audio License; trimmed and levelled.")
-                    credit("/b/ /d/ /g/ /w/", "From FreeReading (freereading.net), under Creative Commons Attribution-ShareAlike 3.0; trimmed from their example words and levelled. These four clips are shared under the same licence.")
+                    credit("Phonics sounds", "Phonics sounds: Phonicademy (phonicademy.com). Used under the Phonicademy Audio License; trimmed and leveled.")
+                    credit("/b/ /d/ /g/ /w/", "From FreeReading (freereading.net), under Creative Commons Attribution-ShareAlike 3.0; trimmed from their example words and leveled. These four clips are shared under the same license.")
                     credit("Lingua Libre & Wikimedia Commons", "Recorded English pronunciations, contributed by volunteers under CC BY-SA.")
                     credit("Openverse", "How the photographs were found — an index of openly-licensed images.")
                     Text("If a recording or picture here is yours, thank you. Tell us and we'll name you properly.")
@@ -216,7 +226,7 @@ private struct AdultView: View {
                 }
 
                 section("MORE FROM US") {
-                    Text("Timpson Lyceum has free courses in maths, physics, history and grammar — for much older students than this app is for.")
+                    Text("Timpson Lyceum has free courses in math, physics, history and grammar — for much older students than this app is for.")
                         .font(.andika(15)).foregroundStyle(Theme.ink)
                     Link("timpson-lyceum.vercel.app", destination: URL(string: "https://timpson-lyceum.vercel.app")!)
                         .font(.andika(15, bold: true)).foregroundStyle(Theme.go)
@@ -359,7 +369,7 @@ private struct LetterGrid: View {
                 ((progress.soundHits[c.phoneme(of: l)] ?? 0) < 2 || !progress.wroteLetters.contains(l.lower))
             }.prefix(6).map(\.lower)
             if !shaky.isEmpty {
-                Text("Worth practising: " + shaky.joined(separator: "  "))
+                Text("Worth practicing: " + shaky.joined(separator: "  "))
                     .font(.andika(14, bold: true)).foregroundStyle(Theme.heart)
             }
         }

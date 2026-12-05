@@ -20,6 +20,9 @@ struct SoundGameView: View {
     @Environment(Progress.self) private var progress
     @Environment(Settings.self) private var settings
     @Environment(\.dismiss) private var dismiss
+    /// iPhone in landscape: everything must fit in ~400pt of height.
+    @Environment(\.verticalSizeClass) private var vClass
+    private var compact: Bool { vClass == .compact }
     @Environment(\.session) private var session
     private let c = ReadingContent.shared
     private var accent: Color { mode == .blend ? Color(hex: 0x2E7D6E) : Color(hex: 0xC8433A) }
@@ -34,6 +37,7 @@ struct SoundGameView: View {
     @State private var armed = false
     @State private var lit = false
     @State private var generation = 0
+    @State private var asked = false
 
     /// Words with a picture, from the early levels — short enough to hold in the
     /// ear, and every one is a thing a child can point at.
@@ -53,20 +57,27 @@ struct SoundGameView: View {
     }
 
     var body: some View {
+        GeometryReader { geo in
+        // Choice pictures sized from the screen: big on an iPad, never lost in space.
+        let cols = CGFloat(max(round?.choices.count ?? 2, 2) > 2 ? 3 : 2)
+        let tile = min((geo.size.width - 36 - 12 * (cols - 1)) / cols, compact ? 130 : 260)
         VStack(spacing: 0) {
             if let round {
-                prompt(round).padding(.top, 60)
+                prompt(round).padding(.top, compact ? 6 : 60)
                 Spacer(minLength: 18)
                 let cols = round.choices.count > 2 ? 3 : 2
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: cols),
                           spacing: 12) {
-                    ForEach(round.choices, id: \.word) { choice($0, in: round) }
+                    ForEach(round.choices, id: \.word) { choice($0, in: round, size: tile * 0.58) }
                 }
                 .padding(.horizontal, 18)
+                .frame(maxWidth: 900)
                 Spacer(minLength: 24)
+                Spacer(minLength: 0)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
         .background(Skin.current.ground(accent).ignoresSafeArea())
         .overlay(alignment: .topLeading) {
             BackChevron { dismiss() }.padding(.leading, 10).padding(.top, 6)
@@ -81,9 +92,9 @@ struct SoundGameView: View {
     private func prompt(_ round: Round) -> some View {
         Button { if armed { play(round, generation) } } label: {
             Image(systemName: mode == .blend ? "ear.fill" : "waveform")
-                .font(.system(size: 64, weight: .semibold))
+                .font(.system(size: compact ? 40 : 64, weight: .semibold))
                 .foregroundStyle(accent)
-                .frame(width: 150, height: 150)
+                .frame(width: compact ? 96 : 150, height: compact ? 96 : 150)
                 .background(Skin.live.card, in: Circle())
                 .overlay(Circle().stroke(accent.opacity(lit ? 0.9 : 0.15), lineWidth: lit ? 6 : 2))
                 .scaleEffect(lit ? 1.08 : 1)
@@ -91,14 +102,15 @@ struct SoundGameView: View {
                 .animation(.spring(response: 0.25, dampingFraction: 0.6), value: lit)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("Hear it again")
     }
 
-    private func choice(_ w: Word, in round: Round) -> some View {
+    private func choice(_ w: Word, in round: Round, size: CGFloat) -> some View {
         let isRight = right == w.word, isWrong = flash == w.word, out = ruledOut.contains(w.word)
         return Button { pick(w, in: round) } label: {
-            Text(w.image ?? "").font(.system(size: 72))
+            Text(w.image ?? "").font(.system(size: size))
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 22)
+                .padding(.vertical, size * 0.3)
                 .background(isRight ? Color(hex: 0x3E9B4F).opacity(0.22)
                             : (isWrong ? Color(hex: 0xD62828).opacity(0.20) : Skin.live.card))
                 .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
@@ -113,6 +125,7 @@ struct SoundGameView: View {
         }
         .buttonStyle(.plain)
         .disabled(!armed || out || right != nil)
+        .accessibilityLabel(w.word)
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: armed)
     }
 
@@ -146,13 +159,24 @@ struct SoundGameView: View {
     private func deal() {
         guard let answer = (mode == .first ? answers : bank).randomElement() else { return }
         let n = min(max(settings.quizChoices, 2), 3)
-        // Decoys that start with a different sound, so exactly one choice is right.
         let aSounds = c.sounds(of: answer).map(\.phoneme)
-        let decoys = bank.filter { w in
-            guard w != answer, w.image != answer.image else { return false }
-            let s = c.sounds(of: w).map(\.phoneme)
-            return s.first != aSounds.first
-        }.shuffled().prefix(n - 1)
+        let others = bank.filter { $0 != answer && $0.image != answer.image }
+        let decoys: [Word]
+        if mode == .first {
+            // Decoys that start with a different sound, so exactly one choice is right.
+            decoys = Array(others.filter { c.sounds(of: $0).first?.phoneme != aSounds.first }
+                .shuffled().prefix(n - 1))
+        } else {
+            // Blending: decoys that SHARE the first sound (dog / doll / duck), so the
+            // first sound alone can't give it away — the whole word has to be put
+            // together. Topped up with any other word when the bank runs short.
+            let same = others.filter { w in
+                let s = c.sounds(of: w).map(\.phoneme)
+                return s.first == aSounds.first && s != aSounds
+            }.shuffled()
+            let rest = others.filter { c.sounds(of: $0).map(\.phoneme) != aSounds && !same.contains($0) }.shuffled()
+            decoys = Array((same + rest).prefix(n - 1))
+        }
         let r = Round(answer: answer, choices: (Array(decoys) + [answer]).shuffled())
         round = r
         ruledOut = []; armed = false; flash = nil
@@ -180,6 +204,13 @@ struct SoundGameView: View {
                 DispatchQueue.main.asyncAfter(deadline: .now() + (mode == .blend ? 0.45 : 0.6)) { step(i + 1) }
             }
         }
-        step(0)
+        if !asked {
+            asked = true
+            Voice.shared.say(mode == .blend ? "Listen to the sounds. Which one is it?" : "Which one starts with") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { step(0) }
+            }
+        } else {
+            step(0)
+        }
     }
 }

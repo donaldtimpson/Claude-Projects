@@ -9,22 +9,18 @@ import SwiftUI
 // carry on from where it stopped, and wandering off simply doesn't advance — there
 // is still no wrong and no scolding. A pen-tip demo shows each new letter first.
 //
-// The same engine runs the Draw lane: pictures built from the pre-writing strokes
-// (lines, circles, crosses, zigzags), which finish by turning into their emoji.
+// Drawing pictures has its own studio (DrawStudio.swift); this is letters and digits.
 
 /// One thing to trace, already parsed into strokes.
 struct TraceItem: Equatable {
     let key: String
     let strokes: [Strokes.Stroke]
-    let ruled: Bool           // letters sit on three-line paper; pictures don't
-    let emoji: String?        // a picture's reward
+    let ruled: Bool           // letters sit on three-line paper
 
     static func == (a: TraceItem, b: TraceItem) -> Bool { a.key == b.key }
 }
 
 struct TraceView: View {
-    /// Letters (a / A / 1) or the Draw lane's pictures.
-    var pictures = false
     /// In a Play session: just these letters.
     var only: [String]? = nil
 
@@ -32,7 +28,7 @@ struct TraceView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.session) private var session
     private let c = ReadingContent.shared
-    private var accent: Color { pictures ? Color(hex: 0xE0724E) : Color(hex: 0x7A5EA8) }
+    private var accent: Color { Color(hex: 0x7A5EA8) }
 
     enum Mode: CaseIterable {
         case lower, upper, digit
@@ -46,10 +42,10 @@ struct TraceView: View {
 
     @State private var index = 0
     @State private var mode: Mode = .lower    // lowercase first: it's most of what's read
+    @State private var advanceToken = 0
 
     private var keys: [String] {
         if let only { return only }
-        if pictures { return Strokes.pictures.map(\.name) }
         switch mode {
         case .lower: return c.letters.map(\.lower).sorted()
         case .upper: return c.letters.map(\.upper).sorted()
@@ -59,10 +55,7 @@ struct TraceView: View {
 
     private var item: TraceItem {
         let k = keys[index % max(keys.count, 1)]
-        if pictures, let p = Strokes.pictures.first(where: { $0.name == k }) {
-            return TraceItem(key: k, strokes: Strokes.parse(p.path), ruled: false, emoji: p.emoji)
-        }
-        return TraceItem(key: k, strokes: Strokes.strokes(for: k) ?? [], ruled: true, emoji: nil)
+        return TraceItem(key: k, strokes: Strokes.strokes(for: k) ?? [], ruled: true)
     }
 
     var body: some View {
@@ -75,11 +68,12 @@ struct TraceView: View {
                     .modifier(CardSurfaceStyle(skin: Skin.current))
                 controls
             }
-            .padding(18)
+            // Clear of the back chevron and the a/A/1 toggle, which sit at the top.
+            .padding(.horizontal, 18).padding(.bottom, 18).padding(.top, 56)
         }
         .overlay(alignment: .topLeading) { BackChevron { dismiss() }.padding(.leading, 10).padding(.top, 6) }
         .overlay(alignment: .topTrailing) {
-            if !pictures && only == nil { modeToggle.padding(.trailing, 10).padding(.top, 6) }
+            if only == nil { modeToggle.padding(.trailing, 10).padding(.top, 6) }
         }
         .toolbar(.hidden, for: .navigationBar)
         .noBackSwipe()
@@ -119,6 +113,7 @@ struct TraceView: View {
     }
 
     private func step(_ d: Int) {
+        advanceToken += 1
         index = (index + d + keys.count) % keys.count
         announce()
     }
@@ -126,7 +121,6 @@ struct TraceView: View {
     /// A letter says its SOUND as it appears; a picture says its name.
     private func announce() {
         let k = item.key
-        if pictures { Voice.shared.say(k); return }
         if mode == .digit { Voice.shared.say(k); return }
         if let l = c.letters.first(where: { $0.lower == k.lowercased() }) {
             Voice.shared.phoneme(c.phoneme(of: l))
@@ -139,15 +133,11 @@ struct TraceView: View {
         Buzz.yes()
         Voice.shared.celebrate()
         let k = item.key
-        if pictures {
-            progress.drewPicture(k)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { Voice.shared.say(k) }
-        } else {
-            progress.wroteLetter(k)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { announce() }
-        }
+        progress.wroteLetter(k)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { announce() }
         session?.scored()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { step(1) }
+        let token = advanceToken
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) { if token == advanceToken { step(1) } }
     }
 }
 
@@ -165,6 +155,7 @@ struct StrokeTracer: View {
     @State private var done = false
     @State private var demo: (stroke: Int, t: CGFloat)?
     @State private var demoTimer: Timer?
+    @State private var idleTimer: Timer?
     @State private var nudge = false
 
     var body: some View {
@@ -193,16 +184,19 @@ struct StrokeTracer: View {
                     }
                     startMarker(s, map)
                 }
+                // The finger always leaves a mark — faint where it wanders, so a child
+                // never touches the card and sees nothing happen.
+                if live.count > 1 {
+                    Path { p in p.move(to: live[0]); live.dropFirst().forEach { p.addLine(to: $0) } }
+                        .stroke(accent.opacity(0.22), style: StrokeStyle(lineWidth: map.ink * 0.8, lineCap: .round, lineJoin: .round))
+                        .allowsHitTesting(false)
+                }
                 if let demo, demo.stroke < item.strokes.count {
                     let pts = item.strokes[demo.stroke].points
                     let p = map.view(pts[min(Int(demo.t * CGFloat(pts.count - 1)), pts.count - 1)])
-                    Circle().fill(accent).frame(width: map.ink * 1.4, height: map.ink * 1.4)
-                        .shadow(color: accent.opacity(0.5), radius: 6)
-                        .position(p)
-                }
-                if done, let e = item.emoji {
-                    Text(e).font(.system(size: min(geo.size.width, geo.size.height) * 0.55))
-                        .transition(.scale(scale: 0.2).combined(with: .opacity))
+                    Text("👆").font(.system(size: max(34, map.band * 1.5)))
+                        .position(x: p.x + map.band * 0.2, y: p.y + map.band * 0.55)
+                        .allowsHitTesting(false)
                 }
                 if done { ReadItCelebration(accent: accent).allowsHitTesting(false) }
             }
@@ -221,7 +215,7 @@ struct StrokeTracer: View {
             }
         }
         .onAppear { runDemo() }
-        .onDisappear { demoTimer?.invalidate() }
+        .onDisappear { demoTimer?.invalidate(); idleTimer?.invalidate() }
     }
 
     // MARK: drawing
@@ -291,12 +285,13 @@ struct StrokeTracer: View {
             .onChanged { v in
                 guard !done, strokeIndex < item.strokes.count else { return }
                 if demo != nil { stopDemo() }
+                armIdle()
                 let s = item.strokes[strokeIndex]
                 let target = m.view(s.points[min(progress, s.points.count - 1)])
                 if live.isEmpty {
                     // A touch counts only if it starts on the green dot (or where the
                     // finger last left off). Anywhere else, the dot pulses: start here.
-                    started = dist(v.location, target) < m.band * 1.4
+                    started = dist(v.location, target) < m.band * 2.4
                     if !started { pulse() }
                 }
                 live.append(v.location)
@@ -337,21 +332,30 @@ struct StrokeTracer: View {
     /// A pen tip runs through every stroke in order — watch, then do.
     private func runDemo() {
         stopDemo()
-        guard !done, !item.strokes.isEmpty else { return }
+        guard !done, strokeIndex < item.strokes.count else { return }
         demo = (strokeIndex, 0)
         demoTimer = Timer.scheduledTimer(withTimeInterval: 1 / 60, repeats: true) { _ in
             guard let d = demo else { return }
-            let pts = item.strokes[d.stroke].points.count
-            let dt = item.strokes[d.stroke].isDot ? 0.06 : max(0.012, 1.4 / CGFloat(pts))
+            let pts = item.strokes[d.stroke].points
+            let len = zip(pts, pts.dropFirst()).reduce(CGFloat(0)) { $0 + hypot($1.1.x - $1.0.x, $1.1.y - $1.0.y) }
+            // About a second and a half per stroke: slow enough to follow with the eye.
+            let dt = item.strokes[d.stroke].isDot ? 0.04 : 1 / (60 * max(1.0, Double(len) * 1.7))
             var t = d.t + dt
             var s = d.stroke
             if t >= 1 { s += 1; t = 0 }
-            if s >= item.strokes.count { stopDemo(); return }
+            if s >= item.strokes.count { stopDemo(); armIdle(); return }
             demo = (s, t)
         }
     }
 
     private func stopDemo() { demoTimer?.invalidate(); demoTimer = nil; demo = nil }
+    /// A pause of five seconds shows the way again.
+    private func armIdle() {
+        idleTimer?.invalidate()
+        idleTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: false) { _ in
+            if !done && live.isEmpty { runDemo() }
+        }
+    }
 }
 
 /// Unit coordinates (the stroke language) to view coordinates for one item.

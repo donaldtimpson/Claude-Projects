@@ -137,7 +137,11 @@ struct ProfilePickerView: View {
             withAnimation(.spring(response: 0.55, dampingFraction: 0.8)) { shown = true }
             // Never named anyone: the first question is who has been playing so far.
             if profiles.all.isEmpty { editing = .first }
+            else if profiles.all.count > 1 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { ShellVoice.say("Who's playing? Tap your seal!") }
+            }
         }
+        .onDisappear { ShellVoice.stop() }
     }
 
     // MARK: Chrome

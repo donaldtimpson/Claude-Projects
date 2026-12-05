@@ -120,8 +120,6 @@ struct QuizView: View {
                     }
                     .buttonStyle(.plain)
                 }
-                Text(reads ? "Find the picture" : "Tap to hear it again")
-                    .font(.andika(13)).foregroundStyle(Skin.live.onSkySoft)
             }
         }
     }
@@ -168,6 +166,7 @@ struct QuizView: View {
         }
         .buttonStyle(.plain)
         .disabled(!armed || out || right != nil)
+        .accessibilityLabel(w)
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: armed)
     }
 
@@ -201,6 +200,8 @@ struct QuizView: View {
 
     // MARK: dealing
 
+    @State private var prompted = false
+
     private func deal() {
         let pool = Pictures.showable
         guard pool.count > settings.quizChoices else { return }
@@ -219,12 +220,15 @@ struct QuizView: View {
         if reads {
             // Nothing to wait for, but still a beat so a fast tapper cannot answer
             // the next question with the tap that answered the last one.
+            if !prompted { prompted = true; Voice.shared.say("Which picture is this word?") }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
                 withAnimation { armed = true }
             }
         } else {
+            let ask = !prompted
+            prompted = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                Voice.shared.say(answer.word) {
+                Voice.shared.say(ask ? "Find the \(answer.word)!" : answer.word) {
                     withAnimation { armed = true }
                 }
             }

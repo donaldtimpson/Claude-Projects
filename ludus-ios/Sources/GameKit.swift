@@ -18,6 +18,11 @@ import SwiftUI
 // + its play view wrapped in `ArcadeShell`, which owns the HUD, the intro card (how to play,
 // goals, start level), the level-up banner, the pause card and the game-over card.
 //
+// A laurel earned mid-run is a moment of its own: `phase = .celebrating` freezes play exactly the
+// way a pause does (every `phase == .playing` guard stops), the shell shows the wreath and says it,
+// and "Keep going" carries on through `continueRun()` — a fresh board via `onBegin()`, as on resume.
+// Plain level-ups don't stop play: the shell marks them in the HUD only (never over the play area).
+//
 // Pausing (✕ mid-run, or the app leaving the foreground) sets `phase = .paused`, so every
 // `phase == .playing` guard in a game stops it: timelines freeze, loops exit, pending timeouts
 // drop. Resuming deals a fresh board through `onBegin()` at the same level, keeping score,
@@ -78,8 +83,17 @@ struct ArcadeResult {
     let level: Int, startLevel: Int
     let newBest: Bool
     let medalBefore: Medal, medalAfter: Medal
+    /// The highest level ever reached in this game before this run, and after it.
+    var bestBefore: Int = 0, bestAfter: Int = 0
+    /// The run ended because the hearts ran out (rather than the child leaving).
+    var outOfHearts = false
     var newMedal: Bool { medalAfter > medalBefore }
+    var newBestLevel: Bool { bestAfter > bestBefore && bestBefore > 0 }
 }
+
+/// What the game pays out, in denarii. ONE function so the rates live in one place
+/// (`ArcadeModel.payout(_:)`).
+enum PayoutEvent { case rightAnswer, levelUp }
 
 /// A short "how to play" line: a big glyph and a few words (7-year-olds read slowly — keep it short).
 struct HowTo: Hashable {
@@ -92,7 +106,7 @@ struct HowTo: Hashable {
 /// wrong one; read `level` (1…) to pick the difficulty of the NEXT question.
 @MainActor
 class ArcadeModel: ObservableObject {
-    enum Phase { case intro, playing, paused, over }
+    enum Phase { case intro, playing, paused, celebrating, over }
     @Published var phase: Phase = .intro
     @Published var score = 0
     @Published var den = 0
@@ -105,6 +119,14 @@ class ArcadeModel: ObservableObject {
     @Published var heartBack = false       // the last level-up restored a heart
     @Published var result: ArcadeResult?
     @Published var lastMiss = 0            // bumps on every miss (games may flash/shake)
+    /// Bumps on every payout; `lastPay` is how many denarii it was (the HUD flies that many coins).
+    @Published private(set) var pays = 0
+    @Published private(set) var lastPay = 0
+    /// The laurel being celebrated while `phase == .celebrating`.
+    @Published private(set) var celebration: Medal?
+
+    /// The run in progress, if any (so the app can close it — e.g. before asking "Who's playing?").
+    static weak var live: ArcadeModel?
 
     let key: String
     let goal: GameGoal
@@ -132,8 +154,12 @@ class ArcadeModel: ObservableObject {
         let lv = max(1, debugStart ?? start ?? startLevel)
         startLevel = lv
         score = 0; den = 0; hearts = maxHearts; combo = 0; ease = 0
-        level = lv; progress = 0; result = nil
+        level = lv; progress = 0; result = nil; celebration = nil
         medalAtStart = LudusProgress.medal(key, goal: goal)
+        medalSoFar = medalAtStart
+        bestAtStart = LudusProgress.maxLevel(key)
+        Self.live = self
+        LudusPlays.bump(key)
         phase = .playing
         Haptics.prime()
         onBegin()
@@ -207,6 +233,25 @@ class ArcadeModel: ObservableObject {
     /// game can be checked end to end (levels climb, laurels land, the run ends) without touching.
     func botAct(correct: Bool) {}
 
+    /// THE payout rates, in denarii. Every game pays the same (fair across the arcade); change the
+    /// rates here and nowhere else. The HUD flies `lastPay` coins into the purse on each payout.
+    /// Frontier pay (`LudusEconomy.pay`): 2 a right answer at or above the child's own best Gradus in
+    /// this game, else 1; +10 for climbing to a new best level, else +5. Called before the new level
+    /// is recorded, so `maxLevel` is still the best from before this answer.
+    func payout(_ event: PayoutEvent) -> Int {
+        let best = LudusProgress.maxLevel(key)
+        switch event {
+        case .rightAnswer: return LudusEconomy.pay(level: level, best: best)
+        case .levelUp: return LudusEconomy.pay(level: level, best: best, climbed: true)
+        }
+    }
+
+    private func pay(_ events: PayoutEvent...) {
+        let n = events.reduce(0) { $0 + payout($1) }
+        guard n > 0 else { return }
+        den += n; lastPay = n; pays += 1
+    }
+
     /// A correct answer. `points` is the base value; the combo multiplies it (capped so a long
     /// streak doesn't dwarf everything). Returns true if this answer climbed a level.
     @discardableResult
@@ -215,20 +260,29 @@ class ArcadeModel: ObservableObject {
         combo += 1
         ease = max(0, ease - 0.15)
         let pts = points * min(combo, 5)
-        score += pts                    // denarii: "frontier pay" (LudusEconomy.pay) — 2 at the child's own best, else 1…
-        den += LudusEconomy.pay(level: level, best: LudusProgress.maxLevel(key))
+        score += pts
         progress += 1
         if progress >= perLevel(level) {
             progress = 0; level += 1; levelUps += 1
-            den += LudusEconomy.pay(level: level, best: LudusProgress.maxLevel(key), climbed: true)   // …+10 a new best level, else +5
+            pay(.rightAnswer, .levelUp)
             heartBack = hearts < maxHearts
             hearts = min(maxHearts, hearts + 1)
             LudusProgress.record(level: level, for: key)
             Haptics.success()
-            Sfx.play(.levelUp)
             onLevelUp()
+            // A new laurel: stop the run for its own moment (the shell shows and says it).
+            let m = LudusProgress.medal(level: level, goal: goal)
+            if m > medalSoFar {
+                medalSoFar = m
+                celebration = m
+                phase = .celebrating
+                Sfx.play(.win)
+            } else {
+                Sfx.play(.levelUp)
+            }
             return true
         }
+        pay(.rightAnswer)
         Haptics.tap(0.5 + Double(min(combo, 6)) * 0.06)
         Sfx.play(.correct(combo: combo))
         return false
@@ -264,6 +318,16 @@ class ArcadeModel: ObservableObject {
         phase = .paused
     }
 
+    /// After a laurel's moment: back into the run on a fresh board (the game's pending steps were
+    /// dropped by its `phase == .playing` guards while the run stood still).
+    func continueRun() {
+        guard phase == .celebrating else { return }
+        celebration = nil
+        combo = 0
+        phase = .playing
+        onBegin()
+    }
+
     /// Back into the run on a fresh board at the same level; score, hearts and progress stay.
     func resume() {
         guard phase == .paused else { return }
@@ -273,7 +337,8 @@ class ArcadeModel: ObservableObject {
     }
 
     func finish(_ reason: String) {
-        guard phase == .playing || phase == .paused else { return }
+        guard phase == .playing || phase == .paused || phase == .celebrating else { return }
+        celebration = nil
         let before = medalAtStart
         // `record` already ran on each level-up; this covers runs that started at a level. The
         // level the run REACHED counts — a run that ends partway through level 3 has reached 3.
@@ -283,13 +348,36 @@ class ArcadeModel: ObservableObject {
         let isBest = LudusStore.recordBest(key, score)
         result = ArcadeResult(reason: reason, score: score, best: LudusStore.best(key), den: den,
                               level: level, startLevel: startLevel, newBest: isBest,
-                              medalBefore: before, medalAfter: after)
+                              medalBefore: before, medalAfter: after,
+                              bestBefore: bestAtStart, bestAfter: LudusProgress.maxLevel(key),
+                              outOfHearts: hearts <= 0)
         phase = .over
-        if after > before { Haptics.success(); Sfx.play(.win) }
+        if Self.live === self { Self.live = nil }
+        // (A laurel won mid-run already had its fanfare.)
+        if after > medalSoFar { Haptics.success(); Sfx.play(.win) }
     }
 
     /// The laurel held when the run began (`record(level:)` runs mid-run on each level-up).
     private var medalAtStart: Medal = .none
+    /// The best laurel this run has celebrated so far.
+    private var medalSoFar: Medal = .none
+    /// The highest level ever reached in this game when the run began.
+    private var bestAtStart = 0
+}
+
+/// How many runs a child has started in each game (the full intro shows for the first two).
+enum LudusPlays {
+    static func key(_ game: String) -> String { "ludus_plays_\(game)" }
+    static func count(_ game: String) -> Int {
+        let n = LudusStore.defaults.integer(forKey: key(game))
+        // Saves from before this was counted: anyone past level 1 has clearly played it.
+        return LudusProgress.maxLevel(game) > 1 ? max(n, 2) : n
+    }
+    static func bump(_ game: String) {
+        LudusStore.defaults.set(LudusStore.defaults.integer(forKey: key(game)) + 1, forKey: key(game))
+    }
+    /// The full spoken how-to plays for the first two runs; after that, straight in.
+    static func wantsFullIntro(_ game: String) -> Bool { count(game) < 2 }
 }
 
 extension GameID {
@@ -302,12 +390,24 @@ extension GameID {
 
 // MARK: - Shell
 
-/// Wraps a game's play area with the shared HUD, intro card, level-up banner and game-over card.
+/// Hooks other parts of the app plug into the shell (it's generic, so they can't be static stored
+/// members of `ArcadeShell` itself — `ArcadeShell.goalView` forwards here).
+@MainActor
+enum ArcadeHooks {
+    /// Drawn on the game-over card under the coins: what the child is saving up for (a picture and a
+    /// fill bar). Nil = nothing. The economy sets this at launch.
+    static var goalView: ((ArcadeResult) -> AnyView)? = nil
+}
+
+/// Wraps a game's play area with the shared HUD, intro, laurel moment, pause and game-over cards.
 /// The play area should do nothing (no timers, no spawns) unless `model.phase == .playing`.
 ///
 /// Every game should feel like its OWN place: pass a `backdrop` (the game's scene — a cave, a sea,
-/// a kitchen…) and it is used behind play, the intro card and the game-over card alike. Without
+/// a kitchen…) and it is used behind play, the intro and the game-over card alike. Without
 /// one, the shell falls back to the house Tyrian-purple field.
+///
+/// The shell SPEAKS (ShellVoice): the how-to on a first play, the laurel moment, the game-over
+/// summary — a 7-year-old who can't read the cards still knows what happened.
 struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
     @ObservedObject var model: Model
     let spec: GameSpec
@@ -325,7 +425,27 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
         self.onClose = onClose; self.backdrop = backdrop(); self.content = content()
     }
 
-    @State private var banner = false
+    /// The economy's goal widget on the game-over card (see `ArcadeHooks.goalView`).
+    @MainActor static var goalView: ((ArcadeResult) -> AnyView)? {
+        get { ArcadeHooks.goalView }
+        set { ArcadeHooks.goalView = newValue }
+    }
+
+    /// 3-2-1 before a run (nil = not counting; 0 = "Go!"). `countLevel` = the level it starts at.
+    @State private var count: Int?
+    @State private var countLevel = 1
+    @State private var countSeq = 0
+    /// The intro shows its full spoken how-to (else the quick "start where?" card).
+    @State private var fullIntro = true
+    @State private var introReady = false
+    /// The pause card was opened from "?": it reads the how-to aloud.
+    @State private var helpMode = false
+    @State private var leaving = false
+    @State private var coins: [FlyingCoin] = []
+    @State private var purseFrame: CGRect = .zero
+    @State private var pursePulse = 0
+    @State private var levelPulse = 0
+    @State private var heartsNotice = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -339,15 +459,15 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
     private var stage: some View {
         GeometryReader { g in
             let layout = ArcadeLayout(size: g.size, wide: spec.game.map { ArcadeLayout.wideGames.contains($0) } ?? false)
-            stage(layout)
+            stage(layout, size: g.size)
                 .onChange(of: layout) { _ in model.pause() }   // rotated mid-run: let the child re-settle
         }
     }
 
-    private func stage(_ layout: ArcadeLayout) -> some View {
+    private func stage(_ layout: ArcadeLayout, size: CGSize) -> some View {
         ZStack {
             backdrop.ignoresSafeArea()
-            // Off the tree under the intro card, so a game's own animated scene isn't running
+            // Off the tree under the intro, so a game's own animated scene isn't running
             // (or drawn a second time) behind it.
             if model.phase != .intro {
                 if layout.column {
@@ -361,44 +481,81 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
                 }
             }
             if layout.column { rails } else { hud }
-            if banner {
-                LevelBanner(level: model.level, heartBack: model.heartBack, accent: accent)
-                    .transition(.scale(scale: 0.6).combined(with: .opacity))
-                    .allowsHitTesting(false)
+            // Coins flying from the play area into the purse.
+            ForEach(coins) { c in
+                CoinSprite(coin: c, to: CGPoint(x: purseFrame.midX, y: purseFrame.midY))
             }
-            if model.phase == .intro {
-                ZStack {
-                    Color.black.opacity(0.35).ignoresSafeArea()
-                    ArcadeIntroView(spec: spec, model: model, accent: accent, landscape: layout.landscape, onClose: onClose)
-                }
-                .transition(.opacity)
-            }
-            if model.phase == .paused {
-                ArcadePauseView(model: model, accent: accent, maxWidth: layout.cardWidth,
-                                onResume: { withAnimation(.easeOut(duration: 0.2)) { model.resume() } },
-                                onLeave: { withAnimation(.easeOut(duration: 0.2)) { model.finish("You left the arena") } })
+            .allowsHitTesting(false)
+            if model.phase == .intro { intro(layout) }
+            if model.phase == .celebrating, let m = model.celebration {
+                LaurelMoment(spec: spec, medal: m, goal: model.goal, maxWidth: layout.cardWidth,
+                             onContinue: { withAnimation(.easeOut(duration: 0.25)) { model.continueRun() } })
                     .transition(.opacity)
             }
-            if model.phase == .over, let r = model.result {
-                ArcadeOverView(spec: spec, result: r, goal: model.goal, accent: accent, maxWidth: layout.cardWidth,
-                               onAgain: { withAnimation(.easeOut(duration: 0.2)) { model.begin(level: r.startLevel) } },
-                               onMenu: { withAnimation(.easeOut(duration: 0.2)) { model.phase = .intro } },
+            if model.phase == .paused {
+                ArcadePauseView(spec: spec, model: model, maxWidth: layout.cardWidth,
+                                speakHowTo: helpMode,
+                                onResume: { helpMode = false; withAnimation(.easeOut(duration: 0.2)) { model.resume() } },
+                                onLeave: leave)
+                    .transition(.opacity)
+            }
+            if model.phase == .over, let r = model.result, !leaving, count == nil {
+                ArcadeOverView(spec: spec, result: r, goal: model.goal, maxWidth: layout.cardWidth,
+                               nextStart: model.startChoices.last.flatMap { $0 > r.startLevel ? $0 : nil },
+                               onAgain: { startCount(at: r.startLevel) },
+                               onSkip: { lv in startCount(at: lv) },
                                onClose: onClose)
                     .transition(.opacity)
             }
-        }
-        .onChange(of: model.levelUps) { _ in
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { banner = true }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) {
-                withAnimation(.easeIn(duration: 0.25)) { banner = false }
+            if let n = count {
+                CountdownView(n: n, onClose: { cancelCount(); onClose() },
+                              onHelp: {
+                                  cancelCount()
+                                  if model.phase == .over { model.phase = .intro }
+                                  fullIntro = true; introReady = true
+                              })
+                    .transition(.opacity)
             }
+        }
+        .coordinateSpace(name: ArcadeShellSpace.name)
+        .onPreferenceChange(PurseFrameKey.self) { purseFrame = $0 }
+        .onChange(of: model.pays) { _ in flyCoins(size: size) }
+        .onChange(of: model.levelUps) { _ in levelPulse += 1 }
+        .onChange(of: model.level) { lv in
+            // Level 1 was practice; from 2 a miss costs a heart — say so, once per run.
+            guard lv == 2, model.startLevel == 1, showHearts, model.phase == .playing else { return }
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { heartsNotice = true }
+            // (Not spoken: it would cut off the game's own spoken prompt for the next question.)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
+                withAnimation(.easeIn(duration: 0.3)) { heartsNotice = false }
+            }
+        }
+        .onChange(of: model.phase) { p in
+            if p == .intro && count == nil { prepareIntro() }
+            if p == .playing { leaving = false }
+            #if DEBUG
+            // The autoplayer can't tap "Keep going": carry on by itself.
+            if p == .celebrating, ProcessInfo.processInfo.environment["LUDUS_BOT"] != nil {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { model.continueRun() }
+            }
+            #endif
         }
         .onAppear {
             #if DEBUG
             let env = ProcessInfo.processInfo.environment
-            if env["LUDUS_AUTOPLAY"] != nil || env["LUDUS_BOT"] != nil { model.begin() }
+            if env["LUDUS_AUTOPLAY"] != nil || env["LUDUS_BOT"] != nil { model.begin(); return }
+            if env["LUDUS_INTRO"] == "full" { fullIntro = true; introReady = true; return }
+            if env["LUDUS_INTRO"] == "quick" { fullIntro = false; introReady = true; return }
+            if env["LUDUS_INTRO"] == "count" { startCount(at: 1); return }
+            if env["LUDUS_PAUSE"] != nil {   // straight into a run, then the "?" card (screenshots)
+                model.begin()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2) { openHelp() }
+                return
+            }
             #endif
+            prepareIntro()
         }
+        .onDisappear { ShellVoice.stop() }
         #if DEBUG
         // The autoplayer runs as a task (not a Timer stored on this struct, which restarted on every
         // redraw and starved fast-redrawing games).
@@ -414,38 +571,163 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
         #endif
     }
 
+    // MARK: Intro → 3-2-1 → play
+
+    /// First two plays of a game: the full, spoken how-to. After that, straight into a 3-2-1 — or,
+    /// once a laurel has opened a later starting level, a quick "start where?" card first.
+    private func prepareIntro() {
+        guard model.phase == .intro else { return }
+        if !model.startChoices.contains(model.startLevel) { model.startLevel = 1 }
+        fullIntro = LudusPlays.wantsFullIntro(model.key)
+        introReady = true
+        if !fullIntro && model.startChoices.count == 1 { startCount(at: 1) }
+    }
+
+    @ViewBuilder private func intro(_ layout: ArcadeLayout) -> some View {
+        if introReady && count == nil {
+            ArcadeIntroView(spec: spec, model: model, full: fullIntro, landscape: layout.landscape,
+                            onClose: onClose,
+                            onHelp: { withAnimation(.easeOut(duration: 0.2)) { fullIntro = true } },
+                            onStart: { lv in startCount(at: lv) })
+                .transition(.opacity)
+        }
+    }
+
+    private func startCount(at level: Int) {
+        ShellVoice.stop()
+        countSeq += 1
+        let seq = countSeq
+        countLevel = level
+        withAnimation(.easeOut(duration: 0.2)) {
+            if model.phase == .over { model.phase = .intro }
+            count = 3
+        }
+        Sfx.play(.tick)
+        func step(_ n: Int) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+                guard seq == countSeq, count != nil else { return }
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { count = n }
+                if n > 0 {
+                    Sfx.play(.tick)
+                    step(n - 1)
+                } else {
+                    Sfx.play(.whoosh)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                        guard seq == countSeq else { return }
+                        withAnimation(.easeOut(duration: 0.2)) { count = nil; model.begin(level: countLevel) }
+                    }
+                }
+            }
+        }
+        step(2)
+    }
+
+    private func cancelCount() {
+        countSeq += 1
+        withAnimation(.easeOut(duration: 0.15)) { count = nil }
+    }
+
+    /// Leaving from the pause card: the run ends (keeping what it earned) and the game closes at once;
+    /// the world page shows the coins as a toast.
+    private func leave() {
+        ShellVoice.stop()
+        let den = model.den
+        leaving = true
+        model.finish("You left")
+        if den > 0 { ShellToast.shared.show(coins: den) }
+        onClose()
+    }
+
+    // MARK: Coins
+
+    private func flyCoins(size: CGSize) {
+        guard model.phase == .playing || model.phase == .celebrating, purseFrame != .zero else { return }
+        let n = min(max(model.lastPay, 1), 6)
+        let base = CGPoint(x: size.width / 2, y: size.height * 0.5)
+        let batch = (0..<n).map { i in
+            FlyingCoin(from: CGPoint(x: base.x + .random(in: -50...50), y: base.y + .random(in: -40...40)),
+                       delay: Double(i) * 0.07)
+        }
+        coins.append(contentsOf: batch)
+        let ids = Set(batch.map(\.id))
+        DispatchQueue.main.asyncAfter(deadline: .now() + CoinSprite.flight) {
+            pursePulse += 1
+            Sfx.play(.coin, volume: 0.3)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + CoinSprite.flight + Double(n) * 0.07 + 0.1) {
+            coins.removeAll { ids.contains($0.id) }
+        }
+    }
+
+    // MARK: HUD
+
+    private func openHelp() {
+        guard model.phase == .playing, !model.dying else { return }
+        helpMode = true
+        withAnimation(.easeOut(duration: 0.2)) { model.pause() }
+    }
+
+    private func pauseRun() {
+        helpMode = false
+        withAnimation(.easeOut(duration: 0.2)) { model.pause() }
+    }
+
+    /// The laurel path on smoked glass (replaces the old GRADUS pill): where the run stands, the
+    /// wreaths ahead, the way to the next step filling.
+    private var path: some View {
+        LaurelPath(goal: model.goal, level: model.level, best: LudusProgress.maxLevel(model.key),
+                   progress: Double(model.progress) / Double(max(1, model.perLevel(model.level))),
+                   style: .hud, pulse: levelPulse)
+            .padding(.horizontal, 6)
+            .background(luGlass(14))
+    }
+
+    private var status: some View {
+        StatusPill(hearts: model.hearts, maxHearts: model.maxHearts, showHearts: showHearts,
+                   practice: model.level == 1, den: model.den, pulse: pursePulse)
+            .overlay(alignment: .topTrailing) {
+                if heartsNotice {
+                    Text("Now hearts count!")
+                        .font(luFont(15, .heavy)).foregroundStyle(.white)
+                        .fixedSize()
+                        .padding(.horizontal, 12).padding(.vertical, 7)
+                        .background(Capsule().fill(Color(hex: Lu.coral)))
+                        .shadow(color: .black.opacity(0.3), radius: 4, y: 2)
+                        .offset(y: 54)
+                        .transition(.scale(scale: 0.5, anchor: .top).combined(with: .opacity))
+                        .allowsHitTesting(false)
+                }
+            }
+    }
+
     private var hud: some View {
         VStack {
-            HStack(alignment: .top, spacing: 8) {
+            HStack(alignment: .top, spacing: 6) {
                 // Mid-run, ✕ pauses first: leaving from the pause card keeps what the run earned.
-                LudusCloseButton { withAnimation(.easeOut(duration: 0.2)) { model.pause() } }
-                StatPill(label: "SCORE", value: "\(model.score)", valueHex: Lu.gold)
-                Spacer(minLength: 4)
-                if showHearts { HeartsRow(hearts: model.hearts, maxHearts: model.maxHearts) }
-                Spacer(minLength: 4)
-                LevelPill(level: model.level, progress: model.progress,
-                          per: model.perLevel(model.level), accent: accent)
+                LudusCloseButton { pauseRun() }
+                HelpButton { openHelp() }
+                path.frame(maxWidth: .infinity)
+                status
             }
             Spacer()
         }
-        .padding(.horizontal, 12).padding(.top, 4)
+        .padding(.horizontal, 10).padding(.top, 4)
         .opacity(model.phase == .playing ? 1 : 0)
     }
 
     /// Landscape tablet: the HUD moves off the play column into the side rails, a size up.
     private var rails: some View {
         HStack(alignment: .top, spacing: 0) {
-            VStack(alignment: .leading, spacing: 14) {
-                LudusCloseButton { withAnimation(.easeOut(duration: 0.2)) { model.pause() } }
-                StatPill(label: "SCORE", value: "\(model.score)", valueHex: Lu.gold)
+            HStack(spacing: 10) {
+                LudusCloseButton { pauseRun() }
+                HelpButton { openHelp() }
             }
             .scaleEffect(1.3, anchor: .topLeading)
             .padding(.leading, 20).padding(.top, 16)
             Spacer(minLength: ArcadeLayout.columnWidth)
-            VStack(alignment: .trailing, spacing: 14) {
-                LevelPill(level: model.level, progress: model.progress,
-                          per: model.perLevel(model.level), accent: accent)
-                if showHearts { HeartsRow(hearts: model.hearts, maxHearts: model.maxHearts) }
+            VStack(alignment: .trailing, spacing: 12) {
+                path.frame(width: 200)
+                status
             }
             .scaleEffect(1.3, anchor: .topTrailing)
             .padding(.trailing, 20).padding(.top, 16)
@@ -582,350 +864,70 @@ extension ArcadeShell where Backdrop == LudusBackground {
     }
 }
 
-/// HUD pill: the level as a Roman numeral, with pips filling toward the next level.
-struct LevelPill: View {
-    let level: Int, progress: Int, per: Int
-    var accent: UInt = Lu.gold
+
+// MARK: - Game emblems
+
+/// A game's emblem (intro card, world page, Tabularium). Usually an emoji; a game with no fitting
+/// emoji names a drawn one instead (`"draw:pharos"` — there is no lighthouse emoji, and 🗼 is
+/// the Tokyo Tower).
+struct GameEmblem: View {
+    let icon: String
+    let size: CGFloat           // the emoji's font size; a drawn emblem fills the same box
     var body: some View {
-        VStack(spacing: 3) {
-            Text("GRADUS").font(luFont(9, .heavy)).tracking(1.4).foregroundStyle(Color(hex: Lu.inkDim))
-            Text(romanNumeral(level)).font(luSerif(19, .black)).foregroundStyle(Color(hex: Lu.ink))
-                .lineLimit(1).minimumScaleFactor(0.6)
-            HStack(spacing: 2) {
-                ForEach(0..<max(per, 1), id: \.self) { i in
-                    Capsule().fill(Color(hex: i < progress ? accent : Lu.line))
-                        .frame(width: per > 8 ? 4 : 6, height: 4)
-                }
-            }
-        }
-        .padding(.horizontal, 10).padding(.vertical, 5)
-        .frame(minWidth: 64)
-        .background(luGlass(14))
-        .animation(.easeOut(duration: 0.2), value: progress)
-    }
-}
-
-private struct LevelBanner: View {
-    let level: Int
-    let heartBack: Bool
-    let accent: UInt
-    var body: some View {
-        VStack(spacing: 2) {
-            Text("LEVEL UP").font(luFont(14, .heavy)).tracking(3).foregroundStyle(Color(hex: Lu.mint))
-            LaurelFrame(size: 30) {
-                Text("Gradus \(romanNumeral(level))").font(luSerif(38, .black))
-                    .foregroundStyle(LinearGradient(colors: [.white, Color(hex: Lu.gold)], startPoint: .top, endPoint: .bottom))
-            }
-            if heartBack {
-                Text("+1 ♥").font(luFont(15, .heavy)).foregroundStyle(Color(hex: Lu.coral)).opacity(0.9)
-            }
-        }
-        .padding(.horizontal, 22).padding(.vertical, 14)
-        .background(RoundedRectangle(cornerRadius: 22).fill(Color(hex: Lu.ground).opacity(0.88))
-            .overlay(RoundedRectangle(cornerRadius: 22).stroke(Color(hex: Lu.goldLine), lineWidth: 2)))
-        .shadow(color: .black.opacity(0.4), radius: 12, y: 6)
-    }
-}
-
-/// A laurel wreath glyph in a medal's metal (dim when not yet earned).
-struct LaurelMedal: View {
-    let medal: Medal
-    var earned: Bool
-    var size: CGFloat = 26
-    var body: some View {
-        HStack(spacing: -size * 0.18) {
-            Image(systemName: "laurel.leading")
-            Image(systemName: "laurel.trailing")
-        }
-        .font(.system(size: size, weight: .bold))
-        .foregroundStyle(Color(hex: earned ? medal.hex : Lu.line))
-        .shadow(color: earned ? Color(hex: medal.hex).opacity(0.5) : .clear, radius: 6)
-    }
-}
-
-/// Before a run: what the game is, how to play (icons + few words), the three laurel goals, and
-/// which level to start at.
-private struct ArcadeIntroView: View {
-    let spec: GameSpec
-    @ObservedObject var model: ArcadeModel
-    let accent: UInt
-    var landscape = false
-    let onClose: () -> Void
-
-    var body: some View {
-        Group {
-            if landscape {
-                // Sideways tablet: the game's face on the left, how to play and PLAY on the right.
-                VStack(spacing: 0) {
-                    HStack { LudusCloseButton(action: onClose); Spacer() }
-                    HStack(alignment: .center, spacing: 36) {
-                        VStack(spacing: 16) {
-                            title(iconSize: 96, titleSize: 42)
-                            goals
-                            reachedNote
-                        }
-                        .frame(maxWidth: .infinity)
-                        VStack(spacing: 16) {
-                            howTo
-                            startPicker
-                            playButton
-                        }
-                        .frame(maxWidth: .infinity)
-                    }
-                    .frame(maxWidth: 1000)
-                    .frame(maxHeight: .infinity)
-                }
-                .padding(.horizontal, 28).padding(.top, 8).padding(.bottom, 16)
-            } else {
-                VStack(spacing: 14) {
-                    HStack { LudusCloseButton(action: onClose); Spacer() }
-                    Spacer(minLength: 0)
-                    title(iconSize: 64, titleSize: 32)
-                    howTo
-                    goals
-                    reachedNote
-                    startPicker
-                    Spacer(minLength: 0)
-                    playButton.padding(.bottom, 8)
-                }
-                .padding(.horizontal, 20).padding(.top, 4)
-            }
-        }
-        .onAppear {
-            if !model.startChoices.contains(model.startLevel) { model.startLevel = 1 }
-        }
-    }
-
-    private func title(iconSize: CGFloat, titleSize: CGFloat) -> some View {
-        VStack(spacing: 14) {
-            Text(spec.icon).font(.system(size: iconSize))
-            Text(spec.title).font(luSerif(titleSize, .black)).foregroundStyle(Color(hex: Lu.ink))
-                .multilineTextAlignment(.center).minimumScaleFactor(0.6).lineLimit(2)
-        }
-    }
-
-    private var howTo: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ForEach(spec.howTo, id: \.self) { h in
-                HStack(spacing: 12) {
-                    Text(h.icon).font(.system(size: 28)).frame(width: 40)
-                    Text(h.text).font(luFont(18, .bold)).foregroundStyle(Color(hex: Lu.ink))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(luGlass(18))
-    }
-
-    /// The three laurels and the level each needs.
-    private var goals: some View {
-        let medal = LudusProgress.medal(model.key, goal: model.goal)
-        return HStack(spacing: 0) {
-            ForEach([Medal.bronze, .silver, .gold], id: \.self) { m in
-                let lv = model.goal.levels[m.rawValue - 1]
-                VStack(spacing: 4) {
-                    LaurelMedal(medal: m, earned: medal >= m)
-                    Text("Gradus \(romanNumeral(lv))").font(luFont(12, .heavy))
-                        .foregroundStyle(Color(hex: medal >= m ? m.hex : Lu.inkDim))
-                }
-                .frame(maxWidth: .infinity)
-            }
-        }
-        .padding(.vertical, 10)
-        .background(luGlass(18))
-    }
-
-    @ViewBuilder private var reachedNote: some View {
-        let reached = LudusProgress.maxLevel(model.key)
-        if LudusProgress.medal(model.key, goal: model.goal) == .none {
-            Text(reached > 1 ? "Best so far: Gradus \(romanNumeral(reached)) — reach \(romanNumeral(model.goal.won)) to win!"
-                             : "Reach Gradus \(romanNumeral(model.goal.won)) to win!")
-                .font(luFont(14, .bold)).foregroundStyle(Color(hex: Lu.inkDim))
-                .multilineTextAlignment(.center)
-        }
-    }
-
-    @ViewBuilder private var startPicker: some View {
-        let choices = model.startChoices
-        if choices.count > 1 {
-            VStack(spacing: 6) {
-                Text("START AT").font(luFont(11, .heavy)).tracking(2).foregroundStyle(Color(hex: Lu.inkDim))
-                HStack(spacing: 10) {
-                    ForEach(choices, id: \.self) { lv in
-                        Button { model.startLevel = lv } label: {
-                            Text(romanNumeral(lv)).font(luSerif(20, .black))
-                                .foregroundStyle(Color(hex: model.startLevel == lv ? Lu.inkDark : Lu.ink))
-                                .frame(width: 58, height: 44)
-                                .background(RoundedRectangle(cornerRadius: 12)
-                                    .fill(model.startLevel == lv ? Color(hex: accent) : Color.black.opacity(0.35))
-                                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.22), lineWidth: 1)))
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
-    }
-
-    private var playButton: some View {
-        LudusButton(title: "Play", fullWidth: true) {
-            withAnimation(.easeOut(duration: 0.2)) { model.begin() }
+        switch icon {
+        case "draw:pharos": PharosEmblem().frame(width: size * 1.15, height: size * 1.2)
+        default: Text(icon).font(.system(size: size))
         }
     }
 }
 
-/// After a run: how far it climbed, any laurel just earned, the next goal, score/best/denarii.
-private struct ArcadeOverView: View {
-    let spec: GameSpec
-    let result: ArcadeResult
-    let goal: GameGoal
-    let accent: UInt
-    let maxWidth: CGFloat
-    let onAgain: () -> Void
-    let onMenu: () -> Void
-    let onClose: () -> Void
-
-    @State private var pop = false
-
-    private var nextGoal: (Medal, Int)? {
-        switch result.medalAfter {
-        case .none: return (.bronze, goal.won)
-        case .bronze: return (.silver, goal.silver)
-        case .silver: return (.gold, goal.gold)
-        case .gold: return nil
-        }
-    }
-
+/// A little lighthouse: a striped tower on a rock, its lamp lit and throwing two beams.
+struct PharosEmblem: View {
     var body: some View {
-        ZStack {
-            ArcadeScrim()
-            VStack(spacing: 10) {
-                Text(result.reason.uppercased()).font(luFont(12, .heavy)).tracking(3)
-                    .foregroundStyle(Color(hex: Lu.grape))
-                if result.newMedal {
-                    VStack(spacing: 4) {
-                        LaurelMedal(medal: result.medalAfter, earned: true, size: 64)
-                            .scaleEffect(pop ? 1 : 0.3).rotationEffect(.degrees(pop ? 0 : -25))
-                        Text(result.medalAfter == .bronze ? "You won \(spec.title)!" : result.medalAfter.name + "!")
-                            .font(luSerif(26, .black)).foregroundStyle(Color(hex: result.medalAfter.hex))
-                            .multilineTextAlignment(.center)
-                        let gained = [0, 1, 3, 6][result.medalAfter.rawValue] - [0, 1, 3, 6][result.medalBefore.rawValue]
-                        HStack(spacing: 6) {
-                            Image("CoinGold").resizable().frame(width: 24, height: 24)
-                            Text("+\(gained) gold aure\(gained == 1 ? "us" : "i") for wonders and prizes")
-                                .font(luFont(16, .heavy)).foregroundStyle(Color(hex: Lu.gold))
-                        }
-                    }
-                } else {
-                    LaurelFrame(size: 30) {
-                        Text("Finis").font(luSerif(50, .black)).textCase(.uppercase).tracking(2)
-                            .foregroundStyle(LinearGradient(colors: [.white, Color(hex: Lu.gold), Color(hex: Lu.tangerine)],
-                                                            startPoint: .top, endPoint: .bottom))
-                    }
-                }
-                Text("You reached Gradus \(romanNumeral(result.level))")
-                    .font(luFont(18, .heavy)).foregroundStyle(Color(hex: Lu.ink))
-                HStack(spacing: 18) {
-                    ForEach([Medal.bronze, .silver, .gold], id: \.self) { m in
-                        LaurelMedal(medal: m, earned: result.medalAfter >= m, size: 24)
-                    }
-                }
-                if let (m, lv) = nextGoal {
-                    Text("Reach Gradus \(romanNumeral(lv)) for the \(m.name.lowercased())")
-                        .font(luFont(14, .bold)).foregroundStyle(Color(hex: Lu.inkDim))
-                        .multilineTextAlignment(.center)
-                }
-                HStack(spacing: 8) {          // flexible cards: never wider than the screen
-                    OverStat(label: "SCORE", value: "\(result.score)", hex: Lu.gold)
-                    OverStat(label: "BEST", value: "\(result.best)", hex: Lu.mint)
-                    OverStat(label: "DENARII", value: "+\(result.den)", hex: Lu.silver, coin: "CoinSilver")
-                }
-                .padding(.top, 4)
-                if result.newBest && !result.newMedal {
-                    Text("★ NEW BEST! ★").font(luFont(15)).foregroundStyle(Color(hex: Lu.mint))
-                }
-                // The saving goal (or the next stall card) as a picture and a fill bar — Album/AlbumKit.swift.
-                EconomyGoalView()
-                LudusButton(title: "Play Again", action: onAgain).padding(.top, 10)
-                HStack(spacing: 28) {
-                    Button("Change level", action: onMenu)
-                    Button("Done", action: onClose)
-                }
-                .font(luFont(15, .bold)).foregroundStyle(Color(hex: Lu.inkDim)).padding(.top, 4)
+        Canvas { ctx, s in
+            let w = s.width, h = s.height
+            func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * w, y: y * h) }
+            let ink = Color(hex: 0x3b2410), lw = max(1, w * 0.03)
+            // Beams.
+            for side in [-1.0, 1.0] as [CGFloat] {
+                var b = Path()
+                b.move(to: pt(0.5, 0.22))
+                b.addLine(to: pt(0.5 + side * 0.5, 0.06)); b.addLine(to: pt(0.5 + side * 0.5, 0.36)); b.closeSubpath()
+                ctx.fill(b, with: .linearGradient(Gradient(colors: [Color(hex: 0xffe680).opacity(0.95), Color(hex: 0xffe680).opacity(0.05)]),
+                                                  startPoint: pt(0.5, 0.22), endPoint: pt(0.5 + side * 0.5, 0.22)))
             }
-            .padding(20)
-            .frame(maxWidth: maxWidth)
-        }
-        .onAppear {
-            withAnimation(.spring(response: 0.5, dampingFraction: 0.55).delay(0.15)) { pop = true }
-        }
-    }
-}
-
-/// Mid-run pause: carry on, or leave keeping what the run has earned so far.
-private struct ArcadePauseView: View {
-    @ObservedObject var model: ArcadeModel
-    let accent: UInt
-    let maxWidth: CGFloat
-    let onResume: () -> Void
-    let onLeave: () -> Void
-
-    var body: some View {
-        ZStack {
-            ArcadeScrim()
-            VStack(spacing: 14) {
-                Text("PAUSED").font(luFont(12, .heavy)).tracking(3).foregroundStyle(Color(hex: Lu.grape))
-                Text("Gradus \(romanNumeral(model.level))").font(luSerif(38, .black))
-                    .foregroundStyle(LinearGradient(colors: [.white, Color(hex: Lu.gold)], startPoint: .top, endPoint: .bottom))
-                HStack(spacing: 8) {
-                    OverStat(label: "SCORE", value: "\(model.score)", hex: Lu.gold)
-                    OverStat(label: "DENARII", value: "+\(model.den)", hex: Lu.silver, coin: "CoinSilver")
-                }
-                LudusButton(title: "Keep playing", fullWidth: true, action: onResume).padding(.top, 8)
-                Button(action: onLeave) {
-                    Text(model.den > 0 ? "Leave and keep +\(model.den) denarii" : "Leave the arena")
-                        .font(luFont(15, .bold)).foregroundStyle(Color(hex: Lu.inkDim))
-                }
-                .buttonStyle(.plain)
-                .padding(.top, 2)
+            // Rock and sea.
+            var rock = Path()
+            rock.move(to: pt(0.1, 0.97)); rock.addQuadCurve(to: pt(0.5, 0.82), control: pt(0.2, 0.82))
+            rock.addQuadCurve(to: pt(0.9, 0.97), control: pt(0.8, 0.82)); rock.closeSubpath()
+            ctx.fill(rock, with: .color(Color(hex: 0x7a6650)))
+            ctx.fill(Path(roundedRect: CGRect(x: 0, y: 0.93 * h, width: w, height: 0.07 * h), cornerRadius: 0.035 * h),
+                     with: .color(Color(hex: 0x3f87b3)))
+            // Tower: a tapering trapezoid with red bands.
+            let tower = Path { p in
+                p.move(to: pt(0.39, 0.34)); p.addLine(to: pt(0.61, 0.34))
+                p.addLine(to: pt(0.67, 0.88)); p.addLine(to: pt(0.33, 0.88)); p.closeSubpath()
             }
-            .padding(20)
-            .frame(maxWidth: maxWidth)
-        }
-    }
-}
-
-/// What the game-over and pause cards sit on: the scene frosted and dimmed, so its sprites and
-/// prompt text can't show through the card's own words (a plain dim let apples and "? = 9"
-/// read straight through the laurel and the reward line).
-private struct ArcadeScrim: View {
-    var body: some View {
-        ZStack {
-            Rectangle().fill(.ultraThinMaterial).environment(\.colorScheme, .dark)
-            Color.black.opacity(0.62)
-        }
-        .ignoresSafeArea()
-    }
-}
-
-/// A result figure on the game-over and pause cards (flexible width).
-private struct OverStat: View {
-    let label: String, value: String
-    var hex: UInt = Lu.ink
-    var coin: String? = nil
-    var body: some View {
-        VStack(spacing: 2) {
-            Text(label).font(luFont(10, .heavy)).tracking(1.2).foregroundStyle(Color(hex: Lu.inkDim))
-            HStack(spacing: 4) {
-                if let coin { Image(coin).resizable().frame(width: 22, height: 22) }
-                Text(value).font(luFont(26)).monospacedDigit().foregroundStyle(Color(hex: hex))
-                    .lineLimit(1).minimumScaleFactor(0.5)
+            ctx.fill(tower, with: .color(Color(hex: 0xfbf3df)))
+            var bands = ctx
+            bands.clip(to: tower)
+            for y in [0.43, 0.61, 0.79] as [CGFloat] {
+                bands.fill(Path(CGRect(x: 0, y: y * h, width: w, height: 0.09 * h)), with: .color(Color(hex: 0xd8473a)))
             }
+            ctx.stroke(tower, with: .color(ink), lineWidth: lw)
+            ctx.fill(Path(roundedRect: CGRect(x: 0.46 * w, y: 0.74 * h, width: 0.08 * w, height: 0.14 * h), cornerRadius: 0.04 * w),
+                     with: .color(ink))
+            // Gallery, lantern room, dome.
+            ctx.fill(Path(roundedRect: CGRect(x: 0.33 * w, y: 0.31 * h, width: 0.34 * w, height: 0.05 * h), cornerRadius: 0.02 * w),
+                     with: .color(ink))
+            ctx.fill(Path(ellipseIn: CGRect(x: 0.32 * w, y: 0.07 * h, width: 0.36 * w, height: 0.3 * h)), with: .color(Color(hex: 0xffd27a).opacity(0.5)))
+            let lamp = CGRect(x: 0.41 * w, y: 0.17 * h, width: 0.18 * w, height: 0.14 * h)
+            ctx.fill(Path(lamp), with: .color(Color(hex: 0xfff3b0)))
+            ctx.stroke(Path(lamp), with: .color(ink), lineWidth: lw)
+            var dome = Path()
+            dome.move(to: pt(0.38, 0.175)); dome.addQuadCurve(to: pt(0.62, 0.175), control: pt(0.5, 0.03)); dome.closeSubpath()
+            ctx.fill(dome, with: .color(Color(hex: 0xd8473a)))
+            ctx.stroke(dome, with: .color(ink), lineWidth: lw)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 12)
-        .background(luGlass(16))
     }
 }

@@ -6,7 +6,7 @@ final class SwitchPlayerFlowTests: XCTestCase {
     func testSwitchPlayerFromTabularium() throws {
         for players in ["0", "2"] {
             let app = XCUIApplication()
-            app.launchEnvironment = ["LUDUS_MUTE": "1", "LUDUS_DEMO_PLAYERS": players]
+            app.launchEnvironment = ["LUDUS_MUTE": "1", "LUDUS_NO_ONBOARD": "1", "LUDUS_DEMO_PLAYERS": players]
             app.launch()
             if players == "2" {
                 // 2+ players: the picker greets at launch; pick the first seal.

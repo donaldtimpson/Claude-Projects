@@ -26,6 +26,38 @@ extension Album {
     }
 }
 
+extension Album {
+    static let hintKey = "ludus_album_hint_seen"
+    /// After the child's first game, until they've opened the album once: point at it.
+    static var hintDue: Bool { runs >= 1 && !LudusStore.defaults.bool(forKey: hintKey) }
+    static func hintSeen() { LudusStore.defaults.set(true, forKey: hintKey) }
+}
+
+/// A one-time hand over the home bar's album corner: "Your coins go here!" (spoken once).
+struct AlbumHint: View {
+    @State private var bob = false
+    var body: some View {
+        VStack(spacing: 2) {
+            Text("YOUR ALBUM").font(luCinzel(12, bold: true)).tracking(1.2)
+                .foregroundStyle(Color(hex: 0xfff3d6))
+                .padding(.horizontal, 10).padding(.vertical, 4)
+                .background(Capsule().fill(Fr.frame).overlay(Capsule().strokeBorder(Fr.gold, lineWidth: 1)))
+                .fixedSize()
+            Text("👇").font(.system(size: 40)).shadow(color: .black.opacity(0.4), radius: 3, y: 2)
+        }
+        .fixedSize()
+        .offset(y: bob ? 6 : -6)
+        .onAppear {
+            withAnimation(.easeInOut(duration: 0.6).repeatForever(autoreverses: true)) { bob = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                AlbumVoice.say("You earned coins! Tap your album to buy picture cards.")
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 private enum BadgeCache {
     nonisolated(unsafe) static var key = ""
     nonisolated(unsafe) static var value: Bool?

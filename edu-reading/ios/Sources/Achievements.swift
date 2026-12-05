@@ -23,6 +23,10 @@ enum Awards {
         // Early and easy: the first one should land in the first minute.
         Award(id: "first-word", name: "First Word", blurb: "You read a word out loud",
               face: "🌱", tint: 0x6FA368),
+        // Places must be reachable by a child who only ever presses Play — reading
+        // badges need the microphone or a grown-up, so these open the first places.
+        Award(id: "three-plays", name: "Sticker Collector", blurb: "Three Plays finished",
+              face: "🌟", tint: 0xE0A038, unlocksWorld: "meadow"),
         Award(id: "ten-words", name: "Ten Words", blurb: "Ten words read", face: "🔟",
               tint: 0x4E8FBF, unlocksWorld: "meadow"),
         Award(id: "letters-half", name: "Halfway Through", blurb: "Thirteen letters met",
@@ -33,7 +37,7 @@ enum Awards {
               face: "🎯", tint: 0xC98A3E),
         Award(id: "a-sentence", name: "A Whole Sentence", blurb: "You read a sentence",
               face: "📖", tint: 0x7A5EA8),
-        Award(id: "all-colours", name: "Every Colour", blurb: "All eleven colours",
+        Award(id: "all-colours", name: "Every Color", blurb: "All eleven colors",
               face: "🌈", tint: 0xD9646E),
         Award(id: "all-shapes", name: "Every Shape", blurb: "All fifteen shapes",
               face: "🔷", tint: 0x3E8FA8),
@@ -52,7 +56,7 @@ enum Awards {
         Award(id: "first-quiz", name: "Good Guess", blurb: "You found the right picture",
               face: "🎈", tint: 0x3E8FA8),
         Award(id: "quiz-twenty", name: "Sharp Eyes", blurb: "Twenty right in Find It",
-              face: "👀", tint: 0x2E7D6E, unlocksWorld: "meadow"),
+              face: "👀", tint: 0x2E7D6E),
         // Writing and spelling — doings, not sayings.
         Award(id: "first-write", name: "First Letter Written", blurb: "You traced a letter",
               face: "✏️", tint: 0x7A5EA8),
@@ -65,7 +69,7 @@ enum Awards {
         Award(id: "first-drawing", name: "First Drawing", blurb: "You drew a picture",
               face: "🖍️", tint: 0xE0724E),
         Award(id: "ten-drawings", name: "Little Artist", blurb: "Ten pictures drawn",
-              face: "🎨", tint: 0xC77CB0),
+              face: "🎨", tint: 0xC77CB0, unlocksWorld: "beach"),
         Award(id: "first-spell", name: "First Word Built", blurb: "You spelled a word",
               face: "🧩", tint: 0xC98A3E),
         Award(id: "spell-ten", name: "Ten Words Built", blurb: "Ten words spelled",
@@ -120,6 +124,8 @@ private struct AwardToastHost: ViewModifier {
             .overlay(alignment: .top) {
                 if let a = showing {
                     AwardToast(award: a)
+                        // Never blocks the back button or a choice underneath.
+                        .allowsHitTesting(false)
                         .transition(.move(edge: .top).combined(with: .opacity))
                         .padding(.top, 6)
                 }

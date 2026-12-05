@@ -49,7 +49,7 @@ struct MatchView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .noBackSwipe()
-        .onAppear { if cards.isEmpty { setup() } }
+        .onAppear { if cards.isEmpty { setup(); Voice.shared.say("Find the pairs!") } }
         .onChange(of: settings.matchPairs) { setup() }
     }
 

@@ -242,7 +242,15 @@ struct EconomyGoalView: View {
                 let coin = g.gold ? LudusEconomy.gold(g.price - have) : LudusEconomy.silver(g.price - have)
                 let line = ready ? "You can buy \(g.title) now! Open your album."
                     : (g.saving ? "Saving for \(g.title): \(coin) to go." : "\(g.title) is at the market stall: \(coin) to go.")
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { AlbumVoice.say(line) }
+                // wait for the shell's spoken summary to finish (up to ~12 s), then say ours
+                @MainActor func sayWhenQuiet(_ tries: Int) {
+                    if LibraryVoice.speaking && tries > 0 {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { sayWhenQuiet(tries - 1) }
+                    } else {
+                        AlbumVoice.say(line)
+                    }
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { sayWhenQuiet(25) }
             }
         }
     }

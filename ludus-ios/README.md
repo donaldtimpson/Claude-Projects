@@ -27,6 +27,9 @@ speaks (Library, Market…) can take a few seconds in the simulator while speech
 - **Rank, and the laurel corner, on the home bar → the Tabularium** (`TabulariumView.swift`):
   rank ladder, every game's laurels, the sound switch. The bar shows the laurel COUNT, never the
   gold balance (gold shows only where it's spent: the Wonders page and Prizes).
+- **First launch** (`Onboarding.swift`): a spoken "What's your name?" seal-maker (grown-up skip),
+  then a pointing hand at the Temple. **"Who's playing?"** comes back after 10+ min away when 2+
+  children share the device (`Profiles.swift`).
 - **Worlds catalog** (`Worlds.swift`) — every game's title, premise, how-to and routing.
 
 ## The economy (`Economy.swift`)
@@ -74,7 +77,29 @@ speaks (Library, Market…) can take a few seconds in the simulator while speech
 ## GameKit — how every game is built (`GameKit.swift`)
 
 A game = an `ArcadeModel` subclass + its play view inside `ArcadeShell`, which owns the HUD,
-the intro card (how to play, laurel goals, start level), the level-up banner and game-over.
+the intro, the 3-2-1, the laurel moment, the pause card and game-over (views in `ShellViews.swift`).
+The shell is built for a 7-year-old who can barely read:
+
+- **It speaks** (`ShellVoice`, on `LibraryVoice`): the how-to (each picture step lights as it's
+  read), the laurel moment, the game-over summary, "Now hearts count!". Silent under the sound
+  switch / `LUDUS_MUTE`.
+- **Intro:** the full spoken how-to for a game's first two plays (`LudusPlays`), then straight
+  into a 3-2-1 — or, once a laurel opened a later start, a quick "where do you start?" card.
+  "?" in the HUD pauses and reads the how-to again.
+- **One picture of progress, the laurel path** (`LaurelPath`): steps 1…8 with bronze / silver /
+  gold wreaths on the game's goal levels, Arabic numbers. Same picture in the intro, HUD, pause,
+  game-over and the world page's tablets. "Win" = the bronze laurel, everywhere.
+- **HUD:** ✕ (44 pt) · ? · laurel path · hearts over the run's coin purse (coins fly into it on
+  every payout). Level 1 shows PRACTICE instead of hearts (misses are free there).
+- **Laurel moment:** a laurel won mid-run sets `phase = .celebrating` — play freezes behind the
+  same `phase == .playing` guards as a pause; the wreath drops, the voice says it, "Keep going"
+  re-deals through `onBegin()`. Plain level-ups never cover play: the HUD marker bounces.
+- **Game over** is a celebration: the path climbs from the run's start to how far it got, the
+  coins count up, then ↻ Again · ⏭ Start at <laurel level> · 🏛 Back (64-pt pictures).
+  `ArcadeShell.goalView` (= `ArcadeHooks.goalView`) is a slot for the economy's goal widget; the app
+  sets it at launch to `EconomyGoalView` (saving goal or next stall card, picture + fill bar).
+- **Payout:** `ArcadeModel.payout(_:)` is THE one place the denarii rates live; it asks
+  `LudusEconomy.pay` (frontier pay: 2 / 1 per answer, +10 / +5 per level).
 
 - **Continuous difficulty.** Tune everything off `model.d` — a smooth number that climbs a
   little with every right answer (2.5 = halfway through Gradus II) and eases back after a
@@ -97,7 +122,8 @@ the intro card (how to play, laurel goals, start level), the level-up banner and
   Album and Tabularium are wrapped at their presentation. Screen-relative geometry uses the
   `LudusStage.space` coordinate space or `LudusStage.screen`, never `.global` / `UIScreen`.
 - **Pausing is free.** ✕ mid-run or leaving the app sets `phase = .paused`; resume re-deals via
-  `onBegin()`. Keep every timer and callback behind `phase == .playing`.
+  `onBegin()`. Keep every timer and callback behind `phase == .playing` (`.celebrating` relies
+  on the same guards). Leaving from the pause card closes the game at once with a "+N kept" toast.
 
 ### Debug hooks (DEBUG builds, via env / `SIMCTL_CHILD_…`)
 
@@ -108,7 +134,10 @@ the intro card (how to play, laurel goals, start level), the level-up banner and
 `LUDUS_RECALL=<card id>` (+`LUDUS_RECALL_POLISH=1`) open a card's question · `LUDUS_MIGRATE_DEMO=1`
 (an old villa save, migrated at launch: shows the welcome card) · `LUDUS_PRIZES_DEMO=1` ·
 `LUDUS_MUTE=1` · `LUDUS_SELFCHECK=1` (per-game content checks + the Album's cards, stall, tarnish,
-pay and migration: "ALBUM SELFCHECK … PASS") · `LUDUS_TOUR` (map tour).
+pay and migration: "ALBUM SELFCHECK … PASS") · `LUDUS_TOUR` (map tour) ·
+`LUDUS_INTRO=full|quick|count` · `LUDUS_PAUSE=1` (open the ? card) · `LUDUS_ONBOARD=1|temple` /
+`LUDUS_NO_ONBOARD=1` (first-launch tour; UI tests turn it off) · `LUDUS_REASK_AFTER=s` (seconds away
+before "Who's playing?" is asked again; default 600).
 
 ## The games
 
@@ -127,8 +156,8 @@ pay and migration: "ALBUM SELFCHECK … PASS") · `LUDUS_TOUR` (map tour).
 | Game | Premise | id |
 |---|---|---|
 | Pigeon Post | Pippa the pigeon flies your letters anywhere on the real world map. | `pigeonPost` |
-| Agrippa's Map | Finish Agrippa's great map — drag each land into its place. | `agrippaMap` |
-| Pharos Beam | Swing the lighthouse beam to the ship that calls. | `pharosBeam` |
+| Agrippa's Map | Finish Agrippa's great map — fit each land in, then name them on a map with no holes. | `agrippaMap` |
+| Pharos Beam | Light the way for ships in the dark — guide them past the rocks into Alexandria. | `pharosBeam` |
 | Lost Zoo Ferry | Sail each lost animal home to the right land. | `zooFerry` |
 | Flag Festival | Pop the balloon with the flag the herald calls — then names, continents and capitals. | `flagFrenzy` |
 
@@ -137,7 +166,7 @@ pay and migration: "ALBUM SELFCHECK … PASS") · `LUDUS_TOUR` (map tour).
 | Game | Premise | id |
 |---|---|---|
 | Polyphemus Is Hungry | Feed the Cyclops only foods with his sound. | `polyphemus` |
-| Scroll Catcher | Catch the falling letters to spell the word. | `scrollCatcher` |
+| Scriptorium | Hear each sound of the word, then catch the letters that spell it. | `scrollCatcher` |
 | Minerva's Owl | Aim the owl at the moth with the right kind of word. | `minervaOwl` |
 | Stepping Stones | Lay the word stones in sentence order so the frog can hop home. | `wordBridge` |
 | Synonym Snake | Eat the words that fit the sign — dodge the rest. | `synonymSnake` |
@@ -146,11 +175,11 @@ pay and migration: "ALBUM SELFCHECK … PASS") · `LUDUS_TOUR` (map tour).
 
 | Game | Premise | id |
 |---|---|---|
-| Where's Leo? | Leo the lion cub hides — follow his helmet through the shuffle! | `whereLeo` |
+| Leo's Clues | Leo hides under a helmet — read the clue tablets (NOT / AND / OR, two hiders, one liar) and lift his. | `whereLeo` |
 | Mosaic Mender | Mus the mouse pinched a tile — find the one that fits the pattern. | `mosaicMender` |
 | Chariot Code | Plan the chariot's route with arrows, then press GO. | `chariotCode` |
 | Porta Custos | Only gladiators who follow the rule may enter. | `portaCustos` |
-| Torches of the Arena | Light every torch — but each tap flips its neighbours. | `torches` |
+| Arena Seating | Seat every fan — no fan twice in a row or a column (sudoku family: boxes, sightlines, cages). | `torches` |
 
 ### Mount Vesuvius — Science
 
@@ -179,8 +208,8 @@ pay and migration: "ALBUM SELFCHECK … PASS") · `LUDUS_TOUR` (map tour).
 | Porcus the Piggy Bank | Feed Porcus real coins — exactly the price of the prize. | `porcus` |
 | The Fig Stall | Run the fruit stall — count up and give the right change. | `figStall` |
 | The Clock Tower | Set the town clock to the time people need. | `clockTower` |
-| Ursa's Bakery | Measure just right for the baker bear's recipes. | `bakery` |
-| Donkey Deals | Steer the donkey cart to the cheaper stall, the better deal, the thing you need. | `donkeyDeal` |
+| Ursa's Measuring Cups | Scoop just the right amount with the baker bear's nested cups — then bake! | `bakery` |
+| Market Day | A donkey-cart shopping trip: cheaper stalls, better deals, a treat or the bread, then check the change. | `donkeyDeal` |
 
 ### The Theatre — Music
 
@@ -188,7 +217,7 @@ pay and migration: "ALBUM SELFCHECK … PASS") · `LUDUS_TOUR` (map tour).
 |---|---|---|
 | Echo's Cave | Echo sings on the crystals — sing her tune back. | `echoCave` |
 | Galley Drum | Drum the beat so the rowers keep time. | `galleyDrum` |
-| Maestro Mouse | Conduct the animal band: loud, soft, fast, slow. | `maestroMouse` |
+| Maestro Mouse | Conduct the animal band live — tap the speed, raise the baton for loud, follow the score. | `maestroMouse` |
 | Piano Mouse | Find the key where the mouse hid her cheese. | `pianoMouse` |
 | Comedy & Tragedy | Is the music happy or sad? Pick the mask that fits. | `comedyTragedy` |
 ## Art & tools

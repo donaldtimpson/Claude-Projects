@@ -33,8 +33,7 @@ enum LibraryVoice {
         }
         // Speak through the silent switch (pre-readers depend on it); mixes with other audio.
         if !sessionReady {
-            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.mixWithOthers])
-            try? AVAudioSession.sharedInstance().setActive(true)
+            LudusAudio.forSpeech()   // off the main thread: activation can stall a launch (LudusAudio)
             sessionReady = true
             synth.delegate = relay
         }
@@ -57,6 +56,9 @@ enum LibraryVoice {
         DispatchQueue.main.asyncAfter(deadline: .now() + readingTime(text) * 1.6 + 3) { once.run() }
     }
 
+    /// True while a line is being spoken (lets a later line wait its turn instead of cutting in).
+    static var speaking: Bool { synth.isSpeaking }
+
     static func stop() {
         if synth.isSpeaking { synth.stopSpeaking(at: .immediate) }
     }
@@ -77,6 +79,9 @@ enum LibraryVoice {
         "br": "bɹə", "cr": "kɹə", "dr": "dɹə", "fr": "fɹə", "gr": "gɹə", "pr": "pɹə", "tr": "tɹə",
         "cl": "klə", "fl": "flə", "pl": "plə", "bl": "blə", "gl": "glə", "sl": "sllə",
         "sn": "snə", "sp": "spə", "st": "stə", "sk": "skə", "sm": "smə", "sw": "swə",
+        // Scriptorium's sounds (vowel teams, endings, schwa)
+        "oo": "u", "yoo": "ju", "aw": "ɔ", "awf": "ɔf", "ŭf": "ʌf", "er": "ɝ", "air": "ɛɹ", "eer": "ɪɹ",
+        "shun": "ʃən", "zhun": "ʒən", "ks": "ks", "ə": "ʌ", "əl": "əl",
     ]
 
     /// The utterance for `text`, with every /sound/ marked up as IPA.

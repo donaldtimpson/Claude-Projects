@@ -65,6 +65,36 @@ final class LudusProfiles: ObservableObject {
 
     var current: LudusProfile? { all.first { $0.id == currentID } }
 
+    // MARK: Re-asking on return
+    //
+    // A shared iPad left on the sofa gets picked up by a sibling: after `reaskAfter` away (and only
+    // with 2+ players) "Who's playing?" comes up again on return. A run that was paused is closed
+    // first, so what it earned lands in the save of the child who earned it.
+
+    /// Bumped to rebuild the whole app tree (every presented cover closes) before re-asking.
+    @Published private(set) var session = 0
+    private var leftAt: Date?
+
+    static var reaskAfter: TimeInterval {
+        #if DEBUG
+        if let s = ProcessInfo.processInfo.environment["LUDUS_REASK_AFTER"], let t = Double(s) { return t }
+        #endif
+        return 10 * 60
+    }
+
+    func sceneChanged(active: Bool) {
+        guard active else {
+            if leftAt == nil { leftAt = Date() }
+            return
+        }
+        defer { leftAt = nil }
+        guard let t = leftAt, Date().timeIntervalSince(t) >= Self.reaskAfter, all.count > 1, !showPicker else { return }
+        ArcadeModel.live?.finish("Time for a new player")
+        session += 1
+        mustPick = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.showPicker = true }
+    }
+
     /// Where the player list lives — and player one's save. `.standard`, except in a DEBUG sandbox.
     nonisolated(unsafe) static let root: UserDefaults = {
         #if DEBUG

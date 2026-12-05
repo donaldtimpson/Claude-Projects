@@ -55,7 +55,7 @@ final class Settings {
         listenForVoice = s.listen; showWordOnPictures = s.label
         autoTurn = s.autoTurn ?? false
         pictureStyle = PictureStyle(rawValue: s.style ?? "") ?? .both
-        showCardIds = s.ids ?? true
+        showCardIds = s.ids ?? false
         numberLevel = s.num ?? 10
         quizChoices = s.qc ?? 2
         quizReads = s.qr ?? false
