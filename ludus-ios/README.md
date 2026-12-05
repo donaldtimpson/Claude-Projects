@@ -146,7 +146,7 @@ the intro card (how to play, laurel goals, start level), the level-up banner and
 | Milestone Mason | Carve Roman numerals on the milestones of the Via Appia. | `milestone` |
 | The Dig | Bury each find in its layer — the deeper, the older. | `dig` |
 | Time Guard | Something in the old scene is from the wrong time. Zap it home! | `timeGuard` |
-| Circus Maximus | Steer your chariot through the right gate. | `chariot` |
+| Circus Maximus | A 7-lap chariot race against the Reds, Whites, Blues and Greens — answer Latin-roots questions at each turn to overtake. | `chariot` |
 | Caesar's Wheel | Turn Caesar's secret wheel to read the message. | `caesarWheel` |
 
 ### The Market — Money & Life Skills
