@@ -183,8 +183,8 @@ let ludusWorlds: [LudusWorld] = [
               icon: "🕰️", howTo: how(("👀", "Look at the time they want"), ("👆", "Turn the clock hands"), ("🔔", "Ring the bell!"))),
         .init(title: "Ursa's Bakery", mechanic: "pour", premise: "Measure just right for the baker bear's recipes.", game: .bakery,
               icon: "🥧", howTo: how(("📜", "Read the recipe"), ("👇", "HOLD to pour, let go at the line"), ("🥣", "Into the bowl!"))),
-        .init(title: "Donkey Deals", mechanic: "swipe", premise: "Steer the donkey cart to the cheaper stall, the better deal, the thing you need.", game: .donkeyDeal,
-              icon: "🛒", howTo: how(("🪧", "Read the shopping sign"), ("👈", "Swipe the donkey to a stall 👉"), ("🏷️", "Pick the best one!"))),
+        .init(title: "Market Day", mechanic: "shop", premise: "Take Asellus the donkey to market with a list and a purse — pick the best stall, save for the bread, check your change.", game: .donkeyDeal,
+              icon: "🛒", howTo: how(("📜", "Read the shopping list"), ("👆", "Tap the best stall at each stop"), ("👛", "Keep enough for the bread!"))),
     ]),
     LudusWorld(name: "Sound Lab", subject: "Music", emoji: "🎵", colorHex: Lu.coral, games: [
         .init(title: "Echo's Cave", mechanic: "echo", premise: "Echo sings on the crystals — sing her tune back.", game: .echoCave,
