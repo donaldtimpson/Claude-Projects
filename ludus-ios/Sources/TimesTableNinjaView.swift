@@ -89,6 +89,8 @@ private func ttnMakeFruit(division: Bool, target: Int, maxMul: Int, right: Bool,
 
 @MainActor
 private final class TTNEngine: ArcadeModel {
+    /// Fruit mid-flight follow arcs aimed in points across the old field: a turn re-throws.
+    override var pausesOnRelayout: Bool { true }
     @Published private(set) var target = 2
     @Published private(set) var division = false
     @Published private(set) var tableIndex = 0

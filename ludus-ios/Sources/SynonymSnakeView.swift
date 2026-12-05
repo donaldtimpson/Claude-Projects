@@ -832,6 +832,13 @@ private struct SSBanner: View {
                     }
                 }
                 Spacer(minLength: 0)
+                // The combo sits inside the banner beside the speaker (never over the board's edge).
+                if model.combo >= 2 && model.lesson == nil {
+                    Text("×\(model.combo)").font(luFont(16)).foregroundStyle(Color(hex: 0xfff3c4))
+                        .fixedSize()
+                        .padding(.horizontal, 8).padding(.vertical, 3)
+                        .background(Capsule().fill(Color(hex: 0x2f6b2a)))
+                }
                 LibrarySpeakerButton(size: 44) { LibraryVoice.say(model.sayCue) }
             }
             .opacity(model.lesson == nil ? 1 : 0)
@@ -845,15 +852,6 @@ private struct SSBanner: View {
         .padding(.horizontal, 14).padding(.vertical, 10)
         .frame(maxWidth: .infinity, minHeight: 70)
         .background(Parchment(radius: 16))
-        .overlay(alignment: .bottomTrailing) {
-            if model.combo >= 2 && model.lesson == nil {
-                Text("×\(model.combo)").font(luFont(16)).foregroundStyle(Color(hex: 0xfff3c4))
-                    .padding(.horizontal, 8).padding(.vertical, 3)
-                    .background(Capsule().fill(Color(hex: 0x2f6b2a)))
-                    .offset(x: 6, y: 10)
-                    .id(model.combo).transition(.scale(scale: 1.4).combined(with: .opacity))
-            }
-        }
         .animation(.spring(response: 0.35, dampingFraction: 0.7), value: set.target)
         .animation(.spring(response: 0.3, dampingFraction: 0.6), value: model.lesson)
     }

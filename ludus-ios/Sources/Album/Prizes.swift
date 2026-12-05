@@ -195,7 +195,7 @@ struct PrizeBoard: View {
                         .onAppear { AlbumVoice.say("No prizes yet. Ask a grown-up to add some!") }
                     } else {
                         VStack(spacing: 10) { ForEach(book.prizes) { row($0) } }
-                        Text("Hold a price to claim the prize. You can claim a prize again and again.")
+                        Text("Hold a prize's price tag to claim it. You can claim a prize again and again.")
                             .font(luGaramond(14, semibold: true)).foregroundStyle(Fr.parchment.opacity(0.75))
                             .multilineTextAlignment(.center)
                     }
@@ -260,7 +260,7 @@ struct PrizeBoard: View {
                 Spacer(minLength: 4)
                 HoldToAct(enabled: afford, onTap: {
                     if afford {
-                        AlbumVoice.say("\(p.name). \(p.coinWords). Hold the price to claim it.")
+                        AlbumVoice.say("\(p.name). \(p.coinWords). Hold the price tag to claim it.")
                     } else {
                         wanting = p.id
                         AlbumVoice.say("\(p.name). You need \(p.isSilver ? LudusEconomy.silver(book.need(p)) : LudusEconomy.gold(book.need(p))) more. Want to save for it?")

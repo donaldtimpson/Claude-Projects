@@ -192,7 +192,7 @@ struct OnboardingNameView: View {
                                     .frame(maxWidth: .infinity).frame(height: 50)
                                 }
                                 .buttonStyle(.plain)
-                                .accessibilityLabel("Wax colour \(i + 1)")
+                                .accessibilityLabel("Wax color \(i + 1)")
                             }
                         }
                         .frame(maxWidth: 480)

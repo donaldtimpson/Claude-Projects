@@ -109,8 +109,20 @@ private let apNeverAsked: Set<String> = ["Russia", "Western Sahara", "Somaliland
                                          "Kosovo", "Taiwan", "Puerto Rico", "Falkland Islands / Malvinas", "New Caledonia"]
 
 /// A country as a piece: its outline inside `window` (mainland + nearby islands).
-private func apCountry(_ c: AtlasCountry, window: CGRect, names: Bool) -> APPiece {
-    let parts = apParts(c, window: window)
+/// `region` is the board shown: a piece's home (the middle of its box) must lie on it, so a country
+/// strung out across the sea (Indonesia, the Philippines…) drops its farthest islands until it
+/// does — they stay on the map as plain land (see `board`), only the piece is trimmed.
+private func apCountry(_ c: AtlasCountry, window: CGRect, region: CGRect, names: Bool) -> APPiece {
+    var parts = apParts(c, window: window)
+    let main = LH.mainBox(c)
+    func mid(_ r: CGRect) -> CGPoint { CGPoint(x: r.midX, y: r.midY) }
+    while parts.count > 1, !region.contains(mid(apBox(parts))) {
+        let far = parts.indices.max { a, b in
+            let pa = mid(parts[a].path.boundingRect), pb = mid(parts[b].path.boundingRect)
+            return hypot(pa.x - main.midX, pa.y - main.midY) < hypot(pb.x - main.midX, pb.y - main.midY)
+        }!
+        parts.remove(at: far)
+    }
     return APPiece(id: c.name, name: apShort[c.name] ?? c.name, badge: apFlag(c.name), parts: parts, box: apBox(parts),
                    pin: names ? LH.pin(c) : nil)
 }
@@ -271,11 +283,16 @@ private final class AgrippaModel: ArcadeModel {
     }
 
     private func board(_ chosen: [AtlasCountry], title: String, region: CGRect, mode: APMode) -> APBoard {
-        let pieces = chosen.map { apCountry($0, window: region.insetBy(dx: -30, dy: -30), names: mode == .names) }
+        let pieces = chosen.map { apCountry($0, window: region.insetBy(dx: -30, dy: -30), region: region, names: mode == .names) }
         let ids = Set(pieces.map(\.id))
         let win = region.insetBy(dx: -40, dy: -40)
+        // Islands trimmed off a piece (see `apCountry`) are still drawn, as land already in place.
+        let trimmed = zip(chosen, pieces).flatMap { c, pc -> [APPart] in
+            let kept = pc.parts.map { $0.path.boundingRect }
+            return apParts(c, window: region.insetBy(dx: -30, dy: -30)).filter { !kept.contains($0.path.boundingRect) }
+        }
         let back = GeoAtlas.countries.filter { !ids.contains($0.name) && $0.box.intersects(win) }
-            .flatMap { apParts($0, window: win) }
+            .flatMap { apParts($0, window: win) } + trimmed
         return APBoard(title: title, region: region, pieces: pieces, backdrop: back, continentBoard: false, mode: mode)
     }
 
@@ -378,9 +395,27 @@ private final class AgrippaModel: ArcadeModel {
         for cl in apClusters {
             for n in cl.names { precondition(apAtlas(n) != nil, "Agrippa: no atlas country \(n)") }
         }
+        // Every country (the strung-out island ones are the risk) in many windows around it, at
+        // every sheet shape: its home always lands on the board.
+        let shape = sheetAspect
+        var homes = 0
+        for a in [0.6, 1.0, 1.45, 2.1] as [CGFloat] {
+            sheetAspect = a
+            for c in GeoAtlas.countries where !apNeverAsked.contains(c.name) {
+                for w in [70, 105, 125, 150] as [CGFloat] {
+                    for _ in 0..<4 {
+                        let win = window(around: LH.mainBox(c), width: w)
+                        let p = apCountry(c, window: win.insetBy(dx: -30, dy: -30), region: win, names: false)
+                        precondition(win.contains(p.home), "Agrippa: \(c.name)'s home outside a \(Int(w)) window")
+                        homes += 1
+                    }
+                }
+            }
+        }
+        sheetAspect = shape
         var boards = 0
         for kind in 0...5 {
-            for _ in 0..<60 {
+            for _ in 0..<250 {
                 let b = makeBoard(kind: kind)
                 precondition(b.pieces.count >= 2, "Agrippa: board with \(b.pieces.count) pieces (kind \(kind))")
                 for p in b.pieces {
@@ -396,7 +431,7 @@ private final class AgrippaModel: ArcadeModel {
                 boards += 1
             }
         }
-        print("SELFCHECK agrippaMap OK: \(apClusters.count) clusters, \(boards) boards dealt")
+        print("SELFCHECK agrippaMap OK: \(apClusters.count) clusters, \(homes) country homes, \(boards) boards dealt")
     }
     #endif
 }

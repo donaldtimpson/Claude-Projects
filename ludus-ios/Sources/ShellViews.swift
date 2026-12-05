@@ -798,10 +798,15 @@ struct LaurelMoment: View {
         ZStack {
             Color.black.opacity(0.45).ignoresSafeArea()
             LeafFall(hex: medal.hex)
-            VStack(spacing: 14) {
-                LaurelMedal(medal: medal, earned: true, size: 110)
-                    .offset(y: drop ? 0 : -420)
-                    .rotationEffect(.degrees(drop ? 0 : -30))
+            VStack(spacing: 12) {
+                // The wreath is stamped onto the card in its own frame: it grows into place from
+                // small (never flies in from outside the card, so it can't be caught over the
+                // scene or missing while the card already shows).
+                LaurelMedal(medal: medal, earned: true, size: 96)
+                    .frame(height: 104)
+                    .scaleEffect(drop ? 1 : 0.35)
+                    .rotationEffect(.degrees(drop ? 0 : -25))
+                    .opacity(drop ? 1 : 0.2)
                 Text(medal.name.uppercased()).font(luFont(14, .heavy)).tracking(3)
                     .foregroundStyle(Color(hex: medal.hex))
                 Text(headline).font(luSerif(32, .black)).foregroundStyle(Color(hex: Lu.ink))
@@ -817,18 +822,19 @@ struct LaurelMoment: View {
                 }
                 PlayDisc(size: 72, label: "Keep going", action: onContinue)
                     .padding(.top, 6)
-                    .opacity(ready ? 1 : 0.0)
+                    .opacity(ready ? 1 : 0.35)
+                    .disabled(!ready)
                     .accessibilityIdentifier("laurel.continue")
             }
-            .padding(.vertical, 24).padding(.horizontal, 22)
+            .padding(.vertical, 20).padding(.horizontal, 22)
             .frame(maxWidth: maxWidth)
             .background(ShellPanel())
             .padding(.horizontal, 16)
         }
         .onAppear {
-            withAnimation(.spring(response: 0.6, dampingFraction: 0.55).delay(0.1)) { drop = true }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { Haptics.success() }
-            // The button arrives a beat later, so an excited tap can't skip the moment.
+            withAnimation(.spring(response: 0.45, dampingFraction: 0.55).delay(0.05)) { drop = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { Haptics.success() }
+            // The button wakes a beat later (shown faint till then), so an excited tap can't skip the moment.
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) { withAnimation { ready = true } }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { ShellVoice.say(spoken) }
         }
