@@ -38,7 +38,7 @@ struct SessionView: View {
                 }
             }
         }
-        .overlay(alignment: .top) { if !finished { progressDots.padding(.top, 14) } }
+        .overlay(alignment: .bottom) { if !finished { progressDots.padding(.bottom, 4) } }
         .toolbar(.hidden, for: .navigationBar)
         .noBackSwipe()
         .onAppear {
@@ -73,7 +73,13 @@ struct SessionView: View {
 
     private func introduce() {
         showingNext = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) { if showingNext { start() } }
+        guard at < plan.count else { return }
+        let token = stepToken
+        Voice.shared.say(plan[at].spoken) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { if showingNext && token == stepToken { start() } }
+        }
+        // If speech never reports back, don't strand the child on this screen.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) { if showingNext && token == stepToken { start() } }
     }
     private func start() {
         guard at < plan.count else { return }
@@ -104,7 +110,7 @@ struct SessionView: View {
         switch a {
         case .lookMix(let n): PictureWordsView(mix: true, mixSize: n)
         case .find: QuizView()
-        case .draw: TraceView(pictures: true, only: [nextPicture()])
+        case .draw: GuidedDrawView(picture: DrawLibrary.next(for: progress))
         case .rhyme: RhymeView()
         case .soundHunt: SoundGameView(mode: .blend)
         case .firstSound(_, let ls): SoundGameView(mode: .first, only: ls)
@@ -119,11 +125,6 @@ struct SessionView: View {
         }
     }
 
-    /// The next picture not yet drawn, in the Draw lane's developmental order.
-    private func nextPicture() -> String {
-        Strokes.pictures.first { !progress.drawings.contains($0.name) }?.name
-            ?? Strokes.pictures.randomElement()!.name
-    }
 }
 
 /// The end of a session: three stickers, pick one, it goes on your board.

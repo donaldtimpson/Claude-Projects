@@ -47,6 +47,25 @@ enum Activity: Hashable {
         }
     }
 
+    /// Said aloud on the up-next screen, so a child who can't read knows what's coming.
+    var spoken: String {
+        switch self {
+        case .lookMix: return "Look and say!"
+        case .find: return "Find it!"
+        case .draw: return "Let's draw!"
+        case .rhyme: return "Rhyme time!"
+        case .soundHunt: return "Sound hunt!"
+        case .firstSound: return "First sounds!"
+        case .letterSound: return "Letter sounds!"
+        case .letters: return "New letters!"
+        case .trace: return "Let's write!"
+        case .words: return "Let's read!"
+        case .spell: return "Build a word!"
+        case .sentences: return "Read a sentence!"
+        case .book: return "Story time!"
+        }
+    }
+
     /// Activities that need the phoneme clips are dropped when there are none.
     var needsSounds: Bool {
         switch self { case .soundHunt, .firstSound, .letterSound: return true; default: return false }
@@ -81,7 +100,10 @@ enum LearningPath {
             acts.insert(review, at: min(1, acts.count))
         }
         if !Voice.shared.hasAnyLetterAudio { acts.removeAll(where: \.needsSounds) }
-        return Array(acts.prefix(5))
+        // Every session closes with a picture to draw — the part children ask for,
+        // and a calm way to end. (Steps that already draw keep theirs at the end.)
+        acts.removeAll { if case .draw = $0 { return true }; return false }
+        return Array(acts.prefix(4)) + [.draw(1)]
     }
 
     // MARK: building
@@ -91,7 +113,7 @@ enum LearningPath {
         var out: [PathStep] = []
 
         out.append(PathStep(
-            id: "words", emoji: "🖼️", title: "Naming things",
+            id: "words", emoji: "🐶", title: "Naming things",
             detail: "Finds 15 different pictures by ear in Find It.",
             // Read mode in Find It credits words READ rather than known; either counts.
             isDone: { $0.knownWords.union($0.readWords).count >= 15 },
