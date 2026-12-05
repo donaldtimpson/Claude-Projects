@@ -4,15 +4,27 @@ import SwiftUI
 //
 // Program the chariot BEFORE it runs: tap arrows to lay down a route on the scroll, then GO. The
 // horse trots the plan one square at a time — into a hay bale and it's "Neigh-ver mind!", onto the
-// 🏁 with every 🍎 eaten and the crowd cheers. A miss rolls the chariot home and plays the right
-// program for you, so the answer is always shown.
+// 🏁 with every 🍎 eaten and the crowd cheers.
+//
+// Debugging is the lesson, so a failed run is NOT the end of the puzzle: the chariot rolls home,
+// the plan stays on the scroll with the step that went wrong marked in red and the route it took
+// drawn on the sand, and the child gets ONE FREE FIX (no heart lost). Only a second failed run —
+// or tapping "Show me" — costs the heart and puts a working program on the scroll and drives it,
+// so the answer is always shown in the end.
 //
 // Difficulty is continuous (`d`):
 //   • the arena grows from 3 × 3 to 6 × 7, and the shortest route from 2 moves to ~13;
 //   • obstacles thicken; apples to collect fade in from d≈3 (order matters — a real plan);
 //   • the planned-route preview line fades out (d 2.5 → 5) so the plan lives in your head;
-//   • REPEAT steps (tap a step for ×2, ×3) fade in from d≈3.5, and the scroll gets fewer spare
-//     slots, so by d≈8 a route only fits if you spot the loops.
+//   • REPEAT steps (tap a step for ×2, ×3) fade in from d≈3.5, with a coach mark (a pointing
+//     hand on a step worth repeating) until the child has used a repeat twice; every step has a
+//     ✕ to delete it wherever it sits; the scroll gets fewer spare slots, so by d≈8 a route only
+//     fits if you spot the loops;
+//   • from d≈8 a PROCEDURE: a second little scroll "P" holds a reusable mini-program (up to 3
+//     steps) and the main plan calls it with the P key (P ×2, P ×3 too). These boards are
+//     staircases and zigzags built from a repeated motif, with apples on the corners and the
+//     main scroll too short for the route without P — the solver proves a P plan fits and that
+//     no plan without P does.
 
 // MARK: Grid + solver
 
@@ -31,9 +43,13 @@ private enum CCThing: Equatable {
 }
 
 private struct CCCmd: Identifiable, Equatable {
-    let id = UUID()
+    var id = UUID()
     var dir: CCDir
     var times = 1
+    var proc = false             // a call of the procedure P (`dir` unused)
+    static func p(_ times: Int = 1) -> CCCmd { CCCmd(dir: .up, times: times, proc: true) }
+    /// Same instruction (ignoring identity).
+    func same(_ o: CCCmd) -> Bool { proc == o.proc && times == o.times && (proc || dir == o.dir) }
 }
 
 private struct CCPuzzle {
@@ -46,6 +62,8 @@ private struct CCPuzzle {
     var preview: Bool
     var answer: [CCCmd]          // the shown / bot solution (fits `slots`)
     var moves: Int               // the shortest route length
+    var procSlots = 0            // > 0: this board has a P scroll with that many slots
+    var answerProc: [CCCmd] = [] // P's body in the answer
 
     func inside(_ p: CCPos) -> Bool { p.r >= 0 && p.r < rows && p.c >= 0 && p.c < cols }
     func free(_ p: CCPos) -> Bool { inside(p) && !cells[p.r][p.c].blocks }
@@ -77,7 +95,6 @@ private func ccSolve(_ p: CCPuzzle, maxRun: Int, fewestMoves: Bool) -> [CCCmd]? 
     while let s = pop() {
         let ds = dist[s]!
         if s.pos == p.goal && s.mask == all { end = s; break }
-        if s.pos == p.goal && s.dir >= 0 { /* passing through the goal early is fine only if apples remain */ }
         for d in CCDir.allCases {
             let np = CCPos(r: s.pos.r + d.dr, c: s.pos.c + d.dc)
             guard p.free(np) else { continue }
@@ -107,28 +124,83 @@ private func ccSolve(_ p: CCPuzzle, maxRun: Int, fewestMoves: Bool) -> [CCCmd]? 
 private struct CCTrace {
     var path: [CCPos]          // start + every square reached
     var crash: CCPos?          // the blocked / off-board square it tried to enter
-    var stepOfCmd: [Int]       // for each step, which command it belongs to
+    var stepOfCmd: [Int]       // for each step, which main command it belongs to
+    var stepOfProc: [Int?]     // for each step, which P command (when inside a P call)
     var won: Bool
 }
 
-private func ccRun(_ p: CCPuzzle, _ prog: [CCCmd]) -> CCTrace {
+/// The single moves a program makes, each tagged with its main command and P command.
+private func ccSteps(_ prog: [CCCmd], _ proc: [CCCmd]) -> [(CCDir, Int, Int?)] {
+    var out: [(CCDir, Int, Int?)] = []
+    for (ci, c) in prog.enumerated() {
+        for _ in 0..<c.times {
+            if c.proc {
+                for (pi, q) in proc.enumerated() where !q.proc {
+                    for _ in 0..<q.times { out.append((q.dir, ci, pi)) }
+                }
+            } else {
+                out.append((c.dir, ci, nil))
+            }
+        }
+    }
+    return out
+}
+
+private func ccRun(_ p: CCPuzzle, _ prog: [CCCmd], proc: [CCCmd] = []) -> CCTrace {
     var pos = p.start
     var path = [pos]
     var eaten = Set<CCPos>()
     if p.apples.contains(pos) { eaten.insert(pos) }
-    var owner: [Int] = []
-    for (ci, c) in prog.enumerated() {
-        for _ in 0..<c.times {
-            let np = CCPos(r: pos.r + c.dir.dr, c: pos.c + c.dir.dc)
-            guard p.free(np) else { return CCTrace(path: path, crash: np, stepOfCmd: owner + [ci], won: false) }
-            pos = np; path.append(pos); owner.append(ci)
-            if p.apples.contains(pos) { eaten.insert(pos) }
-            if pos == p.goal && eaten.count == p.apples.count {
-                return CCTrace(path: path, crash: nil, stepOfCmd: owner, won: true)
-            }
+    var owner: [Int] = [], powner: [Int?] = []
+    for (d, ci, pi) in ccSteps(prog, proc) {
+        let np = CCPos(r: pos.r + d.dr, c: pos.c + d.dc)
+        guard p.free(np) else {
+            return CCTrace(path: path, crash: np, stepOfCmd: owner + [ci], stepOfProc: powner + [pi], won: false)
+        }
+        pos = np; path.append(pos); owner.append(ci); powner.append(pi)
+        if p.apples.contains(pos) { eaten.insert(pos) }
+        if pos == p.goal && eaten.count == p.apples.count {
+            return CCTrace(path: path, crash: nil, stepOfCmd: owner, stepOfProc: powner, won: true)
         }
     }
-    return CCTrace(path: path, crash: nil, stepOfCmd: owner, won: false)
+    return CCTrace(path: path, crash: nil, stepOfCmd: owner, stepOfProc: powner, won: false)
+}
+
+/// Shortest main program (≤ `maxMain` commands, each a direction ×1–3 or P ×1–3) that wins with
+/// the given P body; breadth-first over (square, apples) after each whole command.
+private func ccSolveMain(_ p: CCPuzzle, proc: [CCCmd], maxMain: Int) -> [CCCmd]? {
+    struct S: Hashable { var pos: CCPos, mask: Int }
+    let all = (1 << p.apples.count) - 1
+    var cmds: [CCCmd] = []
+    for d in CCDir.allCases { for t in 1...3 { cmds.append(CCCmd(dir: d, times: t)) } }
+    if !proc.isEmpty { for t in 1...3 { cmds.append(.p(t)) } }
+    // Each command's moves, precomputed.
+    let moves = cmds.map { c in ccSteps([c], proc).map { $0.0 } }
+    var frontier: [(S, [CCCmd])] = []
+    let m0 = p.apples.firstIndex(of: p.start).map { 1 << $0 } ?? 0
+    frontier.append((S(pos: p.start, mask: m0), []))
+    var seen: Set<S> = [S(pos: p.start, mask: m0)]
+    for _ in 0..<maxMain {
+        var next: [(S, [CCCmd])] = []
+        for (s, prog) in frontier {
+            for (k, mv) in moves.enumerated() {
+                var pos = s.pos, mask = s.mask, ok = true, won = false
+                for d in mv {
+                    let np = CCPos(r: pos.r + d.dr, c: pos.c + d.dc)
+                    guard p.free(np) else { ok = false; break }
+                    pos = np
+                    if let i = p.apples.firstIndex(of: pos) { mask |= 1 << i }
+                    if pos == p.goal && mask == all { won = true; break }
+                }
+                guard ok else { continue }
+                if won { return prog + [cmds[k]] }
+                let ns = S(pos: pos, mask: mask)
+                if seen.insert(ns).inserted { next.append((ns, prog + [cmds[k]])) }
+            }
+        }
+        frontier = next
+    }
+    return nil
 }
 
 // MARK: - Model
@@ -137,17 +209,25 @@ private func ccRun(_ p: CCPuzzle, _ prog: [CCCmd]) -> CCTrace {
 private final class ChariotModel: ArcadeModel {
     @Published var puzzle: CCPuzzle
     @Published var program: [CCCmd] = []
+    @Published var procProgram: [CCCmd] = []
+    @Published var editingProc = false      // the arrow keys write into P
     @Published var pos = CCPos(r: 0, c: 0)
     @Published var eaten: Set<CCPos> = []
     @Published var facingLeft = false
     @Published var running = false
     @Published var activeCmd: Int?
+    @Published var activeProc: Int?
     @Published var crashAt: CCPos?
     @Published var showing = false        // playing the right answer after a miss
     @Published var cheer = false
     @Published var hintDir: CCDir?
     @Published var puzzleID = 0
     @Published var bubble: String?
+    @Published var triedOnce = false      // the free fix has been used up on this puzzle
+    @Published var failTrace: CCTrace?    // the last failed run's route, shown until the plan changes
+    @Published var wrongCmd: Int?         // the main step where it went wrong (red)
+    @Published var wrongProc: Int?        // …or the P step
+    @Published var repeatUses = LudusStore.defaults.integer(forKey: "ludus_cc_repeat_uses")
 
     private var gen = 0
 
@@ -156,7 +236,16 @@ private final class ChariotModel: ArcadeModel {
                           start: CCPos(r: 1, c: 0), goal: CCPos(r: 1, c: 2), apples: [], loops: false,
                           slots: 4, preview: true, answer: [CCCmd(dir: .right, times: 1), CCCmd(dir: .right, times: 1)], moves: 2)
         super.init(key: GameID.chariotCode.rawValue)
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil && !Self.checking {
+            Self.checking = true
+            ccSelfCheck()
+        }
+        #endif
     }
+    #if DEBUG
+    static var checking = false
+    #endif
 
     override func perLevel(_ level: Int) -> Int { 4 }
     override func onBegin() { newPuzzle() }
@@ -171,7 +260,13 @@ private final class ChariotModel: ArcadeModel {
 
     // MARK: Puzzle generation
 
-    private func make() -> CCPuzzle {
+    fileprivate func make() -> CCPuzzle {
+        #if DEBUG
+        let forceProc = ProcessInfo.processInfo.environment["LUDUS_CC_PROC"] != nil
+        #else
+        let forceProc = false
+        #endif
+        if forceProc || chance(0.6, from: 8, to: 9.5), let pz = makeProc() { return pz }
         let cols = rampInt(3, 6, to: 8)
         let rows = rampInt(3, 7, to: 9)
         let want = rampInt(2, 13, to: 9)
@@ -208,17 +303,77 @@ private final class ChariotModel: ArcadeModel {
         return best?.0 ?? puzzle
     }
 
+    /// A procedure board: a staircase / zigzag made of one motif repeated 3–4 times, the corners
+    /// holding apples so the route must follow it, hay elsewhere. Accepted only if a plan with P
+    /// fits the short main scroll and NO plan without P does (repeats allowed).
+    private func makeProc() -> CCPuzzle? {
+        let rows = 7, cols = 6
+        let motifs: [[CCDir]] = [
+            [.right, .up], [.right, .down], [.left, .up], [.left, .down],
+            [.up, .right], [.down, .right], [.up, .left], [.down, .left],
+            [.right, .right, .up], [.right, .right, .down], [.left, .left, .up], [.left, .left, .down],
+            [.up, .up, .right], [.down, .down, .right], [.up, .up, .left], [.down, .down, .left],
+            [.right, .up, .up], [.right, .down, .down], [.left, .up, .up], [.left, .down, .down],
+            [.right, .down, .right, .up], [.down, .right, .up, .right],
+        ]
+        for _ in 0..<300 {
+            let motif = motifs.randomElement()!
+            let reps = Int.random(in: 3...4)
+            let route = Array(Array(repeating: motif, count: reps).joined())
+            if route.count < 7 || route.count > 13 { continue }
+            let start = CCPos(r: Int.random(in: 0..<rows), c: Int.random(in: 0..<cols))
+            var path = [start], ok = true
+            for d in route {
+                let n = CCPos(r: path.last!.r + d.dr, c: path.last!.c + d.dc)
+                if n.r < 0 || n.r >= rows || n.c < 0 || n.c >= cols || path.contains(n) { ok = false; break }
+                path.append(n)
+            }
+            guard ok else { continue }
+            var cells = Array(repeating: Array(repeating: CCThing.empty, count: cols), count: rows)
+            let onPath = Set(path)
+            let kinds: [CCThing] = [.hay, .hay, .jar, .lion]
+            for r in 0..<rows { for c in 0..<cols where !onPath.contains(CCPos(r: r, c: c)) {
+                if Double.random(in: 0..<1) < 0.42 { cells[r][c] = kinds.randomElement()! }
+            } }
+            // Apples on corners of the motif (where the direction turns), two or three of them.
+            var corners: [CCPos] = []
+            for i in 1..<route.count where route[i] != route[i - 1] { corners.append(path[i]) }
+            let apples = Array(corners.dropLast().shuffled().prefix(Int.random(in: 2...3)))
+            for a in apples { cells[a.r][a.c] = .apple }
+            var pz = CCPuzzle(rows: rows, cols: cols, cells: cells, start: start, goal: path.last!, apples: apples,
+                              loops: true, slots: 0, preview: false, answer: [], moves: 0)
+            guard let short = ccSolve(pz, maxRun: 1, fewestMoves: true) else { continue }
+            pz.moves = short.count
+            let noP = ccSolve(pz, maxRun: 3, fewestMoves: false)?.count ?? 99
+            // P = the motif (runs folded into ×2 / ×3), called reps times.
+            var body: [CCCmd] = []
+            for d in motif {
+                if let l = body.last, l.dir == d, l.times < 3 { body[body.count - 1].times += 1 } else { body.append(CCCmd(dir: d)) }
+            }
+            guard body.count <= 3, let main = ccSolveMain(pz, proc: body, maxMain: 3) else { continue }
+            let slots = main.count + 1
+            guard noP > slots, main.contains(where: { $0.proc }) else { continue }
+            pz.slots = slots
+            pz.procSlots = 3
+            pz.answer = main
+            pz.answerProc = body
+            return pz
+        }
+        return nil
+    }
+
     func newPuzzle() {
         gen += 1
         let pz = make()
         withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) {
             puzzle = pz
-            program = []
+            program = []; procProgram = []; editingProc = pz.procSlots > 0
             pos = pz.start
             eaten = pz.apples.contains(pz.start) ? [pz.start] : []
             facingLeft = pz.goal.c < pz.start.c
-            running = false; activeCmd = nil; crashAt = nil; showing = false; cheer = false
+            running = false; activeCmd = nil; activeProc = nil; crashAt = nil; showing = false; cheer = false
             hintDir = nil; bubble = nil
+            triedOnce = false; failTrace = nil; wrongCmd = nil; wrongProc = nil
             puzzleID += 1
         }
         armHint()
@@ -226,7 +381,7 @@ private final class ChariotModel: ArcadeModel {
 
     /// Young players (d < 4) who stall get the next right arrow glowing.
     private func armHint() {
-        guard d < 4 else { return }
+        guard d < 4, puzzle.procSlots == 0 else { return }
         let n = program.count
         later(ramp(4, 12, to: 4)) { [unowned self] in
             guard !running, program.count == n else { return }
@@ -242,67 +397,151 @@ private final class ChariotModel: ArcadeModel {
     // MARK: Editing the program
 
     var full: Bool { program.count >= puzzle.slots }
+    var procFull: Bool { procProgram.count >= puzzle.procSlots }
+    /// Can the arrow keys add a step to the row being edited?
+    var canAdd: Bool { editingProc ? (!procFull || puzzle.loops) : (!full || puzzle.loops) }
+
+    /// Any edit wipes the red marks of the last failed run (the plan has changed).
+    private func edited() {
+        failTrace = nil; wrongCmd = nil; wrongProc = nil
+        hintDir = nil
+        if bubble != nil { bubble = nil }
+    }
 
     func add(_ dir: CCDir) {
-        guard phase == .playing, !running else { return }
-        if puzzle.loops, let last = program.last, last.dir == dir, last.times < 3,
-           program.count >= puzzle.slots {
+        guard phase == .playing, !running, !showing else { return }
+        if editingProc {
+            if let last = procProgram.last, !last.proc, last.dir == dir, last.times < 3, procFull {
+                procProgram[procProgram.count - 1].times += 1
+            } else {
+                guard !procFull else { Haptics.light(); Sfx.play(.tick); return }
+                withAnimation(.spring(response: 0.25, dampingFraction: 0.7)) { procProgram.append(CCCmd(dir: dir)) }
+            }
+        } else if puzzle.loops, let last = program.last, !last.proc, last.dir == dir, last.times < 3, full {
             // A full scroll: a repeated arrow folds into the last step.
             program[program.count - 1].times += 1
         } else {
             guard !full else { Haptics.light(); Sfx.play(.tick); return }
             withAnimation(.spring(response: 0.25, dampingFraction: 0.7)) { program.append(CCCmd(dir: dir)) }
         }
-        hintDir = nil
+        edited()
         Haptics.tap(0.35)
         Sfx.play(.tick)
         armHint()
     }
 
+    /// The P key: a call of the procedure in the main plan.
+    func addProc() {
+        guard phase == .playing, !running, !showing, puzzle.procSlots > 0 else { return }
+        if editingProc { withAnimation(.easeOut(duration: 0.2)) { editingProc = false } }
+        if let last = program.last, last.proc, last.times < 3, full {
+            program[program.count - 1].times += 1
+        } else {
+            guard !full else { Haptics.light(); Sfx.play(.tick); return }
+            withAnimation(.spring(response: 0.25, dampingFraction: 0.7)) { program.append(.p()) }
+        }
+        edited()
+        Haptics.tap(0.35)
+        Sfx.play(.tick)
+    }
+
+    func edit(proc: Bool) {
+        guard !running, !showing, puzzle.procSlots > 0, editingProc != proc else { return }
+        withAnimation(.easeOut(duration: 0.2)) { editingProc = proc }
+        Haptics.tap(0.25)
+    }
+
     /// Tap a step: cycles ×1 → ×2 → ×3 when repeats are on; otherwise removes it.
-    func tapStep(_ i: Int) {
-        guard phase == .playing, !running, i < program.count else { return }
+    func tapStep(_ i: Int, inProc: Bool = false) {
+        guard phase == .playing, !running, !showing else { return }
+        if puzzle.procSlots > 0 { editingProc = inProc }
+        if inProc { guard i < procProgram.count else { return } } else { guard i < program.count else { return } }
         if puzzle.loops {
             withAnimation(.spring(response: 0.25, dampingFraction: 0.6)) {
-                program[i].times = program[i].times % 3 + 1
+                if inProc { procProgram[i].times = procProgram[i].times % 3 + 1 }
+                else { program[i].times = program[i].times % 3 + 1 }
+            }
+            if repeatUses < 2 {
+                repeatUses += 1
+                LudusStore.defaults.set(repeatUses, forKey: "ludus_cc_repeat_uses")
             }
             Sfx.play(.pop, volume: 0.6)
         } else {
-            _ = withAnimation(.spring(response: 0.25, dampingFraction: 0.7)) { program.remove(at: i) }
-            Sfx.play(.whoosh, volume: 0.4)
+            remove(i, inProc: inProc)
+            return
         }
+        edited()
         Haptics.tap(0.3)
     }
 
-    func undo() {
-        guard phase == .playing, !running, !program.isEmpty else { return }
-        _ = withAnimation(.spring(response: 0.25, dampingFraction: 0.7)) { program.removeLast() }
+    /// The ✕ on a step: delete it, wherever it sits.
+    func remove(_ i: Int, inProc: Bool = false) {
+        guard phase == .playing, !running, !showing else { return }
+        withAnimation(.spring(response: 0.25, dampingFraction: 0.7)) {
+            if inProc { if i < procProgram.count { procProgram.remove(at: i) } }
+            else if i < program.count { program.remove(at: i) }
+        }
+        edited()
         Sfx.play(.whoosh, volume: 0.4)
         Haptics.tap(0.3)
         armHint()
     }
 
+    func undo() {
+        guard phase == .playing, !running, !showing else { return }
+        if editingProc {
+            guard !procProgram.isEmpty else { return }
+            _ = withAnimation(.spring(response: 0.25, dampingFraction: 0.7)) { procProgram.removeLast() }
+        } else {
+            guard !program.isEmpty else { return }
+            _ = withAnimation(.spring(response: 0.25, dampingFraction: 0.7)) { program.removeLast() }
+        }
+        edited()
+        Sfx.play(.whoosh, volume: 0.4)
+        Haptics.tap(0.3)
+        armHint()
+    }
+
+    /// The step a coach hand points at to teach ×2 / ×3: the first of two equal arrows in a row
+    /// (or the last step of a full scroll), until the child has used a repeat twice.
+    var coachStep: Int? {
+        guard puzzle.loops, repeatUses < 2, !running, !showing, !editingProc else { return nil }
+        for i in 0..<max(0, program.count - 1) where !program[i].proc && program[i].same(program[i + 1]) && program[i].times == 1 {
+            return i
+        }
+        return full && !program.isEmpty ? program.count - 1 : nil
+    }
+
     /// The route the current plan traces (for the preview line).
-    var planTrace: CCTrace { ccRun(puzzle, program) }
+    var planTrace: CCTrace { ccRun(puzzle, program, proc: procProgram) }
 
     // MARK: Running
 
     func go() {
-        guard phase == .playing, !running, !program.isEmpty else { return }
-        run(program, isAnswer: false)
+        guard phase == .playing, !running, !showing, !program.isEmpty else { return }
+        run(program, proc: procProgram, isAnswer: false)
     }
 
-    private func run(_ prog: [CCCmd], isAnswer: Bool) {
+    /// "Show me": give up on this puzzle — a miss, and the right program drives.
+    func giveUp() {
+        guard phase == .playing, !running, !showing else { return }
+        gen += 1
+        let last = miss(delay: 3.5 + 0.3 * Double(puzzle.moves))
+        showAnswer(final: last)
+    }
+
+    private func run(_ prog: [CCCmd], proc: [CCCmd], isAnswer: Bool) {
         running = true
         hintDir = nil
-        let trace = ccRun(puzzle, prog)
+        edited()
+        let trace = ccRun(puzzle, prog, proc: proc)
         let step = isAnswer ? 0.3 : ramp(0.42, 0.3, to: 6)
         Sfx.play(.whoosh, volume: 0.7)
         for k in 1..<max(1, trace.path.count) {
             let p = trace.path[k], prevP = trace.path[k - 1]
-            let ci = trace.stepOfCmd[k - 1]
+            let ci = trace.stepOfCmd[k - 1], pi = trace.stepOfProc[k - 1]
             later(step * Double(k)) { [unowned self] in
-                activeCmd = ci
+                activeCmd = ci; activeProc = pi
                 if p.c != prevP.c { facingLeft = p.c < prevP.c }
                 withAnimation(.easeInOut(duration: step * 0.9)) { pos = p }
                 if puzzle.apples.contains(p) && !eaten.contains(p) {
@@ -317,7 +556,7 @@ private final class ChariotModel: ArcadeModel {
         let endT = step * Double(trace.path.count) + 0.15
         later(endT) { [unowned self] in
             if let c = trace.crash {
-                activeCmd = trace.stepOfCmd.last
+                activeCmd = trace.stepOfCmd.last; activeProc = trace.stepOfProc.last ?? nil
                 withAnimation(.spring(response: 0.2, dampingFraction: 0.3)) { crashAt = c }
                 Sfx.play(.thud)
                 bubble = "Neigh-ver mind!"
@@ -332,7 +571,8 @@ private final class ChariotModel: ArcadeModel {
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.5)) { cheer = true }
                 bubble = ["Hay-hay!", "Whinny-ner!", "Neigh-ce!", "Gallop-tastic!"].randomElement()!
                 Sfx.play(.coin)
-                let tidy = program.count <= puzzle.answer.count
+                // First time, as tidy as the solver's plan: 2. Fixed on the free try: 1.
+                let tidy = program.count <= puzzle.answer.count && !triedOnce
                 hit(points: tidy ? 2 : 1)
                 later(1.4) { [unowned self] in newPuzzle() }
             } else {
@@ -340,9 +580,36 @@ private final class ChariotModel: ArcadeModel {
                     bubble = eaten.count < puzzle.apples.count && trace.path.last == puzzle.goal
                         ? "I'm still hungry!" : "Where's the flag?"
                 }
-                let last = miss(delay: 3.5 + 0.3 * Double(puzzle.moves))
-                later(1.3) { [unowned self] in showAnswer(final: last) }
+                if !triedOnce {
+                    // The free fix: roll home, keep the plan, mark where it went wrong.
+                    triedOnce = true
+                    Haptics.light()
+                    later(1.4) { [unowned self] in rollHome(after: trace) }
+                } else {
+                    let last = miss(delay: 3.5 + 0.3 * Double(puzzle.moves))
+                    later(1.3) { [unowned self] in showAnswer(final: last) }
+                }
             }
+        }
+    }
+
+    /// After the first failed run: back to the start with the plan kept, the bad step in red and
+    /// the route it took left on the sand. "Fix it!" — no heart lost.
+    private func rollHome(after trace: CCTrace) {
+        withAnimation(.easeInOut(duration: 0.4)) {
+            pos = puzzle.start
+            eaten = puzzle.apples.contains(puzzle.start) ? [puzzle.start] : []
+            crashAt = nil; activeCmd = nil; activeProc = nil
+            facingLeft = puzzle.goal.c < puzzle.start.c
+            running = false
+            failTrace = trace
+            if trace.crash != nil {
+                wrongCmd = trace.stepOfCmd.last
+                wrongProc = trace.stepOfProc.last ?? nil
+            } else {
+                wrongCmd = nil; wrongProc = nil
+            }
+            bubble = trace.crash != nil ? "Fix the red step!" : "Fix it — try again!"
         }
     }
 
@@ -351,28 +618,65 @@ private final class ChariotModel: ArcadeModel {
         withAnimation(.easeInOut(duration: 0.4)) {
             pos = puzzle.start
             eaten = puzzle.apples.contains(puzzle.start) ? [puzzle.start] : []
-            crashAt = nil; activeCmd = nil; bubble = nil
+            crashAt = nil; activeCmd = nil; activeProc = nil; bubble = nil
+            failTrace = nil; wrongCmd = nil; wrongProc = nil
             program = puzzle.answer
+            procProgram = puzzle.answerProc
+            editingProc = false
             showing = true
+            running = true
             facingLeft = puzzle.goal.c < puzzle.start.c
         }
-        later(0.7) { [unowned self] in run(puzzle.answer, isAnswer: true) }
+        later(0.7) { [unowned self] in run(puzzle.answer, proc: puzzle.answerProc, isAnswer: true) }
     }
 
     override func botAct(correct: Bool) {
-        guard !running else { return }
+        guard !running, !showing else { return }
         if correct {
             program = puzzle.answer
+            procProgram = puzzle.answerProc
         } else {
             var wrong = puzzle.answer
-            if let i = wrong.indices.randomElement() {
+            if let i = wrong.indices.filter({ !wrong[$0].proc }).randomElement() {
                 wrong[i].dir = CCDir(rawValue: (wrong[i].dir.rawValue + 1 + Int.random(in: 0..<3)) % 4)!
+            } else {
+                wrong.removeLast()
             }
             program = wrong
+            procProgram = puzzle.answerProc
         }
         go()
     }
 }
+
+#if DEBUG
+/// LUDUS_SELFCHECK=1: at every difficulty, every board's answer really wins and fits its scroll;
+/// procedure boards use P and have NO plan without P that fits the main scroll.
+@MainActor private func ccSelfCheck() {
+    let m = ChariotModel()
+    var lines: [String] = []
+    for lv in [1, 3, 5, 7, 8, 9, 10] {
+        m.startLevel = lv; m.level = lv
+        var bad = 0, procN = 0, procBad = 0, n = 0, maxMoves = 0
+        for _ in 0..<(lv >= 8 ? 40 : 80) {
+            let pz = m.make()
+            n += 1
+            let t = ccRun(pz, pz.answer, proc: pz.answerProc)
+            if !t.won || pz.answer.count > pz.slots { bad += 1 }
+            maxMoves = max(maxMoves, pz.moves)
+            if pz.procSlots > 0 {
+                procN += 1
+                let noP = ccSolve(pz, maxRun: 3, fewestMoves: false)?.count ?? 99
+                if noP <= pz.slots || !pz.answer.contains(where: { $0.proc }) || pz.answerProc.count > pz.procSlots { procBad += 1 }
+            }
+        }
+        lines.append("L\(lv): boards=\(n) bad=\(bad) maxMoves=\(maxMoves) proc=\(procN) procBad=\(procBad)")
+    }
+    let out = "CHARIOT SELFCHECK\n" + lines.joined(separator: "\n")
+    print(out)
+}
+
+#endif
 
 // MARK: - Pictures
 
@@ -588,16 +892,23 @@ struct ChariotCodeView: View {
                 }
             }
             // Planned route (preview) — or the answer being shown
-            if (pz.preview || model.showing) && !model.program.isEmpty && !model.running {
-                Path { p in
-                    p.move(to: centre(trace.path[0]))
-                    for q in trace.path.dropFirst() { p.addLine(to: centre(q)) }
-                    if let c = trace.crash {
-                        let a = centre(trace.path.last!), b = centre(c)
-                        p.addLine(to: CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2))
-                    }
+            if (pz.preview || model.showing) && !model.program.isEmpty && !model.running && model.failTrace == nil {
+                routeLine(trace, centre: centre)
+                    .stroke(Color(hex: 0x7a3e1c).opacity(0.55), style: StrokeStyle(lineWidth: cs * 0.1, lineCap: .round, lineJoin: .round, dash: [cs * 0.02, cs * 0.2]))
+            }
+            // The route the failed run took, in red, with a ✕ where it crashed — until the plan changes.
+            if let f = model.failTrace, !model.running {
+                routeLine(f, centre: centre)
+                    .stroke(Color(hex: 0xc0392b).opacity(0.7), style: StrokeStyle(lineWidth: cs * 0.09, lineCap: .round, lineJoin: .round, dash: [cs * 0.16, cs * 0.12]))
+                if let c = f.crash {
+                    let a = centre(f.path.last!), b = centre(c)
+                    Image(systemName: "xmark.circle.fill").font(.system(size: cs * 0.34, weight: .bold))
+                        .foregroundStyle(.white, Color(hex: 0xc0392b))
+                        .position(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2)
+                } else if let end = f.path.last {
+                    Circle().stroke(Color(hex: 0xc0392b), lineWidth: 3).frame(width: cs * 0.8, height: cs * 0.8)
+                        .position(centre(end))
                 }
-                .stroke(Color(hex: 0x7a3e1c).opacity(0.55), style: StrokeStyle(lineWidth: cs * 0.1, lineCap: .round, lineJoin: .round, dash: [cs * 0.02, cs * 0.2]))
             }
             // Things
             ForEach(0..<pz.rows, id: \.self) { r in
@@ -612,7 +923,9 @@ struct ChariotCodeView: View {
                 Text("💥").font(.system(size: cs * 0.5)).position(centre(c))
                     .transition(.scale(scale: 0.2).combined(with: .opacity))
             }
-            CCChariot(s: cs, left: model.facingLeft, bump: model.crashAt != nil)
+            // On the big boards the squares are small: the chariot overhangs its square a little
+            // so it still reads as a horse and cart (it was a speck on 6 × 7).
+            CCChariot(s: max(cs, min(cs * 1.4, 88)), left: model.facingLeft, bump: model.crashAt != nil)
                 .position(centre(model.pos))
                 .shadow(color: .black.opacity(0.25), radius: 2, y: 2)
             if let b = model.bubble {
@@ -640,6 +953,17 @@ struct ChariotCodeView: View {
         .animation(.spring(response: 0.3, dampingFraction: 0.6), value: model.crashAt)
     }
 
+    private func routeLine(_ t: CCTrace, centre: (CCPos) -> CGPoint) -> Path {
+        Path { p in
+            p.move(to: centre(t.path[0]))
+            for q in t.path.dropFirst() { p.addLine(to: centre(q)) }
+            if let c = t.crash {
+                let a = centre(t.path.last!), b = centre(c)
+                p.addLine(to: CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2))
+            }
+        }
+    }
+
     @ViewBuilder private func thing(_ t: CCThing, at p: CCPos, cs: CGFloat) -> some View {
         switch t {
         case .hay: CCHay(s: cs)
@@ -661,21 +985,33 @@ struct ChariotCodeView: View {
 
     private var scroll: some View {
         let pz = model.puzzle
-        return VStack(spacing: 4) {
-            HStack(spacing: 6) {
-                ForEach(0..<pz.slots, id: \.self) { i in
-                    slot(i)
-                }
+        let proc = pz.procSlots > 0
+        return VStack(spacing: 6) {
+            if proc {
+                row(label: "P", count: pz.procSlots, steps: model.procProgram, inProc: true)
             }
-            .frame(maxWidth: .infinity)
-            if pz.loops {
-                // Hidden (not removed) while running, so the scroll doesn't change height mid-drive.
-                Text("Tap a step to repeat it ×2, ×3")
-                    .font(luFont(13, .heavy)).foregroundStyle(Color(hex: 0x5a3414))
-                    .opacity(model.running ? 0 : 1)
+            row(label: proc ? "GO" : nil, count: pz.slots, steps: model.program, inProc: false)
+            // Hidden (not removed) while running, so the scroll doesn't change height mid-drive.
+            if pz.loops || model.triedOnce {
+                HStack(spacing: 8) {
+                    Text(model.triedOnce && !model.showing ? "One free fix — change the plan, then GO"
+                         : proc ? "P = a mini-plan. Fill P, then use it with the P key"
+                         : "Tap a step for ×2, ×3 · ✕ deletes it")
+                        .font(luFont(13, .heavy)).foregroundStyle(Color(hex: model.triedOnce && !model.showing ? 0x9c2a1a : 0x5a3414))
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                    if model.triedOnce && !model.showing {
+                        Button { model.giveUp() } label: {
+                            Text("Show me").font(luFont(12, .heavy)).foregroundStyle(.white)
+                                .padding(.horizontal, 9).padding(.vertical, 4)
+                                .background(Capsule().fill(Color(hex: 0x6a4a3a)))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .opacity(model.running ? 0 : 1)
             }
         }
-        .padding(.horizontal, 10).padding(.top, pz.loops ? 14 : 9).padding(.bottom, 9)
+        .padding(.horizontal, 10).padding(.top, 13).padding(.bottom, 9)
         .background(CCScrollShape().fill(LinearGradient(colors: [Color(hex: 0xf7e7c0), Color(hex: 0xe8cf98)], startPoint: .top, endPoint: .bottom))
             .overlay(CCScrollShape().stroke(Color(hex: 0xa77a44), lineWidth: 2)))
         .overlay(alignment: .topTrailing) {
@@ -687,20 +1023,52 @@ struct ChariotCodeView: View {
         }
     }
 
-    private func slot(_ i: Int) -> some View {
-        let cmd = i < model.program.count ? model.program[i] : nil
-        let active = model.activeCmd == i && model.running
-        let side: CGFloat = model.puzzle.slots > 6 ? 38 : 44
-        return Button { model.tapStep(i) } label: {
+    /// One row of slots — the main plan, or P's body. With a P scroll, tapping a row picks which
+    /// one the arrow keys write into (its label lights up).
+    private func row(label: String?, count: Int, steps: [CCCmd], inProc: Bool) -> some View {
+        let pz = model.puzzle
+        let editing = pz.procSlots > 0 && model.editingProc == inProc && !model.running && !model.showing
+        return HStack(spacing: 6) {
+            if let label {
+                Button { model.edit(proc: inProc) } label: {
+                    Text(label).font(luFont(label.count > 1 ? 13 : 18, .black))
+                        .foregroundStyle(Color(hex: editing ? Lu.inkDark : 0xfff4dc))
+                        .frame(width: 34, height: 34)
+                        .background(RoundedRectangle(cornerRadius: 9).fill(Color(hex: editing ? Lu.gold : (inProc ? 0x6a3a8a : 0x6a4a3a))))
+                }
+                .buttonStyle(.plain)
+            }
+            ForEach(0..<count, id: \.self) { i in
+                slot(i, steps: steps, inProc: inProc)
+            }
+        }
+        .padding(4)
+        .background(RoundedRectangle(cornerRadius: 12).stroke(Color(hex: Lu.gold), lineWidth: editing ? 2.5 : 0))
+        .contentShape(Rectangle())
+        .onTapGesture { model.edit(proc: inProc) }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func slot(_ i: Int, steps: [CCCmd], inProc: Bool) -> some View {
+        let cmd = i < steps.count ? steps[i] : nil
+        let active = model.running && (inProc ? model.activeProc == i : model.activeCmd == i)
+        let wrong = !model.running && (inProc ? model.wrongProc == i : model.wrongCmd == i)
+        let side: CGFloat = (inProc ? model.puzzle.slots : max(model.puzzle.slots, model.puzzle.procSlots > 0 ? 7 : 0)) > 6 ? 38 : 44
+        let coach = !inProc && model.coachStep == i
+        return Button { model.tapStep(i, inProc: inProc) } label: {
             ZStack {
                 RoundedRectangle(cornerRadius: 9)
                     .fill(cmd == nil ? Color(hex: 0xd9bd84).opacity(0.5)
-                          : Color(hex: model.showing ? 0x4e8a3a : (active ? Lu.gold : 0x8a4b2a)))
+                          : Color(hex: model.showing ? 0x4e8a3a : (active ? Lu.gold : (wrong ? 0xc0392b : (cmd!.proc ? 0x6a3a8a : 0x8a4b2a)))))
                     .overlay(RoundedRectangle(cornerRadius: 9)
                         .stroke(Color(hex: 0x8a6a3a).opacity(cmd == nil ? 0.5 : 0), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
                 if let c = cmd {
-                    Image(systemName: c.dir.arrow).font(.system(size: side * 0.48, weight: .black))
-                        .foregroundStyle(Color(hex: active ? Lu.inkDark : 0xfff4dc))
+                    if c.proc {
+                        Text("P").font(luFont(side * 0.5, .black)).foregroundStyle(Color(hex: active ? Lu.inkDark : 0xfff4dc))
+                    } else {
+                        Image(systemName: c.dir.arrow).font(.system(size: side * 0.48, weight: .black))
+                            .foregroundStyle(Color(hex: active ? Lu.inkDark : 0xfff4dc))
+                    }
                     if c.times > 1 {
                         // Dark on the lit (gold) step, so the badge doesn't melt into it.
                         Text("×\(c.times)").font(luFont(13, .black)).foregroundStyle(Color(hex: active ? Lu.gold : Lu.inkDark))
@@ -715,26 +1083,57 @@ struct ChariotCodeView: View {
         }
         .buttonStyle(.plain)
         .disabled(cmd == nil)
+        // With repeats on, a tap cycles ×1 → ×2 → ×3 — so every step also wears a ✕ to delete it.
+        .overlay(alignment: .bottomLeading) {
+            if cmd != nil && model.puzzle.loops && !model.running && !model.showing {
+                Button { model.remove(i, inProc: inProc) } label: {
+                    Image(systemName: "xmark.circle.fill").font(.system(size: 17, weight: .bold))
+                        .foregroundStyle(.white, Color(hex: 0x5a3414))
+                        .frame(width: 26, height: 26)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .offset(x: -9, y: 9)
+            }
+        }
+        .overlay(alignment: .top) {
+            if coach { CCCoach().offset(y: -46).allowsHitTesting(false) }
+        }
+        .zIndex(coach ? 2 : 0)
         .animation(.spring(response: 0.2, dampingFraction: 0.5), value: active)
     }
 
     // MARK: Arrow pad + GO
 
     private var pad: some View {
-        HStack(spacing: 8) {
+        let proc = model.puzzle.procSlots > 0
+        let editable = !model.running && !model.showing
+        return HStack(spacing: proc ? 6 : 8) {
             ForEach([CCDir.left, .up, .down, .right], id: \.self) { d in
-                CCArrowKey(dir: d, glow: model.hintDir == d,
-                           enabled: !model.running && (!model.full || model.puzzle.loops)) { model.add(d) }
+                CCArrowKey(dir: d, glow: model.hintDir == d, width: proc ? 46 : 54,
+                           enabled: editable && model.canAdd) { model.add(d) }
+            }
+            if proc {
+                Button { model.addProc() } label: {
+                    Text("P").font(luFont(26, .black)).foregroundStyle(Color(hex: 0xfff4dc))
+                        .frame(width: 46, height: 64)
+                        .background(RoundedRectangle(cornerRadius: 14)
+                            .fill(LinearGradient(colors: [Color(hex: 0x8a5aaa), Color(hex: 0x6a3a8a)], startPoint: .top, endPoint: .bottom)))
+                        .background(RoundedRectangle(cornerRadius: 14).fill(Color(hex: 0x3a1a4a)).offset(y: 4))
+                }
+                .buttonStyle(.plain)
+                .disabled(!editable || (model.full && model.program.last?.proc != true))
+                .opacity(editable ? 1 : 0.5)
             }
             Button { model.undo() } label: {
                 Image(systemName: "delete.left.fill").font(.system(size: 22, weight: .bold))
                     .foregroundStyle(Color(hex: 0xfff4dc))
-                    .frame(width: 48, height: 64)
+                    .frame(width: proc ? 42 : 48, height: 64)
                     .background(RoundedRectangle(cornerRadius: 14).fill(Color(hex: 0x6a4a3a)))
             }
             .buttonStyle(.plain)
-            .disabled(model.running || model.program.isEmpty)
-            .opacity(model.running || model.program.isEmpty ? 0.45 : 1)
+            .disabled(!editable || (model.editingProc ? model.procProgram.isEmpty : model.program.isEmpty))
+            .opacity(!editable || (model.editingProc ? model.procProgram.isEmpty : model.program.isEmpty) ? 0.45 : 1)
             Button { model.go() } label: {
                 VStack(spacing: 0) {
                     Text("🏇").font(.system(size: 26))
@@ -746,15 +1145,32 @@ struct ChariotCodeView: View {
                 .background(RoundedRectangle(cornerRadius: 16).fill(luShade(Lu.mint, -70)).offset(y: 4))
             }
             .buttonStyle(.plain)
-            .disabled(model.running || model.program.isEmpty)
-            .opacity(model.running || model.program.isEmpty ? 0.5 : 1)
+            .disabled(!editable || model.program.isEmpty)
+            .opacity(!editable || model.program.isEmpty ? 0.5 : 1)
         }
+    }
+}
+
+/// The coach mark for repeats: a bouncing hand over a step, "Tap me: ×2!".
+private struct CCCoach: View {
+    @State private var bob = false
+    var body: some View {
+        VStack(spacing: -2) {
+            Text("Tap: ×2!").font(luFont(12, .heavy)).foregroundStyle(Color(hex: Lu.inkDark))
+                .padding(.horizontal, 7).padding(.vertical, 3)
+                .background(Capsule().fill(.white).shadow(color: .black.opacity(0.25), radius: 2, y: 1))
+                .fixedSize()
+            Text("👇").font(.system(size: 22))
+        }
+        .offset(y: bob ? 4 : -2)
+        .onAppear { withAnimation(.easeInOut(duration: 0.5).repeatForever(autoreverses: true)) { bob = true } }
     }
 }
 
 private struct CCArrowKey: View {
     let dir: CCDir
     let glow: Bool
+    var width: CGFloat = 54
     let enabled: Bool
     let action: () -> Void
     @State private var pulse = false
@@ -762,7 +1178,7 @@ private struct CCArrowKey: View {
         Button(action: action) {
             Image(systemName: dir.arrow).font(.system(size: 26, weight: .black))
                 .foregroundStyle(Color(hex: 0xfff4dc))
-                .frame(width: 54, height: 64)
+                .frame(width: width, height: 64)
                 .background(RoundedRectangle(cornerRadius: 14)
                     .fill(LinearGradient(colors: [Color(hex: 0xb0643a), Color(hex: 0x8a4b2a)], startPoint: .top, endPoint: .bottom)))
                 .background(RoundedRectangle(cornerRadius: 14).fill(Color(hex: 0x4a2a14)).offset(y: 4))

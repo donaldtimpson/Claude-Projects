@@ -124,9 +124,9 @@ the intro card (how to play, laurel goals, start level), the level-up banner and
 | Game | Premise | id |
 |---|---|---|
 | Leo's Clues | Leo hides under a helmet — read the clue tablets (NOT / AND / OR, two hiders, one liar) and lift his. | `whereLeo` |
-| Mosaic Mender | Mus the mouse pinched a tile — find the one that fits the pattern. | `mosaicMender` |
-| Chariot Code | Plan the chariot's route with arrows, then press GO. | `chariotCode` |
-| Porta Custos | Only gladiators who follow the rule may enter. | `portaCustos` |
+| Mosaic Mender | The Emperor's mosaic is missing a tile — Mus pinched it! Find the one that fits (rows, 3 × 3 grids, Roman numerals, mirrors). | `mosaicMender` |
+| Chariot Code | Plan the chariot's route with arrows, then press GO — one free fix after a crash; repeats, then a P procedure at the top. | `chariotCode` |
+| Porta Custos | Only gladiators who follow the rule may enter — AND, OR, NOT, EITHER…OR, secret rules. | `portaCustos` |
 | Torches of the Arena | Light every torch — but each tap flips its neighbours. | `torches` |
 
 ### Mount Vesuvius — Science
