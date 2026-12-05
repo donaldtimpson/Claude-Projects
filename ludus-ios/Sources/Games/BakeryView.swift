@@ -54,10 +54,10 @@ enum BKTool: Int, CaseIterable {
     }
     var spoken: String {
         switch self {
-        case .cup: return "the one cup"
-        case .half: return "the half cup"
-        case .third: return "the third cup"
-        case .quarter: return "the quarter cup"
+        case .cup: return "the one-cup measure"
+        case .half: return "the half-cup measure"
+        case .third: return "the one-third cup"
+        case .quarter: return "the one-quarter cup"
         case .tbsp: return "the tablespoon"
         case .tsp: return "the teaspoon"
         }
@@ -279,7 +279,7 @@ private func bkTask(_ m: ArcadeModel, recipe: BKRecipe, used: Set<Int>) -> BKTas
     default:
         if spoonScoop {
             let spoonOpts: [(Int, [BKTool])] = [(12, [.tbsp, .tsp]), (6, [.tbsp, .tsp]), (16, [.tbsp, .tsp]),
-                                                (16, [.tbsp, .tsp]), (24, [.quarter, .tbsp, .tsp])]
+                                                (16, [.tbsp, .tsp]), (24, [.tbsp, .tsp])]
             let o = spoonOpts.randomElement()!
             let sol = bkSolve(o.0, o.1) ?? []
             return BKTask(ing: ing, target: o.0, tools: o.1, mode: .done, hidden: true,
@@ -287,7 +287,9 @@ private func bkTask(_ m: ArcadeModel, recipe: BKRecipe, used: Set<Int>) -> BKTas
                           say: "The cups are in the wash! Measure \(bkSay(o.0)) of \(nm) with what's left.",
                           why: "\(bkAmt(o.0)) = \(bkEquation(sol))")
         }
+        // A spice gets only spice-sized amounts (1 Tbsp, ⅛ cup) — never "¼ cup of cinnamon".
         let quiz: [(BKTool, Int)] = [(.tsp, 3), (.tbsp, 12), (.tbsp, 24), (.tbsp, 48), (.tsp, 12), (.tbsp, 6)]
+            .filter { !bkIngs[ing].spoonOnly || $0.1 <= 6 }
         let o = quiz.randomElement()!
         return bkChoice(tool: o.0, target: o.1, ing: ing)
     }
@@ -309,8 +311,8 @@ private func bkChoice(tool: BKTool, target: Int, ing: Int) -> BKTask {
     let amt = bkAmt(target)
     var t = BKTask(kind: .choice, ing: ing, target: target, choiceTool: tool, choices: choices)
     if tool.isSpoon {
-        t.line = "How many \(tool.name)s make \(amt)?"
-        t.say = "How many \(tool.name)s make \(bkSay(target))?"
+        t.line = "How many \(tool.name)s of \(nm) make \(amt)?"
+        t.say = "How many \(tool.name)s of \(nm) make \(bkSay(target))?"
         t.why = "\(n) \(tool.name)s = \(amt)"
     } else {
         t.line = "Only the \(tool.name) is clean! How many scoops make \(amt) of \(nm)?"
@@ -387,8 +389,16 @@ private final class BakeryModel: ArcadeModel {
         let env = ProcessInfo.processInfo.environment
         if env["LUDUS_SELFCHECK"] != nil || env["LUDUS_SELFTEST"] != nil { selfTest() }
         #endif
-        bakes = []
+        // A resumed run keeps its cooling rack; a fresh run starts with it empty.
+        if !resuming { bakes = [] }
+        resuming = false
         newRecipe()
+    }
+
+    private var resuming = false
+    override func resume() {
+        resuming = phase == .paused
+        super.resume()
     }
 
     func newRecipe() {
@@ -622,6 +632,8 @@ private final class BakeryModel: ArcadeModel {
                 if bkIngs[t.ing].spoonOnly && !(t.tools.allSatisfy(\.isSpoon) && t.kind == .scoop) && !(t.kind == .choice && t.choiceTool.isSpoon) {
                     errs.append("spice by the cup: \(tag)")
                 }
+                if bkIngs[t.ing].spoonOnly && (t.target > 6 || !t.line.contains(bkIngs[t.ing].name)) { errs.append("spice amount/name: \(tag)") }
+                if t.line.contains("in the wash") && !t.tools.allSatisfy(\.isSpoon) { errs.append("cup on the rack in the wash: \(tag)") }
                 switch t.kind {
                 case .scoop:
                     guard let sol = bkSolve(t.target, t.tools) else { errs.append("no solution: \(tag) \(t.tools)"); continue }
@@ -903,7 +915,10 @@ private struct BKPlay: View {
                             if t.kind == .choice && !baking {
                                 VStack(spacing: 2) {
                                     BKToolView(tool: t.choiceTool, fill: ing.color, size: t.choiceTool.drawSize * 1.3)
-                                    Text("only this!").font(luFont(12, .heavy)).foregroundStyle(Color(hex: 0x6a3a0e))
+                                    Text("only this!").font(luFont(15, .heavy)).foregroundStyle(Color(hex: 0x6a3a0e))
+                                        .lineLimit(1).fixedSize()
+                                        .padding(.horizontal, 8).padding(.vertical, 2)
+                                        .background(Capsule().fill(Color(hex: 0xfffaf0).opacity(0.92)))
                                 }
                             }
                             let small = t.kind == .choice && !baking
@@ -916,10 +931,12 @@ private struct BKPlay: View {
                     }
                     .frame(width: w - ovenW - 6, height: h, alignment: .bottom)
                     // Into the oven it slides.
-                    .offset(x: baking ? (w - ovenW - 6) * 0.55 : 0, y: baking ? -ovenW * 0.2 : 0)
-                    .scaleEffect(baking ? 0.25 : 1, anchor: .bottomTrailing)
-                    .opacity(baking ? 0 : 1)
+                    // Shrinks along the worktop into the oven's mouth, then is gone (no ghost over the oven).
+                    .scaleEffect(baking ? 0.16 : 1, anchor: .bottom)
+                    .offset(x: baking ? (w - ovenW / 2 - 2) - (w - ovenW - 6) / 2 : 0, y: baking ? -ovenW * 1.05 * 0.22 : 0)
                     .animation(.easeIn(duration: 0.7), value: baking)
+                    .opacity(baking ? 0 : 1)
+                    .animation(baking ? .easeIn(duration: 0.15).delay(0.65) : .default, value: baking)
                 }
 
                 if baking && model.bakeStep == 1 {
