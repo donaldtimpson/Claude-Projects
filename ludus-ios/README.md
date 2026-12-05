@@ -158,7 +158,7 @@ before "Who's playing?" is asked again; default 600).
 | Pigeon Post | Pippa the pigeon flies your letters anywhere on the real world map. | `pigeonPost` |
 | Agrippa's Map | Finish Agrippa's great map — fit each land in, then name them on a map with no holes. | `agrippaMap` |
 | Pharos Beam | Light the way for ships in the dark — guide them past the rocks into Alexandria. | `pharosBeam` |
-| Lost Zoo Ferry | Sail each lost animal home to the right land. | `zooFerry` |
+| The Escaped Menagerie | Drop each escaped animal on the world map where it really lives — continents, habitats, countries. | `zooFerry` |
 | Flag Festival | Pop the balloon with the flag the herald calls — then names, continents and capitals. | `flagFrenzy` |
 
 ### The Library — Language Arts

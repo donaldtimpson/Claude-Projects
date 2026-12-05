@@ -38,7 +38,7 @@ func ludusGame(_ id: GameID, onClose: @escaping () -> Void) -> some View {
     case .libra:           TempleLibraView(onClose: onClose)
     case .flagFrenzy:      FlagFrenzyView(onClose: onClose)
     case .pharosBeam:      PharosBeamView(onClose: onClose)
-    case .zooFerry:        ZooFerryView(onClose: onClose)
+    case .zooFerry:        MenagerieView(onClose: onClose)
     case .pigeonPost:      PigeonPostView(onClose: onClose)
     case .agrippaMap:      AgrippaMapView(onClose: onClose)
     case .minervaOwl:      MinervaOwlView(onClose: onClose)
@@ -121,8 +121,8 @@ let ludusWorlds: [LudusWorld] = [
               icon: "🧩", howTo: how(("🧩", "Pick a piece from the tray"), ("👆", "Drag it to its place"), ("🏷️", "Later: no holes — drop the names!"))),
         .init(title: "Pharos Beam", mechanic: "compass", premise: "Light the way for ships in the dark — guide them past the rocks into Alexandria.", game: .pharosBeam,
               icon: "draw:pharos", howTo: how(("⛵️", "A ship calls from the dark"), ("👆", "Swing the beam onto it"), ("🧭", "Find N — then read the bearing"))),
-        .init(title: "Lost Zoo Ferry", mechanic: "ferry", premise: "Sail each lost animal home to the right land.", game: .zooFerry,
-              icon: "🦒", howTo: how(("🦘", "An animal is lost"), ("👆", "Drag it onto a ferry"), ("⛴️", "Sail it home!"))),
+        .init(title: "The Escaped Menagerie", mechanic: "map-drop", premise: "The emperor's animals got out! Drop each one on the world map where it really lives.", game: .zooFerry,
+              icon: "🦓", howTo: how(("🦘", "An animal escaped!"), ("👆", "Drag it onto the world map"), ("🗺️", "Drop it where it really lives"))),
         .init(title: "Flag Festival", mechanic: "pop", premise: "Pop the balloon with the flag the herald calls — then names, continents and capitals.", game: .flagFrenzy,
               icon: "🎈", howTo: how(("🚩", "Look at the herald's flag"), ("🎈", "Pop the balloon with it"), ("🌍", "Later: names and capitals"))),
     ]),
