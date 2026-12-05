@@ -444,6 +444,8 @@ private final class CircusModel: ArcadeModel {
     @Published var roundNo = 0
     @Published var raceNo = 0
     @Published var goAt = Date.distantFuture
+    @Published var off = false          // the cloth has dropped
+    var podiumAt = Date.distantPast
     @Published var clockStart = Date.distantFuture
     @Published var bonus = 0
     var timed = false
@@ -517,12 +519,14 @@ private final class CircusModel: ArcadeModel {
         let now = Date()
         for t in order where t != team { depth[t] = .still(-0.5) }
         stage = .starting
+        off = false
         goAt = now.addingTimeInterval(2.2)
         LibraryVoice.say("The magistrate drops the white cloth. Go, \(name(team))!")
         let n = raceNo
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { [weak self] in
             guard let self, self.phase == .playing, self.raceNo == n, self.stage == .starting else { return }
             Sfx.play(.whoosh, volume: 0.7); Haptics.tap(0.8)
+            self.off = true
             self.retarget(dur: 2.4, anchor: self.anchor(0))
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak self] in
                 guard let self, self.phase == .playing, self.raceNo == n, self.stage == .starting else { return }
@@ -641,6 +645,7 @@ private final class CircusModel: ArcadeModel {
 
     private func finishRace() {
         stage = .podium
+        podiumAt = Date()
         let place = myRank
         bonus = [10, 5, 2, 0][place]
         score += bonus
@@ -673,7 +678,7 @@ private final class CircusModel: ArcadeModel {
     override func botAct(correct ok: Bool) {
         switch stage {
         case .pickTeam: pick(team: Int.random(in: 0..<4))
-        case .podium: nextRace()
+        case .podium: if Date().timeIntervalSince(podiumAt) > 5 { nextRace() }
         case .asking:
             let wrong = (0..<lanes).filter { $0 != q.correct }
             choose(ok ? q.correct : (wrong.randomElement() ?? q.correct))
@@ -953,7 +958,7 @@ private struct CRHerald: View {
                 Text(headline).font(luFont(11, .heavy)).tracking(1.2)
                     .foregroundStyle(Color(hex: after ? (model.lastRight ? 0x2e7d32 : 0xb3261e) : 0x8a6a3a))
                 if model.stage == .starting {
-                    Text("Ready… steady…").font(luSerif(30, .black))
+                    Text(model.off ? "And they're off!" : "Ready… steady…").font(luSerif(30, .black))
                         .foregroundStyle(Color(hex: Lu.inkDark))
                 } else if after {
                     Text(q.why).font(luFont(q.why.count > 44 ? 15 : 18, .heavy))
@@ -1018,15 +1023,9 @@ private struct CRBoards: View {
         let here = model.picked == i
         let gate = Color(hex: crGateHex[i % crGateHex.count])
         return VStack(spacing: 1) {
-            if let e = o.emoji {
-                Text(e).font(.system(size: 34))
-                if model.d >= 2 { Text(o.text).font(luFont(11, .heavy)).foregroundStyle(Color(hex: Lu.inkDark)) }
-            } else {
-                Text(o.text).font(luFont(o.text.count > 16 ? 14 : 17, .heavy))
-                    .foregroundStyle(Color(hex: Lu.inkDark))
-                    .lineLimit(2).minimumScaleFactor(0.55).multilineTextAlignment(.center)
-            }
+            content(o)
         }
+        .opacity(revealed && !isAnswer && !wrongPick ? 0.4 : 1)
         .padding(.horizontal, 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(
@@ -1039,9 +1038,19 @@ private struct CRBoards: View {
                     lineWidth: isAnswer || wrongPick ? 5 : (here ? 4 : 2.5)))
         .shadow(color: isAnswer ? Color(hex: Lu.gold) : .black.opacity(0.25), radius: isAnswer ? 10 : 3, y: 2)
         .scaleEffect(isAnswer ? 1.06 : (wrongPick ? 0.94 : 1))
-        .opacity(revealed && !isAnswer && !wrongPick ? 0.5 : 1)
         .contentShape(Rectangle())
         .onTapGesture { model.choose(i) }
+    }
+
+    @ViewBuilder private func content(_ o: CROpt) -> some View {
+            if let e = o.emoji {
+                Text(e).font(.system(size: 34))
+                if model.d >= 2 { Text(o.text).font(luFont(11, .heavy)).foregroundStyle(Color(hex: Lu.inkDark)) }
+            } else {
+                Text(o.text).font(luFont(o.text.count > 16 ? 14 : 17, .heavy))
+                    .foregroundStyle(Color(hex: Lu.inkDark))
+                    .lineLimit(2).minimumScaleFactor(0.55).multilineTextAlignment(.center)
+            }
     }
 }
 
@@ -1272,7 +1281,8 @@ private struct CRTrack: View {
     /// A rival chariot from behind, galloping, with its dust.
     private func drawRival(_ ctx: GraphicsContext, team tm: Int, D: Double, w: CGFloat, near: CGFloat, t: Double) {
         let s = scale(max(0, D)) * 0.95
-        let side: CGFloat = [-1, 1, -1, 1][tm] * (tm >= 2 ? 0.55 : 0.85)
+        let ourRight = model.lane > Double(model.lanes - 1) / 2 + 0.01
+        let side: CGFloat = D < 0.25 ? (ourRight ? -1.0 : 1.0) : [-1, 1, -1, 1][tm] * (tm >= 2 ? 0.55 : 0.85)
         let x = w / 2 + 14 + side * w * 0.36 * scale(max(0, D))
         let yy = y(D, near: near) + 30 * s
         let col = Color(hex: crTeams[tm].hex)
@@ -1541,7 +1551,7 @@ private struct CRPodium: View {
         VStack(spacing: 10) {
             Text(place == 0 ? "VICTORY!" : "RACE OVER").font(luSerif(30, .black))
                 .foregroundStyle(LinearGradient(colors: [.white, Color(hex: Lu.gold)], startPoint: .top, endPoint: .bottom))
-            Text("The \(me.name) came \(crPlaces[place])" + (place == 0 ? " — the palm branch is yours! 🌿" : "."))
+            Text("The \(me.name) came \(crPlaces[place])" + (place == 0 ? " — the palm branch is yours!" : "."))
                 .font(luFont(16, .heavy)).foregroundStyle(Color(hex: Lu.ink)).multilineTextAlignment(.center)
             HStack(alignment: .bottom, spacing: 6) {
                 step(1, height: 70)
