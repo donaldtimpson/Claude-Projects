@@ -143,22 +143,23 @@ private let apClusters: [APCluster] = [
     APCluster(title: "the Balkans", cont: "Europe", names: ["Serbia", "Bosnia and Herzegovina", "Croatia", "Montenegro", "North Macedonia", "Albania", "Slovenia", "Bulgaria"]),
     APCluster(title: "the Baltic", cont: "Europe", names: ["Estonia", "Latvia", "Lithuania", "Belarus"]),
     APCluster(title: "Central Europe", cont: "Europe", names: ["Czechia", "Slovakia", "Austria", "Hungary", "Slovenia", "Switzerland"]),
-    APCluster(title: "Eastern Europe", cont: "Europe", names: ["Moldova", "Romania", "Ukraine", "Belarus", "Hungary"]),
+    APCluster(title: "Eastern Europe", cont: "Europe", names: ["Moldova", "Romania", "Ukraine", "Belarus"]),
     APCluster(title: "West Africa", cont: "Africa", names: ["Guinea", "Guinea-Bissau", "Sierra Leone", "Liberia", "Senegal", "Gambia"]),
-    APCluster(title: "the Gulf of Guinea", cont: "Africa", names: ["Ghana", "Togo", "Benin", "Côte d'Ivoire", "Burkina Faso"]),
+    APCluster(title: "the Gulf of Guinea", cont: "Africa", names: ["Ghana", "Togo", "Benin", "Côte d'Ivoire", "Nigeria"]),
     APCluster(title: "Southern Africa", cont: "Africa", names: ["Zambia", "Zimbabwe", "Malawi", "Mozambique", "Botswana", "Namibia"]),
     APCluster(title: "the Great Lakes", cont: "Africa", names: ["Rwanda", "Burundi", "Uganda", "Tanzania", "Kenya"]),
     APCluster(title: "the Sahel", cont: "Africa", names: ["Mali", "Niger", "Chad", "Burkina Faso", "Mauritania"]),
-    APCluster(title: "the Horn of Africa", cont: "Africa", names: ["Ethiopia", "Eritrea", "Djibouti", "South Sudan", "Sudan"]),
+    APCluster(title: "Northeast Africa", cont: "Africa", names: ["Ethiopia", "Eritrea", "Djibouti", "South Sudan", "Sudan"]),
     APCluster(title: "Central Asia", cont: "Asia", names: ["Uzbekistan", "Turkmenistan", "Kyrgyzstan", "Tajikistan", "Afghanistan", "Kazakhstan"]),
-    APCluster(title: "the Levant", cont: "Asia", names: ["Syria", "Iraq", "Jordan", "Lebanon", "Israel"]),
+    APCluster(title: "the Middle East", cont: "Asia", names: ["Syria", "Iraq", "Jordan", "Lebanon", "Israel"]),
     APCluster(title: "Indochina", cont: "Asia", names: ["Laos", "Cambodia", "Thailand", "Myanmar", "Vietnam"]),
     APCluster(title: "Arabia", cont: "Asia", names: ["Saudi Arabia", "Yemen", "Oman", "United Arab Emirates", "Qatar", "Kuwait"]),
     APCluster(title: "the Caucasus", cont: "Asia", names: ["Georgia", "Armenia", "Azerbaijan"]),
     APCluster(title: "South Asia", cont: "Asia", names: ["Nepal", "Bhutan", "Bangladesh", "Sri Lanka", "Pakistan"]),
     APCluster(title: "Central America", cont: "North America", names: ["Guatemala", "Honduras", "El Salvador", "Nicaragua", "Costa Rica", "Panama", "Belize"]),
     APCluster(title: "the Caribbean", cont: "North America", names: ["Cuba", "Haiti", "Dominican Republic", "Jamaica", "Bahamas"]),
-    APCluster(title: "the heart of South America", cont: "South America", names: ["Bolivia", "Paraguay", "Peru", "Ecuador", "Uruguay"]),
+    APCluster(title: "the Andes", cont: "South America", names: ["Ecuador", "Peru", "Bolivia", "Chile"]),
+    APCluster(title: "southern South America", cont: "South America", names: ["Paraguay", "Uruguay", "Bolivia", "Argentina"]),
     APCluster(title: "South America's north coast", cont: "South America", names: ["Guyana", "Suriname", "Venezuela", "Colombia"]),
 ]
 private func apAtlas(_ name: String) -> AtlasCountry? { GeoAtlas.countries.first { $0.name == name } }
@@ -314,26 +315,31 @@ private final class AgrippaModel: ArcadeModel {
             flash = (id, true, Date())
             Sfx.play(.whoosh)
             miss(reason: "The map got muddled!", delay: 1.8)
+            let bid = boardID
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { [weak self] in
-                guard let self, self.phase == .playing else { return }
+                guard let self, self.phase == .playing, self.boardID == bid else { return }
                 self.flyer = nil
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { _ = self.placed.insert(id) }
                 Sfx.play(.thud)
                 self.checkDone()
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { [weak self] in self?.wrongLand = nil }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { [weak self] in
+                guard let self, self.boardID == bid else { return }
+                self.wrongLand = nil
+            }
         }
     }
 
     private func checkDone() {
         guard placed.count == board.pieces.count else { return }
+        let bid = boardID
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
-            guard let self, self.phase == .playing else { return }
+            guard let self, self.phase == .playing, self.boardID == bid else { return }
             withAnimation(.spring(response: 0.4, dampingFraction: 0.55)) { self.sealed = true }
             Sfx.play(.sparkle); Haptics.success()
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.7) { [weak self] in
-            guard let self, self.phase == .playing, !self.dying else { return }
+            guard let self, self.phase == .playing, !self.dying, self.boardID == bid else { return }
             self.newBoard()
         }
     }
@@ -342,9 +348,24 @@ private final class AgrippaModel: ArcadeModel {
         guard let p = remaining.first, flyer == nil else { return }
         if correct { drop(p.id, at: p.home, tol: 4) }
         else {
+            // A plainly wrong spot: the far corner — checked to be outside the piece (a big country
+            // can reach the corner on a NAMES board), else any grid point that is.
             let r = board.region
-            let far = CGPoint(x: p.home.x > r.midX ? r.minX + r.width * 0.15 : r.maxX - r.width * 0.15,
+            func wrong(_ q: CGPoint) -> Bool {
+                LH.country(at: q)?.name != p.id && hypot(q.x - p.home.x, q.y - p.home.y) > max(8, r.width * 0.12)
+            }
+            var far = CGPoint(x: p.home.x > r.midX ? r.minX + r.width * 0.15 : r.maxX - r.width * 0.15,
                               y: p.home.y > r.midY ? r.minY + r.height * 0.15 : r.maxY - r.height * 0.15)
+            if !wrong(far) {
+                var grid: [CGPoint] = []
+                for i in 1...9 {
+                    for j in 1...9 {
+                        let fx = CGFloat(i) / 10, fy = CGFloat(j) / 10
+                        grid.append(CGPoint(x: r.minX + r.width * fx, y: r.minY + r.height * fy))
+                    }
+                }
+                far = grid.filter(wrong).randomElement() ?? far
+            }
             drop(p.id, at: far, tol: 4)
         }
     }

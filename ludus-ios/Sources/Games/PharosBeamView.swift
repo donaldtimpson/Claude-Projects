@@ -191,7 +191,15 @@ private func makeRound(_ kind: Int, d: Double, turned: Bool = false) -> PBRound 
         let p = pbPlaces.randomElement()!
         let rose: Double = turned ? anyTurn : 0
         let labels: PBLabels = turned ? turnedLabels : (pbChance(1, d, from: 6.8, to: 8) ? .north : .cardinal)
-        r = PBRound(bearings: eight, answer: p.sector, rose: rose, labels: labels,
+        // The ship waits where the place really lies on the drawn chart: its true (map) bearing and
+        // distance (clamped to stay clear of the tower and inside the rim); the other seven spots sit
+        // at the same distance, 45° apart from it, so neither the ring nor the spacing gives it away.
+        let mp = GeoAtlas.point(lat: p.lat, lon: p.lon)
+        let dx = Double(mp.x - PBChart.alex.x), dy = Double(mp.y - PBChart.alex.y)
+        let off = pbDelta(Double(p.sector) * 45, atan2(dx, -dy) * 180 / .pi)
+        let frac = min(0.95, max(0.4, hypot(dx, dy) / Double(PBChart.wide)))
+        r = PBRound(bearings: eight.map { ($0 + off + 360).truncatingRemainder(dividingBy: 360) },
+                    radii: Array(repeating: frac, count: 8), answer: p.sector, rose: rose, labels: labels,
                     lead: p.caravan ? "A caravan from" : "A ship from",
                     title: "\(p.name.prefix(1).uppercased() + p.name.dropFirst()) \(p.flag)",
                     sub: "Which way is it from Alexandria?", traveller: p.caravan ? "🐪" : "⛵️", mapStrong: true)
@@ -210,9 +218,12 @@ private func makeRound(_ kind: Int, d: Double, turned: Bool = false) -> PBRound 
         r = makeNavRound(d: d, turned: turned)
     }
     r.kind = kind
-    // A spot out over the desert is a camel caravan, not a ship (the chart is real: south is Egypt).
-    if kind != 5, r.fog || kind == 0,
-       !PBChart.atSea(PBChart.point(bearing: r.bearings[r.answer], frac: r.radius(r.answer), span: r.span), margin: 0) {
+    // A spot out over the desert is a camel caravan, a spot on open water a ship (the chart is real:
+    // south is Egypt) — whatever the place, the picture matches the chart under it.
+    if PBChart.atSea(PBChart.point(bearing: r.bearings[r.answer], frac: r.radius(r.answer), span: r.span), margin: 0) {
+        r.traveller = "⛵️"
+        r.lead = r.lead.replacingOccurrences(of: "A caravan", with: "A ship")
+    } else {
         r.traveller = "🐪"
         r.lead = r.lead.replacingOccurrences(of: "A ship", with: "A caravan")
     }
@@ -306,8 +317,12 @@ private func pbSelfCheck() {
             if r.rose.truncatingRemainder(dividingBy: 360) != 0 {
                 precondition([.north, .none, .degNorth].contains(r.labels), "Pharos: letters printed on a turned rose")
             }
+            if kind == 5 {
+                precondition(Set(r.radii).count == 1, "Pharos: place spots at different distances")
+            }
             if let miles = r.miles {
                 precondition(r.bearings.count >= 4, "Pharos: too few navigator spots")
+                precondition(r.bearings.allSatisfy { abs(pbDelta($0, 195)) > 20 }, "Pharos: navigator spot under the ring labels")
                 for i in r.bearings.indices {
                     let p = PBChart.point(bearing: r.bearings[i], frac: r.radius(i), span: PBChart.close)
                     precondition(PBChart.atSea(p, margin: 0.7), "Pharos: navigator spot on land")
@@ -416,17 +431,18 @@ private final class PharosModel: ArcadeModel {
             }
         }
         let right = i == round.answer
+        let id = roundID
         withAnimation(.spring(response: 0.35, dampingFraction: 0.55)) { outcome = right ? .lit : .missed }
         if right {
             hit()
             home += 1
             // Lit, she sails in along the beam, past the rocks, into the harbour.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
-                guard let self, self.phase == .playing else { return }
+                guard let self, self.phase == .playing, self.roundID == id else { return }
                 withAnimation(.easeIn(duration: 0.95)) { self.sailing = true }
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
-                guard let self, self.phase == .playing else { return }
+                guard let self, self.phase == .playing, self.roundID == id else { return }
                 self.next()
             }
         } else {
@@ -434,7 +450,7 @@ private final class PharosModel: ArcadeModel {
             miss(reason: i == nil ? "The ship sailed away!" : "Out of hearts!", delay: 2.2)
             // Teach: the ship (on the rocks) is shown, and the beam swings to where it really was.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in
-                guard let self, self.phase == .playing else { return }
+                guard let self, self.phase == .playing, self.roundID == id else { return }
                 withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) {
                     self.beam += pbDelta(self.beam, self.round.screen(self.round.answer))
                     if self.round.nav { self.reach = self.round.radius(self.round.answer) }
@@ -442,7 +458,7 @@ private final class PharosModel: ArcadeModel {
                 }
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.3) { [weak self] in
-                guard let self, self.phase == .playing, !self.dying else { return }
+                guard let self, self.phase == .playing, !self.dying, self.roundID == id else { return }
                 self.next()
             }
         }
@@ -545,10 +561,15 @@ private struct PBRose: View {
                         ctx.stroke(Path(ellipseIn: CGRect(x: c.x - rr, y: c.y - rr, width: rr * 2, height: rr * 2)),
                                    with: .color(.white.opacity(k == 4 ? 0.5 : 0.32)), style: StrokeStyle(lineWidth: 1.2, dash: [5, 4]))
                         guard k > 1 else { continue }       // the 100 ring hides behind the tower
-                        let u = pbUnit(round.rose + 15)
-                        ctx.draw(ctx.resolve(Text("\(k * 100)\(k == 4 ? " mi" : "")").font(luFont(10, .heavy))
-                                    .foregroundColor(.white.opacity(0.85))),
-                                 at: CGPoint(x: c.x + u.x * rr, y: c.y + u.y * rr))
+                        // Labelled along true bearing 195°: inland Egypt, where no ship's spot can be.
+                        let u = pbUnit(round.rose + 195)
+                        let t = ctx.resolve(Text("\(k * 100)\(k == 4 ? " mi" : "")").font(luFont(10, .heavy))
+                                    .foregroundColor(Color(hex: lhInk)))
+                        let sz = t.measure(in: CGSize(width: 80, height: 20))
+                        let at = CGPoint(x: c.x + u.x * rr, y: c.y + u.y * rr)
+                        let pill = CGRect(x: at.x - sz.width / 2 - 4, y: at.y - sz.height / 2 - 1, width: sz.width + 8, height: sz.height + 2)
+                        ctx.fill(Path(roundedRect: pill, cornerRadius: pill.height / 2), with: .color(Color(hex: 0xfbf0d6).opacity(0.85)))
+                        ctx.draw(t, at: at)
                     }
                 }
                 let star = round.nav ? 0.5 : 1.0

@@ -250,13 +250,22 @@ private final class PigeonModel: ArcadeModel {
         let a = max(0.5, mapAspect)
         var w = region.width, h = region.height
         if h / w < a { w = h / a } else { h = w * a }       // crop the long side to the screen's shape
-        let f = focus.insetBy(dx: -max(6, w * 0.08), dy: -max(6, h * 0.08))
-        guard f.width <= w, f.height <= h else { return region.union(focus) }
+        // A focus sticking out past the region (a pin near the dateline) is clamped into it first, so
+        // the random placement below still applies — never a crop centred on the answer.
+        var fc = focus.intersection(region)
+        if fc.isNull || fc.isEmpty {
+            let c = CGPoint(x: min(max(focus.midX, region.minX), region.maxX), y: min(max(focus.midY, region.minY), region.maxY))
+            fc = CGRect(x: c.x - 1, y: c.y - 1, width: 2, height: 2)
+        }
+        let f = fc.insetBy(dx: -max(6, w * 0.08), dy: -max(6, h * 0.08))
+        guard f.width <= w, f.height <= h else { return region.union(focus) }   // can't crop: show it all
         // Anywhere the crop still covers the focus and stays inside the region (where it can).
         let lo = CGPoint(x: max(region.minX, f.maxX - w), y: max(region.minY, f.maxY - h))
         let hi = CGPoint(x: min(region.maxX - w, f.minX), y: min(region.maxY - h, f.minY))
-        let x = lo.x <= hi.x ? CGFloat.random(in: lo.x...hi.x) : f.midX - w / 2
-        let y = lo.y <= hi.y ? CGFloat.random(in: lo.y...hi.y) : f.midY - h / 2
+        // (If the padded focus pokes past the region's edge the two bounds cross; any value between
+        // them still shows the focus — never just its centre.)
+        let x = CGFloat.random(in: min(lo.x, hi.x)...max(lo.x, hi.x))
+        let y = CGFloat.random(in: min(lo.y, hi.y)...max(lo.y, hi.y))
         return CGRect(x: x, y: y, width: w, height: h)
     }
 
@@ -437,6 +446,7 @@ private func ppSelfCheck() {
         let k = LH.country(at: p).map { LH.continent(of: $0, at: p) }
         if k != c { print("SELFCHECK FAIL anchor \(c) \(k ?? "sea")") }
     }
+    LH.selfCheckContinents()
     print("SELFCHECK pigeonPost OK: \(ppCountries.map(\.count)) countries")
 }
 #endif
@@ -529,7 +539,7 @@ struct PigeonPostView: View {
                         Spacer(minLength: 74)
                     }
                     .animation(.easeInOut(duration: 0.5), value: h)
-                    .onAppear { m.mapAspect = h / max(1, geo.size.width) }
+                    .onAppear { m.mapAspect = full / max(1, geo.size.width) }
                     .onChange(of: geo.size) { s in m.mapAspect = max(200, s.height - 74) / max(1, s.width) }
                 }
             }
@@ -741,6 +751,17 @@ struct PigeonPostView: View {
             if reveal, let answerContinent, cont == answerContinent { return Color(hex: Lu.mint) }
             if let wrong, country.name == wrong { return Color(hex: Lu.coral).opacity(0.85) }
             return tints[cont] ?? land
+        }
+        // Thrace (Europe) and Sinai (Asia) are coloured — and revealed — by their own continent, the
+        // same areas the judge uses (`LH.splitRegions`).
+        for r in LH.splitRegions where r.country != wrong {
+            guard let country = GeoAtlas.countries.first(where: { $0.name == r.country }), country.box.intersects(vis) else { continue }
+            if reveal, answerCountry == r.country { continue }
+            var rc = c
+            rc.clip(to: r.path)
+            let col = reveal && answerContinent == r.continent ? Color(hex: Lu.mint) : (tints[r.continent] ?? land)
+            rc.fill(country.path, with: .color(col))
+            rc.stroke(country.path, with: .color(.black.opacity(0.28)), lineWidth: line)
         }
         // Antarctica.
         let iceRight = reveal && answerContinent == "Antarctica"
