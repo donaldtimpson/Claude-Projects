@@ -174,7 +174,7 @@ private struct DrawCard: View {
         let accent = Color(hex: 0x4E8FBF)
         HStack(spacing: 18) {
             Group {
-                if let d = store.drawings.first { DrawArt(drawing: d, alive: true) }
+                if let d = store.drawings.first { DrawArt(drawing: d, alive: true, scenery: true) }
                 else { DrawArt(drawing: DrawLibrary.example(DrawLibrary.find("snowman") ?? DrawLibrary.all[0]), alive: true) }
             }
             .padding(8)

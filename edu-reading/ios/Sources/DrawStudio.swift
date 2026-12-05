@@ -102,6 +102,8 @@ struct DrawArt: View {
     var liveFaint: [CGPoint] = []
     /// A fill that has just been poured: it spreads out from the finger.
     var pour: Pour? = nil
+    /// Paint the picture's scene (sky and ground) behind it — finished pictures only.
+    var scenery = false
     struct Pour: Equatable { let part: Int; let at: CGPoint; let start: Date }
 
     static let inkWidth: CGFloat = 0.034
@@ -129,6 +131,26 @@ struct DrawArt: View {
                     return p
                 }
                 let strokes = picture?.strokes ?? []
+
+                if scenery, let scene = picture?.scene {
+                    let look = scene.look
+                    let box = CGRect(x: ox, y: oy, width: side, height: side)
+                    let clip = Path(roundedRect: box, cornerRadius: side * 0.04)
+                    var bg = ctx
+                    bg.clip(to: clip)
+                    bg.fill(Path(box), with: .linearGradient(
+                        Gradient(colors: [Color(hex: look.top), Color(hex: look.bottom)]),
+                        startPoint: CGPoint(x: box.midX, y: box.minY), endPoint: CGPoint(x: box.midX, y: box.maxY)))
+                    if let g = look.ground {
+                        let gy = box.maxY - side * look.groundHeight
+                        var hill = Path()
+                        hill.move(to: CGPoint(x: box.minX, y: gy + side * 0.02))
+                        hill.addQuadCurve(to: CGPoint(x: box.maxX, y: gy), control: CGPoint(x: box.midX, y: gy - side * 0.05))
+                        hill.addLine(to: CGPoint(x: box.maxX, y: box.maxY)); hill.addLine(to: CGPoint(x: box.minX, y: box.maxY))
+                        hill.closeSubpath()
+                        bg.fill(hill, with: .color(Color(hex: g)))
+                    }
+                }
 
                 var whole = ctx
                 if alive {
@@ -438,7 +460,7 @@ struct GuidedDrawView: View {
                         current: phase == .trace ? currentPart : nil,
                         liveInk: phase == .trace ? ink : colourState.scribble,
                         liveColour: phase == .trace ? traceInk : colourState.colour,
-                        liveFaint: faint, pour: colourState.pour)
+                        liveFaint: faint, pour: colourState.pour, scenery: phase == .alive)
                 if let h = hintAt {
                     TapHint().position(x: ox + h.x * side, y: oy + h.y * side).allowsHitTesting(false)
                 }
@@ -1052,7 +1074,7 @@ struct DrawHub: View {
                         }
                         NavigationLink { GalleryView() } label: {
                             hubTile {
-                                if let d = store.drawings.first { DrawArt(drawing: d).padding(6) }
+                                if let d = store.drawings.first { DrawArt(drawing: d, scenery: true).padding(6) }
                                 else { Text("🖼️").font(.system(size: 46)) }
                             } caption: { Text("My drawings") }
                         }
@@ -1124,7 +1146,7 @@ struct GalleryView: View {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 18), count: cols), spacing: 22) {
                         ForEach(Array(store.drawings.enumerated()), id: \.element.id) { i, d in
                             Button { open = d } label: {
-                                DrawArt(drawing: d).padding(8)
+                                DrawArt(drawing: d, scenery: true).padding(8)
                                     .background(.white)
                                     .clipShape(RoundedRectangle(cornerRadius: 4))
                                     .shadow(color: .black.opacity(0.15), radius: 5, y: 3)
@@ -1147,7 +1169,7 @@ struct GalleryView: View {
         .onAppear { DrawingStore.shared.load(progress.profileID) }
         .sheet(item: $open) { d in
             VStack(spacing: 20) {
-                DrawArt(drawing: d, alive: true).padding(12)
+                DrawArt(drawing: d, alive: true, scenery: true).padding(12)
                     .background(.white, in: RoundedRectangle(cornerRadius: 8))
                     .shadow(color: .black.opacity(0.12), radius: 8, y: 4)
                     .padding(.horizontal, 24)

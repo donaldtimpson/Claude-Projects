@@ -50,6 +50,27 @@ struct DrawSticker: Hashable {
 enum DrawMotion { case bob, bounce, float, sway, drive, swim, rock, pulse, crawl, launch, still }
 enum DrawParticles { case none, rain, snow, bubbles, sparkles, hearts, leaves, smoke(CGPoint), stars }
 
+/// Where a finished picture lives: a sky and a ground behind the child's drawing.
+enum DrawScene {
+    case meadow, sky, snow, sea, water, night, road, rainy, pond, beach
+
+    /// Top and bottom of the sky, then the ground colour and how much of the square it takes.
+    var look: (top: UInt, bottom: UInt, ground: UInt?, groundHeight: CGFloat) {
+        switch self {
+        case .meadow: return (0xBFE3F7, 0xE8F5FC, 0x9CCB72, 0.16)
+        case .sky: return (0xA9D8F5, 0xEAF6FD, nil, 0)
+        case .snow: return (0xC9DDF0, 0xEEF4FA, 0xFFFFFF, 0.2)
+        case .sea: return (0xBFE3F7, 0xE8F5FC, 0x5DA9DC, 0.2)
+        case .water: return (0x8FCBEB, 0x4E9FD0, nil, 0)
+        case .night: return (0x5B6FB0, 0x95A3D8, nil, 0)
+        case .road: return (0xBFE3F7, 0xE8F5FC, 0x9AA3AB, 0.16)
+        case .rainy: return (0xB7C4CF, 0xE3E9EE, 0x9CCB72, 0.12)
+        case .pond: return (0xBFE3F7, 0xE8F5FC, 0x6FB3C9, 0.24)
+        case .beach: return (0xA9D8F5, 0xEAF6FD, 0xF2D9A0, 0.18)
+        }
+    }
+}
+
 struct DrawPicture: Identifiable {
     let name: String           // spoken, and shown as a word at the end
     let parts: [DrawPart]
@@ -57,6 +78,22 @@ struct DrawPicture: Identifiable {
     var motion: DrawMotion = .bob
     var particles: DrawParticles = .sparkles
     var id: String { name }
+
+    /// The scene it comes alive in.
+    var scene: DrawScene {
+        switch name {
+        case "rain", "umbrella": return .rainy
+        case "snowman": return .snow
+        case "boat": return .sea
+        case "fish": return .water
+        case "frog": return .pond
+        case "car": return .road
+        case "rocket", "moon", "star": return .night
+        case "ice cream": return .beach
+        case "ball", "balloon", "kite", "sun", "rainbow", "apple": return .sky
+        default: return .meadow
+        }
+    }
 
     /// Parsed strokes for each part — parsed once per picture, not on every frame and touch.
     var strokes: [[Strokes.Stroke]] {
@@ -242,7 +279,7 @@ enum DrawLibrary {
             .trace("M .52 .14 L .82 .55 L .52 .55", closed: true, fill: white),
             .trace("W .05 .9 .95 .03 3", ink: blue),
         ], stickers: [DrawSticker(emoji: "🐳"), DrawSticker(emoji: "🚩", at: CGPoint(x: 0.53, y: 0.07), size: 0.1)],
-        motion: .rock, particles: .bubbles),
+        motion: .rock, particles: .none),
 
         DrawPicture(name: "ice cream", parts: [
             .trace("A .5 .38 .22 -180 0 L .28 .38", closed: true, fill: pink),

@@ -59,7 +59,7 @@ struct WorldView: View {
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack(spacing: 14) {
                                     ForEach(Array(drawStore.drawings.prefix(8).enumerated()), id: \.element.id) { i, d in
-                                        DrawArt(drawing: d).padding(6)
+                                        DrawArt(drawing: d, scenery: true).padding(6)
                                             .frame(width: 104, height: 104)
                                             .background(.white, in: RoundedRectangle(cornerRadius: 4))
                                             .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
