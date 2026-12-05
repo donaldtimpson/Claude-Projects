@@ -155,6 +155,16 @@ private struct AdultView: View {
                         }
                     }
                     .tint(Theme.go)
+
+                    Toggle(isOn: Binding(get: { settings.showCardIds },
+                                         set: { settings.showCardIds = $0; settings.save() })) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Show card numbers").font(.andika(16)).foregroundStyle(Theme.ink)
+                            Text("A small number on each card, so a wrong picture or word is easy to tell us about.")
+                                .font(.andika(12)).foregroundStyle(Theme.inkSoft)
+                        }
+                    }
+                    .tint(Theme.go)
                 }
 
                 section("GAMES") {
