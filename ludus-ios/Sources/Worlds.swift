@@ -165,8 +165,8 @@ let ludusWorlds: [LudusWorld] = [
     LudusWorld(name: "Time Travelers", subject: "History", emoji: "🏛️", colorHex: Lu.gold, games: [
         .init(title: "Milestone Mason", mechanic: "carve", premise: "Carve Roman numerals on the milestones of the Via Appia.", game: .milestone,
               icon: "🪨", howTo: how(("🧳", "How far to Rome? Count it"), ("🪨", "Tap stone letters: I V X"), ("🔨", "Hit DONE to carve it!"))),
-        .init(title: "The Dig", mechanic: "dig", premise: "Bury each find in its layer — the deeper, the older.", game: .dig,
-              icon: "🦴", howTo: how(("🏺", "Look at the find"), ("👇", "Drag it down to its layer"), ("🦖", "Deeper = longer ago!"))),
+        .init(title: "The Dig", mechanic: "dig", premise: "Build the dig layer by layer — older finds go deeper.", game: .dig,
+              icon: "🏺", howTo: how(("🏺", "A new find comes up"), ("👇", "Drop it above or below the others"), ("🪨", "Deeper = older!"))),
         .init(title: "Time Guard", mechanic: "spot", premise: "Something in the old scene is from the wrong time. Zap it home!", game: .timeGuard,
               icon: "⏳", howTo: how(("👀", "Look at the old scene"), ("📱", "Tap the wrong-time thing"), ("🌀", "Zap it home!"))),
         .init(title: "Circus Maximus", mechanic: "race", premise: "Steer your chariot through the right gate.", game: .chariot,
