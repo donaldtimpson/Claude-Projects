@@ -14,6 +14,13 @@ import QuartzCore
 // engine itself only spins up on the first sound and pauses itself after a few idle seconds, so
 // nothing renders while no music is playing (zero idle CPU elsewhere in the app).
 //
+// Room: every player feeds the dry mix AND, at a per-sound send level, a shared hall reverb
+// (AVAudioUnitReverb, 100% wet on its own bus) — chimes ring in the cave, the piano sits in a
+// small hall, and the galley's click and drum stay nearly dry so rhythm judging hears a crisp
+// onset (the dry path has no added latency). Pitched voices are loudness-compensated: the ear
+// (and a phone speaker) hears C6 as far louder than C4 at the same peak, so higher notes are
+// scaled down along a gentle equal-loudness curve, and the lowest ones nudged up a touch.
+//
 // Session: `.ambient` — it mixes with other audio and RESPECTS the silent switch, so a phone
 // with the ringer switch on silent plays nothing (iOS gives apps no way to read the switch).
 // `SoundCheck` (TheatreKit) shows a "turn sound on" hint when the volume is at zero.
@@ -43,6 +50,9 @@ final class ToneSynth {
     private let voices = 8
     private var engine: AVAudioEngine?
     private var players: [AVAudioPlayerNode] = []
+    private var reverb: AVAudioUnitReverb?
+    private var sendBus: AVAudioMixerNode?
+    private var sendInputs: [AVAudioNodeBus] = []
     private var nextPlayer = 0
     private var reserved: [Int: Date] = [:]     // timed phrases keep their player until they end
 
@@ -59,7 +69,6 @@ final class ToneSynth {
         nextPlayer = (nextPlayer + 1) % players.count
         return i
     }
-    private func takePlayer() -> AVAudioPlayerNode { players[playerIndex()] }
     private var cache: [Int: [Float]] = [:]
     private var active = false
     private var busyUntil = Date.distantPast
@@ -119,7 +128,9 @@ final class ToneSynth {
         samples.withUnsafeBufferPointer { src in
             buf.floatChannelData![0].update(from: src.baseAddress!, count: samples.count)
         }
-        let p = takePlayer()
+        let i = playerIndex()
+        let p = players[i]
+        setSend(i, events)
         p.scheduleBuffer(buf, at: nil, options: .interrupts)
         p.play()
         busyUntil = max(busyUntil, Date().addingTimeInterval(length))
@@ -146,6 +157,7 @@ final class ToneSynth {
         let idx = playerIndex()
         let p = players[idx]
         p.stop()
+        setSend(idx, events)
         p.scheduleBuffer(buf, at: nil, options: [])
         let t = CACurrentMediaTime() + lead
         p.play(at: AVAudioTime(hostTime: AVAudioTime.hostTime(forSeconds: t)))
@@ -180,18 +192,50 @@ final class ToneSynth {
 
     private func build() {
         let e = AVAudioEngine()
+        // The reverb bus: a mixer collecting every player's send → a 100%-wet hall → the main mix.
+        let bus = AVAudioMixerNode()
+        let rv = AVAudioUnitReverb()
+        rv.loadFactoryPreset(.mediumHall)
+        rv.wetDryMix = 100
+        e.attach(bus); e.attach(rv)
+        let stereo = AVAudioFormat(standardFormatWithSampleRate: sr, channels: 2)
+        e.connect(bus, to: rv, format: stereo)
+        e.connect(rv, to: e.mainMixerNode, format: stereo)
         for _ in 0..<voices {
             let p = AVAudioPlayerNode()
             e.attach(p)
-            e.connect(p, to: e.mainMixerNode, format: format)
-            players.append(p)
+            let sendIn = bus.nextAvailableInputBus
+            e.connect(p, to: [AVAudioConnectionPoint(node: e.mainMixerNode, bus: e.mainMixerNode.nextAvailableInputBus),
+                              AVAudioConnectionPoint(node: bus, bus: sendIn)],
+                      fromBus: 0, format: format)
+            players.append(p); sendInputs.append(sendIn)
         }
+        reverb = rv; sendBus = bus
         e.mainMixerNode.outputVolume = volume
         e.prepare()
         engine = e
         #if DEBUG
         if ProcessInfo.processInfo.environment["LUDUS_SYNTH_LOG"] != nil { installMeter(e) }
         #endif
+    }
+
+    /// How much of a sound goes to the hall: the loudest-voiced event decides (a click track with a
+    /// few toms stays dry; a chime phrase rings).
+    nonisolated static func sendLevel(_ events: [ToneEvent]) -> Float {
+        let per: [ToneVoice: Float] = [.piano: 0.42, .chime: 0.62, .tom: 0.16, .drum: 0.1, .block: 0.06]
+        return events.map { per[$0.voice] ?? 0.3 }.max() ?? 0.3
+    }
+
+    private func setSend(_ i: Int, _ events: [ToneEvent]) {
+        guard let bus = sendBus, i < players.count, i < sendInputs.count else { return }
+        players[i].destination(forMixer: bus, bus: sendInputs[i])?.volume = Self.sendLevel(events)
+    }
+
+    /// Equal-loudness trim for pitched voices: −3 dB per ~1.5 octaves above middle C, a small lift
+    /// below it (capped), so a tune doesn't get shrill as it climbs.
+    nonisolated static func loudnessTrim(_ midi: Int) -> Float {
+        let f = 440 * pow(2, Double(midi - 69) / 12)
+        return Float(min(1.18, pow(261.6 / f, 0.28)))
     }
 
     /// Pause the engine once nothing has sounded for a while (it restarts on the next note).
@@ -216,11 +260,11 @@ final class ToneSynth {
         if let s = cache[k] { return s }
         let s: [Float]
         switch voice {
-        case .piano: s = Self.synthPiano(midi: midi, sr: sr)
+        case .piano: s = Self.synthPiano(midi: midi, sr: sr).map { $0 * Self.loudnessTrim(midi) }
         case .drum: s = Self.synthDrum(sr: sr)
         case .tom: s = Self.synthTom(midi: midi, sr: sr)
         case .block: s = Self.synthBlock(midi: midi, sr: sr)
-        case .chime: s = Self.synthChime(midi: midi, sr: sr)
+        case .chime: s = Self.synthChime(midi: midi, sr: sr).map { $0 * Self.loudnessTrim(midi) }
         }
         cache[k] = s
         return s
@@ -380,10 +424,16 @@ final class ToneSynth {
             + [60, 64, 67].map { ToneEvent(at: 1.2, midi: $0, vel: 0.6, dur: 1.0) }
             + [ToneEvent(at: 2.6, midi: 0, vel: 1, dur: 0.3, voice: .drum)]
         let samples = render(events)
+        // The same graph as the live one: dry to the main mix + a send through the hall.
         let e = AVAudioEngine()
-        let p = AVAudioPlayerNode()
-        e.attach(p)
-        e.connect(p, to: e.mainMixerNode, format: format)
+        let p = AVAudioPlayerNode(), bus = AVAudioMixerNode(), rv = AVAudioUnitReverb()
+        rv.loadFactoryPreset(.mediumHall); rv.wetDryMix = 100
+        [p, bus, rv].forEach { e.attach($0) }
+        let stereo = AVAudioFormat(standardFormatWithSampleRate: sr, channels: 2)!
+        e.connect(bus, to: rv, format: stereo)
+        e.connect(rv, to: e.mainMixerNode, format: stereo)
+        e.connect(p, to: [AVAudioConnectionPoint(node: e.mainMixerNode, bus: 0), AVAudioConnectionPoint(node: bus, bus: 0)], fromBus: 0, format: format)
+        p.destination(forMixer: bus, bus: 0)?.volume = Self.sendLevel(events)
         let outFmt = AVAudioFormat(standardFormatWithSampleRate: sr, channels: 1)!
         do {
             try e.enableManualRenderingMode(.offline, format: outFmt, maximumFrameCount: 4096)
@@ -396,18 +446,21 @@ final class ToneSynth {
             let url = FileManager.default.temporaryDirectory.appendingPathComponent("tonesynth_selftest.wav")
             let file = try AVAudioFile(forWriting: url, settings: outFmt.settings)
             let chunk = AVAudioPCMBuffer(pcmFormat: e.manualRenderingFormat, frameCapacity: 4096)!
-            var sumSq: Double = 0, frames = 0
-            while frames < samples.count {
-                let n = AVAudioFrameCount(min(4096, samples.count - frames))
+            var sumSq: Double = 0, frames = 0, tailSq: Double = 0, tailN = 0
+            let total = samples.count + Int(sr * 1.5)          // + the hall's ring-out
+            while frames < total {
+                let n = AVAudioFrameCount(min(4096, total - frames))
                 guard try e.renderOffline(n, to: chunk) == .success else { break }
                 var ss: Float = 0
                 vDSP_svesq(chunk.floatChannelData![0], 1, &ss, vDSP_Length(chunk.frameLength))
                 sumSq += Double(ss); frames += Int(chunk.frameLength)
+                if frames > samples.count { tailSq += Double(ss); tailN += Int(chunk.frameLength) }
                 try file.write(from: chunk)
             }
             e.stop()
-            NSLog("ToneSynth self-test: rendered %d frames offline, RMS %.4f, wav at %@", frames,
-                  sqrt(sumSq / Double(max(frames, 1))), url.path)
+            NSLog("ToneSynth self-test: rendered %d frames offline, RMS %.4f, reverb tail RMS %.4f, trim C4 %.2f C6 %.2f, wav at %@", frames,
+                  sqrt(sumSq / Double(max(frames, 1))), sqrt(tailSq / Double(max(tailN, 1))),
+                  Self.loudnessTrim(60), Self.loudnessTrim(84), url.path)
         } catch {
             NSLog("ToneSynth self-test FAILED: %@", "\(error)")
         }

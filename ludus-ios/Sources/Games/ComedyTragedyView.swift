@@ -9,30 +9,39 @@ import SwiftUI
 // the music again so the ear connects the two. A 🔁 hear-again button is always there, and the
 // next piece never starts before the last one ends. The masks wake only once the piece has been
 // heard to the end the first time (a tune's deciding note can come late), so nobody answers
-// half-listened.
+// half-listened. Nothing ever glows the answer — this is an ear game.
 //
 // Continuous ladder (all off `d`):
-//   1     C major vs C minor, rolled up slowly and held, with the 3rd (the note that makes it
-//         happy or sad) on top where the ear hears it best; the right mask glows at first
+//   1     A PAIR: two plain masks each sing a chord — C major and C minor, rolled up slowly with
+//         the 3rd on top — "Which one was SAD?" (or HAPPY). Hearing the two side by side is how a
+//         7-year-old first hears the difference; the masks then show their true faces.
+//   1.6   one chord at a time: tap the happy or the sad mask (pairs stay as review to ~2.6)
 //   ~2.3  any root (C … B, with flats and sharps) fades in; the roll quickens to a block chord
 //   3     broken chords (arpeggios, up and back down) fade in
-//   4     short tunes in a major or a minor key (only the 3rd of the scale differs)
+//   3.6   the SAME tune twice, once major and once minor — which time was sad? (pairs again)
+//   4.4   short tunes alone, in a major or a minor key (only the 3rd of the scale differs)
 //   5.2   + 😱 SPOOKY = diminished (a third mask)
-//   6.5   + 😵‍💫 DREAMY = augmented (a fourth mask)
+//   6.5   + 💭 DREAMY = augmented (a fourth mask)
 //   7.2   the masks carry chord names for the root shown: D · Dm · D° · D+
 //   8     the chord's notes are spelled out too; close voicings creep in (harder to hear)
+//   past gold: 8.5 inversions (the 3rd or 5th in the bass), 9 sevenths on top (C7 · Cm7 · C°7 —
+//         the triad underneath still decides the mood), 9 cadences (I–IV–V–I in major vs
+//         i–iv–V–i in minor: does the little piece end happy or sad?)
 
 private enum CTMood: Int, CaseIterable {
     case happy, sad, spooky, dreamy
     var quality: ChordQuality { ChordQuality(rawValue: rawValue)! }
     var word: String { ["HAPPY", "SAD", "SPOOKY", "DREAMY"][rawValue] }
-    var emoji: String { ["😀", "😢", "😱", "😵‍💫"][rawValue] }
+    var emoji: String { ["😀", "😢", "😱", "💭"][rawValue] }
     var hex: UInt { [Lu.gold, Lu.sky, Lu.grape, Lu.mint][rawValue] }
     /// The mask's colour (gilded comedy, silver-blue tragedy, violet spook, sea-green dream).
     var face: (UInt, UInt) { [(0xffe38a, 0xd89a2a), (0xcfe4f2, 0x6f9ab8), (0xd9c2f0, 0x8a5cb8), (0xc6f0d4, 0x4fa078)][rawValue] }
 }
 
-private enum CTKind { case block, arpeggio, melody }
+private enum CTKind { case block, arpeggio, melody, cadence }
+
+/// Semitones of the 7th added on top past gold: C7 (minor 7th on a major triad), Cm7, C°7.
+private func ctSeventh(_ m: CTMood) -> Int? { [10, 10, 9, nil][m.rawValue] }
 
 private struct CTItem {
     var mood: CTMood
@@ -42,7 +51,19 @@ private struct CTItem {
     var options: [CTMood]
     var names: Bool             // the masks show chord names
     var spelled: [Spelled]?     // the chord's notes on show
-    var name: String { chordName(root, mood.quality) }
+    /// A pair round: two plain masks sing in turn; `first` is the mood of the first, `ask` the
+    /// mood to find; `split` is when the second one starts.
+    var pair: (first: CTMood, ask: CTMood, split: Double)? = nil
+    var seventh = false
+    var inversion = 0
+    var name: String { maskName(mood) }
+    /// The chord name a mask carries (with the 7th when this piece has one).
+    func maskName(_ m: CTMood) -> String {
+        if seventh, ctSeventh(m) != nil { return root.name + ["7", "m7", "°7", ""][m.rawValue] }
+        return chordName(root, m.quality)
+    }
+    /// Pair rounds: which slot (0 or 1) holds the asked-for mood.
+    var pairAnswer: Int? { pair.map { $0.first == $0.ask ? 0 : 1 } }
 }
 
 private let ctRoots = ["C", "D♭", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"].map { Spelled($0) }
@@ -66,7 +87,8 @@ private final class ComedyModel: ArcadeModel {
     @Published var heard = false
     @Published var performer: CTMood?
     @Published var lesson: String?
-    @Published var hint = false
+    @Published var chosenSlot: Int?
+    @Published var singing: Int?             // pair rounds: which plain mask is singing now
     @Published var shows = 0
     private var soundUntil = Date.distantPast
     private var playToken = 0
@@ -78,63 +100,125 @@ private final class ComedyModel: ArcadeModel {
     override func onBegin() { item.mood = .happy; next() }
     override func perLevel(_ level: Int) -> Int { level <= 2 ? 4 : 6 }
 
+    /// How often each presentation comes up: a pair of chords, a single piece, the same tune as a
+    /// major/minor pair, a cadence.
+    func presentation() -> Int {
+        let w = [ramp(1, 0.15, from: 1.6, to: 2.6) * (d < 4 ? 1 : 0),
+                 ramp(0, 1, from: 1.6, to: 2.4),
+                 ramp(0, 0.35, from: 3.6, to: 4.4),
+                 ramp(0, 0.3, from: 9, to: 10)]
+        var r = Double.random(in: 0..<max(0.0001, w.reduce(0, +)))
+        for (i, x) in w.enumerated() { if r < x { return i }; r -= x }
+        return 1
+    }
+
+    /// The notes of one piece (block / arpeggio / melody / cadence) at `at` seconds.
+    func voice(_ kind: CTKind, root r: Int, _ q: ChordQuality, sev: Int?, inversion: Int, close: Bool, tune: [Int], at t0: Double) -> [ToneEvent] {
+        var ev: [ToneEvent] = []
+        switch kind {
+        case .block:
+            // Open voicing with the 3rd doubled on top (the soprano is what the ear follows), rolled
+            // up slowly at first so each note — the 3rd last — is heard, then held together.
+            var notes = close ? [r, r + q.third, r + q.fifth] : [r - 12, r, r + q.third, r + q.fifth, r + 12 + q.third]
+            if inversion == 1 { notes = [r + q.third - 12, r + q.fifth - 12, r, r + q.third, r + q.fifth] }
+            if inversion == 2 { notes = [r + q.fifth - 12, r, r + q.third, r + q.fifth, r + 12 + q.third] }
+            if let sev { notes = [r - 12, r, r + q.third, r + q.fifth, r + sev, r + 12 + q.third] }
+            let roll = close ? 0.03 : ramp(0.22, 0.03, from: 1, to: 3)
+            let hold = Double(notes.count - 1) * roll + (close ? 1.1 : 1.6)
+            ev = notes.enumerated().map { ToneEvent(at: t0 + Double($0.offset) * roll, midi: $0.element, vel: 0.6, dur: hold - Double($0.offset) * roll) }
+        case .arpeggio:
+            var notes = [r, r + q.third, r + q.fifth, r + 12, r + q.fifth, r + q.third, r]
+            if let sev { notes = [r, r + q.third, r + q.fifth, r + sev, r + 12, r + sev, r + q.fifth, r + q.third, r] }
+            let beat = ramp(0.3, 0.2, from: 2.4, to: 8), total = Double(notes.count) * beat + 0.5
+            ev = notes.enumerated().map { ToneEvent(at: t0 + Double($0.offset) * beat, midi: $0.element, vel: 0.6, dur: total - Double($0.offset) * beat) }
+            ev.append(ToneEvent(at: t0, midi: r - 12, vel: 0.4, dur: total))
+        case .melody:
+            let scale = q == .major ? [0, 2, 4, 5, 7] : [0, 2, 3, 5, 7]
+            let beat = ramp(0.4, 0.28, from: 3.6, to: 9)
+            ev = tune.enumerated().map { ToneEvent(at: t0 + Double($0.offset) * beat, midi: r + 12 + scale[$0.element], vel: 0.65,
+                                                   dur: $0.offset == tune.count - 1 ? 1.1 : beat * 0.95) }
+            let end = t0 + Double(tune.count - 1) * beat
+            ev += [r - 12, r, r + q.third, r + q.fifth].map { ToneEvent(at: end, midi: $0, vel: 0.32, dur: 1.1) }
+        case .cadence:
+            // I–IV–V–I (major) or i–iv–V–i (minor, with the raised 7th in V), simple close voicings
+            // over the bass; only the key's quality differs.
+            let m3 = q.third, iv3 = q == .major ? 9 : 8
+            let chords: [(Int, [Int])] = [(r - 12, [r, r + m3, r + 7]), (r - 7, [r, r + 5, r + iv3]),
+                                         (r - 5, [r - 1, r + 2, r + 7]), (r - 12, [r, r + m3, r + 7])]
+            let step = ramp(0.75, 0.55, from: 9, to: 11)
+            for (i, (bass, top)) in chords.enumerated() {
+                let at = t0 + Double(i) * step, dur = i == 3 ? 1.4 : step * 0.95
+                ev.append(ToneEvent(at: at, midi: bass, vel: 0.45, dur: dur))
+                ev += top.map { ToneEvent(at: at, midi: $0 + 12, vel: 0.5, dur: dur) }
+            }
+        }
+        return ev
+    }
+
     /// Builds the next piece off `d`.
     func make(last: CTMood?) -> CTItem {
         var moods: [CTMood] = [.happy, .sad]
         if d >= 5.2 { moods.append(.spooky) }
         if d >= 6.5 { moods.append(.dreamy) }
+        let pres = presentation()
         var mood: CTMood
         switch tier([1, 5.2, 6.5], fadeIn: 1.2, keep: 0.5) {
         case 1: mood = .spooky
         case 2: mood = .dreamy
         default: mood = Bool.random() ? .happy : .sad
         }
-        if mood == last && Bool.random() { mood = moods.randomElement()! }   // fewer long runs
-        let names = chance(1, from: 7.2, to: 8.2)
+        if pres != 1 { mood = Bool.random() ? .happy : .sad }          // pairs and cadences: happy vs sad
+        if mood == last && Bool.random() && pres == 1 { mood = moods.randomElement()! }   // fewer long runs
+        let names = pres == 1 && chance(1, from: 7.2, to: 8.2)
         var root = Spelled("C")
         if Double.random(in: 0..<1) < ramp(0, 0.85, from: 2.3, to: 3.6) {
-            let pool = mood.quality == .minor || mood.quality == .diminished ? ctRootsMinor : ctRoots
-            repeat { root = pool.randomElement()! } while !ctRootOK(root, mood.quality, moods)
+            let pool = mood.quality == .minor || mood.quality == .diminished || pres != 1 ? ctRootsMinor : ctRoots
+            repeat { root = pool.randomElement()! } while !ctRootOK(root, mood.quality, pres == 1 ? moods : [.happy, .sad])
         }
         let r = root.pc <= 6 ? 60 + root.pc : 48 + root.pc          // G3 … F♯4
         let q = mood.quality
-        var kind: CTKind = [.block, .arpeggio, .melody][tier([1, 3, 4])]
-        if kind == .melody && q.rawValue > 1 { kind = .arpeggio }
-        let close = chance(0.5, from: 8, to: 10)
-        var ev: [ToneEvent] = []
-        switch kind {
-        case .block:
-            // Open voicing with the 3rd doubled on top (the soprano is what the ear follows), rolled
-            // up slowly at first so each note — the 3rd last — is heard, then held together.
-            let notes = close ? [r, r + q.third, r + q.fifth] : [r - 12, r, r + q.third, r + q.fifth, r + 12 + q.third]
-            let roll = close ? 0.03 : ramp(0.22, 0.03, from: 1, to: 3)
-            let hold = Double(notes.count - 1) * roll + (close ? 1.1 : 1.6)
-            ev = notes.enumerated().map { ToneEvent(at: Double($0.offset) * roll, midi: $0.element, vel: 0.6, dur: hold - Double($0.offset) * roll) }
-        case .arpeggio:
-            let notes = [r, r + q.third, r + q.fifth, r + 12, r + q.fifth, r + q.third, r]
-            let beat = ramp(0.3, 0.2, from: 2.4, to: 8), total = Double(notes.count) * beat + 0.5
-            ev = notes.enumerated().map { ToneEvent(at: Double($0.offset) * beat, midi: $0.element, vel: 0.6, dur: total - Double($0.offset) * beat) }
-            ev.append(ToneEvent(at: 0, midi: r - 12, vel: 0.4, dur: total))
-        case .melody:
-            let scale = q == .major ? [0, 2, 4, 5, 7] : [0, 2, 3, 5, 7]
-            let tune = ctTunes.randomElement()!
-            let beat = ramp(0.4, 0.28, from: 3.6, to: 9)
-            ev = tune.enumerated().map { ToneEvent(at: Double($0.offset) * beat, midi: r + 12 + scale[$0.element], vel: 0.65,
-                                                   dur: $0.offset == tune.count - 1 ? 1.1 : beat * 0.95) }
-            let end = Double(tune.count - 1) * beat
-            ev += [r - 12, r, r + q.third, r + q.fifth].map { ToneEvent(at: end, midi: $0, vel: 0.32, dur: 1.1) }
+        let tune = ctTunes.randomElement()!
+        switch pres {
+        case 0, 2:
+            // The pair: the same thing twice, major and minor, in a random order.
+            let kind: CTKind = pres == 0 ? .block : .melody
+            let first: CTMood = Bool.random() ? .happy : .sad
+            let second: CTMood = first == .happy ? .sad : .happy
+            let a = voice(kind, root: r, first.quality, sev: nil, inversion: 0, close: false, tune: tune, at: 0)
+            let split = (a.map { $0.at + $0.dur }.max() ?? 2) + 0.45
+            let b = voice(kind, root: r, second.quality, sev: nil, inversion: 0, close: false, tune: tune, at: split)
+            let ask: CTMood = Bool.random() ? .happy : .sad
+            return CTItem(mood: ask, root: root, kind: kind, events: a + b, options: [.happy, .sad], names: false, spelled: nil,
+                          pair: (first, ask, split))
+        case 3:
+            return CTItem(mood: mood, root: root, kind: .cadence,
+                          events: voice(.cadence, root: r, q, sev: nil, inversion: 0, close: false, tune: tune, at: 0),
+                          options: [.happy, .sad], names: false, spelled: nil)      // a key is major or minor
+        default:
+            var kind: CTKind = [.block, .arpeggio, .melody][tier([1, 3, 4.4])]
+            if kind == .melody && q.rawValue > 1 { kind = .arpeggio }
+            let close = chance(0.5, from: 8, to: 10)
+            let sev = kind != .melody && chance(0.4, from: 9, to: 10.5) ? ctSeventh(mood) : nil
+            let inv = kind == .block && sev == nil && chance(0.5, from: 8.5, to: 10) ? Int.random(in: 1...2) : 0
+            var it = CTItem(mood: mood, root: root, kind: kind,
+                            events: voice(kind, root: r, q, sev: sev, inversion: inv, close: close, tune: tune, at: 0),
+                            options: moods, names: names,
+                            spelled: names && sev == nil && chance(1, from: 8, to: 9.5) ? spellTriad(root, q) : nil)
+            it.seventh = sev != nil; it.inversion = inv
+            return it
         }
-        return CTItem(mood: mood, root: root, kind: kind, events: ev, options: moods, names: names,
-                      spelled: names && chance(1, from: 8, to: 9.5) ? spellTriad(root, q) : nil)
     }
 
     private func next() {
         item = make(last: item.mood)
-        hint = Double.random(in: 0..<1) < ramp(1, 0, from: 1, to: 1.8)
-        revealed = false; chosen = nil; lesson = nil; performer = nil; heard = false
+        revealed = false; chosen = nil; chosenSlot = nil; lesson = nil; performer = nil; heard = false
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
             guard let self, self.phase == .playing else { return }
-            self.play { [weak self] in self?.heard = true }    // the masks wake once it has all been heard
+            self.play { [weak self] in
+                guard let self else { return }
+                self.heard = true                               // the masks wake once it has all been heard
+                if let p = self.item.pair, self.d < 3.4 { LibraryVoice.say("Which one was \(p.ask == .sad ? "sad" : "happy")?") }
+            }
         }
     }
 
@@ -145,9 +229,16 @@ private final class ComedyModel: ArcadeModel {
         soundUntil = Date().addingTimeInterval(d)
         playToken += 1
         let tok = playToken
+        if let p = item.pair {
+            singing = 0
+            DispatchQueue.main.asyncAfter(deadline: .now() + p.split) { [weak self] in
+                guard let self, self.playToken == tok else { return }
+                self.singing = 1
+            }
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + d) { [weak self] in
             guard let self, self.playToken == tok else { return }
-            self.listening = false
+            self.listening = false; self.singing = nil
             then?()
         }
     }
@@ -157,7 +248,6 @@ private final class ComedyModel: ArcadeModel {
     func choose(_ m: CTMood) {
         guard phase == .playing, heard, !revealed else { return }
         revealed = true; chosen = m
-        hint = false
         let wait = max(0, soundUntil.timeIntervalSinceNow)
         if m == item.mood {
             performer = m; shows += 1
@@ -169,8 +259,10 @@ private final class ComedyModel: ArcadeModel {
             }
         } else {
             performer = item.mood
-            lesson = item.names ? "It was \(item.name) — \(item.root.name) \(item.mood.quality.word)"
-                                : "It was \(item.mood.word) \(item.mood.emoji) — \(item.mood.quality.word)"
+            lesson = item.seventh ? "It was \(item.name) — a \(item.mood.quality.word) chord with a 7th on top"
+                : item.kind == .cadence ? "It ended \(item.mood.word) \(item.mood.emoji) — a \(item.mood.quality.word) key"
+                : item.names ? "It was \(item.name) — \(item.root.name) \(item.mood.quality.word)"
+                : "It was \(item.mood.word) \(item.mood.emoji) — \(item.mood.quality.word)"
             let lastHeart = miss(delay: wait + 3.2)
             // Hear it again, now knowing what it was; move on once it has finished.
             DispatchQueue.main.asyncAfter(deadline: .now() + wait + 0.4) { [weak self] in
@@ -187,8 +279,42 @@ private final class ComedyModel: ArcadeModel {
         }
     }
 
+    /// Pair rounds: the child picks mask 1 or mask 2.
+    func chooseSlot(_ i: Int) {
+        guard phase == .playing, heard, !revealed, let p = item.pair, let ans = item.pairAnswer else { return }
+        chosenSlot = i
+        let right = i == ans
+        revealed = true
+        let wait = max(0, soundUntil.timeIntervalSinceNow)
+        if right {
+            performer = p.ask; shows += 1
+            Sfx.play(.sparkle, volume: 0.6)
+            hit()
+            DispatchQueue.main.asyncAfter(deadline: .now() + max(1.8, wait + 0.5)) { [weak self] in
+                guard let self, self.phase == .playing else { return }
+                self.next()
+            }
+        } else {
+            performer = p.ask
+            lesson = "Number \(ans + 1) was \(p.ask.word) \(p.ask.emoji) — \(p.ask.quality.word). Listen again!"
+            let lastHeart = miss(delay: wait + 3.2)
+            DispatchQueue.main.asyncAfter(deadline: .now() + wait + 0.6) { [weak self] in
+                guard let self, self.phase == .playing else { return }
+                self.listening = false
+                self.play { [weak self] in
+                    guard let self, self.phase == .playing, !lastHeart else { return }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { [weak self] in
+                        guard let self, self.phase == .playing else { return }
+                        self.next()
+                    }
+                }
+            }
+        }
+    }
+
     override func botAct(correct: Bool) {
         guard phase == .playing, heard, !revealed else { return }
+        if let ans = item.pairAnswer { chooseSlot(correct ? ans : 1 - ans); return }
         let wrong = item.options.filter { $0 != item.mood }
         choose(correct || wrong.isEmpty ? item.mood : wrong.randomElement()!)
     }
@@ -241,7 +367,7 @@ struct ComedyTragedyView: View {
             if let s = model.item.spelled {
                 HStack(spacing: 14) {
                     ForEach(Array(s.enumerated()), id: \.offset) { _, n in
-                        Text(n.name).font(luSerif(30, .black)).foregroundStyle(Color(hex: Lu.ink))
+                        NoteName(note: n, size: 30, color: Color(hex: Lu.ink))
                     }
                 }
             } else if model.item.names {
@@ -249,9 +375,10 @@ struct ComedyTragedyView: View {
             } else {
                 HStack(spacing: 8) {
                     if model.listening || (!model.heard && !model.revealed) { CTNotes() }
-                    Text(model.listening || !model.heard ? "Listen…"
-                         : model.revealed ? (model.chosen == model.item.mood ? "Bravo! 🎉" : "Listen again…")
-                         : (model.item.options.count > 2 ? "Which mood?" : "Happy or sad?"))
+                    Text(model.listening || !model.heard ? (model.item.pair != nil ? "Listen to both…" : "Listen…")
+                         : model.revealed ? (model.chosen == model.item.mood && (model.item.pair == nil || model.chosenSlot == model.item.pairAnswer) ? "Bravo! 🎉" : "Listen again…")
+                         : model.item.pair.map { "Which one was \($0.ask.word)? \($0.ask.emoji)" }
+                         ?? (model.item.kind == .cadence ? "How does it end?" : model.item.options.count > 2 ? "Which mood?" : "Happy or sad?"))
                         .font(luFont(22, .heavy)).foregroundStyle(Color(hex: Lu.ink))
                 }
             }
@@ -367,16 +494,61 @@ private struct CTMasks: View {
     @State private var sway = false
 
     var body: some View {
+        Group { if model.item.pair != nil { pairMasks } else { moodMasks } }
+            .onAppear { setSway(model.phase == .playing) }
+            .onChange(of: model.phase) { setSway($0 == .playing) }
+    }
+
+    /// Pair rounds: two plain masks, numbered, each lighting while it sings; after the answer they
+    /// show their true faces.
+    private var pairMasks: some View {
+        let p = model.item.pair!
+        return HStack(spacing: 12) {
+            ForEach(0..<2, id: \.self) { i in
+                let mood: CTMood = i == 0 ? p.first : (p.first == .happy ? .sad : .happy)
+                let isAns = i == model.item.pairAnswer
+                let on = model.singing == i
+                Button { model.chooseSlot(i) } label: {
+                    VStack(spacing: 4) {
+                        Circle().fill(RadialGradient(colors: [Color(hex: 0xf0c870), Color(hex: 0x7a5418)], center: .init(x: 0.35, y: 0.35), startRadius: 0, endRadius: 7))
+                            .frame(width: 12, height: 12)
+                        CTMaskFace(mood: mood, performing: model.revealed && model.performer == mood && isAns, blank: !model.revealed)
+                            .frame(width: 150, height: 176)
+                            .brightness(on ? 0.08 : 0)
+                            .shadow(color: on ? Color(hex: 0xffd860) : .black.opacity(0.5), radius: on ? 26 : 6)
+                            .overlay(alignment: .top) {
+                                if on { Text("♪").font(.system(size: 34, weight: .bold)).foregroundStyle(Color(hex: Lu.gold)).offset(x: 54, y: -14).transition(.scale) }
+                            }
+                            .scaleEffect(on ? 1.06 : 1)
+                            .animation(.spring(response: 0.25, dampingFraction: 0.6), value: on)
+                            .overlay(alignment: .topTrailing) {
+                                if model.revealed && model.chosenSlot == i && !isAns { Text("✗").font(luFont(30, .black)).foregroundStyle(Color(hex: Lu.coral)) }
+                            }
+                        Text(model.revealed ? "\(i + 1) · \(mood.word)" : "\(i + 1)")
+                            .font(luFont(model.revealed ? 18 : 26, .black)).foregroundStyle(Color(hex: Lu.inkDark))
+                            .padding(.horizontal, 14).padding(.vertical, 3)
+                            .background(RoundedRectangle(cornerRadius: 6).fill(Color(hex: model.revealed && isAns ? 0xb8f0b0 : (on ? Lu.gold : 0xf3e6c8))))
+                            .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(hex: 0x6a4a28), lineWidth: 1.5))
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 262)
+                    .contentShape(Rectangle())
+                    .saturation(model.heard || model.revealed ? 1 : 0.5)
+                    .rotationEffect(.degrees(sway ? (i == 0 ? -3 : 3) : 0), anchor: .top)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private var moodMasks: some View {
         let opts = model.item.options
         let cols = Array(repeating: GridItem(.flexible(), spacing: 10), count: opts.count == 3 ? 3 : 2)
-        LazyVGrid(columns: cols, spacing: 12) {
+        return LazyVGrid(columns: cols, spacing: 12) {
             ForEach(Array(opts.enumerated()), id: \.element) { i, m in
                 maskButton(m, height: opts.count <= 2 ? 262 : (opts.count == 3 ? 200 : 176))
                     .rotationEffect(.degrees(sway ? (i % 2 == 0 ? -3 : 3) : 0), anchor: .top)
             }
         }
-        .onAppear { setSway(model.phase == .playing) }
-        .onChange(of: model.phase) { setSway($0 == .playing) }
     }
 
     private func setSway(_ on: Bool) {
@@ -388,7 +560,6 @@ private struct CTMasks: View {
         let it = model.item
         let right = model.revealed && m == it.mood
         let wrong = model.revealed && model.chosen == m && m != it.mood
-        let hinted = model.hint && m == it.mood && !model.revealed
         let small = it.options.count > 2
         return Button { model.choose(m) } label: {
             VStack(spacing: 2) {
@@ -397,13 +568,13 @@ private struct CTMasks: View {
                     .frame(width: 12, height: 12).shadow(color: .black.opacity(0.5), radius: 1, y: 1)
                 CTMaskFace(mood: m, performing: model.performer == m, dim: model.revealed && !right && !wrong)
                     .frame(width: small ? 112 : 176, height: small ? 128 : 204)
-                    .shadow(color: hinted || right ? Color(hex: m.hex) : .black.opacity(0.5), radius: hinted || right ? 16 : 6)
+                    .shadow(color: right ? Color(hex: m.hex) : .black.opacity(0.5), radius: right ? 16 : 6)
                     .overlay(alignment: .topTrailing) {
                         if wrong { Text("✗").font(luFont(30, .black)).foregroundStyle(Color(hex: Lu.coral)) }
                     }
                 VStack(spacing: 0) {
                     if it.names {
-                        Text(chordName(it.root, m.quality)).font(luSerif(small ? 24 : 30, .black)).foregroundStyle(Color(hex: Lu.inkDark))
+                        Text(it.maskName(m)).font(luSerif(small ? 24 : 30, .black)).foregroundStyle(Color(hex: Lu.inkDark))
                     }
                     Text(m.word).font(luFont(small ? 14 : 19, .black)).foregroundStyle(Color(hex: Lu.inkDark))
                 }
@@ -417,7 +588,7 @@ private struct CTMasks: View {
             .saturation(model.heard || model.revealed ? 1 : 0.35)
             .brightness(model.heard || model.revealed ? 0 : -0.12)
             .animation(.easeOut(duration: 0.3), value: model.heard)
-            .scaleEffect(right ? 1.06 : (hinted ? 1.04 : 1))
+            .scaleEffect(right ? 1.06 : 1)
             .animation(.spring(response: 0.3, dampingFraction: 0.55), value: model.revealed)
         }
         .buttonStyle(.plain)
@@ -430,6 +601,8 @@ private struct CTMaskFace: View {
     let mood: CTMood
     var performing = false
     var dim = false
+    /// A plain, expressionless mask (pair rounds, before the answer).
+    var blank = false
     @State private var t = false
 
     var body: some View {
@@ -442,11 +615,19 @@ private struct CTMaskFace: View {
             face.addCurve(to: CGPoint(x: w * 0.5, y: h * 0.99), control1: CGPoint(x: w * 0.98, y: h * 0.7), control2: CGPoint(x: w * 0.75, y: h * 0.99))
             face.addCurve(to: CGPoint(x: w * 0.02, y: h * 0.32), control1: CGPoint(x: w * 0.25, y: h * 0.99), control2: CGPoint(x: w * 0.02, y: h * 0.7))
             face.addCurve(to: CGPoint(x: w * 0.5, y: h * 0.02), control1: CGPoint(x: w * 0.02, y: h * 0.12), control2: CGPoint(x: w * 0.18, y: h * 0.02))
-            let (hi, lo) = mood.face
+            let (hi, lo) = blank ? (UInt(0xf4ead2), UInt(0xb8a47e)) : mood.face
             c.fill(face, with: .linearGradient(Gradient(colors: [Color(hex: hi), Color(hex: lo)]),
                                                startPoint: CGPoint(x: w * 0.3, y: 0), endPoint: CGPoint(x: w * 0.7, y: h)))
             c.stroke(face, with: .color(Color(hex: 0x3a2414).opacity(0.6)), lineWidth: 2)
             let hole = Color(hex: 0x1a0e16)
+            if blank {
+                // Calm almond eyes and a small round "o" — it's waiting to sing.
+                for cx in [0.32, 0.68] {
+                    c.fill(Path(ellipseIn: CGRect(x: (cx - 0.11) * w, y: 0.33 * h, width: 0.22 * w, height: 0.09 * h)), with: .color(hole))
+                }
+                c.fill(Path(ellipseIn: CGRect(x: 0.42 * w, y: 0.64 * h, width: 0.16 * w, height: 0.13 * h)), with: .color(hole))
+                return
+            }
             // Brows + eyes
             func eye(_ cx: Double, _ flip: Double) {
                 var e = Path()
@@ -535,15 +716,45 @@ private struct CTMaskFace: View {
     var last: CTMood?
     // Sweep the ladder: `d` follows the level while the intro card is up (restored afterwards).
     for i in 0..<3000 {
-        let lv = 1 + i % 11
+        let lv = 1 + i % 12
         model.level = lv; model.startLevel = lv
         let it = model.make(last: last); last = it.mood
         if !it.options.contains(it.mood) || Set(it.options).count != it.options.count { fails.append("options") }
+        if model.d < 1.5 && it.pair == nil { fails.append("level I not a pair") }
+        let rel: (ToneEvent) -> Int = { (pitchClass($0.midi) - it.root.pc + 12) % 12 }
+        if let p = it.pair {
+            // Two halves, the same shape, one major and one minor; the asked mood is in the answer slot.
+            let a = it.events.filter { $0.at < p.split }, b = it.events.filter { $0.at >= p.split }
+            let qa = p.first.quality, qb: ChordQuality = p.first == .happy ? .minor : .major
+            for (half, q) in [(a, qa), (b, qb)] {
+                let pcs = Set(half.map(rel))
+                if it.kind == .block ? pcs != [0, q.third, q.fifth] : (!pcs.contains(q.third) || pcs.contains(q == .major ? 3 : 4)) { fails.append("pair half \(pcs.sorted())") }
+            }
+            if a.count != b.count || a.map({ $0.at + $0.dur }).max()! > p.split { fails.append("pair overlap") }
+            let slotMood = it.pairAnswer == 0 ? p.first : (p.first == .happy ? CTMood.sad : .happy)
+            if slotMood != p.ask || it.mood != p.ask { fails.append("pair answer") }
+            continue
+        }
         let q = it.mood.quality
-        let pcs = Set(it.events.filter { $0.voice == .piano }.map { (pitchClass($0.midi) - it.root.pc + 12) % 12 })
+        let pcs = Set(it.events.filter { $0.voice == .piano }.map(rel))
+        let sev = it.seventh ? ctSeventh(it.mood) : nil
+        if it.seventh && sev == nil { fails.append("7th on \(it.mood)") }
         switch it.kind {
-        case .block, .arpeggio: if pcs != [0, q.third, q.fifth] { fails.append("chord shape \(it.name) \(pcs.sorted())") }
+        case .block, .arpeggio:
+            if pcs != Set([0, q.third, q.fifth] + (sev.map { [$0] } ?? [])) { fails.append("chord shape \(it.name) \(pcs.sorted())") }
+            if it.inversion > 0, let low = it.events.min(by: { $0.midi < $1.midi }), rel(low) != (it.inversion == 1 ? q.third : q.fifth) { fails.append("inversion bass") }
         case .melody: if q.rawValue > 1 || !pcs.contains(q.third) || pcs.contains(q == .major ? 3 : 4) { fails.append("tune \(it.name)") }
+        case .cadence:
+            if q.rawValue > 1 { fails.append("cadence mood") }
+            let lastAt = it.events.map(\.at).max()!
+            let tonic = Set(it.events.filter { $0.at == lastAt }.map(rel))
+            if tonic != [0, q.third, 7] { fails.append("cadence tonic \(tonic.sorted())") }
+            // The dominant (3rd chord) is major in both: its 3rd is the leading tone (11).
+            let times = Array(Set(it.events.map(\.at))).sorted()
+            let dom = Set(it.events.filter { $0.at == times[2] }.map(rel))
+            if dom != [7, 11, 2] { fails.append("cadence V \(dom.sorted())") }
+            let sub = Set(it.events.filter { $0.at == times[1] }.map(rel))
+            if sub != [5, q == .major ? 9 : 8, 0] { fails.append("cadence IV \(sub.sorted())") }
         }
         for o in it.options where spellTriad(it.root, o.quality) == nil { fails.append("unspellable \(it.root.name)\(o.quality.suffix)") }
         if let notes = spellTriad(it.root, q), !ctOddNotes.isDisjoint(with: notes) { fails.append("odd spelling \(it.name)") }
