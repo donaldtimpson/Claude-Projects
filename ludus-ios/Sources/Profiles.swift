@@ -122,7 +122,7 @@ final class LudusProfiles: ObservableObject {
         let d = Self.defaults(for: id)
         for k in d.dictionaryRepresentation().keys where k.hasPrefix("ludus_") && k != Self.listKey
             && k != Self.currentKey && k != LudusSettings.soundKey && !k.hasPrefix("ludus_family_")
-            && k != GrownUpPIN.key { d.removeObject(forKey: k) }
+            && k != GrownUpPIN.key && !k.hasPrefix("ludus_pin_") && k != GrownUpPIN.resetKey { d.removeObject(forKey: k) }
         if id != Self.firstID { UserDefaults.standard.removePersistentDomain(forName: Self.suiteName(for: id)) }
         all.remove(at: i); save()
         if currentID == id {

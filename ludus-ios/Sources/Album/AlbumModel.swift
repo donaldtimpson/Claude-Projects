@@ -40,8 +40,9 @@ struct AlbumCard: Decodable, Identifiable, Hashable {
     let a: AlbumChoice
     let w: [AlbumChoice]
     let sig: String?          // the game (GameID raw value) this card is the signature of
+    let closed: Bool          // only two (or three) answers make sense: fewer wrong choices allowed
 
-    enum K: String, CodingKey { case id, page, tier, name, art, fact, q, a, w, sig }
+    enum K: String, CodingKey { case id, page, tier, name, art, fact, q, a, w, sig, closed }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: K.self)
         id = try c.decode(String.self, forKey: .id)
@@ -55,6 +56,7 @@ struct AlbumCard: Decodable, Identifiable, Hashable {
         a = pair(try c.decode([String].self, forKey: .a))
         w = try c.decode([[String]].self, forKey: .w).map(pair)
         sig = try c.decodeIfPresent(String.self, forKey: .sig)
+        closed = try c.decodeIfPresent(Bool.self, forKey: .closed) ?? false
     }
 
     var gold: Bool { tier == .l }
@@ -145,6 +147,17 @@ enum Album {
         guard let st else { return .empty }
         guard let g = st.gilded else { return .grey }
         return now.timeIntervalSince(g) > shineDays(reviews: st.reviews) * 86_400 ? .tarnished : .gold
+    }
+
+    /// Silver paid for each card polished.
+    static let polishPay = 2
+
+    /// Whether `text` names `word` as a whole word (or phrase): "the flag of Japan?" names "Japan",
+    /// but "Caesar's code" doesn't name "C".
+    static func names(_ text: String, _ word: String) -> Bool {
+        guard !word.isEmpty else { return false }
+        let pattern = "(?<![A-Za-z0-9])" + NSRegularExpression.escapedPattern(for: word) + "(?![A-Za-z0-9])"
+        return text.range(of: pattern, options: .regularExpression) != nil
     }
 
     /// How many choices a question shows: 2 while a child is new to the arcade, then 3, then 4.
@@ -346,7 +359,7 @@ extension Album {
         for k in villaKeys { d.removeObject(forKey: k) }
         d.removeObject(forKey: spentAureiKeyCompat)       // the villa's gold purchases are refunded
         if played {
-            d.set(starterPurse, forKey: LudusStore.denariiKey)
+            d.set(max(starterPurse, d.integer(forKey: LudusStore.denariiKey)), forKey: LudusStore.denariiKey)
             var s = load(d)
             let now = Date()
             for w in ludusWorlds { for g in w.games {

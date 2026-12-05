@@ -49,6 +49,9 @@ final class PrizeBook: ObservableObject {
     nonisolated static let claimsKey = "ludus_family_claims"
     private var store: UserDefaults { LudusProfiles.root }
 
+    /// Loaded at once, so the game-over goal can show a prize before the Album has been opened.
+    private init() { reload() }
+
     /// Ideas a grown-up can add with one tap. Silver prices assume ~150–200 silver a day of play.
     static let suggestions: [FamilyPrize] = [
         .init(name: "20 minutes extra play", emoji: "⏰", cost: 150, silver: true),
@@ -104,9 +107,17 @@ final class PrizeBook: ObservableObject {
         if let i = claims.firstIndex(where: { $0.id == c.id }) { claims[i].given = true; save() }
     }
 
+    /// Whether the player who made a claim still exists (a removed player's save is gone: no refunds).
+    func canRefund(_ c: PrizeClaim) -> Bool {
+        guard c.cost != nil else { return false }
+        let id = c.player ?? LudusProfiles.firstID
+        let all = LudusProfiles.shared.all
+        return all.isEmpty ? id == LudusProfiles.firstID : all.contains { $0.id == id }
+    }
+
     /// Gives the coins back to whoever claimed it and takes it off the board.
     func refund(_ c: PrizeClaim) {
-        guard let i = claims.firstIndex(where: { $0.id == c.id }), claims[i].refunded != true else { return }
+        guard canRefund(c), let i = claims.firstIndex(where: { $0.id == c.id }), claims[i].refunded != true else { return }
         if let cost = c.cost {
             let d = LudusProfiles.defaults(for: c.player ?? LudusProfiles.firstID)
             if c.silver == true {
@@ -170,6 +181,7 @@ struct PrizeBoard: View {
             AlbumHeader(title: "Prizes", subtitle: "Praemia", silver: album.denarii, gold: album.aurei, onBack: onClose)
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: 14) {
+                    if let when = GrownUpPIN.resetNotice { PINResetNotice(date: when) }
                     hall.frame(height: 250).albumFrame()
                     if book.prizes.isEmpty {
                         VStack(spacing: 6) {
@@ -288,12 +300,19 @@ private struct PrizeManager: View {
     @State private var emoji = "🎁"
     @State private var cost = 150
     @State private var silver = true
+    @State private var resetNotice = GrownUpPIN.resetNotice
 
     private let emojis = ["🎁", "🍝", "🍦", "🎬", "⏰", "🌙", "🛝", "📕", "🧸", "🎮", "🧹", "🚲", "🎨", "⚽", "🏊", "🍕"]
 
     var body: some View {
         NavigationStack {
             List {
+                if let when = resetNotice {
+                    Section {
+                        Text("The prizes PIN was reset from the Settings app on \(when.formatted(date: .abbreviated, time: .shortened)). If that wasn't you, a child may have reset it: check the prizes and claims below.")
+                        Button("OK, I've checked") { GrownUpPIN.dismissResetNotice(); resetNotice = nil }
+                    } header: { Text("PIN reset") }
+                }
                 if !book.pending.isEmpty {
                     Section("Waiting for you") {
                         ForEach(book.pending) { c in
@@ -307,9 +326,12 @@ private struct PrizeManager: View {
                                     Spacer()
                                     Button("Given ✓") { book.markGiven(c) }.buttonStyle(.borderedProminent).tint(.green)
                                 }
-                                if let cost = c.cost {
+                                if let cost = c.cost, book.canRefund(c) {
                                     Button("Refund \(cost) \(c.silver == true ? "silver" : "gold")") { book.refund(c) }
                                         .font(.footnote).buttonStyle(.borderless)
+                                } else if c.cost != nil {
+                                    Text("This player was removed, so there's no one to refund.")
+                                        .font(.footnote).foregroundStyle(.secondary)
                                 }
                             }
                         }
@@ -408,71 +430,111 @@ enum GrownUpPIN {
     static let key = "ludus_grownup_pin"
     /// The Settings.bundle switch (Settings → Ludus → "Reset prizes PIN").
     static let resetKey = "ludus_reset_pin"
-    static var saved: String? { UserDefaults.standard.string(forKey: key) }
+    static let setAtKey = "ludus_pin_set_at"
+    static let resetAtKey = "ludus_pin_reset_at"           // shown until a grown-up dismisses it
+    static let missesKey = "ludus_pin_misses"
+    static let lockedUntilKey = "ludus_pin_locked_until"
+    static let lockoutsKey = "ludus_pin_lockouts"
+    private static var d: UserDefaults { .standard }
 
-    /// Clears the PIN if a grown-up turned on "Reset prizes PIN" in the Settings app (and turns it off).
+    static var saved: String? { d.string(forKey: key) }
+
+    static func set(_ pin: String) {
+        d.set(pin, forKey: key)
+        d.set(Date().timeIntervalSince1970, forKey: setAtKey)
+    }
+
+    /// Clears the PIN if a grown-up turned on "Reset prizes PIN" in the Settings app (and turns it off),
+    /// and remembers when, so the prize board says so until a grown-up has looked.
     static func honourSettingsReset() {
-        let d = UserDefaults.standard
         guard d.bool(forKey: resetKey) else { return }
         d.removeObject(forKey: key)
         d.set(false, forKey: resetKey)
+        d.set(Date().timeIntervalSince1970, forKey: resetAtKey)
+        clearMisses()
+    }
+
+    static var resetNotice: Date? {
+        let t = d.double(forKey: resetAtKey)
+        return t > 0 ? Date(timeIntervalSince1970: t) : nil
+    }
+    static func dismissResetNotice() { d.removeObject(forKey: resetAtKey) }
+
+    // Wrong guesses survive closing the keypad: 5 misses lock it for 1 minute, then 5, then 30.
+    static var lockedUntil: Date? {
+        let t = d.double(forKey: lockedUntilKey)
+        return t > Date().timeIntervalSince1970 ? Date(timeIntervalSince1970: t) : nil
+    }
+    static func miss() {
+        let m = d.integer(forKey: missesKey) + 1
+        if m >= 5 {
+            let n = d.integer(forKey: lockoutsKey)
+            let minutes = [1.0, 5, 30][min(n, 2)]
+            d.set(Date().addingTimeInterval(minutes * 60).timeIntervalSince1970, forKey: lockedUntilKey)
+            d.set(n + 1, forKey: lockoutsKey)
+            d.set(0, forKey: missesKey)
+        } else {
+            d.set(m, forKey: missesKey)
+        }
+    }
+    static func clearMisses() {
+        for k in [missesKey, lockedUntilKey, lockoutsKey] { d.removeObject(forKey: k) }
     }
 }
 
-/// A 4-digit grown-up PIN in front of `content`. The first time: a grown-up step, then choose and
-/// repeat the PIN. Shared by every player (UserDefaults.standard), so one PIN covers the family.
+/// "The prizes PIN was reset on …" — on the prize board until a grown-up has seen it in grown-up mode.
+struct PINResetNotice: View {
+    let date: Date
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "exclamationmark.lock.fill").foregroundStyle(Fr.gold)
+            Text("Grown-ups: the prizes PIN was reset on \(date.formatted(date: .abbreviated, time: .shortened)).")
+                .font(luGaramond(14, semibold: true)).foregroundStyle(Fr.parchment)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(10).frame(maxWidth: .infinity)
+        .background(RoundedRectangle(cornerRadius: 10).fill(Color.black.opacity(0.3))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Fr.gold.opacity(0.6), lineWidth: 1)))
+    }
+}
+
+/// A 4-digit grown-up PIN in front of `content`. The first time: a grown-up step (which also says how
+/// to reset a forgotten PIN), then choose and repeat the PIN. Shared by every player
+/// (UserDefaults.standard), so one PIN covers the family.
 struct GrownUpGate<Content: View>: View {
     @ViewBuilder let content: Content
     @Environment(\.dismiss) private var dismiss
-    private enum Step { case confirm, pad, forgot }
-    @State private var step: Step = GrownUpPIN.saved == nil ? .confirm : .pad
+    @State private var confirmed = GrownUpPIN.saved != nil
     @State private var entry = ""
     @State private var first: String?
     @State private var open = false
     @State private var wrong = false
-    @State private var misses = 0
-    @State private var lockedUntil: Date?
+    @State private var now = Date()
     private var saved: String? { GrownUpPIN.saved }
 
     var body: some View {
-        if open { content } else {
-            switch step {
-            case .confirm: confirm
-            case .pad: pad
-            case .forgot: forgot
-            }
-        }
+        if open { content } else if !confirmed { confirm } else { pad }
     }
 
     private var confirm: some View {
-        VStack(spacing: 18) {
-            HStack { Spacer(); Button("Cancel") { dismiss() } }.padding(.horizontal)
-            Image(systemName: "lock.shield.fill").font(.system(size: 44)).foregroundStyle(.orange)
-            Text("Set up grown-up mode").font(.title2.weight(.semibold))
-            Text("Grown-up mode lets you write prizes, hand them out and give refunds. You'll choose a 4-digit PIN that only grown-ups know.\n\nChildren: please go and fetch a grown-up!")
-                .font(.body).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(.horizontal, 28)
-            Button("I'm a grown-up — choose a PIN") { step = .pad }
-                .buttonStyle(.borderedProminent).padding(.top, 6)
-            Spacer()
-        }
-        .padding(.top, 12)
-    }
-
-    private var forgot: some View {
-        VStack(spacing: 16) {
-            HStack { Button("Back") { step = .pad }; Spacer() }.padding(.horizontal)
-            Text("Forgot the PIN?").font(.title2.weight(.semibold))
-            VStack(alignment: .leading, spacing: 10) {
-                Text("1. Leave Ludus and open the **Settings** app.")
-                Text("2. Scroll down and tap **Ludus**.")
-                Text("3. Turn on **Reset prizes PIN**.")
-                Text("4. Come back to Ludus — the PIN is cleared, and you can choose a new one.")
+        ScrollView {
+            VStack(spacing: 16) {
+                HStack { Spacer(); Button("Cancel") { dismiss() } }.padding(.horizontal)
+                Image(systemName: "lock.shield.fill").font(.system(size: 44)).foregroundStyle(.orange)
+                Text("Set up grown-up mode").font(.title2.weight(.semibold))
+                Text("Grown-up mode lets you write prizes, hand them out and give refunds. You'll choose a 4-digit PIN that only grown-ups know.\n\nChildren: please go and fetch a grown-up!")
+                    .font(.body).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(.horizontal, 28)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("If you forget the PIN").font(.headline)
+                    Text("Open the Settings app, tap Ludus and turn on \u{201C}Reset prizes PIN\u{201D}, then come back to Ludus. Ludus will show the date of any reset on the prize board until you've checked it here.")
+                    Text("To stop children doing this themselves, use Screen Time: Content & Privacy Restrictions, with changes set to \u{201C}Don't Allow\u{201D}.")
+                }
+                .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 28)
+                Button("I'm a grown-up — choose a PIN") { confirmed = true }
+                    .buttonStyle(.borderedProminent).padding(.top, 6)
             }
-            .font(.body).padding(.horizontal, 28)
-            Text("Prizes and claims are kept.").font(.footnote).foregroundStyle(.secondary)
-            Spacer()
+            .padding(.top, 12)
         }
-        .padding(.top, 12)
     }
 
     private var title: String {
@@ -484,7 +546,8 @@ struct GrownUpGate<Content: View>: View {
         VStack(spacing: 22) {
             HStack { Spacer(); Button("Cancel") { dismiss() } }.padding(.horizontal)
             Text(title).font(.title3.weight(.semibold))
-            Text(hint).font(.footnote).foregroundStyle(wrong || lockedUntil != nil ? .red : .secondary)
+            Text(hint).font(.footnote).foregroundStyle(wrong || locked != nil ? .red : .secondary)
+                .multilineTextAlignment(.center)
             HStack(spacing: 16) {
                 ForEach(0..<4, id: \.self) { i in
                     Circle().fill(i < entry.count ? Color.primary : Color.secondary.opacity(0.25)).frame(width: 16, height: 16)
@@ -501,16 +564,19 @@ struct GrownUpGate<Content: View>: View {
                     }
                 }
             }
-            if saved != nil {
-                Button("Forgot PIN?") { step = .forgot }.font(.footnote)
-            }
+            .opacity(locked == nil ? 1 : 0.4)
             Spacer()
         }
         .padding(.top, 12)
+        .onReceive(Timer.publish(every: 5, on: .main, in: .common).autoconnect()) { now = $0 }
     }
 
+    private var locked: Date? { _ = now; return GrownUpPIN.lockedUntil }
+
     private var hint: String {
-        if let until = lockedUntil, until > Date() { return "Too many tries — wait a minute." }
+        if let until = locked {
+            return "Too many tries. Try again at \(until.formatted(date: .omitted, time: .shortened))."
+        }
         if saved == nil {
             if wrong { return "Those didn't match — choose it again." }
             return "It keeps prizes in grown-up hands."
@@ -519,21 +585,18 @@ struct GrownUpGate<Content: View>: View {
     }
 
     private func press(_ k: String) {
-        if let until = lockedUntil {
-            if until > Date() { return }
-            lockedUntil = nil; misses = 0
-        }
+        guard locked == nil else { return }
         if k == "⌫" { if !entry.isEmpty { entry.removeLast() }; return }
         guard entry.count < 4 else { return }
         entry += k
         guard entry.count == 4 else { return }
         if let pin = saved {
-            if entry == pin { open = true } else {
-                wrong = true; entry = ""; misses += 1
-                if misses >= 5 { lockedUntil = Date().addingTimeInterval(60) }
+            if entry == pin { GrownUpPIN.clearMisses(); open = true } else {
+                wrong = true; entry = ""
+                GrownUpPIN.miss(); now = Date()
             }
         } else if let f = first {
-            if entry == f { UserDefaults.standard.set(entry, forKey: GrownUpPIN.key); open = true }
+            if entry == f { GrownUpPIN.set(entry); GrownUpPIN.clearMisses(); open = true }
             else { first = nil; entry = ""; wrong = true }
         } else {
             first = entry; entry = ""; wrong = false

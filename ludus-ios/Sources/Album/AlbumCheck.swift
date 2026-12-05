@@ -36,6 +36,12 @@ enum AlbumCheck {
         check(deck.cards.allSatisfy { AlbumData.page($0.page) != nil }, "every card's page exists")
 
         // Questions
+        let jokes = ["pizza", "robot", "robots", "video game", "spaghetti", "hamsters", "chocolate", "cheese", "cake",
+                     "ice cream", "snowmen", "movies", "dinosaurs'", "socks", "trampoline", "microwave", "racing cars",
+                     "super-strong", "sandcastles", "kangaroos", "hat", "bicycles", "traffic lights", "jack and jill",
+                     "snowstorm", "pizza queen", "toes", "animals", "hansel and gretel", "crayons", "butterflies"]
+        let british = ["colour", "favourite", "theatre", "centre", "practis", "woollen", "labour", "traveller",
+                       "kilometre", "harbour", "grey", "full stop", "spun round", "metre", "neighbour", "organis", "realis"]
         let thumbIDs = Set(wingFurnishings.values.flatMap { $0 }.map(\.id))
         let wonders: Set<String> = ["pyramid", "gardens", "zeus", "temple", "mausoleum", "colossus", "lighthouse",
                                     "pantheon", "wall", "stonehenge", "machu", "petra"]
@@ -53,6 +59,16 @@ enum AlbumCheck {
         for c in deck.cards {
             check(validArt(c.art), "\(c.id): art \(c.art)")
             check(!c.w.isEmpty, "\(c.id): at least one wrong choice")
+            // later bands show 4 choices: 3 wrong ones unless only a few answers make sense
+            check(c.closed || c.w.count >= 3, "\(c.id): 3 wrong choices (or marked closed)")
+            // no joke wrong answers up front (young players see only the first), at most one light one
+            let texts = c.w.map { $0.text.lowercased() }
+            let funny = texts.filter { t in jokes.contains { Album.names(t, $0) } }
+            check(!(texts.first.map { t in jokes.contains { Album.names(t, $0) } } ?? false), "\(c.id): first wrong choice is a joke")
+            check(funny.count <= 1, "\(c.id): more than one joke choice")
+            // American English
+            let all = ([c.name, c.fact, c.q, c.a.text] + c.w.map(\.text)).joined(separator: " ").lowercased()
+            for b in british where all.contains(b) { fails.append("\(c.id): British spelling \"\(b)\"") }
             check(!c.w.contains { $0.text == c.a.text || ($0.pic == c.a.pic && !$0.pic.isEmpty) }, "\(c.id): answer not among the wrong choices")
             check(Set(c.w.map(\.text)).count == c.w.count, "\(c.id): wrong choices are distinct")
             for ch in [c.a] + c.w where !ch.pic.isEmpty { check(validArt(ch.pic), "\(c.id): choice art \(ch.pic)") }
@@ -61,8 +77,8 @@ enum AlbumCheck {
             // the answer must not be given away by the question
             // the answer mustn't be given away by the question: either it's a picture-only choice (the
             // label is hidden when the question names it), or the question names every choice
-            let named = c.q.contains(c.a.text)
-            check(!named || !c.a.pic.isEmpty || c.w.allSatisfy { c.q.contains($0.text) }, "\(c.id): question gives the answer away")
+            let named = Album.names(c.q, c.a.text)
+            check(!named || !c.a.pic.isEmpty || c.w.allSatisfy { Album.names(c.q, $0.text) }, "\(c.id): question gives the answer away")
         }
 
         // Roman numeral cards: "What number is (the Roman numeral) X?" → its value
@@ -92,7 +108,8 @@ enum AlbumCheck {
         // Flag pictures used anywhere as choices name the right country
         for c in deck.cards { for ch in [c.a] + c.w {
             if let g = Geo.countries.first(where: { "e:" + $0.flag == ch.pic }) {
-                check(ch.text == g.name || ch.text == "Britain" && g.name == "United Kingdom", "\(c.id): \(ch.text) shows \(g.name)'s flag")
+                check(ch.text == g.name || ch.text.contains("(\(g.name))") || (ch.text == "Gaul (France)" && g.name == "France")
+                      || (ch.text == "Britain" && g.name == "United Kingdom"), "\(c.id): \(ch.text) shows \(g.name)'s flag")
             }
         } }
 
@@ -135,7 +152,7 @@ enum AlbumCheck {
             d.set(5, forKey: LudusProgress.levelKey("ballista"))
             d.set(321, forKey: LudusStore.bestKey("ballista"))
             Album.migrate(d, playerID: "selfcheck")
-            check(d.integer(forKey: LudusStore.denariiKey) == Album.starterPurse, "migration: starter purse")
+            check(d.integer(forKey: LudusStore.denariiKey) == 999, "migration: a bigger old bank is kept")
             check(d.object(forKey: "ludus_villa_owned") == nil && d.object(forKey: "ludus_villa_place_dog") == nil, "migration: villa keys gone")
             check(d.object(forKey: LudusEconomy.spentAureiKey) == nil, "migration: gold spending reset")
             check(d.integer(forKey: LudusProgress.levelKey("ballista")) == 5 && d.integer(forKey: LudusStore.bestKey("ballista")) == 321,
@@ -147,6 +164,21 @@ enum AlbumCheck {
             check(!Album.migrate(d, playerID: "selfcheck") && d.integer(forKey: LudusStore.denariiKey) == 50, "migration runs once")
         }
         UserDefaults.standard.removePersistentDomain(forName: name)
+        if let d = UserDefaults(suiteName: name) {
+            d.set(35, forKey: LudusStore.denariiKey)
+            Album.migrate(d, playerID: "selfcheck")
+            check(d.integer(forKey: LudusStore.denariiKey) == Album.starterPurse, "migration: a small bank tops up to the starter purse")
+        }
+        UserDefaults.standard.removePersistentDomain(forName: name)
+
+        // A run with no right answer (start, then quit) doesn't count as a game for the stall
+        let runs = Album.runs
+        LudusStore.award(0)
+        check(Album.runs == runs, "a run with no coins doesn't restock the stall")
+
+        // Whole-word naming
+        check(!Album.names("In Caesar's code, what does A become?", "C") && Album.names("Which is the flag of Japan?", "Japan"),
+              "whole-word naming")
 
         print("ALBUM SELFCHECK \(deck.cards.count) cards on \(deck.pages.count) pages")
         for f in fails { print("ALBUM SELFCHECK FAIL: \(f)") }

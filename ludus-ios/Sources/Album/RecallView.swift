@@ -114,7 +114,7 @@ struct RecallView: View {
             HStack(spacing: 8) {
                 Image(systemName: gotIt ? "checkmark.seal.fill" : "lightbulb.fill")
                     .font(.system(size: 22, weight: .bold)).foregroundStyle(gotIt ? Color(hex: 0x8fd18a) : Fr.gold)
-                Text(gotIt ? (request.polish ? "Shining again!" : "Yes! It's gold!") : "It's \(card.a.text).")
+                Text(gotIt ? (request.polish ? "Shining again! +\(Album.polishPay) silver" : "Yes! It's gold!") : "It's \(card.a.text).")
                     .font(luCinzel(19, bold: true)).foregroundStyle(Fr.parchment)
                     .multilineTextAlignment(.center)
             }
@@ -145,6 +145,8 @@ struct RecallView: View {
         .transition(.opacity)
     }
 
+    private var polishedWords: String { right == 1 ? "1 card" : "\(right) cards" }
+
     private var pageJustCompleted: Bool {
         gotIt && !request.polish && book.gildedCount(card.page) == AlbumData.cards(on: card.page).count
     }
@@ -152,12 +154,12 @@ struct RecallView: View {
     private var summary: some View {
         VStack(spacing: 16) {
             Image(systemName: "sparkles").font(.system(size: 44, weight: .bold)).foregroundStyle(Color(hex: 0xffe07a))
-            Text(right == 0 ? "Good try!" : "You polished \(right) card\(right == 1 ? "" : "s")!")
+            Text(right == 0 ? "Good try!" : "You polished \(polishedWords)!")
                 .font(luCinzel(22, bold: true)).foregroundStyle(Fr.parchment)
             if right > 0 {
                 HStack(spacing: 6) {
                     Image("CoinSilver").resizable().frame(width: 26, height: 26)
-                    Text("+\(right * 2)").font(luCinzel(24, bold: true)).foregroundStyle(Fr.parchment)
+                    Text("+\(right * Album.polishPay)").font(luCinzel(24, bold: true)).foregroundStyle(Fr.parchment)
                 }
             }
             Button(action: close) {
@@ -186,7 +188,8 @@ struct RecallView: View {
         speakQuestion()
     }
 
-    private func namedInQuestion(_ ch: AlbumChoice) -> Bool { !ch.pic.isEmpty && card.q.contains(ch.text) }
+    /// The question names this choice as a whole word ("…the flag of Japan?"; not the C in "Caesar's").
+    private func namedInQuestion(_ ch: AlbumChoice) -> Bool { !ch.pic.isEmpty && Album.names(card.q, ch.text) }
 
     private func speakQuestion() {
         var line = card.q
@@ -206,7 +209,12 @@ struct RecallView: View {
             right += 1
             Sfx.play(.win); Haptics.success()
             flipped = true; burst += 1
-            AlbumVoice.say((request.polish ? "Shining again! " : "Yes! ") + card.fact
+            // polishing pays as it goes: 2 silver for each card made to shine again
+            if request.polish {
+                book.payPolish(Album.polishPay)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { Sfx.play(.coin) }
+            }
+            AlbumVoice.say((request.polish ? "Shining again! Two silver coins. " : "Yes! ") + card.fact
                            + (pageJustCompleted ? " And that finishes the page!" : ""))
         } else {
             Sfx.play(.tick); Haptics.light()
@@ -219,19 +227,15 @@ struct RecallView: View {
             withAnimation(.easeOut(duration: 0.2)) { index += 1 }
             deal()
         } else if request.polish && request.cards.count > 1 {
-            book.payPolish(right * 2)
-            if right > 0 { Sfx.play(.coin) }
             withAnimation { finished = true }
-            AlbumVoice.say(right == 0 ? "Good try! Polish them another day." : "You polished \(right) cards! \(right * 2) silver coins.")
+            AlbumVoice.say(right == 0 ? "Good try! Polish them another day."
+                           : "You polished \(polishedWords)! \(right * Album.polishPay) silver coins.")
         } else {
-            if request.polish && right > 0 { book.payPolish(right * 2); Sfx.play(.coin) }
             close()
         }
     }
 
     private func close() {
-        // leaving a polishing round part-way still pays for what was polished
-        if request.polish && request.cards.count > 1 && !finished && right > 0 { book.payPolish(right * 2) }
         AlbumVoice.stop()
         onDone()
     }

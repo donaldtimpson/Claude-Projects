@@ -182,6 +182,7 @@ struct AlbumBackdrop: View {
 struct EconomyGoalView: View {
     var dark = true                 // on the game-over glass (light text) or on the album's parchment
     @StateObject private var book = AlbumBook()
+    @State private var spoken = false
 
     private struct Goal { let title: String; let card: AlbumCard?; let emoji: String?; let price: Int; let gold: Bool; let saving: Bool }
 
@@ -234,6 +235,15 @@ struct EconomyGoalView: View {
             .frame(maxWidth: 360)
             .background(RoundedRectangle(cornerRadius: 14).fill(dark ? Color.white.opacity(0.08) : Fr.parchment))
             .accessibilityElement(children: .combine)
+            .onAppear {
+                // after a game, say it once for pre-readers (a beat after the card appears)
+                guard dark, !spoken else { return }
+                spoken = true
+                let coin = g.gold ? LudusEconomy.gold(g.price - have) : LudusEconomy.silver(g.price - have)
+                let line = ready ? "You can buy \(g.title) now! Open your album."
+                    : (g.saving ? "Saving for \(g.title): \(coin) to go." : "\(g.title) is at the market stall: \(coin) to go.")
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { AlbumVoice.say(line) }
+            }
         }
     }
 }

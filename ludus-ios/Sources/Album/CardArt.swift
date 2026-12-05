@@ -144,7 +144,7 @@ struct AlbumCardView: View {
     }
 
     private var lookWord: String {
-        switch look { case .empty: return "not yet yours"; case .grey: return "grey — answer to gild it"
+        switch look { case .empty: return "not yet yours"; case .grey: return "gray — answer to make it gold"
         case .gold: return "gold"; case .tarnished: return "needs a polish"; case .fresh: return "for sale" }
     }
 

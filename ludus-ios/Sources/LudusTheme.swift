@@ -115,7 +115,7 @@ enum LudusStore {
     /// restocks after every game.
     static func award(_ n: Int) {
         LudusStore.defaults.set(denarii + n, forKey: denariiKey)
-        LudusStore.defaults.set(Album.runs + 1, forKey: Album.runsKey)
+        if n > 0 { LudusStore.defaults.set(Album.runs + 1, forKey: Album.runsKey) }   // a run with no right answer (start and quit) is not a game
     }
     static func recordBest(_ game: String, _ score: Int) -> Bool {
         let key = bestKey(game)

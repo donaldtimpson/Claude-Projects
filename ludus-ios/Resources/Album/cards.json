@@ -1,5 +1,5 @@
 {
- "version": 1,
+ "version": 2,
  "prices": {
   "c": 20,
   "u": 35,
@@ -386,7 +386,8 @@
      "Yes",
      ""
     ]
-   ]
+   ],
+   "closed": true
   },
   {
    "id": "num_dozen",
@@ -402,16 +403,16 @@
    ],
    "w": [
     [
-     "2",
-     "n:2"
-    ],
-    [
-     "100",
-     "n:100"
-    ],
-    [
      "10",
      "n:10"
+    ],
+    [
+     "6",
+     "n:6"
+    ],
+    [
+     "20",
+     "n:20"
     ]
    ]
   },
@@ -431,9 +432,14 @@
     [
      "To the left",
      "e:⬅️"
+    ],
+    [
+     "Neither: they stay the same",
+     ""
     ]
    ],
-   "sig": "ballista"
+   "sig": "ballista",
+   "closed": true
   },
   {
    "id": "num_add",
@@ -449,16 +455,16 @@
    ],
    "w": [
     [
-     "34",
-     "n:34"
-    ],
-    [
-     "5",
-     "n:5"
-    ],
-    [
      "8",
      "n:8"
+    ],
+    [
+     "6",
+     "n:6"
+    ],
+    [
+     "34",
+     "n:34"
     ]
    ],
    "sig": "omnibus"
@@ -525,16 +531,24 @@
    "tier": "c",
    "name": "Balance Scales",
    "art": "e:⚖️",
-   "fact": "Libra is Latin for scales. Scales balance when both sides weigh the same.",
-   "q": "When do the scales balance?",
+   "fact": "Libra is Latin for scales. To keep scales level, do the same thing to both pans.",
+   "q": "The pans balance. You take 2 weights off the left pan. What keeps them level?",
    "a": [
-    "When both sides weigh the same",
-    "e:⚖️"
+    "Take 2 off the right pan",
+    ""
    ],
    "w": [
     [
-     "When one side is heavier",
-     "e:🪨"
+     "Add 2 to the right pan",
+     ""
+    ],
+    [
+     "Nothing",
+     ""
+    ],
+    [
+     "Take 2 more off the left pan",
+     ""
     ]
    ],
    "sig": "libra"
@@ -545,7 +559,7 @@
    "tier": "u",
    "name": "Abacus",
    "art": "t:cnt_abacus",
-   "fact": "Romans did sums quickly by sliding beads or pebbles along the grooves of an abacus.",
+   "fact": "Romans did math quickly by sliding beads or pebbles along the grooves of an abacus.",
    "q": "What is an abacus for?",
    "a": [
     "Counting",
@@ -553,16 +567,16 @@
    ],
    "w": [
     [
-     "Cooking",
-     "e:🍳"
+     "Telling time",
+     "e:⏰"
     ],
     [
-     "Sailing",
-     "e:⛵"
+     "Weighing things",
+     "e:⚖️"
     ],
     [
-     "Singing",
-     "e:🎤"
+     "Writing letters",
+     "e:✉️"
     ]
    ]
   },
@@ -580,16 +594,16 @@
    ],
    "w": [
     [
-     "Phones",
-     "e:📱"
+     "Seashells",
+     "e:🐚"
     ],
     [
-     "Robots",
-     "e:🤖"
+     "Seeds",
+     "e:🌰"
     ],
     [
-     "Computers",
-     "e:💻"
+     "Nuts",
+     "e:🥜"
     ]
    ]
   },
@@ -607,16 +621,16 @@
    ],
    "w": [
     [
-     "Fish",
-     "e:🐟"
+     "Scrolls",
+     "e:📜"
     ],
     [
-     "Snow",
-     "e:❄️"
+     "Lamps",
+     "e:🪔"
     ],
     [
-     "Socks",
-     "e:🧦"
+     "Wine",
+     "e:🍷"
     ]
    ]
   },
@@ -627,23 +641,23 @@
    "name": "Steelyard Scale",
    "art": "t:cnt_scale",
    "fact": "A steelyard weighs things with a small weight slid along a long arm.",
-   "q": "What is a steelyard for?",
+   "q": "How does a steelyard weigh things?",
    "a": [
-    "Weighing things",
-    "e:⚖️"
+    "A small weight slides along a long arm",
+    ""
    ],
    "w": [
     [
-     "Swimming",
-     "e:🏊"
+     "Two equal pans balance",
+     ""
     ],
     [
-     "Drawing",
-     "e:🎨"
+     "A spring stretches",
+     ""
     ],
     [
-     "Sleeping",
-     "e:🛏️"
+     "Water rises in a jar",
+     ""
     ]
    ]
   },
@@ -654,23 +668,23 @@
    "name": "Groma",
    "art": "t:cnt_groma",
    "fact": "Roman surveyors used a groma to mark out straight lines and square corners for roads and towns.",
-   "q": "What did a groma help Romans lay out?",
+   "q": "What did Roman surveyors use a groma to mark out?",
    "a": [
-    "Straight roads",
-    "e:🛣️"
+    "Straight lines and square corners",
+    ""
    ],
    "w": [
     [
-     "Bread",
-     "e:🍞"
+     "Ship routes",
+     ""
     ],
     [
-     "Songs",
-     "e:🎵"
+     "Mosaic patterns",
+     ""
     ],
     [
-     "Clothes",
-     "e:👕"
+     "Battle plans",
+     ""
     ]
    ]
   },
@@ -688,7 +702,7 @@
    ],
    "w": [
     [
-     "Goodbye!",
+     "Bravo!",
      ""
     ],
     [
@@ -696,7 +710,7 @@
      ""
     ],
     [
-     "Hello!",
+     "Ave!",
      ""
     ]
    ]
@@ -1013,12 +1027,12 @@
    ],
    "w": [
     [
-     "2",
-     "n:2"
+     "5",
+     "n:5"
     ],
     [
-     "30",
-     "n:30"
+     "9",
+     "n:9"
     ],
     [
      "12",
@@ -1086,7 +1100,7 @@
    "tier": "u",
    "name": "Compass",
    "art": "e:🧭",
-   "fact": "A compass needle points north, so travellers can find their way.",
+   "fact": "A compass needle points north, so travelers can find their way.",
    "q": "Which way does a compass needle point?",
    "a": [
     "North",
@@ -1125,7 +1139,11 @@
      ""
     ],
     [
-     "On the Moon",
+     "At the South Pole",
+     ""
+    ],
+    [
+     "Along the coast of Italy",
      ""
     ]
    ]
@@ -1137,23 +1155,23 @@
    "name": "Agrippa's Map",
    "art": "t:har_map",
    "fact": "Agrippa, the friend of the emperor Augustus, planned a great map of the whole Roman world for all of Rome to see.",
-   "q": "What does a map show?",
+   "q": "Who planned a great map of the Roman world?",
    "a": [
-    "Places, seen from above",
-    "e:🗺️"
+    "Agrippa",
+    ""
    ],
    "w": [
     [
-     "Songs",
-     "e:🎵"
+     "Homer",
+     ""
     ],
     [
-     "Recipes",
-     "e:🍲"
+     "Hannibal",
+     ""
     ],
     [
-     "Dreams",
-     "e:💭"
+     "Spartacus",
+     ""
     ]
    ],
    "sig": "agrippaMap"
@@ -1164,24 +1182,24 @@
    "tier": "r",
    "name": "Little Lighthouse",
    "art": "t:har_lighthouse",
-   "fact": "A lighthouse shines a light at night so ships can find their way and keep off the rocks.",
-   "q": "What does a lighthouse help ships do?",
+   "fact": "Each lighthouse flashes its own pattern of light, so sailors at night can tell which one they are seeing.",
+   "q": "How can sailors tell lighthouses apart at night?",
    "a": [
-    "Find their way safely",
-    "e:🚢"
+    "Each flashes its own pattern",
+    "e:💡"
    ],
    "w": [
     [
-     "Catch fish",
-     "e:🎣"
+     "By the tower's color",
+     "e:🎨"
     ],
     [
-     "Go faster",
-     "e:💨"
+     "By its foghorn",
+     "e:📢"
     ],
     [
-     "Sink",
-     "e:🌊"
+     "By its height",
+     ""
     ]
    ],
    "sig": "pharosBeam"
@@ -1193,23 +1211,23 @@
    "name": "Merchant Ship",
    "art": "t:har_ship",
    "fact": "Roman merchant ships carried grain, wine and olive oil across the Mediterranean Sea.",
-   "q": "What pushed a Roman merchant ship along?",
+   "q": "What did Roman merchant ships carry across the Mediterranean?",
    "a": [
-    "Wind in its sails",
-    "e:⛵"
+    "Grain, wine and olive oil",
+    ""
    ],
    "w": [
     [
-     "An engine",
-     "e:⚙️"
+     "Potatoes and tomatoes",
+     ""
     ],
     [
-     "Horses",
-     "e:🐎"
+     "Tea and coffee",
+     ""
     ],
     [
-     "Rockets",
-     "e:🚀"
+     "Coal and oil",
+     ""
     ]
    ]
   },
@@ -1229,6 +1247,14 @@
     [
      "It breathes water through gills",
      "e:💧"
+    ],
+    [
+     "Through its skin",
+     ""
+    ],
+    [
+     "It never needs to breathe",
+     ""
     ]
    ]
   },
@@ -1250,6 +1276,10 @@
      "e:💨"
     ],
     [
+     "Steers it",
+     "e:🧭"
+    ],
+    [
      "Catches fish",
      "e:🐟"
     ]
@@ -1269,16 +1299,16 @@
    ],
    "w": [
     [
-     "Ships",
-     "e:🚢"
+     "Coins",
+     "e:🪙"
     ],
     [
-     "Cheese",
-     "e:🧀"
+     "Seeds",
+     "e:🌰"
     ],
     [
-     "Houses",
-     "e:🏠"
+     "Medicine",
+     "e:💊"
     ]
    ],
    "sig": "pigeonPost"
@@ -1289,7 +1319,7 @@
    "tier": "c",
    "name": "Kangaroo",
    "art": "e:🦘",
-   "fact": "Wild kangaroos live in Australia. A baby kangaroo is called a joey.",
+   "fact": "Kangaroos are native to Australia; a few tree-kangaroos live on nearby New Guinea. A baby kangaroo is called a joey.",
    "q": "Where do wild kangaroos live?",
    "a": [
     "Australia",
@@ -1329,12 +1359,12 @@
      "e:🐦"
     ],
     [
-     "Clouds",
-     "e:☁️"
+     "Rabbits",
+     "e:🐇"
     ],
     [
-     "Trees",
-     "e:🌳"
+     "Deer",
+     "e:🦌"
     ]
    ]
   },
@@ -1352,16 +1382,16 @@
    ],
    "w": [
     [
-     "100",
-     "n:100"
+     "2",
+     "n:2"
     ],
     [
      "3",
      "n:3"
     ],
     [
-     "2",
-     "n:2"
+     "100",
+     "n:100"
     ]
    ],
    "sig": "polyphemus"
@@ -1380,15 +1410,15 @@
    ],
    "w": [
     [
+     "The Aeneid",
+     ""
+    ],
+    [
+     "Aesop's fables",
+     ""
+    ],
+    [
      "Peter Pan",
-     ""
-    ],
-    [
-     "Cinderella",
-     ""
-    ],
-    [
-     "Snow White",
      ""
     ]
    ]
@@ -1407,15 +1437,15 @@
    ],
    "w": [
     [
-     "Dr. Seuss",
+     "Homer",
+     ""
+    ],
+    [
+     "Aesop",
      ""
     ],
     [
      "Shakespeare",
-     ""
-    ],
-    [
-     "Homer",
      ""
     ]
    ]
@@ -1434,16 +1464,16 @@
    ],
    "w": [
     [
-     "The duck",
-     "e:🦆"
-    ],
-    [
-     "The chicken",
-     "e:🐔"
-    ],
-    [
      "The eagle",
      "e:🦅"
+    ],
+    [
+     "The dove",
+     "e:🕊️"
+    ],
+    [
+     "The peacock",
+     "e:🦚"
     ]
    ],
    "sig": "minervaOwl"
@@ -1523,7 +1553,8 @@
      "a",
      ""
     ]
-   ]
+   ],
+   "closed": true
   },
   {
    "id": "lit_alphabet",
@@ -1539,12 +1570,16 @@
    ],
    "w": [
     [
-     "The dinosaurs'",
-     "e:🦖"
+     "The ancient Egyptians'",
+     ""
     ],
     [
-     "The robots'",
-     "e:🤖"
+     "The Vikings'",
+     ""
+    ],
+    [
+     "The Chinese",
+     ""
     ]
    ]
   },
@@ -1589,15 +1624,18 @@
    ],
    "w": [
     [
-     "Tablets with screens",
-     "e:📱"
+     "Clay tablets",
+     "e:🧱"
     ],
     [
-     "Tiny stones",
+     "Carved stone slabs",
      "e:🪨"
+    ],
+    [
+     "Painted pottery",
+     "e:🏺"
     ]
-   ],
-   "sig": "scrollCatcher"
+   ]
   },
   {
    "id": "lit_tablet",
@@ -1613,12 +1651,16 @@
    ],
    "w": [
     [
-     "Computers",
-     "e:💻"
+     "Paper notebooks",
+     "e:📓"
     ],
     [
-     "Leaves",
-     "e:🍃"
+     "Chalk slates",
+     ""
+    ],
+    [
+     "Clay bricks",
+     "e:🧱"
     ]
    ]
   },
@@ -1683,7 +1725,7 @@
    "tier": "u",
    "name": "Sentence",
    "art": "e:🐸",
-   "fact": "A sentence starts with a capital letter and ends with a full stop, a question mark or an exclamation mark.",
+   "fact": "A sentence starts with a capital letter and ends with a period, a question mark or an exclamation point.",
    "q": "What does a sentence start with?",
    "a": [
     "A capital letter",
@@ -1695,8 +1737,12 @@
      "n:7"
     ],
     [
-     "A full stop",
+     "A period",
      "n:."
+    ],
+    [
+     "A comma",
+     "n:,"
     ]
    ],
    "sig": "wordBridge"
@@ -1715,11 +1761,11 @@
    ],
    "w": [
     [
-     "Full stop",
+     "Period",
      "n:."
     ],
     [
-     "Exclamation mark",
+     "Exclamation point",
      "n:!"
     ],
     [
@@ -1735,23 +1781,23 @@
    "name": "Writing Desk",
    "art": "t:lib_desk",
    "fact": "Romans wrote with reed pens, dipped in ink made from soot.",
-   "q": "What did Romans make ink from?",
+   "q": "What did Romans write with?",
    "a": [
-    "Soot",
-    "e:🕯️"
+    "Reed pens dipped in ink",
+    "e:🖋️"
    ],
    "w": [
     [
-     "Chocolate",
-     "e:🍫"
+     "Ballpoint pens",
+     ""
     ],
     [
-     "Milk",
-     "e:🥛"
+     "Pencils",
+     "e:✏️"
     ],
     [
-     "Strawberries",
-     "e:🍓"
+     "Crayons",
+     "e:🖍️"
     ]
    ]
   },
@@ -1773,37 +1819,42 @@
      "e:💡"
     ],
     [
-     "Batteries",
-     "e:🔋"
+     "Wood",
+     "e:🪵"
+    ],
+    [
+     "Gas",
+     ""
     ]
    ]
   },
   {
-   "id": "lit_capsa",
+   "id": "lit_scriptorium",
    "page": "library",
    "tier": "c",
-   "name": "Scroll Bucket",
-   "art": "t:lib_capsa",
-   "fact": "A capsa was a round box for carrying scrolls, like a Roman school bag.",
-   "q": "What did a capsa carry?",
+   "name": "Scriptorium",
+   "art": "e:🖋️",
+   "fact": "Monks copied books by hand in a scriptorium. One sound can be spelled different ways: the /f/ in phone is spelled ph.",
+   "q": "Which letters spell /f/ in phone?",
    "a": [
-    "Scrolls",
-    "e:📜"
+    "ph",
+    ""
    ],
    "w": [
     [
-     "Water",
-     "e:💧"
+     "f",
+     ""
     ],
     [
-     "Bread",
-     "e:🍞"
+     "v",
+     ""
     ],
     [
-     "Frogs",
-     "e:🐸"
+     "th",
+     ""
     ]
-   ]
+   ],
+   "sig": "scrollCatcher"
   },
   {
    "id": "lit_couch",
@@ -1819,12 +1870,16 @@
    ],
    "w": [
     [
-     "Standing on their heads",
-     "e:🙃"
+     "Sitting at a desk",
+     "e:🪑"
     ],
     [
-     "Swimming",
-     "e:🏊"
+     "Standing at a tall stand",
+     ""
+    ],
+    [
+     "Walking in the garden",
+     ""
     ]
    ]
   },
@@ -1842,12 +1897,16 @@
    ],
    "w": [
     [
-     "Inside a whale",
-     "e:🐋"
+     "Inside a tower",
+     "e:🗼"
     ],
     [
-     "Inside a cake",
-     "e:🎂"
+     "Inside a ship",
+     "e:⛵"
+    ],
+    [
+     "Under a bridge",
+     "e:🌉"
     ]
    ]
   },
@@ -1865,12 +1924,16 @@
    ],
    "w": [
     [
-     "He could talk",
-     "e:💬"
-    ],
-    [
      "He had a horn",
      "e:🦄"
+    ],
+    [
+     "He had eight legs",
+     ""
+    ],
+    [
+     "He could breathe fire",
+     "e:🔥"
     ]
    ]
   },
@@ -1888,16 +1951,16 @@
    ],
    "w": [
     [
+     "Feathers",
+     "e:🪶"
+    ],
+    [
      "Flowers",
      "e:🌸"
     ],
     [
-     "Spaghetti",
-     "e:🍝"
-    ],
-    [
-     "Feathers",
-     "e:🪶"
+     "Seaweed",
+     "e:🌿"
     ]
    ]
   },
@@ -1917,6 +1980,14 @@
     [
      "The hare",
      "e:🐇"
+    ],
+    [
+     "It was a tie",
+     ""
+    ],
+    [
+     "The fox",
+     "e:🦊"
     ]
    ]
   },
@@ -1926,7 +1997,7 @@
    "tier": "u",
    "name": "Hercules",
    "art": "e:💪",
-   "fact": "Hercules, called Heracles by the Greeks, was the strongest hero, famous for his twelve labours.",
+   "fact": "Hercules, called Heracles by the Greeks, was the strongest hero, famous for his twelve labors.",
    "q": "What was Hercules famous for?",
    "a": [
     "Being very strong",
@@ -1934,8 +2005,12 @@
    ],
    "w": [
     [
-     "Being very tiny",
-     "e:🐜"
+     "Being very fast",
+     "e:💨"
+    ],
+    [
+     "Being very wise",
+     "e:🦉"
     ],
     [
      "Being invisible",
@@ -1958,11 +2033,15 @@
    "w": [
     [
      "He flew out",
-     "e:✈️"
+     "e:🪶"
     ],
     [
-     "He asked a cat",
-     "e:🐱"
+     "He dug a tunnel",
+     "e:⛏️"
+    ],
+    [
+     "He climbed the walls",
+     "e:🧗"
     ]
    ]
   },
@@ -1972,19 +2051,23 @@
    "tier": "r",
    "name": "Latrunculi Board",
    "art": "t:pal_board",
-   "fact": "Latrunculi was a Roman strategy game: you capture a piece by trapping it between two of yours.",
-   "q": "How do you capture a piece in latrunculi?",
+   "fact": "Latrunculi was a Roman strategy game. Experts think you captured a piece by trapping it between two of yours.",
+   "q": "How do experts think you captured a piece in latrunculi?",
    "a": [
     "Trap it between two of yours",
     ""
    ],
    "w": [
     [
-     "Roll a six",
+     "Jump over it",
      ""
     ],
     [
-     "Shout the loudest",
+     "Reach the far side",
+     ""
+    ],
+    [
+     "Roll a six",
      ""
     ]
    ]
@@ -2003,12 +2086,16 @@
    ],
    "w": [
     [
-     "Little cakes",
-     "e:🧁"
+     "Pieces for a board game",
+     "e:♟️"
     ],
     [
-     "Tiny shoes",
-     "e:👟"
+     "Little whistles",
+     ""
+    ],
+    [
+     "Tiny cups",
+     ""
     ]
    ]
   },
@@ -2053,6 +2140,10 @@
    ],
    "w": [
     [
+     "A straight line",
+     "n:—"
+    ],
+    [
      "A circle",
      "n:○"
     ],
@@ -2076,6 +2167,10 @@
    ],
    "w": [
     [
+     "The queen",
+     "n:♛"
+    ],
+    [
      "The pawn",
      "n:♟"
     ],
@@ -2091,7 +2186,7 @@
    "tier": "c",
    "name": "Three in a Row",
    "art": "n:✕ ◯ ✕",
-   "fact": "Romans played terni lapilli, “three pebbles”, a game a lot like tic-tac-toe.",
+   "fact": "Romans played terni lapilli (“three pebbles”), probably a three-in-a-row game like tic-tac-toe.",
    "q": "How many in a row win tic-tac-toe?",
    "a": [
     "3",
@@ -2165,8 +2260,7 @@
      "A calf",
      "e:🐮"
     ]
-   ],
-   "sig": "whereLeo"
+   ]
   },
   {
    "id": "log_code",
@@ -2182,12 +2276,16 @@
    ],
    "w": [
     [
-     "A kind of sandwich",
-     "e:🥪"
+     "The computer's screen",
+     "e:🖥️"
     ],
     [
-     "A loud noise",
-     "e:📢"
+     "A kind of battery",
+     "e:🔋"
+    ],
+    [
+     "The computer's keyboard",
+     "e:⌨️"
     ]
    ],
    "sig": "chariotCode"
@@ -2210,31 +2308,35 @@
      "e:❌"
     ]
    ],
-   "sig": "portaCustos"
+   "sig": "portaCustos",
+   "closed": true
   },
   {
-   "id": "log_torches",
+   "id": "log_seating",
    "page": "palaestra",
    "tier": "u",
-   "name": "Torch Puzzle",
-   "art": "e:🔥",
-   "fact": "In a lights-out puzzle, tapping the same light twice undoes it, so each light needs tapping at most once.",
-   "q": "In the torch puzzle, what happens if you tap the same torch twice?",
+   "name": "Arena Seating",
+   "art": "e:🏟️",
+   "fact": "In a no-repeats puzzle, each row and column uses each fan just once.",
+   "q": "A row of 3 seats needs a lion, an eagle and a horse once each. The lion and eagle are seated. Who goes in the last seat?",
    "a": [
-    "It's undone, back as before",
-    ""
+    "The horse",
+    "e:🐴"
    ],
    "w": [
     [
-     "Every torch lights",
-     ""
+     "The lion",
+     "e:🦁"
     ],
     [
-     "The torches melt",
+     "The eagle",
+     "e:🦅"
+    ],
+    [
+     "Anyone",
      ""
     ]
-   ],
-   "sig": "torches"
+   ]
   },
   {
    "id": "log_odd",
@@ -2277,14 +2379,19 @@
    ],
    "w": [
     [
-     "As many as you like",
-     "n:∞"
-    ],
-    [
      "Twice",
      "n:2"
+    ],
+    [
+     "Three times",
+     "n:3"
+    ],
+    [
+     "As many as you like",
+     "n:∞"
     ]
-   ]
+   ],
+   "sig": "torches"
   },
   {
    "id": "log_cube",
@@ -2292,7 +2399,7 @@
    "tier": "c",
    "name": "Cube",
    "art": "s:cube.fill",
-   "fact": "A cube has 6 square faces. A puzzle cube has a different colour on each face when it is solved.",
+   "fact": "A cube has 6 square faces. A puzzle cube has a different color on each face when it is solved.",
    "q": "How many faces does a cube have?",
    "a": [
     "6",
@@ -2314,23 +2421,29 @@
    ]
   },
   {
-   "id": "log_jigsaw",
+   "id": "log_detective",
    "page": "palaestra",
    "tier": "c",
-   "name": "Jigsaw",
-   "art": "e:🧩",
-   "fact": "Jigsaw tip: do the edge pieces first. They have a straight side.",
-   "q": "Which jigsaw pieces are easiest to start with?",
+   "name": "Detective Thinking",
+   "art": "e:🔍",
+   "fact": "Rule out what can't be true, and what's left is the answer.",
+   "q": "Leo isn't under the red helmet or the blue one. The only other helmet is gold. Where is Leo?",
    "a": [
-    "Edge pieces, with a straight side",
-    ""
+    "Under the gold helmet",
+    "e:🟡"
    ],
    "w": [
     [
-     "Pieces from the middle",
-     ""
+     "Under the red helmet",
+     "e:🔴"
+    ],
+    [
+     "Under the blue helmet",
+     "e:🔵"
     ]
-   ]
+   ],
+   "sig": "whereLeo",
+   "closed": true
   },
   {
    "id": "log_tangram",
@@ -2365,24 +2478,24 @@
    "tier": "r",
    "name": "Racehorse",
    "art": "t:pal_horse",
-   "fact": "Roman chariot racing had four teams: the Reds, the Whites, the Blues and the Greens.",
-   "q": "How many chariot-racing teams were there in Rome?",
+   "fact": "Roman chariot racing had four main teams, called factions: the Reds, the Whites, the Blues and the Greens.",
+   "q": "How many main chariot-racing teams did Rome have?",
    "a": [
     "4",
     "n:4"
    ],
    "w": [
     [
-     "100",
-     "n:100"
+     "2",
+     "n:2"
     ],
     [
-     "1",
-     "n:1"
+     "6",
+     "n:6"
     ],
     [
-     "20",
-     "n:20"
+     "12",
+     "n:12"
     ]
    ]
   },
@@ -2400,11 +2513,15 @@
    ],
    "w": [
     [
-     "Eat it",
-     "e:🍽️"
+     "Kick it",
+     "e:⚽"
     ],
     [
-     "Wear it",
+     "Roll it like a hoop",
+     ""
+    ],
+    [
+     "Wear it as a hat",
      "e:👒"
     ]
    ]
@@ -2415,20 +2532,24 @@
    "tier": "u",
    "name": "Training Post",
    "art": "t:pal_dummy",
-   "fact": "Gladiators practised their moves on a wooden post called a palus.",
-   "q": "What did gladiators practise on?",
+   "fact": "Gladiators practiced their moves on a wooden post called a palus.",
+   "q": "What did gladiators practice on?",
    "a": [
     "A wooden post",
     "e:🪵"
    ],
    "w": [
     [
-     "A trampoline",
-     "e:🤸"
+     "A rope swing",
+     ""
     ],
     [
-     "A video game",
-     "e:🎮"
+     "A rowing bench",
+     ""
+    ],
+    [
+     "A trampoline",
+     "e:🤸"
     ]
    ]
   },
@@ -2446,11 +2567,15 @@
    ],
    "w": [
     [
-     "To sink",
+     "To land softly",
      ""
     ],
     [
-     "To fall asleep",
+     "To run slower",
+     ""
+    ],
+    [
+     "To keep their hands warm",
      ""
     ]
    ]
@@ -2469,11 +2594,15 @@
    ],
    "w": [
     [
-     "To build sandcastles",
+     "To run faster",
      ""
     ],
     [
-     "To find treasure",
+     "To keep their feet warm",
+     ""
+    ],
+    [
+     "To build sandcastles",
      ""
     ]
    ]
@@ -2523,12 +2652,12 @@
      "e:🐕"
     ],
     [
-     "A spider",
-     "e:🕷️"
+     "A horse",
+     "e:🐴"
     ],
     [
-     "A chair",
-     "e:🪑"
+     "A spider",
+     "e:🕷️"
     ]
    ]
   },
@@ -2546,12 +2675,16 @@
    ],
    "w": [
     [
-     "Snow",
-     "e:❄️"
+     "A flood of water",
+     "e:🌊"
     ],
     [
-     "Sand from the sea",
-     "e:🏖️"
+     "A sandstorm",
+     "e:🌪️"
+    ],
+    [
+     "Snow",
+     "e:❄️"
     ]
    ]
   },
@@ -2573,8 +2706,12 @@
      "e:♨️"
     ],
     [
-     "It turns to sand",
-     "e:🏖️"
+     "It melts",
+     "e:💧"
+    ],
+    [
+     "It turns to salt",
+     "e:🧂"
     ]
    ],
    "sig": "forge"
@@ -2597,8 +2734,12 @@
      "e:🧊"
     ],
     [
-     "Rock",
-     "e:🪨"
+     "Salt",
+     "e:🧂"
+    ],
+    [
+     "Sand",
+     "e:🏖️"
     ]
    ]
   },
@@ -2622,6 +2763,10 @@
     [
      "A moon",
      "e:🌙"
+    ],
+    [
+     "A comet",
+     "e:☄️"
     ]
    ]
   },
@@ -2631,7 +2776,7 @@
    "tier": "u",
    "name": "Saturn",
    "art": "e:🪐",
-   "fact": "Saturn has huge bright rings made of ice and rock.",
+   "fact": "Saturn has huge bright rings, made mostly of ice with some rock.",
    "q": "Which planet has huge bright rings?",
    "a": [
     "Saturn",
@@ -2645,6 +2790,10 @@
     [
      "Mars",
      "e:🔴"
+    ],
+    [
+     "Venus",
+     ""
     ]
    ]
   },
@@ -2668,6 +2817,10 @@
     [
      "Mars",
      "e:🔴"
+    ],
+    [
+     "Venus",
+     ""
     ]
    ]
   },
@@ -2689,6 +2842,10 @@
      "e:☀️"
     ],
     [
+     "Mars",
+     "e:🔴"
+    ],
+    [
      "Saturn",
      "e:🪐"
     ]
@@ -2708,12 +2865,16 @@
    ],
    "w": [
     [
-     "Chocolate",
-     "e:🍫"
+     "Moonlight",
+     "e:🌙"
     ],
     [
-     "Darkness",
+     "Soil and darkness",
      "e:🌑"
+    ],
+    [
+     "Snow",
+     "e:❄️"
     ]
    ]
   },
@@ -2786,8 +2947,12 @@
    ],
    "w": [
     [
-     "A puppy",
-     "e:🐶"
+     "A caterpillar",
+     "e:🐛"
+    ],
+    [
+     "A joey",
+     "e:🦘"
     ],
     [
      "A chick",
@@ -2836,16 +3001,16 @@
    ],
    "w": [
     [
-     "100",
-     "n:100"
+     "6",
+     "n:6"
     ],
     [
      "4",
      "n:4"
     ],
     [
-     "6",
-     "n:6"
+     "10",
+     "n:10"
     ]
    ]
   },
@@ -2863,16 +3028,16 @@
    ],
    "w": [
     [
-     "Pizza",
-     "e:🍕"
-    ],
-    [
      "Fish",
      "e:🐟"
     ],
     [
-     "Meat",
-     "e:🍖"
+     "Fruit",
+     "e:🍎"
+    ],
+    [
+     "Insects",
+     "e:🐜"
     ]
    ],
    "sig": "zookeeper"
@@ -2893,6 +3058,14 @@
     [
      "Down",
      "e:⬇️"
+    ],
+    [
+     "Stays still",
+     ""
+    ],
+    [
+     "Sideways",
+     "e:➡️"
     ]
    ],
    "sig": "seesaw"
@@ -2911,12 +3084,16 @@
    ],
    "w": [
     [
-     "An apple",
-     "e:🍎"
+     "A rubber ball",
+     "e:⚽"
     ],
     [
      "A feather",
      "e:🪶"
+    ],
+    [
+     "A wooden block",
+     "e:🪵"
     ]
    ]
   },
@@ -2940,29 +3117,37 @@
     [
      "Wind and sand",
      "e:🌪️"
+    ],
+    [
+     "Fog and moonlight",
+     "e:🌫️"
     ]
    ]
   },
   {
-   "id": "sci_coat",
+   "id": "sci_float",
    "page": "workshop",
    "tier": "c",
-   "name": "Warm Coat",
-   "art": "e:🧥",
-   "fact": "In cold weather a coat keeps your body's warmth in.",
-   "q": "What should Marcus wear in the snow?",
+   "name": "Sink or Float",
+   "art": "e:🛁",
+   "fact": "Things float if they are less dense than water. A wooden block floats; a stone the same size sinks.",
+   "q": "Which will float?",
    "a": [
-    "A warm coat",
-    "e:🧥"
+    "A wooden block",
+    "e:🪵"
    ],
    "w": [
     [
-     "Swim shorts",
-     "e:🩳"
+     "A stone",
+     "e:🪨"
     ],
     [
-     "Flip-flops",
-     "e:🩴"
+     "An iron nail",
+     "e:🔩"
+    ],
+    [
+     "A glass marble",
+     ""
     ]
    ],
    "sig": "dressMarcus"
@@ -2981,12 +3166,16 @@
    ],
    "w": [
     [
-     "A pillow",
-     "e:🛏️"
+     "A potter's wheel",
+     "e:🏺"
     ],
     [
-     "A cake",
-     "e:🎂"
+     "A loom",
+     ""
+    ],
+    [
+     "A grindstone",
+     ""
     ]
    ]
   },
@@ -2996,20 +3185,24 @@
    "tier": "u",
    "name": "Glass Furnace",
    "art": "t:wrk_glass",
-   "fact": "Glass is made by melting sand in a very hot furnace. Romans were skilled glass-blowers.",
-   "q": "What is glass made from?",
+   "fact": "Glass is made mostly of sand, melted with other minerals in a very hot furnace. Romans were skilled glass-blowers.",
+   "q": "What is glass mostly made from?",
    "a": [
     "Melted sand",
     "e:🏖️"
    ],
    "w": [
     [
-     "Frozen water",
-     "e:🧊"
+     "Melted metal",
+     "e:🔩"
     ],
     [
-     "Cheese",
-     "e:🧀"
+     "Hardened clay",
+     "e:🏺"
+    ],
+    [
+     "Frozen water",
+     "e:🧊"
     ]
    ]
   },
@@ -3019,20 +3212,24 @@
    "tier": "r",
    "name": "Archimedes' Screw",
    "art": "t:wrk_screw",
-   "fact": "Turn an Archimedes' screw and it lifts water uphill.",
-   "q": "What does an Archimedes' screw lift?",
+   "fact": "Turn an Archimedes' screw and it lifts water uphill. It was invented, the story says, by Archimedes.",
+   "q": "How does an Archimedes' screw lift water?",
    "a": [
-    "Water",
-    "e:💧"
+    "A screw turns inside a tube",
+    ""
    ],
    "w": [
     [
-     "Fire",
-     "e:🔥"
+     "Steam pushes it up",
+     ""
     ],
     [
-     "Clouds",
-     "e:☁️"
+     "Buckets go up on a rope",
+     ""
+    ],
+    [
+     "Wind blows it uphill",
+     ""
     ]
    ]
   },
@@ -3042,7 +3239,7 @@
    "tier": "r",
    "name": "Steam Ball",
    "art": "t:wrk_steam",
-   "fact": "Hero of Alexandria built a ball that spun round with jets of steam, nearly 2,000 years ago.",
+   "fact": "Nearly 2,000 years ago, Hero of Alexandria described a ball that spun around with jets of steam.",
    "q": "What made Hero's ball spin?",
    "a": [
     "Steam",
@@ -3050,12 +3247,16 @@
    ],
    "w": [
     [
-     "Batteries",
-     "e:🔋"
+     "Wind",
+     "e:🌬️"
     ],
     [
-     "Hamsters",
-     "e:🐹"
+     "Falling water",
+     "e:💧"
+    ],
+    [
+     "A weight on a rope",
+     ""
     ]
    ]
   },
@@ -3077,8 +3278,12 @@
      "e:☀️"
     ],
     [
-     "Batteries",
-     "e:🔋"
+     "Falling sand",
+     "e:⏳"
+    ],
+    [
+     "A swinging weight",
+     ""
     ]
    ]
   },
@@ -3096,12 +3301,16 @@
    ],
    "w": [
     [
-     "Ice",
-     "e:🧊"
+     "Glass",
+     ""
     ],
     [
-     "Bread",
-     "e:🍞"
+     "Iron",
+     "e:🔩"
+    ],
+    [
+     "Wood",
+     "e:🪵"
     ]
    ]
   },
@@ -3119,11 +3328,15 @@
    ],
    "w": [
     [
-     "Jack and Jill",
+     "Castor and Pollux",
      ""
     ],
     [
-     "Mario and Luigi",
+     "Apollo and Artemis",
+     ""
+    ],
+    [
+     "Jack and Jill",
      ""
     ]
    ]
@@ -3142,16 +3355,16 @@
    ],
    "w": [
     [
-     "10",
-     "n:10"
-    ],
-    [
      "1",
      "n:1"
     ],
     [
-     "5",
-     "n:5"
+     "3",
+     "n:3"
+    ],
+    [
+     "4",
+     "n:4"
     ]
    ]
   },
@@ -3196,11 +3409,11 @@
    ],
    "w": [
     [
-     "Hercules",
+     "Julius Caesar",
      ""
     ],
     [
-     "Homer",
+     "Romulus",
      ""
     ],
     [
@@ -3227,6 +3440,10 @@
      "e:🌊"
     ],
     [
+     "An earthquake",
+     ""
+    ],
+    [
      "A snowstorm",
      "e:❄️"
     ]
@@ -3246,11 +3463,15 @@
    ],
    "w": [
     [
+     "Nero",
+     ""
+    ],
+    [
      "Romulus",
      ""
     ],
     [
-     "Nero",
+     "Julius Caesar",
      ""
     ]
    ]
@@ -3273,12 +3494,12 @@
      "e:🇪🇬"
     ],
     [
-     "Japan",
-     "e:🇯🇵"
+     "Gaul (France)",
+     "e:🇫🇷"
     ],
     [
-     "Brazil",
-     "e:🇧🇷"
+     "Spain",
+     "e:🇪🇸"
     ]
    ]
   },
@@ -3288,7 +3509,7 @@
    "tier": "r",
    "name": "Constantine",
    "art": "t:coin_constantine",
-   "fact": "Constantine built a new capital, Constantinople. Today it is the city of Istanbul.",
+   "fact": "Constantine rebuilt the Greek town of Byzantium as his new capital, Constantinople. Today it is Istanbul.",
    "q": "What is Constantinople called today?",
    "a": [
     "Istanbul",
@@ -3296,11 +3517,11 @@
    ],
    "w": [
     [
-     "Paris",
+     "Athens",
      ""
     ],
     [
-     "London",
+     "Alexandria",
      ""
     ],
     [
@@ -3323,12 +3544,16 @@
    ],
    "w": [
     [
-     "Animals",
-     "e:🐒"
+     "The gods",
+     "e:⚡"
     ],
     [
-     "Movie stars",
-     "e:🌟"
+     "Famous actors",
+     "e:🎭"
+    ],
+    [
+     "Animals",
+     "e:🐒"
     ]
    ]
   },
@@ -3346,12 +3571,16 @@
    ],
    "w": [
     [
-     "Movies",
-     "e:🎬"
+     "Chariot races",
+     "e:🐎"
     ],
     [
-     "Robots",
-     "e:🤖"
+     "Plays",
+     "e:🎭"
+    ],
+    [
+     "Movies",
+     "e:🎬"
     ]
    ]
   },
@@ -3361,7 +3590,7 @@
    "tier": "c",
    "name": "Legionary",
    "art": "e:🛡️",
-   "fact": "Roman soldiers, called legionaries, could march about 20 Roman miles in a day.",
+   "fact": "Roman soldiers, called legionaries, could march about 20 Roman miles (about 18 of our miles) in a day.",
    "q": "What were Roman soldiers called?",
    "a": [
     "Legionaries",
@@ -3369,16 +3598,16 @@
    ],
    "w": [
     [
-     "Pirates",
-     "e:🏴‍☠️"
+     "Gladiators",
+     "e:⚔️"
     ],
     [
-     "Cowboys",
-     "e:🤠"
+     "Knights",
+     "e:🏰"
     ],
     [
-     "Ninjas",
-     "e:🥷"
+     "Samurai",
+     ""
     ]
    ]
   },
@@ -3396,12 +3625,16 @@
    ],
    "w": [
     [
-     "Traffic lights",
-     "e:🚦"
+     "Lamp posts",
+     "e:🏮"
     ],
     [
-     "Snowmen",
-     "e:⛄"
+     "Wells",
+     ""
+    ],
+    [
+     "Traffic lights",
+     "e:🚦"
     ]
    ],
    "sig": "milestone"
@@ -3420,8 +3653,12 @@
    ],
    "w": [
     [
-     "Cars",
-     "e:🚗"
+     "Grain",
+     "e:🌾"
+    ],
+    [
+     "Soldiers",
+     "e:🛡️"
     ],
     [
      "Letters",
@@ -3443,8 +3680,12 @@
    ],
    "w": [
     [
-     "Racing cars",
-     "e:🏎️"
+     "Boats",
+     "e:⛵"
+    ],
+    [
+     "Runners",
+     "e:🏃"
     ],
     [
      "Bicycles",
@@ -3497,6 +3738,14 @@
     [
      "The top ones",
      "e:⬆️"
+    ],
+    [
+     "The middle ones",
+     ""
+    ],
+    [
+     "They're all the same age",
+     ""
     ]
    ],
    "sig": "dig"
@@ -3519,7 +3768,8 @@
      ""
     ]
    ],
-   "sig": "timeGuard"
+   "sig": "timeGuard",
+   "closed": true
   },
   {
    "id": "his_spartacus",
@@ -3537,6 +3787,10 @@
     [
      "An emperor",
      "e:👑"
+    ],
+    [
+     "A senator",
+     ""
     ],
     [
      "A baker",
@@ -3558,12 +3812,16 @@
    ],
    "w": [
     [
-     "Japan",
-     "e:🇯🇵"
+     "Italy",
+     "e:🇮🇹"
     ],
     [
-     "Canada",
-     "e:🇨🇦"
+     "India",
+     "e:🇮🇳"
+    ],
+    [
+     "Greece",
+     "e:🇬🇷"
     ]
    ]
   },
@@ -3581,7 +3839,11 @@
    ],
    "w": [
     [
-     "Soldiers, Pigs, Queens and Rivers",
+     "Soldiers Protect Quiet Rome",
+     ""
+    ],
+    [
+     "Senators Pray Quietly in Rome",
      ""
     ],
     [
@@ -3596,7 +3858,7 @@
    "tier": "c",
    "name": "Toga",
    "art": "e:🏛️",
-   "fact": "A Roman citizen wore a toga, a big woollen cloth wrapped around the body, on special days.",
+   "fact": "A Roman citizen wore a toga, a big woolen cloth wrapped around the body, on special days.",
    "q": "What was a toga?",
    "a": [
     "A big cloth to wear",
@@ -3604,12 +3866,16 @@
    ],
    "w": [
     [
-     "A kind of bread",
-     "e:🍞"
+     "A kind of helmet",
+     "e:⛑️"
     ],
     [
-     "A boat",
-     "e:⛵"
+     "A kind of sandal",
+     "e:🩴"
+    ],
+    [
+     "A kind of bread",
+     "e:🍞"
     ]
    ]
   },
@@ -3627,11 +3893,15 @@
    ],
    "w": [
     [
-     "Japanese",
+     "Greek",
      ""
     ],
     [
      "English",
+     ""
+    ],
+    [
+     "Japanese",
      ""
     ]
    ]
@@ -3650,8 +3920,12 @@
    ],
    "w": [
     [
-     "Penguins",
-     "e:🐧"
+     "Camels",
+     "e:🐪"
+    ],
+    [
+     "Bears",
+     "e:🐻"
     ],
     [
      "Kangaroos",
@@ -3673,12 +3947,16 @@
    ],
    "w": [
     [
-     "Spaghetti",
-     "e:🍝"
+     "Paint on canvas",
+     "e:🎨"
     ],
     [
-     "Feathers",
-     "e:🪶"
+     "Paper cut-outs",
+     ""
+    ],
+    [
+     "Woven threads",
+     "e:🧵"
     ]
    ]
   },
@@ -3688,7 +3966,7 @@
    "tier": "c",
    "name": "Penny",
    "art": "n:1¢",
-   "fact": "A penny is worth 1 cent. It is the only copper-coloured US coin.",
+   "fact": "A penny is worth 1 cent. It is the only copper-colored US coin. The US stopped making new pennies in 2025, but old ones still count.",
    "q": "How many cents is a penny worth?",
    "a": [
     "1",
@@ -3889,9 +4167,14 @@
     [
      "The long hand",
      ""
+    ],
+    [
+     "The thin second hand",
+     ""
     ]
    ],
-   "sig": "clockTower"
+   "sig": "clockTower",
+   "closed": true
   },
   {
    "id": "mon_hour",
@@ -3988,16 +4271,16 @@
    ],
    "w": [
     [
-     "100",
-     "n:100"
+     "5",
+     "n:5"
+    ],
+    [
+     "10",
+     "n:10"
     ],
     [
      "12",
      "n:12"
-    ],
-    [
-     "5",
-     "n:5"
     ]
    ]
   },
@@ -4015,8 +4298,8 @@
    ],
    "w": [
     [
-     "100",
-     "n:100"
+     "10",
+     "n:10"
     ],
     [
      "7",
@@ -4046,7 +4329,8 @@
      "n:2 🍎"
     ]
    ],
-   "sig": "donkeyDeal"
+   "sig": "donkeyDeal",
+   "closed": true
   },
   {
    "id": "mon_oven",
@@ -4055,22 +4339,25 @@
    "name": "Bread Oven",
    "art": "t:kit_oven",
    "fact": "At Pompeii, archaeologists found a real Roman loaf, baked in AD 79, still inside a baker's oven.",
-   "q": "What did Roman bakers bake in their ovens?",
+   "q": "What did archaeologists find inside a baker's oven at Pompeii?",
    "a": [
-    "Bread",
+    "A real Roman loaf",
     "e:🍞"
    ],
    "w": [
     [
-     "Ice cream",
-     "e:🍦"
+     "A gold coin",
+     "e:🪙"
     ],
     [
-     "Shoes",
-     "e:👟"
+     "A bronze pot",
+     ""
+    ],
+    [
+     "A scroll",
+     "e:📜"
     ]
-   ],
-   "sig": "bakery"
+   ]
   },
   {
    "id": "mon_honey",
@@ -4086,16 +4373,16 @@
    ],
    "w": [
     [
-     "Cows",
-     "e:🐄"
+     "Wasps",
+     ""
     ],
     [
-     "Fish",
-     "e:🐟"
+     "Ants",
+     "e:🐜"
     ],
     [
-     "Snails",
-     "e:🐌"
+     "Butterflies",
+     "e:🦋"
     ]
    ]
   },
@@ -4113,37 +4400,46 @@
    ],
    "w": [
     [
-     "Carrots",
-     "e:🥕"
-    ],
-    [
      "Lemons",
      "e:🍋"
+    ],
+    [
+     "Sunflower seeds",
+     "e:🌻"
+    ],
+    [
+     "Grapes",
+     "e:🍇"
     ]
    ]
   },
   {
-   "id": "mon_figs",
+   "id": "mon_cups",
    "page": "kitchen",
    "tier": "c",
-   "name": "Fig Basket",
-   "art": "t:kit_figs",
-   "fact": "Figs were a favourite Roman fruit, eaten fresh or dried.",
-   "q": "What kind of food is a fig?",
+   "name": "Measuring Cups",
+   "art": "e:🥣",
+   "fact": "Two half cups fill one cup; four quarter cups do too.",
+   "q": "How many half cups make 1 cup?",
    "a": [
-    "A fruit",
-    "e:🍇"
+    "2",
+    "n:2"
    ],
    "w": [
     [
-     "A fish",
-     "e:🐟"
+     "1",
+     "n:1"
     ],
     [
-     "A cheese",
-     "e:🧀"
+     "3",
+     "n:3"
+    ],
+    [
+     "4",
+     "n:4"
     ]
-   ]
+   ],
+   "sig": "bakery"
   },
   {
    "id": "mon_quern",
@@ -4159,12 +4455,16 @@
    ],
    "w": [
     [
-     "Milk",
-     "e:🥛"
+     "Butter",
+     "e:🧈"
     ],
     [
-     "Juice",
-     "e:🧃"
+     "Oil",
+     "e:🫒"
+    ],
+    [
+     "Milk",
+     "e:🥛"
     ]
    ]
   },
@@ -4175,19 +4475,23 @@
    "name": "Cooking Hearth",
    "art": "t:kit_hearth",
    "fact": "Roman cooks cooked on a raised hearth over a charcoal fire.",
-   "q": "What did Roman cooks burn on the hearth?",
+   "q": "What fire did Roman cooks use?",
    "a": [
-    "Charcoal",
+    "Charcoal on a raised hearth",
     "e:🔥"
    ],
    "w": [
     [
-     "Electricity",
+     "An electric stove",
      "e:⚡"
     ],
     [
-     "Batteries",
-     "e:🔋"
+     "A gas burner",
+     ""
+    ],
+    [
+     "A microwave",
+     ""
     ]
    ]
   },
@@ -4198,19 +4502,23 @@
    "name": "Market Table",
    "art": "t:kit_table",
    "fact": "Romans bought meat, fish and vegetables at a food market called a macellum.",
-   "q": "Where did Romans buy their food?",
+   "q": "What was a macellum?",
    "a": [
-    "At the market",
+    "A food market",
     "e:🧺"
    ],
    "w": [
     [
-     "At the library",
-     "e:📚"
+     "A bathhouse",
+     "e:🛁"
     ],
     [
-     "At the baths",
-     "e:🛁"
+     "A bakery",
+     "e:🍞"
+    ],
+    [
+     "A temple",
+     "e:🏛️"
     ]
    ]
   },
@@ -4228,12 +4536,16 @@
    ],
    "w": [
     [
-     "Chocolate",
-     "e:🍫"
+     "Olives",
+     "e:🫒"
     ],
     [
-     "Strawberries",
-     "e:🍓"
+     "Grapes",
+     "e:🍇"
+    ],
+    [
+     "Honey",
+     "e:🍯"
     ]
    ]
   },
@@ -4251,12 +4563,16 @@
    ],
    "w": [
     [
-     "Wood",
-     "e:🪵"
+     "Gold",
+     ""
     ],
     [
-     "Chocolate",
-     "e:🍫"
+     "Bronze",
+     ""
+    ],
+    [
+     "Iron",
+     ""
     ]
    ]
   },
@@ -4276,6 +4592,14 @@
     [
      "The denarius",
      "i:CoinSilver"
+    ],
+    [
+     "The as (a bronze coin)",
+     ""
+    ],
+    [
+     "The sestertius (a brass coin)",
+     ""
     ]
    ]
   },
@@ -4286,7 +4610,7 @@
    "name": "Piano",
    "art": "e:🎹",
    "fact": "A piano has 88 keys: 52 white and 36 black.",
-   "q": "What colours are a piano's keys?",
+   "q": "What colors are a piano's keys?",
    "a": [
     "Black and white",
     "e:🎹"
@@ -4294,11 +4618,15 @@
    "w": [
     [
      "Red and green",
-     "e:🍉"
+     ""
     ],
     [
      "Blue and yellow",
-     "e:💙"
+     ""
+    ],
+    [
+     "Brown and gold",
+     ""
     ]
    ],
    "sig": "pianoMouse"
@@ -4317,16 +4645,16 @@
    ],
    "w": [
     [
+     "6",
+     "n:6"
+    ],
+    [
      "1",
      "n:1"
     ],
     [
      "10",
      "n:10"
-    ],
-    [
-     "6",
-     "n:6"
     ]
    ]
   },
@@ -4350,6 +4678,10 @@
     [
      "Hit it with sticks",
      "e:🥁"
+    ],
+    [
+     "Press keys",
+     "e:🎹"
     ]
    ]
   },
@@ -4373,6 +4705,10 @@
     [
      "Tap it with a stick",
      "e:🥢"
+    ],
+    [
+     "Press keys",
+     "e:🎹"
     ]
    ]
   },
@@ -4382,7 +4718,7 @@
    "tier": "u",
    "name": "Tympanum",
    "art": "t:ode_drum",
-   "fact": "The tympanum was a Roman hand drum, beaten to keep a steady beat for dancing.",
+   "fact": "The tympanum was a Roman hand drum, played at festivals for dancing and worship.",
    "q": "What does a drummer keep?",
    "a": [
     "The beat",
@@ -4390,12 +4726,16 @@
    ],
    "w": [
     [
-     "The sheep",
-     "e:🐑"
+     "The tune",
+     "e:🎵"
     ],
     [
-     "The cheese",
-     "e:🧀"
+     "The words",
+     "e:💬"
+    ],
+    [
+     "The time on a clock",
+     "e:⏰"
     ]
    ],
    "sig": "galleyDrum"
@@ -4420,6 +4760,10 @@
     [
      "Bang it like a drum",
      ""
+    ],
+    [
+     "Press keys",
+     ""
     ]
    ]
   },
@@ -4439,8 +4783,13 @@
     [
      "The longer one",
      ""
+    ],
+    [
+     "They all play the same note",
+     ""
     ]
-   ]
+   ],
+   "closed": true
   },
   {
    "id": "mus_organ",
@@ -4456,12 +4805,16 @@
    ],
    "w": [
     [
-     "A water slide",
-     "e:🛝"
+     "A water clock",
+     "e:⏳"
     ],
     [
-     "A water bottle",
-     "e:🍶"
+     "A water wheel",
+     ""
+    ],
+    [
+     "A fountain",
+     "e:⛲"
     ]
    ]
   },
@@ -4479,12 +4832,16 @@
    ],
    "w": [
     [
-     "Cooking",
-     "e:🍳"
+     "Playing lullabies",
+     "e:😴"
     ],
     [
-     "Sleeping",
-     "e:😴"
+     "Keeping time for rowers",
+     ""
+    ],
+    [
+     "Calling people to dinner",
+     "e:🍲"
     ]
    ]
   },
@@ -4492,7 +4849,7 @@
    "id": "mus_masks",
    "page": "odeum",
    "tier": "r",
-   "name": "Theatre Masks",
+   "name": "Theater Masks",
    "art": "t:ode_masks",
    "fact": "Actors wore masks: a smiling one for comedy and a sad one for tragedy.",
    "q": "Which mask is for a sad play?",
@@ -4504,9 +4861,14 @@
     [
      "The comedy mask",
      "e:😄"
+    ],
+    [
+     "A soldier's helmet",
+     "e:⛑️"
     ]
    ],
-   "sig": "comedyTragedy"
+   "sig": "comedyTragedy",
+   "closed": true
   },
   {
    "id": "mus_cymbals",
@@ -4528,6 +4890,10 @@
     [
      "Pluck them",
      ""
+    ],
+    [
+     "Press their keys",
+     ""
     ]
    ]
   },
@@ -4545,16 +4911,16 @@
    ],
    "w": [
     [
-     "20",
-     "n:20"
-    ],
-    [
-     "10",
-     "n:10"
-    ],
-    [
      "1",
      "n:1"
+    ],
+    [
+     "3",
+     "n:3"
+    ],
+    [
+     "4",
+     "n:4"
     ]
    ]
   },
@@ -4574,6 +4940,14 @@
     [
      "Soft",
      "e:🤫"
+    ],
+    [
+     "Slow",
+     "e:🐢"
+    ],
+    [
+     "Fast",
+     "e:🐇"
     ]
    ],
    "sig": "maestroMouse"
@@ -4594,6 +4968,14 @@
     [
      "Loud",
      "e:📢"
+    ],
+    [
+     "Slow",
+     "e:🐢"
+    ],
+    [
+     "Fast",
+     "e:🐇"
     ]
    ]
   },
@@ -4611,11 +4993,15 @@
    ],
    "w": [
     [
-     "What colour the music is",
+     "How loud the music goes",
      ""
     ],
     [
-     "How loud the music is",
+     "How high the notes go",
+     ""
+    ],
+    [
+     "What color the music is",
      ""
     ]
    ]
@@ -4640,6 +5026,10 @@
     [
      "Light shining",
      "e:💡"
+    ],
+    [
+     "Wind blowing",
+     "e:🌬️"
     ]
    ],
    "sig": "echoCave"
@@ -4664,6 +5054,10 @@
     [
      "Brass",
      "e:🎺"
+    ],
+    [
+     "Woodwinds",
+     ""
     ]
    ]
   },
@@ -4681,12 +5075,12 @@
    ],
    "w": [
     [
-     "100",
-     "n:100"
+     "4",
+     "n:4"
     ],
     [
-     "2",
-     "n:2"
+     "6",
+     "n:6"
     ],
     [
      "7",
@@ -4700,24 +5094,24 @@
    "tier": "u",
    "name": "Mozart",
    "art": "n:♪",
-   "fact": "Wolfgang Amadeus Mozart wrote his first little pieces of music when he was only 5.",
-   "q": "How old was Mozart when he began writing music?",
+   "fact": "Mozart made up his first little pieces at about age 5, and his father wrote them down.",
+   "q": "About how old was Mozart when he made up his first music?",
    "a": [
     "5",
     "n:5"
    ],
    "w": [
     [
-     "90",
-     "n:90"
+     "15",
+     "n:15"
     ],
     [
-     "50",
-     "n:50"
+     "12",
+     "n:12"
     ],
     [
-     "30",
-     "n:30"
+     "25",
+     "n:25"
     ]
    ]
   },
@@ -4735,8 +5129,16 @@
    ],
    "w": [
     [
+     "He became blind",
+     ""
+    ],
+    [
+     "He lost his voice",
+     ""
+    ],
+    [
      "It became super-strong",
-     "e:🦇"
+     ""
     ]
    ]
   },
@@ -4754,11 +5156,15 @@
    ],
    "w": [
     [
-     "Julius Caesar",
+     "Beethoven",
      ""
     ],
     [
-     "Homer",
+     "Mozart",
+     ""
+    ],
+    [
+     "Stradivari",
      ""
     ]
    ]
@@ -4777,12 +5183,16 @@
    ],
    "w": [
     [
-     "Something melting",
-     "e:🫠"
+     "Something spinning",
+     ""
     ],
     [
-     "Something sleeping",
-     "e:😴"
+     "Something heating up",
+     ""
+    ],
+    [
+     "Something melting",
+     ""
     ]
    ]
   },
@@ -4800,12 +5210,16 @@
    ],
    "w": [
     [
-     "Your toes",
-     "e:🦶"
+     "Your teeth",
+     "e:🦷"
     ],
     [
-     "Your hair",
-     "e:💇"
+     "Your ears",
+     "e:👂"
+    ],
+    [
+     "Your toes",
+     "e:🦶"
     ]
    ]
   },
@@ -4823,8 +5237,16 @@
    ],
    "w": [
     [
-     "A kind of cheese",
-     "e:🧀"
+     "How high or low a note is",
+     "e:🎼"
+    ],
+    [
+     "How loud the music is",
+     "e:📢"
+    ],
+    [
+     "What the words mean",
+     ""
     ]
    ]
   },
@@ -4848,6 +5270,10 @@
     [
      "The Hanging Gardens",
      "w:gardens"
+    ],
+    [
+     "The Lighthouse of Alexandria",
+     "w:lighthouse"
     ]
    ]
   },
@@ -4858,19 +5284,23 @@
    "name": "Hanging Gardens",
    "art": "w:gardens",
    "fact": "The Hanging Gardens of Babylon were said to be terraces piled high with trees and flowers. No one is sure they really existed.",
-   "q": "What grew in the Hanging Gardens?",
+   "q": "Which city were the Hanging Gardens said to be in?",
    "a": [
-    "Trees and flowers",
-    "e:🌳"
+    "Babylon",
+    ""
    ],
    "w": [
     [
-     "Ice",
-     "e:🧊"
+     "Athens",
+     ""
     ],
     [
-     "Rocks",
-     "e:🪨"
+     "Rome",
+     ""
+    ],
+    [
+     "Alexandria",
+     ""
     ]
    ]
   },
@@ -4888,12 +5318,16 @@
    ],
    "w": [
     [
-     "Chocolate",
-     "e:🍫"
+     "Marble",
+     ""
     ],
     [
-     "Paper",
-     "e:📄"
+     "Bronze",
+     ""
+    ],
+    [
+     "Wood",
+     ""
     ]
    ]
   },
@@ -4911,11 +5345,15 @@
    ],
    "w": [
     [
-     "Minerva",
+     "Athena",
      ""
     ],
     [
-     "Venus",
+     "Hera",
+     ""
+    ],
+    [
+     "Aphrodite",
      ""
     ]
    ]
@@ -4934,12 +5372,16 @@
    ],
    "w": [
     [
-     "A museum of mice",
-     "e:🐭"
+     "A temple",
+     ""
     ],
     [
-     "A swimming pool",
-     "e:🏊"
+     "A palace",
+     ""
+    ],
+    [
+     "A theater",
+     ""
     ]
    ]
   },
@@ -4949,7 +5391,7 @@
    "tier": "l",
    "name": "Colossus of Rhodes",
    "art": "w:colossus",
-   "fact": "The Colossus was a giant bronze statue of the sun god Helios, by the harbour of Rhodes.",
+   "fact": "The Colossus was a giant bronze statue of the sun god Helios, by the harbor of Rhodes.",
    "q": "What was the Colossus made of?",
    "a": [
     "Bronze",
@@ -4957,12 +5399,16 @@
    ],
    "w": [
     [
-     "Ice",
-     "e:🧊"
+     "Marble",
+     ""
     ],
     [
-     "Cheese",
-     "e:🧀"
+     "Iron",
+     ""
+    ],
+    [
+     "Wood",
+     ""
     ]
    ]
   },
@@ -4980,15 +5426,15 @@
    ],
    "w": [
     [
-     "Paris",
-     ""
-    ],
-    [
-     "London",
+     "Athens",
      ""
     ],
     [
      "Rome",
+     ""
+    ],
+    [
+     "Carthage",
      ""
     ]
    ]
@@ -5007,12 +5453,16 @@
    ],
    "w": [
     [
-     "A slide",
-     "e:🛝"
+     "A bell tower",
+     ""
     ],
     [
-     "A clock",
-     "e:🕰️"
+     "A statue",
+     ""
+    ],
+    [
+     "A golden ball",
+     ""
     ]
    ]
   },
@@ -5022,7 +5472,7 @@
    "tier": "l",
    "name": "Great Wall of China",
    "art": "w:wall",
-   "fact": "The Great Wall of China stretches for thousands of kilometres across hills and mountains.",
+   "fact": "The Great Wall of China stretches for thousands of kilometers across hills and mountains.",
    "q": "Which country is the Great Wall in?",
    "a": [
     "China",
@@ -5030,12 +5480,16 @@
    ],
    "w": [
     [
-     "Italy",
-     "e:🇮🇹"
+     "Japan",
+     "e:🇯🇵"
     ],
     [
-     "Brazil",
-     "e:🇧🇷"
+     "India",
+     "e:🇮🇳"
+    ],
+    [
+     "South Korea",
+     "e:🇰🇷"
     ]
    ]
   },
@@ -5046,19 +5500,23 @@
    "name": "Stonehenge",
    "art": "w:stonehenge",
    "fact": "Stonehenge in England is a ring of giant standing stones more than 4,000 years old.",
-   "q": "What is Stonehenge made of?",
+   "q": "About how old is Stonehenge?",
    "a": [
-    "Giant stones",
-    "e:🪨"
+    "More than 4,000 years",
+    ""
    ],
    "w": [
     [
-     "Ice",
-     "e:🧊"
+     "About 400 years",
+     ""
     ],
     [
-     "Cake",
-     "e:🎂"
+     "About 1,000 years",
+     ""
+    ],
+    [
+     "About 100 years",
+     ""
     ]
    ]
   },
@@ -5076,12 +5534,16 @@
    ],
    "w": [
     [
-     "Japan",
-     "e:🇯🇵"
+     "Mexico",
+     "e:🇲🇽"
     ],
     [
-     "Egypt",
-     "e:🇪🇬"
+     "Brazil",
+     "e:🇧🇷"
+    ],
+    [
+     "Chile",
+     "e:🇨🇱"
     ]
    ]
   },
@@ -5092,19 +5554,23 @@
    "name": "Petra",
    "art": "w:petra",
    "fact": "Petra, in Jordan, is a city carved right into rose-red rock.",
-   "q": "What is Petra carved into?",
+   "q": "Which country is Petra in?",
    "a": [
-    "Rock",
-    "e:🪨"
+    "Jordan",
+    ""
    ],
    "w": [
     [
-     "Ice",
-     "e:🧊"
+     "Egypt",
+     ""
     ],
     [
-     "Cake",
-     "e:🎂"
+     "Greece",
+     ""
+    ],
+    [
+     "Italy",
+     ""
     ]
    ]
   }

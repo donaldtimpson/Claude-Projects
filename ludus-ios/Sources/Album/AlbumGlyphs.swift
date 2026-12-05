@@ -6,6 +6,17 @@ extension Album {
     /// Something in the album is ready for the child: a grey card they can answer now, a tarnished card,
     /// or a stall card they can afford. (Drives the gold dot on the home bar's album corner.)
     static var homeBadge: Bool {
+        // The home view asks on every redraw: decode the album only when the save, the bank, the
+        // run count or the hour changed.
+        let d = LudusStore.defaults
+        let key = "\(ObjectIdentifier(d).hashValue)|\(d.data(forKey: saveKey)?.hashValue ?? 0)|\(LudusStore.denarii)|\(runs)|\(Int(Date().timeIntervalSince1970 / 3600))"
+        if let c = BadgeCache.value, BadgeCache.key == key { return c }
+        let v = computeHomeBadge()
+        BadgeCache.key = key; BadgeCache.value = v
+        return v
+    }
+
+    private static func computeHomeBadge() -> Bool {
         let s = load()
         let runs = Album.runs
         if s.cards.values.contains(where: { look($0) == .tarnished || (look($0) == .grey && ($0.missRun ?? -1) < runs) }) { return true }
@@ -13,6 +24,11 @@ extension Album {
         if s.stallRun != runs { return LudusStore.denarii >= 20 }
         return s.stall.compactMap(AlbumData.card).contains { s.cards[$0.id] == nil && $0.price <= LudusStore.denarii }
     }
+}
+
+private enum BadgeCache {
+    nonisolated(unsafe) static var key = ""
+    nonisolated(unsafe) static var value: Bool?
 }
 
 /// A little fan of two cards (silver behind, gold in front) — the album's sign on the home bar.

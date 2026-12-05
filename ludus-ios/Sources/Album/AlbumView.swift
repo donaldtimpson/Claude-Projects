@@ -273,7 +273,7 @@ private struct PageTile: View {
                     }
                 }
                 FillBar(fraction: Double(gilded) / Double(max(1, n)), height: 7, track: Color.black.opacity(0.12))
-                Text(owned > gilded ? "\(gilded) gold · \(owned - gilded) grey · \(n)" : "\(gilded) of \(n) gold")
+                Text(owned > gilded ? "\(gilded) gold · \(owned - gilded) gray · \(n)" : "\(gilded) of \(n) gold")
                     .font(luGaramond(12.5, semibold: true)).foregroundStyle(Fr.ink.opacity(0.65)).lineLimit(1)
             }
             .padding(.horizontal, 9).padding(.vertical, 7)
@@ -679,7 +679,7 @@ struct AlbumWelcomeCard: View {
                 }
                 Text("Your villa became an album!").font(luCinzel(21, bold: true)).foregroundStyle(Fr.ink)
                     .multilineTextAlignment(.center)
-                Text("Buy picture cards with your coins, answer their questions to make them gold, and watch each room fill up. You start with \(Album.starterPurse) silver coins, and every game you've won gave you its card!")
+                Text("Buy picture cards with your coins, answer their questions to make them gold, and watch each room fill up. You have at least \(Album.starterPurse) silver coins to start, and every game you've won gave you its card!")
                     .font(luGaramond(17, semibold: true)).foregroundStyle(Fr.ink.opacity(0.85))
                     .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 Button(action: onOpen) {
