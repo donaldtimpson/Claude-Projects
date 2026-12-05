@@ -103,9 +103,12 @@ struct DrawArt: View {
     static let inkWidth: CGFloat = 0.034
     static let paleInk = Color(hex: 0xA9B4BF)
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var picture: DrawPicture? { drawing.picture.flatMap(DrawLibrary.find) }
 
     var body: some View {
+        // Reduce Motion: the finished picture holds still (no bobbing, no falling snow).
+        let alive = alive && !reduceMotion
         TimelineView(.animation(minimumInterval: 1 / 30, paused: !alive)) { tl in
             let t = tl.date.timeIntervalSinceReferenceDate
             Canvas { ctx, size in
