@@ -157,7 +157,7 @@ the intro card (how to play, laurel goals, start level), the level-up banner and
 | The Fig Stall | Run the fruit stall — count up and give the right change. | `figStall` |
 | The Clock Tower | Set the town clock to the time people need. | `clockTower` |
 | Ursa's Measuring Cups | Scoop just the right amount with the baker bear's nested cups — then bake! | `bakery` |
-| Donkey Deals | Steer the donkey cart to the cheaper stall, the better deal, the thing you need. | `donkeyDeal` |
+| Market Day | A donkey-cart shopping trip: cheaper stalls, better deals, a treat or the bread, then check the change. | `donkeyDeal` |
 
 ### The Theatre — Music
 
