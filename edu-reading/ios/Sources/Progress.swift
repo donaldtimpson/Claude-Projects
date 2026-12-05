@@ -205,6 +205,7 @@ final class Progress {
         quizRight = 0; wroteLetters = []; spelledWords = []; rhymeRight = 0; matchWins = 0
         knownWords = []; drawings = []; books = []
         soundHits = [:]; blendRight = 0; stickers = []; pathFloor = 0
+        DrawingStore.shared.removeAll(for: profileID)   // "start over" includes the fridge
         save()
     }
 }

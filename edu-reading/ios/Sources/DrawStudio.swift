@@ -1158,8 +1158,10 @@ struct DrawHub: View {
 /// The fridge: every picture kept, pinned up a little crooked. Tap one to see it move.
 struct GalleryView: View {
     @Environment(Progress.self) private var progress
+    @Environment(Profiles.self) private var profiles
     @Environment(\.dismiss) private var dismiss
     @State private var open: SavedDrawing?
+    @State private var confirmDelete: SavedDrawing?
     private let store = DrawingStore.shared
 
     var body: some View {
@@ -1198,7 +1200,12 @@ struct GalleryView: View {
         .toolbar(.hidden, for: .navigationBar)
         .onAppear { DrawingStore.shared.load(progress.profileID) }
         .sheet(item: $open) { d in
-            VStack(spacing: 20) {
+            // The first time they drew this same picture, if there was one — then and
+            // now, side by side, is progress a child (and a parent) can see.
+            let first = d.picture.flatMap { name in
+                store.drawings.last { $0.picture == name && $0.id != d.id && $0.date < d.date }
+            }
+            VStack(spacing: 18) {
                 DrawArt(drawing: d, alive: true, scenery: true).padding(12)
                     .background(.white, in: RoundedRectangle(cornerRadius: 8))
                     .shadow(color: .black.opacity(0.12), radius: 8, y: 4)
@@ -1206,9 +1213,37 @@ struct GalleryView: View {
                 if let name = d.picture {
                     Button { Voice.shared.say(name) } label: { phonics(name, size: 40) }.buttonStyle(.plain)
                 }
+                Text("by \(profiles.current?.name ?? "me") · \(d.date.formatted(.dateTime.month().day()))")
+                    .font(.andika(15)).foregroundStyle(Color(hex: 0x6B7785))
+                if let first {
+                    HStack(spacing: 14) {
+                        VStack(spacing: 4) {
+                            DrawArt(drawing: first, scenery: true).frame(width: 92, height: 92)
+                            Text("first time").font(.andika(12)).foregroundStyle(Color(hex: 0x6B7785))
+                        }
+                        Image(systemName: "arrow.right").foregroundStyle(Color(hex: 0x6B7785))
+                        VStack(spacing: 4) {
+                            DrawArt(drawing: d, scenery: true).frame(width: 92, height: 92)
+                            Text("now").font(.andika(12, bold: true)).foregroundStyle(Color(hex: 0x3B4A5A))
+                        }
+                    }
+                }
+                Button(role: .destructive) { confirmDelete = d } label: {
+                    Image(systemName: "trash").font(.system(size: 15)).foregroundStyle(Color(hex: 0x9AA3AB))
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Take it off the fridge")
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color(hex: 0xEDEFF2))
+            .alert("Take this drawing off the fridge?", isPresented: Binding(get: { confirmDelete != nil },
+                                                                          set: { if !$0 { confirmDelete = nil } })) {
+                Button("Remove", role: .destructive) {
+                    if let x = confirmDelete { store.remove(x) }
+                    confirmDelete = nil; open = nil
+                }
+                Button("Keep it", role: .cancel) { confirmDelete = nil }
+            }
             .presentationDetents([.large])
         }
     }
