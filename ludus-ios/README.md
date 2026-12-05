@@ -165,7 +165,7 @@ the intro card (how to play, laurel goals, start level), the level-up banner and
 |---|---|---|
 | Echo's Cave | Echo sings on the crystals — sing her tune back. | `echoCave` |
 | Galley Drum | Drum the beat so the rowers keep time. | `galleyDrum` |
-| Maestro Mouse | Conduct the animal band: loud, soft, fast, slow. | `maestroMouse` |
+| Maestro Mouse | Conduct the animal band live — tap the speed, raise the baton for loud, follow the score. | `maestroMouse` |
 | Piano Mouse | Find the key where the mouse hid her cheese. | `pianoMouse` |
 | Comedy & Tragedy | Is the music happy or sad? Pick the mask that fits. | `comedyTragedy` |
 ## Art & tools
