@@ -61,12 +61,29 @@ private struct RootView: View {
                 case "blending":   BlendingView()
                 case "wordblending": WordBlendingView()
                 case "trace":      TraceView()
-                case "draw":       TraceView(pictures: true)
+                case "draw":       DrawHub()
+                case "drawpic":    GuidedDrawView(picture: DrawLibrary.find(ProcessInfo.processInfo.arguments.last ?? "") ?? DrawLibrary.all[0])
+                case "freedraw":   FreeDrawView()
+                case "drawsheet":
+                    ScrollView {
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 4), spacing: 4) {
+                            ForEach(DrawLibrary.all) { p in
+                                VStack(spacing: 0) {
+                                    DrawArt(drawing: DrawLibrary.example(p))
+                                    Text(p.name).font(.system(size: 9))
+                                }
+                                .background(.white)
+                            }
+                        }
+                        .padding(4)
+                    }
+                case "gallery":    GalleryView()
                 case "strokesheet": StrokeSheet(set: ProcessInfo.processInfo.arguments.last ?? "")
                 case "spell":      SpellView()
                 case "rhyme":      RhymeView()
                 case "soundhunt":  SoundGameView(mode: .blend)
                 case "firstsound": SoundGameView(mode: .first)
+                case "lettersound": LetterSoundView()
                 case "match":      MatchView()
                 case "words":      WordsView()
                 case "sentences":  SentencesView()
@@ -114,6 +131,18 @@ enum Seed {
         for w in ReadingContent.shared.pictureWords.prefix(n) { p.readWord(w.word) }
         for l in ReadingContent.shared.letters.prefix(min(n, 26)) { p.metLetter(l.lower) }
         p.pending.removeAll()          // seeding should not fire a stack of toasts
+        // `-seeddrawings`: a fridge with finished pictures, for screenshots.
+        if a.contains("-seeddrawings") {
+            let store = DrawingStore.shared
+            store.load(p.profileID)
+            for name in ["fish", "rocket", "house", "cat", "snowman"] {
+                guard let pic = DrawLibrary.find(name) else { continue }
+                store.keep(DrawLibrary.example(pic))
+                p.drewPicture(name)
+            }
+            for s in ["🦄", "🚀", "🐬", "🌈", "🦖"] { p.keptSticker(s) }
+            p.pending.removeAll()
+        }
     }
 }
 #endif

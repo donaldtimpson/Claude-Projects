@@ -8,12 +8,70 @@ struct WorldView: View {
     @Environment(Progress.self) private var progress
     @Environment(Profiles.self) private var profiles
     private let c = ReadingContent.shared
+    private let drawStore = DrawingStore.shared
 
     private var columns: [GridItem] { [GridItem(.adaptive(minimum: 74), spacing: 10)] }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 26) {
+
+                section("WHERE I CAN GO", "\(progress.worlds.count) of \(World.all.count)") {
+                    // Choosing a world changes the WHOLE app, which is the point. A
+                    // wrapping grid so the set can grow past what one row holds.
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: 12)], spacing: 10) {
+                        ForEach(World.all) { w in
+                            let open = progress.opened(w)
+                            Button {
+                                guard open else { return }
+                                withAnimation(.easeInOut(duration: 0.45)) { Skin.live.set(w) }
+                                // This world is now this child's — it comes back with
+                                // their card next time they play.
+                                profiles.setWorld(w.id)
+                            } label: {
+                                VStack(spacing: 3) {
+                                    Text(w.face).font(.system(size: 42))
+                                        .grayscale(open ? 0 : 1).opacity(open ? 1 : 0.3)
+                                    Text(w.name).font(.andika(13, bold: true))
+                                        .foregroundStyle(Skin.live.onSkySoft)
+                                }
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 9)
+                                .background(Skin.live.world.id == w.id ? Skin.live.card : .clear)
+                                .clipShape(RoundedRectangle(cornerRadius: 12))
+                                .overlay(RoundedRectangle(cornerRadius: 12)
+                                    .stroke(Skin.live.world.id == w.id ? Skin.live.accent : .clear,
+                                            lineWidth: 2))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    hint(nextWorldHint)
+                }
+
+                // The fridge: their own pictures, the most "mine" thing in the app.
+                section("MY DRAWINGS", "\(drawStore.drawings.count)") {
+                    if drawStore.drawings.isEmpty {
+                        NavigationLink { DrawHub() } label: { hint("Draw a picture and it goes on your fridge. 🖍️") }
+                            .buttonStyle(.plain)
+                    } else {
+                        NavigationLink { GalleryView() } label: {
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 14) {
+                                    ForEach(Array(drawStore.drawings.prefix(8).enumerated()), id: \.element.id) { i, d in
+                                        DrawArt(drawing: d, scenery: true).padding(6)
+                                            .frame(width: 104, height: 104)
+                                            .background(.white, in: RoundedRectangle(cornerRadius: 4))
+                                            .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
+                                            .rotationEffect(.degrees(Double((i * 37) % 9) - 4))
+                                    }
+                                }
+                                .padding(10)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
 
                 // One sticker per finished Play session — the board is the record
                 // a child who can't read numbers can still see growing.
@@ -25,6 +83,36 @@ struct WorldView: View {
                             .frame(maxWidth: .infinity)
                             .padding(12)
                             .background(Skin.live.card, in: RoundedRectangle(cornerRadius: 16))
+                    }
+                }
+
+                // Badges earned, in colour — and only the next three to aim for, not a
+                // wall of grey squares a child can do nothing about.
+                section("MY BADGES", "\(progress.awards.count)") {
+                    let earned = Awards.all.filter { progress.has($0.id) }
+                    let next = Array(Awards.all.filter { !progress.has($0.id) }.prefix(3))
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 10)], spacing: 10) {
+                        ForEach(earned + next) { a in
+                            let got = progress.has(a.id)
+                            VStack(spacing: 4) {
+                                Text(a.face).font(.system(size: 34))
+                                    .grayscale(got ? 0 : 1).opacity(got ? 1 : 0.35)
+                                Text(a.name).font(.andika(12, bold: true))
+                                    .foregroundStyle(got ? Skin.live.cardInk : Skin.live.cardInkSoft)
+                                    .multilineTextAlignment(.center)
+                                if !got {
+                                    Text(a.blurb).font(.andika(10)).foregroundStyle(Skin.live.cardInkSoft)
+                                        .multilineTextAlignment(.center).lineLimit(2)
+                                }
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10).padding(.horizontal, 4)
+                            .background(Skin.live.card.opacity(got ? 1 : 0.55))
+                            .clipShape(RoundedRectangle(cornerRadius: 14))
+                            .overlay(RoundedRectangle(cornerRadius: 14)
+                                .stroke(got ? Color(hex: a.tint).opacity(0.6) : Skin.live.cardInkSoft.opacity(0.25),
+                                        style: StrokeStyle(lineWidth: 2, dash: got ? [] : [5, 4])))
+                        }
                     }
                 }
 
@@ -44,65 +132,13 @@ struct WorldView: View {
                     }
                 }
 
-                section("MY BADGES", "\(progress.awards.count) of \(Awards.all.count)") {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 10)], spacing: 10) {
-                        ForEach(Awards.all) { a in
-                            let got = progress.has(a.id)
-                            VStack(spacing: 4) {
-                                Text(a.face).font(.system(size: 30))
-                                    .grayscale(got ? 0 : 1).opacity(got ? 1 : 0.28)
-                                Text(a.name).font(.andika(11, bold: true))
-                                    .foregroundStyle(got ? Skin.live.cardInk : Skin.live.cardInkSoft)
-                                    .multilineTextAlignment(.center)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 10)
-                            .background(Skin.live.card)
-                            .clipShape(RoundedRectangle(cornerRadius: 14))
-                            .overlay(RoundedRectangle(cornerRadius: 14)
-                                .stroke(got ? Color(hex: a.tint).opacity(0.6) : .clear, lineWidth: 2))
-                        }
-                    }
-                }
-
-                section("WHERE I CAN GO", "\(progress.worlds.count) of \(World.all.count)") {
-                    // Choosing a world changes the WHOLE app, which is the point. A
-                    // wrapping grid so the set can grow past what one row holds.
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: 10)], spacing: 10) {
-                        ForEach(World.all) { w in
-                            let open = progress.opened(w)
-                            Button {
-                                guard open else { return }
-                                withAnimation(.easeInOut(duration: 0.45)) { Skin.live.set(w) }
-                                // This world is now this child's — it comes back with
-                                // their card next time they play.
-                                profiles.setWorld(w.id)
-                            } label: {
-                                VStack(spacing: 3) {
-                                    Text(w.face).font(.system(size: 26))
-                                        .grayscale(open ? 0 : 1).opacity(open ? 1 : 0.3)
-                                    Text(w.name).font(.andika(10))
-                                        .foregroundStyle(Skin.live.onSkySoft)
-                                }
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 9)
-                                .background(Skin.live.world.id == w.id ? Skin.live.card : .clear)
-                                .clipShape(RoundedRectangle(cornerRadius: 12))
-                                .overlay(RoundedRectangle(cornerRadius: 12)
-                                    .stroke(Skin.live.world.id == w.id ? Skin.live.accent : .clear,
-                                            lineWidth: 2))
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                    hint(nextWorldHint)
-                }
             }
             .padding(18)
         }
         .background(Skin.live.ground.ignoresSafeArea())
         .navigationTitle(profiles.current.map { "\($0.face) \($0.name)" } ?? "My World")
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { drawStore.load(progress.profileID) }
     }
 
     /// Every word read, in content order: picture words first, then the decodable
@@ -138,7 +174,10 @@ struct WorldView: View {
         }
     }
     private var nextWorldHint: String {
-        if let next = Awards.all.first(where: { $0.unlocksWorld != nil && !progress.has($0.id) }) {
+        if let next = Awards.all.first(where: { a in
+            guard let w = a.unlocksWorld, !progress.has(a.id) else { return false }
+            return !progress.worlds.contains(w)
+        }) {
             return "\(next.name) opens a new place."
         }
         return "Every place is open."
@@ -266,6 +305,7 @@ struct ProfileEditor: View {
     @State private var face: String
     @State private var colour: UInt
     @State private var confirmDelete = false
+    @State private var answer = ""
 
     init(editing: Profile? = nil) {
         self.editing = editing
@@ -347,21 +387,29 @@ struct ProfileEditor: View {
         .overlay(RoundedRectangle(cornerRadius: 22).stroke(Color(hex: colour), lineWidth: 3))
     }
 
+    /// Removing a child's card wipes their progress and drawings, so it asks a
+    /// grown-up question first — a sibling can't do it with two taps.
     private var deleteButton: some View {
-        Button(confirmDelete ? "Tap again to remove this card" : "Remove this card") {
-            if confirmDelete {
+        Button("Remove this card") { answer = ""; confirmDelete = true }
+        .font(.andika(16, bold: true))
+        .foregroundStyle(Theme.vowel)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 12)
+        .background(Theme.paper, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.vowel, lineWidth: 1.5))
+        .alert("For grown-ups: what is six times seven?", isPresented: $confirmDelete) {
+            TextField("Answer", text: $answer).keyboardType(.numberPad)
+            Button("Remove", role: .destructive) {
+                guard answer.trimmingCharacters(in: .whitespaces) == "42" else { return }
                 let wasCurrent = editing?.id == profiles.currentID
                 if let e = editing { profiles.remove(e) }
                 if wasCurrent { progress.load(profile: profiles.currentID) }
                 dismiss()
-            } else { confirmDelete = true }
+            }
+            Button("Keep it", role: .cancel) {}
+        } message: {
+            Text("This removes the card, its progress and its drawings.")
         }
-        .font(.andika(16, bold: true))
-        .foregroundStyle(confirmDelete ? .white : Theme.vowel)
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 12)
-        .background(confirmDelete ? Theme.vowel : Theme.paper, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.vowel, lineWidth: 1.5))
     }
 
     private func done() {

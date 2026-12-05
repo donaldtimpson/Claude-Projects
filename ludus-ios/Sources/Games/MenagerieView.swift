@@ -68,6 +68,7 @@ final class MenagerieModel: ArcadeModel {
         EM.warmUp()
         #if DEBUG
         if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil {
+            LH.selfCheckContinents()
             emSelfCheck()
             selfCheckRounds()
         }
@@ -111,6 +112,14 @@ final class MenagerieModel: ArcadeModel {
     // MARK: Rounds
 
     private func fresh(_ pool: [EMAnimal]) -> EMAnimal {
+        var pool = pool
+        #if DEBUG
+        // LUDUS_EM_ANIMAL=id,id narrows every pool to those animals (for screenshots).
+        if let ids = ProcessInfo.processInfo.environment["LUDUS_EM_ANIMAL"]?.split(separator: ",").map(String.init) {
+            let only = pool.filter { ids.contains($0.id) }
+            if !only.isEmpty { pool = only }
+        }
+        #endif
         let ok = pool.filter { !recent.contains($0.id) }
         guard let pick = (ok.isEmpty ? pool : ok).randomElement() ?? EM.deck.randomElement() else {
             return EMAnimal(id: "kangaroo", look: .emoji("🦘"), name: "Kangaroo", fame: 1, cont: true, homes: ["Oceania"],
@@ -290,13 +299,15 @@ final class MenagerieModel: ArcadeModel {
         let r = round, a = round.animal
         switch r.kind {
         case .pair:
-            guard let c = EM.continent(at: p, tol: tol) else { return .soft("Drop it on \(r.pair[0]) or \(r.pair[1])!") }
-            if a.homes.contains(c) || EM.inRange(a, p, tol: tol) { return .right }
-            if r.pair.contains(c) { return .wrong("That's \(c)!") }
+            let cs = EM.continents(at: p, tol: tol)
+            guard !cs.isEmpty else { return .soft("Drop it on \(r.pair[0]) or \(r.pair[1])!") }
+            if cs.contains(where: a.homes.contains) || EM.inRange(a, p, tol: tol) { return .right }
+            if let w = cs.first(where: r.pair.contains) { return .wrong("That's \(w)!") }
             return .soft("Drop it on \(r.pair[0]) or \(r.pair[1])!")
         case .continent:
-            guard let c = EM.continent(at: p, tol: tol) else { return .soft("Splash! That's the sea — drop it on land.") }
-            if a.homes.contains(c) || EM.inRange(a, p, tol: tol) { return .right }
+            let cs = EM.continents(at: p, tol: tol)
+            guard let c = cs.first else { return .soft("Splash! That's the sea — drop it on land.") }
+            if cs.contains(where: a.homes.contains) || EM.inRange(a, p, tol: tol) { return .right }
             return .wrong("That's \(c)!")
         case .biome:
             let b = a.biome ?? .forest
@@ -324,7 +335,7 @@ final class MenagerieModel: ArcadeModel {
             guard let place = r.place else { return .soft("") }
             let inPlace: Bool
             switch place {
-            case .continent(let c): inPlace = EM.continent(at: p, tol: tol) == c
+            case .continent(let c): inPlace = EM.continents(at: p, tol: tol).contains(c)
             case .country(let c):
                 let n = EM.countryName(at: p, tol: tol)
                 inPlace = n == c || (c == "Ecuador" && n == "Galápagos")
@@ -790,7 +801,7 @@ struct MenagerieView: View {
                 r.pair.contains(k) ? Color(hex: LH.hex(k)).opacity(self.hover == k ? 1 : 0.88) : Color(hex: 0xb9b2a0).opacity(0.55)
             }
             LH.drawLand(c, visible: vis, line: line) { _, cont in style(cont) }
-            fixups(c) { style($0) }
+            fixups(c, line) { style($0) }
         case .continent:
             let t = m.tintAlpha
             let style: (String) -> Color = { cont in
@@ -798,7 +809,7 @@ struct MenagerieView: View {
                 return self.hover == cont ? base.emMix(.white, 0.35) : base
             }
             LH.drawLand(c, visible: vis, line: line) { _, cont in style(cont) }
-            fixups(c) { style($0) }
+            fixups(c, line) { style($0) }
         default:
             LH.drawLand(c, visible: vis, line: line) { country, _ in
                 self.hover == country.name ? parchment.emMix(Color(hex: Lu.gold), 0.45) : parchment
@@ -823,9 +834,8 @@ struct MenagerieView: View {
             switch place {
             case .continent(let k):
                 if k == "Antarctica" { c.fill(LH.antarctica, with: .color(glow)) }
-                LH.drawLand(c, visible: vis, line: line) { country, cont in
-                    cont == k ? glow : nil
-                }
+                LH.drawLand(c, visible: vis, line: line) { _, cont in cont == k ? glow : nil }
+                fixups(c, line) { $0 == k ? glow : parchment }
             case .country(let n):
                 if let a = GeoAtlas.named(n) {
                     c.fill(a.path, with: .color(glow))
@@ -864,16 +874,15 @@ struct MenagerieView: View {
         }
     }
 
-    /// French Guiana (part of France) lies in South America and New Guinea's Indonesian half in
-    /// Oceania — repaint them the way the game judges them.
-    private func fixups(_ c: GraphicsContext, _ style: (String) -> Color) {
-        for (name, box, cont) in [("France", LH.box(lat: -10...10, lon: -60...(-40)), "South America"),
-                                  ("Indonesia", LH.box(lat: -11...2, lon: 131...142), "Oceania")] {
-            guard let a = GeoAtlas.named(name) else { continue }
+    /// The parts of countries that lie on another continent (Thrace, Sinai, French Guiana, Indonesian
+    /// New Guinea — `LH.splitRegions`) repainted by the continent the judge gives them.
+    private func fixups(_ c: GraphicsContext, _ line: CGFloat, _ style: (String) -> Color) {
+        for r in LH.splitRegions {
+            guard let a = GeoAtlas.named(r.country) else { continue }
             var cc = c
-            cc.clip(to: Path(box))
-            cc.fill(a.path, with: .color(style(cont)))
-            cc.stroke(a.path, with: .color(.black.opacity(0.28)), lineWidth: 0.7)
+            cc.clip(to: r.path)
+            cc.fill(a.path, with: .color(style(r.continent)))
+            cc.stroke(a.path, with: .color(.black.opacity(0.28)), lineWidth: line)
         }
     }
 

@@ -45,18 +45,45 @@ private let ttnSkins: [(skin: UInt, flesh: UInt)] = [
 /// The tables in the order they fade in, and the difficulty each starts at. The last entry is the
 /// ÷ mode ("Make q").
 private let ttnTables = [2, 5, 10, 3, 4, 6, 7, 8, 9, 11, 12, 0]
-private let ttnStarts: [Double] = [1, 2, 2.8, 3.6, 4.3, 5.0, 5.6, 6.2, 6.8, 7.4, 7.9, 8.5]
+private let ttnStarts: [Double] = [1, 2, 2.8, 3.6, 4.3, 5.0, 5.6, 6.2, 6.7, 7.1, 7.5, 7.9]
 
-/// A fruit for `target`: (value, label). Multiples: a multiple of `target` up to `maxMul`× it,
-/// or a non-multiple in the same range. Division: a÷b = q whose quotient is `target` (right) or not.
-private func ttnMakeFruit(division: Bool, target: Int, maxMul: Int, right: Bool) -> (val: Int, label: String) {
+/// The wrong numbers a child really confuses with the `t` table (all NON-multiples of `t`, 2…just
+/// past t×maxMul): one either side of a product (27/29 for the 7s), digit swaps (63 → 36 in the
+/// 7s), the half-table (the 4s' 12, 20, 28 posing as 8s), and the neighbouring tables' products
+/// (the 6s' and 8s' 48, 54, 64 posing as 7s).
+private func ttnNearMisses(_ t: Int, maxMul: Int) -> [Int] {
+    let hi = t * maxMul + max(1, t / 2)
+    var c = Set<Int>()
+    for m in 1...maxMul {
+        let p = m * t
+        c.insert(p - 1); c.insert(p + 1)
+        if t >= 6 { c.insert(p - 2); c.insert(p + 2) }
+        let swapped = String(String(p).reversed())
+        if p >= 10, swapped.first != "0", let v = Int(swapped) { c.insert(v) }
+        if t % 2 == 0 && t >= 4 { c.insert(p - t / 2) }                   // a half-table step
+    }
+    for nb in [t - 1, t + 1] where nb >= 3 { for m in 2...maxMul { c.insert(nb * m) } }
+    return c.filter { $0 >= 2 && $0 <= hi && $0 % t != 0 }.sorted()
+}
+
+/// A fruit for `target`: (value, label). Multiples: a multiple of `target` up to `maxMul`× it, or
+/// (wrong) a near miss with probability `near`, else any non-multiple in the same range.
+/// Division: a÷b = q whose quotient is `target` (right) or, wrong, mostly one off it.
+private func ttnMakeFruit(division: Bool, target: Int, maxMul: Int, right: Bool, near: Double = 0) -> (val: Int, label: String) {
     if division {
-        let q = right ? target : (1...max(maxMul, target + 1)).filter { $0 != target }.randomElement()!
+        var q = target
+        if !right {
+            let close = [target - 1, target + 1, target - 2, target + 2].filter { $0 >= 1 && $0 <= 12 }
+            q = Double.random(in: 0..<1) < near ? close.randomElement()!
+                : (1...max(maxMul, target + 1)).filter { $0 != target }.randomElement()!
+        }
         let b = Int.random(in: 2...maxMul)
         return (q, "\(q * b)÷\(b)")
     }
-    let n = right ? target * Int.random(in: 1...maxMul)
-                  : (1...(target * maxMul)).filter { $0 % target != 0 }.randomElement()!
+    if right { let n = target * Int.random(in: 1...maxMul); return (n, "\(n)") }
+    let pool = ttnNearMisses(target, maxMul: maxMul)
+    let n = !pool.isEmpty && Double.random(in: 0..<1) < near ? pool.randomElement()!
+        : (2...(target * maxMul)).filter { $0 % target != 0 }.randomElement() ?? (target + 1)
     return (n, "\(n)")
 }
 
@@ -96,6 +123,9 @@ private final class TTNEngine: ArcadeModel {
     private var radius: CGFloat { max(36, min(56, size.width * CGFloat(ramp(0.135, 0.108, to: 6)))) }
     var maxMul: Int { rampInt(5, 12, to: 8) }
     private var bombChance: Double { ramp(0, 0.1, from: 4, to: 9) }
+    /// How often a wrong fruit is a near miss (±1, a digit swap, a neighbouring table) rather than
+    /// any old non-multiple: about half at the start, nearly always by Gradus VI.
+    private var nearShare: Double { ramp(0.5, 0.95, to: 6) }
     /// Show the opening sequence while the table is new to this run's difficulty.
     var hint: Bool { !division && d < ttnStarts[tableIndex] + 1.4 }
     private var showDots: Bool { !division && (target == 2 || target == 5) && d < 2.7 }
@@ -227,7 +257,7 @@ private final class TTNEngine: ArcadeModel {
         let g = gravity * size.height / 800
         let bomb = Double.random(in: 0..<1) < bombChance
         let right = !bomb && Double.random(in: 0..<1) < 0.58
-        let (val, label) = ttnMakeFruit(division: division, target: target, maxMul: maxMul, right: right)
+        let (val, label) = ttnMakeFruit(division: division, target: target, maxMul: maxMul, right: right, near: nearShare)
         let x0 = CGFloat.random(in: (size.width * 0.18)...(size.width * 0.82))
         let y0 = size.height + r
         let apex = size.height * CGFloat.random(in: 0.3...0.48)
@@ -453,17 +483,18 @@ private final class TTNEngine: ArcadeModel {
                     let right = k % 2 == 0
                     if t == 0 {
                         let q = 2 + k % 8
-                        let (val, label) = ttnMakeFruit(division: true, target: q, maxMul: maxMul, right: right)
+                        let (val, label) = ttnMakeFruit(division: true, target: q, maxMul: maxMul, right: right, near: k % 3 == 0 ? 0 : 1)
                         let parts = label.split(separator: "÷").compactMap { Int($0) }
                         precondition(parts.count == 2 && parts[0] % parts[1] == 0 && parts[0] / parts[1] == val, "bad fact \(label)")
                         precondition((val == q) == right, "\(label) vs \(q)")
                     } else {
-                        let (val, label) = ttnMakeFruit(division: false, target: t, maxMul: maxMul, right: right)
-                        precondition(Int(label) == val && val > 0 && val <= t * maxMul, "bad \(label)")
+                        let (val, label) = ttnMakeFruit(division: false, target: t, maxMul: maxMul, right: right, near: k % 3 == 0 ? 0 : 1)
+                        precondition(Int(label) == val && val > 1 && val <= t * maxMul + max(1, t / 2), "bad \(label)")
                         precondition((val % t == 0) == right, "\(val) vs the \(t)s")
                     }
                 }
             }
+            if t > 0 { print("SELFCHECK timesTableNinja \(t)s near misses (×12): \(ttnNearMisses(t, maxMul: 12).prefix(14).map(String.init).joined(separator: " ")) …") }
             print("SELFCHECK timesTableNinja tier \(i) (\(t == 0 ? "÷" : "\(t)s")) ok")
         }
     }

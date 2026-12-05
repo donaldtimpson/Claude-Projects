@@ -254,6 +254,16 @@ enum EM {
         guard let c = GeoAtlas.named(n) else { return nil }
         return LH.continent(of: c, at: q)
     }
+    /// Every continent a drop here may fairly be called (both, right on the Bosporus or in western
+    /// New Guinea), best first — Pigeon Post's `LH.continentChoices`.
+    static func continents(at p: CGPoint, tol: CGFloat = 0) -> [String] {
+        let q = wrap(p)
+        if q.y >= LH.iceTop { return ["Antarctica"] }
+        guard let n = countryName(at: q, tol: tol) else { return [] }
+        if n == "Galápagos" { return ["South America"] }
+        guard let c = GeoAtlas.named(n) else { return [] }
+        return LH.continentChoices(of: c, at: q)
+    }
 
     static func inArcticZone(_ p: CGPoint) -> Bool {
         let q = wrap(p)

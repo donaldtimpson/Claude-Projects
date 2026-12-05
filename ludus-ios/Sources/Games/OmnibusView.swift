@@ -2,38 +2,46 @@ import SwiftUI
 
 // MARK: - Omnibus Driver (Temple · Math) — riders hop on and off the donkey-bus; how many now?
 //
-// Watch the bus pull up at each stop: riders walk from the kerb to the door one at a time (or a
-// whole family / crowd at once later on) and others step off. Then the inspector asks a question
-// and the child taps one of 2–3 big numbers. A miss lights the right number and spells out the
-// sum (and, on the see-through bus, numbers every rider). Early on the question is read aloud.
+// The bus never stops running. It pulls up, riders hop on and off (a few quick seconds), and the
+// inspector asks — then on it goes to the next stop, with everyone still aboard. The count CARRIES
+// from question to question: early on the bus's badge tells you how many are riding as each leg
+// starts; later it doesn't, and the child keeps a running total in their head. A question comes
+// every ~5–8 s of play; a miss lights the right number and spells out the sum.
 //
-// Difficulty is continuous (GameKit `d`, 4 routes a Gradus): every knob ramps a little with each
-// right answer —
-//   • numbers: start riders 0–2 → up to 40, group sizes 1–2 → 3–15, the total cap 4 → 100;
-//   • stops 1 → 4, events per stop 1 → 2, the walk pace 1.1 s → 0.35 s a rider;
-//   • kinds fade in one at a time: getting OFF (~I½), on-and-off every route (~II½), more stops
-//     (from ~II½), misted windows — keep count in your head (~III–IV), families (~IV½), crowds (~V),
-//     "3 families of 4" (~VI), "half get off" (~VII), "25% get off" (~VIII). A route with more
-//     riders than the windows can show (10) is always misted;
-//   • questions fade in via `tier`: how many now → how many got OFF in all (~V) → how many at the
-//     START (~VI) → fares (~VII), with "how many now" always kept as review;
-//   • 2 choices within ±2 at the very start, then 3; "watch again" until ~III½.
+// (It used to be one long route per question — VI–VIII often ran >15 s of watching — with clear
+// windows below ~IV, so a child could just count faces.)
+//
+// Difficulty is continuous (GameKit `d`); one new thing at a time —
+//   • Gradus I: riders only get ON, the windows are clear (count the faces), 2 choices;
+//   • ~I½–II¼: the windows mist over — count the riders walking up from the kerb and ADD;
+//   • ~III: riders get off too (both ways in a leg); a full bus without "off" yet empties at the
+//     terminus (shown, not asked);
+//   • ~IV: families & crowds board as one token with a number; two stops a leg; two events a stop;
+//   • ~IV¾: "Some get off…" — a ? group leaves, the bus says how many are left: HOW MANY GOT OFF?
+//     (missing addend; also "some get on");
+//   • ~V½–VI½: the badge no longer gives the count as a leg starts — keep the running total;
+//   • ~VII¼: "3 families of 4", "half get off", "how many got off in all?", three-stop legs;
+//   • ~VIII: fares ("each new rider paid 3 🪙") and "25% get off".
+// No clock anywhere; the pace comes from the short legs.
 
-// MARK: - Routes
+// MARK: - Legs
 
 private struct OBEvent {
     var on: Bool
     var count: Int
-    var label: String       // caption ("2 get on", "Half get off")
+    var label: String       // caption ("2 get on", "Half get off", "Some get off…")
     var groups: [Int]       // how the riders move: [1,1] one by one, [4,4,4] three families, [9] a crowd
     var badge: String?      // tag on a group token (defaults to its size)
-    var term: String        // its piece of the sum ("+ 3", "− 7 (½ of 14)")
+    var term: String        // its piece of the sum ("+ 3", "− 7 (½ of 14)", "− ?")
+    var hidden = false      // the count isn't shown — it's the question
 }
 
-private enum OBAsk: Equatable { case now, start, offTotal, fare(Int) }
+private enum OBAsk: Equatable { case now, change, offTotal, fare(Int) }
 
-private struct OBRoute {
-    var start: Int
+private struct OBLeg {
+    var before: Int              // riders as the leg starts (after any terminus)
+    var showBefore: Bool         // the badge shows `before` as the leg starts
+    var terminus = false         // a full bus empties first (shown, not asked)
     var stops: [[OBEvent]]
     var ask: OBAsk
     var fog: Bool
@@ -44,7 +52,9 @@ private struct OBRoute {
     var question: String {
         switch ask {
         case .now: return "How many are on the bus now?"
-        case .start: return "How many were on at the START?"
+        case .change:
+            let ev = stops.flatMap { $0 }.first { $0.hidden }
+            return ev?.on == true ? "How many got ON?" : "How many got OFF?"
         case .offTotal: return "How many got OFF in all?"
         case .fare(let f): return "Each new rider paid \(f) 🪙. How many coins?"
         }
@@ -52,8 +62,8 @@ private struct OBRoute {
 }
 
 private struct OBTier {
-    var stops: ClosedRange<Int>
-    var perStop: ClosedRange<Int> = 1...2
+    var stops: Int
+    var perStop: Int
     var each: ClosedRange<Int>
     var cap: Int
     var crowd = false        // a big group boards as one token with a number on it
@@ -62,36 +72,31 @@ private struct OBTier {
     var fraction = false     // half / a third / a quarter get off
 }
 
-/// Everything about the next route, read off the continuous difficulty `d` (re-rolled per try, so
-/// kinds that are fading in show up a little more often each answer).
 private struct OBKnobs {
     var tier: OBTier
-    var start: ClosedRange<Int>
     var ask: OBAsk
-    var fog: Bool            // the windows mist over: keep count in your head
+    var fog: Bool            // the windows mist over: count the walkers and add
     var offs: Bool           // riders may get off
-    var both: Bool           // must have riders getting on AND off
-    var percent: Bool        // "25% get off" opens the route
+    var hideCount: Bool      // the badge no longer gives the count as a leg starts
+    var percent: Bool        // "25% get off" opens the leg
     var choices: Int
     var tight: Bool          // distractors within ±2 (the very start)
 }
 
 @MainActor
 private func obKnobs(_ m: ArcadeModel) -> OBKnobs {
-    let maxStops = m.rampInt(1, 4, from: 2.6, to: 8)
-    let minStops = min(maxStops, m.rampInt(1, 3, from: 3, to: 7.5))
-    let lo = m.rampInt(1, 3, from: 5, to: 9), hi = max(lo, m.rampInt(2, 15, to: 9))
-    let t = OBTier(stops: minStops...maxStops, perStop: 1...m.rampInt(1, 2, from: 2, to: 3.5), each: lo...hi,
-                   cap: m.rampInt(4, 100, to: 9),
-                   crowd: m.chance(1, from: 4.7, to: 5.5), family: m.chance(1, from: 4.0, to: 4.9),
-                   multi: m.chance(1, from: 5.4, to: 6.6), fraction: m.chance(1, from: 6.4, to: 7.6))
-    let kinds: [OBAsk] = [.now, .offTotal, .start, .fare(Int.random(in: 2...m.rampInt(5, 9, from: 6.6, to: 9)))]
-    let ask = kinds[m.tier([1, 4.6, 5.5, 6.6])]
-    let sLo = m.rampInt(0, 5, from: 2, to: 7)
-    let sHi = max(sLo + 2, m.rampInt(2, 40, to: 9))
-    return OBKnobs(tier: t, start: sLo...sHi, ask: ask, fog: m.chance(0.9, from: 3.0, to: 4.0),
-                   offs: m.chance(1, from: 1.4, to: 2.2), both: m.chance(1, from: 2.2, to: 3),
-                   percent: m.chance(0.5, from: 7.5, to: 9.5), choices: m.d < 1.8 ? 2 : 3, tight: m.d < 1.8)
+    let stops = 1 + (m.chance(0.6, from: 4.0, to: 5.2) ? 1 : 0) + (m.chance(0.3, from: 7.2, to: 8.6) ? 1 : 0)
+    let perStop = 1 + (m.chance(0.55, from: 4.0, to: 6.0) ? 1 : 0)
+    let hi = m.rampInt(2, 9, to: 8.5)
+    let t = OBTier(stops: stops, perStop: perStop, each: 1...hi, cap: m.rampInt(6, 60, to: 8.5),
+                   crowd: m.chance(1, from: 4.0, to: 4.8), family: m.chance(1, from: 4.0, to: 4.8),
+                   multi: m.chance(1, from: 7.2, to: 8.0), fraction: m.chance(1, from: 7.2, to: 8.2))
+    let kinds: [OBAsk] = [.now, .change, .offTotal, .fare(Int.random(in: 2...m.rampInt(3, 9, from: 8, to: 9.5)))]
+    // "How many now?" stays a big share as review (keep 0.45): it's the running-total skill itself.
+    let ask = kinds[m.tier([1, 4.8, 7.2, 8.0], keep: 0.45)]
+    return OBKnobs(tier: t, ask: ask, fog: m.chance(1, from: 1.6, to: 2.3),
+                   offs: m.chance(1, from: 3.1, to: 3.8), hideCount: m.chance(1, from: 5.6, to: 6.4),
+                   percent: m.chance(0.4, from: 8.0, to: 9.5), choices: m.d < 1.8 ? 2 : 3, tight: m.d < 1.8)
 }
 
 private struct OBGen {
@@ -105,38 +110,44 @@ private struct OBGen {
 
     init(_ start: Int) { self.start = start; r = start; peak = start }
 
-    mutating func on(_ n: Int, label: String? = nil, groups: [Int]? = nil, badge: String? = nil, term: String? = nil, crowd: Bool = false) {
+    mutating func on(_ n: Int, label: String? = nil, groups: [Int]? = nil, badge: String? = nil, term: String? = nil,
+                     crowd: Bool = false, hidden: Bool = false) {
         r += n; onTotal += n; peak = max(peak, r)
+        // More than 6 walkers won't fit on the kerb one by one: they come as a crowd token.
+        let g = groups ?? (crowd || n > 6 ? [n] : Array(repeating: 1, count: n))
         cur.append(OBEvent(on: true, count: n, label: label ?? (n == 1 ? "1 gets on" : "\(n) get on"),
-                           groups: groups ?? (crowd ? [n] : Array(repeating: 1, count: n)), badge: badge, term: term ?? "+ \(n)"))
+                           groups: g, badge: badge, term: term ?? "+ \(n)", hidden: hidden))
     }
-    mutating func off(_ n: Int, label: String? = nil, groups: [Int]? = nil, badge: String? = nil, term: String? = nil, crowd: Bool = false) {
+    mutating func off(_ n: Int, label: String? = nil, groups: [Int]? = nil, badge: String? = nil, term: String? = nil,
+                      crowd: Bool = false, hidden: Bool = false) {
         r -= n; offTotal += n; offEvents += 1
+        let g = groups ?? (crowd || n > 6 ? [n] : Array(repeating: 1, count: n))
         cur.append(OBEvent(on: false, count: n, label: label ?? (n == 1 ? "1 gets off" : "\(n) get off"),
-                           groups: groups ?? (crowd ? [n] : Array(repeating: 1, count: n)), badge: badge, term: term ?? "− \(n)"))
+                           groups: g, badge: badge, term: term ?? "− \(n)", hidden: hidden))
     }
     mutating func endStop() { stops.append(cur); cur = [] }
 
     /// One random on/off event within the tier's limits.
-    mutating func random(_ t: OBTier, fractions: Bool) {
+    mutating func random(_ t: OBTier, offs: Bool, fractions: Bool) {
         let space = t.cap - r
-        let wantOn = r == 0 || (space >= 1 && Double.random(in: 0..<1) < (r < t.cap / 3 ? 0.7 : 0.45))
+        let wantOn = !offs || r == 0 || (space >= 1 && Double.random(in: 0..<1) < (r < t.cap / 3 ? 0.7 : (r > t.cap * 3 / 4 ? 0.2 : 0.45)))
         if wantOn {
+            let room = max(1, space)
             if t.multi && Double.random(in: 0..<1) < 0.35 {
                 let k = Int.random(in: 2...3), g = Int.random(in: 3...5)
-                if k * g <= space {
+                if k * g <= room {
                     on(k * g, label: "\(k) families of \(g) get on", groups: Array(repeating: g, count: k),
                        badge: "\(g)", term: "+ \(k) × \(g)"); return
                 }
             }
-            if t.family && Double.random(in: 0..<1) < 0.35 {
+            if t.family && Double.random(in: 0..<1) < 0.3 {
                 let g = Int.random(in: 3...5)
-                if g <= space { on(g, label: "A family of \(g) gets on", groups: [g]); return }
+                if g <= room { on(g, label: "A family of \(g) gets on", groups: [g]); return }
             }
-            let n = min(Int.random(in: t.each), space)
-            on(n, crowd: t.crowd && n > 1)
+            let n = min(Int.random(in: t.each), room)
+            on(n, crowd: t.crowd && n > 3)
         } else {
-            if fractions && t.fraction && !usedFraction && Double.random(in: 0..<1) < 0.55 {
+            if fractions && t.fraction && !usedFraction && Double.random(in: 0..<1) < 0.45 {
                 let opts = [(2, "Half", "½"), (3, "A third", "⅓"), (4, "A quarter", "¼")].filter { r % $0.0 == 0 && r >= $0.0 * 2 }
                 if let (d, name, sym) = opts.randomElement() {
                     usedFraction = true
@@ -144,48 +155,68 @@ private struct OBGen {
                 }
             }
             let n = Int.random(in: min(t.each.lowerBound, r)...min(t.each.upperBound, r))
-            off(n, crowd: t.crowd && n > 1)
+            off(n, crowd: t.crowd && n > 3)
         }
     }
 }
 
+/// The next leg, from `riders` aboard. `forceShow`: the child can't know the count (first leg,
+/// after a question that didn't ask it) — the badge gives it.
 @MainActor
-private func obRoute(_ m: ArcadeModel) -> OBRoute {
+private func obLeg(_ m: ArcadeModel, riders: Int, forceShow: Bool) -> OBLeg {
     var tries = 0
     while true {
         tries += 1
         let k = obKnobs(m)
         let ask: OBAsk = tries > 150 ? .now : k.ask
-        let pct = k.percent && ask != .start
-        var g = OBGen(pct ? ([20, 40, 60, 80].filter { $0 <= max(20, k.tier.cap - 10) }.randomElement() ?? 20) : Int.random(in: k.start))
-        for s in 0..<Int.random(in: k.tier.stops) {
+        var startR = riders
+        var terminus = false
+        // Without "off" yet, a full bus empties at the terminus (shown, not asked).
+        if !k.offs && startR + k.tier.each.upperBound * k.tier.stops * k.tier.perStop > k.tier.cap { startR = 0; terminus = riders > 0 }
+        // With "off", a bus far past this difficulty's cap (after a run's difficulty eased) also empties.
+        if k.offs && startR > k.tier.cap + 10 { startR = 0; terminus = true }
+        let pct = k.percent && ask == .now && [10, 20, 25, 50, 75].contains { startR > 0 && startR * $0 % 100 == 0 && startR * $0 / 100 >= 1 }
+        var g = OBGen(startR)
+        let nStops = ask == .change ? 1 : k.tier.stops
+        for s in 0..<nStops {
             if s == 0 && pct {
-                let p = [10, 20, 25, 50, 75].filter { g.r * $0 % 100 == 0 }.randomElement()!
-                let n = g.r * p / 100
-                g.off(n, label: "\(p)% get off", groups: [n], badge: "\(p)%", term: "− \(n) (\(p)% of \(g.r))")
+                let p = [10, 20, 25, 50, 75].filter { startR * $0 % 100 == 0 && startR * $0 / 100 >= 1 }.randomElement()!
+                let n = startR * p / 100
+                g.off(n, label: "\(p)% get off", groups: [n], badge: "\(p)%", term: "− \(n) (\(p)% of \(startR))")
             }
-            for _ in 0..<Int.random(in: k.tier.perStop) {
-                if k.offs { g.random(k.tier, fractions: ask != .start) }
-                else { g.on(max(1, min(Int.random(in: k.tier.each), k.tier.cap - g.r))) }
+            let events = ask == .change ? Int.random(in: 0...(k.tier.perStop - 1)) : k.tier.perStop
+            for _ in 0..<events { g.random(k.tier, offs: k.offs, fractions: ask == .now) }
+            if ask == .change {
+                // "Some get off…" (or on): the count is the question; the badge then says how many are left.
+                let offWay = g.r >= 2 && (Bool.random() || g.r > k.tier.cap * 2 / 3)
+                if offWay {
+                    let n = Int.random(in: 1...min(g.r - 1, max(1, k.tier.each.upperBound)))
+                    g.off(n, label: "Some get off…", groups: [n], badge: "?", term: "− ?", hidden: true)
+                } else {
+                    let n = Int.random(in: 1...max(1, min(k.tier.each.upperBound, k.tier.cap - g.r)))
+                    g.on(n, label: "Some get on…", groups: [n], badge: "?", term: "+ ?", hidden: true)
+                }
             }
             g.endStop()
         }
-        // Constraints that make each question worth asking.
         let events = g.stops.flatMap { $0 }
         if tries <= 300 {
-            if k.both && (g.onTotal == 0 || g.offEvents == 0) { continue }
-            if g.onTotal == 0 && g.offEvents == 0 { continue }
+            if events.isEmpty || events.contains(where: { $0.count <= 0 }) { continue }
             if case .offTotal = ask, g.offEvents < 2 { continue }
             if case .fare = ask, g.onTotal < 2 || g.onTotal > 30 { continue }
-            if events.contains(where: { $0.count == 0 }) { continue }
-            if g.r > k.tier.cap + 5 { continue }
+            if g.r < 0 || g.r > k.tier.cap + 10 { continue }
+            // Once riders also get off, a two-event leg should usually show both ways.
+            if k.offs && events.count >= 2 && (g.onTotal == 0 || g.offEvents == 0) && Bool.random() { continue }
         }
 
         let answer: Int, sum: String
         let terms = events.map(\.term).joined(separator: " ")
         switch ask {
         case .now: answer = g.r; sum = "\(g.start) \(terms) = \(g.r)"
-        case .start: answer = g.start; sum = "? \(terms) = \(g.r)   →   ? = \(g.start)"
+        case .change:
+            let h = events.first { $0.hidden }!
+            answer = h.count
+            sum = "\(g.start) \(terms) = \(g.r)   →   ? = \(h.count)"
         case .offTotal:
             answer = g.offTotal
             sum = events.filter { !$0.on }.map { "\($0.count)" }.joined(separator: " + ") + " = \(g.offTotal) got off"
@@ -197,7 +228,7 @@ private func obRoute(_ m: ArcadeModel) -> OBRoute {
         var cands: [Int]
         switch ask {
         case .now: cands = [g.start + g.onTotal + g.offTotal, answer + last, answer - last, g.start, answer + 1, answer - 1, answer + 2, answer - 2]
-        case .start: cands = [g.r + g.onTotal - g.offTotal, g.r, answer + 1, answer - 1, answer + 2, answer - 2]
+        case .change: cands = [g.r, g.start, g.start + g.r, answer + 1, answer - 1, answer + 2, answer - 2]
         case .offTotal: cands = [g.onTotal, answer - last, answer + 1, answer - 1, answer + 2]
         case .fare(let f): cands = [answer + f, answer - f, g.onTotal + f, answer + 1, answer - 1]
         }
@@ -206,9 +237,10 @@ private func obRoute(_ m: ArcadeModel) -> OBRoute {
         let picked = k.tight ? cands.filter { abs($0 - answer) <= 2 } : cands
         for c in picked.shuffled() where c >= 0 && !opts.contains(c) && opts.count < n { opts.append(c) }
         for c in [answer + 1, answer + 2, answer + 3] where opts.count < n && !opts.contains(c) { opts.append(c) }
+        let show = forceShow || terminus || !k.hideCount || (ask == .change && m.d < 7.5)
         // The windows seat 10: a fuller bus is always misted (counted in your head, not by eye).
-        return OBRoute(start: g.start, stops: g.stops, ask: ask, fog: k.fog || g.peak > 10, final: g.r,
-                       answer: answer, options: opts.sorted(), sum: sum)
+        return OBLeg(before: g.start, showBefore: show, terminus: terminus, stops: g.stops, ask: ask,
+                     fog: k.fog || g.peak > 10 || g.start > 10, final: g.r, answer: answer, options: opts.sorted(), sum: sum)
     }
 }
 
@@ -224,12 +256,13 @@ private struct OBToken: Identifiable {
     var faces: [String]
     var badge: String?
     var loc: OBLoc
+    var hidden = false      // a "some get on/off" group: a shadowy crowd, so it can't be counted
 }
 
 @MainActor
 private final class OmnibusModel: ArcadeModel {
     enum Stage { case watching, asking, revealed }
-    @Published var route = OBRoute(start: 0, stops: [], ask: .now, fog: false, final: 0, answer: 0, options: [0], sum: "")
+    @Published var route = OBLeg(before: 0, showBefore: true, stops: [], ask: .now, fog: false, final: 0, answer: 0, options: [0], sum: "")
     @Published var stage: Stage = .watching
     @Published var tokens: [OBToken] = []
     @Published var busX: CGFloat = -1.4         // in scene widths: 0 = at the stop
@@ -238,39 +271,38 @@ private final class OmnibusModel: ArcadeModel {
     @Published var chosen: Int?
     @Published var routeNo = 0
 
+    /// Riders actually aboard (carries from leg to leg).
+    private var riders = 0
+    private var mustShow = true
+    private var atStop = false
     private var task: Task<Void, Never>?
     private var nextID = 0
 
     init() { super.init(key: GameID.omnibus.rawValue) }
 
-    override func perLevel(_ level: Int) -> Int { 4 }
-    override func onBegin() { newRoute() }
-
-    var canReplay: Bool { d < 3.6 && stage == .asking }
+    override func onBegin() {
+        riders = Int.random(in: 0...rampInt(2, 12, from: 1, to: 8))
+        mustShow = true; atStop = false
+        still { tokens = []; busX = -1.4 }
+        newLeg()
+    }
 
     func stop() { task?.cancel() }
 
-    private func newRoute() {
-        route = obRoute(self); routeNo += 1
+    private func newLeg() {
+        route = obLeg(self, riders: riders, forceShow: mustShow); routeNo += 1
         #if DEBUG
         assert(route.options.filter { $0 == route.answer }.count == 1 && Set(route.options).count == route.options.count)
         #endif
+        riders = route.final
+        // After "how many got off in all" / fares the child wasn't asked the count: give it next time.
+        switch route.ask { case .offTotal, .fare: mustShow = true; default: mustShow = false }
         run()
     }
 
-    func replay() { guard canReplay else { return }; run() }
-
     private func run() {
         task?.cancel()
-        // reset the scene synchronously so the old route never shows under the new question
-        let rt = route
         stage = .watching; chosen = nil
-        still {
-            tokens = rt.fog ? [] : (0..<rt.start).map { token(1, badge: nil, at: .seat($0)) }
-            busX = -1.4
-            busBadge = rt.ask == .start ? "?" : "\(rt.start)"
-            caption = "Here comes the bus!"
-        }
         task = Task { [weak self] in await self?.play() }
     }
 
@@ -286,14 +318,12 @@ private final class OmnibusModel: ArcadeModel {
 
     private func token(_ n: Int, badge: String?, at loc: OBLoc) -> OBToken {
         nextID += 1
-        let faces = (0..<min(n, n > 5 ? 3 : n)).map { _ in obPeople.randomElement()! }
-        return OBToken(id: nextID, faces: faces, badge: n > 1 ? (badge ?? "\(n)") : nil, loc: loc)
+        let hidden = badge == "?"
+        let faces = (0..<(hidden ? 2 : min(n, n > 5 ? 3 : n))).map { _ in obPeople.randomElement()! }
+        return OBToken(id: nextID, faces: faces, badge: n > 1 || hidden ? (badge ?? "\(n)") : nil, loc: loc, hidden: hidden)
     }
 
-    private func freeSeat() -> Int {
-        let used = Set(tokens.compactMap { if case .seat(let i) = $0.loc { return i } else { return nil } })
-        return (0...).first { !used.contains($0) }!
-    }
+    private var seated: [OBToken] { tokens.filter { if case .seat = $0.loc { return true }; return false } }
 
     private func move(_ id: Int, to loc: OBLoc, _ dur: Double) {
         withAnimation(.easeInOut(duration: dur)) {
@@ -301,77 +331,148 @@ private final class OmnibusModel: ArcadeModel {
         }
     }
 
-    /// Plays the route: the bus arrives, stop by stop riders get on and off, then the question.
+    private func say(_ text: String) {
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { caption = text }
+    }
+
+    /// Drives off to the right and pulls up at the next stop from the left.
+    private func driveOn() async -> Bool {
+        withAnimation(.easeIn(duration: 0.45)) { busX = 1.4 }
+        guard await wait(0.47) else { return false }
+        still { busX = -1.4; tokens.removeAll { if case .seat = $0.loc { return false }; return true } }
+        withAnimation(.easeOut(duration: 0.6)) { busX = 0 }
+        return await wait(0.62)
+    }
+
+    /// Plays one leg: (drive on) → the count → riders on and off → the question.
     private func play() async {
-        let rt = route, d = ramp(1.1, 0.35, to: 9.5)    // seconds per rider's walk
-        var first = true
+        let rt = route
+        #if DEBUG
+        let began = Date()
+        defer { if stage == .asking, ProcessInfo.processInfo.environment["LUDUS_TRACE"] != nil {
+            print(String(format: "OMNIBUS d=%.2f leg %.1fs ask=\(rt.ask) fog=\(rt.fog) show=\(rt.showBefore) events=\(rt.stops.map(\.count))", d, Date().timeIntervalSince(began))) } }
+        #endif
+        let stagger = ramp(0.34, 0.14, to: 8.5)        // seconds between riders stepping off the kerb
+        let walk = ramp(0.42, 0.26, to: 8.5)           // a rider's walk to the door
+        // Windows: clear → the seated faces match the count; misted → nobody shows inside.
+        func seatAll(_ n: Int) {
+            still {
+                tokens.removeAll { if case .seat = $0.loc { return true }; return false }
+                if !rt.fog { tokens += (0..<n).map { token(1, badge: nil, at: .seat($0)) } }
+            }
+        }
+        let wasAtStop = atStop
+        if atStop {
+            say("Next stop! 🫏")
+            guard await driveOn() else { return }
+        } else {
+            seatAll(rt.before)
+            still { busX = -1.4 }
+            say("Here comes the bus!")
+            withAnimation(.easeOut(duration: 0.8)) { busX = 0 }
+            guard await wait(0.82) else { return }
+            atStop = true
+        }
+        if rt.terminus && wasAtStop {
+            say("Last stop — all off! 🏁")
+            let t = token(max(2, seated.count), badge: "all", at: .inside)
+            still { tokens.removeAll { if case .seat = $0.loc { return true }; return false }; tokens.append(t) }
+            move(t.id, to: .curb(0), 0.6)
+            guard await wait(0.9) else { return }
+            withAnimation(.easeIn(duration: 0.7)) { for i in tokens.indices { if case .curb(let k) = tokens[i].loc { tokens[i].loc = .away(k) } } }
+            seatAll(rt.before)
+        } else if seated.count != (rt.fog ? 0 : rt.before) {
+            seatAll(rt.before)
+        }
+        if rt.showBefore {
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { busBadge = "\(rt.before)" }
+            say(rt.before == 0 ? "The bus is empty" : (rt.before == 1 ? "1 is riding" : "\(rt.before) are riding"))
+            guard await wait(ramp(1.0, 0.6, to: 6)) else { return }
+        } else {
+            busBadge = nil
+            say("Keep counting! 🧠")
+            guard await wait(0.5) else { return }
+        }
+
         for (si, stop) in rt.stops.enumerated() {
             if si > 0 {
-                withAnimation(.easeIn(duration: 0.9)) { busX = 1.4; caption = "Next stop! 🫏" }
-                guard await wait(0.95) else { return }
-                still { busX = -1.4; tokens.removeAll { if case .seat = $0.loc { return false }; return true } }
+                say("Next stop! 🫏")
+                guard await driveOn() else { return }
             }
-            withAnimation(.easeOut(duration: si == 0 ? 1.3 : 1.0)) { busX = 0 }
-            guard await wait(si == 0 ? 1.3 : 1.0 + d * 0.5) else { return }
-            if si == 0 {
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-                    caption = rt.ask == .start ? "Who's inside? 🤫" : (rt.start == 0 ? "The bus is empty" : (rt.start == 1 ? "1 is riding" : "\(rt.start) are riding"))
-                }
-                guard await wait(0.6 + d * 1.2) else { return }
-            }
-
             for ev in stop {
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
                     caption = (ev.on ? "⬆️ " : "⬇️ ") + ev.label
-                    if first { busBadge = nil; first = false }
+                    busBadge = nil
                 }
                 if ev.on {
                     let waiting = ev.groups.enumerated().map { k, g in token(g, badge: ev.badge, at: .curb(k)) }
-                    withAnimation(.easeOut(duration: 0.3)) { tokens += waiting }
-                    guard await wait(0.4 + d * 0.5) else { return }
-                    for t in waiting {
-                        move(t.id, to: .door, d * 0.55)
-                        guard await wait(d * 0.6) else { return }
-                        move(t.id, to: rt.fog ? .inside : .seat(freeSeat()), d * 0.4)
-                        guard await wait(d * 0.45) else { return }
+                    withAnimation(.easeOut(duration: 0.25)) { tokens += waiting }
+                    guard await wait(0.35) else { return }
+                    for (i, t) in waiting.enumerated() {
+                        let id = t.id, seat = rt.fog ? nil : freeSeatAfter(reserving: i, of: waiting)
+                        Task { @MainActor [weak self] in
+                            guard let self else { return }
+                            self.move(id, to: .door, walk)
+                            guard await self.wait(walk + 0.02) else { return }
+                            self.move(id, to: seat.map { .seat($0) } ?? .inside, 0.25)
+                            guard await self.wait(0.27) else { return }
+                            if seat == nil { self.still { self.tokens.removeAll { $0.id == id } } }
+                        }
+                        guard await wait(stagger) else { return }
                     }
-                    still { tokens.removeAll { $0.loc == .inside } }
+                    guard await wait(walk + 0.3) else { return }
                 } else {
-                    for (k, g) in ev.groups.enumerated() {
-                        let id: Int
-                        if rt.fog || g > 1 {
+                    var leaving: [Int] = []
+                    for g in ev.groups {
+                        if rt.fog || g > 1 || ev.hidden {
                             let t = token(g, badge: ev.badge, at: .inside)
                             still { tokens.append(t) }
-                            id = t.id
-                            guard await wait(0.05) else { return }
-                        } else {
-                            guard let t = tokens.filter({ if case .seat = $0.loc { return true }; return false }).randomElement() else { continue }
-                            id = t.id
+                            leaving.append(t.id)
+                        } else if let t = seated.filter({ !leaving.contains($0.id) }).randomElement() {
+                            leaving.append(t.id)
                         }
-                        move(id, to: .door, d * 0.45)
-                        guard await wait(d * 0.5) else { return }
-                        move(id, to: .curb(k), d * 0.5)
-                        guard await wait(d * 0.55) else { return }
                     }
+                    if !rt.fog && !ev.hidden && ev.groups.contains(where: { $0 > 1 }) {
+                        // a group stepping off a clear bus: its faces leave the windows too
+                        let gone = Set(seated.prefix(ev.count).map(\.id))
+                        still { tokens.removeAll { gone.contains($0.id) } }
+                    }
+                    guard await wait(0.05) else { return }
+                    for (k, id) in leaving.enumerated() {
+                        Task { @MainActor [weak self] in
+                            guard let self else { return }
+                            self.move(id, to: .door, walk * 0.8)
+                            guard await self.wait(walk * 0.8 + 0.02) else { return }
+                            self.move(id, to: .curb(k), walk)
+                        }
+                        guard await wait(stagger) else { return }
+                    }
+                    guard await wait(walk * 1.8 + 0.15) else { return }
                 }
-                guard await wait(0.35 + d * 0.4) else { return }
+                if ev.hidden {
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { busBadge = "\(rt.final)" }
+                    say("Now \(rt.final) \(rt.final == 1 ? "is" : "are") riding")
+                    guard await wait(0.9) else { return }
+                } else {
+                    guard await wait(0.25) else { return }
+                }
                 // riders who got off stroll away, clearing the kerb for the next event
                 withAnimation(.easeIn(duration: 0.8)) {
                     for i in tokens.indices { if case .curb(let k) = tokens[i].loc { tokens[i].loc = .away(k) } }
                 }
             }
         }
-        if rt.ask == .start {
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-                caption = "Now \(rt.final) are riding"; busBadge = "\(rt.final)"
-            }
-            guard await wait(1.0 + d) else { return }
-        } else {
-            guard await wait(0.4) else { return }
-        }
+        guard await wait(0.2) else { return }
         withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { caption = rt.question; stage = .asking }
-        if self.d < 3.6 { LibraryVoice.say(rt.question.replacingOccurrences(of: "START", with: "start")
-                                                 .replacingOccurrences(of: "OFF", with: "off"), rate: 0.46) }
+        if self.d < 3.6 { LibraryVoice.say(rt.question.replacingOccurrences(of: "OFF", with: "off")
+                                             .replacingOccurrences(of: "ON", with: "on"), rate: 0.46) }
+    }
+
+    /// Distinct free seats for a group boarding together (the i-th walker's seat).
+    private func freeSeatAfter(reserving i: Int, of group: [OBToken]) -> Int {
+        let used = Set(tokens.compactMap { if case .seat(let s) = $0.loc { return s } else { return nil } })
+        let free = (0..<40).filter { !used.contains($0) }
+        return free[min(i, free.count - 1)]
     }
 
     func choose(_ i: Int) {
@@ -381,9 +482,9 @@ private final class OmnibusModel: ArcadeModel {
         withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { stage = .revealed }
         if right { hit() } else { miss(reason: "Out of hearts!", delay: 2.6) }
         let no = routeNo
-        DispatchQueue.main.asyncAfter(deadline: .now() + (right ? 1.8 : 3.4)) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + (right ? 1.2 : 3.0)) { [weak self] in
             guard let self, self.routeNo == no, self.phase == .playing, !self.dying else { return }
-            self.newRoute()
+            self.newLeg()
         }
     }
 
@@ -393,6 +494,50 @@ private final class OmnibusModel: ArcadeModel {
         let wrong = route.options.indices.filter { $0 != right }
         choose(correct || wrong.isEmpty ? right : wrong.randomElement()!)
     }
+
+    #if DEBUG
+    /// LUDUS_SELFCHECK: a long chain of legs at every difficulty — the running total never goes
+    /// negative, each leg's answer re-computes from its events, the options hold the answer once,
+    /// and the windows are misted whenever more than 10 would have to show.
+    static func selfCheck() {
+        let m = OmnibusModel()
+        var problems: [String] = [], legs = 0
+        var seen: [String: Int] = [:]
+        for lv in 1...9 {
+            m.startLevel = lv; m.level = lv
+            var r = Int.random(in: 0...4), show = true
+            for _ in 0..<400 {
+                let l = obLeg(m, riders: r, forceShow: show); legs += 1
+                let evs = l.stops.flatMap { $0 }
+                var x = l.before, on = 0, off = 0
+                for e in evs { if e.on { x += e.count; on += e.count } else { x -= e.count; off += e.count }; if x < 0 { problems.append("negative") } }
+                if x != l.final { problems.append("final \(x) ≠ \(l.final)") }
+                if !l.terminus && l.before != r { problems.append("carry \(r) → \(l.before)") }
+                if l.terminus && l.before != 0 { problems.append("terminus not empty") }
+                let want: Int
+                switch l.ask {
+                case .now: want = x; seen["now", default: 0] += 1
+                case .change: want = evs.first { $0.hidden }?.count ?? -1; seen["change", default: 0] += 1
+                    if evs.filter(\.hidden).count != 1 { problems.append("hidden count") }
+                case .offTotal: want = off; seen["offTotal", default: 0] += 1
+                case .fare(let f): want = on * f; seen["fare", default: 0] += 1
+                }
+                if want != l.answer { problems.append("answer \(l.answer) ≠ \(want) (\(l.ask))") }
+                if l.options.filter({ $0 == l.answer }).count != 1 || Set(l.options).count != l.options.count || l.options.contains(where: { $0 < 0 }) {
+                    problems.append("options \(l.options)")
+                }
+                var peak = l.before
+                var y = l.before
+                for e in evs { y += e.on ? e.count : -e.count; peak = max(peak, y) }
+                if peak > 10 && !l.fog { problems.append("clear windows with \(peak)") }
+                if lv == 1 && l.fog == false && evs.contains(where: { !$0.on }) { problems.append("offs at I") }
+                r = l.final
+                switch l.ask { case .offTotal, .fare: show = true; default: show = false }
+            }
+        }
+        print("OMNIBUS SELFCHECK legs=\(legs) asks=\(seen) problems=\(problems.count) \(Array(Set(problems)).prefix(6))"); fflush(stdout)
+    }
+    #endif
 }
 
 // MARK: - Views
@@ -436,6 +581,9 @@ struct OmnibusView: View {
             }
         }
         .onDisappear { model.stop(); LibraryVoice.stop() }
+        #if DEBUG
+        .onAppear { if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { OmnibusModel.selfCheck() } }
+        #endif
     }
 
     @ViewBuilder private var answerArea: some View {
@@ -466,14 +614,6 @@ struct OmnibusView: View {
                             .overlay(RoundedRectangle(cornerRadius: 16)
                                 .stroke(Color(hex: model.chosen.map { model.route.options[$0] == model.route.answer } == true ? Lu.mint : Lu.coral), lineWidth: 3)))
                         .transition(.scale(scale: 0.9).combined(with: .opacity))
-                } else if model.canReplay {
-                    Button { model.replay() } label: {
-                        HStack(spacing: 8) { Image(systemName: "arrow.counterclockwise"); Text("Watch again") }
-                            .font(luFont(18, .heavy)).foregroundStyle(Color(hex: 0x3a2410))
-                            .padding(.horizontal, 22).frame(height: 50)
-                            .background(Capsule().fill(Color(hex: 0xf3e6c8)).overlay(Capsule().stroke(Color(hex: 0x8a5a2b), lineWidth: 2)))
-                    }
-                    .buttonStyle(.plain)
                 }
             }
         }
@@ -642,7 +782,11 @@ private struct OBTokenView: View {
             ForEach(Array(token.faces.enumerated()), id: \.offset) { k, f in
                 // In a window you see a face; on the street, the whole person walking.
                 if case .seat = token.loc { Text(f).font(.system(size: 34)) }
-                else { Text(obWalkers[(token.id + k) % obWalkers.count]).font(.system(size: 50)) }
+                else if token.hidden {
+                    // a shadowy crowd — how many is the question, so it can't be counted
+                    Text(obWalkers[(token.id + k) % obWalkers.count]).font(.system(size: 50))
+                        .colorMultiply(.black).opacity(0.55).blur(radius: 1.5)
+                } else { Text(obWalkers[(token.id + k) % obWalkers.count]).font(.system(size: 50)) }
             }
         }
         .overlay(alignment: .topTrailing) {
@@ -690,8 +834,26 @@ private struct OBBus: View {
                 .offset(x: g.busLeft - 7, y: g.busTop - 8)
             // windows (fogged from Gradus III)
             RoundedRectangle(cornerRadius: 8)
-                .fill(fog ? Color(hex: 0xe8e2f0) : Color(hex: 0xbfe3f0))
-                .overlay { if fog { Text("☁️ ☁️ ☁️").font(.system(size: 22)).opacity(0.7) } }
+                .fill(fog ? LinearGradient(colors: [Color(hex: 0xf4f6f8), Color(hex: 0xc8d3de)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                          : LinearGradient(colors: [Color(hex: 0xbfe3f0), Color(hex: 0xbfe3f0)], startPoint: .top, endPoint: .bottom))
+                .overlay {
+                    if fog {
+                        // steamed-up glass: soft blooms and a couple of wiped streaks
+                        ZStack {
+                            ForEach(0..<5) { i in
+                                Ellipse().fill(Color.white.opacity(0.7))
+                                    .frame(width: [70, 50, 64, 44, 58][i], height: [30, 24, 28, 22, 26][i])
+                                    .offset(x: [-60, 10, 62, -20, 40][i], y: [-14, 18, -6, 10, 20][i])
+                            }
+                            ForEach(0..<3) { i in
+                                Capsule().fill(Color.white.opacity(0.85)).frame(width: 46, height: 4)
+                                    .rotationEffect(.degrees(-24)).offset(x: CGFloat(i * 54 - 54), y: -22 + CGFloat(i * 6))
+                            }
+                        }
+                        .blur(radius: 3)
+                    }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 8))
                 .frame(width: g.busRight - 8 - g.winLeft, height: 76)
                 .offset(x: g.winLeft, y: g.busTop + 12)
             // door

@@ -86,12 +86,90 @@ enum LH {
     }
     /// The continent a country (or, for Russia, which half of it) belongs to.
     static func continent(of c: AtlasCountry, at p: CGPoint? = nil) -> String {
-        if c.name == "Russia" { return (p?.x ?? 0) > GeoAtlas.uralsX ? "Asia" : "Europe" }
-        // Where the land lies: French Guiana (part of France) is South America; Indonesia's half of New Guinea is Oceania.
-        if c.name == "France", let p, lon(p.x) < -30 { return "South America" }
-        if c.name == "Indonesia", let p, lon(p.x) >= 131 { return "Oceania" }
-        return c.continent
+        continentChoices(of: c, at: p)[0]
     }
+    /// The parts of two-continent countries that lie on the OTHER continent from the atlas's filing
+    /// (Turkey = Asia, Egypt = Africa), as lat/lon polygons — used both to judge a tap and to tint /
+    /// reveal the map, so the picture and the judge always agree.
+    struct SplitRegion { let country: String; let continent: String; let path: Path }
+    static let splitRegions: [SplitRegion] = {
+        func poly(_ pts: [(Double, Double)]) -> Path {
+            var p = Path()
+            p.addLines(pts.map { point(lat: $0.0, lon: $0.1) }); p.closeSubpath()
+            return p
+        }
+        return [
+            // East Thrace: west of the Bosporus, north of the Sea of Marmara, north-west of the Dardanelles.
+            SplitRegion(country: "Turkey", continent: "Europe", path: poly([
+                (42.3, 25.6), (42.3, 29.05), (40.75, 29.05), (40.75, 28.0), (40.5, 28.0), (40.5, 26.9),
+                (40.41, 26.67), (40.0, 26.15), (40.0, 25.6)])),
+            // Sinai: east of the Suez Canal and of the Gulf of Suez (Suez 29.97 N 32.55 E → Ras Muhammad
+            // 27.73 N 34.25 E), north of 27.7 N.
+            SplitRegion(country: "Egypt", continent: "Asia", path: poly([
+                (31.6, 32.6), (31.6, 35.2), (27.7, 35.2), (27.7, 34.28), (29.97, 32.57)])),
+            // French Guiana (part of France) lies in South America.
+            SplitRegion(country: "France", continent: "South America", path: poly([
+                (6.5, -55.5), (6.5, -50.5), (1.5, -50.5), (1.5, -55.5)])),
+            // Indonesia's half of New Guinea (Papua, from the Bird's Head east) lies in Oceania.
+            SplitRegion(country: "Indonesia", continent: "Oceania", path: poly([
+                (1.0, 131.0), (1.0, 141.2), (-11.0, 141.2), (-11.0, 131.0)])),
+        ]
+    }()
+
+    /// Every continent a tap at `p` inside country `c` may fairly be called, best first. Countries
+    /// that straddle two continents are judged by the PART tapped, not the whole country: Thrace
+    /// (European Turkey) is Europe, Sinai is Asia (`splitRegions`); right on the Bosporus, the
+    /// Dardanelles and the Suez Canal, in western New Guinea (Indonesia), west Kazakhstan and the
+    /// Caucasus either answer counts.
+    static func continentChoices(of c: AtlasCountry, at p: CGPoint? = nil) -> [String] {
+        if c.name == "Russia" { return (p?.x ?? 0) > GeoAtlas.uralsX ? ["Asia"] : ["Europe"] }
+        guard let p else { return [c.continent] }
+        let la = lat(p.y), lo = lon(p.x)
+        let other = splitRegions.first { $0.country == c.name && $0.path.contains(p) }?.continent
+        let primary = other ?? c.continent
+        switch c.name {
+        case "Turkey":
+            let bosporus = lo > 28.9 && lo < 29.3 && la > 40.95
+            let dardanelles = lo > 26.1 && lo < 26.95 && abs(la - (40.0 + (lo - 26.15) * 0.79)) < 0.1
+            if bosporus || dardanelles { return [primary, primary == "Europe" ? "Asia" : "Europe"] }
+        case "Egypt":
+            if la > 29.9 && lo > 32.1 && lo < 32.6 { return [primary, primary == "Asia" ? "Africa" : "Asia"] }   // the canal zone
+        case "Indonesia":
+            if lo > 130.5 { return [primary, primary == "Oceania" ? "Asia" : "Oceania"] }   // western New Guinea: either counts
+        case "Kazakhstan":
+            if lo < 52 { return ["Asia", "Europe"] }                           // west of the Ural River
+        case "Georgia", "Azerbaijan", "Armenia", "Cyprus":
+            return ["Asia", "Europe"]
+        default: break
+        }
+        return [primary]
+    }
+
+    #if DEBUG
+    /// Known places judged by the part of the country they're in.
+    static func selfCheckContinents() {
+        guard let tr = GeoAtlas.countries.first(where: { $0.name == "Turkey" }),
+              let eg = GeoAtlas.countries.first(where: { $0.name == "Egypt" }) else { preconditionFailure("LH: atlas") }
+        let cases: [(AtlasCountry, String, Double, Double, Set<String>)] = [
+            (eg, "Aswan", 24.09, 32.90, ["Africa"]), (eg, "Luxor", 25.69, 32.64, ["Africa"]),
+            (eg, "Hurghada", 27.26, 33.81, ["Africa"]), (eg, "Ras Gharib", 28.36, 33.08, ["Africa"]),
+            (eg, "Cairo", 30.04, 31.24, ["Africa"]),
+            (eg, "St Catherine", 28.56, 33.95, ["Asia"]), (eg, "Sharm el-Sheikh", 27.91, 34.33, ["Asia"]),
+            (eg, "El Arish", 31.13, 33.80, ["Asia"]),
+            (eg, "Port Said", 31.26, 32.30, ["Africa", "Asia"]), (eg, "Ismailia", 30.59, 32.27, ["Africa", "Asia"]),
+            (tr, "Edirne", 41.68, 26.56, ["Europe"]), (tr, "Tekirdağ", 40.98, 27.51, ["Europe"]),
+            (tr, "Bursa", 40.19, 29.06, ["Asia"]), (tr, "İzmit", 40.77, 29.92, ["Asia"]),
+            (tr, "Balıkesir", 39.65, 27.88, ["Asia"]), (tr, "Ankara", 39.93, 32.86, ["Asia"]),
+            (tr, "Istanbul (Bosporus)", 41.05, 29.03, ["Europe", "Asia"]),
+            (tr, "Çanakkale (Dardanelles)", 40.15, 26.41, ["Europe", "Asia"]),
+        ]
+        for (c, name, la, lo, want) in cases {
+            let got = Set(continentChoices(of: c, at: point(lat: la, lon: lo)))
+            precondition(got == want, "LH: \(name) judged \(got), want \(want)")
+        }
+        print("SELFCHECK continents OK: \(cases.count) places")
+    }
+    #endif
 
     // MARK: Hit testing
     static func country(at p: CGPoint) -> AtlasCountry? {
