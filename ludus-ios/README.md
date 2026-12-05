@@ -127,7 +127,7 @@ the intro card (how to play, laurel goals, start level), the level-up banner and
 | Mosaic Mender | Mus the mouse pinched a tile — find the one that fits the pattern. | `mosaicMender` |
 | Chariot Code | Plan the chariot's route with arrows, then press GO. | `chariotCode` |
 | Porta Custos | Only gladiators who follow the rule may enter. | `portaCustos` |
-| Torches of the Arena | Light every torch — but each tap flips its neighbours. | `torches` |
+| Arena Seating | Seat every fan — no fan twice in a row or a column (sudoku family: boxes, sightlines, cages). | `torches` |
 
 ### Mount Vesuvius — Science
 

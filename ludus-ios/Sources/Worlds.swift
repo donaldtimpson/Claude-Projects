@@ -47,7 +47,7 @@ func ludusGame(_ id: GameID, onClose: @escaping () -> Void) -> some View {
     case .polyphemus:      PolyphemusView(onClose: onClose)
     case .scrollCatcher:   ScriptoriumView(onClose: onClose)
     case .portaCustos:     PortaCustosView(onClose: onClose)
-    case .torches:         TorchesView(onClose: onClose)
+    case .torches:         ArenaSeatingView(onClose: onClose)   // was Torches of the Arena (id kept for laurels)
     case .chariotCode:     ChariotCodeView(onClose: onClose)
     case .whereLeo:        WhereLeoView(onClose: onClose)
     case .mosaicMender:    MosaicMenderView(onClose: onClose)
@@ -147,8 +147,8 @@ let ludusWorlds: [LudusWorld] = [
               icon: "🏇", howTo: how(("⬆️", "Tap arrows to plan the route"), ("🍎", "Eat every apple"), ("🏁", "Press GO — reach the flag!"))),
         .init(title: "Porta Custos", mechanic: "gatekeeper", premise: "Only gladiators who follow the rule may enter.", game: .portaCustos,
               icon: "🛡️", howTo: how(("🛡️", "Look at the rule"), ("🚪", "OPEN if he fits it"), ("✋", "SHUT if he doesn't"))),
-        .init(title: "Torches of the Arena", mechanic: "lights-out", premise: "Light every torch — but each tap flips its neighbours.", game: .torches,
-              icon: "🔥", howTo: how(("👆", "Tap a torch"), ("➕", "It and its neighbours flip"), ("🔥", "Light them all!"))),
+        .init(title: "Arena Seating", mechanic: "logic grid", premise: "Seat every fan — no fan twice in a row or a column. Fill the arena!", game: .torches,
+              icon: "🏟️", howTo: how(("👆", "Tap a seat, then a fan"), ("↔️", "No repeats in a row or column"), ("💡", "Stuck? The hint shows how"))),
     ]),
     LudusWorld(name: "Lab Rats", subject: "Science", emoji: "🔬", colorHex: Lu.tangerine, games: [
         .init(title: "Vulcan's Forge", mechanic: "heat & cool", premise: "Melt, boil and freeze things in the fire inside Vesuvius.", game: .forge,
