@@ -69,11 +69,16 @@ private struct CTItem {
 private let ctRoots = ["C", "D♭", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"].map { Spelled($0) }
 /// Minor and diminished chords take the sharp name for those two keys (C♯m, not D♭m — which would need F♭).
 private let ctRootsMinor = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "G♯", "A", "B♭", "B"].map { Spelled($0) }
-/// Notes a young reader shouldn't meet in a spelling: F♭, C♭, E♯, B♯.
-private let ctOddNotes: Set<Spelled> = [Spelled("F♭"), Spelled("C♭"), Spelled("E♯"), Spelled("B♯")]
-private func ctRootOK(_ root: Spelled, _ q: ChordQuality, _ moods: [CTMood]) -> Bool {
-    guard !moods.contains(where: { spellTriad(root, $0.quality) == nil }), let notes = spellTriad(root, q) else { return false }
-    return ctOddNotes.isDisjoint(with: notes)
+/// Notes a young reader shouldn't meet in a spelling: F♭, C♭, E♯, B♯ and any 𝄫/𝄪.
+private let ctOddNotes: Set<Spelled> = Set([Spelled("F♭"), Spelled("C♭"), Spelled("E♯"), Spelled("B♯")]
+    + (0..<7).flatMap { [Spelled($0, 2), Spelled($0, -2)] })
+private func ctClean(_ notes: [Spelled]) -> Bool { ctOddNotes.isDisjoint(with: notes) }
+/// A root works when every mask's chord exists; the piece's own chord spells cleanly; and — when the
+/// masks carry chord names — every mask's chord spells cleanly too (so no D♭m, which needs F♭: the
+/// minor masks get C♯m, and that pitch class sits out named rounds where a clean pair can't exist).
+private func ctRootOK(_ root: Spelled, _ q: ChordQuality, _ moods: [CTMood], named: Bool = false) -> Bool {
+    guard !moods.contains(where: { spellTriad(root, $0.quality) == nil }), let notes = spellTriad(root, q), ctClean(notes) else { return false }
+    return !named || moods.allSatisfy { spellTriad(root, $0.quality).map(ctClean) == true }
 }
 /// Scale-degree tunes (0 = tonic … 4 = 5th); every one uses the 3rd, the note that makes it major or minor.
 private let ctTunes: [[Int]] = [[0, 1, 2, 1, 0], [0, 2, 4, 2, 0], [4, 3, 2, 1, 0], [0, 1, 2, 3, 4, 2, 0], [2, 1, 0, 1, 2, 2, 2], [0, 2, 1, 3, 2, 0]]
@@ -97,7 +102,22 @@ private final class ComedyModel: ArcadeModel {
         item = CTItem(mood: .happy, root: Spelled("C"), kind: .block, events: [], options: [.happy, .sad], names: false, spelled: nil)
         super.init(key: GameID.comedyTragedy.rawValue)
     }
-    override func onBegin() { item.mood = .happy; next() }
+    /// Fresh run or resume after a pause: whatever was mid-piece is void (its "heard" callback and
+    /// any pending next-piece timer belong to a round that no longer exists).
+    override func onBegin() {
+        listening = false; singing = nil; playToken += 1
+        item.mood = .happy; next()
+    }
+
+    private var round = 0
+    /// Runs `f` after `t` seconds if still playing the same round.
+    private func later(_ t: Double, _ f: @escaping () -> Void) {
+        let r = round
+        DispatchQueue.main.asyncAfter(deadline: .now() + t) { [weak self] in
+            guard let self, self.phase == .playing, self.round == r else { return }
+            f()
+        }
+    }
     override func perLevel(_ level: Int) -> Int { level <= 2 ? 4 : 6 }
 
     /// How often each presentation comes up: a pair of chords, a single piece, the same tune as a
@@ -173,7 +193,7 @@ private final class ComedyModel: ArcadeModel {
         var root = Spelled("C")
         if Double.random(in: 0..<1) < ramp(0, 0.85, from: 2.3, to: 3.6) {
             let pool = mood.quality == .minor || mood.quality == .diminished || pres != 1 ? ctRootsMinor : ctRoots
-            repeat { root = pool.randomElement()! } while !ctRootOK(root, mood.quality, pres == 1 ? moods : [.happy, .sad])
+            repeat { root = pool.randomElement()! } while !ctRootOK(root, mood.quality, pres == 1 ? moods : [.happy, .sad], named: names)
         }
         let r = root.pc <= 6 ? 60 + root.pc : 48 + root.pc          // G3 … F♯4
         let q = mood.quality
@@ -210,10 +230,11 @@ private final class ComedyModel: ArcadeModel {
     }
 
     private func next() {
+        round += 1
         item = make(last: item.mood)
         revealed = false; chosen = nil; chosenSlot = nil; lesson = nil; performer = nil; heard = false
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
-            guard let self, self.phase == .playing else { return }
+        later(0.6) { [weak self] in
+            guard let self else { return }
             self.play { [weak self] in
                 guard let self else { return }
                 self.heard = true                               // the masks wake once it has all been heard
@@ -253,27 +274,21 @@ private final class ComedyModel: ArcadeModel {
             performer = m; shows += 1
             Sfx.play(.sparkle, volume: 0.6)
             hit()
-            DispatchQueue.main.asyncAfter(deadline: .now() + max(1.5, wait + 0.5)) { [weak self] in
-                guard let self, self.phase == .playing else { return }
-                self.next()
-            }
+            later(max(1.5, wait + 0.5)) { [weak self] in self?.next() }
         } else {
             performer = item.mood
-            lesson = item.seventh ? "It was \(item.name) — a \(item.mood.quality.word) chord with a 7th on top"
+            lesson = item.seventh ? "It was \(item.name) — a \(item.mood.word.lowercased()) (\(item.mood.quality.word)) chord with \(item.mood == .happy ? "a bluesy 7th" : "a 7th") on top"
                 : item.kind == .cadence ? "It ended \(item.mood.word) \(item.mood.emoji) — a \(item.mood.quality.word) key"
                 : item.names ? "It was \(item.name) — \(item.root.name) \(item.mood.quality.word)"
                 : "It was \(item.mood.word) \(item.mood.emoji) — \(item.mood.quality.word)"
             let lastHeart = miss(delay: wait + 3.2)
             // Hear it again, now knowing what it was; move on once it has finished.
-            DispatchQueue.main.asyncAfter(deadline: .now() + wait + 0.4) { [weak self] in
-                guard let self, self.phase == .playing else { return }
+            later(wait + 0.4) { [weak self] in
+                guard let self else { return }
                 self.listening = false
                 self.play { [weak self] in
-                    guard let self, self.phase == .playing, !lastHeart else { return }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { [weak self] in
-                        guard let self, self.phase == .playing else { return }
-                        self.next()
-                    }
+                    guard let self, !lastHeart else { return }
+                    self.later(0.7) { [weak self] in self?.next() }
                 }
             }
         }
@@ -290,23 +305,17 @@ private final class ComedyModel: ArcadeModel {
             performer = p.ask; shows += 1
             Sfx.play(.sparkle, volume: 0.6)
             hit()
-            DispatchQueue.main.asyncAfter(deadline: .now() + max(1.8, wait + 0.5)) { [weak self] in
-                guard let self, self.phase == .playing else { return }
-                self.next()
-            }
+            later(max(1.8, wait + 0.5)) { [weak self] in self?.next() }
         } else {
             performer = p.ask
             lesson = "Number \(ans + 1) was \(p.ask.word) \(p.ask.emoji) — \(p.ask.quality.word). Listen again!"
             let lastHeart = miss(delay: wait + 3.2)
-            DispatchQueue.main.asyncAfter(deadline: .now() + wait + 0.6) { [weak self] in
-                guard let self, self.phase == .playing else { return }
+            later(wait + 0.6) { [weak self] in
+                guard let self else { return }
                 self.listening = false
                 self.play { [weak self] in
-                    guard let self, self.phase == .playing, !lastHeart else { return }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { [weak self] in
-                        guard let self, self.phase == .playing else { return }
-                        self.next()
-                    }
+                    guard let self, !lastHeart else { return }
+                    self.later(0.7) { [weak self] in self?.next() }
                 }
             }
         }
@@ -758,6 +767,10 @@ private struct CTMaskFace: View {
         }
         for o in it.options where spellTriad(it.root, o.quality) == nil { fails.append("unspellable \(it.root.name)\(o.quality.suffix)") }
         if let notes = spellTriad(it.root, q), !ctOddNotes.isDisjoint(with: notes) { fails.append("odd spelling \(it.name)") }
+        if it.names {
+            for o in it.options where spellTriad(it.root, o.quality).map(ctClean) != true { fails.append("named mask \(it.maskName(o))") }
+            if it.options.contains(.sad) && it.maskName(.sad).hasPrefix("D♭") { fails.append("D♭m") }
+        }
     }
     model.level = 1; model.startLevel = 1
     NSLog("ComedyTragedy self-check: %@", fails.isEmpty ? "PASS" : "FAIL \(Array(Set(fails)).prefix(10))")

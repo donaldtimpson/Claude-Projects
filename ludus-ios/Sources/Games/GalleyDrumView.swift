@@ -95,10 +95,36 @@ private final class GalleyModel: ArcadeModel {
     private var token = 0
     private var botPlanned = -1
 
-    init() { super.init(key: GameID.galleyDrum.rawValue) }
+    private var freshRun = true
+    private var disruption: NSObjectProtocol?
+
+    init() {
+        super.init(key: GameID.galleyDrum.rawValue)
+        // A call, Siri or pulled headphones stop the click track mid-bar: judging against it would be
+        // unfair, so the run pauses (resume deals a fresh bar).
+        disruption = NotificationCenter.default.addObserver(forName: ToneSynth.disrupted, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.phase == .playing, self.stage != .idle, self.stage != .judged else { return }
+                self.pause()
+            }
+        }
+    }
+
+    override func begin(level start: Int? = nil) {
+        freshRun = true
+        super.begin(level: start)
+    }
     override func perLevel(_ level: Int) -> Int { 5 }
     override func onBegin() {
-        distance = 0; youPos = 0; rivalPos = 0; leg = level; docked = nil; legDone = false
+        if freshRun || leg != level {
+            // A new run (or a new leg): both galleys at the quay.
+            distance = 0; youPos = 0; rivalPos = 0; leg = level; docked = nil; legDone = false
+        } else if !legDone {
+            // Resuming after a pause: the race stands where it was — your galley as far as the
+            // level's progress, the rival not a stroke further.
+            youPos = Double(progress) / Double(perLevel(level))
+        }
+        freshRun = false
         next(after: 0.8)
     }
 

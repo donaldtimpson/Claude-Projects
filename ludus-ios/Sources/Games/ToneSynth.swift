@@ -21,9 +21,14 @@ import QuartzCore
 // (and a phone speaker) hears C6 as far louder than C4 at the same peak, so higher notes are
 // scaled down along a gentle equal-loudness curve, and the lowest ones nudged up a touch.
 //
-// Session: `.ambient` — it mixes with other audio and RESPECTS the silent switch, so a phone
-// with the ringer switch on silent plays nothing (iOS gives apps no way to read the switch).
+// Session: `.playback` with `.mixWithOthers` — these games are unplayable muted and children often
+// leave the silent switch on, so the Theatre plays through it (other audio keeps playing too).
 // `SoundCheck` (TheatreKit) shows a "turn sound on" hint when the volume is at zero.
+//
+// Disruptions: a phone call / Siri (session interruption), headphones pulled (route change) or
+// the hardware format changing (engine configuration change) stop the engine. ToneSynth
+// reactivates the session and restarts the engine on the next sound, and posts
+// `ToneSynth.disrupted` so a game judging against its click track (Galley Drum) can pause.
 
 /// piano = plucky keys; drum = soft kick; tom = the galley's big drum (pitched by `midi`);
 /// block = a woodblock click (metronome); chime = a glassy crystal bell (Echo's cave).
@@ -42,6 +47,10 @@ struct ToneEvent {
 @MainActor
 final class ToneSynth {
     static let shared = ToneSynth()
+    /// Posted (on the main queue) when an interruption, route change or engine reconfiguration
+    /// cut the sound off — anything timed against what was playing is now stale.
+    static let disrupted = Notification.Name("ToneSynthDisrupted")
+    private var observers: [NSObjectProtocol] = []
 
     /// Master level (0…1).
     var volume: Float = 0.9 { didSet { engine?.mainMixerNode.outputVolume = volume } }
@@ -96,6 +105,7 @@ final class ToneSynth {
         active = false
         idleCheck?.cancel()
         players.forEach { $0.stop() }
+        reverb?.reset()                  // no hall tail left to resurface on the next start
         engine?.stop()
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
@@ -104,6 +114,7 @@ final class ToneSynth {
     func silence() {
         guard engine?.isRunning == true else { return }
         players.forEach { $0.stop() }
+        reverb?.reset()                  // cut the hall's ring-out too (it would ring on ~1.5 s)
         reserved = [:]
         busyUntil = .distantPast
     }
@@ -212,11 +223,47 @@ final class ToneSynth {
         }
         reverb = rv; sendBus = bus
         e.mainMixerNode.outputVolume = volume
+        watchDisruptions(e)
         e.prepare()
         engine = e
         #if DEBUG
         if ProcessInfo.processInfo.environment["LUDUS_SYNTH_LOG"] != nil { installMeter(e) }
         #endif
+    }
+
+    /// Interruptions, route changes and engine reconfigurations: drop what was scheduled, get the
+    /// session back, and tell the games (the engine restarts itself on the next `play`).
+    private func watchDisruptions(_ e: AVAudioEngine) {
+        let nc = NotificationCenter.default
+        let s = AVAudioSession.sharedInstance()
+        func lost() {
+            players.forEach { $0.stop() }
+            reverb?.reset()
+            reserved = [:]; busyUntil = .distantPast
+            nc.post(name: Self.disrupted, object: self)
+        }
+        observers.append(nc.addObserver(forName: AVAudioSession.interruptionNotification, object: s, queue: .main) { [weak self] n in
+            let raw = n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            MainActor.assumeIsolated {
+                guard let self, self.active else { return }
+                if raw == AVAudioSession.InterruptionType.began.rawValue { lost() }
+                else { try? AVAudioSession.sharedInstance().setActive(true) }
+            }
+        })
+        observers.append(nc.addObserver(forName: AVAudioSession.routeChangeNotification, object: s, queue: .main) { [weak self] n in
+            let raw = n.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
+            MainActor.assumeIsolated {
+                guard let self, self.active, raw == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue else { return }
+                lost()
+            }
+        })
+        observers.append(nc.addObserver(forName: .AVAudioEngineConfigurationChange, object: e, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.active else { return }
+                try? AVAudioSession.sharedInstance().setActive(true)
+                lost()
+            }
+        })
     }
 
     /// How much of a sound goes to the hall: the loudest-voiced event decides (a click track with a
@@ -231,8 +278,9 @@ final class ToneSynth {
         players[i].destination(forMixer: bus, bus: sendInputs[i])?.volume = Self.sendLevel(events)
     }
 
-    /// Equal-loudness trim for pitched voices: −3 dB per ~1.5 octaves above middle C, a small lift
-    /// below it (capped), so a tune doesn't get shrill as it climbs.
+    /// Equal-loudness trim for pitched voices: gain = (C4 / f)^0.28 — about −1.7 dB per octave
+    /// above middle C (C6 ≈ 0.68, −3.4 dB), a small lift below it (capped at +1.4 dB), so a tune
+    /// doesn't get shrill as it climbs.
     nonisolated static func loudnessTrim(_ midi: Int) -> Float {
         let f = 440 * pow(2, Double(midi - 69) / 12)
         return Float(min(1.18, pow(261.6 / f, 0.28)))

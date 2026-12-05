@@ -36,8 +36,8 @@ private enum PMTask: Equatable {
     case interval(from: Int, steps: Int, down: Bool)
     /// Find the key you hear among `candidates` (empty = anywhere); `ref` is a lit, named key played first.
     case ear(target: Int, candidates: [Int], ref: Int?)
-    /// Play the heard tune from its lit first key; `song` names it.
-    case tune(notes: [Int], song: String?)
+    /// Play the heard tune from its lit first key, heard in its rhythm (`beats`); `song` names it.
+    case tune(notes: [Int], beats: [Double], song: String?)
 }
 
 private struct PMQuestion {
@@ -83,6 +83,8 @@ private final class PianoMouseModel: ArcadeModel {
     @Published var tunePos = 0              // notes of a tune played right so far
     @Published var goodKey: Int?            // a right note mid-tune flashes green
     @Published var listening = false        // the piano is playing the question
+    @Published var preview: Int?            // a candidate key sounding (and lit) before the mystery note
+    @Published var mystery = false          // the mystery note itself is sounding
     private var token = 0
 
     init() { super.init(key: GameID.pianoMouse.rawValue) }
@@ -159,15 +161,16 @@ private final class PianoMouseModel: ArcadeModel {
             }
             return one(.staff(step: step, note: Spelled(pmLetter(step), acc), bass: bass), [pmStaffMidi(step, acc)], k)
         case 8:
-            // Anywhere, against a reference: C4 played (and lit) first, then a note up to C5.
+            // Anywhere, against a reference: C4 played (and lit) first, then a note up to C5 — the
+            // keyboard shrinks to just that octave, so every key on it is a fair answer.
             let pool = chance(0.3, from: 7.5, to: 9.5) ? Array(61...72) : [62, 64, 65, 67, 69, 71, 72]
             let t = pool.randomElement()!
-            return one(.ear(target: t, candidates: [], ref: 60), [t])
+            return one(.ear(target: t, candidates: [], ref: 60), [t], 60...72)
         case 10:
             // A tune by ear: a song's first phrase, or a made-up stepwise one, from its lit first key.
             if Bool.random(), let s = folkSongs.filter({ Set($0.phrases[0].map(\.midi)).count >= 2 }).randomElement() {
                 let notes = s.phrases[0].map(\.midi)
-                return one(.tune(notes: notes, song: s.name), [notes[0]])
+                return one(.tune(notes: notes, beats: s.phrases[0].map(\.beats), song: s.name), [notes[0]])
             }
             let n = rampInt(3, 5, from: 7.8, to: 9.5)
             let ws = Array(whites.prefix(8))
@@ -177,7 +180,7 @@ private final class PianoMouseModel: ArcadeModel {
                 notes.append(ws[i])
             }
             if Set(notes).count == 1 { notes[n - 1] = ws[i == 0 ? 1 : i - 1] }
-            return one(.tune(notes: notes, song: nil), [notes[0]])
+            return one(.tune(notes: notes, beats: notes.map { _ in 1 }, song: nil), [notes[0]])
         default:
             let down = kind == 11
             let n = Int.random(in: 2...rampInt(4, 8, from: 7, to: 9))
@@ -207,11 +210,11 @@ private final class PianoMouseModel: ArcadeModel {
         token += 1
         q = pick(avoid: q.task)
         cheeseKey = nil; wrongKey = nil; reveal = []; revealText = nil; locked = false; mouseMood = .calm
-        tunePos = 0; goodKey = nil; listening = false
+        tunePos = 0; goodKey = nil; listening = false; preview = nil; mystery = false
         switch q.task {
         case .glow(let k): mouseKey = k
         case .interval(let from, _, _): mouseKey = from
-        case .tune(let notes, _): mouseKey = notes[0]
+        case .tune(let notes, _, _): mouseKey = notes[0]
         default: if !q.keys.contains(mouseKey) { mouseKey = q.keys.lowerBound + 4 }
         }
         // Pre-readers hear the job (voice), until the sheet is all notation.
@@ -244,19 +247,35 @@ private final class PianoMouseModel: ArcadeModel {
             self.listening = true; self.locked = true
             var len = 0.0
             switch self.q.task {
-            case .ear(let t, _, let ref):
-                if let ref {
-                    len = ToneSynth.shared.play([ToneEvent(at: 0, midi: ref, vel: 0.7, dur: 0.8),
-                                                 ToneEvent(at: 1.0, midi: t, vel: 0.75, dur: 1.0)])
-                } else { len = ToneSynth.shared.note(t, vel: 0.75, dur: 1.0) }
-            case .tune(let notes, _):
-                let beat = self.ramp(0.5, 0.36, from: 7.8, to: 10)
-                len = ToneSynth.shared.play(notes.enumerated().map { ToneEvent(at: Double($0.offset) * beat, midi: $0.element, vel: 0.72, dur: beat * 1.1) })
+            case .ear(let t, let cands, let ref):
+                // Never a perfect-pitch test: the glowing candidates each sound (and light) low → high
+                // first — or the lit C does — and only then the mystery note.
+                let refs = ref.map { [$0] } ?? cands.sorted()
+                let gap = 0.7
+                var ev = refs.enumerated().map { ToneEvent(at: Double($0.offset) * gap, midi: $0.element, vel: 0.68, dur: 0.6) }
+                let mysteryAt = Double(refs.count) * gap + 0.55
+                ev.append(ToneEvent(at: mysteryAt, midi: t, vel: 0.78, dur: 1.0))
+                len = ToneSynth.shared.play(ev)
+                for (i, k) in refs.enumerated() {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * gap) { [weak self] in
+                        guard let self, self.phase == .playing, self.token == tok else { return }
+                        self.preview = k
+                    }
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + mysteryAt - 0.25) { [weak self] in
+                    guard let self, self.phase == .playing, self.token == tok else { return }
+                    self.preview = nil; self.mystery = true
+                }
+            case .tune(let notes, let beats, _):
+                let beat = self.ramp(0.55, 0.4, from: 7.8, to: 10)
+                var at = 0.0, ev: [ToneEvent] = []
+                for (m, b) in zip(notes, beats) { ev.append(ToneEvent(at: at, midi: m, vel: 0.72, dur: b * beat * 1.05)); at += b * beat }
+                len = ToneSynth.shared.play(ev)
             default: break
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + max(0.3, len - 0.4)) { [weak self] in
                 guard let self, self.phase == .playing, self.token == tok else { return }
-                self.listening = false
+                self.listening = false; self.mystery = false; self.preview = nil
                 if self.revealText == nil && self.cheeseKey == nil { self.locked = false }
             }
         }
@@ -270,7 +289,7 @@ private final class PianoMouseModel: ArcadeModel {
     func press(_ k: Int) {
         guard phase == .playing, !locked, q.keys.contains(k) else { return }
         ToneSynth.shared.note(k, vel: 0.75)
-        if case .tune(let notes, _) = q.task {
+        if case .tune(let notes, _, _) = q.task {
             if notes[tunePos] == k {
                 tunePos += 1
                 mouseKey = k
@@ -291,7 +310,7 @@ private final class PianoMouseModel: ArcadeModel {
         if abs(k - mouseKey) > 2 { Sfx.play(.whoosh, volume: 0.4) }
         mouseKey = k
         cheeseKey = k
-        if case .tune(_, let song?) = q.task { revealText = "🎶 \(song)!" }
+        if case .tune(_, _, let song?) = q.task { revealText = "🎶 \(song)!" }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
             guard let self, self.phase == .playing else { return }
             self.nibble += 1; self.mouseMood = .glee
@@ -313,23 +332,36 @@ private final class PianoMouseModel: ArcadeModel {
         // Show the answer nearest the tap (a whole colour shows all of them; a tune shows the note it wanted).
         let show: [Int]
         if case .color = q.task { show = Array(q.answers) }
-        else if case .tune(let notes, _) = q.task { show = [notes[tunePos]] }
+        else if case .tune(let notes, _, _) = q.task { show = [notes[tunePos]] }
         else { show = [q.answers.min(by: { abs($0 - k) < abs($1 - k) })!] }
         reveal = Set(show)
         revealText = teach(tapped: k)
         let tok = token
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
-            guard let self, self.phase == .playing, self.token == tok, let first = show.first else { return }
-            self.mouseKey = first
-            ToneSynth.shared.note(first, vel: 0.65)
-        }
         var wait = 2.3
-        if case .tune(let notes, _) = q.task {
-            // Hear the whole tune again, now that the next note is showing.
-            wait = 3.4 + Double(notes.count) * 0.45
+        if case .ear(_, _, let ref?) = q.task, let ans = show.first {
+            // Against the reference: C (lit blue) then the answer (lit green), so the gap is heard.
+            wait = 3.0
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in
+                guard let self, self.phase == .playing, self.token == tok else { return }
+                self.mouseKey = ans
+                ToneSynth.shared.play([ToneEvent(at: 0, midi: ref, vel: 0.66, dur: 0.7), ToneEvent(at: 0.85, midi: ans, vel: 0.72, dur: 1.0)])
+            }
+        } else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+                guard let self, self.phase == .playing, self.token == tok, let first = show.first else { return }
+                self.mouseKey = first
+                ToneSynth.shared.note(first, vel: 0.65)
+            }
+        }
+        if case .tune(let notes, let beats, _) = q.task {
+            // Hear the whole tune again (in its rhythm), now that the next note is showing.
+            let beat = 0.5
+            wait = 3.0 + beats.reduce(0, +) * beat
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) { [weak self] in
                 guard let self, self.phase == .playing, self.token == tok else { return }
-                ToneSynth.shared.play(notes.enumerated().map { ToneEvent(at: Double($0.offset) * 0.45, midi: $0.element, vel: 0.7, dur: 0.5) })
+                var at = 0.0, ev: [ToneEvent] = []
+                for (m, b) in zip(notes, beats) { ev.append(ToneEvent(at: at, midi: m, vel: 0.7, dur: b * beat * 1.05)); at += b * beat }
+                ToneSynth.shared.play(ev)
             }
         }
         let last = miss(delay: wait - 0.1)
@@ -369,7 +401,7 @@ private final class PianoMouseModel: ArcadeModel {
             }
             if cands.count == 2 { return t > k ? "It was the HIGHER one ➡️" : "It was the LOWER one ⬅️" }
             return "It was \(t > k ? "higher ⬆️" : "lower ⬇️")" + (d >= 2.4 ? " — \(name)" : "")
-        case .tune(let notes, _):
+        case .tune(let notes, _, _):
             let want = notes[tunePos], name = whiteKeyName(want).name
             guard tunePos > 0 else { return "The tune starts on the blue key — \(name)" }
             let prev = notes[tunePos - 1]
@@ -380,7 +412,7 @@ private final class PianoMouseModel: ArcadeModel {
     override func botAct(correct: Bool) {
         guard phase == .playing, !locked else { return }
         var right = Array(q.answers)
-        if case .tune(let notes, _) = q.task { right = [notes[tunePos]] }
+        if case .tune(let notes, _, _) = q.task { right = [notes[tunePos]] }
         let wrong = q.keys.filter { !right.contains($0) && (q.task.isTune || !q.answers.contains($0)) }
         if let k = (correct || wrong.isEmpty ? right : wrong).randomElement() { press(k) }
     }
@@ -542,7 +574,7 @@ private struct PMMusicDesk: View {
                 NoteName(note: s, size: 38, color: ink)
             }
         case .ear(_, let cands, let ref):
-            Text(model.listening ? "Listen…" : (ref != nil ? "C first… then which key?" : cands.count == 2 ? "Which key did you hear?" : "Which one did you hear?"))
+            Text(model.listening ? (model.mystery ? "…and the mystery note!" : (ref != nil ? "Here's C…" : "Here are the keys…")) : (ref != nil ? "C first… then which key?" : cands.count == 2 ? "Which key did you hear?" : "Which one did you hear?"))
                 .font(luFont(24)).foregroundStyle(ink).minimumScaleFactor(0.6).lineLimit(2)
         case .tune: Text(model.listening ? "Listen…" : "Play the tune back!").font(luFont(24)).foregroundStyle(ink).minimumScaleFactor(0.6)
         case .interval(let from, let n, let down):
@@ -559,7 +591,7 @@ private struct PMMusicDesk: View {
         case .ear(_, let cands, let ref):
             if ref != nil { return "The blue key is C · the mystery note is higher" }
             return cands.count == 2 ? "One of the 2 glowing keys" : "One of the glowing keys"
-        case .tune(let notes, _): return "It starts on the blue key · \(notes.count) notes"
+        case .tune(let notes, _, _): return "It starts on the blue key · \(notes.count) notes"
         default: return nil
         }
     }
@@ -658,9 +690,10 @@ private struct PMKeyboard: View {
         if isCandidate(k) { return black ? Color(hex: 0x2a5a7a) : Color(hex: 0xd4ecfa) }
         if case .glow(let g) = model.q.task, g == k { return Color(hex: Lu.gold) }
         if model.goodKey == k { return Color(hex: Lu.mint) }
+        if model.preview == k { return black ? Color(hex: 0x3a7ab0) : Color(hex: 0x9fd4f4) }
         if case .interval(let from, _, _) = model.q.task, from == k { return Color(hex: Lu.sky) }
         if case .ear(_, _, let ref?) = model.q.task, ref == k { return Color(hex: Lu.sky) }
-        if case .tune(let notes, _) = model.q.task, notes[0] == k, model.tunePos == 0 { return Color(hex: Lu.sky) }
+        if case .tune(let notes, _, _) = model.q.task, notes[0] == k, model.tunePos == 0 { return Color(hex: Lu.sky) }
         if pressed == k { return black ? Color(hex: 0x4a4458) : Color(hex: 0xd8d0c0) }
         return black ? Color(hex: 0x15121c) : Color(hex: 0xfaf4e6)
     }
@@ -786,10 +819,12 @@ private struct PMGlowRing: View {
         case .ear(let t, let c, let ref):
             seen.insert(ref != nil ? "ear-any" : "ear-\(c.count)")
             if q.answers != [t] || (!c.isEmpty && !c.contains(t)) || Set(c).count != c.count { fails.append("ear \(t) \(c)") }
-            if let ref, t <= ref || t > ref + 12 { fails.append("ear ref \(t)") }
+            if let ref, t <= ref || t > ref + 12 || q.keys != ref...(ref + 12) { fails.append("ear ref \(t)") }
             if c.count == 2, abs(c[0] - c[1]) < 2 { fails.append("ear pair \(c)") }
-        case .tune(let notes, let song):
+        case .tune(let notes, let beats, let song):
             seen.insert("tune")
+            if beats.count != notes.count || beats.contains(where: { $0 <= 0 }) { fails.append("tune beats") }
+            if let song, folkSongs.first(where: { $0.name == song })?.phrases[0].map(\.beats) != beats { fails.append("tune rhythm \(song)") }
             if notes.count < 3 || !notes.allSatisfy({ q.keys.contains($0) }) || q.answers != [notes[0]] || Set(notes).count < 2 { fails.append("tune \(notes)") }
             if let song, folkSongs.first(where: { $0.name == song })?.phrases[0].map(\.midi) != notes { fails.append("tune song \(song)") }
         }

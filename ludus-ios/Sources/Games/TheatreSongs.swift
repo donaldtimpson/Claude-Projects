@@ -4,7 +4,8 @@ import Foundation
 //
 // The openings of well-known public-domain songs, with their real rhythms, written phrase by
 // phrase so a game can ask for just the first bit (Hot Cross Buns' "E D C") or more of it.
-// Every note is a white key from middle C up (C4 … A4); durations are in quarter-note beats
+// Every note is a white key in the octave starting at middle C — a letter means C4 … B4, and the
+// highest any song here reaches is A4; durations are in quarter-note beats
 // (6/8 songs written in quarters: an eighth = 0.5, a dotted quarter = 1.5).
 //
 // Echo's Cave sings them (copy her / spot her wrong note); Piano Mouse asks for their first phrase.
@@ -15,7 +16,7 @@ struct SongNote: Equatable { let midi: Int; let beats: Double }
 struct FolkSong {
     let name: String
     let emoji: String
-    /// Phrases as written: letters (C4…B4) and beats, e.g. ("E D C", "1 1 2").
+    /// Phrases as written: letters (each one the white key in C4…B4) and beats, e.g. ("E D C", "1 1 2").
     let written: [(letters: String, beats: String)]
     /// Very well known (safe for "Echo sang one note WRONG — which?").
     let famous: Bool
@@ -78,7 +79,7 @@ private let folkCheck: [String: String] = [
 ]
 
 /// Every song: letters match the hand-written melody, letters/beats line up, phrases fill whole
-/// beats (a 6/8 phrase may end on a half), notes are white keys C4…B4.
+/// beats (a 6/8 phrase may end on a half), notes are white keys within C4…B4.
 func folkSongCheck() -> [String] {
     var fails: [String] = []
     for s in folkSongs {
