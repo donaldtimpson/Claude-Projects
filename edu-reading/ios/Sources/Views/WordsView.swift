@@ -49,16 +49,18 @@ struct WordsView: View {
             let w = pool[min(i, pool.count - 1)]
             ZStack {
                 if flipped {
-                    VStack(spacing: 16) {
-                        Spacer()
-                        if let img = w.image {
-                            Text(img).font(.system(size: 160))
-                        } else {
-                            Image(systemName: "speaker.wave.2.circle.fill")
-                                .font(.system(size: 96)).foregroundStyle(accent)
+                    DeckScaled { k in
+                        VStack(spacing: 16) {
+                            Spacer()
+                            if let img = w.image {
+                                Text(img).font(.system(size: 160 * k))
+                            } else {
+                                Image(systemName: "speaker.wave.2.circle.fill")
+                                    .font(.system(size: 96 * k)).foregroundStyle(accent)
+                            }
+                            phonics(w.word, size: 52 * k)
+                            Spacer()
                         }
-                        phonics(w.word, size: 52)
-                        Spacer()
                     }
                     .transition(.scale.combined(with: .opacity))
                 } else {

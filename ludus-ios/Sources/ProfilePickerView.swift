@@ -137,7 +137,11 @@ struct ProfilePickerView: View {
             withAnimation(.spring(response: 0.55, dampingFraction: 0.8)) { shown = true }
             // Never named anyone: the first question is who has been playing so far.
             if profiles.all.isEmpty { editing = .first }
+            else if profiles.all.count > 1 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { ShellVoice.say("Who's playing? Tap your seal!") }
+            }
         }
+        .onDisappear { ShellVoice.stop() }
     }
 
     // MARK: Chrome
@@ -490,7 +494,7 @@ private struct PlayerEditor: View {
             }
             Button("Keep", role: .cancel) {}
         } message: {
-            Text("Their coins, laurels, levels and villa will be gone for good. This can’t be undone.")
+            Text("Their coins, laurels, levels and album will be gone for good. This can’t be undone.")
         }
     }
 
@@ -532,8 +536,8 @@ private struct PlayerEditor: View {
 
     private var note: String? {
         switch mode {
-        case .first: return "Their coins, laurels and villa stay theirs. Next you can add another player."
-        case .add: return "A fresh start: their own coins, laurels and villa."
+        case .first: return "Their coins, laurels and album stay theirs. Next you can add another player."
+        case .add: return "A fresh start: their own coins, laurels and album."
         case .edit: return nil
         }
     }

@@ -38,7 +38,8 @@ struct SessionView: View {
                 }
             }
         }
-        .overlay(alignment: .bottom) { if !finished { progressDots.padding(.bottom, 4) } }
+        // Decks and books carry their own dots; two rows stacked read as noise.
+        .overlay(alignment: .bottom) { if !finished && !(at < plan.count && !showingNext && plan[at].hasOwnDots) { progressDots.padding(.bottom, 4) } }
         // A way past an activity that isn't working today, without losing the
         // session (and its sticker) — the back button leaves the whole session.
         .overlay(alignment: .bottomTrailing) {

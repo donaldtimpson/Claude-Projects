@@ -9,7 +9,7 @@ import Foundation
 //
 // Coordinates: x right, y DOWN. Letters sit on three-line paper — y 0 is the top
 // line, 0.5 the dashed midline, 1 the baseline, 1.5 the bottom of a descender.
-// Pictures use a 0–1 square.
+// Draw-studio pictures (DrawLibrary.swift) use the same language on a 0–1 square.
 //
 // A tiny path language, one stroke per `|`:
 //   M x y        move (starts the stroke)      L x y   line to
@@ -92,35 +92,6 @@ enum Strokes {
         "9": "A .27 .3 .27 0 -360 L .5 1",
     ]
 
-    /// Pictures for the Draw lane, in the order pre-writing skills develop: a
-    /// straight line down, then across, a circle, circles with lines, crossing
-    /// diagonals, a triangle, a square, zigzags, waves, arcs, a spiral — and then
-    /// pictures that combine them. Each finishes as its emoji, so the reward is
-    /// the thing the child drew coming to life.
-    struct Picture { let name: String; let emoji: String; let path: String }
-    static let pictures: [Picture] = [
-        Picture(name: "rain", emoji: "🌧️", path: "M .25 .15 L .25 .55 | M .5 .3 L .5 .7 | M .75 .45 L .75 .85"),
-        Picture(name: "ladder", emoji: "🪜", path: "M .3 .05 L .3 .95 | M .7 .05 L .7 .95 | M .3 .27 L .7 .27 | M .3 .5 L .7 .5 | M .3 .73 L .7 .73"),
-        Picture(name: "ball", emoji: "⚽", path: "A .5 .5 .38 -90 -450"),
-        Picture(name: "apple", emoji: "🍎", path: "A .5 .58 .33 -90 -450 | M .5 .25 L .53 .07"),
-        Picture(name: "sun", emoji: "☀️", path: "A .5 .5 .2 -90 -450 | M .5 .2 L .5 .04 | M .5 .8 L .5 .96 | M .2 .5 L .04 .5 | M .8 .5 L .96 .5"),
-        Picture(name: "balloon", emoji: "🎈", path: "E .5 .35 .25 .3 -90 -450 | M .5 .65 L .44 .75 L .56 .85 L .5 .96"),
-        Picture(name: "snowman", emoji: "⛄", path: "A .5 .27 .15 -90 -450 | A .5 .67 .25 -90 -450"),
-        Picture(name: "kite", emoji: "🪁", path: "M .5 .05 L .8 .4 L .5 .8 L .2 .4 L .5 .05 | M .5 .8 L .44 .89 L .56 .96"),
-        Picture(name: "tent", emoji: "⛺", path: "M .5 .15 L .1 .85 L .9 .85 L .5 .15"),
-        Picture(name: "house", emoji: "🏠", path: "M .2 .45 L .2 .9 L .8 .9 L .8 .45 L .2 .45 | M .12 .48 L .5 .12 L .88 .48"),
-        Picture(name: "mountains", emoji: "⛰️", path: "M .05 .8 L .25 .35 L .45 .8 L .65 .25 L .95 .8"),
-        Picture(name: "waves", emoji: "🌊", path: "W .05 .45 .95 .12 2 | W .05 .7 .95 .12 2"),
-        Picture(name: "rainbow", emoji: "🌈", path: "A .5 .8 .4 180 360 | A .5 .8 .28 180 360 | A .5 .8 .16 180 360"),
-        Picture(name: "snail", emoji: "🐌", path: "S .5 .5 .38 2.5"),
-        Picture(name: "fish", emoji: "🐟", path: "E .42 .5 .3 .2 -180 180 | M .72 .5 L .93 .32 L .93 .68 L .72 .5"),
-        Picture(name: "star", emoji: "⭐", path: "M .5 .07 L .76 .88 L .07 .38 L .93 .38 L .24 .88 L .5 .07"),
-        Picture(name: "moon", emoji: "🌙", path: "A .5 .5 .38 -60 -300 A .8 .5 .348 108 252"),
-        Picture(name: "tree", emoji: "🌳", path: "M .5 .95 L .5 .58 | A .5 .35 .24 90 -270"),
-        Picture(name: "car", emoji: "🚗", path: "M .1 .65 L .1 .45 L .3 .45 L .4 .25 L .65 .25 L .75 .45 L .9 .45 L .9 .65 L .1 .65 | A .3 .72 .1 -90 -450 | A .72 .72 .1 -90 -450"),
-        Picture(name: "cat", emoji: "🐱", path: "A .5 .58 .32 -90 -450 | M .25 .38 L .22 .1 L .42 .28 | M .58 .28 L .78 .1 L .75 .38"),
-    ]
-
     static func strokes(for glyph: String) -> [Stroke]? {
         guard let src = lower[glyph] ?? upper[glyph] ?? digits[glyph] else { return nil }
         return parse(src)
@@ -190,7 +161,7 @@ enum Strokes {
 #if DEBUG
 import SwiftUI
 
-/// Debug only (`-screen strokesheet [lower|upper|digits|pictures]`): every item's
+/// Debug only (`-screen strokesheet [lower|upper|digits]`): every item's
 /// strokes at once, start dots numbered, so a wrong stroke is seen, not trusted.
 struct StrokeSheet: View {
     let set: String
@@ -198,7 +169,6 @@ struct StrokeSheet: View {
         switch set {
         case "upper": return Strokes.upper.keys.sorted().map { ($0, Strokes.parse(Strokes.upper[$0]!), true) }
         case "digits": return Strokes.digits.keys.sorted().map { ($0, Strokes.parse(Strokes.digits[$0]!), true) }
-        case "pictures": return Strokes.pictures.map { ($0.emoji, Strokes.parse($0.path), false) }
         default: return Strokes.lower.keys.sorted().map { ($0, Strokes.parse(Strokes.lower[$0]!), true) }
         }
     }

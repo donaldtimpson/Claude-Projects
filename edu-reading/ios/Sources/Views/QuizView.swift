@@ -120,8 +120,6 @@ struct QuizView: View {
                     }
                     .buttonStyle(.plain)
                 }
-                Text(reads ? "Find the picture" : "Tap to hear it again")
-                    .font(.andika(13)).foregroundStyle(Skin.live.onSkySoft)
             }
         }
     }
@@ -211,7 +209,14 @@ struct QuizView: View {
         // Distractors come from the SAME deck where possible: a child choosing
         // between a dog and a rocket has learned nothing, and choosing between a
         // dog and a fox has.
-        var others = pool.filter { $0.category == answer.category && $0.word != answer.word }
+        // …and of the same KIND: a lone photo among drawings (or the reverse) is a
+        // giveaway that has nothing to do with the word.
+        let photo = Pictures.photo(answer.word) != nil
+        let sameKind = pool.filter { $0.word != answer.word && (Pictures.photo($0.word) != nil) == photo }
+        var others = sameKind.filter { $0.category == answer.category }
+        if others.count < settings.quizChoices - 1 {
+            others += sameKind.filter { !others.contains($0) }
+        }
         if others.count < settings.quizChoices - 1 {
             others += pool.filter { $0.word != answer.word && !others.contains($0) }
         }

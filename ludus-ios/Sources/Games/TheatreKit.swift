@@ -81,6 +81,22 @@ func intervalName(_ n: Int) -> String {
     }
 }
 
+/// A note name set as type, not as a string: the letter in the serif face and its ♯/♭ drawn
+/// from the system face (the serif has no accidentals, so a fallback glyph used to float off
+/// on its own — "D ♭"), sized and raised to sit snug against the letter like printed music.
+struct NoteName: View {
+    let note: Spelled
+    var size: CGFloat = 30
+    var color: Color = Color(hex: Lu.ink)
+    var body: some View {
+        let sym = [-2: "𝄫", -1: "♭", 0: "", 1: "♯", 2: "𝄪"][note.acc] ?? ""
+        (Text(Spelled.letters[note.letter]).font(luSerif(size, .black))
+            + Text(sym).font(.system(size: size * 0.74, weight: .bold)).baselineOffset(size * (note.acc < 0 ? 0.08 : 0.2)))
+            .foregroundStyle(color)
+            .fixedSize()
+    }
+}
+
 #if DEBUG
 /// Spot-checks the theory helpers against hand-written spellings (LUDUS_SELFCHECK logs the result).
 func theatreTheoryCheck() -> [String] {
@@ -252,37 +268,56 @@ struct StageMouse: View {
     }
 }
 
-/// A treble staff with one note on it (positions from middle C = 0, one per letter step), drawn
-/// with lines and an ellipse; the clef is drawn too (no music font needed).
+/// A treble (or, with `bass`, a bass) staff with one note on it (positions from middle C = 0, one
+/// per letter step), drawn with lines and an ellipse; the clef is drawn too (no music font needed).
 struct TrebleStaff: View {
-    /// Letter steps above middle C (0 = C4 … 9 = E5).
+    /// Letter steps above middle C (0 = C4 … 11 = G5; negative below, −7 = C3).
     let step: Int
     var accidental: Int = 0
     var ink: Color = Color(hex: 0x2a1a10)
     var noteColor: Color = Color(hex: 0x2a1a10)
+    /// Bass clef: bottom line G2, top line A3, middle C on a ledger line above.
+    var bass = false
     var body: some View {
         Canvas { c, s in
             let gap = s.height / 6.6
-            let bottom = s.height * 0.5 + gap * 2          // E4 line
+            let bottom = s.height * 0.5 + gap * 2          // the bottom line (E4 treble, G2 bass)
             for i in 0..<5 {
                 var p = Path(); let y = bottom - CGFloat(i) * gap
                 p.move(to: CGPoint(x: 0, y: y)); p.addLine(to: CGPoint(x: s.width, y: y))
                 c.stroke(p, with: .color(ink), lineWidth: 1.6)
             }
-            // Clef: the G-clef glyph sized to the staff.
-            let clef = Text("𝄞").font(.system(size: gap * 6.4)).foregroundColor(ink)
-            c.draw(clef, at: CGPoint(x: gap * 1.6, y: bottom - gap * 1.55), anchor: .center)
+            if bass {
+                // F clef: a bold hook curling from the F line (4th line), plus its two dots
+                // either side of that line.
+                let fy = bottom - 3 * gap, x0 = gap * 0.9
+                c.fill(Path(ellipseIn: CGRect(x: x0 - gap * 0.42, y: fy - gap * 0.42, width: gap * 0.84, height: gap * 0.84)), with: .color(ink))
+                var hook = Path()
+                hook.move(to: CGPoint(x: x0, y: fy - gap * 0.1))
+                hook.addCurve(to: CGPoint(x: x0 + gap * 2.3, y: fy + gap * 0.3),
+                              control1: CGPoint(x: x0 + gap * 0.2, y: fy - gap * 1.5), control2: CGPoint(x: x0 + gap * 2.4, y: fy - gap * 1.2))
+                hook.addCurve(to: CGPoint(x: x0 - gap * 0.1, y: fy + gap * 3.0),
+                              control1: CGPoint(x: x0 + gap * 2.2, y: fy + gap * 1.6), control2: CGPoint(x: x0 + gap * 1.0, y: fy + gap * 2.6))
+                c.stroke(hook, with: .color(ink), style: StrokeStyle(lineWidth: gap * 0.32, lineCap: .round))
+                for dy in [-0.5, 0.5] {
+                    c.fill(Path(ellipseIn: CGRect(x: x0 + gap * 2.75, y: fy + dy * gap - gap * 0.2, width: gap * 0.4, height: gap * 0.4)), with: .color(ink))
+                }
+            } else {
+                // Clef: the G-clef glyph sized to the staff.
+                let clef = Text("𝄞").font(.system(size: gap * 6.4)).foregroundColor(ink)
+                c.draw(clef, at: CGPoint(x: gap * 1.6, y: bottom - gap * 1.55), anchor: .center)
+            }
             // The note
-            let pos = step - 2                                // E4 = 0 on the bottom line
+            let pos = step - (bass ? -10 : 2)               // the bottom line = 0
             let y = bottom - CGFloat(pos) * gap / 2
             let x = s.width * 0.62
-            if pos <= -2 {                                    // ledger lines below (C4)
+            if pos <= -2 {                                    // ledger lines below (C4 treble)
                 var l = -2
                 while l >= pos { var p = Path(); let ly = bottom - CGFloat(l) * gap / 2
                     p.move(to: CGPoint(x: x - gap * 1.1, y: ly)); p.addLine(to: CGPoint(x: x + gap * 1.1, y: ly))
                     c.stroke(p, with: .color(ink), lineWidth: 1.6); l -= 2 }
             }
-            if pos >= 10 {
+            if pos >= 10 {                                    // ledger lines above (C4 bass)
                 var l = 10
                 while l <= pos { var p = Path(); let ly = bottom - CGFloat(l) * gap / 2
                     p.move(to: CGPoint(x: x - gap * 1.1, y: ly)); p.addLine(to: CGPoint(x: x + gap * 1.1, y: ly))
