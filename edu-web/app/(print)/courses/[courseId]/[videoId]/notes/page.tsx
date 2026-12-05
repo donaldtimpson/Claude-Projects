@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
-import { db } from "@/lib/db";
+import { getPrintNote } from "@/lib/catalog";
 import MarkdownNotes from "@/components/MarkdownNotes";
 import PrintControls from "@/components/PrintControls";
 
@@ -13,7 +13,7 @@ export async function generateMetadata({
   params: Promise<{ courseId: string; videoId: string }>;
 }): Promise<Metadata> {
   const { videoId } = await params;
-  const video = await db.video.findUnique({ where: { id: videoId }, select: { title: true } });
+  const video = await getPrintNote(videoId);
   return { title: video ? `${video.title} — Notes` : "Lecture Notes", robots: { index: false } };
 }
 
@@ -29,10 +29,7 @@ export default async function PrintNotesPage({
 }) {
   const { courseId, videoId } = await params;
 
-  const video = await db.video.findUnique({
-    where: { id: videoId },
-    include: { course: { select: { title: true } }, lectureNote: true },
-  });
+  const video = await getPrintNote(videoId);
 
   if (!video || video.courseId !== courseId || !video.lectureNote) notFound();
 

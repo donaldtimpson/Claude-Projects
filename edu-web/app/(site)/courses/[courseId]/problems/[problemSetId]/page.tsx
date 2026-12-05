@@ -10,6 +10,7 @@ import ProblemSetHomework, {
 } from "@/components/ProblemSetHomework";
 import { pairProblemSet, canSeeSolutions } from "@/lib/problem-sets";
 import { sortLectures } from "@/lib/lectures";
+import { getProblemSetPage } from "@/lib/catalog";
 
 export const dynamic = "force-dynamic";
 
@@ -25,16 +26,10 @@ export default async function ProblemSetPage({
   params: Promise<{ courseId: string; problemSetId: string }>;
 }) {
   const { courseId, problemSetId } = await params;
-  const ps = await db.problemSet.findUnique({
-    where: { id: problemSetId },
-    include: {
-      course: { select: { id: true, title: true, manualOrder: true } },
-      videos: {
-        include: { video: { select: { id: true, title: true, position: true } } },
-      },
-    },
-  });
-  if (!ps || ps.courseId !== courseId || ps.isDraft) notFound();
+  const page = await getProblemSetPage(problemSetId);
+  if (!page) notFound();
+  const { ps, courseVideos, siblings } = page;
+  if (ps.courseId !== courseId || ps.isDraft) notFound();
 
   const showSolutions =
     canSeeSolutions({ solutionsPublic: ps.solutionsPublic }) &&
@@ -43,10 +38,6 @@ export default async function ProblemSetPage({
 
   // Covered lectures in course order (lib/lectures: chronological unless the
   // course is hand-ordered; Video.position alone runs backwards on some playlists).
-  const courseVideos = await db.video.findMany({
-    where: { courseId },
-    select: { id: true, position: true, publishedAt: true },
-  });
   const order = new Map(
     sortLectures(courseVideos, ps.course.manualOrder).map((v, i) => [v.id, i]),
   );
@@ -56,11 +47,6 @@ export default async function ProblemSetPage({
 
   // Sibling problem sets (published only) for prev/next nav — same order as the
   // course page lists them (oldest first).
-  const siblings = await db.problemSet.findMany({
-    where: { courseId, isDraft: false },
-    orderBy: { createdAt: "asc" },
-    select: { id: true, title: true },
-  });
   const currentIdx = siblings.findIndex((s) => s.id === ps.id);
   const prevSet = currentIdx > 0 ? siblings[currentIdx - 1] : null;
   const nextSet =

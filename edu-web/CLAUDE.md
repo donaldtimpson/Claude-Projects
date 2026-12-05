@@ -101,7 +101,13 @@ and the site was down for days. Guard rails:
 - **Freshness is automatic:** a Prisma extension in `lib/db.ts` expires the `catalog` tag on any
   write to a model in `CATALOG_MODELS`. Writes from CLI scripts (separate client) show up within
   an hour. Add a model to `CATALOG_MODELS` if a cached page starts showing it.
-- `app/robots.ts` turns away AI/SEO crawlers and keeps all bots off per-user and query pages.
+- **Crawlers:** `lib/bots.ts` is the one block list. `app/robots.ts` asks those bots to stay out
+  (and keeps every bot off per-user, query and print pages); `proxy.ts` hard-403s them, since
+  robots.txt is only advisory and new bots aren't on it. Dec 2026: an unlisted `meta-webindexer`
+  plus two uncached pages (problem set, print notes) kept the DB awake ~80% of the time.
+- **Finding the culprit:** the Hobby plan's `vercel logs` only reaches back 30 min and is unreliable;
+  use the dashboard instead: Observability → **AI Traffic** (bots by name) and **CDN Requests**
+  (by route). Neon's per-hour usage API is paid-only; `pg_stat_activity` shows the last queries.
 - Neon compute is capped at 0.25 CU (set in the Neon console, project TimpsonCourses).
 
 ## Design system & theming (dark default + light)

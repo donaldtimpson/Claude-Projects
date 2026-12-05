@@ -207,3 +207,43 @@ export const getCourseMapData = cachedCatalog("course-map", async () => {
   ]);
   return { courses, links };
 });
+
+// Public problem-set page: the set, its course's lecture order (for the Covers
+// chips), and published siblings for prev/next. The viewer's own homework stays live.
+export const getProblemSetPage = cachedCatalog("problem-set", async (problemSetId: string) => {
+  const ps = await db.problemSet.findUnique({
+    where: { id: problemSetId },
+    include: {
+      course: { select: { id: true, title: true, manualOrder: true } },
+      videos: {
+        include: { video: { select: { id: true, title: true, position: true } } },
+      },
+    },
+  });
+  if (!ps) return null;
+  const [courseVideos, siblings] = await Promise.all([
+    db.video.findMany({
+      where: { courseId: ps.courseId },
+      select: { id: true, position: true, publishedAt: true },
+    }),
+    db.problemSet.findMany({
+      where: { courseId: ps.courseId, isDraft: false },
+      orderBy: { createdAt: "asc" },
+      select: { id: true, title: true },
+    }),
+  ]);
+  return { ps, courseVideos, siblings };
+});
+
+// Printable lecture notes (drafts included; the page decides who may see one).
+export const getPrintNote = cachedCatalog("print-note", (videoId: string) =>
+  db.video.findUnique({
+    where: { id: videoId },
+    select: {
+      title: true,
+      courseId: true,
+      course: { select: { title: true } },
+      lectureNote: { select: { content: true, isDraft: true } },
+    },
+  }),
+);
