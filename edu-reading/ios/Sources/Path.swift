@@ -81,7 +81,10 @@ enum LearningPath {
             acts.insert(review, at: min(1, acts.count))
         }
         if !Voice.shared.hasAnyLetterAudio { acts.removeAll(where: \.needsSounds) }
-        return Array(acts.prefix(5))
+        // Every session closes with a picture to draw — the part children ask for,
+        // and a calm way to end. (Steps that already draw keep theirs at the end.)
+        acts.removeAll { if case .draw = $0 { return true }; return false }
+        return Array(acts.prefix(4)) + [.draw(1)]
     }
 
     // MARK: building

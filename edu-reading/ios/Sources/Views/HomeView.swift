@@ -54,7 +54,7 @@ struct HomeView: View {
                         GridTile(emoji: "📚", tint: 0x2E9E4F, name: "Little Books") { BooksView() }
                     }
                     section("WRITE") {
-                        GridTile(emoji: "🖍️", tint: 0xE0724E, name: "Draw") { TraceView(pictures: true) }
+                        GridTile(emoji: "🖍️", tint: 0xE0724E, name: "Draw") { DrawHub() }
                         GridTile(emoji: "✏️", tint: 0x7A5EA8, name: "Trace") { TraceView() }
                         GridTile(emoji: "🧩", tint: 0xC98A3E, name: "Build a Word") { SpellView() }
                     }
