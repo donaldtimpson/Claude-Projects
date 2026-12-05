@@ -133,6 +133,19 @@ private enum MMMark: String, CaseIterable {
         }
     }
 
+    /// The lesson said aloud after a miss (pre-readers; pictures only appear below 3.2).
+    var spokenLesson: String {
+        switch self {
+        case .lion: return "The lion means loud. Hold the baton up high!"
+        case .mouse: return "The mouse means soft. Keep the baton down low."
+        case .rabbit: return "The rabbit means fast. Tap quickly!"
+        case .turtle: return "The turtle means slow. Tap slowly."
+        case .grow: return "Getting louder. Slide the baton up!"
+        case .shrink: return "Getting softer. Slide the baton down."
+        default: return ""
+        }
+    }
+
     /// Said aloud as the picture reaches the band (pre-readers).
     var spoken: String {
         switch self {
@@ -216,7 +229,7 @@ private struct MMSection: Identifiable, Equatable {
     let start: Int                        // global beat
     let beats: Int
     let marks: [MMMark]
-    let reqs: [MMReq]
+    var reqs: [MMReq]
     var help: Bool
     var need: Double = 0.6                // fraction of judged beats that must be in the zone
     var result: MMResult?
@@ -246,9 +259,7 @@ private func mmJudge(_ s: MMSection, samples: [MMSample], holdGap: Double?, beat
             guard !judged.isEmpty else { continue }
             let frac = Double(judged.filter { z.contains($0) }.count) / Double(judged.count)
             if frac >= s.need { v.quality = min(v.quality, frac) } else {
-                let m = mean(judged)
-                let diag = isBpm ? (m > z.upperBound ? "Too fast" : "Too slow") : (m > z.upperBound ? "Too loud" : "Too soft")
-                fail(r, frac, diag)
+                fail(r, frac, mmDiag(judged, z, isBpm: isBpm))
             }
         case .swell(let up):
             guard samples.count >= 4 else { continue }
@@ -269,6 +280,15 @@ private func mmJudge(_ s: MMSection, samples: [MMSample], holdGap: Double?, beat
         }
     }
     return v
+}
+
+/// Why a held level was missed: where most of the off beats fell, or "keep it steady" when the
+/// player swung both ways (so an uneven player isn't told the wrong reason by an average).
+private func mmDiag(_ xs: [Double], _ z: ClosedRange<Double>, isBpm: Bool) -> String {
+    let above = xs.filter { $0 > z.upperBound }.count, below = xs.filter { $0 < z.lowerBound }.count
+    if above > 0 && below > 0 && max(above, below) < 2 * min(above, below) { return "Keep it steady" }
+    if above >= below { return isBpm ? "Too fast" : "Too loud" }
+    return isBpm ? "Too slow" : "Too soft"
 }
 
 // MARK: The composer — writes the score a stretch at a time, off `d`
@@ -361,7 +381,7 @@ private struct MMComposer {
         let young = d < 3
         for mk in marks {
             if let z = dynZone(mk, d: d) { reqs.append(MMReq(mark: mk, rule: .level(z), grace: beats == 8 ? (young ? 2 : 1) : 1)) }
-            if let z = tempoZone(mk, d: d) { reqs.append(MMReq(mark: mk, rule: .bpm(z), grace: beats == 8 ? (young ? 3 : 2) : 1)) }
+            if let z = tempoZone(mk, d: d) { reqs.append(MMReq(mark: mk, rule: .bpm(z), grace: beats == 8 ? (young ? 3 : 2) : 2)) }
             switch mk {
             case .grow, .cresc: reqs.append(MMReq(mark: mk, rule: .swell(up: true)))
             case .shrink, .dim: reqs.append(MMReq(mark: mk, rule: .swell(up: false)))
@@ -469,6 +489,8 @@ private final class MaestroModel: ArcadeModel {
     @Published var lessonMark: MMMark?
     @Published var mood = MMMood.idle
     @Published var ovation = 0
+    @Published var nowMarks: [MMMark] = []    // the marking(s) the band is playing now
+    @Published var nowHelp = false
     @Published var height = 0.5               // the baton (0 = bottom … 1 = top)
 
     // Timing, on the media clock (read every frame by the scene; not published).
@@ -481,12 +503,14 @@ private final class MaestroModel: ArcadeModel {
     private var nextBeatTime = 0.0
     private var lastTap: Double?
     private var lastInterval: Double?
+    private var gaps: [Double] = []           // the last few tap gaps (tempo = their median)
     private var samples: [Int: MMSample] = [:]
     private var composer = MMComposer()
     private var tuneSegs: [(start: Int, tune: Int)] = [(0, 0)]
     private var timer: Timer?
     private var token = 0
     private var spokenOnce: Set<MMMark> = []
+    private var relight: (MMReq, Double)?
 
     init() { super.init(key: GameID.maestroMouse.rawValue) }
     override func perLevel(_ level: Int) -> Int { 5 }
@@ -497,7 +521,8 @@ private final class MaestroModel: ArcadeModel {
         ToneSynth.shared.silence()
         composer = MMComposer()
         composer.nextStart = 0
-        nextBeat = 0; lastTap = nil; lastInterval = nil
+        nextBeat = 0; lastTap = nil; lastInterval = nil; gaps = []
+        relight = nil; nowMarks = []
         sections = [composer.warmUp(d: d)]
         fillScore()
         tuneSegs = [(0, (startLevel - 1) % mmTunes.count)]
@@ -575,7 +600,7 @@ private final class MaestroModel: ArcadeModel {
         }
         if holding {
             if t < holdStart + 0.15 { return }          // that was the tap for the held beat itself
-            lastTap = t; lastInterval = nil
+            lastTap = t; lastInterval = nil; gaps = []
             resolveHold(gap: t - holdStart, resume: t + beatLen)
             return
         }
@@ -583,12 +608,15 @@ private final class MaestroModel: ArcadeModel {
             let iv = t - last
             if iv < 0.24 { return }                       // a bounce, not a beat
             if iv <= 1.6 {
-                var L = iv
-                if let p = lastInterval, abs(p - iv) < 0.3 * iv { L = 0.65 * iv + 0.35 * p }
+                // The median of the last three gaps, so one hesitant tap doesn't jerk the band.
+                gaps.append(iv)
+                if gaps.count > 3 { gaps.removeFirst() }
+                let sorted = gaps.sorted()
+                let L = sorted.count == 2 ? (sorted[0] + sorted[1]) / 2 : sorted[sorted.count / 2]
                 beatLen = max(0.27, min(1.5, L))
                 lastInterval = iv
             } else {
-                lastInterval = nil                        // a long pause: just pick up from here
+                lastInterval = nil; gaps = []             // a long pause: just pick up from here
             }
         }
         lastTap = t
@@ -672,6 +700,8 @@ private final class MaestroModel: ArcadeModel {
         DispatchQueue.main.asyncAfter(deadline: .now() + max(0, tAud - now)) { [weak self] in
             guard let self, self.phase == .playing, self.token == tok else { return }
             if self.mood != m { self.mood = m }
+            let marks = sec?.marks ?? [], help = sec?.help ?? false
+            if self.nowMarks != marks || self.nowHelp != help { self.nowMarks = marks; self.nowHelp = help }
         }
     }
 
@@ -711,7 +741,15 @@ private final class MaestroModel: ArcadeModel {
         let ss = (s.start..<s.end).compactMap { samples[$0] }
         let v = mmJudge(s, samples: ss, holdGap: holdGap, beatLen: beatLen)
         sections[i].result = v.pass ? (v.quality >= 0.9 ? .great : .good) : .missed
-        if !v.pass, let r = v.failing { composer.boost[r.mark] = 2 }
+        if !v.pass, let r = v.failing {
+            composer.boost[r.mark] = 2
+            // The lesson lands as the next stretch begins: give that stretch two extra beats of grace.
+            if let j = sections.firstIndex(where: { $0.start == s.end }) {
+                for k in sections[j].reqs.indices {
+                    sections[j].reqs[k].grace = min(sections[j].beats - 2, sections[j].reqs[k].grace + 2)
+                }
+            }
+        }
         #if DEBUG
         if ProcessInfo.processInfo.environment["LUDUS_MAESTRO_LOG"] != nil {
             NSLog("Maestro judge %@ beats=%d pass=%d q=%.2f hold=%.2f bpm=%@ h=%@", s.marks.map(\.rawValue).joined(separator: "+"), s.beats,
@@ -731,6 +769,10 @@ private final class MaestroModel: ArcadeModel {
                 if r.persisted { text = "Still \(r.mark.label)! A marking lasts until a new one. " + text }
                 else if let dg = v.diag { text = dg + "! " + text }
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { self.lesson = text; self.lessonMark = r.mark }
+                self.relight = (r, CACurrentMediaTime() + 3.5)
+                if self.d < 3.2, !r.mark.spokenLesson.isEmpty {
+                    LibraryVoice.say((v.diag.map { $0 + "! " } ?? "") + r.mark.spokenLesson)
+                }
                 self.tumbleAt = CACurrentMediaTime()
                 self.miss(delay: 2.6)
                 let lt = self.token, shown = text
@@ -746,11 +788,14 @@ private final class MaestroModel: ArcadeModel {
     /// or after a miss on its marking).
     func glow(at b: Int) -> (dyn: (ClosedRange<Double>, MMMark)?, tempo: (ClosedRange<Double>, MMMark)?, swell: Bool?, change: Bool?) {
         // Look one beat ahead, so the light comes on just as the sign reaches the line.
-        guard let s = section(at: max(0, b + 1)) ?? section(at: b) else { return (nil, nil, nil, nil) }
-        let show = s.help || (lessonMark.map { s.marks.contains($0) } ?? false)
-        guard show else { return (nil, nil, nil, nil) }
+        var reqs: [MMReq] = []
+        if let s = section(at: max(0, b + 1)) ?? section(at: b), s.help || (lessonMark.map { s.marks.contains($0) } ?? false) {
+            reqs = s.reqs.filter { !$0.persisted }
+        }
+        // Just after a miss, the missed marking's zone lights up whatever is playing now.
+        if let rl = relight, CACurrentMediaTime() < rl.1 { reqs.append(rl.0) }
         var dz: (ClosedRange<Double>, MMMark)?, tz: (ClosedRange<Double>, MMMark)?, sw: Bool?, ch: Bool?
-        for r in s.reqs where !r.persisted {
+        for r in reqs {
             switch r.rule {
             case .level(let z): dz = (z, r.mark)
             case .bpm(let z): tz = (z, r.mark)
@@ -824,8 +869,8 @@ struct MaestroMouseView: View {
             VStack(spacing: 6) {
                 HUDSpace(56)
                 MMStage(model: model).frame(height: 232)
-                MMScore(model: model).frame(height: 116)
-                MMMessage(model: model).frame(height: 36)
+                MMScore(model: model).frame(height: 128)
+                MMMessage(model: model).frame(height: 52)
                 MMTempoBar(model: model).frame(height: 50)
                 MMPodium(model: model).frame(minHeight: 200)
                     .padding(.bottom, 8)
@@ -833,7 +878,8 @@ struct MaestroMouseView: View {
             .padding(.horizontal, 12)
         }
         .theatreSound(playing: model.phase == .playing)
-        .onDisappear { model.stopBand() }
+        .onDisappear { model.stopBand(); LibraryVoice.stop() }
+        .onChange(of: model.phase) { p in if p != .playing { LibraryVoice.stop() } }
         #if DEBUG
         .onAppear { if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { mmSelfCheck(model) } }
         #endif
@@ -1295,12 +1341,44 @@ private struct MMMessage: View {
                 chip("✋ Hold it… hold it…", fg: Lu.ink, bg: 0.45)
             } else if let t = moodText {
                 chip(t, fg: Lu.ink, bg: 0.45)
+            } else if !model.nowMarks.isEmpty {
+                nowPlaying
             } else {
                 SoundHint()
             }
         }
         .animation(.spring(response: 0.3, dampingFraction: 0.65), value: model.lesson)
         .animation(.easeOut(duration: 0.2), value: model.mood)
+        .animation(.spring(response: 0.3, dampingFraction: 0.7), value: model.nowMarks)
+    }
+
+    /// The marking the band is playing now, big, for pre-readers (and its meaning while it's new).
+    private var nowPlaying: some View {
+        HStack(spacing: 16) {
+            ForEach(model.nowMarks, id: \.self) { m in
+                HStack(spacing: 8) {
+                    markIcon(m)
+                    if m.isPicture || model.nowHelp {
+                        Text(m.isPicture ? m.gloss.uppercased() : m.gloss).font(luFont(m.isPicture ? 17 : 13, .heavy))
+                            .foregroundStyle(Color(hex: Lu.ink)).lineLimit(1).minimumScaleFactor(0.6)
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 18).padding(.vertical, 4)
+        .background(Capsule().fill(Color.black.opacity(0.4)))
+        .transition(.scale(scale: 0.8).combined(with: .opacity))
+    }
+
+    @ViewBuilder private func markIcon(_ m: MMMark) -> some View {
+        switch m {
+        case .grow: Text("🐭 ➜ 🦁").font(.system(size: 28))
+        case .shrink: Text("🦁 ➜ 🐭").font(.system(size: 28))
+        case .fermata: Text("✋").font(.system(size: 28))
+        default:
+            if m.isPicture { Text(m.label).font(.system(size: m == .mouse ? 26 : 34)) }
+            else { Text(m.label).font(.system(size: 26, weight: .heavy, design: .serif).italic()).foregroundStyle(Color(hex: 0xffe6a0)) }
+        }
     }
 
     private var moodText: String? {
@@ -1600,6 +1678,12 @@ private struct TapCue: View {
             if run([r], Array(repeating: MMSample(bpm: wrong, h: 0.5), count: 8)) { fails.append("judge wrong \(m)") }
         }
     }
+    if let z = mmDynZone(.mf, .mid, tol: 0.05) {
+        let swing = [0.95, 0.1, 0.95, 0.1, 0.95, 0.1]
+        if mmDiag(swing, z, isBpm: false) != "Keep it steady" { fails.append("diag steady") }
+        if mmDiag([0.1, 0.1, 0.1, 0.1, 0.7, 0.7], z, isBpm: false) != "Too soft" { fails.append("diag soft") }
+    }
+    for m in MMMark.allCases where m.isPicture && m.spokenLesson.isEmpty { fails.append("spoken \(m)") }
     let rise = (0..<8).map { MMSample(bpm: 100, h: 0.1 + 0.1 * Double($0)) }, flat = Array(repeating: MMSample(bpm: 100, h: 0.5), count: 8)
     if !run([MMReq(mark: .cresc, rule: .swell(up: true))], rise) || run([MMReq(mark: .cresc, rule: .swell(up: true))], flat) { fails.append("cresc") }
     if !run([MMReq(mark: .dim, rule: .swell(up: false))], rise.reversed()) || run([MMReq(mark: .dim, rule: .swell(up: false))], rise) { fails.append("dim") }
