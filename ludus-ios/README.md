@@ -104,8 +104,8 @@ the intro card (how to play, laurel goals, start level), the level-up banner and
 | Game | Premise | id |
 |---|---|---|
 | Pigeon Post | Pippa the pigeon flies your letters anywhere on the real world map. | `pigeonPost` |
-| Agrippa's Map | Finish Agrippa's great map — drag each land into its place. | `agrippaMap` |
-| Pharos Beam | Swing the lighthouse beam to the ship that calls. | `pharosBeam` |
+| Agrippa's Map | Finish Agrippa's great map — fit each land in, then name them on a map with no holes. | `agrippaMap` |
+| Pharos Beam | Light the way for ships in the dark — guide them past the rocks into Alexandria. | `pharosBeam` |
 | Lost Zoo Ferry | Sail each lost animal home to the right land. | `zooFerry` |
 | Flag Festival | Pop the balloon with the flag the herald calls — then names, continents and capitals. | `flagFrenzy` |
 

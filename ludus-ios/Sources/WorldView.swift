@@ -258,7 +258,7 @@ private struct GameTablet: View {
                                                  center: UnitPoint(x: 0.35, y: 0.3), startRadius: 2, endRadius: 40))
                     Circle().strokeBorder(Page.gilt, lineWidth: 2.5)
                     Circle().strokeBorder(Color.black.opacity(0.2), lineWidth: 0.8).padding(4)
-                    Text(spec.icon).font(.system(size: wide ? 36 : 30))
+                    GameEmblem(icon: spec.icon, size: wide ? 36 : 30)
                 }
                 .frame(width: wide ? 72 : 62, height: wide ? 72 : 62)
                 .shadow(color: .black.opacity(0.18), radius: 2, y: 1.5)

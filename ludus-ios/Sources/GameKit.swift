@@ -697,7 +697,7 @@ private struct ArcadeIntroView: View {
 
     private func title(iconSize: CGFloat, titleSize: CGFloat) -> some View {
         VStack(spacing: 14) {
-            Text(spec.icon).font(.system(size: iconSize))
+            GameEmblem(icon: spec.icon, size: iconSize)
             Text(spec.title).font(luSerif(titleSize, .black)).foregroundStyle(Color(hex: Lu.ink))
                 .multilineTextAlignment(.center).minimumScaleFactor(0.6).lineLimit(2)
         }
@@ -930,5 +930,72 @@ private struct OverStat: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
         .background(luGlass(16))
+    }
+}
+
+// MARK: - Game emblems
+
+/// A game's emblem (intro card, world page, Tabularium). Usually an emoji; a game with no fitting
+/// emoji names a drawn one instead (`"draw:pharos"` — there is no lighthouse emoji, and 🗼 is
+/// the Tokyo Tower).
+struct GameEmblem: View {
+    let icon: String
+    let size: CGFloat           // the emoji's font size; a drawn emblem fills the same box
+    var body: some View {
+        switch icon {
+        case "draw:pharos": PharosEmblem().frame(width: size * 1.15, height: size * 1.2)
+        default: Text(icon).font(.system(size: size))
+        }
+    }
+}
+
+/// A little lighthouse: a striped tower on a rock, its lamp lit and throwing two beams.
+struct PharosEmblem: View {
+    var body: some View {
+        Canvas { ctx, s in
+            let w = s.width, h = s.height
+            func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * w, y: y * h) }
+            let ink = Color(hex: 0x3b2410), lw = max(1, w * 0.03)
+            // Beams.
+            for side in [-1.0, 1.0] as [CGFloat] {
+                var b = Path()
+                b.move(to: pt(0.5, 0.22))
+                b.addLine(to: pt(0.5 + side * 0.5, 0.06)); b.addLine(to: pt(0.5 + side * 0.5, 0.36)); b.closeSubpath()
+                ctx.fill(b, with: .linearGradient(Gradient(colors: [Color(hex: 0xffe680).opacity(0.95), Color(hex: 0xffe680).opacity(0.05)]),
+                                                  startPoint: pt(0.5, 0.22), endPoint: pt(0.5 + side * 0.5, 0.22)))
+            }
+            // Rock and sea.
+            var rock = Path()
+            rock.move(to: pt(0.1, 0.97)); rock.addQuadCurve(to: pt(0.5, 0.82), control: pt(0.2, 0.82))
+            rock.addQuadCurve(to: pt(0.9, 0.97), control: pt(0.8, 0.82)); rock.closeSubpath()
+            ctx.fill(rock, with: .color(Color(hex: 0x7a6650)))
+            ctx.fill(Path(roundedRect: CGRect(x: 0, y: 0.93 * h, width: w, height: 0.07 * h), cornerRadius: 0.035 * h),
+                     with: .color(Color(hex: 0x3f87b3)))
+            // Tower: a tapering trapezoid with red bands.
+            let tower = Path { p in
+                p.move(to: pt(0.39, 0.34)); p.addLine(to: pt(0.61, 0.34))
+                p.addLine(to: pt(0.67, 0.88)); p.addLine(to: pt(0.33, 0.88)); p.closeSubpath()
+            }
+            ctx.fill(tower, with: .color(Color(hex: 0xfbf3df)))
+            var bands = ctx
+            bands.clip(to: tower)
+            for y in [0.43, 0.61, 0.79] as [CGFloat] {
+                bands.fill(Path(CGRect(x: 0, y: y * h, width: w, height: 0.09 * h)), with: .color(Color(hex: 0xd8473a)))
+            }
+            ctx.stroke(tower, with: .color(ink), lineWidth: lw)
+            ctx.fill(Path(roundedRect: CGRect(x: 0.46 * w, y: 0.74 * h, width: 0.08 * w, height: 0.14 * h), cornerRadius: 0.04 * w),
+                     with: .color(ink))
+            // Gallery, lantern room, dome.
+            ctx.fill(Path(roundedRect: CGRect(x: 0.33 * w, y: 0.31 * h, width: 0.34 * w, height: 0.05 * h), cornerRadius: 0.02 * w),
+                     with: .color(ink))
+            ctx.fill(Path(ellipseIn: CGRect(x: 0.32 * w, y: 0.07 * h, width: 0.36 * w, height: 0.3 * h)), with: .color(Color(hex: 0xffd27a).opacity(0.5)))
+            let lamp = CGRect(x: 0.41 * w, y: 0.17 * h, width: 0.18 * w, height: 0.14 * h)
+            ctx.fill(Path(lamp), with: .color(Color(hex: 0xfff3b0)))
+            ctx.stroke(Path(lamp), with: .color(ink), lineWidth: lw)
+            var dome = Path()
+            dome.move(to: pt(0.38, 0.175)); dome.addQuadCurve(to: pt(0.62, 0.175), control: pt(0.5, 0.03)); dome.closeSubpath()
+            ctx.fill(dome, with: .color(Color(hex: 0xd8473a)))
+            ctx.stroke(dome, with: .color(ink), lineWidth: lw)
+        }
     }
 }

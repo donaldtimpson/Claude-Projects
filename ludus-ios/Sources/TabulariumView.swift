@@ -395,7 +395,7 @@ private struct Emblem: View {
                     .padding(medal == .none ? 2 : 4)
                 Circle().strokeBorder(medal == .none ? Tb.ink.opacity(0.22) : Tb.metal(medal),
                                       lineWidth: medal == .none ? 1.5 : 4)
-                Text(spec.icon).font(.system(size: size * 0.46))
+                GameEmblem(icon: spec.icon, size: size * 0.46)
             }
             .frame(width: size, height: size)
             .saturation(medal == .none ? 0.55 : 1)

@@ -86,8 +86,32 @@ enum LH {
     }
     /// The continent a country (or, for Russia, which half of it) belongs to.
     static func continent(of c: AtlasCountry, at p: CGPoint? = nil) -> String {
-        if c.name == "Russia" { return (p?.x ?? 0) > GeoAtlas.uralsX ? "Asia" : "Europe" }
-        return c.continent
+        continentChoices(of: c, at: p)[0]
+    }
+    /// Every continent a tap at `p` inside country `c` may fairly be called, best first. Countries
+    /// that straddle two continents are judged by the PART tapped, not the whole country: Thrace
+    /// (Istanbul's side of the Bosporus) is Europe, Sinai is Asia; along the straits / Suez, in
+    /// western New Guinea (Indonesia), west Kazakhstan and the Caucasus either answer counts.
+    static func continentChoices(of c: AtlasCountry, at p: CGPoint? = nil) -> [String] {
+        if c.name == "Russia" { return (p?.x ?? 0) > GeoAtlas.uralsX ? ["Asia"] : ["Europe"] }
+        guard let p else { return [c.continent] }
+        let la = lat(p.y), lo = lon(p.x)
+        switch c.name {
+        case "Turkey":
+            if lo < 29.0 && la > 40.7 { return ["Europe"] }                    // East Thrace
+            if lo < 30.0 && la > 39.8 { return ["Europe", "Asia"] }            // the straits & Istanbul
+        case "Egypt":
+            if lo > 32.7 && la < 31.4 { return ["Asia"] }                      // Sinai
+            if lo > 32.1 && la < 31.4 { return ["Africa", "Asia"] }            // along the Suez Canal
+        case "Indonesia":
+            if lo > 130.5 { return ["Asia", "Oceania"] }                       // western New Guinea
+        case "Kazakhstan":
+            if lo < 52 { return ["Asia", "Europe"] }                           // west of the Ural River
+        case "Georgia", "Azerbaijan", "Armenia", "Cyprus":
+            return ["Asia", "Europe"]
+        default: break
+        }
+        return [c.continent]
     }
 
     // MARK: Hit testing
