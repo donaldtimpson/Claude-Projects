@@ -164,15 +164,15 @@ let ludusWorlds: [LudusWorld] = [
     ]),
     LudusWorld(name: "Time Travelers", subject: "History", emoji: "🏛️", colorHex: Lu.gold, games: [
         .init(title: "Milestone Mason", mechanic: "carve", premise: "Carve Roman numerals on the milestones of the Via Appia.", game: .milestone,
-              icon: "🪨", howTo: how(("🧳", "How far to Rome? Count it"), ("🪨", "Tap stone letters: I V X"), ("🔨", "Hit DONE to carve it!"))),
+              icon: "🪨", howTo: how(("✋", "V is a hand of five, X is ten"), ("🪨", "Tap stone letters to carve"), ("🔍", "Read stones, fix bad carvings!"))),
         .init(title: "The Dig", mechanic: "dig", premise: "Build the dig layer by layer — older finds go deeper.", game: .dig,
               icon: "🏺", howTo: how(("🏺", "A new find comes up"), ("👇", "Drop it above or below the others"), ("🪨", "Deeper = older!"))),
         .init(title: "Time Guard", mechanic: "spot", premise: "Something in the old scene is from the wrong time. Zap it home!", game: .timeGuard,
-              icon: "⏳", howTo: how(("👀", "Look at the old scene"), ("📱", "Tap the wrong-time thing"), ("🌀", "Zap it home!"))),
+              icon: "⏳", howTo: how(("👀", "Search the old scene"), ("📱", "Tap the wrong-time thing"), ("🌀", "Zap it home!"))),
         .init(title: "Circus Maximus", mechanic: "race", premise: "Race seven laps round the Circus — Latin roots are your speed.", game: .chariot,
               icon: "🐎", howTo: how(("🎨", "Pick your team's colour"), ("💧", "At each turn: which gate fits the Latin?"), ("🏆", "Right = overtake! Win the race"))),
         .init(title: "Caesar's Wheel", mechanic: "cipher", premise: "Turn Caesar's secret wheel to read the message.", game: .caesarWheel,
-              icon: "🔐", howTo: how(("🔄", "Turn the wheel"), ("🔤", "Watch the word appear"), ("👆", "Tap what it says!"))),
+              icon: "🔐", howTo: how(("🔄", "Turn the wheel to the key"), ("🔤", "Watch the word appear"), ("👆", "Tap or spell what it says!"))),
     ]),
     LudusWorld(name: "The Market", subject: "Money & Life Skills", emoji: "🪙", colorHex: Lu.gold, games: [
         .init(title: "Porcus the Piggy Bank", mechanic: "drag coins", premise: "Feed Porcus real coins — exactly the price of the prize.", game: .porcus,
