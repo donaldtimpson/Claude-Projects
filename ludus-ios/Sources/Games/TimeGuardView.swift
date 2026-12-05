@@ -43,7 +43,7 @@ private let tgBefore1800 = tgAll.subtracting([.west, .diner])
 
 private func tgFood(_ e: String, _ name: String) -> TGIntruder {
     TGIntruder(emoji: e, tier: 2, bad: tgOldWorld,
-               why: "\(name) came from the Americas — no one here had them before 1492!")
+               why: "\(name) came from the Americas — no one here had any before 1492!")
 }
 
 // Dates checked: home video games 1972 (Magnavox Odyssey); laptops 1980s; CDs 1982; first powered
@@ -67,7 +67,7 @@ private let tgIntruders: [TGIntruder] = [
     TGIntruder(emoji: "🧸", tier: 1, bad: tgNotDiner, why: "Teddy bears came in 1902!"),
     TGIntruder(emoji: "🛹", tier: 1, bad: tgNotDiner, why: "Skateboards came in the 1950s!"),
     TGIntruder(emoji: "🎧", tier: 1, bad: tgNotDiner, why: "Headphones are from modern times!"),
-    TGIntruder(emoji: "🚦", tier: 1, bad: tgNotDiner, why: "Traffic lights are about 100 years old!"),
+    TGIntruder(emoji: "🚦", tier: 1, bad: tgNotDiner, why: "Traffic lights are over 100 years old!"),
     TGIntruder(emoji: "💿", tier: 1, bad: tgAll, why: "CDs came in the 1980s!"),
     TGIntruder(emoji: "🖥️", tier: 1, bad: tgAll, why: "Home computers came in the 1970s and 80s!"),
     // Tier 2 — food from the Americas at Old-World tables (Columbus crossed in 1492).
@@ -112,7 +112,7 @@ private struct TGRound {
     var intruderIDs: Set<Int> { Set(items.filter(\.intruder).map(\.id)) }
     func why(of item: TGItem) -> String? { intruders.first { $0.emoji == item.key }?.why }
     /// The line said after a "when" round.
-    var whenLine: String { "\(scene.title) — \(scene.when.lowercased())!" }
+    var whenLine: String { "It's \(tgPhrase(scene.era)) — \(scene.when.lowercased())!" }
 }
 
 private enum TGGen {
@@ -194,6 +194,19 @@ private enum TGGen {
         print("TG-SELFCHECK rounds=\(rounds) problems=\(problems.count) \(problems.prefix(5))"); fflush(stdout)
     }
     #endif
+}
+
+/// How the Time Guard names a scene in a sentence ("It's an Ice Age cave — …").
+private func tgPhrase(_ e: TGEra) -> String {
+    switch e {
+    case .rome: return "a Roman street"
+    case .feast: return "a Roman feast"
+    case .egypt: return "Pharaoh's Egypt"
+    case .castle: return "a knight's castle"
+    case .west: return "a Wild West town"
+    case .diner: return "a 1950s diner"
+    case .cave: return "an Ice Age cave"
+    }
 }
 
 /// Orders the "how long ago" phrases, oldest first.
@@ -333,12 +346,12 @@ private final class TimeGuardModel: ArcadeModel {
     private func fail(tapped: Int?) {
         stage = .missed(tapped: tapped)
         let line: String = {
-            if round.kind == .when { return "It's a \(round.whenLine)" }
+            if round.kind == .when { return round.whenLine }
             let left = round.items.first { $0.intruder && !found.contains($0.id) }
             return left.flatMap { round.why(of: $0) } ?? ""
         }()
         lastWhy = line
-        let timeUp = tapped == nil && round.kind != .when && pickedWhen == nil
+        let timeUp = tapped == nil && pickedWhen == nil
         let last = miss(reason: timeUp ? "The hourglass ran out!" : "Out of hearts!", delay: 2.8)
         if !last { explainThenNext(line, minimum: 2.4) } else { LibraryVoice.say(line) }
     }
@@ -450,7 +463,7 @@ struct TimeGuardView: View {
             switch model.stage {
             case .asking: return (model.lastWhy.isEmpty ? model.job : "Zapped one! " + model.lastWhy, Lu.inkDark)
             case .zapped: return (r.kind == .when ? "Yes! " + r.whenLine : "Zapped! " + model.lastWhy, 0x2f6a2a)
-            case .missed: return (r.kind == .when ? "It's the " + r.whenLine : "That one! " + model.lastWhy, 0x9a3a1a)
+            case .missed: return (r.kind == .when ? r.whenLine : "That one! " + model.lastWhy, 0x9a3a1a)
             }
         }()
         let shownEmoji: String? = {

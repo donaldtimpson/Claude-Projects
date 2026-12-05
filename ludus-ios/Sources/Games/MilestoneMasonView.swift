@@ -14,7 +14,8 @@ import SwiftUI
 // cheers "Gratias!"; a wrong one shows the right numeral and how it adds up (X + IV = 10 + 4).
 // History, honestly: Romans often wrote 4 as IIII and 9 as VIIII (the Colosseum's gate 44 reads
 // XLIIII). So a stone carved that way is ACCEPTED as right, with the note that today we write IV.
-// Other long-way spellings that add up (VV for 10, IIX for 8) get a gentle no-heart nudge.
+// Other spellings that add up get a gentle no-heart nudge (VV for 10; IIX for 8, which Romans
+// used only rarely — XIIX = 18 is attested, e.g. "LEG XIIX" on the Caelius cenotaph).
 //
 // Difficulty runs on `d` (GameKit):
 //   • the numbers — tier([1, 2.2, 3.4, 5, 6.8]): counting-size numbers that ADD (2, 6, 7, 11, 15, 20 —
@@ -126,14 +127,16 @@ private struct MMOrder {
 /// Generators kept free of the model so the self-check can brute-force them.
 private enum MMGen {
     /// The apprentice's stone: the standard numeral with ONE letter swapped for another bench
-    /// letter so that it's worth something else. Nil if no such swap exists.
+    /// letter so that it's a real numeral (standard, or a form Romans used) worth something else
+    /// — never a non-numeral like VX or IIV. Nil if no such swap exists.
     static func fix(_ n: Int, letters: [Character]) -> ([Character], Int)? {
         let ans = Array(romanStandard(n))
         var options: [([Character], Int)] = []
         for p in ans.indices {
             for c in letters where c != ans[p] {
                 var f = ans; f[p] = c
-                if romanValue(f) != n && romanValue(f) > 0 { options.append((f, p)) }
+                let v = romanValue(f)
+                if v != n && v > 0 && romanAccepted(v).contains(String(f)) { options.append((f, p)) }
             }
         }
         return options.randomElement()
@@ -183,6 +186,7 @@ private enum MMGen {
                     if romanAccepted(n).contains(String(g)) { repairs += 1; if q != p { problems.append("fix2 \(n) \(String(f))") } }
                 } }
                 if repairs != 1 { problems.append("fix \(n) \(String(f)) repairs=\(repairs)") }
+                if !romanAccepted(romanValue(f)).contains(String(f)) { problems.append("fix not a numeral \(n) \(String(f))") }
             }
         }
         for n in 1...2100 {
@@ -365,8 +369,9 @@ private final class MasonModel: ArcadeModel {
             oldWay = true
             win()
         } else if value == order.n {
-            // Right amount, but not a way anyone wrote it (VV for 10): no heart, just a nudge.
+            // Right amount, but not the way we carve it (VV for 10, IIX for 8): no heart, just a nudge.
             stage = .hint
+            LibraryVoice.say("That makes \(order.n), but we carve it \(mmSay(order.answer)).")
             Sfx.play(.tick)
             Haptics.light()
         } else {
@@ -747,7 +752,7 @@ private struct MMStone: View {
             .font(luFont(width * 0.085, .heavy)).foregroundStyle(Color(hex: 0x8a2a1a))
             .lineLimit(1).minimumScaleFactor(0.4).padding(.horizontal, 6)
         case .hint:
-            Text("That adds up — but we carve it \(o.answer)").font(luFont(width * 0.085, .heavy))
+            Text("That makes \(o.n) — but we carve it \(o.answer)").font(luFont(width * 0.085, .heavy))
                 .foregroundStyle(Color(hex: 0x8a2a1a)).multilineTextAlignment(.center)
                 .lineLimit(2).minimumScaleFactor(0.5).padding(.horizontal, 8)
         case .right:

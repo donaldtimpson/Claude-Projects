@@ -11,16 +11,18 @@ import SwiftUI
 // Difficulty runs on `d` (GameKit), no level tables:
 //   • puzzle kinds — tier([1, 3.5, 4.8, 5.8, 7, 8.5, 9.2]), each new kind fading in while the old
 //     ones stay as review: told key with live read-out (shift 1 = Augustus, then 3 = Caesar) → find
-//     the key yourself (the wheel glows when it's right) → Roman orders, no glow → ENCODE a word
+//     the key yourself (the wheel glows when it's right) → Roman orders, no glow (turn until the
+//     read-out makes words, then press "Read it!" — the wheel is the answer) → ENCODE a word
 //     with a told key → no live read-out (tap each tile to read it) → phrases, either way →
 //     a long message with NO key, cracked by letter frequency (E is the commonest letter);
 //   • how you answer: below d≈5 pick from 2 → 4 pictures/words whose letter PATTERN matches the
 //     answer's (same length, same repeated letters — the code keeps that pattern, so it can't give
-//     the answer away); from d≈5 you SPELL the decoded word (or the code) on a letter keyboard;
+//     the answer away); from d≈5 you SPELL the decoded word (or the code) on a letter keyboard,
+//     with no read-out: tap a tile to light its partner on the wheel and read it there;
 //     the frequency puzzles are answered by setting the wheel and pressing "Crack it!";
 //   • "Tap ↻ once!" hand-holding only at the very start.
 // Facts used: Suetonius says Julius Caesar wrote D for A (shift 3) and Augustus B for A (shift 1);
-// E is the most frequent letter in English text (every frequency message is checked to agree).
+// E is usually the most frequent letter in English text (every frequency message is checked to agree).
 
 // MARK: Cipher
 
@@ -107,8 +109,9 @@ private let cwLongMessages = [
 ]
 
 private enum CWMode { case decode, encode }
-/// How the child answers: pick a choice, spell it on the keyboard, or set the wheel and crack it.
-private enum CWAnswer { case pick, spell, crack }
+/// How the child answers: pick a choice, spell it on the keyboard, or set the wheel and press
+/// the button (crack = no key, by frequency; setKey = Roman orders, found by reading the read-out).
+private enum CWAnswer { case pick, spell, crack, setKey }
 
 private struct CWChoice: Hashable { let text: String; let emoji: String? }
 
@@ -131,6 +134,8 @@ private struct CWPuzzle {
     /// What the keyboard must spell (letters only).
     var spellLetters: [Character] { answer.filter { $0 != " " }.map { $0 } }
     var pictured: Bool { choices.contains { $0.emoji != nil } }
+    /// Answered by setting the wheel and pressing the button.
+    var byWheel: Bool { answerBy == .crack || answerBy == .setKey }
 }
 
 // MARK: Generator
@@ -148,8 +153,11 @@ private enum CWGen {
         case 1:
             return decode(pool: cwPic4 + cwPic5, shift: Int.random(in: 1...25), told: false, live: true, glow: true, n: n, pics: true, hint: false, spell: spell, avoid: avoid)
         case 2:
-            // Roman orders are whole phrases: always spelled (no set of choices could share a phrase's pattern).
-            return decode(pool: phrasePool, shift: Int.random(in: 1...25), told: false, live: true, glow: false, n: n, pics: false, hint: false, spell: true, avoid: avoid)
+            // Roman orders: whole phrases, found by turning until the read-out makes words — then the
+            // wheel itself is the answer ("Read it!"), so there's nothing to copy down.
+            let ans = phrasePool.filter { $0.word != avoid }.randomElement()!
+            return CWPuzzle(mode: .decode, answerBy: .setKey, plain: ans.word, shift: Int.random(in: 1...25), told: false,
+                            live: true, glow: false, turnHint: false, choices: [], correct: 0)
         case 3:
             return encode(pool: cwPic4 + cwPic5, shift: Int.random(in: 4...12), n: max(3, n), spell: spell, avoid: avoid)
         case 4:
@@ -177,8 +185,9 @@ private enum CWGen {
                        pics: Bool, hint: Bool, spell: Bool, avoid: String?) -> CWPuzzle {
         let fresh = pool.filter { $0.word != avoid }
         if spell {
+            // Spelled answers never have the read-out: each letter is read off the wheel.
             let ans = fresh.randomElement()!
-            return CWPuzzle(mode: .decode, answerBy: .spell, plain: ans.word, shift: shift, told: told, live: live, glow: glow,
+            return CWPuzzle(mode: .decode, answerBy: .spell, plain: ans.word, shift: shift, told: told, live: false, glow: glow,
                             turnHint: hint && told && shift <= 3, choices: [], correct: 0)
         }
         // Only answers with enough pattern-mates; fewer choices if the pool runs short.
@@ -249,6 +258,7 @@ private enum CWGen {
                         case .encode: ok = ok && texts.indices.allSatisfy { $0 == p.correct || caesar(p.plain, p.shift) != texts[$0] }
                         }
                     }
+                    if p.answerBy == .spell { ok = ok && !p.live }
                     if p.answerBy == .crack {
                         ok = ok && cwTally(p.coded).first?.0 == cwLetter(cwIndex("E")! + p.shift)
                     }
@@ -320,7 +330,10 @@ private final class CaesarWheelModel: ArcadeModel {
     var jobLine: String {
         let p = puzzle
         if p.answerBy == .crack {
-            return "No key this time! E is the most common letter. Turn E under the commonest code letter, then crack it."
+            return "No key this time! E is usually the most common letter. Turn E under the commonest code letter, then crack it."
+        }
+        if p.answerBy == .setKey {
+            return "Find the key! Turn until the bottom row makes words, then press read it."
         }
         if p.turnHint && p.shift == 1 && d < 2 { return "Tap the turn button once, then tap what it says!" }
         let answer = p.answerBy == .spell ? "spell it" : "tap what it says"
@@ -387,17 +400,17 @@ private final class CaesarWheelModel: ArcadeModel {
 
     /// Frequency puzzles: the wheel is the answer.
     func crack() {
-        guard phase == .playing, stage == .asking, puzzle.answerBy == .crack else { return }
+        guard phase == .playing, stage == .asking, puzzle.byWheel else { return }
         keyed ? win() : lose(-1)
     }
 
     private func win() {
         stage = .right
-        if puzzle.answerBy == .crack { read = Set(Array(puzzle.shown).indices) }
-        hit(points: puzzle.answerBy == .crack ? 3 : 1)
+        if puzzle.byWheel { read = Set(Array(puzzle.shown).indices) }
+        hit(points: puzzle.answerBy == .crack ? 3 : puzzle.byWheel ? 2 : 1)
         Sfx.play(.sparkle)
-        LibraryVoice.say(puzzle.answerBy == .crack ? "Ave! It says: \(puzzle.plain.lowercased())." : "Ave!")
-        after(puzzle.answerBy == .crack ? 3.2 : 1.7) { $0.next() }
+        LibraryVoice.say(puzzle.byWheel ? "Ave! It says: \(puzzle.plain.lowercased())." : "Ave!")
+        after(puzzle.byWheel ? 3.2 : 1.7) { $0.next() }
     }
 
     private func lose(_ i: Int) {
@@ -422,16 +435,22 @@ private final class CaesarWheelModel: ArcadeModel {
         guard stage == .asking else { return }
         // Turn first (a slip turns to the wrong key — no harm done), then answer (a slip there is a miss).
         if !keyed && (puzzle.answerBy != .spell || typed.isEmpty) {
-            let k = correct ? puzzle.shift : Int.random(in: 1...25)
+            let k = correct ? puzzle.shift : (1...25).filter { $0 != puzzle.shift }.randomElement()!
             withAnimation(.spring(response: 0.6, dampingFraction: 0.8)) { drag(to: nearestTurn(to: k)) }
             release()
-            if !correct && puzzle.answerBy == .crack { crack() }
+            guard !correct else { return }
+            // A slip: a wrong turn AND an answer on it, so the round always moves on.
+            switch puzzle.answerBy {
+            case .pick: choose(puzzle.choices.indices.filter { $0 != puzzle.correct }.randomElement()!)
+            case .crack, .setKey: crack()
+            case .spell: type(cwAlphabet.randomElement()!)
+            }
             return
         }
         switch puzzle.answerBy {
         case .pick:
             choose(correct ? puzzle.correct : puzzle.choices.indices.filter { $0 != puzzle.correct }.randomElement()!)
-        case .crack:
+        case .crack, .setKey:
             crack()
         case .spell:
             let want = puzzle.spellLetters
@@ -480,7 +499,7 @@ struct CaesarWheelView: View {
                     switch model.puzzle.answerBy {
                     case .pick: CWChoices(model: model)
                     case .spell: CWKeyboard(model: model)
-                    case .crack: CWCrackPanel(model: model)
+                    case .crack, .setKey: CWCrackPanel(model: model)
                     }
                 }
                 .id(model.puzzleNo)
@@ -551,9 +570,9 @@ private struct CWHeader: View {
     private var title: String {
         let p = model.puzzle
         switch model.stage {
-        case .right: return p.answerBy == .crack ? "Cracked! It says…" : "Ave! You cracked it!"
+        case .right: return p.byWheel ? "Cracked! It says…" : "Ave! You cracked it!"
         case .wrong:
-            if p.answerBy == .crack { return "The key was A→\(cwLetter(p.shift))" }
+            if p.byWheel { return "The key was A→\(cwLetter(p.shift))" }
             return p.mode == .decode ? "It said: \(p.plain)" : "In code: \(p.coded)"
         case .asking:
             if bigTitle { return "Tap ↻ once!" }
@@ -571,7 +590,8 @@ private struct CWHeader: View {
             }
             return "The key was A→\(cwLetter(p.shift)) — a shift of \(p.shift)."
         }
-        if p.answerBy == .crack { return "E is the most common letter. Put E under the commonest code letter." }
+        if p.answerBy == .crack { return "E is usually the most common letter. Put E under the commonest code letter." }
+        if p.answerBy == .setKey { return "Turn until the bottom row makes words, then press Read it!" }
         if p.told && p.live && p.shift == 1 { return "Emperor Augustus wrote B for A — a shift of 1!" }
         if p.told && p.live && p.shift == 3 { return "Julius Caesar wrote D for A — a shift of 3!" }
         if p.mode == .encode { return "Find each letter inside, read the code outside." }
@@ -638,7 +658,13 @@ private struct CWTiles: View {
 
     private func tile(_ i: Int, _ c: Character, _ w: CGFloat) -> some View {
         let p = model.puzzle
-        let showPartner = p.live || model.read.contains(i) || model.stage != .asking
+        // Spelling: a tile shows its real letter only while it's lit, so each letter is read off
+        // the wheel (tapping every tile can't turn the read-out back on).
+        let showPartner: Bool = {
+            if model.stage != .asking { return true }
+            if p.answerBy == .spell { return model.lit == i }
+            return p.live || model.read.contains(i)
+        }()
         let partner = model.partner(of: c)
         let good = (p.glow && model.keyed) || model.stage == .right
         let lit = model.lit == i
@@ -757,8 +783,9 @@ private struct CWCrackPanel: View {
 
     var body: some View {
         let tally = Array(cwTally(model.puzzle.coded).prefix(4))
+        let crack = model.puzzle.answerBy == .crack
         VStack(spacing: 8) {
-            HStack(spacing: 8) {
+            if crack { HStack(spacing: 8) {
                 Text("COUNT").font(luFont(10, .heavy)).tracking(1.2).foregroundStyle(Color(hex: 0xf3d9a8))
                 ForEach(Array(tally.enumerated()), id: \.offset) { _, t in
                     HStack(spacing: 2) {
@@ -768,11 +795,11 @@ private struct CWCrackPanel: View {
                     .padding(.horizontal, 8).padding(.vertical, 3)
                     .background(Capsule().fill(Color(hex: Lu.coral).opacity(0.85)))
                 }
-            }
+            } }
             Button { model.crack() } label: {
                 HStack(spacing: 8) {
-                    Text("🔓").font(.system(size: 24))
-                    Text("Crack it with A→\(String(cwLetter(model.rot)))").font(luSerif(20, .black)).foregroundStyle(Color(hex: 0x3a2708))
+                    Text(crack ? "🔓" : "📜").font(.system(size: 24))
+                    Text("\(crack ? "Crack it" : "Read it") with A→\(String(cwLetter(model.rot)))").font(luSerif(20, .black)).foregroundStyle(Color(hex: 0x3a2708))
                         .transaction { $0.animation = nil }
                 }
                 .frame(maxWidth: .infinity, minHeight: 56)

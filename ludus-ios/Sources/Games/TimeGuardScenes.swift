@@ -121,7 +121,7 @@ let tgScenes: [TGSceneDef] = [
                        TGSlot(x: 0.94, y: 0.375, kind: .small), TGSlot(x: 0.25, y: 0.31, kind: .sky), hand(0), hand(1)],
                top: 0x8fd3c7, bottom: 0x2a2a2a),
     TGSceneDef(era: .cave, title: "Ice Age Cave", when: "Over 12,000 years ago",
-               things: ["🦣", "🪨", "🦴", "🐺", "🦌", "🐻", "🍄", "🫐", "🐟", "🪶", "🐚"],
+               things: ["🦣", "🪨", "🦴", "🐺", "🦌", "🐻", "🍄", "🌰", "🐟", "🪶", "🐚"],
                locals: [TGLocal(x: 0.33, y: 0.72, folk: TGFolk(hat: .hair(0x3a2412), tunic: 0x9a7a5a, skin: 0xd9a27a, beard: true), side: -1),
                         TGLocal(x: 0.68, y: 0.72, folk: TGFolk(hat: .hair(0x5a3a22), tunic: 0x8a6a4a, skin: 0xe0b088, beard: false), side: 1)],
                slots: [TGSlot(x: 0.07, y: 0.585, kind: .small), TGSlot(x: 0.19, y: 0.59, kind: .small), TGSlot(x: 0.31, y: 0.60, kind: .small),
