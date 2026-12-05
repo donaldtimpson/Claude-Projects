@@ -156,7 +156,7 @@ the intro card (how to play, laurel goals, start level), the level-up banner and
 | Porcus the Piggy Bank | Feed Porcus real coins — exactly the price of the prize. | `porcus` |
 | The Fig Stall | Run the fruit stall — count up and give the right change. | `figStall` |
 | The Clock Tower | Set the town clock to the time people need. | `clockTower` |
-| Ursa's Bakery | Measure just right for the baker bear's recipes. | `bakery` |
+| Ursa's Measuring Cups | Scoop just the right amount with the baker bear's nested cups — then bake! | `bakery` |
 | Donkey Deals | Steer the donkey cart to the cheaper stall, the better deal, the thing you need. | `donkeyDeal` |
 
 ### The Theatre — Music
