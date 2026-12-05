@@ -54,6 +54,10 @@ struct SoundGameView: View {
     }
 
     var body: some View {
+        GeometryReader { geo in
+        // Choice pictures sized from the screen: big on an iPad, never lost in space.
+        let cols = CGFloat(max(round?.choices.count ?? 2, 2) > 2 ? 3 : 2)
+        let tile = min((geo.size.width - 36 - 12 * (cols - 1)) / cols, 260)
         VStack(spacing: 0) {
             if let round {
                 prompt(round).padding(.top, 60)
@@ -61,13 +65,16 @@ struct SoundGameView: View {
                 let cols = round.choices.count > 2 ? 3 : 2
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: cols),
                           spacing: 12) {
-                    ForEach(round.choices, id: \.word) { choice($0, in: round) }
+                    ForEach(round.choices, id: \.word) { choice($0, in: round, size: tile * 0.58) }
                 }
                 .padding(.horizontal, 18)
+                .frame(maxWidth: 900)
                 Spacer(minLength: 24)
+                Spacer(minLength: 0)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
         .background(Skin.current.ground(accent).ignoresSafeArea())
         .overlay(alignment: .topLeading) {
             BackChevron { dismiss() }.padding(.leading, 10).padding(.top, 6)
@@ -94,12 +101,12 @@ struct SoundGameView: View {
         .buttonStyle(.plain)
     }
 
-    private func choice(_ w: Word, in round: Round) -> some View {
+    private func choice(_ w: Word, in round: Round, size: CGFloat) -> some View {
         let isRight = right == w.word, isWrong = flash == w.word, out = ruledOut.contains(w.word)
         return Button { pick(w, in: round) } label: {
-            Text(w.image ?? "").font(.system(size: 72))
+            Text(w.image ?? "").font(.system(size: size))
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 22)
+                .padding(.vertical, size * 0.3)
                 .background(isRight ? Color(hex: 0x3E9B4F).opacity(0.22)
                             : (isWrong ? Color(hex: 0xD62828).opacity(0.20) : Skin.live.card))
                 .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
