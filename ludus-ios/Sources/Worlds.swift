@@ -174,13 +174,13 @@ let ludusWorlds: [LudusWorld] = [
         .init(title: "Caesar's Wheel", mechanic: "cipher", premise: "Turn Caesar's secret wheel to read the message.", game: .caesarWheel,
               icon: "🔐", howTo: how(("🔄", "Turn the wheel"), ("🔤", "Watch the word appear"), ("👆", "Tap what it says!"))),
     ]),
-    LudusWorld(name: "The Money Stall", subject: "Money & Life Skills", emoji: "🪙", colorHex: Lu.gold, games: [
+    LudusWorld(name: "The Market", subject: "Money & Life Skills", emoji: "🪙", colorHex: Lu.gold, games: [
         .init(title: "Porcus the Piggy Bank", mechanic: "drag coins", premise: "Feed Porcus real coins — exactly the price of the prize.", game: .porcus,
               icon: "🐷", howTo: how(("🏷️", "Look at the price tag"), ("🪙", "Drag coins into Porcus"), ("🎉", "Exactly right? He buys it!"))),
         .init(title: "The Fig Stall", mechanic: "make change", premise: "Run the fruit stall — count up and give the right change.", game: .figStall,
-              icon: "🧺", howTo: how(("💵", "They pay you"), ("👆", "Tap coins from the till"), ("➡️", "Count up to what they paid"))),
-        .init(title: "The Clock Tower", mechanic: "turn the hands", premise: "Set the town clock to the time people need.", game: .clockTower,
-              icon: "🕰️", howTo: how(("👀", "Look at the time they want"), ("👆", "Turn the clock hands"), ("🔔", "Ring the bell!"))),
+              icon: "🧺", howTo: how(("💵", "They pay you"), ("👆", "Tap coins from the till"), ("➡️", "Count up: small coins first"))),
+        .init(title: "The Clock Tower", mechanic: "turn the hands", premise: "Read the town clock, and set it to the time people need.", game: .clockTower,
+              icon: "🕰️", howTo: how(("👀", "Read the clock — tap its time"), ("👆", "Or turn the hands to set it"), ("🔔", "Ring the bell!"))),
         .init(title: "Ursa's Bakery", mechanic: "pour", premise: "Measure just right for the baker bear's recipes.", game: .bakery,
               icon: "🥧", howTo: how(("📜", "Read the recipe"), ("👇", "HOLD to pour, let go at the line"), ("🥣", "Into the bowl!"))),
         .init(title: "Donkey Deals", mechanic: "swipe", premise: "Steer the donkey cart to the cheaper stall, the better deal, the thing you need.", game: .donkeyDeal,

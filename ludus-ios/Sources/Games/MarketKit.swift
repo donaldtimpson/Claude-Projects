@@ -133,8 +133,8 @@ struct MarketChoiceButton: View {
 // Real sizes, real colours: the dime is the SMALLEST coin (17.91 mm) though worth more than the
 // penny (19.05) and nickel (21.21); the quarter is the biggest (24.26). Penny = copper, the rest
 // silver; dimes and quarters have a ridged (reeded) edge, pennies and nickels are smooth.
-// Portraits on the coins: Lincoln (penny, faces right), Jefferson (nickel), Roosevelt (dime) and
-// Washington (quarter) all face left. The drawings are simple silhouettes, not likenesses.
+// Coins show their reverse (MarketCoinArt.swift): penny shield, nickel Monticello, dime torch,
+// quarter eagle; the nickel's metal is a duller grey. Bills keep a simple portrait silhouette.
 
 enum USMoney: Int, CaseIterable, Hashable, Comparable {
     case penny = 1, nickel = 5, dime = 10, quarter = 25, one = 100, five = 500, ten = 1000, twenty = 2000
@@ -199,9 +199,11 @@ struct USMoneyView: View {
     private var coin: some View {
         let d = size * kind.sizeRatio
         let copper = kind == .penny
-        let hi: UInt = copper ? 0xf2b48a : 0xfbfbf8
-        let mid: UInt = copper ? 0xc0703f : 0xc3c6cc
-        let lo: UInt = copper ? 0x7c3c1c : 0x80848c
+        // The nickel's metal is duller and greyer than the bright dime and quarter.
+        let nickel = kind == .nickel
+        let hi: UInt = copper ? 0xf2b48a : nickel ? 0xe2e1da : 0xfbfbf8
+        let mid: UInt = copper ? 0xc0703f : nickel ? 0xa3a39b : 0xc3c6cc
+        let lo: UInt = copper ? 0x7c3c1c : nickel ? 0x5f5f58 : 0x80848c
         return ZStack {
             Circle().fill(RadialGradient(colors: [Color(hex: hi), Color(hex: mid), Color(hex: lo)],
                                          center: UnitPoint(x: 0.34, y: 0.3), startRadius: 1, endRadius: d * 0.72))
@@ -210,19 +212,20 @@ struct USMoneyView: View {
                     .stroke(Color(hex: lo), style: StrokeStyle(lineWidth: max(1.5, d * 0.05), dash: [1.2, 1.5]))
             }
             Circle().inset(by: d * 0.1).stroke(Color(hex: lo).opacity(0.55), lineWidth: max(1, d * 0.025))
-            // The portrait in low relief.
-            USProfile().fill(Color(hex: lo).opacity(0.4))
-                .frame(width: d * 0.42, height: d * 0.54)
-                .scaleEffect(x: copper ? -1 : 1)
-                .offset(x: d * (copper ? -0.02 : 0.03), y: d * 0.02)
+            // Each coin's own picture (its real reverse), so the silver ones differ by more than size.
+            // With a value badge the picture rides above it, so both show.
+            USCoinEmblem(kind: kind).fill(Color(hex: lo).opacity(0.85))
+                .frame(width: d * (showValue ? 0.46 : 0.6), height: d * (showValue ? 0.46 : 0.6))
+                .offset(y: showValue ? -d * 0.17 : 0)
             if showValue {
                 Text(kind.label)
-                    .font(luFont(d * 0.36, .black))
+                    .font(luFont(d * 0.32, .black))
                     .foregroundStyle(Color(hex: copper ? 0x4a200c : 0x262a31))
                     .lineLimit(1).minimumScaleFactor(0.5)
                     .padding(.horizontal, d * 0.06)
                     .background(Capsule().fill(Color.white.opacity(0.75)))
-                    .frame(maxWidth: d * 0.86)
+                    .frame(maxWidth: d * 0.8)
+                    .offset(y: d * 0.18)
             }
         }
         .frame(width: d, height: d)
