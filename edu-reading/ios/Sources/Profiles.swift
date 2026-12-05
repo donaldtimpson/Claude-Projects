@@ -61,6 +61,7 @@ final class Profiles {
     func select(_ p: Profile) { currentID = p.id; save() }
     func remove(_ p: Profile) {
         all.removeAll { $0.id == p.id }
+        DrawingStore.shared.removeAll(for: p.id)
         if currentID == p.id { currentID = all.first?.id }
         save()
     }

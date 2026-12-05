@@ -41,4 +41,79 @@ final class DrawStudioTests: XCTestCase {
         let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         a.name = name; a.lifetime = .keepAlways; add(a)
     }
+
+    /// One touch finishes one part: a finger that keeps going after the head must
+    /// not also place the eyes (the v2.0 review found it placed all three buttons).
+    func testSnowmanOneTouchOnePart() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-screen", "drawpic", "snowman"]
+        app.launch()
+        let canvas = app.otherElements["drawCanvas"]
+        XCTAssertTrue(canvas.waitForExistence(timeout: 5))
+        sleep(2)
+        let f = canvas.frame
+        let side = min(f.width, f.height)
+        let ox = (f.width - side) / 2, oy = (f.height - side) / 2
+        func at(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
+            canvas.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: ox + x * side, dy: oy + y * side))
+        }
+        /// A circle as short chained drags (the finger may lift and carry on).
+        func circle(_ cx: CGFloat, _ cy: CGFloat, _ r: CGFloat, from a0: CGFloat, overshootTo extra: (CGFloat, CGFloat)? = nil) {
+            var a = a0
+            for k in 0..<18 {
+                let b = a - 20
+                let p = (cx + r * cos(a * .pi / 180), cy + r * sin(a * .pi / 180))
+                let q = (cx + r * cos(b * .pi / 180), cy + r * sin(b * .pi / 180))
+                let end = (k == 17 ? extra : nil) ?? q
+                at(p.0, p.1).press(forDuration: 0.02, thenDragTo: at(end.0, end.1), withVelocity: 300, thenHoldForDuration: 0)
+                a = b
+            }
+        }
+        circle(0.5, 0.68, 0.24, from: 90)
+        sleep(1)
+        XCTAssertEqual(canvas.value as? String, "trace 1", "the body should be done")
+        // The head's last segment carries on over BOTH eyes in the same touch.
+        circle(0.5, 0.3, 0.15, from: -90, overshootTo: (0.55, 0.27))
+        sleep(1)
+        attach("snowman-after-head")
+        XCTAssertEqual(canvas.value as? String, "trace 2", "the head only — the eyes need their own taps")
+        at(0.45, 0.27).tap(); at(0.55, 0.27).tap()
+        sleep(1)
+        XCTAssertEqual(canvas.value as? String, "trace 4", "one tap, one eye")
+    }
+
+    /// The tree ends with grass the child draws any way they like.
+    func testTreeWithFreeGrass() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-screen", "drawpic", "tree"]
+        app.launch()
+        let canvas = app.otherElements["drawCanvas"]
+        XCTAssertTrue(canvas.waitForExistence(timeout: 5))
+        sleep(2)
+        let f = canvas.frame
+        let side = min(f.width, f.height)
+        let ox = (f.width - side) / 2, oy = (f.height - side) / 2
+        func at(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
+            canvas.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: ox + x * side, dy: oy + y * side))
+        }
+        func drag(_ pts: [(CGFloat, CGFloat)]) {
+            for (a, b) in zip(pts, pts.dropFirst()) {
+                at(a.0, a.1).press(forDuration: 0.02, thenDragTo: at(b.0, b.1), withVelocity: 300, thenHoldForDuration: 0)
+            }
+        }
+        let crown = (0...18).map { k -> (CGFloat, CGFloat) in
+            let a = (-90 - CGFloat(k) * 20) * .pi / 180
+            return (0.5 + 0.26 * cos(a), 0.33 + 0.26 * sin(a))
+        }
+        drag(crown)
+        drag([(0.44, 0.57), (0.44, 0.76), (0.44, 0.95), (0.56, 0.95), (0.56, 0.76), (0.56, 0.57)])
+        at(0.38, 0.3).tap(); at(0.6, 0.24).tap(); at(0.55, 0.43).tap()
+        sleep(2)
+        XCTAssertEqual(canvas.value as? String, "trace 5", "crown, trunk and three apples")
+        // Grass: one free zigzag along the bottom, in a single touch.
+        at(0.1, 0.95).press(forDuration: 0.05, thenDragTo: at(0.9, 0.9), withVelocity: 400, thenHoldForDuration: 0.1)
+        sleep(2)
+        attach("tree-colour")
+        XCTAssertEqual(canvas.value as? String, "colour", "the grass finishes the drawing")
+    }
 }

@@ -27,6 +27,7 @@ struct SavedDrawing: Codable, Identifiable, Equatable {
         var width: CGFloat         // in unit space
         var points: [CGPoint]      // unit space (0–1 square)
         var part: Int? = nil       // a traced part's outline; nil = a scribble
+        var inside: Int? = nil     // a scribble drawn inside this (closed) part
     }
     struct Placed: Codable, Equatable {
         var emoji: String
@@ -99,6 +100,11 @@ struct DrawArt: View {
     var liveInk: [CGPoint] = []
     var liveColour: UInt = Crayon.ink
     var liveFaint: [CGPoint] = []
+    /// A fill that has just been poured: it spreads out from the finger.
+    var pour: Pour? = nil
+    /// Paint the picture's scene (sky and ground) behind it — finished pictures only.
+    var scenery = false
+    struct Pour: Equatable { let part: Int; let at: CGPoint; let start: Date }
 
     static let inkWidth: CGFloat = 0.034
     static let paleInk = Color(hex: 0xA9B4BF)
@@ -109,7 +115,8 @@ struct DrawArt: View {
     var body: some View {
         // Reduce Motion: the finished picture holds still (no bobbing, no falling snow).
         let alive = alive && !reduceMotion
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: !alive)) { tl in
+        let pouring = pour.map { Date().timeIntervalSince($0.start) < 0.6 } ?? false
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: !alive && !pouring)) { tl in
             let t = tl.date.timeIntervalSinceReferenceDate
             Canvas { ctx, size in
                 let side = min(size.width, size.height)
@@ -125,23 +132,59 @@ struct DrawArt: View {
                 }
                 let strokes = picture?.strokes ?? []
 
-                var whole = ctx
-                if alive, let pic = picture { Self.motion(pic.motion, t: t, side: side, ctx: &whole, center: CGPoint(x: size.width / 2, y: size.height / 2)) }
-
-                // 1. Given parts: pale, pre-drawn.
-                if let pic = picture {
-                    for i in pic.parts.indices where pic.parts[i].kind == .given {
-                        let pts = strokes[i].first?.points ?? []
-                        if pic.parts[i].closed, let f = pic.parts[i].fill {
-                            whole.fill(path(pts, closed: true), with: .color(Color(hex: f)))
-                        }
-                        whole.stroke(path(pts, closed: pic.parts[i].closed),
-                                     with: .color(pic.parts[i].ink.map { Color(hex: $0) } ?? Self.paleInk),
-                                     style: StrokeStyle(lineWidth: side * 0.022, lineCap: .round, lineJoin: .round))
+                if scenery, let scene = picture?.scene {
+                    let look = scene.look
+                    let box = CGRect(x: ox, y: oy, width: side, height: side)
+                    let clip = Path(roundedRect: box, cornerRadius: side * 0.04)
+                    var bg = ctx
+                    bg.clip(to: clip)
+                    bg.fill(Path(box), with: .linearGradient(
+                        Gradient(colors: [Color(hex: look.top), Color(hex: look.bottom)]),
+                        startPoint: CGPoint(x: box.midX, y: box.minY), endPoint: CGPoint(x: box.midX, y: box.maxY)))
+                    if let g = look.ground {
+                        let gy = box.maxY - side * look.groundHeight
+                        var hill = Path()
+                        hill.move(to: CGPoint(x: box.minX, y: gy + side * 0.02))
+                        hill.addQuadCurve(to: CGPoint(x: box.maxX, y: gy), control: CGPoint(x: box.midX, y: gy - side * 0.05))
+                        hill.addLine(to: CGPoint(x: box.maxX, y: box.maxY)); hill.addLine(to: CGPoint(x: box.minX, y: box.maxY))
+                        hill.closeSubpath()
+                        bg.fill(hill, with: .color(Color(hex: g)))
                     }
                 }
+
+                var whole = ctx
+                if alive {
+                    // A blank-page drawing has no motion of its own; it gently bobs.
+                    Self.motion(picture?.motion ?? .bob, t: t, side: side, ctx: &whole,
+                                center: CGPoint(x: size.width / 2, y: size.height / 2))
+                }
+                /// Fill a closed part — spreading from the finger if it was just poured.
+                func fillPart(_ g: GraphicsContext, _ i: Int, _ colour: UInt) {
+                    let shape = path(strokes[i].first?.points ?? [], closed: true)
+                    var c = g
+                    if let p = pour, p.part == i {
+                        let e = min(tl.date.timeIntervalSince(p.start) / 0.45, 1)
+                        if e < 1 {
+                            let r = side * 1.3 * CGFloat(e * (2 - e)), q = v(p.at)
+                            c.clip(to: Path(ellipseIn: CGRect(x: q.x - r, y: q.y - r, width: r * 2, height: r * 2)))
+                        }
+                    }
+                    c.fill(shape, with: .color(Color(hex: colour).opacity(0.92)))
+                }
+
                 // 2. Guides for the parts still to draw: wide and faint — where the ink goes.
                 for i in guides where i < strokes.count {
+                    if let area = picture?.parts[i].area {
+                        let box = CGRect(x: ox + area.minX * side, y: oy + area.minY * side,
+                                         width: area.width * side, height: area.height * side)
+                        whole.stroke(Path(roundedRect: box, cornerRadius: side * 0.03),
+                                     with: .color((i == current ? Theme.go : Self.paleInk).opacity(i == current ? 0.8 : 0.4)),
+                                     style: StrokeStyle(lineWidth: 2.5, dash: [7, 6]))
+                        if i == current {
+                            whole.draw(Text("✨").font(.system(size: side * 0.06)), at: CGPoint(x: box.midX, y: box.midY))
+                        }
+                        continue
+                    }
                     let pts = strokes[i].first?.points ?? []
                     if strokes[i].first?.isDot == true, let p = pts.first {
                         let r = side * 0.03
@@ -152,7 +195,7 @@ struct DrawArt: View {
                                      style: StrokeStyle(lineWidth: side * (i == current ? 0.075 : 0.05), lineCap: .round, lineJoin: .round))
                     }
                 }
-                if let c = current, c < strokes.count, strokes[c].first?.isDot == false {
+                if let c = current, c < strokes.count, strokes[c].first?.isDot == false, picture?.parts[c].area == nil {
                     whole.stroke(path(strokes[c].first?.points ?? []), with: .color(Theme.go.opacity(0.7)),
                                  style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [2, 9]))
                 }
@@ -172,19 +215,34 @@ struct DrawArt: View {
                         }
                         g.translateBy(x: -a.x, y: -a.y)
                     }
-                    if let f = drawing.fills[i], i < strokes.count {
-                        g.fill(path(strokes[i].first?.points ?? [], closed: true), with: .color(Color(hex: f).opacity(0.92)))
+                    if let f = drawing.fills[i], i < strokes.count { fillPart(g, i, f) }
+                    for line in drawing.lines where line.part == nil && line.inside == i {
+                        Self.crayon(line, side: side, ctx: g, path: path)
                     }
                     for line in drawing.lines where line.part == i { Self.crayon(line, side: side, ctx: g, path: path) }
                 }
+                func wiggles(_ i: Int?) -> Bool { i.flatMap { picture?.parts[$0].wiggle } != nil }
                 // Fills sit under scribbles; scribbles under outlines. Fills of
                 // wiggling parts move with their outline, so draw them together.
-                for i in 0..<partCount where picture?.parts[i].wiggle == nil {
-                    if let f = drawing.fills[i], i < strokes.count {
-                        whole.fill(path(strokes[i].first?.points ?? [], closed: true), with: .color(Color(hex: f).opacity(0.92)))
+                for i in 0..<partCount where picture?.parts[i].wiggle == nil && picture?.parts[i].kind != .given {
+                    if let f = drawing.fills[i], i < strokes.count { fillPart(whole, i, f) }
+                }
+                // Given parts: pre-drawn, over the fills (a window in a coloured wall).
+                if let pic = picture {
+                    for i in pic.parts.indices where pic.parts[i].kind == .given {
+                        let pts = strokes[i].first?.points ?? []
+                        if pic.parts[i].closed, let f = drawing.fills[i] ?? pic.parts[i].fill {
+                            if drawing.fills[i] != nil { fillPart(whole, i, f) }
+                            else { whole.fill(path(pts, closed: true), with: .color(Color(hex: f))) }
+                        }
+                        whole.stroke(path(pts, closed: pic.parts[i].closed),
+                                     with: .color(pic.parts[i].ink.map { Color(hex: $0) } ?? Self.paleInk),
+                                     style: StrokeStyle(lineWidth: side * 0.022, lineCap: .round, lineJoin: .round))
                     }
                 }
-                for line in drawing.lines where line.part == nil { Self.crayon(line, side: side, ctx: whole, path: path) }
+                for line in drawing.lines where line.part == nil && !wiggles(line.inside) {
+                    Self.crayon(line, side: side, ctx: whole, path: path)
+                }
                 for i in 0..<partCount {
                     if picture?.parts[i].wiggle != nil { drawPart(i) }
                     else { for line in drawing.lines where line.part == i { Self.crayon(line, side: side, ctx: whole, path: path) } }
@@ -337,9 +395,16 @@ private extension DrawParticles {
 // MARK: - the guided picture
 
 struct GuidedDrawView: View {
-    let picture: DrawPicture
-    /// The picture after this one (the hub's order); nil inside a Play session.
-    var next: DrawPicture? = nil
+    /// The picture to start with. "Next" swaps pictures in place rather than
+    /// pushing another screen, so Back always goes straight home.
+    let start: DrawPicture
+    /// Whether ▶ moves on to the following picture (the hub) — not in a Play session.
+    var chain = false
+
+    init(picture: DrawPicture, next: DrawPicture? = nil) {
+        start = picture
+        chain = next != nil
+    }
 
     @Environment(Progress.self) private var progress
     @Environment(\.dismiss) private var dismiss
@@ -360,9 +425,14 @@ struct GuidedDrawView: View {
     @State private var demo: CGFloat? = nil
     @State private var demoTimer: Timer?
     @State private var idle: Timer?
-    @State private var showNext: DrawPicture?
+    @State private var swapped: DrawPicture?
     @State private var colourState = ColourTools.State()
+    @State private var needsLift = false          // a part just finished under this finger
+    @State private var hintAt: CGPoint?           // colouring hint: a tapping hand here
+    @State private var hintTimer: Timer?
 
+    private var picture: DrawPicture { swapped ?? start }
+    private var next: DrawPicture? { chain ? DrawLibrary.after(picture) : nil }
     private var strokes: [[Strokes.Stroke]] { picture.strokes }
     private var currentPart: Int? { step < order.count ? order[step] : nil }
 
@@ -370,7 +440,7 @@ struct GuidedDrawView: View {
         ZStack {
             Skin.current.appGround.ignoresSafeArea()
             VStack(spacing: 14) {
-                Spacer(minLength: 52)
+                Spacer(minLength: 78)
                 canvasCard
                 tray.frame(minHeight: 120)
             }
@@ -381,8 +451,12 @@ struct GuidedDrawView: View {
         .toolbar(.hidden, for: .navigationBar)
         .noBackSwipe()
         .onAppear(perform: begin)
-        .onDisappear { stopDemo(); idle?.invalidate() }
-        .navigationDestination(item: $showNext) { GuidedDrawView(picture: $0, next: DrawLibrary.after($0)) }
+        .onDisappear { stopDemo(); idle?.invalidate(); hintTimer?.invalidate() }
+        .onChange(of: colourState.pour) { _, p in
+            guard p != nil else { return }
+            hintAt = nil
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.65) { if colourState.pour == p { colourState.pour = nil } }
+        }
     }
 
     // MARK: layout
@@ -396,9 +470,12 @@ struct GuidedDrawView: View {
                         guides: phase == .trace ? Array(order[step...]) : [],
                         current: phase == .trace ? currentPart : nil,
                         liveInk: phase == .trace ? ink : colourState.scribble,
-                        liveColour: phase == .trace ? (currentPart.flatMap { picture.parts[$0].ink } ?? Crayon.ink) : colourState.colour,
-                        liveFaint: faint)
-                if phase == .trace, let p = currentPart { marker(p, side: side, ox: ox, oy: oy) }
+                        liveColour: phase == .trace ? traceInk : colourState.colour,
+                        liveFaint: faint, pour: colourState.pour, scenery: phase == .alive)
+                if let h = hintAt {
+                    TapHint().position(x: ox + h.x * side, y: oy + h.y * side).allowsHitTesting(false)
+                }
+                if phase == .trace, let p = currentPart, picture.parts[p].kind != .free { marker(p, side: side, ox: ox, oy: oy) }
                 if let d = demo, let p = currentPart, let pts = strokes[p].first?.points, !pts.isEmpty {
                     let q = pts[min(Int(d * CGFloat(pts.count - 1)), pts.count - 1)]
                     Text("👆").font(.system(size: side * 0.11))
@@ -413,7 +490,7 @@ struct GuidedDrawView: View {
             .accessibilityIdentifier("drawCanvas")
             .accessibilityValue(phase == .trace ? "trace \(step)" : (phase == .colour ? "colour" : "alive"))
             .gesture(traceGesture(side: side, ox: ox, oy: oy))
-            .simultaneousGesture(ColourTools.gesture(enabled: phase == .colour, state: $colourState, drawing: $drawing,
+            .simultaneousGesture(ColourTools.gesture(enabled: phase == .colour && !needsLift, state: $colourState, drawing: $drawing,
                                                      picture: picture, side: side, ox: ox, oy: oy))
         }
         .padding(10)
@@ -422,7 +499,7 @@ struct GuidedDrawView: View {
 
     private var goal: some View {
         DrawArt(drawing: DrawLibrary.example(picture))
-            .frame(width: 70, height: 70)
+            .frame(width: 56, height: 56)
             .padding(6)
             .background(Skin.live.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .shadow(color: .black.opacity(0.1), radius: 4, y: 2)
@@ -465,7 +542,7 @@ struct GuidedDrawView: View {
                     }
                     roundButton(session == nil && next == nil ? "checkmark" : "play.fill", tint: Theme.go, filled: true) {
                         if let session { session.scored() }
-                        else if let next { showNext = next }
+                        else if let next { swapped = next; reset(); begin() }
                         else { dismiss() }
                     }
                     .accessibilityLabel("Next")
@@ -515,10 +592,11 @@ struct GuidedDrawView: View {
     private func traceGesture(side: CGFloat, ox: CGFloat, oy: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { v in
-                guard phase == .trace, let part = currentPart, let s = strokes[part].first, !s.points.isEmpty else { return }
+                guard phase == .trace, !needsLift, let part = currentPart, let s = strokes[part].first, !s.points.isEmpty else { return }
                 stopDemo(); armIdle()
                 let u = CGPoint(x: (v.location.x - ox) / side, y: (v.location.y - oy) / side)
                 let band = max(30 / side, 0.085)
+                let fresh = !touching
                 if !touching {
                     touching = true
                     // Start on the dot — or anywhere close to where the line has got to.
@@ -526,8 +604,19 @@ struct GuidedDrawView: View {
                     started = dist(u, here) < band * 2.6
                     if !started { pulse() }
                 }
+                if let area = picture.parts[part].area {
+                    // Free drawing inside the area: any line, the child's own.
+                    if fresh { started = area.insetBy(dx: -0.06, dy: -0.06).contains(u) }
+                    if started {
+                        if let last = ink.last { if dist(last, u) > 0.006 { ink.append(u) } } else { ink.append(u) }
+                    } else { faint.append(u) }
+                    return
+                }
                 if s.isDot {
-                    if dist(u, s.points[0]) < band * 2 { completePart(part, line: [s.points[0]]) }
+                    // Generous, but never so wide it could take a neighbouring dot too.
+                    let others = order[(step + 1)...].compactMap { i in strokes[i].first.flatMap { $0.isDot ? $0.points.first : nil } }
+                    let reach = min(band * 2, (others.map { dist($0, s.points[0]) }.min() ?? 1) / 2)
+                    if dist(u, s.points[0]) < reach { completePart(part, line: [s.points[0]]) }
                     else { faint.append(u) }
                     return
                 }
@@ -535,7 +624,9 @@ struct GuidedDrawView: View {
                 // Forward only, never back: the furthest of the next few points in reach.
                 let window = progressPt + 1 ..< min(progressPt + 16, s.points.count)
                 if let j = window.last(where: { dist(u, s.points[$0]) < band }) { progressPt = j }
-                let near = (max(0, progressPt - 3) ..< min(progressPt + 4, s.points.count))
+                // On the line if near any of the points around where it has got to —
+                // on a small shape the pointer can run ahead of a wiggling finger.
+                let near = (max(0, progressPt - 4) ..< min(progressPt + 16, s.points.count))
                     .contains { dist(u, s.points[$0]) < band * 1.3 }
                 if near {
                     // The child's own line, from where their finger actually is.
@@ -545,19 +636,28 @@ struct GuidedDrawView: View {
                 }
                 if progressPt >= s.points.count - 2 {
                     let end = s.points[s.points.count - 1]
-                    var line = ink.count > 1 ? ink : [s.points[0]]
+                    // Too little of the child's own line to keep? Use the guide's shape.
+                    var line = ink.count > 2 ? ink : s.points
                     // A quick finger finishes a little short; carry the crayon home.
                     if let last = line.last, dist(last, end) < band * 1.6 { line.append(end) }
                     completePart(part, line: line)
                 }
             }
-            .onEnded { _ in touching = false; started = false; faint = [] }
+            .onEnded { _ in
+                // A free part is done when the finger lifts after a real line.
+                if phase == .trace, let part = currentPart, picture.parts[part].kind == .free {
+                    let length = zip(ink, ink.dropFirst()).reduce(CGFloat(0)) { $0 + dist($1.0, $1.1) }
+                    if length > 0.18 { completePart(part, line: ink) }
+                }
+                touching = false; started = false; faint = []; needsLift = false
+            }
     }
 
     private func completePart(_ part: Int, line: [CGPoint]) {
         drawing.lines.append(.init(colour: picture.parts[part].ink ?? Crayon.ink, width: DrawArt.inkWidth,
                                    points: line, part: part))
-        ink = []; faint = []; progressPt = 0; started = false; touching = false
+        ink = []; faint = []; progressPt = 0; started = false
+        needsLift = true      // the next part starts with a new touch
         Buzz.pick()
         Voice.shared.chime()
         step += 1
@@ -567,8 +667,31 @@ struct GuidedDrawView: View {
             colourState.colour = picture.parts.first(where: { $0.closed && $0.kind != .given })?.fill ?? Crayon.colours[0]
             if colourState.colour == 0xFFFFFF { colourState.colour = Crayon.colours[4] }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { Voice.shared.say("Now color it in!") }
+            colourState.acted = Date()
+            armColourHint()
+        } else if let say = currentPart.flatMap({ picture.parts[$0].say }) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { Voice.shared.say(say) }
         } else {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { if demo == nil && !touching { runDemo() } }
+        }
+    }
+
+    /// Colouring, stalled: show a tapping hand on a shape still to colour, and say how.
+    private func armColourHint() {
+        hintTimer?.invalidate()
+        hintTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { t in
+            guard phase == .colour else { t.invalidate(); return }
+            guard Date().timeIntervalSince(colourState.acted) > 7, hintAt == nil else { return }
+            let empty = picture.parts.indices.first { picture.parts[$0].closed && picture.parts[$0].kind != .given && drawing.fills[$0] == nil }
+            if let i = empty, let pts = strokes[i].first?.points, !pts.isEmpty {
+                let xs = pts.map(\.x), ys = pts.map(\.y)
+                hintAt = CGPoint(x: (xs.min()! + xs.max()!) / 2, y: (ys.min()! + ys.max()!) / 2)
+                Voice.shared.say("Tap a shape to color it in.")
+            } else {
+                Voice.shared.say("Tap the check when it's finished.")
+            }
+            colourState.acted = Date()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { hintAt = nil }
         }
     }
 
@@ -584,6 +707,7 @@ struct GuidedDrawView: View {
     private func runDemo() {
         stopDemo()
         guard phase == .trace, let part = currentPart, let s = strokes[part].first else { return }
+        if picture.parts[part].kind == .free { return }
         let length = zip(s.points, s.points.dropFirst()).reduce(0) { $0 + dist($1.0, $1.1) }
         let duration = s.isDot ? 0.8 : max(1.1, Double(length) / 0.32)
         demo = 0
@@ -620,12 +744,18 @@ struct GuidedDrawView: View {
             return
         }
         #endif
-        let article = ["rain"].contains(picture.name) ? "some" : ("aeiou".contains(picture.name.first!) ? "an" : "a")
-        Voice.shared.say("Let's draw \(article) \(picture.name)!")
+        Voice.shared.say("Let's draw \(DrawLibrary.withArticle(picture.name))!")
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { if demo == nil && !touching { runDemo() } }
     }
 
+    /// White ink would vanish on the white card while it's being drawn.
+    private var traceInk: UInt {
+        let c = currentPart.flatMap { picture.parts[$0].ink } ?? Crayon.ink
+        return c == 0xFFFFFF ? 0xB8C2CC : c
+    }
+
     private func finish() {
+        hintTimer?.invalidate(); hintAt = nil
         Buzz.yes()
         Voice.shared.celebrate()
         drawing.date = Date()
@@ -645,15 +775,38 @@ struct GuidedDrawView: View {
     }
 
     private func again() {
+        reset()
         drawing = SavedDrawing(picture: picture.name)
-        step = 0; progressPt = 0; ink = []; faint = []
-        colourState = ColourTools.State()
+        order = picture.traceable
         withAnimation { phase = .trace }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { runDemo() }
+    }
+
+    private func reset() {
+        stopDemo(); idle?.invalidate(); hintTimer?.invalidate()
+        step = 0; progressPt = 0; ink = []; faint = []; hintAt = nil; needsLift = false
+        colourState = ColourTools.State()
+        order = []
+        phase = .trace
+    }
+}
+
+/// A small hand that taps, over a shape waiting to be coloured.
+private struct TapHint: View {
+    @State private var down = false
+    var body: some View {
+        Text("👆").font(.system(size: 54))
+            .scaleEffect(down ? 0.85 : 1).offset(y: down ? 4 : -6)
+            .onAppear { withAnimation(.easeInOut(duration: 0.45).repeatForever(autoreverses: true)) { down = true } }
     }
 }
 
 extension DrawLibrary {
+    static func withArticle(_ name: String) -> String {
+        if name == "rain" { return "the rain" }
+        return ("aeiou".contains(name.first ?? "x") ? "an " : "a ") + name
+    }
+
     static func after(_ p: DrawPicture) -> DrawPicture? {
         guard let i = all.firstIndex(where: { $0.name == p.name }), i + 1 < all.count else { return nil }
         return all[i + 1]
@@ -672,27 +825,52 @@ enum ColourTools {
         var scribble: [CGPoint] = []
         var travel: CGFloat = 0
         var moving: Int? = nil          // index of a sticker being dragged
+        var moved = false               // the sticker has actually moved (worth an undo step)
+        var began = false               // this touch started while colouring was on
         var history: [SavedDrawing] = []
+        var pour: DrawArt.Pour? = nil   // the last fill, for the spreading animation
+        var acted = Date()              // last time the child did anything (for the idle hint)
     }
 
     static let generalStickers = ["⭐️", "❤️", "🌸", "🦋", "🐶", "🐱", "🌈", "☀️", "🎈", "🦄", "🐞", "🍓"]
+
+    /// The closed shape under a point, topmost first (given shapes too — the cloud).
+    static func shape(at u: CGPoint, in picture: DrawPicture) -> Int? {
+        let strokes = picture.strokes
+        for i in picture.parts.indices.reversed() where picture.parts[i].closed {
+            let pts = strokes[i].first?.points ?? []
+            var p = Path()
+            if let f = pts.first { p.move(to: f); pts.dropFirst().forEach { p.addLine(to: $0) }; p.closeSubpath() }
+            if p.contains(u) { return i }
+        }
+        return nil
+    }
 
     static func gesture(enabled: Bool = true, state: Binding<State>, drawing: Binding<SavedDrawing>, picture: DrawPicture?,
                         side: CGFloat, ox: CGFloat, oy: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { v in
+                // A drag that began while tracing (the finger still down after the
+                // last part) must not turn into a scribble now that colouring is on.
                 guard enabled else { return }
                 let u = CGPoint(x: (v.location.x - ox) / side, y: (v.location.y - oy) / side)
-                if state.wrappedValue.scribble.isEmpty && state.wrappedValue.moving == nil && state.wrappedValue.travel == 0 {
+                if !state.wrappedValue.began {
+                    state.wrappedValue.began = true
+                    state.wrappedValue.acted = Date()
                     // Touching a sticker picks it up; anywhere else is crayon.
                     if let i = drawing.wrappedValue.stickers.lastIndex(where: { hypot($0.at.x - u.x, $0.at.y - u.y) < $0.size * 0.55 }) {
-                        state.wrappedValue.history.append(drawing.wrappedValue)
                         state.wrappedValue.moving = i
                     }
                 }
                 state.wrappedValue.travel = max(state.wrappedValue.travel, hypot(v.translation.width, v.translation.height))
                 if let i = state.wrappedValue.moving {
-                    drawing.wrappedValue.stickers[i].at = CGPoint(x: min(max(u.x, 0.04), 0.96), y: min(max(u.y, 0.04), 0.96))
+                    guard state.wrappedValue.travel > 4 else { return }
+                    if !state.wrappedValue.moved {
+                        state.wrappedValue.history.append(drawing.wrappedValue)
+                        state.wrappedValue.moved = true
+                    }
+                    // It may be dragged right off the page — that's how it goes away.
+                    drawing.wrappedValue.stickers[i].at = CGPoint(x: min(max(u.x, -0.15), 1.15), y: min(max(u.y, -0.15), 1.15))
                     return
                 }
                 guard u.x >= -0.02, u.x <= 1.02, u.y >= -0.02, u.y <= 1.02 else { return }
@@ -700,23 +878,30 @@ enum ColourTools {
                 state.wrappedValue.scribble.append(u)
             }
             .onEnded { v in
-                guard enabled else { return }
-                defer { state.wrappedValue.scribble = []; state.wrappedValue.travel = 0; state.wrappedValue.moving = nil }
-                if state.wrappedValue.moving != nil { return }
+                guard enabled, state.wrappedValue.began else { return }
+                defer {
+                    state.wrappedValue.scribble = []; state.wrappedValue.travel = 0
+                    state.wrappedValue.moving = nil; state.wrappedValue.moved = false; state.wrappedValue.began = false
+                }
+                if let i = state.wrappedValue.moving {
+                    let at = drawing.wrappedValue.stickers[i].at
+                    if at.x < 0.02 || at.x > 0.98 || at.y < 0.02 || at.y > 0.98 {
+                        drawing.wrappedValue.stickers.remove(at: i)
+                        Buzz.pick()
+                    }
+                    return
+                }
                 let u = CGPoint(x: (v.location.x - ox) / side, y: (v.location.y - oy) / side)
                 if state.wrappedValue.travel < 12, let picture {
-                    // A tap: fill the shape under the finger (topmost first), or
-                    // recolour a line that was tapped.
-                    let strokes = picture.strokes
-                    for i in picture.parts.indices.reversed() where picture.parts[i].closed && picture.parts[i].kind != .given {
-                        let pts = strokes[i].first?.points ?? []
-                        var p = Path(); if let f = pts.first { p.move(to: f); pts.dropFirst().forEach { p.addLine(to: $0) }; p.closeSubpath() }
-                        if p.contains(u) {
-                            state.wrappedValue.history.append(drawing.wrappedValue)
-                            drawing.wrappedValue.fills[i] = state.wrappedValue.colour
-                            Buzz.pick()
-                            return
-                        }
+                    // A tap: pour colour into the shape under the finger, or recolour a
+                    // line that was tapped.
+                    if let i = shape(at: u, in: picture) {
+                        state.wrappedValue.history.append(drawing.wrappedValue)
+                        drawing.wrappedValue.fills[i] = state.wrappedValue.colour
+                        state.wrappedValue.pour = .init(part: i, at: u, start: Date())
+                        Buzz.pick()
+                        Voice.shared.chime()
+                        return
                     }
                     if let li = drawing.wrappedValue.lines.lastIndex(where: { l in
                         l.part != nil && l.points.contains { hypot($0.x - u.x, $0.y - u.y) < 0.05 }
@@ -731,7 +916,8 @@ enum ColourTools {
                 guard !pts.isEmpty else { return }
                 state.wrappedValue.history.append(drawing.wrappedValue)
                 drawing.wrappedValue.lines.append(.init(colour: state.wrappedValue.colour,
-                                                        width: DrawArt.inkWidth * 1.15, points: pts, part: nil))
+                                                        width: DrawArt.inkWidth * 1.15, points: pts, part: nil,
+                                                        inside: picture.flatMap { shape(at: pts[0], in: $0) }))
             }
     }
 
@@ -803,10 +989,34 @@ enum ColourTools {
 
         private func add(_ s: DrawSticker) {
             state.history.append(drawing)
-            let at = s.at ?? CGPoint(x: 0.25 + Double.random(in: 0...0.5), y: 0.2 + Double.random(in: 0...0.5))
-            drawing.stickers.append(.init(emoji: s.emoji, at: at, size: s.at == nil ? 0.15 : s.size))
+            state.acted = Date()
+            if let at = s.at {
+                // An anchored sticker has one place; tapping it again takes it off.
+                if let i = drawing.stickers.firstIndex(where: { $0.emoji == s.emoji && $0.at == at }) {
+                    drawing.stickers.remove(at: i)
+                } else {
+                    drawing.stickers.append(.init(emoji: s.emoji, at: at, size: s.size))
+                }
+            } else {
+                drawing.stickers.append(.init(emoji: s.emoji, at: emptySpot(), size: 0.15))
+            }
             Buzz.pick()
         }
+
+        /// The spot on the page furthest from any line or sticker, so a new sticker
+        /// never lands on the snowman's eye.
+        private func emptySpot() -> CGPoint {
+            let taken = drawing.lines.flatMap { l in stride(from: 0, to: l.points.count, by: 3).map { l.points[$0] } }
+                + drawing.stickers.map(\.at)
+            var best = CGPoint(x: 0.5, y: 0.5), bestD: CGFloat = -1
+            for gx in 0..<7 { for gy in 0..<7 {
+                let p = CGPoint(x: 0.12 + CGFloat(gx) * 0.127, y: 0.12 + CGFloat(gy) * 0.127)
+                let d = taken.map { hypot($0.x - p.x, $0.y - p.y) }.min() ?? 1
+                if d > bestD { bestD = d; best = p }
+            } }
+            return best
+        }
+
         private func undo() {
             guard let last = state.history.popLast() else { return }
             drawing = last
@@ -880,6 +1090,7 @@ struct FreeDrawView: View {
 struct DrawHub: View {
     @Environment(Progress.self) private var progress
     @Environment(\.dismiss) private var dismiss
+    @State private var greeted = false
     private let store = DrawingStore.shared
 
     var body: some View {
@@ -893,7 +1104,7 @@ struct DrawHub: View {
                         }
                         NavigationLink { GalleryView() } label: {
                             hubTile {
-                                if let d = store.drawings.first { DrawArt(drawing: d).padding(6) }
+                                if let d = store.drawings.first { DrawArt(drawing: d, scenery: true).padding(6) }
                                 else { Text("🖼️").font(.system(size: 46)) }
                             } caption: { Text("My drawings") }
                         }
@@ -917,7 +1128,7 @@ struct DrawHub: View {
                                 .shadow(color: .black.opacity(0.05), radius: 5, y: 3)
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel("Draw a \(p.name)")
+                            .accessibilityLabel("Draw \(DrawLibrary.withArticle(p.name))")
                         }
                     }
                 }
@@ -929,7 +1140,7 @@ struct DrawHub: View {
         .toolbar(.hidden, for: .navigationBar)
         .onAppear {
             DrawingStore.shared.load(progress.profileID)
-            Voice.shared.say("What shall we draw?")
+            if !greeted { greeted = true; Voice.shared.say("What shall we draw?") }
         }
     }
 
@@ -947,8 +1158,10 @@ struct DrawHub: View {
 /// The fridge: every picture kept, pinned up a little crooked. Tap one to see it move.
 struct GalleryView: View {
     @Environment(Progress.self) private var progress
+    @Environment(Profiles.self) private var profiles
     @Environment(\.dismiss) private var dismiss
     @State private var open: SavedDrawing?
+    @State private var confirmDelete: SavedDrawing?
     private let store = DrawingStore.shared
 
     var body: some View {
@@ -965,7 +1178,7 @@ struct GalleryView: View {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 18), count: cols), spacing: 22) {
                         ForEach(Array(store.drawings.enumerated()), id: \.element.id) { i, d in
                             Button { open = d } label: {
-                                DrawArt(drawing: d).padding(8)
+                                DrawArt(drawing: d, scenery: true).padding(8)
                                     .background(.white)
                                     .clipShape(RoundedRectangle(cornerRadius: 4))
                                     .shadow(color: .black.opacity(0.15), radius: 5, y: 3)
@@ -987,17 +1200,50 @@ struct GalleryView: View {
         .toolbar(.hidden, for: .navigationBar)
         .onAppear { DrawingStore.shared.load(progress.profileID) }
         .sheet(item: $open) { d in
-            VStack(spacing: 20) {
-                DrawArt(drawing: d, alive: true).padding(12)
+            // The first time they drew this same picture, if there was one — then and
+            // now, side by side, is progress a child (and a parent) can see.
+            let first = d.picture.flatMap { name in
+                store.drawings.last { $0.picture == name && $0.id != d.id && $0.date < d.date }
+            }
+            VStack(spacing: 18) {
+                DrawArt(drawing: d, alive: true, scenery: true).padding(12)
                     .background(.white, in: RoundedRectangle(cornerRadius: 8))
                     .shadow(color: .black.opacity(0.12), radius: 8, y: 4)
                     .padding(.horizontal, 24)
                 if let name = d.picture {
                     Button { Voice.shared.say(name) } label: { phonics(name, size: 40) }.buttonStyle(.plain)
                 }
+                Text("by \(profiles.current?.name ?? "me") · \(d.date.formatted(.dateTime.month().day()))")
+                    .font(.andika(15)).foregroundStyle(Color(hex: 0x6B7785))
+                if let first {
+                    HStack(spacing: 14) {
+                        VStack(spacing: 4) {
+                            DrawArt(drawing: first, scenery: true).frame(width: 92, height: 92)
+                            Text("first time").font(.andika(12)).foregroundStyle(Color(hex: 0x6B7785))
+                        }
+                        Image(systemName: "arrow.right").foregroundStyle(Color(hex: 0x6B7785))
+                        VStack(spacing: 4) {
+                            DrawArt(drawing: d, scenery: true).frame(width: 92, height: 92)
+                            Text("now").font(.andika(12, bold: true)).foregroundStyle(Color(hex: 0x3B4A5A))
+                        }
+                    }
+                }
+                Button(role: .destructive) { confirmDelete = d } label: {
+                    Image(systemName: "trash").font(.system(size: 15)).foregroundStyle(Color(hex: 0x9AA3AB))
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Take it off the fridge")
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color(hex: 0xEDEFF2))
+            .alert("Take this drawing off the fridge?", isPresented: Binding(get: { confirmDelete != nil },
+                                                                          set: { if !$0 { confirmDelete = nil } })) {
+                Button("Remove", role: .destructive) {
+                    if let x = confirmDelete { store.remove(x) }
+                    confirmDelete = nil; open = nil
+                }
+                Button("Keep it", role: .cancel) { confirmDelete = nil }
+            }
             .presentationDetents([.large])
         }
     }
