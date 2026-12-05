@@ -6,7 +6,7 @@ enum DeckStyle {
     private static let colours: [String: UInt] = [
         "Pets & Farm": 0xC98A3E,     "Wild Animals": 0x9A7B4F,
         "Sea & Pond": 0x3E8FA8,      "Bugs & Little Ones": 0x7FA05A,
-        "Fruit & Veg": 0xD9646E,     "Food & Drink": 0xD98A4E,
+        "Fruits & Veggies": 0xD9646E,     "Food & Drink": 0xD98A4E,
         "At Home": 0x8A7BB5,         "Bath & Bedtime": 0x6C8FC7,
         "In the Kitchen": 0x5E9B8A,  "Things That Go": 0x4E7FBF,
         "Sky & Weather": 0x5FA3D9,   "Out in the Wild": 0x6FA368,
@@ -23,10 +23,10 @@ enum DeckStyle {
     /// deck actually contains rather than invented.
     static let icon: [String: String] = [
         "Pets & Farm": "🐄", "Wild Animals": "🦁", "Sea & Pond": "🐟",
-        "Bugs & Little Ones": "🐝", "Fruit & Veg": "🍎", "Food & Drink": "🍞",
+        "Bugs & Little Ones": "🐝", "Fruits & Veggies": "🍎", "Food & Drink": "🍞",
         "At Home": "🛋️", "Bath & Bedtime": "🛁", "In the Kitchen": "🥄",
         "Things That Go": "🚒", "Sky & Weather": "☀️", "Out in the Wild": "🌳",
-        "Places We Go": "🏰", "Toys & Play": "🧸", "Family & Helpers": "👪",
+        "Places We Go": "🏰", "Toys & Play": "🧸", "Family & Helpers": "👩‍👧",
         "My Body": "👂", "Feelings": "😀", "Clothes": "👕", "Doing Things": "🏃",
     ]
 }

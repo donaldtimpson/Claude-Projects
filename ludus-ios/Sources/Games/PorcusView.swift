@@ -11,8 +11,8 @@ import SwiftUI
 // Difficulty (continuous, `d`): content kinds fade in by `tier` — pennies (I) → + nickels →
 // + dimes → + quarters → fewest coins → dollar bills → "feed the rest" (saving toward a goal) →
 // interest (10%, then 5/20/25/50%). Price ranges grow with `d` inside each kind; the running
-// total on Porcus's tag fades away (d 3.3–5.3), and later the value badges on the coins
-// (d 5.5–7.5: recognise them by size and colour).
+// total on Porcus's tag fades away (d 3.3–5.3), and the value badges on the coins only once
+// every kind (even interest) has settled in (d 9.3–10.8: recognise them by size, colour and picture).
 
 struct PItem: Hashable { let emoji: String, name: String }
 
@@ -52,8 +52,9 @@ private func pPrice(_ lo: Int, _ hi: Int, needs coin: USMoney?) -> Int {
 private func porcusTask(_ m: ArcadeModel) -> PorcusTask {
     let prize = pPrizes.randomElement()!
     // Staggered so no two arrive with a new coin: the running total fades between d 3.3 and 5.3
-    // (once dimes are known), the coins' value badges only after that, between 5.5 and 7.5.
-    let values = !m.chance(1, from: 5.5, to: 7.5)
+    // (once dimes are known). The coins' value badges stay through bills (6), saving goals (7) and
+    // interest (8.5), and only fade once all of those have settled (9.3–10.8).
+    let values = !m.chance(1, from: 9.3, to: 10.8)
     let total = !m.chance(1, from: 3.3, to: 5.3)
     switch m.tier([1, 1.8, 2.8, 3.8, 5, 6, 7, 8.5], keep: 0.08) {
     case 0:
@@ -103,8 +104,8 @@ private func porcusTask(_ m: ArcadeModel) -> PorcusTask {
         return PorcusTask(kind: .interest, prize: PItem(emoji: "💰", name: "interest"), price: held + i, saved: held, target: i,
                           tray: i >= 100 ? [.penny, .nickel, .dime, .quarter, .one] : USMoney.coins,
                           showTotal: false, showValues: values,
-                          line: "I hold \(usMoney(held)). It earns \(r)% interest. Feed me the interest!",
-                          explain: "\(r)% of \(usMoney(held)) = \(usMoney(i))")
+                          line: "I hold \(usMoney(held)). It earns \(r)% interest per year. Feed me one year's interest!",
+                          explain: "\(r)% of \(usMoney(held)) = \(usMoney(i)) a year")
     }
 }
 
@@ -134,6 +135,9 @@ private final class PorcusModel: ArcadeModel {
     @Published var plinks = 0
     @Published var sparks = 0
     @Published var reveal = false
+    /// Shown after the first overshoot until the child has taken a coin back once.
+    @Published var takeBackHint = false
+    private var tookBack = false
 
     init() { super.init(key: GameID.porcus.rawValue) }
     override func perLevel(_ level: Int) -> Int { level == 1 ? 4 : 5 }
@@ -147,6 +151,7 @@ private final class PorcusModel: ArcadeModel {
         if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil || ProcessInfo.processInfo.environment["LUDUS_SELFTEST"] != nil { selfTest() }
         #endif
         shelf = []
+        takeBackHint = false; tookBack = false
         newTask()
     }
 
@@ -160,6 +165,13 @@ private final class PorcusModel: ArcadeModel {
 
     func sayAgain() { LibraryVoice.say(task.line) }
 
+    /// What's in him now, said in full: "that's 45¢." — or, saving toward a goal, the coins fed
+    /// PLUS what was already saved: "$2 + 60¢ saved = $2.60."
+    var sumLine: String {
+        task.kind == .goal ? "\(usMoney(sum)) + \(usMoney(task.saved)) saved = \(usMoney(sum + task.saved))."
+                           : "that's \(usMoney(sum))."
+    }
+
     func feed(_ k: USMoney) {
         guard phase == .playing, stage == .feeding else { return }
         fed.append(k); plinks += 1
@@ -171,8 +183,18 @@ private final class PorcusModel: ArcadeModel {
             self.mood = .calm
         }
         if sum > task.target {
-            say = "Too much! *cough* That's \(usMoney(sum))."
-            resolve(false, cough: true)
+            if !tookBack {
+                // Until the child has once taken a coin back, an overshoot doesn't end the round:
+                // he coughs, and the hint shows how to fix it right now.
+                mood = .cough
+                say = "Cough, cough! Too much — " + sumLine + " Tap me to take one back!"
+                takeBackHint = true
+                Haptics.light()
+                if d < 4 { LibraryVoice.say("Too much! Tap me to take one back.") }
+            } else {
+                say = "Cough, cough! Too much — " + sumLine
+                resolve(false, cough: true)
+            }
         } else if sum == task.target && !needsPay {
             resolve(true)
         } else if task.showTotal {
@@ -184,6 +206,8 @@ private final class PorcusModel: ArcadeModel {
     func shakeOut() {
         guard phase == .playing, stage == .feeding, !fed.isEmpty else { return }
         fed.removeLast()
+        tookBack = true; takeBackHint = false
+        if mood == .cough { mood = .calm }
         Sfx.play(.tick); Haptics.light()
         say = task.showTotal ? "\(usMoney(sum))…" : "Clink! One back out."
     }
@@ -191,7 +215,7 @@ private final class PorcusModel: ArcadeModel {
     func pay() {
         guard phase == .playing, stage == .feeding, !fed.isEmpty else { return }
         if sum != task.target {
-            say = sum < task.target ? "Not enough yet — that's \(usMoney(sum))." : "Too much — that's \(usMoney(sum))."
+            say = (sum < task.target ? "Not enough yet — " : "Too much — ") + sumLine
             resolve(false)
         } else if task.kind == .fewest && fed.count > usFewest(task.target, from: task.tray).count {
             say = "Right amount — but fewer coins can do it!"
@@ -205,7 +229,9 @@ private final class PorcusModel: ArcadeModel {
         stage = .done
         if right {
             mood = .happy; sparks += 1
-            say = ["Oink! Exactly right!", "Hooray! Oink-oink!", "Perfect! 💕", "Clink-clink — yes!"].randomElement()!
+            say = task.kind == .goal
+                ? "Oink! \(usMoney(sum)) + \(usMoney(task.saved)) saved = \(usMoney(task.price)) — the \(task.prize.name) is mine!"
+                : ["Oink! Exactly right!", "Hooray! Oink-oink!", "Perfect! 💕", "Clink-clink — yes!"].randomElement()!
             if task.kind != .interest || shelf.count < 12 { shelf.append(task.prize.emoji) }
             Sfx.play(.sparkle, volume: 0.6)
             hit()
@@ -228,6 +254,8 @@ private final class PorcusModel: ArcadeModel {
         guard stage == .feeding else { return }
         if botSerial != serial { botSerial = serial; botGood = correct }
         let left = task.target - sum
+        // Over (while take-back is still being taught): tap Porcus to get a coin back, as a child would.
+        if left < 0 { shakeOut(); return }
         if !botGood {
             if Bool.random(), let big = task.tray.first(where: { $0.cents > left }) { feed(big) }
             else if left > 1 { feed(usFewest(left - 1, from: task.tray).first ?? .penny); if sum == task.target - 1 { pay() } }
@@ -247,6 +275,7 @@ private final class PorcusModel: ArcadeModel {
             if usFewest(t.target, from: t.tray).reduce(0, { $0 + $1.cents }) != t.target { errs.append("unmakeable \(t.target)") }
             if t.kind == .goal && t.saved + t.target != t.price { errs.append("goal sum") }
             if t.kind == .interest && t.saved + t.target != t.price { errs.append("interest sum") }
+            if t.tray == [.penny] && t.target > 10 { errs.append("more than the 10 pennies laid out: \(t.target)") }
         }
         marketLog("PORCUS SELFTEST: \(errs.isEmpty ? "OK" : "\(errs.count) errors \(Array(Set(errs)).prefix(8))")")
     }
@@ -579,6 +608,17 @@ private struct PorcusPlay: View {
             }
             MarketSparks(trigger: model.sparks, glyphs: ["💕", "✨", "🪙"], radius: 110)
             tag.offset(x: 28 * k, y: 40 * k)
+            // Taught after the first overshoot: tapping him gives the last coin back.
+            if model.takeBackHint && model.stage == .feeding {
+                Text("👆 Too many? Tap me — one coin comes back out!")
+                    .font(luFont(14, .heavy)).foregroundStyle(Color(hex: Lu.inkDark))
+                    .padding(.horizontal, 10).padding(.vertical, 5)
+                    .background(Capsule().fill(Color(hex: 0xfdf3d7)).overlay(Capsule().stroke(Color(hex: 0x9c7b33), lineWidth: 2)))
+                    .fixedSize()
+                    .offset(y: -112 * k)
+                    .transition(.scale.combined(with: .opacity))
+                    .allowsHitTesting(false)
+            }
         }
     }
 
@@ -648,6 +688,55 @@ private struct PorcusPlay: View {
 
     /// The coin tray: one stack per kind; drag a coin to Porcus's slot (or tap the stack).
     private var tray: some View {
+        trayContent
+        .padding(.horizontal, 10).padding(.vertical, 10)
+        .background(
+            RoundedRectangle(cornerRadius: 20).fill(LinearGradient(colors: [Color(hex: 0x2f5e46), Color(hex: 0x1f4232)], startPoint: .top, endPoint: .bottom))
+                .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color(hex: 0xc9a46a), lineWidth: 4))
+                .shadow(color: .black.opacity(0.35), radius: 6, y: 4)
+        )
+        .id(model.serial)
+    }
+
+    /// Pennies-only rounds lay out ten single pennies to count off one by one (a gap opens for each
+    /// one fed; taking one back fills it again), instead of one lonely stack in a big tray.
+    private var pennyCount: Int { 10 }
+
+    @ViewBuilder private var trayContent: some View {
+        if t.tray == [.penny] {
+            VStack(spacing: 8) {
+                ForEach(0..<2, id: \.self) { row in
+                    HStack(spacing: 6) {
+                        ForEach(0..<5, id: \.self) { col in
+                            let i = row * 5 + col
+                            ZStack {
+                                Circle().stroke(Color.white.opacity(0.18), style: StrokeStyle(lineWidth: 2, dash: [4, 4]))
+                                    .frame(width: 46, height: 46)
+                                if i < pennyCount - model.fed.count {
+                                    MarketDraggable(space: "porcus", enabled: model.stage == .feeding,
+                                                    onDrag: { p in hover = p.map { frames["pig"]?.insetBy(dx: -20, dy: -20).contains($0) ?? false } ?? false },
+                                                    drop: { p in
+                                                        guard frames["pig"]?.insetBy(dx: -30, dy: -30).contains(p) ?? false else { return false }
+                                                        model.feed(.penny); return true
+                                                    },
+                                                    tap: { model.feed(.penny) }) {
+                                        USMoneyView(kind: .penny, size: 58, showValue: t.showValues)
+                                    }
+                                    .transition(.scale(scale: 0.3).combined(with: .opacity))
+                                }
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 50)
+                        }
+                    }
+                }
+            }
+            .animation(.spring(response: 0.3, dampingFraction: 0.7), value: model.fed.count)
+        } else {
+            stacks
+        }
+    }
+
+    private var stacks: some View {
         HStack(alignment: .bottom, spacing: 8) {
             ForEach(t.tray, id: \.self) { k in
                 VStack(spacing: 2) {
@@ -675,13 +764,6 @@ private struct PorcusPlay: View {
                 .frame(maxWidth: .infinity)
             }
         }
-        .padding(.horizontal, 10).padding(.vertical, 10)
-        .background(
-            RoundedRectangle(cornerRadius: 20).fill(LinearGradient(colors: [Color(hex: 0x2f5e46), Color(hex: 0x1f4232)], startPoint: .top, endPoint: .bottom))
-                .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color(hex: 0xc9a46a), lineWidth: 4))
-                .shadow(color: .black.opacity(0.35), radius: 6, y: 4)
-        )
-        .id(model.serial)
     }
 }
 

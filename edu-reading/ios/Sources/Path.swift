@@ -17,9 +17,11 @@ enum Activity: Hashable {
     case lookMix(Int)                       // Look and Say Mix, n cards
     case find(Int)                          // Find It (by ear), n right
     case draw(Int)                          // Draw, n pictures
+    case drawWord([String])                 // Draw a picture of a word being read
     case rhyme(Int)
     case soundHunt(Int)
     case firstSound(Int, [String])          // limited to these letters' sounds
+    case letterSound(Int, [String], [String]) // hear a sound, tap its letter: (n, learning, known)
     case letters([String])                  // these letters' cards
     case trace([String])                    // these letters
     case words(String, [String]?)           // a level, optionally only these graphemes
@@ -32,10 +34,11 @@ enum Activity: Hashable {
         switch self {
         case .lookMix: return "🖼️"
         case .find: return "🔎"
-        case .draw: return "🖍️"
+        case .draw, .drawWord: return "🖍️"
         case .rhyme: return "🎵"
         case .soundHunt: return "👂"
         case .firstSound: return "🔉"
+        case .letterSound: return "🅰️"
         case .letters: return "🔤"
         case .trace: return "✏️"
         case .words: return "📝"
@@ -45,9 +48,33 @@ enum Activity: Hashable {
         }
     }
 
+    /// Said aloud on the up-next screen, so a child who can't read knows what's coming.
+    var spoken: String {
+        switch self {
+        case .lookMix: return "Look and say!"
+        case .find: return "Find it!"
+        case .draw, .drawWord: return "Drawing time!"
+        case .rhyme: return "Rhyme time!"
+        case .soundHunt: return "Sound hunt!"
+        case .firstSound: return "First sounds!"
+        case .letterSound: return "Letter sounds!"
+        case .letters: return "New letters!"
+        case .trace: return "Let's write!"
+        case .words: return "Let's read!"
+        case .spell: return "Build a word!"
+        case .sentences: return "Read a sentence!"
+        case .book: return "Story time!"
+        }
+    }
+
+    /// Card decks and books show their own position dots.
+    var hasOwnDots: Bool {
+        switch self { case .lookMix, .letters, .words, .sentences, .book: return true; default: return false }
+    }
+
     /// Activities that need the phoneme clips are dropped when there are none.
     var needsSounds: Bool {
-        switch self { case .soundHunt, .firstSound: return true; default: return false }
+        switch self { case .soundHunt, .firstSound, .letterSound: return true; default: return false }
     }
 }
 
@@ -58,6 +85,8 @@ struct PathStep: Identifiable {
     let detail: String         // for the grown-up: what "done" means here
     let isDone: (Progress) -> Bool
     let activities: (Progress) -> [Activity]
+    /// The words this step reads, if any — so its closing picture can be one of them.
+    var words: [String] = []
 }
 
 enum LearningPath {
@@ -79,7 +108,17 @@ enum LearningPath {
             acts.insert(review, at: min(1, acts.count))
         }
         if !Voice.shared.hasAnyLetterAudio { acts.removeAll(where: \.needsSounds) }
-        return Array(acts.prefix(5))
+        // Every session closes with a picture to draw — the part children ask for,
+        // and a calm way to end. (Steps that already draw keep theirs at the end.)
+        acts.removeAll { if case .draw = $0 { return true }; return false }
+        // A reading step closes by drawing one of its own words (sun, fish, kite…):
+        // read it, draw it, and the finished picture sounds it out.
+        let drawable = DrawLibrary.all.map(\.name).filter { steps[i].words.contains($0) }
+        // A level's book is what closes the level — it must never be trimmed away.
+        let book = acts.first { if case .book = $0 { return true }; return false }
+        acts.removeAll { if case .book = $0 { return true }; return false }
+        return Array(acts.prefix(book == nil ? 4 : 3)) + (book.map { [$0] } ?? [])
+            + [drawable.isEmpty ? .draw(1) : .drawWord(drawable)]
     }
 
     // MARK: building
@@ -89,9 +128,10 @@ enum LearningPath {
         var out: [PathStep] = []
 
         out.append(PathStep(
-            id: "words", emoji: "🖼️", title: "Naming things",
+            id: "words", emoji: "🐶", title: "Naming things",
             detail: "Finds 15 different pictures by ear in Find It.",
-            isDone: { $0.knownWords.count >= 15 },
+            // Read mode in Find It credits words READ rather than known; either counts.
+            isDone: { $0.knownWords.union($0.readWords).count >= 15 },
             activities: { _ in [.lookMix(8), .find(5), .draw(1)] }))
 
         out.append(PathStep(
@@ -106,17 +146,26 @@ enum LearningPath {
         var taught: [String] = []
         for (n, letters) in sets {
             let lower = letters.map(\.lower)
-            let phon = letters.map { c.phoneme(of: $0) }
+            // Only sounds the app can actually play can be asked — a letter whose clip
+            // is missing must not hold the path shut.
+            let phon = letters.map { c.phoneme(of: $0) }.filter { Voice.shared.hasPhoneme($0) }
+            let before = taught
             taught += lower
             out.append(PathStep(
                 id: "letters-\(n)", emoji: "🔤",
                 title: "Letters: " + lower.joined(separator: " "),
-                detail: "Each sound picked out twice in First Sound, and each letter traced.",
+                detail: "Each letter's sound matched to its letter twice (Letter Sounds), and each letter traced.",
                 isDone: { p in
                     lower.allSatisfy { p.wroteLetters.contains($0) } &&
                     (phon.allSatisfy { (p.soundHits[$0] ?? 0) >= 2 } || !Voice.shared.hasAnyLetterAudio)
                 },
-                activities: { _ in [.letters(lower), .firstSound(5, lower), .trace(Array(lower.prefix(3)))] }))
+                // Trace the letters NOT yet written (three at a time), so every letter
+                // in the set is reached from Play alone — the step needs them all.
+                activities: { p in
+                    let toWrite = lower.filter { !p.wroteLetters.contains($0) }
+                    return [.letters(lower), .letterSound(6, lower, before),
+                            .trace(Array((toWrite.isEmpty ? lower : toWrite).prefix(3))), .firstSound(4, lower)]
+                }))
             if n == 2 {
                 let allowed = taught + ["ss", "ll", "ff", "zz"]
                 let pool = c.words.filter { w in
@@ -126,7 +175,8 @@ enum LearningPath {
                     id: "first-words", emoji: "📝", title: "First words: sat, pin, dog",
                     detail: "6 words read or built from the letters met so far.",
                     isDone: { p in pool.filter { p.knows(word: $0) || p.spelledWords.contains($0) }.count >= min(6, pool.count) },
-                    activities: { _ in [.words("CVC", allowed), .spell(3, "CVC"), .soundHunt(4)] }))
+                    activities: { _ in [.words("CVC", allowed), .spell(3, "CVC"), .soundHunt(4)] },
+                    words: pool))
             }
         }
 
@@ -148,7 +198,8 @@ enum LearningPath {
                     a.append(.sentences(i + 1))
                     if let book, !p.books.contains(book.title) { a.append(.book(book.title)) }
                     return a
-                }))
+                },
+                words: pool))
         }
         return out
     }

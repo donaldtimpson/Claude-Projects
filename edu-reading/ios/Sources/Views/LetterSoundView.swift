@@ -1,0 +1,185 @@
+import SwiftUI
+
+// Letter Sounds: the app says a sound, the child taps the letter that makes it.
+// Sound → symbol is the exact skill a letter step is about, and unlike First Sound
+// it needs no picture bank, so it works for every letter — the vowels, x and qu
+// included (First Sound's pictured words never start with a vowel, which used to
+// leave the very first Play step impossible to finish).
+//
+// Same manners as every game: a wrong tap is said aloud and set aside, never scolded.
+struct LetterSoundView: View {
+    /// The letters being learnt (lowercase). Nil = every letter.
+    var only: [String]? = nil
+    /// Letters already met, used as decoys alongside the set being learnt.
+    var known: [String] = []
+
+    @Environment(Progress.self) private var progress
+    @Environment(\.dismiss) private var dismiss
+    /// iPhone in landscape: everything must fit in ~400pt of height.
+    @Environment(\.verticalSizeClass) private var vClass
+    private var compact: Bool { vClass == .compact }
+    @Environment(\.session) private var session
+    private let c = ReadingContent.shared
+    private let accent = Color(hex: 0xE0A038)
+    typealias Letter = ReadingContent.Letter
+
+    struct Round: Equatable { let answer: Letter; let choices: [Letter] }
+
+    @State private var round: Round?
+    @State private var right: String?
+    @State private var flash: String?
+    @State private var ruledOut: Set<String> = []
+    @State private var armed = false
+    @State private var lit = false
+    @State private var generation = 0
+    @State private var lastAnswer: String?
+    @State private var narrated = false
+
+    private var targets: [Letter] {
+        let all = c.letters.filter { Voice.shared.hasPhoneme(c.phoneme(of: $0)) }
+        guard let only else { return all }
+        let t = all.filter { only.contains($0.lower) }
+        return t.isEmpty ? all : t
+    }
+    private var decoyPool: [Letter] {
+        let all = c.letters.filter { Voice.shared.hasPhoneme(c.phoneme(of: $0)) }
+        guard only != nil else { return all }
+        let pool = all.filter { (only ?? []).contains($0.lower) || known.contains($0.lower) }
+        return pool.count >= 3 ? pool : all
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let wide = geo.size.width > 600
+            VStack(spacing: 0) {
+                if let round {
+                    prompt(round).padding(.top, compact ? 6 : (wide ? 90 : 64))
+                    Spacer(minLength: 20)
+                    HStack(spacing: wide ? 28 : 14) {
+                        ForEach(round.choices, id: \.lower) {
+                            choice($0, in: round, side: min((geo.size.width - 60) / CGFloat(round.choices.count) - 14, compact ? 150 : (wide ? 220 : 150), geo.size.height * 0.42))
+                        }
+                    }
+                    .padding(.horizontal, 18)
+                    Spacer(minLength: 30)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .background(Skin.current.ground(accent).ignoresSafeArea())
+        .overlay(alignment: .topLeading) {
+            BackChevron { dismiss() }.padding(.leading, 10).padding(.top, 6)
+        }
+        .toolbar(.hidden, for: .navigationBar)
+        .noBackSwipe()
+        .onAppear { if round == nil { deal() } }
+        .onDisappear { generation += 1; Voice.shared.cancelSoundOut() }
+    }
+
+    private func prompt(_ round: Round) -> some View {
+        Button { if armed { play(round, generation, narrate: false) } } label: {
+            Image(systemName: "waveform")
+                .font(.system(size: compact ? 40 : 60, weight: .semibold))
+                .foregroundStyle(accent)
+                .frame(width: compact ? 96 : 140, height: compact ? 96 : 140)
+                .background(Skin.live.card, in: Circle())
+                .overlay(Circle().stroke(accent.opacity(lit ? 0.9 : 0.15), lineWidth: lit ? 6 : 2))
+                .scaleEffect(lit ? 1.08 : 1)
+                .shadow(color: .black.opacity(0.08), radius: 6, y: 3)
+                .animation(.spring(response: 0.25, dampingFraction: 0.6), value: lit)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Hear the sound again")
+    }
+
+    private func choice(_ l: Letter, in round: Round, side: CGFloat) -> some View {
+        let isRight = right == l.lower, isWrong = flash == l.lower, out = ruledOut.contains(l.lower)
+        return Button { pick(l, in: round) } label: {
+            phonics(l.lower, size: side * 0.55)
+                .frame(width: side, height: side * 1.1)
+                .background(isRight ? Color(hex: 0x3E9B4F).opacity(0.22)
+                            : (isWrong ? Color(hex: 0xD62828).opacity(0.20) : Skin.live.card))
+                .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .stroke(isRight ? Color(hex: 0x3E9B4F)
+                            : (isWrong ? Color(hex: 0xD62828) : Skin.live.cardInk.opacity(0.12)),
+                            lineWidth: (isRight || isWrong) ? 4 : 1))
+                .shadow(color: .black.opacity(0.06), radius: 5, y: 3)
+                .scaleEffect(isRight ? 1.08 : 1)
+                .opacity(out && !isWrong ? 0.3 : (armed ? 1 : 0.6))
+                .offset(x: isWrong ? -7 : 0)
+        }
+        .buttonStyle(.plain)
+        .disabled(!armed || out || right != nil)
+        .accessibilityLabel("Letter \(l.lower)")
+        .animation(.spring(response: 0.3, dampingFraction: 0.7), value: armed)
+    }
+
+    private func pick(_ l: Letter, in round: Round) {
+        guard armed, right == nil, !ruledOut.contains(l.lower) else { return }
+        if l == round.answer {
+            armed = false
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { right = l.lower }
+            Buzz.yes()
+            Voice.shared.chime()
+            progress.heardFirstSound(c.phoneme(of: l))
+            progress.answeredQuiz()
+            session?.scored()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { Voice.shared.phoneme(c.phoneme(of: l)) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
+                withAnimation(.easeInOut(duration: 0.25)) { right = nil; deal() }
+            }
+        } else {
+            // Say what the tapped letter DOES say, so the miss still teaches.
+            Voice.shared.phoneme(c.phoneme(of: l))
+            Buzz.no()
+            withAnimation(.default.repeatCount(3, autoreverses: true).speed(6)) { flash = l.lower }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                withAnimation(.easeOut(duration: 0.25)) { flash = nil; _ = ruledOut.insert(l.lower) }
+            }
+        }
+    }
+
+    private func deal() {
+        // Never the same answer twice running — it reads as the game being stuck.
+        let pool = targets.filter { $0.lower != lastAnswer }
+        // Favour the sounds still short of two right answers — that's what the Play
+        // step is waiting for — without ever making the game predictable.
+        let needy = pool.filter { (progress.soundHits[c.phoneme(of: $0)] ?? 0) < 2 }
+        let from = !needy.isEmpty && Int.random(in: 0..<3) > 0 ? needy : (pool.isEmpty ? targets : pool)
+        guard let answer = from.randomElement() else { return }
+        lastAnswer = answer.lower
+        // Two choices while the set is new, three once the child has a few letters.
+        let n = known.count + (only?.count ?? 26) >= 8 ? 3 : 2
+        let ap = c.phoneme(of: answer)
+        let decoys = decoyPool.filter { $0 != answer && c.phoneme(of: $0) != ap }.shuffled().prefix(n - 1)
+        let r = Round(answer: answer, choices: (Array(decoys) + [answer]).shuffled())
+        round = r
+        ruledOut = []; armed = false; flash = nil
+        generation += 1
+        let gen = generation
+        let narrate = !narrated
+        narrated = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { play(r, gen, narrate: narrate) }
+    }
+
+    /// The first round asks in words; after that, just the sound, twice.
+    private func play(_ r: Round, _ gen: Int, narrate: Bool) {
+        armed = false
+        let id = c.phoneme(of: r.answer)
+        func sound(_ times: Int) {
+            guard gen == generation else { return }
+            guard times > 0 else { lit = false; withAnimation { armed = true }; return }
+            lit = true
+            Voice.shared.phoneme(id) {
+                lit = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) { sound(times - 1) }
+            }
+        }
+        if narrate {
+            Voice.shared.say("Which letter says") { DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { sound(2) } }
+        } else {
+            sound(2)
+        }
+    }
+}

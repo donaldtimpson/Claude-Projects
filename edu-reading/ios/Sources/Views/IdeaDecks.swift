@@ -24,7 +24,7 @@ struct ColorsView: View {
     @State private var advanceReq = 0
 
     var body: some View {
-        DeckScreen(title: "Colours", count: pool.count, index: $index, accent: accent,
+        DeckScreen(title: "Colors", count: pool.count, index: $index, accent: accent,
                    advance: advanceReq) { i in
             let idx = pool[min(i, max(pool.count - 1, 0))]
             let swatch = c.colors[idx]

@@ -12,6 +12,9 @@ struct RhymeView: View {
     @Environment(Progress.self) private var progress
     @Environment(Settings.self) private var settings
     @Environment(\.dismiss) private var dismiss
+    /// iPhone in landscape: everything must fit in ~400pt of height.
+    @Environment(\.verticalSizeClass) private var vClass
+    private var compact: Bool { vClass == .compact }
     @Environment(\.session) private var session
     private let c = ReadingContent.shared
     private let accent = Color(hex: 0x7A5EA8)
@@ -26,22 +29,30 @@ struct RhymeView: View {
     @State private var armed = false
     @State private var naming: String?     // the choice being named right now
     @State private var generation = 0      // so a stale naming chain stops
+    @State private var asked = false       // the first round asks in words
 
     var body: some View {
+        GeometryReader { geo in
+        // Choice pictures sized from the screen: big on an iPad, never lost in space.
+        let cols = CGFloat(max(round?.choices.count ?? 2, 2) > 2 ? 3 : 2)
+        let tile = min((geo.size.width - 36 - 12 * (cols - 1)) / cols, compact ? 130 : 260)
         VStack(spacing: 0) {
             if let round {
-                target(round).padding(.top, 54)
+                target(round).padding(.top, compact ? 6 : 54)
                 Spacer(minLength: 18)
                 let cols = round.choices.count > 2 ? 3 : 2
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: cols),
                           spacing: 12) {
-                    ForEach(round.choices, id: \.word) { choice($0, in: round) }
+                    ForEach(round.choices, id: \.word) { choice($0, in: round, size: tile * 0.58) }
                 }
                 .padding(.horizontal, 18)
+                .frame(maxWidth: 900)
                 Spacer(minLength: 24)
+                Spacer(minLength: 0)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
         .background(Skin.current.ground(accent).ignoresSafeArea())
         .overlay(alignment: .topLeading) {
             BackChevron { dismiss() }.padding(.leading, 10).padding(.top, 6)
@@ -55,7 +66,7 @@ struct RhymeView: View {
     private func target(_ round: Round) -> some View {
         Button { if armed { Voice.shared.say(round.target.word) } } label: {
             VStack(spacing: 4) {
-                Text(round.target.image).font(.system(size: 110))
+                Text(round.target.image).font(.system(size: compact ? 62 : 110))
                 Image(systemName: "speaker.wave.2.fill")
                     .font(.system(size: 20)).foregroundStyle(accent)
             }
@@ -64,15 +75,16 @@ struct RhymeView: View {
             .shadow(color: .black.opacity(0.08), radius: 6, y: 3)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("Hear \(round.target.word) again")
     }
 
-    private func choice(_ p: Pic, in round: Round) -> some View {
+    private func choice(_ p: Pic, in round: Round, size: CGFloat) -> some View {
         let isRight = right == p.word, isWrong = flash == p.word, out = ruledOut.contains(p.word)
         let lit = naming == p.word
         return Button { pick(p, in: round) } label: {
-            Text(p.image).font(.system(size: 72))
+            Text(p.image).font(.system(size: size))
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 22)
+                .padding(.vertical, size * 0.3)
                 .background(isRight ? Color(hex: 0x3E9B4F).opacity(0.22)
                             : (isWrong ? Color(hex: 0xD62828).opacity(0.20)
                                : (lit ? accent.opacity(0.18) : Skin.live.card)))
@@ -90,6 +102,7 @@ struct RhymeView: View {
         }
         .buttonStyle(.plain)
         .disabled(!armed || out || right != nil)
+        .accessibilityLabel(p.word)
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: lit)
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: armed)
     }
@@ -133,8 +146,10 @@ struct RhymeView: View {
         ruledOut = []; armed = false; flash = nil; naming = nil
         generation += 1
         let gen = generation
+        let ask = !asked
+        asked = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-            Voice.shared.say(r.target.word) { name(r.choices, 0, gen) }
+            Voice.shared.say(ask ? "What rhymes with \(r.target.word)?" : r.target.word) { name(r.choices, 0, gen) }
         }
     }
 
