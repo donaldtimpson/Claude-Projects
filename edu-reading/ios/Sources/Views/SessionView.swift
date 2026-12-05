@@ -38,7 +38,7 @@ struct SessionView: View {
                 }
             }
         }
-        .overlay(alignment: .top) { if !finished { progressDots.padding(.top, 14) } }
+        .overlay(alignment: .bottom) { if !finished { progressDots.padding(.bottom, 4) } }
         .toolbar(.hidden, for: .navigationBar)
         .noBackSwipe()
         .onAppear {
@@ -73,7 +73,13 @@ struct SessionView: View {
 
     private func introduce() {
         showingNext = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) { if showingNext { start() } }
+        guard at < plan.count else { return }
+        let token = stepToken
+        Voice.shared.say(plan[at].spoken) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { if showingNext && token == stepToken { start() } }
+        }
+        // If speech never reports back, don't strand the child on this screen.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) { if showingNext && token == stepToken { start() } }
     }
     private func start() {
         guard at < plan.count else { return }

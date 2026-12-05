@@ -47,6 +47,25 @@ enum Activity: Hashable {
         }
     }
 
+    /// Said aloud on the up-next screen, so a child who can't read knows what's coming.
+    var spoken: String {
+        switch self {
+        case .lookMix: return "Look and say!"
+        case .find: return "Find it!"
+        case .draw: return "Let's draw!"
+        case .rhyme: return "Rhyme time!"
+        case .soundHunt: return "Sound hunt!"
+        case .firstSound: return "First sounds!"
+        case .letterSound: return "Letter sounds!"
+        case .letters: return "New letters!"
+        case .trace: return "Let's write!"
+        case .words: return "Let's read!"
+        case .spell: return "Build a word!"
+        case .sentences: return "Read a sentence!"
+        case .book: return "Story time!"
+        }
+    }
+
     /// Activities that need the phoneme clips are dropped when there are none.
     var needsSounds: Bool {
         switch self { case .soundHunt, .firstSound, .letterSound: return true; default: return false }

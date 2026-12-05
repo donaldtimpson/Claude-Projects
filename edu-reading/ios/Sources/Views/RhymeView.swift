@@ -26,6 +26,7 @@ struct RhymeView: View {
     @State private var armed = false
     @State private var naming: String?     // the choice being named right now
     @State private var generation = 0      // so a stale naming chain stops
+    @State private var asked = false       // the first round asks in words
 
     var body: some View {
         VStack(spacing: 0) {
@@ -133,8 +134,10 @@ struct RhymeView: View {
         ruledOut = []; armed = false; flash = nil; naming = nil
         generation += 1
         let gen = generation
+        let ask = !asked
+        asked = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-            Voice.shared.say(r.target.word) { name(r.choices, 0, gen) }
+            Voice.shared.say(ask ? "What rhymes with \(r.target.word)?" : r.target.word) { name(r.choices, 0, gen) }
         }
     }
 

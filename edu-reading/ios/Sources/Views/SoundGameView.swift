@@ -34,6 +34,7 @@ struct SoundGameView: View {
     @State private var armed = false
     @State private var lit = false
     @State private var generation = 0
+    @State private var asked = false
 
     /// Words with a picture, from the early levels — short enough to hold in the
     /// ear, and every one is a thing a child can point at.
@@ -191,6 +192,13 @@ struct SoundGameView: View {
                 DispatchQueue.main.asyncAfter(deadline: .now() + (mode == .blend ? 0.45 : 0.6)) { step(i + 1) }
             }
         }
-        step(0)
+        if !asked {
+            asked = true
+            Voice.shared.say(mode == .blend ? "Listen to the sounds. Which one is it?" : "Which one starts with") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { step(0) }
+            }
+        } else {
+            step(0)
+        }
     }
 }
