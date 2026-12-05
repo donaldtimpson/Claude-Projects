@@ -1,36 +1,55 @@
 import XCTest
 
-// Libra by hand: real drags off the pans (not the autoplayer), so the gesture path — pick up,
-// drop to the floor, the beam tipping, the half-made-move chips, the move committing — is
-// exercised. Pins the content kind with LUDUS_LIBRA_KIND (LIBRA_KIND, default 2 = x + a = b).
+// Libra by hand: real drags (not the autoplayer) through the gesture path — pick up, drop to the
+// floor, the half-made move, the move committing — on an x + a = b round (LUDUS_LIBRA_KIND=2).
+// Pieces are found by their accessibility handles ("libra.pan0.piece"), not screen coordinates.
 // Saves screenshots to SCREENSHOT_DIR when set.
 final class LibraDragTests: XCTestCase {
     private var app: XCUIApplication!
 
-    func testDragOffBothPans() throws {
+    func testSameMoveOnBothPans() throws {
         app = XCUIApplication()
-        let kind = ProcessInfo.processInfo.environment["LIBRA_KIND"] ?? "2"
         app.launchEnvironment = ["LUDUS_MUTE": "1", "LUDUS_GAME": "libra", "LUDUS_AUTOPLAY": "1",
-                                 "LUDUS_START_LEVEL": "3", "LUDUS_LIBRA_KIND": kind]
+                                 "LUDUS_START_LEVEL": "3", "LUDUS_LIBRA_KIND": "2"]
         XCUIDevice.shared.orientation = .portrait
         app.launch()
-        sleep(3)
+
+        let prompt = app.descendants(matching: .any)["libra.prompt"]
+        let slate = app.descendants(matching: .any)["libra.slate"]
+        let left = app.descendants(matching: .any)["libra.pan0.piece"]
+        let right = app.descendants(matching: .any)["libra.pan1.piece"]
+        XCTAssertTrue(left.waitForExistence(timeout: 10), "no loose weight on the left pan")
+        XCTAssertTrue(right.exists, "no loose weight on the right pan")
+        let startEq = slate.label
+        XCTAssertFalse(startEq.isEmpty, "the slate should show the starting equation")
         save("0-start")
-        let w = app.windows.firstMatch
-        let size = w.frame.size
-        func pt(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
-            w.coordinate(withNormalizedOffset: CGVector(dx: x / size.width, dy: y / size.height))
-        }
-        // Off the left pan onto the floor.
-        pt(size.width * 0.27, 452).press(forDuration: 0.2, thenDragTo: pt(size.width * 0.3, 720))
-        sleep(1)
+
+        // A 1 off the left pan, dropped well below the scale: the move is half made.
+        drag(left)
+        XCTAssertTrue(waitFor(prompt) { $0.label.contains("other pan") }, "prompt after one pan: \(prompt.label)")
+        XCTAssertEqual(slate.label, startEq, "half a move must not be written down")
         save("1-left-off")
-        // Off the right pan.
-        pt(size.width * 0.79, 452).press(forDuration: 0.2, thenDragTo: pt(size.width * 0.7, 720))
-        sleep(1)
-        save("2-right-off")
-        sleep(3)
-        save("3-after")
+
+        // A 1 off the right pan: the same move on both pans — it's written on the slate.
+        drag(right)
+        XCTAssertTrue(waitFor(slate) { $0.label.contains("take 1 off both pans") }, "slate after both pans: \(slate.label)")
+        XCTAssertFalse(prompt.label.contains("other pan"))
+        save("2-both-off")
+    }
+
+    /// Press on the element and drag it well down, off the pan.
+    private func drag(_ e: XCUIElement) {
+        let from = e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        from.press(forDuration: 0.2, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 260)))
+    }
+
+    private func waitFor(_ e: XCUIElement, timeout: Double = 4, _ ok: (XCUIElement) -> Bool) -> Bool {
+        let end = Date().addingTimeInterval(timeout)
+        while Date() < end {
+            if e.exists && ok(e) { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        }
+        return false
     }
 
     private func save(_ name: String) {

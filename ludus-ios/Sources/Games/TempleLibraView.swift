@@ -85,11 +85,20 @@ private func termString(_ p: LbPan, _ letter: String) -> String {
 private func eqString(_ L: LbPan, _ R: LbPan, _ letter: String) -> String {
     "\(termString(L, letter)) = \(termString(R, letter))"
 }
+/// The slate's note for a move, in words a child can't misread: "take 3 off both pans".
 private func moveTag(_ d: LbPan, _ letter: String) -> String {
     var parts: [String] = []
-    if d.s != 0 { parts.append("\(d.s > 0 ? "+" : "−")\(abs(d.s) == 1 ? letter : "\(abs(d.s))\(letter)")") }
-    if d.c != 0 { parts.append("\(d.c > 0 ? "+" : "−")\(abs(d.c))") }
-    return parts.joined(separator: " ") + " both"
+    if d.s != 0 { parts.append(abs(d.s) == 1 ? letter : "\(abs(d.s))\(letter)") }
+    if d.c != 0 { parts.append("\(abs(d.c))") }
+    let what = parts.joined(separator: " and ")
+    return d.s < 0 || d.c < 0 ? "take \(what) off both pans" : "add \(what) to both pans"
+}
+/// The short signed change under a pan while a move is half made ("− 3", "+ 4", "− x").
+private func chipTag(_ d: LbPan, _ letter: String) -> String {
+    var parts: [String] = []
+    if d.s != 0 { parts.append("\(d.s > 0 ? "+" : "−") \(abs(d.s) == 1 ? letter : "\(abs(d.s))\(letter)")") }
+    if d.c != 0 { parts.append("\(d.c > 0 ? "+" : "−") \(abs(d.c))") }
+    return parts.joined(separator: "  ")
 }
 
 // MARK: The move planner (bot, the after-a-miss demo, and the self-check)
@@ -271,7 +280,7 @@ private func libraEqChoices(_ o: LRound) -> ([String], Int) {
     }
     var picks: [String] = []
     for (a, b) in first.shuffled() + rest.shuffled() {
-        guard a.s + b.s >= 1, a.s != b.s || a.c != b.c else { continue }
+        guard a.s != b.s, a != .zero, b != .zero else { continue }   // solvable, both sides written
         if !hasBalloon && (a.c < 0 || b.c < 0) { continue }
         if a.w(o.x) == b.w(o.x) { continue }          // x would still fit: not a real misreading
         let s = eqString(a, b, o.letter)
@@ -508,6 +517,13 @@ private final class LibraModel: ArcadeModel {
             touched(s)
             return
         }
+        if let s = side, s != from, r.free {
+            // Level I: moving apples from pan to pan is a fair way to balance.
+            setItems(s, items(s) + h)
+            Sfx.play(.thud, volume: 0.35); Haptics.tap(0.4)
+            evaluate()
+            return
+        }
         if let s = side {
             // Back where it came from (a weight can't hop pans).
             setItems(from, items(from) + h)
@@ -539,6 +555,13 @@ private final class LibraModel: ArcadeModel {
             kick = now
             Sfx.play(.tick, volume: 0.4)
         }
+    }
+
+    /// Pieces still in hand from a touch that never finished go back where they came from.
+    func returnHeld() {
+        guard !held.isEmpty else { return }
+        if heldFrom == 0 || heldFrom == 1 { setItems(heldFrom, items(heldFrom) + held) }
+        held = []; heldFrom = -1
     }
 
     /// Puts the half-made move back (no penalty).
@@ -573,11 +596,16 @@ private final class LibraModel: ArcadeModel {
         if dL == .zero && dR == .zero { leader = nil; return }
         if dL == dR { commit(tag: moveTag(dL, r.letter)); return }
         guard stage == .solve else { return }
-        var ld = leader ?? (dL != .zero ? 0 : 1)
-        if (ld == 0 ? dL : dR) == .zero { ld = 1 - ld; leader = ld }
-        let lead = ld == 0 ? dL : dR, fol = ld == 0 ? dR : dL
+        // Both pans must change the same way (not off one and onto the other), and one pan's change
+        // must cover the other's: that pan leads and the other still has to catch up. Taking one too
+        // many off the second pan just makes it the leader — the first pan can even up.
         func within(_ f: Int, _ l: Int) -> Bool { f == 0 || (f.signum() == l.signum() && abs(f) <= abs(l)) }
-        guard within(fol.s, lead.s), within(fol.c, lead.c) else { fail("Not the same!"); return }
+        let ld: Int
+        if within(dR.s, dL.s) && within(dR.c, dL.c) { ld = 0 }
+        else if within(dL.s, dR.s) && within(dL.c, dR.c) { ld = 1 }
+        else { fail("Not the same!"); return }
+        leader = ld
+        let lead = ld == 0 ? dL : dR, fol = ld == 0 ? dR : dL
         // Can the other pan still be made to match?
         let need = lead - fol
         let fItems = items(1 - ld)
@@ -603,7 +631,7 @@ private final class LibraModel: ArcadeModel {
             hit(points: 1)
             later(1.5) { $0.next() }
         } else if (rw - lw).signum() == -start && lw != rw {
-            fail("Too many!")
+            fail("Now it tips the other way!")
         }
     }
 
@@ -629,7 +657,7 @@ private final class LibraModel: ArcadeModel {
             later(1.25) { m in
                 m.split = nil
                 m.L = m.canon(nl, m.L); m.R = m.canon(nr, m.R)
-                m.commit(tag: "÷\(k) both")
+                m.commit(tag: "split both into \(k) groups")
             }
         } else {
             later(0.9) { m in m.fail("Can't share that into \(k) equal groups") }
@@ -671,7 +699,7 @@ private final class LibraModel: ArcadeModel {
             lines = [line(eqChoices[i], "")]
         } else {
             stage = .demo
-            miss(delay: 7)
+            miss(delay: 2.4 + Double(demoLength()) * 2.0 + 2.0)
             later(1.6) { m in
                 m.lines = [m.line(m.eqChoices[m.eqRight], "")]
                 m.verdict = LbVerdict(text: "Watch", good: false)
@@ -687,7 +715,7 @@ private final class LibraModel: ArcadeModel {
         stage = .demo
         verdict = LbVerdict(text: why, good: false)
         let steps = demoLength()
-        miss(delay: 1.8 + Double(steps) * 1.7 + 1.5)
+        miss(delay: 2.0 + Double(steps) * 2.0 + 2.2)
         later(1.3) { m in
             // Everything goes back on, and the beam swings level.
             m.held = []; m.heldFrom = -1; m.split = nil
@@ -952,7 +980,7 @@ private struct LibraPlay: View {
     @State private var phys = LbPhys()
     @State private var finger: CGPoint?
     @State private var tapTarget: (id: Int, side: Int)?
-    @State private var began = false
+    @State private var touchStart: CGPoint?
     static let space = "libraPlay"
 
     private var r: LRound { model.r }
@@ -989,6 +1017,7 @@ private struct LibraPlay: View {
                 }
                 beam(G, th: th, ends: ends)
                 ForEach(0..<2, id: \.self) { side in panItems(side, anchor: anchors[side], t: t) }
+                ForEach(0..<2, id: \.self) { side in pieceMarker(side, anchor: anchors[side]) }
                 needle(G, th: th)
                 tray(G)
                 debrisLayer(G, t: t)
@@ -1070,6 +1099,20 @@ private struct LibraPlay: View {
     }
 
     // MARK: Pans
+
+    /// An accessibility handle on a loose piece (a 1 or an apple) on each pan — for VoiceOver and
+    /// for UI tests, which find pieces by it instead of by screen coordinates.
+    @ViewBuilder private func pieceMarker(_ side: Int, anchor a: CGPoint) -> some View {
+        if let pl = panLayout(model.items(side), at: a).last(where: { $0.it.k == .one || $0.it.k == .apple }) {
+            Rectangle().fill(Color.white.opacity(0.001))
+                .frame(width: pl.rect.width, height: pl.rect.height)
+                .position(x: pl.rect.midX, y: pl.rect.midY)
+                .allowsHitTesting(false)
+                .accessibilityElement()
+                .accessibilityLabel(pl.it.k == .apple ? "An apple" : "A 1 weight")
+                .accessibilityIdentifier("libra.pan\(side).piece")
+        }
+    }
 
     private func panItems(_ side: Int, anchor a: CGPoint, t: Double) -> some View {
         let arr = model.items(side)
@@ -1166,7 +1209,7 @@ private struct LibraPlay: View {
             let (dL, dR) = model.pendingDelta
             let dd = side == 0 ? dL : dR
             let same = dL == dR
-            Text(dd == .zero ? "?" : moveTag(dd, r.letter).replacingOccurrences(of: " both", with: ""))
+            Text(dd == .zero ? "?" : chipTag(dd, r.letter))
                 .font(luFont(17)).foregroundStyle(Color(hex: dd == .zero ? Lu.ink : (same ? Lu.mint : 0xffd27a)))
                 .padding(.horizontal, 10).padding(.vertical, 3)
                 .background(Capsule().fill(Color.black.opacity(0.5)))
@@ -1295,9 +1338,12 @@ private struct LibraPlay: View {
         DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.space))
             .onChanged { v in
                 guard model.canTouch else { return }
-                if !began {
-                    began = true
+                if touchStart != v.startLocation {
+                    // A new touch. (A drag cut off by a pause or a call never reaches onEnded, so
+                    // don't rely on a flag it would have reset; put back anything it left held.)
+                    touchStart = v.startLocation
                     tapTarget = nil
+                    model.returnHeld()
                     if let (it, side) = hitItem(v.startLocation) {
                         switch it.k {
                         case .ten, .balloon, .sack: tapTarget = (it.id, side)
@@ -1308,7 +1354,7 @@ private struct LibraPlay: View {
                     }
                 }
                 finger = v.location
-                if let tt = tapTarget, hypot(v.translation.width, v.translation.height) > 9 {
+                if let tt = tapTarget, hypot(v.translation.width, v.translation.height) > 14 {
                     if let it = model.items(tt.side).first(where: { $0.id == tt.id }) {
                         if case .balloon = it.k {} else { model.pickUp(tt.id, side: tt.side) }
                     }
@@ -1325,7 +1371,7 @@ private struct LibraPlay: View {
                 }
             }
             .onEnded { v in
-                defer { began = false; finger = nil; tapTarget = nil }
+                defer { touchStart = nil; finger = nil; tapTarget = nil }
                 if let tt = tapTarget { model.tap(tt.id, side: tt.side); return }
                 if !model.held.isEmpty { model.drop(onto: zoneSide(v.location), at: v.location) }
             }
@@ -1388,6 +1434,7 @@ private struct LibraPlay: View {
                 .shadow(color: .black.opacity(0.35), radius: 0, x: 0, y: 4))
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(hex: 0x9c7b33), lineWidth: 3))
             .transaction { $0.animation = nil }
+            .accessibilityIdentifier("libra.prompt")
     }
 
     private var prompt: String {
@@ -1420,22 +1467,25 @@ private struct LibraPlay: View {
         }
     }
 
+    /// The last two lines with the move that joins them written between, as on a board:
+    /// "x + 3 = 7" / "↓ take 3 off both pans" / "x = 4".
     private var slate: some View {
-        VStack(spacing: 2) {
-            ForEach(Array(model.lines.suffix(3).enumerated()), id: \.element.id) { i, ln in
-                let last = i == min(3, model.lines.count) - 1
-                HStack(spacing: 8) {
-                    Text(ln.eq).font(luSerif(last ? 25 : 18, .black))
-                        .foregroundStyle(Color(hex: 0xf4efe2).opacity(last ? 1 : 0.6))
-                        .lineLimit(1).minimumScaleFactor(0.6)
-                    if !ln.tag.isEmpty {
-                        Text(ln.tag).font(luFont(last ? 14 : 12, .heavy)).foregroundStyle(Color(hex: Lu.gold).opacity(last ? 1 : 0.6))
-                            .lineLimit(1)
-                    }
+        let shown = Array(model.lines.suffix(2))
+        return VStack(spacing: 3) {
+            ForEach(Array(shown.enumerated()), id: \.element.id) { i, ln in
+                let last = i == shown.count - 1
+                if i > 0 && !ln.tag.isEmpty {
+                    Text("↓  " + ln.tag).font(luFont(17, .heavy)).foregroundStyle(Color(hex: Lu.gold))
+                        .lineLimit(1).minimumScaleFactor(0.95)
                 }
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+                Text(ln.eq).font(luSerif(last ? 26 : 20, .black))
+                    .foregroundStyle(Color(hex: 0xf4efe2).opacity(last ? 1 : 0.7))
+                    .lineLimit(1).minimumScaleFactor(0.8)
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(model.lines.map { $0.tag.isEmpty ? $0.eq : "\($0.tag), \($0.eq)" }.joined(separator: "; "))
+        .accessibilityIdentifier("libra.slate")
         .padding(.vertical, 8).padding(.horizontal, 14)
         .frame(maxWidth: .infinity)
         .background(RoundedRectangle(cornerRadius: 10).fill(Color(hex: 0x24302a)))
