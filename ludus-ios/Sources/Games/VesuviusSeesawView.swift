@@ -18,9 +18,15 @@ import SwiftUI
 //     weights on BOTH sides (the answer may then be on the left).
 //   • the bench offers 1 weight at first, then 2 (from d≈2.4), 3, 4 to choose from (only one can balance).
 //   • peg numbers fade in from d≈1.8, BEFORE heavier weights need them (counting pegs works before).
+//   • a running tally under each side ("2×3 + 1×4 = 10") — weight × peg, added up — shows from
+//     when the peg numbers arrive and fades out between d≈4.8 and d≈6.2 (it counts the hovering
+//     weight only while the lean hint is still on, so it never just prints the answer late on);
+//   • top tier (d≈7): TWO bench weights, both must go on — any placement that balances wins
+//     (checked by the turning totals, not against one stored answer).
 //   Staggered so the 2-block weights (d≈2), numbers, a second bench weight and the fading lean hint
 //   never all arrive at once.
-// No clock at any level. Each round's prompt is read aloud for pre-readers; 🔊 repeats it.
+// Minerva's owl reacts: she follows the weight you carry, hops and hoots on a balance, ruffles on a
+// bump. No clock at any level. Each round's prompt is read aloud for pre-readers; 🔊 repeats it.
 
 // MARK: Rounds
 
@@ -36,7 +42,47 @@ private struct SSRound {
     var bench: [SSWeight] = []
     var answerID = 0
     var answerPeg = 1
+    /// Two-weight rounds: both bench weights go on; `answer2` is one placement that balances
+    /// (shown after a miss — any balancing placement is accepted).
+    var needs = 1
+    var answer2: [Int: Int] = [:]        // bench id → peg
     var torque: Int { fixed.reduce(0) { $0 + $1.w * $1.peg } }
+}
+
+/// A two-weight round: 1–2 fixed weights, two bench weights that must BOTH go on. Built so at
+/// least one placement balances (usually several — any of them wins).
+private func ssPairRound(pegs n: Int, maxW: Int, base: Int) -> SSRound {
+    for _ in 0..<600 {
+        var fixed: [SSWeight] = []
+        var id = base
+        let count = Int.random(in: 1...2)
+        var used = Set<Int>()
+        for _ in 0..<count {
+            let p = (Bool.random() ? 1 : -1) * Int.random(in: 1...n)
+            guard !used.contains(p) else { continue }
+            used.insert(p)
+            fixed.append(SSWeight(id: id, w: Int.random(in: 1...maxW), peg: p)); id += 1
+        }
+        let t = fixed.reduce(0) { $0 + $1.w * $1.peg }
+        guard t != 0 else { continue }
+        let wa = Int.random(in: 1...maxW), wb = Int.random(in: 1...maxW)
+        let pa = (Bool.random() ? 1 : -1) * Int.random(in: 1...n)
+        guard !used.contains(pa) else { continue }
+        let rest = -(t + wa * pa)
+        guard rest != 0, rest % wb == 0 else { continue }
+        let pb = rest / wb
+        guard abs(pb) <= n, pb != pa, !used.contains(pb) else { continue }
+        // Not "both on the same side as everything" trivia: the two must not simply copy a fixed weight.
+        let a = SSWeight(id: id, w: wa), b = SSWeight(id: id + 1, w: wb)
+        var r = SSRound(pegs: n, fixed: fixed, bench: [a, b].shuffled())
+        r.needs = 2
+        r.answer2 = [a.id: pa, b.id: pb]
+        r.answerID = a.id; r.answerPeg = pa
+        return r
+    }
+    return SSRound(pegs: n, fixed: [SSWeight(id: base, w: 2, peg: -2)],
+                   bench: [SSWeight(id: base + 1, w: 1), SSWeight(id: base + 2, w: 1)],
+                   answerID: base + 1, answerPeg: 1, needs: 2, answer2: [base + 1: 1, base + 2: 3])
 }
 
 /// Builds a round with exactly one (bench weight, free peg) that balances the beam.
@@ -129,6 +175,18 @@ private func ssSelfCheck() -> String? {
                     }
                 }
             }
+            // Two-weight rounds: the stored placement really balances, on free distinct pegs.
+            for i in 0..<200 {
+                let r = ssPairRound(pegs: n, maxW: 2 + i % 4, base: i * 10)
+                let occupied = Set(r.fixed.map(\.peg))
+                if occupied.count != r.fixed.count { return "pair: stacked pegs" }
+                if r.bench.count != 2 || r.answer2.count != 2 { return "pair: bench" }
+                let pegs = Array(r.answer2.values)
+                if Set(pegs).count != 2 || pegs.contains(where: { $0 == 0 || abs($0) > n || occupied.contains($0) }) { return "pair: bad pegs" }
+                let t = r.torque + r.bench.reduce(0) { $0 + $1.w * (r.answer2[$1.id] ?? 0) }
+                if t != 0 { return "pair: stored answer doesn't balance" }
+                if r.torque == 0 { return "pair: already balanced" }
+            }
         }
     }
     return nil
@@ -141,7 +199,7 @@ private func ssSelfCheck() -> String? {
 private final class SeesawModel: ArcadeModel {
     enum Stage { case waiting, balanced, slam, fix }
     @Published var round = SSRound()
-    @Published var placed: SSWeight?        // the bench weight the child put on the beam
+    @Published var placed: [SSWeight] = []  // the bench weights the child put on the beam
     @Published var stage: Stage = .waiting
     @Published var hover: (id: Int, peg: Int)?   // a weight held over a peg (drives the lean hint)
     @Published var selected: Int?           // tap-to-select on the bench
@@ -151,7 +209,11 @@ private final class SeesawModel: ArcadeModel {
     private let clock = VesRunClock()
     #if DEBUG
     private static let checked: Bool = {
-        if let bad = ssSelfCheck() { assertionFailure("Seesaw self-check: \(bad)") }
+        let bad = ssSelfCheck()
+        if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil {
+            print("SELFCHECK seesaw: \(bad ?? "OK")")
+        }
+        if let bad { assertionFailure("Seesaw self-check: \(bad)") }
         return true
     }()
     #endif
@@ -168,6 +230,11 @@ private final class SeesawModel: ArcadeModel {
     /// How strongly the beam leans while a weight hovers (full until d≈3 → 0 by d≈5).
     var hint: Double { ramp(1, 0, from: 3, to: 5) }
     var showNumbers: Double { ramp(0, 1, from: 1.8, to: 2.6) }
+    /// The per-side "weight × peg" tally: arrives with the numbers, gone by d≈6.2.
+    var tallyAlpha: Double { showNumbers * ramp(1, 0, from: 4.8, to: 6.2) }
+    /// Owl's line (a hoot on a balance, a gasp on a bump) — bumps `owlBeat` so she hops.
+    @Published var owlSays: String?
+    @Published var owlBeat = 0
 
     override func onBegin() {
         clock.reset()
@@ -178,25 +245,25 @@ private final class SeesawModel: ArcadeModel {
         roundID += 1
         let n = rampInt(3, 6, to: 7)
         let maxW = rampInt(1, 5, from: 1.3, to: 6.5)
-        let kind = maxW == 1 ? 0 : tier([1, 3.5, 6])
+        let kind = maxW == 1 ? 0 : tier([1, 3.5, 6, 7])
         let bench = rampInt(1, 4, from: 2.4, to: 8)
-        round = ssRound(pegs: n, maxW: maxW, kind: kind, benchCount: bench, base: roundID * 100)
-        placed = nil; hover = nil; stage = .waiting
+        round = kind == 3 ? ssPairRound(pegs: n, maxW: maxW, base: roundID * 100)
+                          : ssRound(pegs: n, maxW: maxW, kind: kind, benchCount: bench, base: roundID * 100)
+        placed = []; hover = nil; stage = .waiting; owlSays = nil
         selected = round.bench.count == 1 ? round.bench[0].id : nil
         LibraryVoice.say(ask)
     }
 
     /// The round's question (shown and said).
     var ask: String {
+        if round.needs == 2 { return placed.isEmpty ? "Use BOTH weights — make it balance!" : "Now the other one!" }
         if d < 2.5 { return "Make it balance!" }
         return round.bench.count > 1 ? "Which weight, which peg?" : "Which peg balances it?"
     }
 
     /// Net turning effect (positive = right side down).
     var torque: Int {
-        var t = round.torque
-        if let p = placed { t += p.w * p.peg }
-        return t
+        round.torque + placed.reduce(0) { $0 + $1.w * $1.peg }
     }
 
     /// The beam angle (degrees) the scene should show right now.
@@ -205,7 +272,7 @@ private final class SeesawModel: ArcadeModel {
         switch stage {
         case .waiting:
             guard let h = hover, let w = round.bench.first(where: { $0.id == h.id }) else { return 0 }
-            return tilt(round.torque + w.w * h.peg) * hint * 0.6
+            return tilt(torque + w.w * h.peg) * hint * 0.6
         case .balanced: return 0
         case .slam: return tilt(torque)
         case .fix: return 0
@@ -213,20 +280,44 @@ private final class SeesawModel: ArcadeModel {
     }
 
     func isFree(_ peg: Int) -> Bool {
-        peg != 0 && abs(peg) <= round.pegs && !round.fixed.contains { $0.peg == peg }
+        peg != 0 && abs(peg) <= round.pegs && !round.fixed.contains { $0.peg == peg } && !placed.contains { $0.peg == peg }
+    }
+
+    /// Turning terms on one side (−1 left, +1 right): fixed weights, the ones placed, and — while
+    /// the lean hint is on — the weight hovering over a peg.
+    func tally(side: Int) -> [(w: Int, p: Int)] {
+        var all = round.fixed.map { ($0.w, $0.peg) } + placed.map { ($0.w, $0.peg) }
+        if stage == .waiting, hint > 0.05, let h = hover, let w = round.bench.first(where: { $0.id == h.id }) {
+            all.append((w.w, h.peg))
+        }
+        return all.filter { $0.1 * side > 0 }.map { (w: $0.0, p: abs($0.1)) }.sorted { $0.p > $1.p }
+    }
+
+    /// Take a placed weight back to the bench (two-weight rounds, before the second goes on).
+    func unplace(_ id: Int) {
+        guard phase == .playing, stage == .waiting, round.needs == 2 else { return }
+        Sfx.play(.tick)
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { placed.removeAll { $0.id == id } }
     }
 
     /// Put bench weight `id` on `peg` (a drag's drop, a tap on a peg, and the bot all land here).
     func place(_ id: Int, on peg: Int) {
-        guard phase == .playing, stage == .waiting, isFree(peg),
+        guard phase == .playing, stage == .waiting, isFree(peg), !placed.contains(where: { $0.id == id }),
               var w = round.bench.first(where: { $0.id == id }) else { return }
         hover = nil
         w.peg = peg
         Sfx.play(.thud)
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { placed = w }
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { placed.append(w) }
+        if placed.count < round.needs {
+            // The prop holds the beam until both are on.
+            selected = round.bench.first { b in !placed.contains { $0.id == b.id } }?.id
+            LibraryVoice.say(ask)
+            return
+        }
         if torque == 0 {
             withAnimation(.spring(response: 0.7, dampingFraction: 0.35)) { stage = .balanced }
             cheers += 1
+            owlSays = ["Hoo-ray!", "Hoo hoo! Balanced!", "Wise work!"][roundID % 3]; owlBeat += 1
             Sfx.play(.sparkle)
             hit()
             clock.after(1.6) { self.next() }
@@ -234,17 +325,25 @@ private final class SeesawModel: ArcadeModel {
             clock.after(0.25) {
                 withAnimation(.spring(response: 0.45, dampingFraction: 0.5)) { self.stage = .slam }
                 self.thuds += 1
+                self.owlSays = "Hoo! It tipped!"; self.owlBeat += 1
                 Sfx.play(.thud)
                 Haptics.tap(1)
             }
             let last = miss(delay: 3.0)
             clock.after(1.4) {
                 // The right weight slides onto the right peg and the beam rises level.
-                guard let right = self.round.bench.first(where: { $0.id == self.round.answerID }) else { return }
-                var r = right; r.peg = self.round.answerPeg
+                let fix: [SSWeight]
+                if self.round.needs == 2 {
+                    fix = self.round.bench.map { var x = $0; x.peg = self.round.answer2[$0.id] ?? 1; return x }
+                } else {
+                    guard let right = self.round.bench.first(where: { $0.id == self.round.answerID }) else { return }
+                    var r = right; r.peg = self.round.answerPeg
+                    fix = [r]
+                }
                 Sfx.play(.whoosh)
+                self.owlSays = "Like this!"
                 withAnimation(.spring(response: 0.8, dampingFraction: 0.6)) {
-                    self.placed = r
+                    self.placed = fix
                     self.stage = .fix
                 }
             }
@@ -259,6 +358,20 @@ private final class SeesawModel: ArcadeModel {
 
     override func botAct(correct: Bool) {
         guard stage == .waiting else { return }
+        if round.needs == 2 {
+            if !correct, placed.isEmpty, round.bench.count == 2 {
+                // A wrong plan: both weights on the side that is already down.
+                let side = round.torque > 0 ? 1 : -1
+                let pegs = (1...round.pegs).map { $0 * side }.filter(isFree)
+                if pegs.count >= 2 { place(round.bench[0].id, on: pegs[0]); place(round.bench[1].id, on: pegs[1]); return }
+            }
+            // Clear anything placed off-plan, then follow the stored balancing placement.
+            for p in placed where round.answer2[p.id] != p.peg { unplace(p.id) }
+            if let b = round.bench.first(where: { b in !placed.contains { $0.id == b.id } }), let p = round.answer2[b.id] {
+                place(b.id, on: p)
+            }
+            return
+        }
         if correct { place(round.answerID, on: round.answerPeg); return }
         // A wrong move: the answer weight on a wrong free peg (or a wrong weight).
         let wrongPegs = (-round.pegs...round.pegs).filter { isFree($0) && $0 != round.answerPeg }
@@ -328,10 +441,31 @@ private struct SeesawPlay: View {
                 VesBurst(trigger: model.cheers, emojis: ["✨", "⭐️", "⚖️", "💛"], radius: 140, size: 30)
                     .position(x: pivot.x, y: pivot.y - 40)
 
-                // Minerva's owl stands on the terrace and watches the beam.
+                // The running tally under each end of the beam: weight × peg, added up.
+                if model.tallyAlpha > 0.01 {
+                    ForEach([-1, 1], id: \.self) { side in
+                        TallyPill(terms: model.tally(side: side), lit: model.stage == .balanced || model.stage == .fix)
+                            .opacity(model.tallyAlpha)
+                            .position(x: pivot.x + CGFloat(side) * beamW * 0.29, y: pivot.y + 40)
+                    }
+                }
+
+                // Minerva's owl stands on the terrace and watches the beam (and the weight you carry).
                 SeesawOwl(mood: model.stage == .balanced ? .cheer : (model.stage == .slam || model.stage == .fix ? .shock : .watch),
-                          lean: model.angle)
+                          lean: model.angle,
+                          look: drag.map { max(-1, min(1, ($0.at.x - (W - 44)) / 160)) } ?? 0,
+                          beat: model.owlBeat)
                     .frame(width: 64, height: 70)
+                    .overlay(alignment: .bottomTrailing) {
+                        if let line = model.owlSays {
+                            VesBubble(text: line, hex: 0xfff6e0)
+                                .fixedSize()
+                                .scaleEffect(0.78, anchor: .topTrailing)
+                                .offset(x: -2, y: 48)
+                                .transition(.scale(scale: 0.4, anchor: .bottomTrailing).combined(with: .opacity))
+                        }
+                    }
+                    .animation(.spring(response: 0.3, dampingFraction: 0.6), value: model.owlSays)
                     .position(x: W - 44, y: pivot.y + 84)
 
                 // Bench of weights
@@ -365,6 +499,10 @@ private struct SeesawPlay: View {
     /// After a miss: why the right peg balances (weight × distance on each side).
     private var explain: String {
         let r = model.round
+        if r.needs == 2 {
+            let each = model.tally(side: 1).reduce(0) { $0 + $1.w * $1.p }
+            return "Like this: weight × peg = \(each) on each side"
+        }
         let a = r.bench.first { $0.id == r.answerID }?.w ?? 1
         if r.fixed.count == 1, r.fixed[0].w == a { return "Same weight, same distance!" }
         let s = r.answerPeg > 0 ? 1 : -1
@@ -423,10 +561,11 @@ private struct SeesawPlay: View {
                 WeightStack(w: w.w, blockW: blockW, tint: 0x8d6f53)
                     .position(x: width / 2 + CGFloat(w.peg) * gap, y: beamY - 9 - stackH(w.w, blockW) / 2)
             }
-            if let w = model.placed {
+            ForEach(model.placed) { w in
                 WeightStack(w: w.w, blockW: blockW, tint: Lu.tangerine, glow: model.stage == .fix || model.stage == .balanced)
                     .position(x: width / 2 + CGFloat(w.peg) * gap, y: beamY - 9 - stackH(w.w, blockW) / 2)
                     .transition(.scale.combined(with: .opacity))
+                    .onTapGesture { model.unplace(w.id) }
             }
         }
     }
@@ -444,7 +583,7 @@ private struct SeesawPlay: View {
                 .position(x: width / 2, y: y + 48)
             HStack(spacing: 18) {
                 ForEach(items) { w in
-                    let used = model.placed?.id == w.id
+                    let used = model.placed.contains { $0.id == w.id }
                     let isDragging = drag?.id == w.id
                     WeightStack(w: w.w, blockW: blockW, tint: Lu.tangerine, glow: model.selected == w.id && items.count > 1)
                         .frame(minWidth: 64, minHeight: 92, alignment: .bottom)
@@ -453,14 +592,14 @@ private struct SeesawPlay: View {
                         .gesture(
                             DragGesture(minimumDistance: 0, coordinateSpace: .named(ssSpace))
                                 .onChanged { v in
-                                    guard model.stage == .waiting else { return }
+                                    guard model.stage == .waiting, !used else { return }
                                     if hypot(v.translation.width, v.translation.height) > 6 {
                                         drag = (w.id, v.location)
                                     }
                                 }
                                 .onEnded { v in
                                     defer { withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { drag = nil }; model.hover = nil }
-                                    guard model.stage == .waiting else { return }
+                                    guard model.stage == .waiting, !used else { return }
                                     if hypot(v.translation.width, v.translation.height) < 8 {
                                         model.selected = w.id; Sfx.play(.tick)
                                         return
@@ -482,6 +621,9 @@ private struct SeesawOwl: View {
     enum Mood { case watch, cheer, shock }
     let mood: Mood
     let lean: Double
+    var look: CGFloat = 0          // −1…1: where her eyes follow (the weight in your hand)
+    var beat = 0                   // bumps → she hops
+    @State private var hop: CGFloat = 0
     var body: some View {
         let brown = Color(hex: 0x8a5a34), light = Color(hex: 0xe9cfa4)
         ZStack {
@@ -506,6 +648,7 @@ private struct SeesawOwl: View {
                             Capsule().fill(Color(hex: 0x2a1a10)).frame(width: 10, height: 3).offset(y: 1)
                         } else {
                             Circle().fill(Color(hex: 0x2a1a10)).frame(width: mood == .shock ? 6 : 8)
+                                .offset(x: look * 3.5)
                         }
                     }
                     .offset(x: x, y: -1)
@@ -519,7 +662,50 @@ private struct SeesawOwl: View {
                 .position(x: 32, y: 68)
         }
         .frame(width: 64, height: 70)
+        // ruffled feathers on a bump
+        .overlay {
+            if mood == .shock {
+                ForEach(0..<3, id: \.self) { i in
+                    Capsule().fill(Color(hex: 0x6e4424)).frame(width: 3, height: 9)
+                        .rotationEffect(.degrees(Double(i - 1) * 30))
+                        .offset(x: CGFloat(i - 1) * 10, y: -40)
+                }
+            }
+        }
+        .offset(y: -hop)
         .animation(.spring(response: 0.3, dampingFraction: 0.5), value: mood)
+        .animation(.easeOut(duration: 0.15), value: look)
+        .onChange(of: beat) { _ in
+            let jumps = mood == .cheer ? 2 : 1
+            for i in 0..<jumps {
+                DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.32) {
+                    withAnimation(.easeOut(duration: 0.14)) { hop = mood == .cheer ? 14 : 6 }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                        withAnimation(.easeIn(duration: 0.14)) { hop = 0 }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// One side's turning total: "2×3 + 1×4 = 10" (weight × peg, added up); "0" on an empty side.
+private struct TallyPill: View {
+    let terms: [(w: Int, p: Int)]
+    let lit: Bool
+    var body: some View {
+        let total = terms.reduce(0) { $0 + $1.w * $1.p }
+        let text = terms.isEmpty ? "0"
+            : terms.map { "\($0.w)×\($0.p)" }.joined(separator: " + ") + " = \(total)"
+        Text(text)
+            .font(luFont(15, .black)).monospacedDigit()
+            .foregroundStyle(Color(hex: 0x3b2410))
+            .lineLimit(1).minimumScaleFactor(0.6)
+            .padding(.horizontal, 10).padding(.vertical, 4)
+            .background(Capsule().fill(Color(hex: lit ? 0xd6f5c8 : 0xf7ecd0).opacity(0.94))
+                .overlay(Capsule().stroke(Color(hex: lit ? Lu.mint : 0xb08a4a), lineWidth: 2)))
+            .frame(maxWidth: 160)
+            .animation(nil, value: text)
     }
 }
 
