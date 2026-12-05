@@ -144,7 +144,7 @@ the intro card (how to play, laurel goals, start level), the level-up banner and
 | Game | Premise | id |
 |---|---|---|
 | Milestone Mason | Carve Roman numerals on the milestones of the Via Appia. | `milestone` |
-| The Dig | Bury each find in its layer — the deeper, the older. | `dig` |
+| The Dig | Build the dig layer by layer — older finds go deeper. | `dig` |
 | Time Guard | Something in the old scene is from the wrong time. Zap it home! | `timeGuard` |
 | Circus Maximus | Steer your chariot through the right gate. | `chariot` |
 | Caesar's Wheel | Turn Caesar's secret wheel to read the message. | `caesarWheel` |
