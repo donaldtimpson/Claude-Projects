@@ -20,6 +20,9 @@ struct SoundGameView: View {
     @Environment(Progress.self) private var progress
     @Environment(Settings.self) private var settings
     @Environment(\.dismiss) private var dismiss
+    /// iPhone in landscape: everything must fit in ~400pt of height.
+    @Environment(\.verticalSizeClass) private var vClass
+    private var compact: Bool { vClass == .compact }
     @Environment(\.session) private var session
     private let c = ReadingContent.shared
     private var accent: Color { mode == .blend ? Color(hex: 0x2E7D6E) : Color(hex: 0xC8433A) }
@@ -57,10 +60,10 @@ struct SoundGameView: View {
         GeometryReader { geo in
         // Choice pictures sized from the screen: big on an iPad, never lost in space.
         let cols = CGFloat(max(round?.choices.count ?? 2, 2) > 2 ? 3 : 2)
-        let tile = min((geo.size.width - 36 - 12 * (cols - 1)) / cols, 260)
+        let tile = min((geo.size.width - 36 - 12 * (cols - 1)) / cols, compact ? 130 : 260)
         VStack(spacing: 0) {
             if let round {
-                prompt(round).padding(.top, 60)
+                prompt(round).padding(.top, compact ? 6 : 60)
                 Spacer(minLength: 18)
                 let cols = round.choices.count > 2 ? 3 : 2
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: cols),
@@ -89,9 +92,9 @@ struct SoundGameView: View {
     private func prompt(_ round: Round) -> some View {
         Button { if armed { play(round, generation) } } label: {
             Image(systemName: mode == .blend ? "ear.fill" : "waveform")
-                .font(.system(size: 64, weight: .semibold))
+                .font(.system(size: compact ? 40 : 64, weight: .semibold))
                 .foregroundStyle(accent)
-                .frame(width: 150, height: 150)
+                .frame(width: compact ? 96 : 150, height: compact ? 96 : 150)
                 .background(Skin.live.card, in: Circle())
                 .overlay(Circle().stroke(accent.opacity(lit ? 0.9 : 0.15), lineWidth: lit ? 6 : 2))
                 .scaleEffect(lit ? 1.08 : 1)

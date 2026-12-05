@@ -116,4 +116,55 @@ final class DrawStudioTests: XCTestCase {
         attach("tree-colour")
         XCTAssertEqual(canvas.value as? String, "colour", "the grass finishes the drawing")
     }
+
+    private func mapper(_ canvas: XCUIElement) -> (CGFloat, CGFloat) -> XCUICoordinate {
+        let f = canvas.frame
+        let side = min(f.width, f.height)
+        let ox = (f.width - side) / 2, oy = (f.height - side) / 2
+        return { x, y in canvas.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: ox + x * side, dy: oy + y * side)) }
+    }
+
+    /// A swipe straight through a small circle is not drawing it; going round it
+    /// — either way — is.
+    func testSmallCircleNeedsTheWayRoundEitherWay() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-screen", "drawpic", "flower"]
+        app.launch()
+        let canvas = app.otherElements["drawCanvas"]
+        XCTAssertTrue(canvas.waitForExistence(timeout: 5))
+        sleep(2)
+        let at = mapper(canvas)
+        // Petal 1: A .5 .14 .1 — a quick swipe down through it.
+        at(0.5, 0.04).press(forDuration: 0.02, thenDragTo: at(0.5, 0.25), withVelocity: 500, thenHoldForDuration: 0)
+        sleep(1)
+        XCTAssertEqual(canvas.value as? String, "trace 0", "a swipe through the petal must not finish it")
+        // Now round it CLOCKWISE (the guide runs anticlockwise).
+        for k in 0..<18 {
+            let a = (-90 + CGFloat(k) * 20) * .pi / 180, b = (-90 + CGFloat(k + 1) * 20) * .pi / 180
+            at(0.5 + 0.1 * cos(a), 0.14 + 0.1 * sin(a)).press(forDuration: 0.02,
+                thenDragTo: at(0.5 + 0.1 * cos(b), 0.14 + 0.1 * sin(b)), withVelocity: 200, thenHoldForDuration: 0)
+        }
+        sleep(1)
+        attach("flower-petal-reverse")
+        XCTAssertEqual(canvas.value as? String, "trace 1", "the other way round still counts")
+    }
+
+    /// Grass is many blades: the free part stays open while the child keeps drawing.
+    func testFreeGrassTakesManyBlades() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-screen", "drawpic", "-drawstate", "freegrass", "tree"]
+        app.launch()
+        let canvas = app.otherElements["drawCanvas"]
+        XCTAssertTrue(canvas.waitForExistence(timeout: 5))
+        sleep(2)
+        let at = mapper(canvas)
+        XCTAssertEqual(canvas.value as? String, "trace 5")
+        for x in stride(from: CGFloat(0.12), through: 0.84, by: 0.12) {
+            at(x, 0.97).press(forDuration: 0.02, thenDragTo: at(x + 0.03, 0.87), withVelocity: 300, thenHoldForDuration: 0)
+            XCTAssertEqual(canvas.value as? String, "trace 5", "still drawing grass")
+        }
+        sleep(3)
+        attach("grass-blades")
+        XCTAssertEqual(canvas.value as? String, "colour")
+    }
 }
