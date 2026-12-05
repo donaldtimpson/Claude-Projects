@@ -1,13 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Buzz: the small physical yes / no. Nothing else: no network, no microphone
-         yet (the on-device listener is not ported), no identifiers. -->
+    <!-- Buzz: the small physical yes / no. -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- The listener (core/Listener.kt): "listen for their voice". Asked for only
+         from the grown-ups' area. No network permission, no identifiers. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <queries>
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
         </intent>
     </queries>
 
