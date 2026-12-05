@@ -6,15 +6,18 @@ import SwiftUI
 // her head (she turns toward your finger) or by swiping. The sign says what to eat — fruit, words
 // that MEAN the same, words that mean the OPPOSITE, words built on a Latin root — and the rest
 // make her sick. No crash deaths (she wraps through the hedges and may cross herself), so hearts
-// are only about words. A wrong bite says why ("*tiny* is the OPPOSITE of big"), aloud too.
-// Each new sign is read aloud while Vipera holds still ("Listen!"); she moves on once it's said.
+// are only about words. Bites are DELIBERATE: when her nose reaches a food she stops, says it, and
+// asks "Eat it?" — Yum! or Leave it. A wrong bite (or leaving a right word) says why, aloud, and
+// names a right word that's on the board; a dodged trap counts as a right answer, and the left
+// food hops to another square. Each new sign is read aloud while Vipera holds still ("Listen!").
 //
 // Continuous difficulty (GameKit `d`); kinds fade in via `tier`, older kinds stay as review:
 //   pictures: "eat the FRUIT" (d 1) → easy synonyms with a picture hint (2.4) → easy OPPOSITES
 //   (3.6) → harder synonyms & opposites (4.8) → tier-2 vocabulary (6) → Latin & Greek roots:
-//   AUD = hear → audience, audible; dodge aunt, autumn (7.2)
-//   step time 0.62 s → 0.30 s by d 9 · good food 2 → 3 · bad food 1 → 4 by d 7
-//   opposite traps in synonym rounds: chance ramps 0 → 60% from d 2.6 to 4.5
+//   AUD = hear → audience, audible; dodge aunt, autumn (7.2) → shades of meaning, eaten in
+//   order: warm < hot < scorching (8.4)
+//   step time 0.8 s → 0.32 s by d 9 · good food 2 → 3 · bad food (always real traps) 1 → 4 by d 7
+//   no word repeats within a set (≥ 5 right words and ≥ 4 traps per list)
 
 private struct SSSet {
     let target: String
@@ -22,6 +25,17 @@ private struct SSSet {
     let good: [String]
     let opposite: [String]   // opposites (for a root: look-alikes that are NOT from it)
 }
+
+/// The pictures' names, so every picture lesson can be said aloud.
+private let ssNames: [String: String] = [
+    "🍎": "apple", "🍌": "banana", "🍇": "grapes", "🍓": "strawberry", "🍊": "orange", "🍐": "pear", "🍒": "cherries",
+    "🍉": "watermelon", "🍍": "pineapple", "🚗": "car", "⚽️": "ball", "🧦": "sock", "🪑": "chair", "🐶": "dog",
+    "🎈": "balloon", "✏️": "pencil", "🧸": "teddy bear", "🐱": "cat", "🐮": "cow", "🐷": "pig", "🐸": "frog",
+    "🐵": "monkey", "🐰": "rabbit", "🦁": "lion", "🐘": "elephant", "🏠": "house", "🚌": "bus", "🚲": "bike",
+    "✈️": "plane", "🚂": "train", "🚀": "rocket", "🚜": "tractor", "⛵️": "boat", "🌳": "tree", "🎂": "cake",
+    "🍰": "cake", "🍩": "donut", "🍪": "cookie", "🍭": "lollipop", "🍬": "candy", "🧁": "cupcake", "🍫": "chocolate",
+    "🍦": "ice cream", "🥦": "broccoli", "🥕": "carrot", "🐟": "fish",
+]
 
 private let ssPictureSets: [SSSet] = [
     SSSet(target: "FRUIT", hint: "🍎", good: ["🍎", "🍌", "🍇", "🍓", "🍊", "🍐", "🍒", "🍉", "🍍"],
@@ -33,47 +47,44 @@ private let ssPictureSets: [SSSet] = [
     SSSet(target: "SWEETS", hint: "🍭", good: ["🍰", "🍩", "🍪", "🍭", "🍬", "🧁", "🍫", "🍦"],
           opposite: ["🥦", "🥕", "🧦", "🚗", "🐟", "⚽️", "✏️"]),
 ]
-// Levels III–IV.
+// Every list has ≥ 5 right words and ≥ 4 traps, so a set never has to repeat a word (a set
+// ends after 3 bites; the board holds ≤ 3 right words at once).
 private let ssEasy: [SSSet] = [
-    SSSet(target: "BIG", hint: "🐘", good: ["large", "huge", "giant"], opposite: ["small", "tiny", "little"]),
-    SSSet(target: "SMALL", hint: "🐭", good: ["little", "tiny", "mini"], opposite: ["big", "huge", "large"]),
-    SSSet(target: "HAPPY", hint: "😀", good: ["glad", "joyful", "cheerful"], opposite: ["sad", "upset", "grumpy"]),
-    SSSet(target: "SAD", hint: "😢", good: ["unhappy", "upset", "gloomy"], opposite: ["happy", "glad", "cheerful"]),
-    SSSet(target: "FAST", hint: "🐇", good: ["quick", "speedy", "rapid"], opposite: ["slow", "sluggish"]),
-    SSSet(target: "COLD", hint: "🧊", good: ["chilly", "icy", "freezing"], opposite: ["hot", "warm", "boiling"]),
-    SSSet(target: "SHOUT", hint: "📣", good: ["yell", "scream", "holler"], opposite: ["whisper", "murmur"]),
-    SSSet(target: "WET", hint: "💧", good: ["damp", "soggy", "soaked"], opposite: ["dry", "parched"]),
-    SSSet(target: "SCARED", hint: "😱", good: ["afraid", "frightened", "fearful"], opposite: ["brave", "bold", "calm"]),
-    SSSet(target: "TIRED", hint: "😴", good: ["sleepy", "weary", "worn out"], opposite: ["awake", "lively", "rested"]),
+    SSSet(target: "BIG", hint: "🐘", good: ["large", "huge", "giant", "gigantic", "enormous"], opposite: ["small", "tiny", "little", "mini"]),
+    SSSet(target: "SMALL", hint: "🐭", good: ["little", "tiny", "mini", "wee", "teeny"], opposite: ["big", "huge", "large", "giant"]),
+    SSSet(target: "HAPPY", hint: "😀", good: ["glad", "joyful", "cheerful", "merry", "jolly"], opposite: ["sad", "upset", "grumpy", "gloomy"]),
+    SSSet(target: "SAD", hint: "😢", good: ["unhappy", "upset", "gloomy", "glum", "miserable"], opposite: ["happy", "glad", "cheerful", "joyful"]),
+    SSSet(target: "FAST", hint: "🐇", good: ["quick", "speedy", "rapid", "swift", "brisk"], opposite: ["slow", "sluggish", "unhurried", "plodding"]),
+    SSSet(target: "COLD", hint: "🧊", good: ["chilly", "icy", "freezing", "frosty", "wintry"], opposite: ["hot", "warm", "boiling", "scorching"]),
+    SSSet(target: "SHOUT", hint: "📣", good: ["yell", "scream", "holler", "bellow", "roar"], opposite: ["whisper", "murmur", "mumble", "mutter"]),
+    SSSet(target: "WET", hint: "💧", good: ["damp", "soggy", "soaked", "drenched", "moist"], opposite: ["dry", "parched", "arid", "bone-dry"]),
+    SSSet(target: "SCARED", hint: "😱", good: ["afraid", "frightened", "fearful", "terrified", "alarmed"], opposite: ["brave", "bold", "calm", "fearless"]),
+    SSSet(target: "TIRED", hint: "😴", good: ["sleepy", "weary", "worn out", "drowsy", "exhausted"], opposite: ["awake", "lively", "rested", "energetic"]),
 ]
-// Level V.
 private let ssMedium: [SSSet] = [
-    SSSet(target: "ANGRY", hint: "😠", good: ["mad", "cross", "furious"], opposite: ["calm", "pleased", "cheerful"]),
-    SSSet(target: "SMART", hint: "🧠", good: ["clever", "bright", "wise"], opposite: ["foolish", "silly", "dim"]),
-    SSSet(target: "BRAVE", hint: "🦁", good: ["bold", "fearless", "daring"], opposite: ["scared", "timid", "cowardly"]),
-    SSSet(target: "QUIET", hint: "🤫", good: ["silent", "hushed", "muted"], opposite: ["loud", "noisy", "booming"]),
-    SSSet(target: "STRONG", hint: "💪", good: ["powerful", "mighty", "tough"], opposite: ["weak", "feeble", "frail"]),
-    SSSet(target: "EASY", hint: "✅", good: ["simple", "effortless"], opposite: ["hard", "difficult", "tricky"]),
-    SSSet(target: "RICH", hint: "💰", good: ["wealthy", "well-off"], opposite: ["poor", "needy"]),
-    SSSet(target: "FUNNY", hint: "🤣", good: ["comical", "hilarious", "amusing"], opposite: ["serious", "solemn"]),
+    SSSet(target: "ANGRY", hint: "😠", good: ["mad", "cross", "furious", "annoyed", "fuming"], opposite: ["calm", "pleased", "cheerful", "content"]),
+    SSSet(target: "SMART", hint: "🧠", good: ["clever", "bright", "wise", "brainy", "sharp"], opposite: ["foolish", "silly", "dim", "unwise"]),
+    SSSet(target: "BRAVE", hint: "🦁", good: ["bold", "fearless", "daring", "heroic", "courageous"], opposite: ["scared", "timid", "cowardly", "afraid"]),
+    SSSet(target: "QUIET", hint: "🤫", good: ["silent", "hushed", "muted", "soundless", "still"], opposite: ["loud", "noisy", "booming", "deafening"]),
+    SSSet(target: "STRONG", hint: "💪", good: ["powerful", "mighty", "tough", "sturdy", "muscular"], opposite: ["weak", "feeble", "frail", "puny"]),
+    SSSet(target: "EASY", hint: "✅", good: ["simple", "effortless", "painless", "basic", "elementary"], opposite: ["hard", "difficult", "tricky", "challenging"]),
+    SSSet(target: "RICH", hint: "💰", good: ["wealthy", "well-off", "affluent", "prosperous", "well-to-do"], opposite: ["poor", "needy", "penniless", "destitute"]),
+    SSSet(target: "FUNNY", hint: "🤣", good: ["comical", "hilarious", "amusing", "witty", "humorous"], opposite: ["serious", "solemn", "grave", "humorless"]),
 ]
-// Level VI+.
 private let ssHard: [SSSet] = [
-    SSSet(target: "ENORMOUS", hint: "🐋", good: ["immense", "massive", "colossal", "vast"], opposite: ["tiny", "microscopic", "puny"]),
-    SSSet(target: "FURIOUS", hint: "🌋", good: ["enraged", "livid", "irate"], opposite: ["calm", "content", "serene"]),
-    SSSet(target: "TIMID", hint: "🐢", good: ["shy", "bashful", "meek"], opposite: ["bold", "daring", "confident"]),
-    SSSet(target: "FRAGILE", hint: "🥚", good: ["delicate", "breakable", "flimsy"], opposite: ["sturdy", "tough", "solid"]),
-    SSSet(target: "GLOOMY", hint: "🌧️", good: ["dismal", "dreary", "bleak"], opposite: ["cheerful", "bright", "sunny"]),
-    SSSet(target: "HUNGRY", hint: "🍽️", good: ["starving", "famished", "ravenous"], opposite: ["full", "stuffed"]),
-    SSSet(target: "CALM", hint: "🌊", good: ["peaceful", "tranquil", "serene"], opposite: ["frantic", "anxious", "restless"]),
-    SSSet(target: "HONEST", hint: "🤝", good: ["truthful", "sincere", "frank"], opposite: ["sneaky", "deceitful", "dishonest"]),
-    SSSet(target: "STRANGE", hint: "👽", good: ["odd", "peculiar", "bizarre"], opposite: ["normal", "ordinary", "usual"]),
-    SSSet(target: "EXHAUSTED", hint: "😩", good: ["weary", "drained", "worn out"], opposite: ["lively", "energetic", "rested"]),
-    SSSet(target: "ANCIENT", hint: "🏛️", good: ["old", "aged", "age-old"], opposite: ["modern", "new", "recent"]),
-    SSSet(target: "BRIEF", hint: "⏱️", good: ["short", "quick", "concise"], opposite: ["long", "lengthy", "endless"]),
+    SSSet(target: "ENORMOUS", hint: "🐋", good: ["immense", "massive", "colossal", "vast", "gigantic"], opposite: ["tiny", "microscopic", "puny", "miniature"]),
+    SSSet(target: "FURIOUS", hint: "🌋", good: ["enraged", "livid", "irate", "fuming", "seething"], opposite: ["calm", "content", "serene", "pleased"]),
+    SSSet(target: "TIMID", hint: "🐢", good: ["shy", "bashful", "meek", "mousy", "sheepish"], opposite: ["bold", "daring", "confident", "fearless"]),
+    SSSet(target: "FRAGILE", hint: "🥚", good: ["delicate", "breakable", "flimsy", "brittle", "frail"], opposite: ["sturdy", "tough", "solid", "durable"]),
+    SSSet(target: "GLOOMY", hint: "🌧️", good: ["dismal", "dreary", "bleak", "somber", "cheerless"], opposite: ["cheerful", "bright", "sunny", "merry"]),
+    SSSet(target: "HUNGRY", hint: "🍽️", good: ["starving", "famished", "ravenous", "peckish", "voracious"], opposite: ["full", "stuffed", "satisfied", "sated"]),
+    SSSet(target: "CALM", hint: "🌊", good: ["peaceful", "tranquil", "serene", "relaxed", "placid"], opposite: ["frantic", "anxious", "restless", "agitated"]),
+    SSSet(target: "HONEST", hint: "🤝", good: ["truthful", "sincere", "frank", "trustworthy", "candid"], opposite: ["sneaky", "deceitful", "dishonest", "lying"]),
+    SSSet(target: "STRANGE", hint: "👽", good: ["odd", "peculiar", "bizarre", "weird", "unusual"], opposite: ["normal", "ordinary", "usual", "typical"]),
+    SSSet(target: "EXHAUSTED", hint: "😩", good: ["weary", "drained", "worn out", "spent", "fatigued"], opposite: ["lively", "energetic", "rested", "refreshed"]),
+    SSSet(target: "ANCIENT", hint: "🏛️", good: ["old", "aged", "age-old", "antique", "archaic"], opposite: ["modern", "new", "recent", "current"]),
+    SSSet(target: "BRIEF", hint: "⏱️", good: ["short", "quick", "concise", "fleeting", "momentary"], opposite: ["long", "lengthy", "endless", "drawn-out"]),
 ]
-/// Unrelated words (bad food at III, mixed in later).
-private let ssFillers = ["dog", "table", "purple", "pizza", "tree", "sock", "river", "book", "seven", "window", "spoon", "cloud"]
 
 /// Latin (and two Greek) roots. "good" really come from the root; "opposite" only look like it.
 private let ssRoots: [SSSet] = [
@@ -89,33 +100,52 @@ private let ssRoots: [SSSet] = [
           opposite: ["dinosaur", "district", "dish", "dice"]),
     SSSet(target: "SPECT", hint: "look 🔍", good: ["inspect", "spectator", "spectacles", "respect", "suspect"],
           opposite: ["speech", "spend", "spell", "spill"]),
-    SSSet(target: "AQUA", hint: "water 💧", good: ["aquarium", "aquatic", "aqueduct", "aquamarine"],
-          opposite: ["equal", "acorn", "quack"]),
+    SSSet(target: "AQUA", hint: "water 💧", good: ["aquarium", "aquatic", "aqueduct", "aquamarine", "aquaplane"],
+          opposite: ["equal", "acorn", "quack", "quality"]),
     SSSet(target: "PED", hint: "foot 🦶", good: ["pedal", "pedestrian", "centipede", "pedicure", "biped"],
           opposite: ["pebble", "pencil", "pepper", "petal"]),
     SSSet(target: "RUPT", hint: "break 💥", good: ["erupt", "interrupt", "rupture", "bankrupt", "disrupt"],
           opposite: ["rope", "rust", "rapid", "rabbit"]),
-    SSSet(target: "MANU", hint: "hand ✋", good: ["manual", "manuscript", "manicure", "manufacture"],
+    SSSet(target: "MANU", hint: "hand ✋", good: ["manual", "manuscript", "manicure", "manufacture", "manipulate"],
           opposite: ["mango", "many", "mane", "menu"]),
-    SSSet(target: "TELE (Greek)", hint: "far 🔭", good: ["telephone", "telescope", "television", "telegram"],
+    SSSet(target: "TELE (Greek)", hint: "far 🔭", good: ["telephone", "telescope", "television", "telegram", "telepathy"],
           opposite: ["tell", "tale", "telling", "tulip"]),
     SSSet(target: "PHON (Greek)", hint: "sound 🔊", good: ["telephone", "microphone", "symphony", "phonics", "headphones"],
           opposite: ["photo", "pony", "fond", "phase"]),
 ]
 
+/// Shades of meaning (the top tier): the same idea from mild to strong. Vipera must eat them IN
+/// ORDER, mildest first; the traps point the other way. Every step is a clear, dictionary-backed
+/// step up, never two near-equals (no hot vs. boiling).
+private struct SSScale { let idea: String; let hint: String; let steps: [String]; let traps: [String] }
+private let ssScales: [SSScale] = [
+    SSScale(idea: "HOT", hint: "🔥", steps: ["warm", "hot", "scorching"], traps: ["cool", "chilly", "icy"]),
+    SSScale(idea: "COLD", hint: "🧊", steps: ["cool", "cold", "freezing"], traps: ["warm", "hot", "boiling"]),
+    SSScale(idea: "LOUD", hint: "📣", steps: ["whisper", "talk", "shout"], traps: ["silence", "hush", "mute"]),
+    SSScale(idea: "FAST", hint: "🏃", steps: ["walk", "jog", "sprint"], traps: ["stop", "rest", "sit"]),
+    SSScale(idea: "ANGRY", hint: "😠", steps: ["annoyed", "angry", "furious"], traps: ["calm", "pleased", "happy"]),
+    SSScale(idea: "WET", hint: "💧", steps: ["damp", "wet", "soaked"], traps: ["dry", "parched", "arid"]),
+    SSScale(idea: "SCARED", hint: "😱", steps: ["nervous", "scared", "terrified"], traps: ["brave", "calm", "bold"]),
+    SSScale(idea: "RAIN", hint: "🌧️", steps: ["drizzle", "rain", "downpour"], traps: ["sunshine", "drought", "dry spell"]),
+    SSScale(idea: "WIND", hint: "🌬️", steps: ["breeze", "gale", "hurricane"], traps: ["still", "calm", "lull"]),
+    SSScale(idea: "LIKE", hint: "❤️", steps: ["like", "love", "adore"], traps: ["hate", "dislike", "loathe"]),
+    SSScale(idea: "EAT", hint: "🍽️", steps: ["nibble", "eat", "devour"], traps: ["refuse", "starve", "skip"]),
+    SSScale(idea: "SMALL", hint: "🔬", steps: ["small", "tiny", "microscopic"], traps: ["big", "huge", "giant"]),
+]
+
 /// What a round asks for.
-private enum SSMode { case pictures, same, opposite, root }
+private enum SSMode { case pictures, same, opposite, root, shades }
 
 private struct SSRound {
     var mode: SSMode = .pictures
     var set: SSSet = ssPictureSets[0]
     var good: [String] { mode == .opposite ? set.opposite : set.good }
     /// Wrong answers that are a real trap: for "same" the opposites, for "opposite" the synonyms,
-    /// for a root the look-alikes.
+    /// for a root the look-alikes, for shades the other direction.
     var traps: [String] { mode == .opposite ? set.good : set.opposite }
 }
 
-private let ssTierStarts: [Double] = [1, 2.4, 3.6, 4.8, 6, 7.2]
+private let ssTierStarts: [Double] = [1, 2.4, 3.6, 4.8, 6, 7.2, 8.4]
 
 // MARK: - Engine
 
@@ -151,6 +181,10 @@ private final class SynonymSnakeModel: ArcadeModel {
     @Published var mood = 0                 // 0 calm, 1 yum, -1 yuck
     @Published var lesson: String?
     @Published var pops: [SSPop] = []
+    /// Vipera has her nose at this food and waits: eat it, or leave it? (Bites are never accidents.)
+    @Published var asking: SSFood?
+    /// Shades rounds: how many steps of the scale are eaten so far (the next one is `good[shadeStep]`).
+    @Published var shadeStep = 0
 
     /// Where the body was one step ago and when the last step happened (the view glides between).
     private(set) var prevSnake: [SSCell] = []
@@ -158,6 +192,7 @@ private final class SynonymSnakeModel: ArcadeModel {
     private(set) var dir: SSDir = .right
     private var queued: SSDir?
     private var eatenThisSet = 0
+    private var usedThisSet: Set<String> = []
     private var loop: Task<Void, Never>?
     private var botGoal: UUID?
     private var lessonToken = UUID()
@@ -172,18 +207,21 @@ private final class SynonymSnakeModel: ArcadeModel {
         #endif
     }
 
-    var stepTime: Double { ramp(0.62, 0.30, to: 9) }
-    private var goodOnBoard: Int { rampInt(2, 3, from: 3, to: 5) }
+    /// 0.8 s a square at Level I (a 7-year-old can steer that), quickening to 0.32 s by d 9.
+    var stepTime: Double { ramp(0.8, 0.32, to: 9) }
+    private var goodOnBoard: Int { round.mode == .shades ? round.good.count : rampInt(2, 3, from: 3, to: 5) }
     private var badOnBoard: Int { rampInt(1, 4, from: 1, to: 7) }
     var pictures: Bool { round.mode == .pictures }
     var heading: CGFloat {
         switch dir { case .right: return 0; case .down: return .pi / 2; case .left: return .pi; case .up: return -.pi / 2 }
     }
+    /// The bites that finish a set: three right words, or a whole scale.
+    private var setSize: Int { round.mode == .shades ? round.good.count : 3 }
 
     override func onBegin() {
         snake = [SSCell(col: 2, row: rows / 2), SSCell(col: 1, row: rows / 2), SSCell(col: 0, row: rows / 2)]
         prevSnake = snake; stepAt = Date()
-        dir = .right; queued = nil; mood = 0; lesson = nil; pops = []; botGoal = nil
+        dir = .right; queued = nil; mood = 0; lesson = nil; pops = []; botGoal = nil; asking = nil
         newSet()
         loop?.cancel()
         loop = Task { @MainActor [weak self] in
@@ -208,12 +246,15 @@ private final class SynonymSnakeModel: ArcadeModel {
             case 2: r = SSRound(mode: .opposite, set: ssEasy.randomElement()!)
             case 3: r = SSRound(mode: Bool.random() ? .same : .opposite, set: ssMedium.randomElement()!)
             case 4: r = SSRound(mode: Bool.random() ? .same : .opposite, set: ssHard.randomElement()!)
-            default: r = SSRound(mode: .root, set: ssRoots.randomElement()!)
+            case 5: r = SSRound(mode: .root, set: ssRoots.randomElement()!)
+            default:
+                let s = ssScales.randomElement()!
+                r = SSRound(mode: .shades, set: SSSet(target: s.idea, hint: s.hint, good: s.steps, opposite: s.traps))
             }
-            if r.set.target != round.set.target && r.good.count >= 2 { break }
+            if r.set.target != round.set.target { break }
         }
-        round = r; eatenThisSet = 0
-        foods = []
+        round = r; eatenThisSet = 0; shadeStep = 0; usedThisSet = []
+        foods = []; asking = nil
         refill()
         // Hold still while the new sign is read — the rules just changed, so listen before moving on.
         listening = true
@@ -231,50 +272,58 @@ private final class SynonymSnakeModel: ArcadeModel {
         case .pictures: return "Eat all the \(round.set.target.lowercased())!"
         case .same: return "Eat words that mean \(round.set.target.lowercased())!"
         case .opposite: return "Eat the opposites of \(round.set.target.lowercased())!"
-        case .root: return "Eat words from the root that means \(round.set.hint.filter { $0.isLetter || $0 == " " }.trimmingCharacters(in: .whitespaces))!"
+        case .root: return "Eat words from the root that means \(rootMeaning)!"
+        case .shades: return "Eat the \(round.set.target.lowercased()) words in order — the mildest first, the strongest last!"
         }
+    }
+    private var rootMeaning: String { round.set.hint.filter { $0.isLetter || $0 == " " }.trimmingCharacters(in: .whitespaces) }
+
+    /// A food's name as said aloud: a picture by its name, a word as itself.
+    func spoken(_ w: String) -> String { ssNames[w] ?? w }
+    /// A food's name as written in a lesson: a picture with its name.
+    private func shown(_ w: String) -> String { ssNames[w].map { "\(w) \($0)" } ?? w }
+
+    /// Should Vipera eat this food now? (Shades: only the next step of the scale.)
+    func shouldEat(_ f: SSFood) -> Bool {
+        round.mode == .shades ? round.good.indices.contains(shadeStep) && f.word == round.good[shadeStep] : f.good
     }
 
     /// Top the board up, away from the head and from each other (word labels are wider than a cell).
+    /// No word ever shows twice in a set: not twice on the board, and not again once it's been eaten.
     private func refill() {
-        func place(_ word: String, good: Bool, trap: Bool) {
+        func freeCell() -> SSCell? {
             let head = snake.first ?? SSCell(col: 0, row: 0)
+            let (hc, hr) = dir.delta
             var free: [SSCell] = []
             for r in 0..<rows { for c in 0..<cols {
                 let cell = SSCell(col: c, row: r)
                 if snake.contains(cell) { continue }
                 if abs(c - head.col) + abs(r - head.row) < 3 { continue }
+                if r == (head.row + hr + rows) % rows && c == (head.col + hc + cols) % cols { continue }
                 if foods.contains(where: { $0.cell.row == r && abs($0.cell.col - c) < 2 || ($0.cell.col == c && abs($0.cell.row - r) < 1) }) { continue }
                 free.append(cell)
             } }
-            guard let cell = free.randomElement() else { return }
-            foods.append(SSFood(cell: cell, word: word, good: good, trap: trap))
+            return free.randomElement()
         }
+        func fresh(_ list: [String]) -> [String] { list.filter { w in !usedThisSet.contains(w) && !foods.contains { $0.word == w } } }
         var guardCount = 0
         while foods.filter(\.good).count < goodOnBoard && guardCount < 10 {
             guardCount += 1
-            let unused = round.good.filter { w in !foods.contains { $0.word == w } }
-            place((unused.isEmpty ? round.good : unused).randomElement()!, good: true, trap: false)
+            guard let w = fresh(round.good).randomElement(), let cell = freeCell() else { break }
+            foods.append(SSFood(cell: cell, word: w, good: true, trap: false))
         }
         guardCount = 0
         while foods.filter({ !$0.good }).count < badOnBoard && guardCount < 10 {
             guardCount += 1
-            let useTrap: Bool
-            switch round.mode {
-            case .pictures, .root: useTrap = true
-            case .opposite: useTrap = Double.random(in: 0..<1) < 0.6
-            case .same: useTrap = chance(0.6, from: 2.6, to: 4.5)
-            }
-            let pool = (useTrap ? round.traps : ssFillers).filter { w in !foods.contains { $0.word == w } && !round.good.contains(w) }
-            guard let w = pool.randomElement() else { continue }
-            place(w, good: false, trap: useTrap)
+            guard let w = fresh(round.traps).filter({ !round.good.contains($0) }).randomElement(), let cell = freeCell() else { break }
+            foods.append(SSFood(cell: cell, word: w, good: false, trap: true))
         }
     }
 
     // MARK: Input
 
     func steer(_ d: SSDir) {
-        guard phase == .playing else { return }
+        guard phase == .playing, asking == nil else { return }
         if d.isOpposite(queued ?? dir) || d == (queued ?? dir) { return }
         queued = d
         Sfx.play(.tick, volume: 0.5)
@@ -289,36 +338,37 @@ private final class SynonymSnakeModel: ArcadeModel {
 
     // MARK: Step
 
+    private func next(from head: SSCell) -> SSCell {
+        let (dc, dr) = dir.delta
+        return SSCell(col: (head.col + dc + cols) % cols, row: (head.row + dr + rows) % rows)   // wrap
+    }
+
     private func step() {
-        guard phase == .playing, !listening, let head = snake.first else { return }
+        guard phase == .playing, !listening, asking == nil, let head = snake.first else { return }
         botSteer(head)
         if let q = queued { dir = q; queued = nil }
-        let (dc, dr) = dir.delta
-        let next = SSCell(col: (head.col + dc + cols) % cols, row: (head.row + dr + rows) % rows)   // wrap
+        let nxt = next(from: head)
+        if let f = foods.first(where: { covers($0, nxt) }) {
+            // Nose to a food: stop and ask. Nothing is eaten by accident.
+            asking = f
+            Sfx.play(.pop, volume: 0.5)
+            LibraryVoice.say(spoken(f.word))
+            return
+        }
         prevSnake = snake
         stepAt = Date()
         var body = snake
-        body.insert(next, at: 0)
-        if let i = foods.firstIndex(where: { covers($0, next) }) {
-            let f = foods.remove(at: i)
-            if f.good { if body.count > 12 { body.removeLast() } } else { body.removeLast(); if body.count > 3 { body.removeLast() } }
-            snake = body
-            // keep prevSnake aligned with the body for gliding
-            while prevSnake.count < snake.count { prevSnake.append(prevSnake.last ?? next) }
-            eat(f, at: next)
-        } else {
-            body.removeLast()
-            snake = body
-        }
+        body.insert(nxt, at: 0)
+        body.removeLast()
+        snake = body
     }
 
     /// Half a food's drawn width, in cells: a word label is wider than its cell.
     var foodHalfWidth: CGFloat { pictures ? 0.5 : 0.8 }
 
     /// Does the food, as DRAWN, cover `cell`'s centre? A word label is 1.6 cells wide and is nudged
-    /// inward at the board's edge, so a word in the edge column also sits over its neighbour —
-    /// biting where the word visibly is must count. (Foods in a row are ≥ 2 columns apart, so two
-    /// labels never cover the same cell.)
+    /// inward at the board's edge, so a word in the edge column also sits over its neighbour.
+    /// (Foods in a row are ≥ 2 columns apart, so two labels never cover the same cell.)
     func covers(_ f: SSFood, _ cell: SSCell) -> Bool {
         guard f.cell.row == cell.row else { return false }
         let half = foodHalfWidth
@@ -326,57 +376,130 @@ private final class SynonymSnakeModel: ArcadeModel {
         return abs(CGFloat(cell.col) + 0.5 - mid) < half
     }
 
-    private func eat(_ f: SSFood, at cell: SSCell) {
-        let p = SSPop(cell: cell, good: f.good)
-        pops.append(p)
-        if f.good {
-            mood = 1
-            Sfx.play(.chomp)
-            let up = hit()
-            eatenThisSet += 1
-            if eatenThisSet >= 3 { newSet() } else { refill() }
-            _ = up
+    /// The child's answer to "eat it?".
+    func answer(eat: Bool) {
+        guard phase == .playing, let f = asking, let i = foods.firstIndex(where: { $0.id == f.id }), let head = snake.first else { asking = nil; return }
+        asking = nil
+        botGoal = nil
+        let right = shouldEat(f)
+        if eat {
+            let cell = next(from: head)
+            foods.remove(at: i)
+            usedThisSet.insert(f.word)
+            prevSnake = snake; stepAt = Date()
+            var body = snake
+            body.insert(cell, at: 0)
+            if right { if body.count > 12 { body.removeLast() } } else { body.removeLast(); if body.count > 3 { body.removeLast() } }
+            snake = body
+            while prevSnake.count < snake.count { prevSnake.append(prevSnake.last ?? cell) }
+            let p = SSPop(cell: cell, good: right)
+            pops.append(p)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
+                self?.pops.removeAll { $0.id == p.id }
+                if self?.phase == .playing { self?.mood = 0 }
+            }
+            if right {
+                mood = 1
+                Sfx.play(.chomp)
+                hit()
+                eatenThisSet += 1
+                if round.mode == .shades { shadeStep += 1 }
+                if eatenThisSet >= setSize { newSet() } else { refill() }
+            } else {
+                mood = -1
+                teach(lessonForBite(f))
+                miss(delay: 1.6)
+                refill()
+            }
         } else {
-            mood = -1
-            say(lessonFor(f))
-            if round.mode != .pictures { LibraryVoice.say(lessonFor(f).replacingOccurrences(of: "*", with: "")) }
-            miss(delay: 1.6)
-            refill()
+            // Left alone: the food hops to another square, out of her way.
+            hop(i)
+            if !f.good {
+                // A trap, dodged — a right decision.
+                Sfx.play(.whoosh)
+                hit()
+                teach("Good — *\(shown(f.word))* doesn't fit", speak: false)
+            } else if round.mode == .shades && !right {
+                Sfx.play(.whoosh)          // a later step of the scale: fine, come back for it
+            } else {
+                combo = 0
+                Sfx.play(.tick)
+                teach(lessonForLeave(f))
+            }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
-            self?.pops.removeAll { $0.id == p.id }
-            if self?.phase == .playing { self?.mood = 0 }
-        }
+        stepAt = Date()
     }
 
-    private func lessonFor(_ f: SSFood) -> String {
+    private func hop(_ i: Int) {
+        let f = foods.remove(at: i)
+        let head = snake.first ?? SSCell(col: 0, row: 0)
+        let ahead = next(from: head)
+        var free: [SSCell] = []
+        for r in 0..<rows { for c in 0..<cols {
+            let cell = SSCell(col: c, row: r)
+            if snake.contains(cell) || abs(c - head.col) + abs(r - head.row) < 3 || cell == ahead { continue }
+            if foods.contains(where: { $0.cell.row == r && abs($0.cell.col - c) < 2 || ($0.cell.col == c && abs($0.cell.row - r) < 1) }) { continue }
+            free.append(cell)
+        } }
+        if let cell = free.randomElement() { foods.append(SSFood(cell: cell, word: f.word, good: f.good, trap: f.trap)) }
+        else { usedThisSet.insert(f.word); refill() }
+    }
+
+    /// A right word that's on the board now (never one that isn't).
+    private func rightOnBoard(besides f: SSFood) -> String? {
+        if round.mode == .shades { return round.good.indices.contains(shadeStep) ? round.good[shadeStep] : nil }
+        return foods.first { $0.good && $0.id != f.id }?.word
+    }
+
+    private func lessonForBite(_ f: SSFood) -> String {
         let t = round.set.target.lowercased()
-        let right = round.good.first { g in foods.contains { $0.word == g } } ?? round.good[0]
+        let r = rightOnBoard(besides: f).map(shown)
         switch round.mode {
         case .pictures:
             let one = ["FRUIT": "a fruit", "ANIMALS": "an animal", "THINGS THAT GO": "a thing that goes", "SWEETS": "a sweet"][round.set.target] ?? t
-            return "\(f.word) isn't \(one) — eat \(round.good.prefix(2).joined(separator: " "))"
+            return "*\(shown(f.word))* isn't \(one)" + (r.map { " — eat the *\($0)*" } ?? "")
         case .same:
-            return f.trap ? "*\(f.word)* is the OPPOSITE of \(t)" : "*\(f.word)* doesn't mean \(t) — *\(right)* does"
+            return "*\(f.word)* is the OPPOSITE of \(t)" + (r.map { " — *\($0)* means \(t)" } ?? "")
         case .opposite:
-            return f.trap ? "*\(f.word)* means the SAME as \(t)" : "*\(f.word)* isn't the opposite of \(t) — *\(right)* is"
+            return "*\(f.word)* means the SAME as \(t)" + (r.map { " — *\($0)* is the opposite" } ?? "")
         case .root:
-            let meaning = round.set.hint.filter { $0.isLetter || $0 == " " }.trimmingCharacters(in: .whitespaces)
-            return "*\(f.word)* isn't from \(round.set.target) (\(meaning)) — *\(right)* is"
+            return "*\(f.word)* isn't from \(round.set.target) (\(rootMeaning))" + (r.map { " — *\($0)* is" } ?? "")
+        case .shades:
+            if f.good, let r { return "Not yet! *\(r)* comes before *\(f.word)* — it's milder" }
+            return "*\(f.word)* isn't \(t) at all" + (r.map { " — find *\($0)*" } ?? "")
         }
     }
 
-    private func say(_ s: String) {
-        let t = UUID(); lessonToken = t
-        lesson = s
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) { [weak self] in if self?.lessonToken == t { self?.lesson = nil } }
+    private func lessonForLeave(_ f: SSFood) -> String {
+        let t = round.set.target.lowercased()
+        switch round.mode {
+        case .pictures:
+            let one = ["FRUIT": "a fruit", "ANIMALS": "an animal", "THINGS THAT GO": "a thing that goes", "SWEETS": "a sweet"][round.set.target] ?? t
+            return "*\(shown(f.word))* IS \(one) — eat it!"
+        case .same: return "*\(f.word)* DOES mean \(t) — eat it!"
+        case .opposite: return "*\(f.word)* IS the opposite of \(t) — eat it!"
+        case .root: return "*\(f.word)* IS from \(round.set.target) (\(rootMeaning)) — eat it!"
+        case .shades: return "*\(f.word)* is the mildest one left — eat it next!"
+        }
     }
 
-    // MARK: Bot — picks a food, then steers toward it each step through `steer` (a swipe).
+    /// Show a lesson on the sign and (unless told not to) say it.
+    private func teach(_ s: String, speak: Bool = true) {
+        let t = UUID(); lessonToken = t
+        lesson = s
+        if speak { LibraryVoice.say(s.replacingOccurrences(of: "*", with: "").filter { !$0.isEmoji }) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (speak ? 3.0 : 1.4)) { [weak self] in if self?.lessonToken == t { self?.lesson = nil } }
+    }
+
+    // MARK: Bot — picks a food, steers toward it each step through `steer` (a swipe), then answers.
 
     override func botAct(correct: Bool) {
+        if let a = asking {
+            answer(eat: correct ? shouldEat(a) : !shouldEat(a))
+            return
+        }
         if let g = botGoal, foods.contains(where: { $0.id == g }) { return }
-        botGoal = foods.filter { $0.good == correct }.randomElement()?.id
+        botGoal = foods.filter { shouldEat($0) == correct }.randomElement()?.id
     }
 
     private func botSteer(_ head: SSCell) {
@@ -391,27 +514,38 @@ private final class SynonymSnakeModel: ArcadeModel {
         let safe = order.first { d in
             let (x, y) = d.delta
             let n = SSCell(col: (head.col + x + cols) % cols, row: (head.row + y + rows) % rows)
-            return !foods.contains { $0.cell == n && $0.id != g }
+            return !foods.contains { covers($0, n) && $0.id != g }
         } ?? dir
         if safe != dir { steer(safe) }
     }
 }
 
+private extension Character {
+    var isEmoji: Bool { unicodeScalars.contains { $0.properties.isEmojiPresentation || ($0.properties.isEmoji && $0.value > 0x238C) } }
+}
+
 #if DEBUG
-/// Good, trap and filler words never overlap within a set, so every food has one honest answer.
+/// Right words and traps never overlap within a set, every list is long enough that a set never
+/// repeats a word, every picture has a spoken name, and every scale's steps are distinct.
 private func ssSelfCheck() {
     var problems: [String] = []
     for s in ssPictureSets + ssEasy + ssMedium + ssHard + ssRoots {
         if !Set(s.good).isDisjoint(with: s.opposite) { problems.append("\(s.target) overlap") }
-        if !ssPictureSets.contains(where: { $0.target == s.target }) &&
-            (!Set(s.good).isDisjoint(with: ssFillers) || !Set(s.opposite).isDisjoint(with: ssFillers)) { problems.append("\(s.target) filler overlap") }
-        if s.good.count < 2 || s.opposite.count < 2 { problems.append("\(s.target) too few") }
+        if Set(s.good).count != s.good.count || Set(s.opposite).count != s.opposite.count { problems.append("\(s.target) duplicate") }
+        if s.good.count < 5 { problems.append("\(s.target) only \(s.good.count) right words") }
+        if s.opposite.count < 4 { problems.append("\(s.target) only \(s.opposite.count) traps") }
+        if s.good.contains(s.target.lowercased()) { problems.append("\(s.target) lists itself") }
     }
+    for s in ssPictureSets { for w in s.good + s.opposite where ssNames[w] == nil { problems.append("no name for \(w)") } }
     for s in ssRoots {
         let root = s.target.split(separator: " ").first.map { String($0).lowercased() } ?? ""
         if !s.target.contains("/") {
             for g in s.good where !g.lowercased().contains(root.prefix(3)) { problems.append("\(g) lacks \(root)") }
         }
+    }
+    for s in ssScales {
+        if s.steps.count != 3 || Set(s.steps).count != 3 { problems.append("\(s.idea) steps") }
+        if !Set(s.steps).isDisjoint(with: s.traps) || s.traps.count < 3 { problems.append("\(s.idea) traps") }
     }
     print("SNAKE SELFCHECK: \(problems.isEmpty ? "OK" : problems.joined(separator: " | "))")
 }
@@ -506,6 +640,12 @@ private struct SSPlayArea: View {
                         let p = center(f.cell)
                         let half = model.pictures ? cell / 2 : cell * 0.8
                         SSFoodView(food: f, picture: model.pictures, cell: cell)
+                            .overlay(
+                                Capsule().stroke(Color(hex: 0xffe27a), lineWidth: 4)
+                                    .shadow(color: Color(hex: 0xffe27a), radius: 8)
+                                    .opacity(model.asking?.id == f.id ? 1 : 0)
+                            )
+                            .scaleEffect(model.asking?.id == f.id ? 1.12 : 1)
                             .position(x: min(max(p.x, ox + half), ox + w - half), y: p.y)
                             .transition(.scale.combined(with: .opacity))
                     }
@@ -531,7 +671,14 @@ private struct SSPlayArea: View {
                     ForEach(model.pops) { p in
                         LibraryBurst(glyphs: p.good ? ["✨", "⭐️", "✨", "🌟", "✨"] : ["💥", "🤢", "💥"]).position(center(p.cell))
                     }
+                    if let f = model.asking, model.phase == .playing, let head = model.snake.first {
+                        // Nose to a food, Vipera asks. The card sits at the board's far end from her.
+                        SSAskCard(model: model, food: f, width: min(w - 16, 330))
+                            .position(x: ox + w / 2, y: head.row < model.rows / 2 ? h - 62 : 62)
+                            .transition(.scale(scale: 0.85).combined(with: .opacity))
+                    }
                 }
+                .animation(.spring(response: 0.28, dampingFraction: 0.8), value: model.asking)
                 .frame(width: geo.size.width, height: h)
                 .contentShape(Rectangle())
                 .gesture(
@@ -636,6 +783,7 @@ private struct SSBanner: View {
         case .same: return "EAT WORDS THAT MEAN"
         case .opposite: return "EAT THE OPPOSITES OF"
         case .root: return "EAT WORDS FROM THE ROOT"
+        case .shades: return "IN ORDER, MILDEST FIRST:"
         }
     }
 
@@ -653,6 +801,19 @@ private struct SSBanner: View {
                         if model.round.mode == .root {
                             Text("= " + set.hint).font(luFont(18, .heavy)).foregroundStyle(Color(hex: 0x2a1d10))
                                 .lineLimit(1).minimumScaleFactor(0.6)
+                        }
+                        if model.round.mode == .shades {
+                            // The scale so far: eaten steps, then a slot for each still to come.
+                            HStack(spacing: 3) {
+                                ForEach(set.good.indices, id: \.self) { k in
+                                    if k > 0 { Text("<").font(luFont(14, .heavy)).foregroundStyle(Color(hex: 0x6a4a22)) }
+                                    Text(k < model.shadeStep ? set.good[k] : "?")
+                                        .font(luFont(13, .heavy)).foregroundStyle(Color(hex: k < model.shadeStep ? 0xfff3c4 : 0x6a4a22))
+                                        .lineLimit(1).minimumScaleFactor(0.6)
+                                        .padding(.horizontal, 6).padding(.vertical, 2)
+                                        .background(Capsule().fill(Color(hex: k < model.shadeStep ? 0x2f6b2a : 0xe9d6b0)))
+                                }
+                            }
                         }
                     }
                 }
@@ -709,5 +870,44 @@ private struct SSFoodView: View {
         .scaleEffect(bob ? 1.04 : 0.96)
         .animation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: bob)
         .onAppear { bob = true }
+    }
+}
+
+/// Vipera's question with her nose at a food: eat it, or leave it? Both buttons are big; the word
+/// (or picture) is said aloud when she stops, and again on a tap of the card.
+private struct SSAskCard: View {
+    @ObservedObject var model: SynonymSnakeModel
+    let food: SSFood
+    let width: CGFloat
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Button { LibraryVoice.say(model.spoken(food.word)) } label: {
+                HStack(spacing: 6) {
+                    Text("Eat").font(luFont(20, .heavy)).foregroundStyle(Color(hex: 0x2a1d10))
+                    Text(food.word).font(model.pictures ? .system(size: 30) : luFont(22, .black))
+                        .foregroundStyle(Color(hex: 0x2a5a1c)).lineLimit(1).minimumScaleFactor(0.5)
+                    Text("?").font(luFont(20, .heavy)).foregroundStyle(Color(hex: 0x2a1d10))
+                    Image(systemName: "speaker.wave.2.fill").font(.system(size: 14, weight: .bold)).foregroundStyle(Color(hex: 0x6a4a22))
+                }
+            }
+            .buttonStyle(.plain)
+            HStack(spacing: 10) {
+                choice("😋  Yum!", 0x3f9a4a) { model.answer(eat: true) }
+                choice("✋  Leave it", 0xb0371c) { model.answer(eat: false) }
+            }
+        }
+        .padding(10)
+        .frame(width: width)
+        .background(Parchment(radius: 16))
+    }
+
+    private func choice(_ label: String, _ color: UInt, _ act: @escaping () -> Void) -> some View {
+        Button(action: act) {
+            Text(label).font(luFont(18, .heavy)).foregroundStyle(.white)
+                .frame(maxWidth: .infinity, minHeight: 46)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Color(hex: color)))
+        }
+        .buttonStyle(.plain)
     }
 }
