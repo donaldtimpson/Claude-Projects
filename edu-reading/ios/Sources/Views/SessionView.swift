@@ -39,6 +39,20 @@ struct SessionView: View {
             }
         }
         .overlay(alignment: .bottom) { if !finished { progressDots.padding(.bottom, 4) } }
+        // A way past an activity that isn't working today, without losing the
+        // session (and its sticker) — the back button leaves the whole session.
+        .overlay(alignment: .bottomTrailing) {
+            if !finished && !showingNext {
+                Button { Voice.shared.cancelSoundOut(); advance() } label: {
+                    Image(systemName: "forward.end.fill").font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(Skin.live.onSkySoft).frame(width: 36, height: 36)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain).modifier(GlassCircle())
+                .padding(.trailing, 12).padding(.bottom, 2)
+                .accessibilityLabel("Skip this one")
+            }
+        }
         .toolbar(.hidden, for: .navigationBar)
         .noBackSwipe()
         .onAppear {
