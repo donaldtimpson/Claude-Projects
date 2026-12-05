@@ -512,12 +512,26 @@ private final class ChariotModel: ArcadeModel {
 
     /// The step a coach hand points at to teach ×2 / ×3: the first of two equal arrows in a row
     /// (or the last step of a full scroll), until the child has used a repeat twice.
+    /// Only where repeating is RIGHT: the plan so far follows the solver's route, and the next
+    /// square it needs is the same way again (so ×2 fits) — never nudging a child toward a crash.
     var coachStep: Int? {
-        guard puzzle.loops, repeatUses < 2, !running, !showing, !editingProc else { return nil }
-        for i in 0..<max(0, program.count - 1) where !program[i].proc && program[i].same(program[i + 1]) && program[i].times == 1 {
-            return i
+        guard puzzle.loops, puzzle.procSlots == 0, repeatUses < 2, !running, !showing, !editingProc,
+              !program.contains(where: { $0.proc }) else { return nil }
+        let need = puzzle.answer.flatMap { Array(repeating: $0.dir, count: $0.times) }
+        func moves(_ cmds: ArraySlice<CCCmd>) -> [CCDir] { cmds.flatMap { Array(repeating: $0.dir, count: $0.times) } }
+        // Two equal arrows in a row that the route really takes: fold them into one ×2.
+        for i in 0..<max(0, program.count - 1) where program[i].same(program[i + 1]) && program[i].times == 1 {
+            let upTo = moves(program[...(i + 1)])
+            if upTo.count <= need.count && Array(need.prefix(upTo.count)) == upTo { return i }
         }
-        return full && !program.isEmpty ? program.count - 1 : nil
+        // A full scroll whose last arrow is also the next arrow needed: make it ×2.
+        if full, let last = program.last, last.times < 3 {
+            let mine = moves(program[...])
+            if mine.count < need.count && Array(need.prefix(mine.count)) == mine && need[mine.count] == last.dir {
+                return program.count - 1
+            }
+        }
+        return nil
     }
 
     /// The route the current plan traces (for the preview line).
@@ -644,13 +658,22 @@ private final class ChariotModel: ArcadeModel {
             program = puzzle.answer
             procProgram = puzzle.answerProc
         } else {
-            var wrong = puzzle.answer
-            if let i = wrong.indices.filter({ !wrong[$0].proc }).randomElement() {
-                wrong[i].dir = CCDir(rawValue: (wrong[i].dir.rawValue + 1 + Int.random(in: 0..<3)) % 4)!
-            } else {
-                wrong.removeLast()
+            // A plausible slip that really fails: one arrow turned, a P call one short, or a stray
+            // arrow up front — never an empty plan (an all-P answer has no arrow to turn).
+            let ans = puzzle.answer
+            var tries: [[CCCmd]] = []
+            for i in ans.indices.shuffled() {
+                var w = ans
+                if w[i].proc {
+                    if w[i].times > 1 { w[i].times -= 1 } else { w.remove(at: i) }
+                } else {
+                    w[i].dir = CCDir(rawValue: (w[i].dir.rawValue + 1 + Int.random(in: 0..<3)) % 4)!
+                }
+                tries.append(w)
             }
-            program = wrong
+            for d in CCDir.allCases.shuffled() { tries.append([CCCmd(dir: d)] + ans) }
+            let wrong = tries.first { !$0.isEmpty && !ccRun(puzzle, $0, proc: puzzle.answerProc).won } ?? [CCCmd(dir: .up)]
+            program = Array(wrong.prefix(puzzle.slots))
             procProgram = puzzle.answerProc
         }
         go()

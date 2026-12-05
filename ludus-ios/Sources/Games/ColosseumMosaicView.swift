@@ -403,9 +403,12 @@ private func mMakeOne(_ m: ArcadeModel) -> MPuzzle {
             tiles[r * 4 + c] = t
             tiles[r * 4 + 3 - c] = mH(t)
         } }
-        // The gap goes where the copy would be WRONG (the tile isn't its own reflection).
+        // The gap goes where the copy would be WRONG (the tile isn't its own reflection) — on a
+        // flag when there is one: a half-square or triangle mirrored looks like the same tile
+        // turned, so only a flag makes the child tell a reflection from a turn.
         let cands = (0..<tiles.count).filter { tiles[$0] != mH(tiles[$0]) }
-        return MPuzzle(rows: rows, cols: 4, tiles: tiles, gaps: [cands.randomElement() ?? 0], rule: .mirror)
+        let flags = cands.filter { tiles[$0].shape == 7 }
+        return MPuzzle(rows: rows, cols: 4, tiles: tiles, gaps: [(flags.isEmpty ? cands : flags).randomElement() ?? 0], rule: .mirror)
     default:  // four-way mirror, or the hardest numerals
         if Bool.random(), let p = numerals(mNumbers(2), minIdx: 1) { return p }
         var tiles = Array(repeating: MTile(shape: 0, colour: 0), count: 16)
@@ -417,7 +420,8 @@ private func mMakeOne(_ m: ArcadeModel) -> MPuzzle {
             tiles[(3 - r) * 4 + 3 - c] = mH(mV(t))
         } }
         let cands = (0..<16).filter { tiles[$0] != mH(tiles[$0]) || tiles[$0] != mV(tiles[$0]) }
-        return MPuzzle(rows: 4, cols: 4, tiles: tiles, gaps: [cands.randomElement() ?? 0], rule: .quad)
+        let flags = cands.filter { tiles[$0].shape == 7 }
+        return MPuzzle(rows: 4, cols: 4, tiles: tiles, gaps: [(flags.isEmpty ? cands : flags).randomElement() ?? 0], rule: .quad)
     }
 }
 
@@ -514,7 +518,9 @@ private final class MosaicModel: ArcadeModel {
         gen += 1
         let p = mMake(self)
         let answers = Set(p.gaps.map { p.tiles[$0] }).count
-        let k = min(6 - answers, max(p.rows > 1 ? 2 : 1, rampInt(1, 4, to: 7)) + (p.gaps.count - 1))   // six tiles fit a phone
+        // Six tiles fit a phone — five when they carry numerals, so XLVIII stays readable.
+        let room = p.tiles.contains { $0.shape == 8 } ? 5 : 6
+        let k = min(room - answers, max(p.rows > 1 ? 2 : 1, rampInt(1, 4, to: 7)) + (p.gaps.count - 1))
         let decoys = mDecoys(p, k, close: chance(1, from: 2, to: 6))
         var t = Transaction(); t.disablesAnimations = true
         withTransaction(t) {

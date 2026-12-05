@@ -22,8 +22,8 @@ import SwiftUI
 //   (d 5.5), its NOT (d 7), colour + animal (d 8), colour EITHER…OR animal (d 9.5). Each wall
 //   rules out every rule shape the plaques teach (one feature, NOT, AND, OR, "A but not B", and
 //   EITHER…OR from IX), so it never fits two rules.
-//   Logic words match the Logic course: AND, OR (inclusive — either or both), NOT, EITHER…OR.
-//   A plaque with OR says "either one — or both"; EITHER…OR says "one or the other — NOT both".
+//   Logic words match the Logic course: AND, OR (inclusive — one, the other, or both), NOT, EITHER…OR.
+//   A plaque with OR says "this one, that one, or both"; EITHER…OR says "one or the other — NOT both".
 // A NEW rule gets the stage first (the plaque glows; 1.5 s, or 3–4 s for a clue wall) before
 // anyone marches. No clock until d 2.5: the gladiator walks up and waits ("May I come in?").
 // From then waiting means SHUT, and the march quickens smoothly: 9 s → 4.5 s for visible rules,
@@ -87,7 +87,7 @@ private struct PCTerm: Hashable {
     func holds(_ g: PCGladiator) -> Bool { atom.holds(g) != not }
 }
 
-/// How two terms join: AND (both), OR (inclusive — either or both), XOR ("either … or", one or
+/// How two terms join: AND (both), OR (inclusive — one, the other, or both), XOR ("either … or", one or
 /// the other but NOT both — the Logic course's exclusive or).
 private enum PCJoin: Hashable { case and, or, xor }
 
@@ -272,7 +272,9 @@ private struct PCHyp {
 
 private let pcHypoPlain = pcHypotheses(xor: false)
 private let pcHypoXor = pcHypotheses(xor: true)
-private func pcHypo(_ level: Int) -> [PCHyp] { level >= 9 ? pcHypoXor : pcHypoPlain }
+/// The suspects a wall must rule out. EITHER…OR joins them once the child has met it (d ≥ 8.5),
+/// whatever level the secret rule is drawn from — older wall kinds recur as review.
+private func pcHypo(xor: Bool) -> [PCHyp] { xor ? pcHypoXor : pcHypoPlain }
 
 /// Clue gladiators (labelled ✓ / ✗ by the secret rule) chosen until exactly ONE suspect rule
 /// still fits them all — so the secret is always deducible. 2–5 clues in each row.
@@ -302,12 +304,12 @@ private func pcExamples(_ truth: PCRule, _ cands: [PCHyp]) -> [PCClue]? {
     return clues.shuffled()
 }
 
-private func pcHidden(_ level: Int, avoiding old: PCRule?) -> (PCRule, [PCClue])? {
+private func pcHidden(_ level: Int, xor: Bool, avoiding old: PCRule?) -> (PCRule, [PCClue])? {
     let pools = pcSecrets(level)
     for _ in 0..<60 {
         let truth = pools.randomElement()!.randomElement()!
         if truth == old { continue }
-        if let ex = pcExamples(truth, pcHypo(level)) { return (truth, ex) }
+        if let ex = pcExamples(truth, pcHypo(xor: xor || level >= 9)) { return (truth, ex) }
     }
     return nil
 }
@@ -407,7 +409,7 @@ private final class PortaModel: ArcadeModel {
         // LUDUS_PC_KIND=n: always a visible rule of content kind n (1…7), to check how it reads.
         if let k = Int(ProcessInfo.processInfo.environment["LUDUS_PC_KIND"] ?? "") { kind = k; secret = false }
         #endif
-        if secret, let h = pcHidden(6 + tier([5.5, 7, 8, 9.5]), avoiding: old) {
+        if secret, let h = pcHidden(6 + tier([5.5, 7, 8, 9.5]), xor: d >= 8.5, avoiding: old) {
             rule = h.0; pool = .all; clues = h.1; hidden = true
         } else {
             (pool, rule) = pcVisible(kind, avoiding: old)
@@ -527,7 +529,7 @@ private final class PortaModel: ArcadeModel {
     for level in 1...10 {
         var trivial = 0, follow = 0, total = 0
         var exCounts: [Int] = [], ambiguous = 0, failed = 0, xorAmbiguous = 0, bothOut = 0, xorWrong = 0
-        let cands = level >= 6 ? pcHypo(level) : []
+        let cands = level >= 6 ? pcHypo(xor: level >= 9) : []
         for k in 0..<300 {
             let (pool, rule) = pcVisible(level, avoiding: nil)
             if !pcNontrivial(rule, pool) { trivial += 1 }
@@ -543,22 +545,27 @@ private final class PortaModel: ArcadeModel {
                 }
             }
             if level >= 6 && k < 120 {
-                guard let h = pcHidden(level, avoiding: nil) else { failed += 1; continue }
+                // Each wall kind as drawn before EITHER…OR is taught (d < 8.5) and after (as review).
+                let xorTime = k % 2 == 1 || level >= 9
+                guard let h = pcHidden(level, xor: xorTime, avoiding: nil) else { failed += 1; continue }
                 let (truth, ex) = h
                 exCounts.append(ex.count)
-                let fits = cands.map(\.rule).filter { c in ex.allSatisfy { c.admits($0.g) == $0.admitted } }
+                let fits = (xorTime ? pcHypoXor : cands).map(\.rule).filter { c in ex.allSatisfy { c.admits($0.g) == $0.admitted } }
                 if fits.count != 1 || pcEveryone.map(fits[0].admits) != pcEveryone.map(truth.admits) { ambiguous += 1 }
                 if ex.filter(\.admitted).count > 5 || ex.filter({ !$0.admitted }).count > 5 { ambiguous += 1 }
-                // Stricter still (info): does any EITHER…OR rule fit too? Only counts from IX.
-                let xfits = pcHypoXor.map(\.rule).filter { c in ex.allSatisfy { c.admits($0.g) == $0.admitted } }
-                if xfits.count != 1 { xorAmbiguous += 1 }
+                // From d 8.5 a wall must not ALSO fit an EITHER…OR rule: a failure, not info.
+                if xorTime {
+                    let xfits = pcHypoXor.map(\.rule).filter { c in ex.allSatisfy { c.admits($0.g) == $0.admitted } }
+                    if xfits.count != 1 { xorAmbiguous += 1 }
+                }
             }
         }
         var s = "L\(level): visible trivial=\(trivial) follow=\(follow)/\(total)"
         if level >= 7 { s += " xorWrong=\(xorWrong) bothOut=\(bothOut)" }
         if level >= 6 {
             let avg = Double(exCounts.reduce(0, +)) / Double(max(1, exCounts.count))
-            s += " secret ambiguous=\(ambiguous) failed=\(failed) clues avg=\(String(format: "%.1f", avg)) max=\(exCounts.max() ?? 0) alsoFitsXor=\(xorAmbiguous) hyps=\(cands.count)"
+            s += " secret ambiguous=\(ambiguous) failed=\(failed) clues avg=\(String(format: "%.1f", avg)) max=\(exCounts.max() ?? 0) alsoFitsXor(d≥8.5)=\(xorAmbiguous) hyps=\(cands.count)"
+            if ambiguous + failed + xorAmbiguous > 0 { s += "  ❌ FAIL" }
         }
         lines.append(s)
     }
@@ -682,6 +689,7 @@ private struct PCRuleRow: View {
                         }
                     }
                     .foregroundStyle(Color(hex: joinHex))
+                    .fixedSize()                   // never squeezed away in the narrow verdict strip
                 }
                 PCChip(term: term, size: size, mark: marks.map { term.holds($0) })
             }
@@ -1010,7 +1018,7 @@ struct PortaCustosView: View {
                 Spacer(minLength: 0)
                 // The two ORs, told apart in words (the Logic course's inclusive vs exclusive or).
                 if model.rule.join != .and {
-                    Text(model.rule.join == .xor ? "one or the other — NOT both" : "either one — or both")
+                    Text(model.rule.join == .xor ? "one or the other — NOT both" : "this one, that one, or both")
                         .font(luFont(14, .heavy)).foregroundStyle(Color(hex: 0xfff4dc))
                         .padding(.top, 4)
                 }
@@ -1076,11 +1084,15 @@ struct PortaCustosView: View {
                         }
                         PCRuleRow(rule: model.rule, size: o.reveal ? 42 : 48, marks: o.walker, joinHex: 0x8a5a1a)
                     }
-                    Image(systemName: "arrow.right").font(.system(size: 20, weight: .heavy))
-                        .foregroundStyle(Color(hex: 0x5a3414).opacity(0.7))
+                    if model.rule.join != .xor {   // EITHER…OR is wide: no room for the arrow
+                        Image(systemName: "arrow.right").font(.system(size: 20, weight: .heavy))
+                            .foregroundStyle(Color(hex: 0x5a3414).opacity(0.7))
+                    }
                 }
                 Text(o.shouldEnter ? "🚪 IN" : "⛔ OUT")
                     .font(luFont(22)).foregroundStyle(Color(hex: Lu.inkDark))
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 12).padding(.vertical, 8)
                     .background(Capsule().fill(Color(hex: o.right ? Lu.mint : Lu.coral)))
                     .scaleEffect(o.right ? 1 : 1.08)
