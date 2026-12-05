@@ -13,7 +13,7 @@ final class LandscapeShot: XCTestCase {
     /// readable word — the failure this guards against is a layout that only works
     /// in portrait.
     func testCardsInLandscape() {
-        for screen in ["pictures", "drawings"] {
+        for screen in ["pictures", "drawings", "spell", "soundhunt", "rhyme", "lettersound", "drawpic"] {
             let app = XCUIApplication()
             app.launchArguments = ["-screen", screen]
             app.launch()
@@ -25,7 +25,9 @@ final class LandscapeShot: XCTestCase {
             add(shot)
             // The word is drawn as a single text run per letter; if the card
             // collapsed, none of it would be on screen.
-            XCTAssertTrue(app.staticTexts.count > 0, "\(screen) rendered no text in landscape")
+            if ["pictures", "drawings"].contains(screen) {
+                XCTAssertTrue(app.staticTexts.count > 0, "\(screen) rendered no text in landscape")
+            }
             XCUIDevice.shared.orientation = .portrait
             app.terminate()
         }

@@ -75,6 +75,9 @@ struct CardStack<Content: View>: View {
                     // animate the REMOVAL here however it was asked, and a card
                     // that vanishes where it stands reads as no animation at all.
                     content(index % count)
+                        // Bigger cards (iPad) get bigger text: decks size their type
+                        // from this, so it stays crisp rather than being zoomed.
+                        .environment(\.deckScale, DeckScale.for(geo.size))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .modifier(CardSurfaceStyle(skin: skin))
                         .rotation3DEffect(.degrees(turnIn), axis: (x: 0, y: 1, z: 0),
@@ -439,16 +442,31 @@ struct AdaptiveCard<Art: View, Caption: View>: View {
                 return min(geo.size.width / aspect, maxArt)
             }()
             VStack(spacing: 0) {
-                art()
-                    .frame(width: geo.size.width, height: artHeight)
-                    .clipped()
+                // The picture area always reaches the word band, so the word sits at
+                // the bottom of every card. A wide photo is centred in it, and the
+                // space around it is a soft, blurred wash of the same picture —
+                // nothing cropped, no blank white.
+                ZStack {
+                    if artHeight < maxArt - 24 {
+                        art()
+                            .frame(width: geo.size.width, height: artHeight)
+                            .scaleEffect(max(maxArt / max(artHeight, 1), 1) * 1.15)
+                            .blur(radius: 30)
+                            .opacity(0.45)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                    art()
+                        .frame(width: geo.size.width, height: artHeight)
+                        .clipped()
+                }
+                .frame(width: geo.size.width, height: maxArt)
+                .clipped()
                 Rectangle().fill(skin.cardEdge).frame(height: 1)
                 caption()
                     .frame(width: geo.size.width, height: band)
                     .background(Skin.live.band)
             }
-            // Centred, so a short card sits in the middle rather than at the top.
-            .frame(width: geo.size.width, height: geo.size.height, alignment: .center)
         }
     }
 }
@@ -516,4 +534,26 @@ struct Flip: ViewModifier {
     func body(content: Content) -> some View {
         content.rotation3DEffect(.degrees(angle), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
     }
+}
+
+
+/// How much bigger than a phone card this card is: 1 on a phone, up to 1.6 on an iPad.
+enum DeckScale {
+    static func `for`(_ size: CGSize) -> CGFloat {
+        min(max(min((size.width - 52) / 380, (size.height - 48) / 640), 1), 1.6)
+    }
+}
+private struct DeckScaleKey: EnvironmentKey { static let defaultValue: CGFloat = 1 }
+extension EnvironmentValues {
+    var deckScale: CGFloat {
+        get { self[DeckScaleKey.self] }
+        set { self[DeckScaleKey.self] = newValue }
+    }
+}
+
+/// Reads the deck scale where it's set — inside the card — for a deck's content.
+struct DeckScaled<Content: View>: View {
+    @Environment(\.deckScale) private var k
+    @ViewBuilder let content: (CGFloat) -> Content
+    var body: some View { content(k) }
 }
