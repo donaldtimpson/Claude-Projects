@@ -226,8 +226,6 @@ private let crFalse: [CRFalse] = [
             real: ["territory", "terrain", "terrace", "Mediterranean"], from: "TERRERE, 'to frighten'"),
     CRFalse(word: "pediatrician", root: "PES", spoken: "pes", meaning: "foot", spell: ["ped"],
             real: ["pedal", "pedestrian", "centipede", "biped"], from: "Greek PAIS, 'child'"),
-    CRFalse(word: "avocado", root: "VOX / VOCARE", spoken: "vox", meaning: "voice, call", spell: ["voc", "vok"],
-            real: ["vocal", "vocabulary", "advocate", "provoke"], from: "Nahuatl ĀHUACATL, by way of Spanish"),
     CRFalse(word: "mansion", root: "MANUS", spoken: "manus", meaning: "hand", spell: ["man"],
             real: ["manual", "manuscript", "manicure"], from: "MANERE, 'to stay'"),
     CRFalse(word: "portrait", root: "PORTARE", spoken: "portare", meaning: "carry", spell: ["port"],
