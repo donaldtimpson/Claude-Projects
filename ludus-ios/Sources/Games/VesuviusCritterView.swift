@@ -454,10 +454,19 @@ private struct CritterPlay: View {
     /// sides so every house keeps its own direction to fling at.
     private func houseSpots(W: CGFloat, H: CGFloat, center: CGPoint) -> [CGPoint] {
         let n = model.houses.count
-        let rx = W / 2 - houseSize.width / 2 - 8, ry = H * (n >= 6 ? 0.42 : 0.44)
-        let spread = n >= 6 ? 0.42 : 0.0                   // radians past horizontal at each end
+        // Six or more: a horseshoe — up the left side, across the top, down the right side.
+        let shoe: [Int: [(CGFloat, CGFloat)]] = [
+            6: [(0.13, 0.80), (0.15, 0.46), (0.37, 0.22), (0.63, 0.22), (0.85, 0.46), (0.87, 0.80)],
+            7: [(0.13, 0.80), (0.13, 0.54), (0.24, 0.27), (0.5, 0.2), (0.76, 0.27), (0.87, 0.54), (0.87, 0.80)],
+            8: [(0.13, 0.80), (0.13, 0.58), (0.17, 0.35), (0.37, 0.2), (0.63, 0.2), (0.83, 0.35), (0.87, 0.58), (0.87, 0.80)],
+        ]
+        if let s = shoe[n] {
+            let m = houseSize.width / 2 + 4
+            return s.map { CGPoint(x: min(W - m, max(m, W * $0.0)), y: H * $0.1) }
+        }
+        let rx = W / 2 - houseSize.width / 2 - 8, ry = H * 0.44
         return (0..<n).map { i in
-            let a = n <= 1 ? Double.pi / 2 : Double.pi + spread - Double(i) * (Double.pi + 2 * spread) / Double(n - 1)
+            let a = n <= 1 ? Double.pi / 2 : Double.pi - Double(i) * Double.pi / Double(n - 1)
             let lift: CGFloat = n == 2 ? H * 0.16 : 0    // two houses sit a little higher than the cart
             return CGPoint(x: center.x + rx * CGFloat(cos(a)), y: center.y - ry * CGFloat(sin(a)) - lift)
         }

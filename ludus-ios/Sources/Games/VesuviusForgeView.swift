@@ -8,7 +8,7 @@ import SwiftUI
 // the thermometer climbs, and the stuff in the pot really changes. HOLD the snow bucket to cool.
 //
 // Every order has a temperature WINDOW, and the ring on the order card fills only while the pot is
-// in the asked-for state, inside the window, AND you've let go of both buttons ("let it sit") — so
+// in the asked-for state, inside the window, AND neither button is roaring at full ("let it sit") — so
 // holding BLOW never wins: you have to stop in time. (Boiling and evaporating are processes that
 // need the fire, so their rings fill while it works — and holding BLOW boils the pot dry or makes
 // the brine boil.) Overshooting a window's ceiling spoils the order: chocolate scorches, wax
@@ -185,7 +185,7 @@ private func fOrder(tier t: Int, d: Double) -> FOrder {
             return FOrder(mat: mat, start: .solid, startT: 20, goal: .state(.liquid), lo: mat.melt, hi: ceil,
                           ruinAbove: ceil + mat.span * 0.04,
                           ruinWhy: k == "rock" ? "Too hot — that's hotter than real lava!" : "Too hot! Overheated metal spoils the casting",
-                          say: "Melt \(what) — no hotter than \(Int(ceil))°C!",
+                          say: "Melt \(what) — no hotter than \(Int(ceil).formatted())°C!",
                           done: k == "rock" ? "Rock → lava! 🌋" : "Molten \(mat.name)!", icon: "🔥", title: "MAKE IT LIQUID")
         }
         let bar = k == "rock" ? "new rock (basalt)" : "\(aOrAn(mat.name)) \(mat.name) bar"
@@ -358,7 +358,7 @@ private func fgSelfCheck() -> String? {
                         cool += ((snow ? 1 : 0) - cool) * min(1, dt / 0.15)
                         h = fStep(o, heat: h, flame: flame, cooling: cool, pace: pace, dt: dt)
                         if fRuin(o, h) != nil { break }
-                        let handsOff = flame < 0.3 && cool < 0.3
+                        let handsOff = flame < 0.8 && cool < 0.8
                         if o.goal == .evaporate {
                             if fGoalMet(o, h) { ring += dt / 4 * max(0.3, (p.read(h).t - 25) / 60) }
                         } else if fGoalMet(o, h) && handsOff {
@@ -539,7 +539,7 @@ private final class ForgeModel: ArcadeModel {
         }
         if let why = fRuin(order, heat) { fail(why); return }
         let met = fGoalMet(order, heat)
-        let handsOff = flame < 0.3 && cooling < 0.3
+        let handsOff = flame < 0.8 && cooling < 0.8
         if order.goal == .evaporate {
             if met { evap = min(1, evap + dt / 4 * max(0.3, (reading.t - 25) / 60)) }
             hold = evap

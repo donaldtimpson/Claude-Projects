@@ -680,7 +680,7 @@ struct ZookeeperView: View {
                 }
                 if model.outcome == .yum || model.revealing, let f = rightFood {
                     Text(f.emoji).font(.system(size: 54))
-                        .offset(x: 52, y: 40)
+                        .offset(x: 78, y: 66)
                         .scaleEffect(model.outcome == .yum ? 0.6 : 1)
                         .transition(.scale(scale: 0.2).combined(with: .opacity))
                 }
