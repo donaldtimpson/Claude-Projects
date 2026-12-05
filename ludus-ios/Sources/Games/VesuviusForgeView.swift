@@ -2,62 +2,56 @@ import SwiftUI
 
 // MARK: - Vulcan's Forge (Vesuvius · Science — states of matter)
 //
-// Deep inside Vesuvius, Vulcan's crucible sits over a fire. Each order says what to make: "Make it
-// LIQUID", "Turn it to STEAM", "Freeze it SOLID". HOLD the bellows and the fire roars, the
-// thermometer climbs, and the stuff in the pot really changes — the ice cube shrinks into a puddle,
-// the water bubbles and steams away, the gold ingot slumps into a glowing pool. HOLD the snow
-// bucket to cool things down (water freezes, lava crusts into rock). Keep it in the asked-for state
-// until the ring fills.
+// Deep inside Vesuvius, Vulcan's crucible sits over a fire. Each order says what to make — and
+// how hot it may get: "Melt the chocolate, but keep it under 50°C!", "Boil the water — but don't
+// let it boil dry!", "Melt the tin — no hotter than 310°C!". HOLD the bellows and the fire roars,
+// the thermometer climbs, and the stuff in the pot really changes. HOLD the snow bucket to cool.
+//
+// Every order has a temperature WINDOW, and the ring on the order card fills only while the pot is
+// in the asked-for state, inside the window, AND neither button is roaring at full ("let it sit") — so
+// holding BLOW never wins: you have to stop in time. (Boiling and evaporating are processes that
+// need the fire, so their rings fill while it works — and holding BLOW boils the pot dry or makes
+// the brine boil.) Overshooting a window's ceiling spoils the order: chocolate scorches, wax
+// smokes, overheated metal spoils the casting.
 //
 // The physics is honest: a substance sits AT its melting / boiling point while it changes state
-// (the heat goes into melting, not warming), every material has its own real melting point, and
-// heat leaks away toward room temperature when the fire is low.
+// (the heat goes into melting, not warming), every material has its real melting point, and heat
+// leaks toward room temperature when the fire is low (slowly in a hot mold, so casts start hot
+// and must be actively cooled with snow).
 //
-// Misses: water boiled clean away when you wanted liquid, water frozen when you wanted liquid, or
-// (from d≈3, generous at first) the fire's fuel running out. A miss shows the answer: the right
-// band of the thermometer lights up, the pot is brought to the right state, and the fact is said.
+// PREDICTION rounds (from d≈4.6): two pots on one fire — "Which melts first?" — tap a pot, then
+// watch them heat and see. Later: "Both are molten — which turns SOLID first as they cool?", and
+// dry ice: "Warm it — will it turn into a LIQUID or a GAS?" (it sublimes).
 //
 // Continuous difficulty (all off `d`):
-//   • content tiers: melting (ice, chocolate) → water's other changes (boil, freeze, condense) →
-//     metals (tin, lead, gold, iron; melt and cast) → Vesuvius itself (rock ↔ lava).
-//   • the fire answers the bellows more and more lazily (heat "momentum" 0.15 s → 0.9 s), so
-//     stopping in time takes planning;
-//   • the hold-ring time grows 0.8 s → 2.6 s;
-//   • the target band on the thermometer fades out from d≈4 to d≈7 (watch the pot, know the facts);
-//   • fuel for the fire: none below d≈3 (after the boil / freeze / condense orders and the snow
-//     bucket have settled in, so the clock never lands with them), then 45 s easing to 13 s. The
-//     log counter waits until the order has been SAID (or the first press), sitting full.
+//   • content tiers: melting (ice, chocolate) → water's other changes (boil, freeze, condense,
+//     chill a drink) and wax → metals (melt within a ceiling; cast from hot) → predictions →
+//     Vesuvius itself (rock ↔ lava) → evaporating sea water to salt, freeze-first and dry ice;
+//   • the fire answers the bellows more and more lazily (heat momentum 0.15 s → 0.9 s), and the
+//     heat moves faster (pace 0.6 → 1), so stopping in time takes planning;
+//   • the hold-ring time grows 1.4 s → 2.6 s; metal windows narrow (20% → 10% of the scale);
+//   • the window band on the thermometer fades out from d≈4 to d≈7; from d≈6 the thermometer has
+//     only neutral ticks (no "1,538°" mark printing the answer) — the order states its ceiling;
+//   • fuel for the fire: none below d≈3, then 45 s easing to 13 s (⏳ for cooling orders). The
+//     counter waits until the order has been SAID (or the first press), sitting full. Metals
+//     arrive 0.8 later than the fuel; predictions have no clock.
 //
 // Each order is read aloud for pre-readers (🔊 on the card repeats it); the words on the card
-// are the words spoken.
+// are the words spoken. `fgSelfCheck` (DEBUG; printed with LUDUS_SELFCHECK) checks every
+// melting / boiling point against a reference table and that every order is winnable by letting
+// go and NOT winnable by holding one button.
 
 // MARK: Materials
 
 private enum FState: Int { case solid, liquid, gas
     var word: String { ["SOLID", "LIQUID", "GAS"][rawValue] }
-    /// The order card's picture of this state for `mat` — an ice cube means ice, not solid gold.
-    func icon(_ mat: FMat) -> String {
-        switch self {
-        case .gas: return "♨️"
-        case .liquid: return mat.key == "water" ? "💧" : (mat.key == "chocolate" ? "🫗" : "🔥")
-        case .solid:
-            switch mat.key {
-            case "water": return "🧊"
-            case "chocolate": return "🍫"
-            case "wax": return "🕯️"
-            case "rock": return "🪨"
-            default: return "🧱"
-            }
-        }
-    }
 }
 
 private struct FMat {
     let key: String
     let name: String              // "gold"
-    let solid: String, liquid: String, gas: String
     let melt: Double
-    let boil: Double?             // only water boils inside the game's range
+    let boil: Double?             // only water (and sea water) boils inside the game's range
     let lo: Double, hi: Double    // thermometer range
     let solidHex: UInt, liquidHex: UInt
     let glows: Bool               // red-hot glow (metals, rock)
@@ -65,80 +59,195 @@ private struct FMat {
     var span: Double { hi - lo }
 }
 
-private let fWater = FMat(key: "water", name: "water", solid: "ice", liquid: "water", gas: "steam",
-                          melt: 0, boil: 100, lo: -30, hi: 130, solidHex: 0xc9ecff, liquidHex: 0x3f9be0, glows: false,
+private let fWater = FMat(key: "water", name: "water", melt: 0, boil: 100, lo: -30, hi: 130,
+                          solidHex: 0xc9ecff, liquidHex: 0x3f9be0, glows: false,
                           fact: "Ice melts at 0°C and water boils at 100°C")
 private let fMats: [String: FMat] = [
     "water": fWater,
-    "chocolate": FMat(key: "chocolate", name: "chocolate", solid: "chocolate bar", liquid: "melted chocolate", gas: "",
-                      melt: 34, boil: nil, lo: 0, hi: 70, solidHex: 0x6b3b1f, liquidHex: 0x7a4425, glows: false,
-                      fact: "Chocolate melts at about 34°C — just under body heat, so it melts in your mouth"),
-    "wax": FMat(key: "wax", name: "candle wax", solid: "candle", liquid: "melted wax", gas: "",
-                melt: 60, boil: nil, lo: 0, hi: 110, solidHex: 0xf4ead2, liquidHex: 0xe9d9a8, glows: false,
-                fact: "Candle wax melts at about 60°C"),
-    "tin": FMat(key: "tin", name: "tin", solid: "tin bar", liquid: "molten tin", gas: "",
-                melt: 232, boil: nil, lo: 0, hi: 400, solidHex: 0xbfc4c9, liquidHex: 0xdfe4ea, glows: false,
+    "seawater": FMat(key: "seawater", name: "sea water", melt: -2, boil: 100, lo: -10, hi: 130,
+                     solidHex: 0xd6eef5, liquidHex: 0x2f9a9a, glows: false,
+                     fact: "Water evaporates even below boiling and leaves its salt behind — Romans made salt in salt pans"),
+    "chocolate": FMat(key: "chocolate", name: "chocolate", melt: 34, boil: nil, lo: 0, hi: 70,
+                      solidHex: 0x6b3b1f, liquidHex: 0x7a4425, glows: false,
+                      fact: "Chocolate melts at about 34°C — just under body heat — and scorches above about 50°C"),
+    "wax": FMat(key: "wax", name: "candle wax", melt: 60, boil: nil, lo: 0, hi: 120,
+                solidHex: 0xf4ead2, liquidHex: 0xe9d9a8, glows: false,
+                fact: "Candle wax melts at about 60°C; candle makers keep it below about 90°C"),
+    "tin": FMat(key: "tin", name: "tin", melt: 232, boil: nil, lo: 0, hi: 400,
+                solidHex: 0xbfc4c9, liquidHex: 0xdfe4ea, glows: false,
                 fact: "Tin melts at 232°C"),
-    "lead": FMat(key: "lead", name: "lead", solid: "lead bar", liquid: "molten lead", gas: "",
-                 melt: 327, boil: nil, lo: 0, hi: 500, solidHex: 0x8d939c, liquidHex: 0xb3b9c2, glows: false,
+    "lead": FMat(key: "lead", name: "lead", melt: 327, boil: nil, lo: 0, hi: 500,
+                 solidHex: 0x8d939c, liquidHex: 0xb3b9c2, glows: false,
                  fact: "Lead melts at 327°C — Romans made water pipes from it (Latin: plumbum)"),
-    "gold": FMat(key: "gold", name: "gold", solid: "gold bar", liquid: "molten gold", gas: "",
-                 melt: 1064, boil: nil, lo: 0, hi: 1400, solidHex: 0xf2c230, liquidHex: 0xffd75a, glows: true,
+    "silver": FMat(key: "silver", name: "silver", melt: 962, boil: nil, lo: 0, hi: 1400,
+                   solidHex: 0xd9dde3, liquidHex: 0xf2f4f7, glows: true,
+                   fact: "Silver melts at 962°C — a little cooler than gold"),
+    "gold": FMat(key: "gold", name: "gold", melt: 1064, boil: nil, lo: 0, hi: 1500,
+                 solidHex: 0xf2c230, liquidHex: 0xffd75a, glows: true,
                  fact: "Gold melts at 1064°C"),
-    "iron": FMat(key: "iron", name: "iron", solid: "iron bar", liquid: "molten iron", gas: "",
-                 melt: 1538, boil: nil, lo: 0, hi: 2000, solidHex: 0x6d6f75, liquidHex: 0xff9a3c, glows: true,
+    "iron": FMat(key: "iron", name: "iron", melt: 1538, boil: nil, lo: 0, hi: 2200,
+                 solidHex: 0x6d6f75, liquidHex: 0xff9a3c, glows: true,
                  fact: "Iron melts at 1538°C — hotter than gold"),
-    "rock": FMat(key: "rock", name: "rock", solid: "basalt rock", liquid: "lava", gas: "",
-                 melt: 1150, boil: nil, lo: 0, hi: 1500, solidHex: 0x4a4646, liquidHex: 0xff6a1a, glows: true,
-                 fact: "Rock melts at about 1000–1200°C into magma; out of a volcano it's called lava"),
+    "rock": FMat(key: "rock", name: "rock", melt: 1150, boil: nil, lo: 0, hi: 1600,
+                 solidHex: 0x4a4646, liquidHex: 0xff6a1a, glows: true,
+                 fact: "Basalt rock melts at about 1000–1200°C into magma; out of a volcano it's called lava"),
+    "dryice": FMat(key: "dryice", name: "dry ice", melt: -78.5, boil: nil, lo: -100, hi: 20,
+                   solidHex: 0xf4f8fb, liquidHex: 0xf4f8fb, glows: false,
+                   fact: "Dry ice (frozen carbon dioxide) turns straight into gas at −78.5°C — that's called sublimation"),
 ]
+
+/// Reference melting / boiling points (°C) the self-check holds the table to.
+private let fReference: [String: (Double, Double?)] = [
+    "water": (0, 100), "seawater": (-2, 100), "chocolate": (34, nil), "wax": (60, nil), "tin": (232, nil),
+    "lead": (327, nil), "silver": (962, nil), "gold": (1064, nil), "iron": (1538, nil), "rock": (1150, nil), "dryice": (-78.5, nil),
+]
+
+private func aOrAn(_ w: String) -> String { "aeiou".contains(w.lowercased().first ?? "x") ? "an" : "a" }
+
+private enum FGoal: Equatable { case state(FState), boiling, evaporate }
 
 private struct FOrder {
     var mat: FMat
     var start: FState
-    var target: FState
     var startT: Double
-    var say: String                // the order card's words
-    var done: String               // the cheer line
+    var goal: FGoal
+    var lo: Double, hi: Double             // the window (°C)
+    var ruinAbove: Double? = nil           // spoiled above this
+    var ruinWhy = ""
+    var ruinFrozen = false                 // a liquid order that freezes solid is spoiled
+    var ruinBoilDry = false
+    var leak = 0.1                         // how fast heat drains toward room temperature
+    var say: String                        // the order card's words
+    var done: String                       // the cheer line
+    var icon: String                       // the order card's picture
+    var title: String                      // "MAKE IT LIQUID"
+    /// A cooling order (the snow does the work): to a colder state, or colder within the same one.
+    var cooling: Bool {
+        guard let g = goalState else { return false }
+        return start.rawValue > g.rawValue || (start == g && hi < startT)
+    }
+    var goalState: FState? {
+        switch goal { case .state(let s): return s; case .boiling: return nil; case .evaporate: return .liquid }
+    }
 }
 
-/// One order from content tier `t`.
+/// A prediction round: two pots (or dry ice and two answers).
+private struct FPredict {
+    enum Kind { case meltFirst, freezeFirst, sublime }
+    var kind: Kind
+    var mats: [FMat]                       // two for melt/freeze-first; one for sublime
+    var labels: [String] = []              // the pots' names ("ice" for solid water)
+    var answer: Int                       // the pot (or 0 = LIQUID, 1 = GAS)
+    var say: String
+    var fact: String
+    var from: Double, to: Double           // the shared thermometer's sweep
+}
+
+private func niceUp(_ x: Double, _ step: Double) -> Double { (x / step).rounded(.up) * step }
+
+/// One order from content tier `t` (difficulty `d` narrows the metal windows).
 private func fOrder(tier t: Int, d: Double) -> FOrder {
     func m(_ k: String) -> FMat { fMats[k]! }
     switch t {
     case 0:
-        let mat = Bool.random() ? fWater : m("chocolate")
-        return FOrder(mat: mat, start: .solid, target: .liquid, startT: mat.key == "water" ? -12 : 14,
-                      say: "Melt the \(mat.solid)!", done: mat.key == "water" ? "Ice → water!" : "Melted chocolate! 😋")
+        if Bool.random() {
+            return FOrder(mat: fWater, start: .solid, startT: -12, goal: .state(.liquid), lo: 0, hi: 99, ruinBoilDry: true,
+                          say: "Melt the ice into water — then let it sit!", done: "Ice → water!", icon: "💧", title: "MAKE IT LIQUID")
+        }
+        let c = m("chocolate")
+        return FOrder(mat: c, start: .solid, startT: 14, goal: .state(.liquid), lo: 34, hi: 50,
+                      ruinAbove: 52, ruinWhy: "Burnt! Chocolate scorches above about 50°C",
+                      say: "Melt the chocolate, but keep it under 50°C!", done: "Melted chocolate! 😋", icon: "🫗", title: "MAKE IT LIQUID")
     case 1:
-        switch Int.random(in: 0..<(d > 3.2 ? 4 : 3)) {
-        case 0: return FOrder(mat: fWater, start: .liquid, target: .gas, startT: 20,
-                              say: "Boil the water into steam!", done: "Water → steam!")
-        case 1: return FOrder(mat: fWater, start: .liquid, target: .solid, startT: 18,
-                              say: "Freeze the water into ice!", done: "Water → ice!")
-        case 2: return FOrder(mat: m("wax"), start: .solid, target: .liquid, startT: 20,
-                              say: "Melt the candle wax!", done: "Melted wax!")
-        default: return FOrder(mat: fWater, start: .gas, target: .liquid, startT: 118,
-                               say: "Cool the steam back into water!", done: "Steam → water drops!")
+        switch Int.random(in: 0..<(d > 3.2 ? 5 : 3)) {
+        case 0: return FOrder(mat: fWater, start: .liquid, startT: 20, goal: .boiling, lo: 100, hi: 100, ruinBoilDry: true,
+                              say: "Boil the water — but don't let it boil dry!", done: "Bubbling away! ♨️", icon: "♨️", title: "KEEP IT BOILING")
+        case 1: return FOrder(mat: fWater, start: .liquid, startT: 18, goal: .state(.solid), lo: -30, hi: -1,
+                              say: "Freeze the water into ice!", done: "Water → ice!", icon: "🧊", title: "MAKE IT SOLID")
+        case 2: return FOrder(mat: m("wax"), start: .solid, startT: 20, goal: .state(.liquid), lo: 60, hi: 90,
+                              ruinAbove: 95, ruinWhy: "Too hot! Candle makers keep wax under 90°C",
+                              say: "Melt the candle wax — no hotter than 90°C!", done: "Melted wax!", icon: "🕯️", title: "MAKE IT LIQUID")
+        case 3: return FOrder(mat: fWater, start: .gas, startT: 118, goal: .state(.liquid), lo: 1, hi: 99, ruinFrozen: true,
+                              say: "Cool the steam back into water!", done: "Steam → water drops!", icon: "💧", title: "MAKE IT LIQUID")
+        default:
+            return FOrder(mat: fWater, start: .liquid, startT: 26, goal: .state(.liquid), lo: 0, hi: 12, ruinFrozen: true,
+                          say: "Chill the drink with snow — cold, but don't freeze it!", done: "Ice-cold, like Nero liked it!",
+                          icon: "🥤", title: "MAKE IT COLD")
         }
-    case 2:
-        let k = ["tin", "lead", "gold", "iron"].randomElement()!
+    case 2, 4:
+        let k = t == 4 ? "rock" : ["tin", "lead", "silver", "gold", "iron"].randomElement()!
         let mat = m(k)
+        let w = max(0.1, min(0.2, 0.2 - (d - 3.8) / 5.2 * 0.1))
+        let step: Double = mat.span > 1000 ? 50 : 10
+        // Rock: lava is about 1,000–1,250°C, so its window stops there.
+        let ceil = k == "rock" ? 1250 : niceUp(mat.melt + w * mat.span, step)
+        let what = k == "rock" ? "the rock into lava" : "the \(mat.name)"
         if Bool.random() {
-            return FOrder(mat: mat, start: .solid, target: .liquid, startT: 20,
-                          say: "Melt the \(mat.name)!", done: "Molten \(mat.name)!")
+            return FOrder(mat: mat, start: .solid, startT: 20, goal: .state(.liquid), lo: mat.melt, hi: ceil,
+                          ruinAbove: ceil + mat.span * 0.04,
+                          ruinWhy: k == "rock" ? "Too hot — that's hotter than real lava!" : "Too hot! Overheated metal spoils the casting",
+                          say: "Melt \(what) — no hotter than \(Int(ceil).formatted())°C!",
+                          done: k == "rock" ? "Rock → lava! 🌋" : "Molten \(mat.name)!", icon: "🔥", title: "MAKE IT LIQUID")
         }
-        return FOrder(mat: mat, start: .liquid, target: .solid, startT: mat.melt + mat.span * 0.08,
-                      say: "Cast the \(mat.name) — cool it SOLID!", done: "A \(mat.name) bar!")
+        let bar = k == "rock" ? "new rock (basalt)" : "\(aOrAn(mat.name)) \(mat.name) bar"
+        return FOrder(mat: mat, start: .liquid, startT: mat.melt + mat.span * 0.2, goal: .state(.solid),
+                      lo: mat.lo, hi: mat.melt - mat.span * 0.05, leak: 0.03,
+                      say: k == "rock" ? "Cool the lava into rock — use the snow!" : "Cast the \(mat.name): cool it SOLID with snow!",
+                      done: k == "rock" ? "Lava → new rock (basalt)!" : cap(bar) + "!",
+                      icon: k == "rock" ? "🪨" : "🧱", title: "MAKE IT SOLID")
     default:
-        let mat = m("rock")
-        if Bool.random() {
-            return FOrder(mat: mat, start: .solid, target: .liquid, startT: 25,
-                          say: "Melt the rock into lava!", done: "Rock → lava! 🌋")
-        }
-        return FOrder(mat: mat, start: .liquid, target: .solid, startT: 1260,
-                      say: "Cool the lava into rock!", done: "Lava → new rock (basalt)!")
+        return FOrder(mat: m("seawater"), start: .liquid, startT: 20, goal: .evaporate, lo: 40, hi: 99,
+                      ruinAbove: 99.5, ruinWhy: "It's boiling — the brine spits! Evaporate it gently, below 100°C",
+                      say: "Dry the sea water into salt — warm, but don't let it boil!", done: "Salt! 🧂",
+                      icon: "🧂", title: "EVAPORATE IT")
     }
+}
+
+private func cap(_ s: String) -> String { s.prefix(1).uppercased() + s.dropFirst() }
+
+/// Melting-point pairs for "which melts first?", easy (far apart) to hard (close).
+/// Like with like only: kitchen things on a gentle fire (the sweep stays below 100°C, so no
+/// water turns to steam and no chocolate is heated to absurd temperatures), metals on a forge fire.
+private let fKitchen: Set<String> = ["water", "chocolate", "wax"]
+private let fPairsEasy: [(String, String)] = [("water", "wax"), ("tin", "gold"), ("lead", "iron"), ("tin", "iron")]
+private let fPairsHard: [(String, String)] = [("water", "chocolate"), ("chocolate", "wax"), ("tin", "lead"), ("lead", "silver"), ("silver", "gold"), ("gold", "iron")]
+
+private func fPredict(d: Double) -> FPredict {
+    let roll = Double.random(in: 0..<1)
+    if d >= 6.5 && roll < 0.3 {
+        // Sublimation: dry ice (gas) — or, as a check, ordinary ice (liquid).
+        let dry = Double.random(in: 0..<1) < 0.7
+        let mat = dry ? fMats["dryice"]! : fWater
+        return FPredict(kind: .sublime, mats: [mat], labels: [dry ? "dry ice" : "ice"], answer: dry ? 1 : 0,
+                        say: dry ? "Dry ice is frozen carbon dioxide. Warm it: does it turn into a LIQUID or a GAS?"
+                                 : "Warm the ice: what does it turn into first — a LIQUID or a GAS?",
+                        fact: dry ? mat.fact : "Ice melts into liquid water first — it only boils into steam at 100°C",
+                        from: dry ? -95 : -20, to: dry ? 10 : 30)
+    }
+    let hard = Double.random(in: 0..<1) < max(0, min(0.8, (d - 4.6) / 3))
+    let p = (hard ? fPairsHard : fPairsEasy).randomElement()!
+    var mats = [fMats[p.0]!, fMats[p.1]!].shuffled()
+    let freeze = d >= 6.5 && roll < 0.65
+    if mats[0].melt == mats[1].melt { mats = [fWater, fMats["iron"]!] }
+    let low = mats[0].melt < mats[1].melt ? 0 : 1
+    let top = max(mats[0].melt, mats[1].melt)
+    let bottom = min(mats[0].melt, mats[1].melt)
+    let pad = max(15, (top - bottom) * 0.25)
+    // Never sweep far below room temperature (and never anywhere near absolute zero).
+    let cold = max(min(20, bottom - 15), bottom - pad)
+    if freeze {
+        let hi = 1 - low
+        let nm = mats.map(\.name)
+        return FPredict(kind: .freezeFirst, mats: mats, labels: nm, answer: hi,
+                        say: "Both are melted. As they cool, which turns SOLID first — the \(nm[0]) or the \(nm[1])?",
+                        fact: "The \(nm[hi]) turns solid at \(Int(mats[hi].melt))°C, the \(nm[low]) only at \(Int(mats[low].melt))°C — a higher melting point sets sooner",
+                        from: top + pad, to: cold)
+    }
+    let nm = mats.map { $0.key == "water" ? "ice" : $0.name }
+    return FPredict(kind: .meltFirst, mats: mats, labels: nm, answer: low,
+                    say: "Both on one fire: which melts first — the \(nm[0]) or the \(nm[1])?",
+                    fact: "The \(nm[low]) melts at \(Int(mats[low].melt))°C, the \(nm[1 - low]) at \(Int(mats[1 - low].melt))°C",
+                    from: cold, to: top + pad)
 }
 
 // MARK: Heat physics (enthalpy, in thermometer degrees)
@@ -172,36 +281,166 @@ private struct FHeat {
         if r.melted <= 0 { return .solid }
         return nil      // part-way through a change
     }
-    /// A comfortable heat in the middle of a state's band (for showing the answer).
-    func middle(of s: FState) -> Double {
-        switch s {
-        case .solid: return h(forT: max(mat.lo + mat.span * 0.1, mat.melt - mat.span * 0.15), state: .solid)
-        case .liquid:
-            let top = mat.boil ?? mat.hi
-            return h(forT: (mat.melt + min(top, mat.melt + mat.span * 0.25)) / 2, state: .liquid)
-        case .gas: return h(forT: min(mat.hi - 4, (mat.boil ?? mat.hi) + 15), state: .gas)
-        }
-    }
     var hMin: Double { mat.lo }
     var hMax: Double { mat.hi + L1 + (mat.boil == nil ? 0 : L2) }
 }
+
+/// Is the order's goal met at heat `h` (state + window)?
+private func fGoalMet(_ o: FOrder, _ h: Double) -> Bool {
+    let p = FHeat(mat: o.mat)
+    let r = p.read(h)
+    switch o.goal {
+    case .boiling: return r.boiled > 0.02 && r.boiled < 0.98
+    case .evaporate: return p.state(h) == .liquid && r.t >= o.lo && r.t <= o.hi
+    case .state(let s): return p.state(h) == s && r.t >= o.lo - 0.01 && r.t <= o.hi + 0.01
+    }
+}
+
+/// A comfortable heat inside the goal (the answer shown after a miss; the bot's aim).
+private func fGoalHeat(_ o: FOrder) -> Double {
+    let p = FHeat(mat: o.mat)
+    switch o.goal {
+    case .boiling: return (o.mat.boil ?? 100) + p.L1 + p.L2 * 0.35
+    case .evaporate: return p.h(forT: 80, state: .liquid)
+    case .state(let s):
+        let mid = s == .solid ? max(o.lo, o.hi - o.mat.span * 0.08) : (o.lo + o.hi) / 2
+        return p.h(forT: mid, state: s)
+    }
+}
+
+/// Why the pot is spoiled at heat `h` (nil = fine).
+private func fRuin(_ o: FOrder, _ h: Double) -> String? {
+    let p = FHeat(mat: o.mat)
+    let r = p.read(h)
+    if let top = o.ruinAbove, r.t > top { return o.ruinWhy }
+    if o.ruinBoilDry && r.boiled >= 1 { return o.goal == .boiling ? "It boiled dry!" : "It all boiled away!" }
+    if o.ruinFrozen && p.state(h) == .solid { return "Oops — it froze solid!" }
+    return nil
+}
+
+/// How long the pot must keep boiling: longer than it takes to boil dry with the bellows held
+/// flat out, so holding BLOW alone always boils it dry first.
+private func fBoilDwell(_ o: FOrder, pace: Double, dwell: Double) -> Double {
+    let p = FHeat(mat: o.mat)
+    let net = o.mat.span * 0.2 * pace - ((o.mat.boil ?? 100) - 20) * o.leak
+    return max(dwell, p.L2 / max(1, net) * 1.3)
+}
+
+/// What a timed-out order says (each its own).
+private func fTimeoutLine(_ o: FOrder) -> String {
+    guard o.cooling else { return "The fire went out!" }
+    switch o.goal {
+    case .state(.solid):
+        if o.mat.key == "water" { return "Too slow — the snow ran out before it froze!" }
+        if o.mat.key == "rock" { return "Too slow — the lava's still glowing!" }
+        return "Too slow — the \(o.mat.name) is still molten!"
+    default:
+        return o.start == .gas ? "Too slow — the steam drifted away!" : "Too slow — the drink got warm!"
+    }
+}
+
+/// One step of the pot's heat (the same rule the game ticks and the self-check simulate).
+private func fStep(_ o: FOrder, heat: Double, flame: Double, cooling: Double, pace: Double, dt: Double) -> Double {
+    let p = FHeat(mat: o.mat)
+    let span = o.mat.span
+    let t = p.read(heat).t
+    var dh = (span * 0.2 * flame - span * 0.28 * cooling) * pace
+    dh -= (t - 20) * o.leak                          // heat leaks toward room temperature
+    return max(p.hMin, min(p.hMax, heat + dh * dt))
+}
+
+#if DEBUG
+/// Melting / boiling points match the reference; every order's window lies where its goal can be
+/// met; holding ONE button the whole time never fills the ring (it either spoils the pot or ends
+/// outside the window), while aiming for the goal and letting go does.
+private func fgSelfCheck() -> String? {
+    for (k, ref) in fReference {
+        guard let m = fMats[k] else { return "missing \(k)" }
+        if m.melt != ref.0 || m.boil != ref.1 { return "\(k): melting/boiling point" }
+        if m.lo >= m.melt && k != "dryice" { return "\(k): range starts above melting" }
+    }
+    for d in stride(from: 1.0, through: 10.0, by: 0.5) {
+        let pace = max(0.6, min(1, 0.6 + (d - 1) / 5 * 0.4))
+        let lag = max(0.15, min(0.9, 0.15 + (d - 1) / 8 * 0.75))
+        let dwell = max(1.4, min(2.6, 1.4 + (d - 1) / 8 * 1.2))
+        for t in 0...5 {
+            for _ in 0..<12 {
+                let o = fOrder(tier: t, d: d)
+                let p = FHeat(mat: o.mat)
+                if o.say.contains("A iron") || o.done.hasPrefix("A i") || o.done.hasPrefix("A a") { return "article: \(o.done)" }
+                if !fGoalMet(o, fGoalHeat(o)) { return "\(o.say): the answer heat misses the goal" }
+                if fRuin(o, fGoalHeat(o)) != nil { return "\(o.say): the answer heat is spoiled" }
+                // 0: hold BLOW the whole time · 1: hold COOL · 2: aim for the goal like the bot.
+                for plan in 0...2 {
+                    var h = p.h(forT: o.startT, state: o.start), flame = 0.0, cool = 0.0, ring = 0.0
+                    var won = false
+                    let goalH = fGoalHeat(o)
+                    for _ in 0..<(30 * 45) {
+                        let dt = 1.0 / 30
+                        let fire = plan == 0 || (plan == 2 && h < goalH - o.mat.span * 0.02)
+                        let snow = plan == 1 || (plan == 2 && h > goalH + o.mat.span * 0.02)
+                        flame += ((fire ? 1 : 0) - flame) * min(1, dt / lag)
+                        cool += ((snow ? 1 : 0) - cool) * min(1, dt / 0.15)
+                        h = fStep(o, heat: h, flame: flame, cooling: cool, pace: pace, dt: dt)
+                        if fRuin(o, h) != nil { break }
+                        let handsOff = !fire && !snow && flame < 0.8 && cool < 0.8
+                        if o.goal == .evaporate {
+                            if fGoalMet(o, h) { ring += dt / 4 * max(0.3, (p.read(h).t - 25) / 60) }
+                        } else if o.goal == .boiling {
+                            if fGoalMet(o, h) && flame > 0.2 { ring += dt / fBoilDwell(o, pace: pace, dwell: dwell) }
+                            else if !fGoalMet(o, h) { ring = max(0, ring - dt / (dwell * 1.5)) }
+                        } else if fGoalMet(o, h) && handsOff {
+                            ring += dt / dwell
+                        } else if !fGoalMet(o, h) {
+                            ring = max(0, ring - dt / (dwell * 1.5))
+                        }
+                        if ring >= 1 { won = true; break }
+                    }
+                    if plan < 2 && won { return "d\(d) \(o.say): holding \(plan == 0 ? "BLOW" : "COOL") wins" }
+                    if plan == 2 && !won { return "d\(d) \(o.say): aiming for the goal doesn't win" }
+                }
+            }
+        }
+    }
+    // Predictions: the answer really is the lower (melt) / higher (freeze) melting point.
+    for (a, b) in fPairsEasy + fPairsHard where fKitchen.contains(a) != fKitchen.contains(b) { return "pair \(a)/\(b) mixes kitchen and metal" }
+    for _ in 0..<300 {
+        let q = fPredict(d: Double.random(in: 4.6...10))
+        switch q.kind {
+        case .meltFirst: if q.mats[q.answer].melt >= q.mats[1 - q.answer].melt { return "melt-first answer" }
+        case .freezeFirst: if q.mats[q.answer].melt <= q.mats[1 - q.answer].melt { return "freeze-first answer" }
+        case .sublime: if (q.mats[0].key == "dryice") != (q.answer == 1) { return "sublimation answer" }
+        }
+        if q.mats.count == 2 && abs(q.mats[0].melt - q.mats[1].melt) < 25 { return "pair too close" }
+        if q.mats.contains(where: { $0.key == "water" }) && max(q.from, q.to) >= 100 { return "water would boil in a prediction" }
+        if q.mats.contains(where: { fKitchen.contains($0.key) }) && max(q.from, q.to) > 100 { return "kitchen pot overheated" }
+    }
+    return nil
+}
+#endif
 
 // MARK: Model
 
 @MainActor
 private final class ForgeModel: ArcadeModel {
     enum Stage { case working, done, failed }
-    @Published var order = FOrder(mat: fWater, start: .solid, target: .liquid, startT: -10, say: "", done: "")
+    @Published var order = fOrder(tier: 0, d: 1)
     @Published var heat: Double = -10
     @Published var flame: Double = 0          // 0…1 — how hard the fire is burning
     @Published var cooling: Double = 0        // 0…1 — the snow bucket
     @Published var hold: Double = 0           // 0…1 — the "keep it there" ring
+    @Published var evap: Double = 0           // 0…1 — sea water dried away
     @Published var stage: Stage = .working
     @Published var fuel: Double? = nil        // seconds left (nil = no limit)
     @Published var line: String?              // the cheer / the lesson
     @Published var roundID = 0
     @Published var cheers = 0
     @Published var oops = 0
+    @Published var letGoHint = false          // in the goal but a button is still held
+    // Prediction rounds
+    @Published var predict: FPredict?
+    @Published var picked: Int?
+    @Published var predT: Double = 0
 
     var bellows = false                       // finger on the bellows
     var snow = false                          // finger on the snow bucket
@@ -210,21 +449,37 @@ private final class ForgeModel: ArcadeModel {
     private var last = Date()
     private let clock = VesRunClock()
     private var lastState: FState?
-    private var dwell: Double = 1
+    private var dwell: Double = 1.4
     private var lag: Double = 0.15
+    private var pace: Double = 0.6
     private var fuelLit = false               // the fuel burns only once the order has been said
+    #if DEBUG
+    private static let checked: Bool = {
+        let bad = fgSelfCheck()
+        if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { print("SELFCHECK forge: \(bad ?? "OK")") }
+        if let bad { assertionFailure("Forge self-check: \(bad)") }
+        return true
+    }()
+    #endif
 
-    init() { super.init(key: GameID.forge.rawValue) }
+    init() {
+        super.init(key: GameID.forge.rawValue)
+        #if DEBUG
+        _ = ForgeModel.checked
+        #endif
+    }
 
     var physics: FHeat { FHeat(mat: order.mat) }
 
     /// 🔊: say the order again (the fuel keeps waiting if it hasn't started).
-    func sayAgain() { LibraryVoice.say(order.say) }
+    func sayAgain() { LibraryVoice.say(predict?.say ?? order.say) }
     var reading: (t: Double, melted: Double, boiled: Double) { physics.read(heat) }
-    /// How visible the target band on the thermometer is (1 → 0 between d 4 and 7).
+    /// How visible the window band on the thermometer is (1 → 0 between d 4 and 7).
     var bandAlpha: Double { ramp(1, 0, from: 4, to: 7) }
-    var needsSnow: Bool { order.target.rawValue < order.start.rawValue }
-    var showSnow: Bool { needsSnow || d >= 2.5 }
+    /// From d≈6 the thermometer shows only neutral round-number ticks.
+    var neutralTicks: Bool { d >= 6 }
+    var showSnow: Bool { order.cooling || d >= 2.5 }
+    var processGoal: Bool { order.goal == .evaporate }
 
     override func perLevel(_ level: Int) -> Int { 5 }
 
@@ -243,16 +498,29 @@ private final class ForgeModel: ArcadeModel {
 
     private func newOrder() {
         roundID += 1
-        let t = tier([1, 2.3, 3.8, 5.3])
+        flame = 0; cooling = 0; hold = 0; evap = 0; line = nil; letGoHint = false
+        stage = .working
+        botGoal = nil
+        picked = nil
+        bellows = false; snow = false
+        let t = tier([1, 2.3, 3.8, 4.6, 5.3, 6.5])
+        if t == 3 || (t == 5 && Bool.random()) {
+            let q = fPredict(d: d)
+            predict = q
+            predT = q.from
+            fuel = nil
+            LibraryVoice.say(q.say)
+            return
+        }
+        predict = nil
         var o = fOrder(tier: t, d: d)
         if o.say == order.say { o = fOrder(tier: t, d: d) }
         order = o
         heat = FHeat(mat: o.mat).h(forT: o.startT, state: o.start)
-        flame = 0; cooling = 0; hold = 0; line = nil
-        stage = .working
         lastState = o.start
-        dwell = ramp(0.8, 2.6, to: 9)
+        dwell = ramp(1.4, 2.6, to: 9)
         lag = ramp(0.15, 0.9, to: 9)
+        pace = ramp(0.6, 1, to: 6)
         fuel = d < 3 ? nil : ramp(45, 13, from: 3, to: 9.5)
         fuelLit = false
         let id = roundID
@@ -260,7 +528,6 @@ private final class ForgeModel: ArcadeModel {
             guard let self, self.roundID == id else { return }
             self.fuelLit = true
         }
-        botGoal = nil
     }
 
     private func tick() {
@@ -271,26 +538,28 @@ private final class ForgeModel: ArcadeModel {
             if phase == .over { timer?.invalidate(); timer = nil }
             return
         }
+        if let q = predict {
+            // The two pots heat (or cool) together once a guess is in.
+            if picked != nil {
+                let step = (q.to - q.from) / 3.4 * dt
+                predT = q.to > q.from ? min(q.to, predT + step) : max(q.to, predT + step)
+            }
+            return
+        }
         // The bot holds the buttons the way a finger would.
         if let g = botGoal, stage == .working {
-            bellows = heat < g - physics.mat.span * 0.02
-            snow = heat > g + physics.mat.span * 0.02
+            let band = physics.mat.span * 0.02
+            bellows = heat < g - band
+            snow = heat > g + band
         }
         // The fire and the snow follow the buttons with some lag (momentum).
-        let k = dt / max(0.05, lag)
-        flame += ((bellows && stage == .working ? 1 : 0) - flame) * min(1, k)
+        flame += ((bellows && stage == .working ? 1 : 0) - flame) * min(1, dt / max(0.05, lag))
         cooling += ((snow && stage == .working ? 1 : 0) - cooling) * min(1, dt / 0.15)
         guard stage == .working else { return }
-        let m = order.mat
-        let span = m.span
-        let t = reading.t
-        let room = 20.0
-        var dh = span * 0.2 * flame - span * 0.28 * cooling
-        dh -= (t - room) / span * span * 0.1          // heat leaks toward room temperature
-        heat = max(physics.hMin, min(physics.hMax, heat + dh * dt))
+        heat = fStep(order, heat: heat, flame: flame, cooling: cooling, pace: pace, dt: dt)
         if fuelLit, let f = fuel {
             fuel = max(0, f - dt)
-            if fuel == 0 { fail("The fire went out!"); return }
+            if fuel == 0 { fail(fTimeoutLine(order)); return }
         }
         // State bookkeeping.
         let s = physics.state(heat)
@@ -299,42 +568,80 @@ private final class ForgeModel: ArcadeModel {
             Sfx.play(s == .gas ? .whoosh : (s == .solid ? .thud : .pop))
             Haptics.tap(0.6)
         }
-        // Overshoot: water that was wanted LIQUID boiled away or froze solid.
-        if order.target == .liquid, m.boil != nil {
-            if s == .gas { fail("It all boiled away!"); return }
-            if s == .solid && order.start == .gas { fail("Oops — it froze!"); return }
+        if let why = fRuin(order, heat) { fail(why); return }
+        let met = fGoalMet(order, heat)
+        let handsOff = !bellows && !snow && flame < 0.8 && cooling < 0.8
+        if order.goal == .evaporate {
+            if met { evap = min(1, evap + dt / 4 * max(0.3, (reading.t - 25) / 60)) }
+            hold = evap
+            if evap >= 1 { succeed() }
+            return
         }
-        if s == order.target {
+        if order.goal == .boiling {
+            // Boiling needs the fire: the ring fills while it bubbles with the fire lit.
+            if met && flame > 0.2 {
+                hold = min(1, hold + dt / fBoilDwell(order, pace: pace, dwell: dwell))
+                if hold >= 1 { succeed() }
+            } else if !met {
+                hold = max(0, hold - dt / (dwell * 1.5))
+            }
+            letGoHint = false
+            return
+        }
+        if met && (handsOff || processGoal) {
             hold = min(1, hold + dt / dwell)
             if hold >= 1 { succeed() }
-        } else {
+        } else if !met {
             hold = max(0, hold - dt / (dwell * 1.5))
         }
+        letGoHint = met && !handsOff && !processGoal && d < 4
     }
 
     private func succeed() {
         stage = .done
-        bellows = false; snow = false
+        bellows = false; snow = false; letGoHint = false
         line = order.done
         cheers += 1
         Sfx.play(.sparkle)
         hit()
         clock.after(1.0) { self.line = self.order.mat.fact }
-        clock.after(2.6) { self.next() }
+        clock.after(2.8) { self.next() }
     }
 
     private func fail(_ why: String) {
         stage = .failed
-        bellows = false; snow = false
+        bellows = false; snow = false; letGoHint = false
         line = why
         oops += 1
-        let lastHeart = miss(delay: 3.6)
+        let lastHeart = miss(delay: 3.8)
         // Show the answer: bring the pot to the asked-for state, and say the fact.
-        clock.after(0.9) {
-            withAnimation(.easeInOut(duration: 1.0)) { self.heat = self.physics.middle(of: self.order.target) }
+        clock.after(1.1) {
+            withAnimation(.easeInOut(duration: 1.0)) { self.heat = fGoalHeat(self.order) }
             self.line = self.order.mat.fact
         }
-        if !lastHeart { clock.after(3.6) { self.next() } }
+        if !lastHeart { clock.after(3.8) { self.next() } }
+    }
+
+    /// A prediction: tap a pot (or LIQUID / GAS); then watch.
+    func pick(_ i: Int) {
+        guard phase == .playing, let q = predict, picked == nil else { return }
+        picked = i
+        Sfx.play(.tick)
+        let right = i == q.answer
+        if right {
+            cheers += 1
+            line = "Watch…"
+            hit()
+        } else {
+            oops += 1
+            line = "Watch…"
+            _ = miss(delay: 4.6)
+        }
+        clock.after(3.5) {
+            self.line = q.fact
+            if right { Sfx.play(.sparkle) }
+        }
+        clock.after(right ? 6.2 : 6.6) { self.next() }
     }
 
     private func next() {
@@ -343,7 +650,7 @@ private final class ForgeModel: ArcadeModel {
     }
 
     func press(_ which: String, _ down: Bool) {
-        guard phase == .playing, stage == .working else { bellows = false; snow = false; return }
+        guard phase == .playing, stage == .working, predict == nil else { bellows = false; snow = false; return }
         if down { fuelLit = true }
         if which == "fire" {
             if down && !bellows { Sfx.play(.whoosh, volume: 0.5) }
@@ -355,16 +662,16 @@ private final class ForgeModel: ArcadeModel {
     }
 
     override func botAct(correct: Bool) {
+        if let q = predict {
+            if picked == nil { pick(correct ? q.answer : 1 - q.answer) }
+            return
+        }
         guard stage == .working, botGoal == nil else { return }
-        if correct { botGoal = physics.middle(of: order.target) }
+        if correct { botGoal = fGoalHeat(order) }
         else {
-            // A wrong plan: overshoot (or undershoot) past the target state.
-            switch order.target {
-            case .liquid: botGoal = order.start == .gas ? physics.hMin : physics.hMax
-            case .gas: botGoal = physics.hMin
-            case .solid: botGoal = physics.hMax
-            }
-            if order.mat.boil == nil || order.target != .liquid { fuel = min(fuel ?? 3, 3) }
+            // A wrong plan: hold the one button all the way.
+            botGoal = order.cooling ? physics.hMin : physics.hMax
+            fuel = min(fuel ?? 4, 4)
         }
     }
 }
@@ -394,43 +701,78 @@ private struct ForgePlay: View {
             VStack(spacing: 10) {
                 HUDSpace(50)
                 orderCard
-                HStack(alignment: .center, spacing: 6) {
-                    ForgeThermometer(model: model)
-                        .frame(width: 78)
-                    ZStack {
-                        Crucible(model: model)
-                        VesBurst(trigger: model.cheers, emojis: ["✨", "⭐️", "🔥", "💛"], radius: 120, size: 28)
+                if let q = model.predict {
+                    PredictStage(model: model, q: q)
+                        .frame(maxHeight: .infinity)
+                    lineView
+                    predictControls(q)
+                        .padding(.bottom, max(8, H * 0.01))
+                } else {
+                    HStack(alignment: .center, spacing: 6) {
+                        ForgeThermometer(lo: model.order.mat.lo, hi: model.order.mat.hi, t: model.reading.t,
+                                         marks: marks(model.order), band: band(model.order),
+                                         bandAlpha: model.stage == .failed ? 1 : model.bandAlpha)
+                            .frame(width: 78)
+                        ZStack {
+                            Crucible(model: model)
+                            VesBurst(trigger: model.cheers, emojis: ["✨", "⭐️", "🔥", "💛"], radius: 120, size: 28)
+                        }
+                        .frame(maxWidth: .infinity)
                     }
-                    .frame(maxWidth: .infinity)
+                    .frame(maxHeight: .infinity)
+                    lineView
+                    controls(width: W)
+                        .padding(.bottom, max(8, H * 0.01))
                 }
-                .frame(maxHeight: .infinity)
-                lineView
-                controls(width: W)
-                    .padding(.bottom, max(8, H * 0.01))
             }
             .padding(.horizontal, 14)
         }
     }
 
+    /// The window band (°C) on the thermometer.
+    private func band(_ o: FOrder) -> (Double, Double) {
+        o.goal == .boiling ? (97, 103) : (o.lo, o.hi)
+    }
+
+    /// Thermometer ticks: the material's melting / boiling marks (until d≈6), then only neutral
+    /// round numbers so the scale never prints the answer.
+    private func marks(_ o: FOrder) -> [Double] {
+        let m = o.mat
+        var v: [Double] = []
+        if !model.neutralTicks {
+            v.append(m.melt)
+            if let b = m.boil { v.append(b) }
+        }
+        let step = m.span > 1000 ? 500.0 : (m.span > 300 ? 100.0 : (m.span > 100 ? 50 : 20))
+        var x = (m.lo / step).rounded(.up) * step
+        while x <= m.hi {
+            if v.allSatisfy({ abs($0 - x) > m.span * 0.11 }) { v.append(x) }
+            x += step
+        }
+        return v
+    }
+
     private var orderCard: some View {
         let o = model.order
+        let q = model.predict
         return HStack(spacing: 12) {
-            Text(o.target.icon(o.mat)).font(.system(size: 40))
+            Text(q == nil ? o.icon : (q!.kind == .sublime ? "❓" : (q!.kind == .freezeFirst ? "🧊" : "🫕")))
+                .font(.system(size: 36))
                 .frame(width: 58, height: 58)
                 .background(Circle().fill(Color(hex: 0x2a1410)))
-                .overlay(Circle().trim(from: 0, to: model.hold)
+                .overlay(Circle().trim(from: 0, to: q == nil ? model.hold : 0)
                     .stroke(Color(hex: Lu.gold), style: StrokeStyle(lineWidth: 5, lineCap: .round))
                     .rotationEffect(.degrees(-90)))
             VStack(alignment: .leading, spacing: 2) {
-                Text("MAKE IT \(o.target.word)").font(luFont(13, .heavy)).tracking(1.5).foregroundStyle(Color(hex: Lu.gold))
-                Text(o.say).font(luSerif(21, .black)).foregroundStyle(Color(hex: 0xfff1d6))
-                    .lineLimit(2).minimumScaleFactor(0.7)
+                Text(q == nil ? o.title : "PREDICT!").font(luFont(13, .heavy)).tracking(1.5).foregroundStyle(Color(hex: Lu.gold))
+                Text(q?.say ?? o.say).font(luSerif(q == nil ? 21 : 18, .black)).foregroundStyle(Color(hex: 0xfff1d6))
+                    .lineLimit(3).minimumScaleFactor(0.6)
             }
             Spacer(minLength: 0)
             LibrarySpeakerButton(size: 38) { model.sayAgain() }
             if let f = model.fuel {
                 VStack(spacing: 0) {
-                    Text("🪵").font(.system(size: 22))
+                    Text(o.cooling ? "⏳" : "🪵").font(.system(size: 22))
                     Text("\(Int(f.rounded(.up)))").font(luFont(16)).monospacedDigit()
                         .foregroundStyle(Color(hex: f < 5 ? Lu.coral : 0xfff1d6))
                 }
@@ -444,19 +786,20 @@ private struct ForgePlay: View {
     }
 
     @ViewBuilder private var lineView: some View {
+        let text = model.line ?? (model.letGoHint ? "Now let go — let it sit! ✋" : nil)
         ZStack {
-            if let l = model.line {
+            if let l = text {
                 Text(l).font(luFont(17, .heavy))
-                    .foregroundStyle(Color(hex: model.stage == .failed ? 0xffd27a : Lu.mint))
-                    .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
+                    .foregroundStyle(Color(hex: model.stage == .failed ? 0xffd27a : (model.line == nil ? 0xfff1d6 : Lu.mint)))
+                    .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.6)
                     .padding(.horizontal, 12).padding(.vertical, 6)
                     .background(Capsule().fill(Color.black.opacity(0.55)))
                     .transition(.scale(scale: 0.8).combined(with: .opacity))
                     .id(l)
             }
         }
-        .frame(height: 52)
-        .animation(.spring(response: 0.3, dampingFraction: 0.7), value: model.line)
+        .frame(height: 60)
+        .animation(.spring(response: 0.3, dampingFraction: 0.7), value: text)
     }
 
     private func controls(width: CGFloat) -> some View {
@@ -471,6 +814,142 @@ private struct ForgePlay: View {
         }
         .frame(height: 112)
         .animation(.spring(response: 0.35, dampingFraction: 0.7), value: model.showSnow)
+    }
+
+    /// Prediction answers: tap a pot (the pots themselves are buttons too), or LIQUID / GAS.
+    private func predictControls(_ q: FPredict) -> some View {
+        let opts: [(String, String)] = q.kind == .sublime ? [("💧", "LIQUID"), ("💨", "GAS")]
+                                                          : q.labels.map { ("👆", $0.uppercased()) }
+        return HStack(spacing: 14) {
+            ForEach(Array(opts.enumerated()), id: \.offset) { i, o in
+                let reveal = model.picked != nil
+                let isAnswer = i == q.answer
+                Button { model.pick(i) } label: {
+                    VStack(spacing: 2) {
+                        Text(o.0).font(.system(size: 34))
+                        Text(o.1).font(luSerif(20, .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.5)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(RoundedRectangle(cornerRadius: 22)
+                        .fill(LinearGradient(colors: [luShade(0x8a5a2e, 10), luShade(0x8a5a2e, -50)], startPoint: .top, endPoint: .bottom))
+                        .overlay(RoundedRectangle(cornerRadius: 22)
+                            .stroke(Color(hex: reveal && isAnswer ? Lu.mint : (reveal && model.picked == i ? Lu.coral : 0xffffff)).opacity(reveal ? 1 : 0.35),
+                                    lineWidth: reveal && (isAnswer || model.picked == i) ? 4 : 2)))
+                }
+                .buttonStyle(.plain)
+                .disabled(model.picked != nil)
+            }
+        }
+        .frame(height: 100)
+    }
+}
+
+/// A prediction: one shared fire under two small pots (or one pot of dry ice), a shared
+/// thermometer sweeping from `from` to `to` once a guess is in.
+private struct PredictStage: View {
+    @ObservedObject var model: ForgeModel
+    let q: FPredict
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: model.phase != .playing)) { tl in
+            let time = tl.date.timeIntervalSinceReferenceDate
+            let lo = min(q.from, q.to), hi = max(q.from, q.to)
+            HStack(spacing: 6) {
+                ForgeThermometer(lo: lo, hi: hi, t: model.predT, marks: neutral(lo, hi), band: nil, bandAlpha: 0)
+                    .frame(width: 78)
+                GeometryReader { g in
+                    let W = g.size.width, H = g.size.height
+                    let n = q.mats.count
+                    let potW = min(W / CGFloat(n) * 0.82, 170)
+                    let heating = q.kind != .freezeFirst
+                    ZStack {
+                        Flames(power: model.picked == nil ? 0.25 : (heating ? 0.9 : 0.05), time: time)
+                            .frame(width: W * 0.9, height: 90)
+                            .position(x: W / 2, y: H * 0.78)
+                        ForEach(0..<n, id: \.self) { i in
+                            let m = q.mats[i]
+                            let melted = meltedFraction(m)
+                            let x = n == 1 ? W / 2 : W * (i == 0 ? 0.27 : 0.73)
+                            let reveal = model.picked != nil && model.predT == q.to
+                            MiniPot(mat: m, melted: melted, sublime: q.kind == .sublime && m.key == "dryice", time: time,
+                                    ring: reveal && q.kind != .sublime && i == q.answer)
+                                .frame(width: potW, height: potW * 0.95)
+                                .position(x: x, y: H * 0.5)
+                                .onTapGesture { if q.kind != .sublime { model.pick(i) } }
+                            if q.kind != .sublime {
+                                Text(q.labels[i].capitalized).font(luFont(16, .heavy)).foregroundStyle(Color(hex: 0xfff1d6))
+                                    .padding(.horizontal, 10).padding(.vertical, 3)
+                                    .background(Capsule().fill(Color.black.opacity(0.5)))
+                                    .position(x: x, y: H * 0.5 + potW * 0.6)
+                            }
+                        }
+                        VesBurst(trigger: model.cheers, emojis: ["✨", "⭐️", "🔥", "💛"], radius: 120, size: 28)
+                            .position(x: W / 2, y: H / 2)
+                    }
+                }
+            }
+        }
+    }
+
+    /// How melted a pot is at the sweep's temperature (a short melt once it passes the point).
+    private func meltedFraction(_ m: FMat) -> Double {
+        let width = abs(q.to - q.from) * 0.06
+        let k = max(0, min(1, (model.predT - m.melt) / max(1, width)))
+        return k
+    }
+
+    private func neutral(_ lo: Double, _ hi: Double) -> [Double] {
+        let span = hi - lo
+        let step = span > 1000 ? 500.0 : (span > 300 ? 100.0 : (span > 100 ? 50 : 20))
+        var v: [Double] = []
+        var x = (lo / step).rounded(.up) * step
+        while x <= hi { v.append(x); x += step }
+        return v
+    }
+}
+
+/// A small crucible for predictions: a solid lump that shrinks into a pool as it melts (or, for
+/// dry ice, into curling fog with no puddle at all).
+private struct MiniPot: View {
+    let mat: FMat
+    let melted: Double
+    let sublime: Bool
+    let time: Double
+    let ring: Bool
+    var body: some View {
+        GeometryReader { g in
+            let W = g.size.width, H = g.size.height
+            let rimY = H * 0.42
+            ZStack {
+                Ellipse().fill(Color(hex: 0x2a120a)).frame(width: W - 6, height: H * 0.2).position(x: W / 2, y: rimY)
+                if !sublime && melted > 0.02 {
+                    Ellipse().fill(LinearGradient(colors: [luShade(mat.liquidHex, 45), Color(hex: mat.liquidHex)], startPoint: .top, endPoint: .bottom))
+                        .frame(width: (W - 14) * CGFloat(0.5 + 0.5 * melted), height: H * 0.16 * CGFloat(0.5 + 0.5 * melted))
+                        .shadow(color: mat.glows ? Color.orange.opacity(0.7) : .clear, radius: 10)
+                        .position(x: W / 2, y: rimY + 2)
+                }
+                if melted < 0.99 {
+                    SolidLump(mat: mat, glow: 0)
+                        .frame(width: W * 0.5, height: H * 0.45)
+                        .scaleEffect(CGFloat(0.2 + 0.8 * (1 - melted)), anchor: .bottom)
+                        .position(x: W / 2, y: rimY + 8 - H * 0.45 / 2)
+                }
+                if sublime && melted > 0.02 {
+                    ForEach(0..<6, id: \.self) { i in
+                        let k = (time * 0.45 + Double(i) / 6).truncatingRemainder(dividingBy: 1)
+                        Circle().fill(Color.white.opacity(0.7 * (1 - k) * min(1, melted * 2)))
+                            .frame(width: 24 + 40 * k, height: 24 + 40 * k)
+                            .position(x: W / 2 + CGFloat(sin(time + Double(i) * 2)) * 20, y: rimY - CGFloat(k) * H * 0.4)
+                    }
+                }
+                PotShape(rim: H * 0.1).fill(LinearGradient(colors: [Color(hex: 0xb8643a), Color(hex: 0x7a3a1c), Color(hex: 0x4e220e)], startPoint: .top, endPoint: .bottom))
+                    .overlay(PotShape(rim: H * 0.1).stroke(Color(hex: 0x3a1808), lineWidth: 2))
+                    .frame(width: W, height: H * 0.5)
+                    .position(x: W / 2, y: rimY + H * 0.25)
+                Ellipse().stroke(Color(hex: ring ? Lu.mint : 0xd27848), lineWidth: ring ? 7 : 5).frame(width: W + 4, height: H * 0.21)
+                    .position(x: W / 2, y: rimY)
+            }
+        }
     }
 }
 
@@ -510,78 +989,56 @@ private struct BellowsArt: View {
     let squeeze: Double
     var body: some View {
         ZStack {
-            // nozzle
             Capsule().fill(Color(hex: 0x9a9aa2)).frame(width: 26, height: 8).offset(x: 26)
-            // leather body
             Ellipse().fill(Color(hex: 0x8a4a22))
                 .frame(width: 46, height: 46 - squeeze * 18)
             Ellipse().stroke(Color(hex: 0x4a220e), lineWidth: 2)
                 .frame(width: 46, height: 46 - squeeze * 18)
-            // wooden boards
             Capsule().fill(Color(hex: 0xc58b4e)).frame(width: 50, height: 7).offset(y: -(23 - squeeze * 9))
             Capsule().fill(Color(hex: 0xc58b4e)).frame(width: 50, height: 7).offset(y: 23 - squeeze * 9)
         }
     }
 }
 
-/// The thermometer: range labels, the material's melting / boiling marks, the target band.
+/// The thermometer: range ticks, the window band, the reading.
 private struct ForgeThermometer: View {
-    @ObservedObject var model: ForgeModel
+    let lo: Double, hi: Double
+    let t: Double
+    let marks: [Double]
+    let band: (Double, Double)?
+    let bandAlpha: Double
     var body: some View {
         GeometryReader { g in
             let H = g.size.height
-            let m = model.order.mat
+            let span = hi - lo
             let top: CGFloat = 14, bottom: CGFloat = 40
             let tubeH = max(40, H - top - bottom)
-            let y: (Double) -> CGFloat = { v in top + tubeH * CGFloat(1 - (v - m.lo) / m.span) }
-            let t = model.reading.t
-            let band: (Double, Double) = {
-                switch model.order.target {
-                case .solid: return (m.lo, m.melt)
-                case .liquid: return (m.melt, m.boil ?? m.hi)
-                case .gas: return (m.boil ?? m.hi, m.hi)
-                }
-            }()
-            let showBand = model.stage == .failed ? 1 : model.bandAlpha
+            let y: (Double) -> CGFloat = { v in top + tubeH * CGFloat(1 - (min(hi, max(lo, v)) - lo) / span) }
             ZStack(alignment: .topLeading) {
-                // target band
-                Rectangle().fill(Color(hex: 0x7be07f).opacity(0.45 * showBand))
-                    .frame(width: 34, height: max(0, y(band.0) - y(band.1)))
-                    .position(x: 22, y: (y(band.0) + y(band.1)) / 2)
-                // tube
+                if let b = band {
+                    Rectangle().fill(Color(hex: 0x7be07f).opacity(0.45 * bandAlpha))
+                        .frame(width: 34, height: max(3, y(b.0) - y(b.1)))
+                        .position(x: 22, y: (y(b.0) + y(b.1)) / 2)
+                }
                 Capsule().fill(Color.white.opacity(0.9)).frame(width: 18, height: tubeH + 10).position(x: 22, y: top + tubeH / 2)
                 Capsule().fill(Color(hex: 0xd8352a))
-                    .frame(width: 9, height: max(6, y(m.lo) - y(max(m.lo, t)) + 6))
-                    .position(x: 22, y: (y(max(m.lo, t)) + y(m.lo)) / 2 + 2)
+                    .frame(width: 9, height: max(6, y(lo) - y(max(lo, t)) + 6))
+                    .position(x: 22, y: (y(max(lo, t)) + y(lo)) / 2 + 2)
                 Circle().fill(Color(hex: 0xd8352a)).frame(width: 28, height: 28).position(x: 22, y: top + tubeH + 14)
-                // marks
-                ForEach(marks(m), id: \.self) { v in
+                ForEach(marks, id: \.self) { v in
                     HStack(spacing: 2) {
                         Rectangle().fill(Color.white.opacity(0.8)).frame(width: 8, height: 2)
-                        Text("\(Int(v))°").font(luFont(11, .heavy)).foregroundStyle(Color.white.opacity(0.85))
+                        Text(v == v.rounded() ? "\(Int(v))°" : String(format: "%.1f°", v)).font(luFont(11, .heavy)).foregroundStyle(Color.white.opacity(0.85))
                             .fixedSize()
                     }
                     .position(x: 52, y: y(v))
                 }
-                // reading
                 Text("\(Int(t.rounded()))°C").font(luFont(15)).monospacedDigit().foregroundStyle(Color(hex: 0xfff1d6))
                     .lineLimit(1).minimumScaleFactor(0.6)
                     .frame(width: 74)
                     .position(x: 37, y: H - 6)
             }
         }
-    }
-
-    private func marks(_ m: FMat) -> [Double] {
-        var v: [Double] = [m.melt]
-        if let b = m.boil { v.append(b) }
-        let step = m.span > 1000 ? 500.0 : (m.span > 300 ? 100.0 : (m.span > 100 ? 50 : 20))
-        var x = (m.lo / step).rounded(.up) * step
-        while x <= m.hi {
-            if v.allSatisfy({ abs($0 - x) > m.span * 0.11 }) { v.append(x) }
-            x += step
-        }
-        return v
     }
 }
 
@@ -600,23 +1057,28 @@ private struct Crucible: View {
                 let m = model.order.mat
                 let r = model.reading
                 let heatGlow = m.glows ? max(0, min(1, (r.t - m.lo - m.span * 0.35) / (m.span * 0.4))) : 0
-                let liquid = r.melted * (1 - r.boiled)
+                let liquid = r.melted * (1 - r.boiled) * (1 - 0.8 * model.evap)
                 let liquidColor = blend(m.liquidHex, 0xff7a1a, heatGlow * 0.5)
                 let flameH = 46 + 110 * model.flame
                 ZStack {
-                    // flames lick up under the pot
                     Flames(power: model.flame, time: time)
                         .frame(width: potW * 0.95, height: flameH)
                         .position(x: W / 2, y: potBottom + 40 - flameH / 2)
-                    // fire-pit stones
                     HStack(spacing: 3) {
                         ForEach(0..<7, id: \.self) { i in
                             Ellipse().fill(Color(hex: i % 2 == 0 ? 0x5a4c46 : 0x463a35)).frame(width: potW / 7.4, height: 24)
                         }
                     }
                     .position(x: W / 2, y: potBottom + 46)
-                    // the pot's open mouth (dark inside, or the liquid's surface)
                     Ellipse().fill(Color(hex: 0x2a120a)).frame(width: potW - 6, height: 52).position(x: W / 2, y: rimY)
+                    // salt left behind as the sea water dries
+                    if model.evap > 0.15 {
+                        ForEach(0..<9, id: \.self) { i in
+                            Rectangle().fill(Color.white.opacity(min(1, model.evap * 1.4)))
+                                .frame(width: 7, height: 7).rotationEffect(.degrees(45))
+                                .position(x: W / 2 + CGFloat((i * 37) % 120 - 60), y: rimY + CGFloat((i * 13) % 14) - 4)
+                        }
+                    }
                     if liquid > 0.01 {
                         Ellipse().fill(LinearGradient(colors: [luShade(m.liquidHex, 45), liquidColor], startPoint: .top, endPoint: .bottom))
                             .overlay(Ellipse().stroke(Color.white.opacity(0.35), lineWidth: 2).padding(6))
@@ -625,14 +1087,12 @@ private struct Crucible: View {
                             .shadow(color: heatGlow > 0.2 ? Color.orange.opacity(heatGlow) : .clear, radius: 14)
                             .position(x: W / 2, y: rimY + 2 + CGFloat(1 - liquid) * 8)
                     }
-                    // the solid, sitting in the pot (its bottom hidden by the pot's front)
                     if r.melted < 0.99 {
                         SolidLump(mat: m, glow: heatGlow)
                             .frame(width: potW * 0.5, height: potH * 0.8)
                             .scaleEffect(CGFloat(0.25 + 0.75 * (1 - r.melted)), anchor: .bottom)
                             .position(x: W / 2, y: rimY + 14 - potH * 0.8 / 2)
                     }
-                    // snow from the bucket
                     if model.cooling > 0.05 {
                         Canvas { c, size in
                             for i in 0..<26 {
@@ -644,7 +1104,6 @@ private struct Crucible: View {
                         .frame(width: potW, height: rimY)
                         .position(x: W / 2, y: rimY / 2)
                     }
-                    // the pot's front
                     PotShape(rim: 27).fill(LinearGradient(colors: [Color(hex: 0xb8643a), Color(hex: 0x7a3a1c), Color(hex: 0x4e220e)], startPoint: .top, endPoint: .bottom))
                         .overlay(PotShape(rim: 27).stroke(Color(hex: 0x3a1808), lineWidth: 2))
                         .overlay(Rectangle().fill(Color(hex: 0xe0a83e).opacity(0.75)).frame(width: potW * 0.86, height: 5).offset(y: -potH * 0.22))
@@ -652,17 +1111,16 @@ private struct Crucible: View {
                         .frame(width: potW, height: potH)
                         .shadow(color: Color.orange.opacity(0.35 * model.flame), radius: 18, y: 10)
                         .position(x: W / 2, y: rimY + potH / 2)
-                    // rim
                     Ellipse().stroke(Color(hex: 0xd27848), lineWidth: 7).frame(width: potW + 4, height: 54)
                         .position(x: W / 2, y: rimY)
-                    // Sal the fire salamander, Vulcan's helper, watching from the hearth
                     Salamander(mood: model.stage == .done ? .cheer : (model.stage == .failed ? .worried : (model.flame > 0.6 ? .hot : .idle)),
                                time: time)
                         .frame(width: 96, height: 64)
                         .position(x: min(W - 50, W / 2 + potW * 0.42), y: potBottom + 92)
-                    // steam
+                    // steam (or the gentle vapour of evaporation)
                     if m.boil != nil {
-                        let steam = max(r.boiled, r.t > 70 ? (r.t - 70) / 60 : 0, model.order.start == .gas && r.boiled > 0 ? 1 : 0)
+                        let steam = max(r.boiled, r.t > 70 ? (r.t - 70) / 60 : 0, model.order.start == .gas && r.boiled > 0 ? 1 : 0,
+                                        model.order.goal == .evaporate && r.t > 40 ? 0.35 : 0)
                         ForEach(0..<7, id: \.self) { i in
                             let k = (time * 0.5 + Double(i) / 7).truncatingRemainder(dividingBy: 1)
                             Circle().fill(Color.white.opacity(0.65 * (1 - k) * min(1, steam)))
@@ -694,7 +1152,8 @@ private struct Crucible: View {
     }
 }
 
-/// What a solid looks like: an ice cube, a chocolate bar, a candle, an ingot or a lump of basalt.
+/// What a solid looks like: an ice cube, a chocolate bar, a candle, an ingot, a lump of basalt,
+/// smoking blocks of dry ice.
 private struct SolidLump: View {
     let mat: FMat
     let glow: Double
@@ -702,11 +1161,19 @@ private struct SolidLump: View {
         let base = Color(hex: mat.solidHex)
         ZStack {
             switch mat.key {
-            case "water":
+            case "water", "seawater":
                 RoundedRectangle(cornerRadius: 12).fill(LinearGradient(colors: [.white, base, Color(hex: 0x8fd0f5)], startPoint: .topLeading, endPoint: .bottomTrailing))
                     .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white, lineWidth: 2))
                     .overlay(alignment: .topLeading) { Capsule().fill(.white.opacity(0.9)).frame(width: 30, height: 7).rotationEffect(.degrees(-30)).padding(10) }
                     .aspectRatio(1, contentMode: .fit)
+            case "dryice":
+                HStack(alignment: .bottom, spacing: 3) {
+                    ForEach(0..<3, id: \.self) { i in
+                        RoundedRectangle(cornerRadius: 5).fill(LinearGradient(colors: [.white, Color(hex: 0xdfe9f0)], startPoint: .top, endPoint: .bottom))
+                            .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color(hex: 0xb9c9d4), lineWidth: 1.5))
+                            .frame(height: i == 1 ? 46 : 34)
+                    }
+                }
             case "chocolate":
                 RoundedRectangle(cornerRadius: 6).fill(base)
                     .overlay(GridLines().stroke(Color(hex: 0x4a2612), lineWidth: 3))
