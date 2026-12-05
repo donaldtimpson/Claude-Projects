@@ -1,0 +1,114 @@
+package com.timpson.sounditout.ui
+
+import android.app.Activity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.systemGestureExclusion
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import com.timpson.sounditout.ui.theme.Skin
+import com.timpson.sounditout.ui.theme.Theme
+import com.timpson.sounditout.ui.theme.softShadow
+
+// Port of Chrome.swift, plus BackChevron / GlassCircle from CardStack.swift (every
+// screen needs them, so they live with the core).
+
+/**
+ * A child swipes a card sideways to change it, and the system reads a swipe from
+ * the edge as "go back". The two gestures overlap, so a slightly-too-far swipe
+ * throws them out of the deck. On iOS the edge gesture is switched off; on Android
+ * the equivalent is excluding the area from system gestures (Android caps this at
+ * 200dp of height per edge, so apply it to the card / drag area itself). The back
+ * chevron (and the system back BUTTON) stay as the way out.
+ *
+ * Use on any element where a horizontal drag means something to the child.
+ */
+fun Modifier.noBackSwipe(): Modifier = this.systemGestureExclusion()
+
+/** The ultraThinMaterial disc behind the adult controls: translucent, a hairline, a soft shadow. */
+fun Modifier.glassCircle(): Modifier = this
+    .softShadow(Color.Black.copy(alpha = 0.10f), 4.dp, 2.dp, cornerRadius = 100.dp)
+    .clip(CircleShape)
+    .background(Color.White.copy(alpha = 0.28f))
+    .border(0.5.dp, Theme.ink.copy(alpha = 0.10f), CircleShape)
+
+/** The way out of a deck. Translucent on purpose: the card fills most of the
+ *  screen, so a solid disc would punch a hole in the picture.
+ *  Usual placement: `Modifier.align(TopStart).padding(start = 10.dp, top = 6.dp)`
+ *  inside the safe area. Default action: LocalNav.current.back(). */
+@Composable
+fun BackChevron(modifier: Modifier = Modifier, action: (() -> Unit)? = null) {
+    val nav = LocalNav.current
+    Box(
+        modifier
+            .size(42.dp)      // a full touch target
+            .glassCircle()
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = ripple(bounded = true),
+            ) { (action ?: { nav.back() })() }
+            .semantics { contentDescription = "Back" },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            Icons.AutoMirrored.Rounded.ArrowBackIos,
+            contentDescription = null,
+            tint = Skin.live.cardInk,
+            // The iOS chevron sits optically centred; ArrowBackIos carries its weight
+            // on the left, so nudge it right a touch.
+            modifier = Modifier.size(18.dp).offset(x = 3.dp),
+        )
+    }
+}
+
+/** NavInk on iOS: the status-bar ink follows the world (light icons on the night skies). */
+@Composable
+fun SystemBarsInk() {
+    val view = LocalView.current
+    val dark = Skin.live.isDark
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as? Activity)?.window ?: return@SideEffect
+            val c = WindowCompat.getInsetsController(window, view)
+            c.isAppearanceLightStatusBars = !dark
+            c.isAppearanceLightNavigationBars = !dark
+        }
+    }
+}
+
+/**
+ * SwiftUI `.buttonStyle(.plain)`: no decoration, the label just dims while pressed.
+ * Every tappable card / tile in the app uses this rather than a Material ripple.
+ */
+@Composable
+fun Modifier.plainButton(label: String? = null, onClick: () -> Unit): Modifier {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    return this
+        .graphicsLayer { alpha = if (pressed) 0.75f else 1f }
+        .clickable(interactionSource = source, indication = null, onClick = onClick)
+        .then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier)
+}

@@ -1,0 +1,101 @@
+package com.timpson.sounditout
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.CompositionLocalProvider
+import com.timpson.sounditout.core.KeyValueStore
+import com.timpson.sounditout.core.MemoryStore
+import com.timpson.sounditout.core.Progress
+import com.timpson.sounditout.core.ReadingContent
+import com.timpson.sounditout.core.World
+import com.timpson.sounditout.core.DrawingStore
+import com.timpson.sounditout.draw.DrawLibrary
+import com.timpson.sounditout.draw.example
+import com.timpson.sounditout.nav.AppNavHost
+import com.timpson.sounditout.nav.Route
+import com.timpson.sounditout.ui.AwardToastHost
+import com.timpson.sounditout.ui.LocalProfiles
+import com.timpson.sounditout.ui.LocalProgress
+import com.timpson.sounditout.ui.LocalSettings
+import com.timpson.sounditout.ui.SystemBarsInk
+import com.timpson.sounditout.ui.theme.Skin
+
+// Port of SoundItOutApp.swift's RootView + onAppear.
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        val app = application as SoundItOutApp
+        val progress = app.progress
+        val profiles = app.profiles
+
+        // DEBUG launch extras — the iOS `-screen`, `-world`, `-seed` arguments.
+        val debug = BuildConfig.DEBUG
+        val screen = if (debug) intent.getStringExtra("screen") else null
+        val arg = if (debug) intent.getStringExtra("arg") else null
+        val forcedWorld = if (debug) intent.getStringExtra("world") else null
+
+        if (savedInstanceState == null) {
+            progress.load(profiles.currentID)
+            progress.openedToday()
+            // Open into the current child's own world, if they have earned it.
+            // Skipped when `world` forces a theme for screenshots.
+            if (forcedWorld != null) {
+                Skin.live.load(NoSave, forced = forcedWorld)
+            } else {
+                profiles.current?.world?.let { wid ->
+                    val w = World.find(wid)
+                    if (progress.opened(w)) Skin.live.set(w)
+                }
+            }
+            if (debug) Seed.applyIfAsked(progress, intent.getIntExtra("seed", -1), intent.getBooleanExtra("seeddrawings", false))
+        }
+
+        val start: Any = screen?.let { Route.forDebugScreen(it, arg) } ?: Route.Home
+
+        setContent {
+            CompositionLocalProvider(
+                LocalProgress provides progress,
+                LocalSettings provides app.settings,
+                LocalProfiles provides profiles,
+            ) {
+                SystemBarsInk()
+                // Anything earned surfaces here, over whatever the child is doing, so
+                // the moment is attached to the action that caused it.
+                AwardToastHost {
+                    AppNavHost(start = start, onExit = { finish() })
+                }
+            }
+        }
+    }
+
+    /** A forced (screenshot) world is shown but never saved. */
+    private object NoSave : KeyValueStore by MemoryStore()
+}
+
+/** DEBUG: puts the app in a state worth photographing. `--ei seed 30` reads thirty
+ *  words and grants whatever that earns, so the badge shelf and the worlds are
+ *  populated; `--ez seeddrawings true` adds a fridge of finished pictures. */
+object Seed {
+    fun applyIfAsked(p: Progress, n: Int, drawings: Boolean) {
+        if (n < 0) return
+        p.reset()
+        val c = ReadingContent.shared
+        for (w in c.pictureWords.take(n)) p.readWord(w.word)
+        for (l in c.letters.take(minOf(n, 26))) p.metLetter(l.lower)
+        p.pending.clear()          // seeding should not fire a stack of toasts
+        if (drawings) {
+            val store = DrawingStore.shared
+            store.load(p.profileID)
+            for (name in listOf("fish", "rocket", "house", "cat", "snowman")) {
+                val pic = DrawLibrary.find(name) ?: continue
+                store.keep(DrawLibrary.example(pic))
+                p.drewPicture(name)
+            }
+            for (s in listOf("🦄", "🚀", "🐬", "🌈", "🦖")) p.keptSticker(s)
+            p.pending.clear()
+        }
+    }
+}
