@@ -16,12 +16,13 @@ import SwiftUI
 // the gilded metae (turning posts) at each end. Below, the driver's view down the track.
 //
 // What the herald asks, by `d` (tier([1, 2.3, 4.3, 6.3, 8.3])):
-//   I    LATIN PICTURES: AQUA → 💧 or 🔥? (spoken; then "AQUA = water → aquarium")
+//   I    LATIN PICTURES: AQUA → 💧 or 🔥? (spoken; then "AQUA = water → aquarium"). As review
+//        from d≈4.3 these become Latin → English: AQUA = water → aquarium / canine / solar?
 //   III  ROOTS: PORT = carry — which word has PORT in it? transport / spectator
 //   V    WHICH WORD MEANS "a book written by hand"? manuscript / pedestrian
 //   VII  PREFIX + ROOT: TRANS · PORT — what do the parts mean? carry across / carry back / look across
-//        (the parts are glossed at first; the gloss fades at d≈7.3, and "which word means 'carry
-//        back'?" rounds join)
+//        (the parts are glossed at first; the gloss fades at d≈7.3; "which word means 'carry
+//        back'?" rounds join from d≈7.8)
 //   IX   FAMILIES (cent, mill, ann/enn, voc/vok, ject, rupt, struct) and FALSE FRIENDS
 //        ("which is NOT from TERRA?" → terrible, from TERRERE, to frighten)
 // Clock: none below d≈3.3 — the gates roll up and wait until the child steers. From 3.3 the
@@ -121,7 +122,7 @@ private let crDefs: [CRDef] = [
     CRDef(word: "spectacles", def: "glasses you look through", parts: "SPECT (look)", root: "SPECT"),
     CRDef(word: "dictate", def: "to say words for someone to write down", parts: "DICT (say)", root: "DICT"),
     CRDef(word: "predict", def: "to say what will happen before it does", parts: "PRE (before) + DICT (say)", root: "DICT"),
-    CRDef(word: "dictionary", def: "a book that tells what words mean", parts: "DICT (say) — a book of sayings", root: "DICT"),
+    CRDef(word: "dictionary", def: "a book that tells what words mean", parts: "DICTIO (a word) — a book of words", root: "DICT"),
     CRDef(word: "manuscript", def: "a book written by hand", parts: "MANU (hand) + SCRIPT (written)", root: "MAN"),
     CRDef(word: "manual", def: "done by hand, not by machine", parts: "MANU (hand)", root: "MAN"),
     CRDef(word: "inscription", def: "words carved on stone", parts: "IN (on) + SCRIPT (written)", root: "SCRIB"),
@@ -167,13 +168,16 @@ private let crParts: [CRPart] = [
            wrong: ["across the sea", "under the ground", "beside the sea"]),
     CRPart(word: "subterranean", pre: "SUB", preMean: "under", root: "TERRANEAN", rootMean: "of the earth", literal: "under the ground",
            wrong: ["across the land", "under the sea", "above the ground"]),
-    CRPart(word: "transatlantic", pre: "TRANS", preMean: "across", root: "ATLANTIC", rootMean: "the ocean", literal: "across the Atlantic",
+    CRPart(word: "transatlantic", pre: "TRANS", preMean: "across", root: "ATLANTIC", rootMean: "the Atlantic Ocean", literal: "across the Atlantic",
            wrong: ["under the Atlantic", "beside the Atlantic", "between two seas"]),
     CRPart(word: "international", pre: "INTER", preMean: "between", root: "NATIONAL", rootMean: "of a nation", literal: "between nations",
            wrong: ["inside one nation", "across the sea", "under the nation"]),
     CRPart(word: "descend", pre: "DE", preMean: "down", root: "SCEND", rootMean: "climb", literal: "climb down",
            wrong: ["climb across", "climb back", "climb up"]),
 ]
+
+/// Prefix words whose literal meanings are too close to share a "which word means…" race.
+private let crPartClash: [Set<String>] = [["export", "deport"], ["describe", "descend"], ["subscribe", "describe"]]
 
 /// Tier IX — word families: (word, meaning, how it's built, family).
 private struct CRFam { let word: String; let def: String; let parts: String; let family: String; let spell: [String] }
@@ -211,7 +215,7 @@ private let crFams: [CRFam] = [
     CRFam(word: "destruction", def: "tearing something down", parts: "DE (down) + STRUCT (build) — un-building", family: "STRUCT", spell: ["struct"]),
 ]
 /// Family meanings too close to share a race.
-private let crFamClash: [Set<String>] = [["erupt", "rupture"], ["erupt", "eject"], ["reject", "revoke"], ["destruction", "rupture"],
+private let crFamClash: [Set<String>] = [["interject", "interrupt"], ["eject", "reject"], ["erupt", "rupture"], ["erupt", "eject"], ["reject", "revoke"], ["destruction", "rupture"],
                                          ["abrupt", "interrupt"], ["century", "centennial"], ["millennium", "centennial"], ["annual", "perennial"]]
 
 /// Tier IX — false friends: a word that LOOKS as if it holds the root, but doesn't.
@@ -220,10 +224,10 @@ private struct CRFalse { let word: String; let root: String; let spoken: String;
 private let crFalse: [CRFalse] = [
     CRFalse(word: "terrible", root: "TERRA", spoken: "terra", meaning: "land", spell: ["terr"],
             real: ["territory", "terrain", "terrace", "Mediterranean"], from: "TERRERE, 'to frighten'"),
-    CRFalse(word: "pediatrician", root: "PES", spoken: "pace", meaning: "foot", spell: ["ped"],
+    CRFalse(word: "pediatrician", root: "PES", spoken: "pes", meaning: "foot", spell: ["ped"],
             real: ["pedal", "pedestrian", "centipede", "biped"], from: "Greek PAIS, 'child'"),
-    CRFalse(word: "vacation", root: "VOX / VOCARE", spoken: "vox", meaning: "voice, call", spell: ["voc", "vok"],
-            real: ["vocal", "vocabulary", "advocate", "provoke"], from: "VACARE, 'to be empty, free'"),
+    CRFalse(word: "avocado", root: "VOX / VOCARE", spoken: "vox", meaning: "voice, call", spell: ["voc", "vok"],
+            real: ["vocal", "vocabulary", "advocate", "provoke"], from: "Nahuatl ĀHUACATL, by way of Spanish"),
     CRFalse(word: "mansion", root: "MANUS", spoken: "manus", meaning: "hand", spell: ["man"],
             real: ["manual", "manuscript", "manicure"], from: "MANERE, 'to stay'"),
     CRFalse(word: "portrait", root: "PORTARE", spoken: "portare", meaning: "carry", spell: ["port"],
@@ -258,7 +262,7 @@ private func crMark(_ word: String, _ spells: [String]) -> String {
 private func crPick<T>(_ pool: [T], _ n: Int) -> [T] { Array(pool.shuffled().prefix(max(0, n))) }
 
 /// One question of `kind` with `n` gates. `gloss` shows the prefix/root meanings (tier VII).
-private func crMake(kind: Int, n: Int, gloss: Bool, reverse: Bool, avoid: [String]) -> CRQ {
+private func crMake(kind: Int, n: Int, gloss: Bool, reverse: Bool, english: Bool = false, avoid: [String]) -> CRQ {
     func fresh<T>(_ pool: [T], _ key: (T) -> String) -> T {
         let ok = pool.filter { !avoid.contains(key($0)) }
         return (ok.isEmpty ? pool : ok).randomElement()!
@@ -268,9 +272,18 @@ private func crMake(kind: Int, n: Int, gloss: Bool, reverse: Bool, avoid: [Strin
         let p = fresh(crPics) { $0.latin }
         let clash = crPicClash.filter { $0.contains(p.latin) }.reduce(Set<String>()) { $0.union($1) }
         let wrong = crPick(crPics.filter { $0.latin != p.latin && !clash.contains($0.latin) }, n - 1)
+        let name = p.latin.capitalized
+        if english {
+            // Review for older players: the Latin word → the English word that grew from it.
+            let ans = CROpt(emoji: nil, text: p.english)
+            return CRQ(kind: 0, ask: "WHICH ENGLISH WORD GREW FROM…", cue: "\(p.latin) = \(p.meaning)",
+                       say: "\(name) means \(p.meaning). Which English word grew from it?",
+                       answer: ans, options: (wrong.map { CROpt(emoji: nil, text: $0.english) } + [ans]).shuffled(),
+                       why: "\(p.latin) = \(p.meaning) \(p.emoji)  → \(p.english)",
+                       sayWhy: "\(name) means \(p.meaning). It gave us \(p.english).")
+        }
         let ans = CROpt(emoji: p.emoji, text: p.meaning)
         let opts = (wrong.map { CROpt(emoji: $0.emoji, text: $0.meaning) } + [ans]).shuffled()
-        let name = p.latin.capitalized
         return CRQ(kind: 0, ask: "WHICH PICTURE IS…", cue: p.latin, say: "\(name)! Which picture is \(name.lowercased())?",
                    answer: ans, options: opts,
                    why: "\(p.latin) = \(p.meaning) \(p.emoji)  → \(p.english)",
@@ -302,7 +315,8 @@ private func crMake(kind: Int, n: Int, gloss: Bool, reverse: Bool, avoid: [Strin
         let sayWhy = "\(p.pre.lowercased()) means \(p.preMean), \(p.root.lowercased()) means \(p.rootMean). \(p.word): \(p.literal)."
         if reverse {
             // "Which word means 'carry back'?" — answered by knowing the prefix. Same-root words first.
-            let others = crParts.filter { $0.word != p.word && $0.literal != p.literal }
+            let clash = crPartClash.filter { $0.contains(p.word) }.reduce(Set<String>()) { $0.union($1) }
+            let others = crParts.filter { $0.word != p.word && $0.literal != p.literal && !clash.contains($0.word) }
             let same = others.filter { $0.root == p.root }.shuffled()
             let rest = others.filter { $0.root != p.root }.shuffled()
             let wrong = Array((same + rest).prefix(n - 1))
@@ -313,7 +327,7 @@ private func crMake(kind: Int, n: Int, gloss: Bool, reverse: Bool, avoid: [Strin
         }
         let ans = CROpt(emoji: nil, text: p.literal)
         let wrong = crPick(p.wrong, n - 1)
-        return CRQ(kind: 3, ask: "WHAT DOES IT MEAN, PART BY PART?", cue: "\(p.pre) · \(p.word.uppercased().dropFirst(p.pre.count))",
+        return CRQ(kind: 3, ask: "WHAT DOES IT MEAN, PART BY PART?", cue: "\(p.pre) · \(p.root)",
                    gloss: gloss ? "\(p.pre) = \(p.preMean)  ·  \(p.root) = \(p.rootMean)" : nil,
                    say: gloss ? "\(p.word). \(p.pre.lowercased()) means \(p.preMean), \(p.root.lowercased()) means \(p.rootMean). So \(p.word) means?"
                               : "\(p.word). What do its parts mean?",
@@ -328,7 +342,7 @@ private func crMake(kind: Int, n: Int, gloss: Bool, reverse: Bool, avoid: [Strin
                        say: "Careful! Which word does not come from \(f.spoken), \(f.meaning)?",
                        answer: ans, options: (real.map { CROpt(emoji: nil, text: $0) } + [ans]).shuffled(),
                        why: "\(f.word.uppercased()) comes from \(f.from) — not \(f.root)!",
-                       sayWhy: "\(f.word) only looks like it. It comes from a different word.")
+                       sayWhy: "\(f.word) only looks like it. It comes from \(f.from.replacingOccurrences(of: "'", with: "").lowercased()).")
         }
         let a = fresh(crFams) { $0.word }
         let clash = crFamClash.filter { $0.contains(a.word) }.reduce(Set<String>()) { $0.union($1) }
@@ -363,12 +377,13 @@ private func crSelfCheck() {
     for f in crFalse {
         check(!f.real.contains(f.word), "\(f.word) listed as its own family")
         for w in f.real { check(f.spell.contains { w.lowercased().contains($0) }, "false-friend family \(f.root): \(w) lacks the root") }
+        check(f.spell.contains { f.word.lowercased().contains($0) }, "false friend \(f.word) doesn't even look like \(f.root)")
     }
     // Generated questions.
     for kind in 0...4 {
         for n in 2...3 {
             for i in 0..<600 {
-                let q = crMake(kind: kind, n: n, gloss: i.isMultiple(of: 2), reverse: i % 3 == 0, avoid: [])
+                let q = crMake(kind: kind, n: n, gloss: i.isMultiple(of: 2), reverse: i % 3 == 0, english: i % 4 == 1, avoid: [])
                 let tag = "k\(kind) n\(n) \(q.cue)"
                 check(q.options.count == n, "\(tag): \(q.options.count) options")
                 check(Set(q.options.map(\.text)).count == q.options.count, "\(tag): repeated option")
@@ -483,6 +498,10 @@ private final class CircusModel: ArcadeModel {
         switch stage {
         case .pickTeam, .podium: break
         case .starting: startRace()
+        case .result:
+            // The turn was already decided (a laurel moment or a pause landed on it): move on.
+            lap += 1
+            if lap >= Self.laps { finishRace() } else { retarget(dur: 0.3, anchor: anchor(lap)); next() }
         default: retarget(dur: 0.3, anchor: anchor(lap)); next()
         }
     }
@@ -539,7 +558,7 @@ private final class CircusModel: ArcadeModel {
         roundNo += 1
         lanes = d >= 5.3 ? 3 : 2
         let kind = tier([1, 2.3, 4.3, 6.3, 8.3])
-        q = crMake(kind: kind, n: lanes, gloss: d < 7.3, reverse: chance(0.5, from: 7.3, to: 8.3), avoid: recent)
+        q = crMake(kind: kind, n: lanes, gloss: d < 7.3, reverse: chance(0.5, from: 7.8, to: 8.8), english: d >= 4.3, avoid: recent)
         recent = Array((recent + [q.answer.text]).suffix(8))
         picked = nil
         lane = Double(lanes - 1) / 2
@@ -1115,7 +1134,14 @@ private struct CRTrack: View {
                 withAnimation(.interactiveSpring()) { model.steer(to: laneIndex(atX: v.location.x, w: w)) }
             }
             .onEnded { v in
-                model.choose(Int(laneIndex(atX: v.location.x, w: w).rounded()))
+                // Commit only a real steer (the finger travelled) or a tap on a gate — a stray
+                // touch on the sand mustn't send the chariot through a gate.
+                let D = model.gateD(Date())
+                let gy = y(D, near: h - 92), s = scale(D)
+                let onGate = v.startLocation.y > gy - 160 * s && v.startLocation.y < gy + 16
+                if abs(v.translation.width) > 30 || onGate {
+                    model.choose(Int(laneIndex(atX: v.location.x, w: w).rounded()))
+                }
             })
         .onChange(of: model.stage) { s in
             if s == .result && !model.lastRight { withAnimation(.linear(duration: 0.5)) { skid += 1 } }
