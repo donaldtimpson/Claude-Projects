@@ -143,7 +143,11 @@ struct LetterSoundView: View {
     private func deal() {
         // Never the same answer twice running — it reads as the game being stuck.
         let pool = targets.filter { $0.lower != lastAnswer }
-        guard let answer = (pool.isEmpty ? targets : pool).randomElement() else { return }
+        // Favour the sounds still short of two right answers — that's what the Play
+        // step is waiting for — without ever making the game predictable.
+        let needy = pool.filter { (progress.soundHits[c.phoneme(of: $0)] ?? 0) < 2 }
+        let from = !needy.isEmpty && Int.random(in: 0..<3) > 0 ? needy : (pool.isEmpty ? targets : pool)
+        guard let answer = from.randomElement() else { return }
         lastAnswer = answer.lower
         // Two choices while the set is new, three once the child has a few letters.
         let n = known.count + (only?.count ?? 26) >= 8 ? 3 : 2
