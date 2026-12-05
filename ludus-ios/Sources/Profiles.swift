@@ -1,7 +1,7 @@
 import SwiftUI
 
 // Players on a shared iPad. Each child has their own save — coins, laurels, levels, best scores,
-// villa — so a younger sibling never inherits an older one's rank.
+// album — so a younger sibling never inherits an older one's rank.
 //
 // The FIRST player keeps `UserDefaults.standard` (where every save lived before profiles existed),
 // so nothing needs migrating: the child who was already playing simply becomes player one. Every
@@ -65,6 +65,36 @@ final class LudusProfiles: ObservableObject {
 
     var current: LudusProfile? { all.first { $0.id == currentID } }
 
+    // MARK: Re-asking on return
+    //
+    // A shared iPad left on the sofa gets picked up by a sibling: after `reaskAfter` away (and only
+    // with 2+ players) "Who's playing?" comes up again on return. A run that was paused is closed
+    // first, so what it earned lands in the save of the child who earned it.
+
+    /// Bumped to rebuild the whole app tree (every presented cover closes) before re-asking.
+    @Published private(set) var session = 0
+    private var leftAt: Date?
+
+    static var reaskAfter: TimeInterval {
+        #if DEBUG
+        if let s = ProcessInfo.processInfo.environment["LUDUS_REASK_AFTER"], let t = Double(s) { return t }
+        #endif
+        return 10 * 60
+    }
+
+    func sceneChanged(active: Bool) {
+        guard active else {
+            if leftAt == nil { leftAt = Date() }
+            return
+        }
+        defer { leftAt = nil }
+        guard let t = leftAt, Date().timeIntervalSince(t) >= Self.reaskAfter, all.count > 1, !showPicker else { return }
+        ArcadeModel.live?.finish("Time for a new player")
+        session += 1
+        mustPick = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.showPicker = true }
+    }
+
     /// Where the player list lives — and player one's save. `.standard`, except in a DEBUG sandbox.
     nonisolated(unsafe) static let root: UserDefaults = {
         #if DEBUG
@@ -100,6 +130,8 @@ final class LudusProfiles: ObservableObject {
     func add(name: String, emblem: Int, wax: Int) -> LudusProfile {
         let id = all.isEmpty ? Self.firstID : UUID().uuidString
         let p = LudusProfile(id: id, name: Self.clean(name), emblem: emblem, wax: wax)
+        // a brand-new player starts on today's economy (nothing to migrate)
+        if id != Self.firstID { Self.defaults(for: id).set(Album.economyVersion, forKey: Album.versionKey) }
         all.append(p); save()
         // Player one IS whoever was playing: make it current (it already is, by save).
         if all.count == 1 { setCurrent(id) }
@@ -119,7 +151,8 @@ final class LudusProfiles: ObservableObject {
         guard all.count > 1, let i = all.firstIndex(where: { $0.id == id }) else { return }
         let d = Self.defaults(for: id)
         for k in d.dictionaryRepresentation().keys where k.hasPrefix("ludus_") && k != Self.listKey
-            && k != Self.currentKey && k != LudusSettings.soundKey { d.removeObject(forKey: k) }
+            && k != Self.currentKey && k != LudusSettings.soundKey && !k.hasPrefix("ludus_family_")
+            && k != GrownUpPIN.key && !k.hasPrefix("ludus_pin_") && k != GrownUpPIN.resetKey { d.removeObject(forKey: k) }
         if id != Self.firstID { UserDefaults.standard.removePersistentDomain(forName: Self.suiteName(for: id)) }
         all.remove(at: i); save()
         if currentID == id {
@@ -177,13 +210,13 @@ final class LudusProfiles: ObservableObject {
         check(one.name == "Prima Ludens", "name cleaned")
         check(LudusStore.denarii == preBank, "player one still has the pre-existing bank")
         LudusProgress.record(level: 3, for: "ballista")
-        LudusStore.defaults.set(["test-item"], forKey: LudusEconomy.ownedKey)
+        Album.store(AlbumSave(cards: ["num_i": CardState(got: Date())]))
 
         let two = add(name: "Secunda", emblem: 1, wax: 1)
         select(two.id)
         check(LudusStore.defaults !== Self.root, "player two has a separate store")
         check(LudusStore.denarii == 0, "player two starts with an empty bank (got \(LudusStore.denarii))")
-        check(LudusProgress.maxLevel("ballista") == 0 && LudusEconomy.owned.isEmpty, "player two starts fresh")
+        check(LudusProgress.maxLevel("ballista") == 0 && Album.load().cards.isEmpty, "player two starts fresh")
         LudusStore.award(50)
         check(LudusStore.denarii == 50, "award lands in player two's bank")
 

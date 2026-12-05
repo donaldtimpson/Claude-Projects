@@ -1,196 +1,512 @@
 import SwiftUI
 
-// MARK: - The Dig (Forum · History · eras in order)
+// MARK: - The Dig (Forum · History · chronology & stratigraphy)
 //
-// You're on an archaeology dig. The ground is cut open so you can see its layers — and the deeper
-// a layer, the longer ago it was laid down. The archaeologist pulls a find out of her sieve; DRAG
-// it down and bury it in the layer of its time (a dinosaur near the bottom, a phone on top). A
-// right find settles into its layer with a puff of dust and stays there, so your dig fills up with
-// everything you've placed; a wrong one floats over to its real layer, which glows.
+// You're the archaeologist building a dig SECTION — the cut face of a trench, where every soil
+// layer holds what was dropped while it formed. Layers carry NO labels: the only clues are the finds
+// already buried. A find comes up in the sieve; drop it into the gap where it belongs — deeper is
+// older, so it goes above everything older and below everything newer. When the section is
+// complete the brush sweeps each layer and its dates appear.
 //
-// Difficulty runs on `d` (GameKit):
-//   • layers: 2 (dinosaurs vs today) → 6, and the eras on show get closer together in time
-//     (ages apart at first; Greece next to Rome later);
-//   • finds — tier([1, 3, 5]): instantly-known pictures → subtler things → named events
-//     (Magna Carta, the first Olympic Games);
-//   • labels: a picture + name per layer → from d≈6.5 only DATES (BC/AD), so the child has to know
-//     WHEN — and that 500 BC is older than AD 100. Egypt, Greece and Rome overlap in time, so a
-//     dates-only dig never shows two of them together (776 BC would fit either label);
-//   • from d≈5.5 the sun is setting on the dig (25 s → 8 s a find) — it starts sinking only once
-//     the find has been named aloud.
+// Difficulty runs on `d` (GameKit), never a clock:
+//   • finds per section: 2 (one decision: above or below?) → 5 without dates, 6 with them;
+//   • how far apart in time: the finds' eras (`DigGen.rank`) at least 5 apart at first (a stone
+//     axe vs a toy car) → 2 apart by d≈5.5 (a Bronze Age sword vs a Roman lamp); closer than that
+//     only once the dates are printed;
+//   • tier([1, 6.3]): pictures + names → finds printed with their REAL dates (BC/AD, across the
+//     year 1 — there is no year 0), chosen close together so the child must read the numbers.
+//     Egypt, Greece and Rome are only ever ordered by these dates (a Ptolemaic coin of Cleopatra
+//     sits ABOVE a Greek vase); finds whose age the name doesn't give away appear only here;
+//   • from d≈7.9 a layer can be SHARED: finds of the same age from different places (dates
+//     overlap → same layer), so every layer becomes a drop target too;
+//   • from d≈8.4 traps: a fossil (millions of years older than people — it goes to the very
+//     bottom) or a find from a PIT dug down from the top: it lies down beside an old layer, but
+//     a pit is cut from above, so the find is newer than every layer the pit cuts through.
+// Every miss puts the find where it belongs and shows the dates. `LUDUS_SELFCHECK=1` re-parses
+// every printed date and brute-checks thousands of generated sections for a unique right answer.
 
 // MARK: Data
 
-private struct DigEra {
-    let icon: String
-    let name: String
-    let dates: String
-    let tint: UInt              // the layer's soil colour
-    /// "It's from …": the Stone Age, Ancient Egypt, the 1900s, today.
-    var from: String {
-        switch name {
-        case "Stone Age", "Middle Ages", "Steam Age", "1900s": return "the " + name
-        case "Dinosaurs": return "dinosaur times"
-        case "Explorers": return "the age of explorers"
-        case "Today": return "today"
-        default: return name
+struct DigFind: Hashable, Identifiable {
+    let id: Int
+    let emoji: String
+    let name: String         // "Flint hand axe"
+    let the: String          // "the hand axe" — for sentences
+    let lo: Int              // first possible year (BC negative; there is no year 0)
+    let hi: Int              // last possible year
+    let place: String
+    var easy = false         // Level I picture: a 7-year-old knows it's very old / very new
+    var datesOnly = false    // its age isn't given away by its name: only shown with dates
+
+    var fossil: Bool { hi < -1_000_000 }
+    var mid: Double { (Double(lo) + Double(hi)) / 2 }
+    var dates: String { DigDates.format(lo, hi) }
+}
+
+/// Real objects (no events, no dinosaurs-as-artifacts); each date range is the range for THIS find.
+let digFinds: [DigFind] = {
+    typealias R = (String, String, String, Int, Int, String, Bool, Bool)
+    let rows: [R] = [
+        // Stone Age
+        ("🪨", "Flint hand axe", "the hand axe", -300_000, -40_000, "Europe", true, false),
+        ("🦣", "Mammoth-ivory carving", "the ivory carving", -38_000, -33_000, "Germany", true, false),
+        ("🪡", "Bone sewing needle", "the bone needle", -20_000, -12_000, "France", false, false),
+        ("🏹", "Flint arrowhead", "the arrowhead", -4_000, -2_500, "Britain", true, false),
+        ("🫙", "Early farmers' clay pot", "the farmers' pot", -5_500, -4_500, "Germany", false, false),
+        // Bronze Age and early Egypt
+        ("🪲", "Scarab of Pharaoh Amenhotep III", "the scarab", -1_390, -1_352, "Egypt", false, false),
+        ("📜", "Book of the Dead papyrus", "the papyrus", -1_275, -1_225, "Egypt", false, false),
+        ("🗡️", "Bronze Age sword", "the bronze sword", -1_200, -900, "Europe", false, false),
+        // Greece, Egypt, Rome, Han China — overlapping worlds, ordered only by dates
+        ("🏺", "Greek painted vase", "the Greek vase", -620, -480, "Greece", false, false),
+        ("🦉", "Athenian owl coin", "the owl coin", -454, -404, "Greece", false, false),
+        ("🐈", "Egyptian cat mummy", "the cat mummy", -664, -332, "Egypt", false, true),
+        ("#caesar", "Coin of Julius Caesar", "Caesar's coin", -49, -44, "Rome", false, false),
+        ("👑", "Coin of Queen Cleopatra", "Cleopatra's coin", -51, -30, "Egypt", false, true),
+        ("#augustus", "Augustus coin with his grandsons", "the Augustus coin", -2, 14, "Rome", false, true),
+        ("#knife", "Knife-shaped coin of Wang Mang", "the knife coin", 7, 9, "China", false, true),
+        ("🍞", "Burnt loaf of bread from Pompeii", "the Pompeii loaf", 79, 79, "Italy", false, false),
+        ("✉️", "Roman birthday invitation", "the invitation", 97, 105, "Britain", false, true),
+        ("🪔", "Roman oil lamp", "the oil lamp", 100, 300, "Rome", false, false),
+        // Early Middle Ages around the world
+        ("🐎", "Glazed clay horse, Tang China", "the Tang horse", 700, 755, "China", false, true),
+        ("#jade", "Maya jade mask", "the jade mask", 680, 800, "Mexico", false, true),
+        ("💍", "Viking silver arm ring", "the Viking arm ring", 850, 1_000, "Scandinavia", false, false),
+        // Middle Ages
+        ("♟️", "Lewis chess piece", "the chess piece", 1_150, 1_200, "Scotland", false, false),
+        ("⚔️", "Knight's sword", "the knight's sword", 1_300, 1_400, "England", true, false),
+        ("📖", "Page of Gutenberg's Bible", "the Gutenberg page", 1_454, 1_455, "Germany", false, false),
+        // Explorers
+        ("🧭", "Ship's compass", "the ship's compass", 1_490, 1_600, "Portugal", false, true),
+        ("#cob", "Spanish piece of eight", "the piece of eight", 1_650, 1_700, "Spain", false, false),
+        ("🫖", "Blue Delft teapot", "the Delft teapot", 1_680, 1_720, "Holland", false, true),
+        // Steam and Victorians
+        ("🚂", "Tin toy steam train", "the toy train", 1_880, 1_910, "Germany", false, false),
+        ("#penny", "Victorian penny", "the Victorian penny", 1_860, 1_894, "Britain", false, false),
+        ("💡", "Old light bulb", "the light bulb", 1_880, 1_910, "USA", false, false),
+        // The 1900s and now
+        ("🧸", "Old teddy bear", "the teddy bear", 1_905, 1_930, "Germany", true, false),
+        ("🚗", "Toy car", "the toy car", 1_955, 1_990, "Britain", true, false),
+        ("🧱", "Plastic toy brick", "the toy brick", 1_960, 1_990, "Denmark", true, false),
+        ("📼", "Video tape", "the video tape", 1_978, 2_005, "Japan", false, false),
+        ("💾", "Floppy disk", "the floppy disk", 1_985, 1_998, "USA", false, false),
+        ("📱", "Smartphone", "the smartphone", 2_007, 2_025, "USA", true, false),
+        ("🎮", "Game controller", "the game controller", 2_005, 2_025, "Japan", true, false),
+        // Fossils — the trap: far older than any people
+        ("🐚", "Ammonite fossil", "the ammonite", -190_000_000, -66_000_000, "England", false, false),
+        ("🦷", "Dinosaur tooth fossil", "the dinosaur tooth", -150_000_000, -66_000_000, "USA", false, false),
+        ("🦴", "Dinosaur bone fossil", "the dinosaur bone", -150_000_000, -66_000_000, "Canada", false, false),
+    ]
+    return rows.enumerated().map { i, r in
+        DigFind(id: i, emoji: r.0, name: r.1, the: r.2, lo: r.3, hi: r.4, place: r.5, easy: r.6, datesOnly: r.7)
+    }
+}()
+
+/// Finds of the same time from different places: their dates overlap, so they share a layer.
+let digTies: [[String]] = [
+    ["Egyptian cat mummy", "Athenian owl coin"],
+    ["Augustus coin with his grandsons", "Knife-shaped coin of Wang Mang"],
+    ["Glazed clay horse, Tang China", "Maya jade mask"],
+    ["Spanish piece of eight", "Blue Delft teapot"],
+]
+
+enum DigDates {
+    /// "450–404 BC", "2 BC – AD 14", "AD 79", "1955–1990", "190–66 million years ago".
+    static func format(_ lo: Int, _ hi: Int) -> String {
+        if hi < -1_000_000 { return "\(-lo / 1_000_000)–\(-hi / 1_000_000) million years ago" }
+        if lo == hi { return year(lo) }
+        if hi < 0 { return "\(group(-lo))–\(group(-hi)) BC" }
+        if lo > 0 { return lo >= 1_000 ? "\(lo)–\(hi)" : "AD \(lo)–\(hi)" }
+        return "\(group(-lo)) BC – AD \(hi)"
+    }
+    static func year(_ y: Int) -> String { y < 0 ? "\(group(-y)) BC" : (y >= 1_000 ? "\(y)" : "AD \(y)") }
+    private static let enFormatter: NumberFormatter = {
+        let f = NumberFormatter()
+        f.locale = Locale(identifier: "en_US")
+        f.numberStyle = .decimal
+        return f
+    }()
+    static func group(_ n: Int) -> String {
+        n >= 10_000 ? enFormatter.string(from: NSNumber(value: n)) ?? "\(n)" : "\(n)"
+    }
+
+    /// Reads a printed range back (self-check: what the child sees is the data).
+    static func parse(_ s: String) -> (Int, Int)? {
+        let t = s.replacingOccurrences(of: ",", with: "")
+        if t.hasSuffix(" million years ago") {
+            let ns = t.replacingOccurrences(of: " million years ago", with: "").split(separator: "–").compactMap { Int($0) }
+            return ns.count == 2 ? (-ns[0] * 1_000_000, -ns[1] * 1_000_000) : nil
         }
+        func one(_ p: String) -> Int? {
+            let q = p.trimmingCharacters(in: .whitespaces)
+            if q.hasSuffix(" BC"), let n = Int(q.dropLast(3)) { return -n }
+            if q.hasPrefix("AD "), let n = Int(q.dropFirst(3)) { return n }
+            return Int(q)
+        }
+        if t.contains(" – ") {
+            let parts = t.components(separatedBy: " – ")
+            guard parts.count == 2, let a = one(parts[0]), let b = one(parts[1]) else { return nil }
+            return (a, b)
+        }
+        if t.hasSuffix(" BC") {
+            let ns = t.dropLast(3).split(separator: "–").compactMap { Int($0) }
+            return ns.count == 2 ? (-ns[0], -ns[1]) : (ns.count == 1 ? (-ns[0], -ns[0]) : nil)
+        }
+        let ad = t.hasPrefix("AD ") ? String(t.dropFirst(3)) : t
+        let ns = ad.split(separator: "–").compactMap { Int($0) }
+        return ns.count == 2 ? (ns[0], ns[1]) : (ns.count == 1 ? (ns[0], ns[0]) : nil)
     }
 }
 
-private let digEras: [DigEra] = [
-    DigEra(icon: "🌋", name: "Dinosaurs", dates: "Over 66 million years ago", tint: 0x4a3426),
-    DigEra(icon: "🔥", name: "Stone Age", dates: "Before 3000 BC", tint: 0x5c4030),
-    DigEra(icon: "☥", name: "Ancient Egypt", dates: "3000 BC – 30 BC", tint: 0x8a6a3e),
-    DigEra(icon: "🏺", name: "Ancient Greece", dates: "800 BC – 150 BC", tint: 0x7a5a3a),
-    DigEra(icon: "🦅", name: "Ancient Rome", dates: "753 BC – AD 476", tint: 0x8d5a3c),
-    DigEra(icon: "👑", name: "Middle Ages", dates: "AD 500 – 1450", tint: 0x6e5a44),
-    DigEra(icon: "🧭", name: "Explorers", dates: "AD 1450 – 1700", tint: 0x7c6446),
-    DigEra(icon: "🏭", name: "Steam Age", dates: "AD 1700 – 1900", tint: 0x6a5848),
-    DigEra(icon: "📻", name: "1900s", dates: "AD 1900 – 2000", tint: 0x7a6a56),
-    DigEra(icon: "🌐", name: "Today", dates: "AD 2000 – now", tint: 0x8a7a62),
-]
+enum DigTrap { case none, fossil, pit }
 
-private struct DigFind: Hashable {
-    let emoji: String
-    let name: String
-    let era: Int
-    let tier: Int        // 0 known on sight · 1 subtler · 2 a named event
+struct DigSection {
+    var finds: [DigFind]          // in arrival order (the first goes in on its own)
+    var pit = false               // the LAST find came out of a pit dug from above
 }
 
-private func df(_ e: String, _ n: String, _ era: Int, _ t: Int) -> DigFind { DigFind(emoji: e, name: n, era: era, tier: t) }
+enum DigGen {
+    static func overlap(_ a: DigFind, _ b: DigFind) -> Bool { a.lo <= b.hi && b.lo <= a.hi }
 
-// Each is placed in the era it is best known for (dates checked against standard references).
-private let digFinds: [DigFind] = [
-    df("🦖", "T. rex", 0, 0), df("🦕", "Long-neck dinosaur", 0, 0),
-    df("🥚", "Dinosaur egg", 0, 1), df("🦴", "Dinosaur bone", 0, 1),
-    df("🦣", "Woolly mammoth", 1, 0), df("🪨", "Stone axe", 1, 1), df("🛖", "Mud hut", 1, 1),
-    df("🖐️", "Cave hand painting", 1, 2), df("🦌", "Reindeer hunters", 1, 2),
-    df("🔺", "Pyramid", 2, 0), df("🪲", "Scarab charm", 2, 1), df("⚱️", "Mummy jar", 2, 1),
-    df("🐈", "Cat mummy", 2, 2), df("📜", "Hieroglyph papyrus", 2, 2),
-    df("🎭", "Greek theatre mask", 3, 1), df("🦉", "Owl coin of Athens", 3, 1),
-    df("🏅", "First Olympic Games (776 BC)", 3, 2), df("🏛️", "The Parthenon is built", 3, 2),
-    df("🏟️", "Colosseum", 4, 0), df("🛡️", "Legion shield", 4, 1), df("🪙", "Silver denarius coin", 4, 1),
-    df("🌋", "Vesuvius buries Pompeii", 4, 2), df("🧱", "Hadrian's Wall", 4, 2),
-    df("🏰", "Castle", 5, 0), df("🏹", "Longbow archer", 5, 1), df("🪶", "Monk's quill pen", 5, 1),
-    df("📃", "Magna Carta (AD 1215)", 5, 2), df("⚔️", "Battle of Hastings", 5, 2),
-    df("⛵️", "Columbus's ship", 6, 0), df("🗺️", "Map of the New World", 6, 1), df("🔭", "Galileo's telescope", 6, 1),
-    df("📖", "Gutenberg's printed Bible", 6, 2), df("🚢", "The Mayflower", 6, 2),
-    df("🚂", "Steam train", 7, 0), df("💡", "Edison's light bulb", 7, 1), df("📷", "First photograph", 7, 1),
-    df("☎️", "First telephone", 7, 2), df("🎩", "Lincoln's top hat", 7, 2),
-    df("✈️", "First airplane", 8, 0), df("🚀", "Moon rocket", 8, 0), df("📺", "First TV", 8, 1),
-    df("🚗", "Model T car", 8, 1), df("🌕", "Moon landing (1969)", 8, 2),
-    df("📱", "Smartphone", 9, 0), df("🤳", "Selfie", 9, 1),
-]
+    /// The broad age a find belongs to (what a child "knows" without dates).
+    static func rank(_ f: DigFind) -> Int {
+        if f.fossil { return 0 }
+        let m = f.mid
+        let edges: [Double] = [-10_000, -3_000, -800, 450, 1_000, 1_450, 1_750, 1_900, 1_990]
+        return 1 + (edges.firstIndex { m < $0 } ?? edges.count)
+    }
+
+    static func tiePairs() -> [[DigFind]] {
+        digTies.map { names in names.compactMap { n in digFinds.first { $0.name == n } } }
+    }
+
+    /// A section of `n` finds. Without dates, eras at least `gap` apart; with dates, close together.
+    static func section(n: Int, gap: Int, dates: Bool, tie: Bool, trap: DigTrap, easy: Bool) -> DigSection {
+        let dates = dates || tie
+        let pool = digFinds.filter { !$0.fossil && (dates || !$0.datesOnly) && (!easy || $0.easy) }
+        let base: [DigFind] = tie ? (tiePairs().randomElement() ?? []) : []
+        let want = max(2, trap == .fossil ? n - 1 : n)
+        var best: [DigFind] = base
+        if dates {
+            var w = 1
+            for attempt in 0..<800 {
+                if attempt > 0 && attempt % 200 == 0 { w += 1 }
+                guard let anchor = base.first ?? pool.randomElement() else { break }
+                var cur = base.isEmpty ? [anchor] : base
+                for f in pool.shuffled() where cur.count < want && abs(rank(f) - rank(anchor)) <= w
+                    && cur.allSatisfy({ $0.id != f.id && !overlap($0, f) }) { cur.append(f) }
+                if cur.count > best.count { best = cur }
+                if cur.count >= want { break }
+            }
+        } else {
+            var g = max(1, gap)
+            for attempt in 0..<800 {
+                if attempt > 0 && attempt % 200 == 0 { g = max(1, g - 1) }
+                var cur: [DigFind] = []
+                for f in pool.shuffled() where cur.count < want
+                    && cur.allSatisfy({ !overlap($0, f) && abs(rank($0) - rank(f)) >= g }) { cur.append(f) }
+                if cur.count > best.count { best = cur }
+                if cur.count >= want { break }
+            }
+        }
+        var finds = best.shuffled()
+        if trap == .fossil, let fos = digFinds.filter(\.fossil).randomElement() {
+            finds.insert(fos, at: Int.random(in: 1...finds.count))
+        }
+        var pit = false
+        if trap == .pit, finds.count >= 4, let newest = finds.max(by: { $0.lo < $1.lo }),
+           !finds.contains(where: { $0.id != newest.id && overlap($0, newest) }) {
+            finds.removeAll { $0.id == newest.id }
+            finds.append(newest)
+            pit = true
+        }
+        return DigSection(finds: finds, pit: pit)
+    }
+
+    /// The one right place for `f` among `layers` (bottom → top).
+    static func slot(for f: DigFind, in layers: [[DigFind]]) -> DigSlot {
+        if let i = layers.firstIndex(where: { $0.contains { overlap($0, f) } }) { return .layer(i) }
+        return .gap(layers.filter { $0.allSatisfy { $0.hi < f.lo } }.count)
+    }
+
+    /// True if dropping `f` at `s` keeps the section in time order.
+    static func valid(_ s: DigSlot, for f: DigFind, in layers: [[DigFind]]) -> Bool {
+        switch s {
+        case .layer(let i):
+            return layers[i].allSatisfy { overlap($0, f) }
+                && layers.indices.allSatisfy { j in j == i || layers[j].allSatisfy { !overlap($0, f) } }
+        case .gap(let k):
+            return layers[..<k].allSatisfy { $0.allSatisfy { $0.hi < f.lo } }
+                && layers[k...].allSatisfy { $0.allSatisfy { $0.lo > f.hi } }
+        }
+    }
+
+    #if DEBUG
+    static func selfCheck() {
+        var problems: [String] = []
+        for f in digFinds {
+            if f.lo > f.hi { problems.append("\(f.name): lo>hi") }
+            if f.lo == 0 || f.hi == 0 { problems.append("\(f.name): year 0 does not exist") }
+            if f.hi > 2_026 { problems.append("\(f.name): in the future") }
+            if !f.fossil && f.lo < -1_000_000 { problems.append("\(f.name): straddles fossil line") }
+            if let p = DigDates.parse(f.dates) {
+                let exact = f.fossil ? (p.0 == f.lo && p.1 == f.hi) : (p == (f.lo, f.hi))
+                if !exact { problems.append("\(f.name): '\(f.dates)' reads back \(p)") }
+            } else { problems.append("\(f.name): can't read '\(f.dates)'") }
+            if digFinds.filter({ $0.name == f.name }).count > 1 { problems.append("dup \(f.name)") }
+        }
+        for pair in tiePairs() {
+            if pair.count != 2 { problems.append("tie names missing: \(pair.map(\.name))"); continue }
+            if !overlap(pair[0], pair[1]) { problems.append("tie \(pair[0].name) doesn't overlap") }
+            if pair[0].place == pair[1].place { problems.append("tie \(pair[0].name) same place") }
+        }
+        // Brute: thousands of sections at every setting; play each arrival and count right slots.
+        var sets = 0, short = 0, arrivals = 0, pits = 0
+        for k in 0..<4_000 {
+            let dates = k % 3 == 0, tie = k % 7 == 0
+            // The game's own settings: without dates at most 5 finds, eras ≥ 2 apart (5 at n = 2).
+            let n = dates || tie ? 2 + k % 5 : 2 + k % 4
+            let gap = dates || tie ? 1 : max(2, min(5, 7 - n - (k / 5) % 3))
+            let trap: DigTrap = k % 11 == 0 ? .fossil : (k % 13 == 0 ? .pit : .none)
+            let easy = k % 17 == 0 && n <= 3
+            let s = section(n: n, gap: easy ? 4 : gap, dates: dates, tie: tie, trap: trap, easy: easy)
+            sets += 1
+            let core = s.finds.filter { !$0.fossil }
+            if core.count < (trap == .fossil ? max(2, n - 1) : n) { short += 1 }
+            if trap == .fossil && !s.finds.contains(where: \.fossil) { problems.append("fossil trap lost") }
+            // Same-time finds must be a designated tie; everything else strictly ordered.
+            for a in s.finds { for b in s.finds where a.id < b.id && overlap(a, b) {
+                if !digTies.contains(where: { Set($0) == Set([a.name, b.name]) }) { problems.append("overlap \(a.name) / \(b.name)") }
+            } }
+            if !dates && !tie && !easy {
+                for a in core { for b in core where a.id < b.id && abs(rank(a) - rank(b)) < 2 { problems.append("eras too close w/o dates \(a.name) / \(b.name)") } }
+                if core.contains(where: \.datesOnly) { problems.append("dates-only find without dates") }
+            }
+            var layers: [[DigFind]] = []
+            for (i, f) in s.finds.enumerated() {
+                if i > 0 {
+                    arrivals += 1
+                    let all = (0...layers.count).map { DigSlot.gap($0) } + layers.indices.map { DigSlot.layer($0) }
+                    let ok = all.filter { valid($0, for: f, in: layers) }
+                    let right = slot(for: f, in: layers)
+                    if ok != [right] { problems.append("\(f.name): right slots \(ok) vs \(right)") }
+                    if f.fossil && right != .gap(0) { problems.append("fossil not at bottom") }
+                    if s.pit && i == s.finds.count - 1 {
+                        pits += 1
+                        if right != .gap(layers.count) || layers.count < 2 { problems.append("pit find not newest") }
+                    }
+                }
+                switch slot(for: f, in: layers) {
+                case .gap(let g): layers.insert([f], at: g)
+                case .layer(let l): layers[l].append(f)
+                }
+            }
+            // Final section reads oldest → newest.
+            for (a, b) in zip(layers, layers.dropFirst()) where !(a.allSatisfy { x in b.allSatisfy { x.hi < $0.lo } }) {
+                problems.append("section out of order")
+            }
+        }
+        print("DIG-SELFCHECK finds=\(digFinds.count) sets=\(sets) arrivals=\(arrivals) pits=\(pits) short=\(short) problems=\(problems.count) \(Array(Set(problems)).prefix(8))")
+        fflush(stdout)
+    }
+    #endif
+}
+
+enum DigSlot: Hashable, CustomStringConvertible {
+    case gap(Int)      // a new layer between existing ones: 0 = the very bottom
+    case layer(Int)    // the same layer as an existing one (same time)
+    var description: String { switch self { case .gap(let g): return "gap\(g)"; case .layer(let l): return "layer\(l)" } }
+}
 
 // MARK: Model
 
 @MainActor
 private final class DigModel: ArcadeModel {
-    enum Stage: Equatable { case waiting, placed, missed(Int) }
+    enum Stage: Equatable { case settling, waiting, placed, missed, reveal }
 
-    @Published var eras: [Int] = [0, 9]          // the layers showing, oldest first
-    @Published var find = digFinds[0]
-    @Published var stage: Stage = .waiting
+    struct Layer: Identifiable, Equatable {
+        let id: Int
+        var finds: [DigFind]
+        let soil: Int
+    }
+
+    @Published var layers: [Layer] = []      // bottom → top
+    @Published var current: DigFind?
+    @Published var stage: Stage = .settling
     @Published var roundNo = 0
-    @Published var datesOnly = false
-    @Published var showName = false
-    @Published var deadline: Date?
-    @Published var limit: Double = 0
-    @Published var buried: [Int: [String]] = [:]  // era → finds placed this run
+    @Published var sectionNo = 0
+    @Published var datesShown = false
+    @Published var tiesOn = false
+    @Published var pitBeside: Int?
+    @Published var lastPlaced: Int?          // layer id the trowel pats
+    @Published var trowelTick = 0
+    @Published var missedLayer: Int?
+    @Published var revealed = 0
+    @Published var line = ""
+    @Published var sub = ""
+    @Published var good = true
+    private var queue: [DigFind] = []
+    private var pit = false
+    private var layerSerial = 0
 
-    init() { super.init(key: GameID.dig.rawValue) }
+    init() {
+        super.init(key: GameID.dig.rawValue)
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { DigGen.selfCheck() }
+        #endif
+    }
 
-    override func onBegin() { buried = [:]; next() }
+    override func onBegin() { LibraryVoice.stop(); newSection() }
 
-    func next() {
-        let n = rampInt(2, 6, to: 7.5)
-        let gap = max(1, rampInt(4, 1, from: 1.5, to: 6))
-        // The find first (a picture a child knows at the start, named events later), then its
-        // layer and n-1 others around it in time.
-        let t = tier([1, 3, 5])
-        let pool = digFinds.filter { $0.emoji != find.emoji }
-        find = (pool.filter { $0.tier == t }.randomElement()) ?? pool.randomElement()!
-        datesOnly = chance(1, from: 6.5, to: 9)
-        eras = pickEras(n, gap: gap, including: find.era, datesOnly: datesOnly)
-        showName = d >= 1.8 || find.tier > 0
-        stage = .waiting
-        roundNo += 1
-        limit = d >= 5.5 ? ramp(25, 8, from: 5.5, to: 10) : 0
-        deadline = nil
-        // The sun starts to sink only after the find has been named (or a moment to look at it).
+    private func later(_ s: Double, _ f: @escaping (DigModel) -> Void) { forumAfter(self, s, round: { $0.roundNo }, f) }
+
+    func newSection() {
+        roundNo += 1; sectionNo += 1
+        datesShown = tier([1, 6.3]) == 1
+        // Without dates, eras stay at least 2 apart (so 5 finds at most): closer pairs like a Viking
+        // arm ring vs a Lewis chessman need the dates to be fair.
+        let n = datesShown ? rampInt(2, 6, to: 6) : min(5, rampInt(2, 6, to: 6))
+        let gap = rampInt(5, 2, from: 1, to: 5.5)
+        tiesOn = d >= 7.9
+        let tie = tiesOn && chance(0.55, from: 7.9, to: 9.2)
+        var trap: DigTrap = chance(0.55, from: 8.4, to: 9.6) ? (Bool.random() ? .fossil : .pit) : .none
+        #if DEBUG
+        // LUDUS_DIG_TRAP=pit|fossil forces that trap into every section (for checking it).
+        if let t = ProcessInfo.processInfo.environment["LUDUS_DIG_TRAP"] { trap = t == "pit" ? .pit : .fossil }
+        #endif
+        let s = DigGen.section(n: n, gap: gap, dates: datesShown, tie: tie, trap: trap, easy: d < 2.5)
+        if tie || trap != .none { datesShown = true }
+        queue = s.finds; pit = s.pit
+        layers = []; current = nil; stage = .settling; revealed = 0
+        pitBeside = nil; missedLayer = nil; lastPlaced = nil
+        line = "A new trench!"; sub = "Deeper is older."; good = true
+        later(0.6) { $0.buryFirst() }
+    }
+
+    private func buryFirst() {
+        guard !queue.isEmpty else { return }
+        let f = queue.removeFirst()
+        insert(f, at: .gap(0))
+        Sfx.play(.thud)
+        line = f.name; sub = "goes in first"
         let round = roundNo
-        let start: () -> Void = { [weak self] in
+        LibraryVoice.say(d < 4 ? "First, \(f.name)." : f.name) { [weak self] in
             guard let self, self.roundNo == round, self.phase == .playing else { return }
-            self.startClock()
-        }
-        if showName { LibraryVoice.say(find.name.replacingOccurrences(of: "(", with: "").replacingOccurrences(of: ")", with: ""), then: start) }
-        else { forumAfter(self, 0.8, round: { $0.roundNo }) { _ in start() } }
-    }
-
-    private func startClock() {
-        guard limit > 0, stage == .waiting, deadline == nil else { return }
-        deadline = Date().addingTimeInterval(limit)
-        forumAfter(self, limit, round: { $0.roundNo }) { m in
-            if m.stage == .waiting { m.fail(reason: "The sun set on the dig!") }
+            self.later(0.3) { $0.nextFind() }
         }
     }
 
-    /// Egypt, Greece and Rome overlap in time: by dates alone a find could fit two of them.
-    private static let overlapping: Set<Int> = [2, 3, 4]
-
-    /// n eras from oldest to newest, at least `gap` apart in the list, one of them `must`. With
-    /// dates-only labels, at most one of the overlapping ancient eras.
-    private func pickEras(_ n: Int, gap: Int, including must: Int, datesOnly: Bool) -> [Int] {
-        let candidates = Array(0..<digEras.count).filter { e in
-            e != must && !(datesOnly && Self.overlapping.contains(e) && Self.overlapping.contains(must))
-        }
-        var g = gap
-        while g > 1 && (n - 1) * g > digEras.count - 1 { g -= 1 }
-        while g >= 1 {
-            for _ in 0..<300 {
-                var pool = candidates.shuffled()
-                if datesOnly, !Self.overlapping.contains(must), let keep = pool.first(where: { Self.overlapping.contains($0) }) {
-                    pool.removeAll { Self.overlapping.contains($0) && $0 != keep }
-                }
-                let others = pool.prefix(n - 1)
-                let picks = (Array(others) + [must]).sorted()
-                if zip(picks, picks.dropFirst()).allSatisfy({ $1 - $0 >= g }) { return picks }
-            }
-            g -= 1
-        }
-        return ([must] + candidates.shuffled().prefix(n - 1)).sorted()
+    func nextFind() {
+        roundNo += 1
+        guard !queue.isEmpty else { reveal(); return }
+        let f = queue.removeFirst()
+        current = f
+        missedLayer = nil
+        pitBeside = (pit && queue.isEmpty && layers.count >= 2) ? Int.random(in: 0...(layers.count - 2)) : nil
+        stage = .waiting
+        good = true
+        line = f.name
+        if let j = pitBeside { sub = "Found in a pit, down by \(layers[j].finds[0].the)!" }
+        else if d < 3 { sub = "Older or newer? Deeper is older." }
+        else { sub = layers.count == 1 ? "Above it, or below?" : "Where does it go?" }
+        LibraryVoice.say(d < 3 ? "\(f.name). Older, or newer?" : f.name)
     }
 
-    /// The find is dropped on layer `i` (index into `eras`; drags, taps and the bot all land here).
-    func drop(on i: Int) {
-        guard phase == .playing, stage == .waiting, eras.indices.contains(i) else { return }
-        deadline = nil
-        if eras[i] == find.era {
+    var openSlots: [DigSlot] {
+        (0...layers.count).map { DigSlot.gap($0) } + (tiesOn ? layers.indices.map { DigSlot.layer($0) } : [])
+    }
+
+    var rightSlot: DigSlot? { current.map { DigGen.slot(for: $0, in: layers.map(\.finds)) } }
+
+    private func insert(_ f: DigFind, at s: DigSlot) {
+        switch s {
+        case .gap(let k):
+            let near = Set([k > 0 ? layers[k - 1].soil : -1, k < layers.count ? layers[k].soil : -1])
+            let soil = (0..<DigSoil.palette.count).filter { !near.contains($0) }.randomElement() ?? 0
+            layerSerial += 1
+            layers.insert(Layer(id: layerSerial, finds: [f], soil: soil), at: k)
+            lastPlaced = layerSerial
+        case .layer(let i):
+            layers[i].finds.append(f)
+            lastPlaced = layers[i].id
+        }
+        trowelTick += 1
+    }
+
+    func drop(_ s: DigSlot) {
+        guard phase == .playing, stage == .waiting, let f = current, let right = rightSlot else { return }
+        let before = layers
+        let wasPit = pitBeside != nil
+        current = nil
+        pitBeside = nil
+        if s == right {
+            insert(f, at: right)
             stage = .placed
-            buried[find.era, default: []].append(find.emoji)
+            good = true
             hit()
             Sfx.play(.thud)
-            forumAfter(self, 1.3, round: { $0.roundNo }) { $0.next() }
+            line = f.fossil ? "A fossil — deepest of all!" : (wasPit ? "The pit was dug down from the top!" : ["Yes!", "Right!", "Spot on!", "Good digging!"].randomElement()!)
+            sub = f.fossil ? "Millions of years before people." : (wasPit ? "So it's newer than every layer it cuts." : (datesShown ? f.dates : ""))
+            later(1.2) { $0.nextFind() }
         } else {
-            fail(reason: "Out of hearts!")
+            insert(f, at: right)
+            stage = .missed
+            good = false
+            missedLayer = lastPlaced
+            (line, sub) = explain(f, right: right, chosen: s, before: before, wasPit: wasPit)
+            let last = miss(reason: "Out of hearts!", delay: 3.2)
+            LibraryVoice.say(line)
+            if !last { later(3.4) { $0.nextFind() } }
         }
     }
 
-    func fail(reason: String) {
-        guard stage == .waiting else { return }
-        deadline = nil
-        stage = .missed(eras.firstIndex(of: find.era) ?? 0)
-        let last = miss(reason: reason, delay: 2.6)
-        LibraryVoice.say("\(find.name) — \(digEras[find.era].name)")
-        if !last { forumAfter(self, 2.8, round: { $0.roundNo }) { $0.next() } }
+    private func explain(_ f: DigFind, right: DigSlot, chosen: DigSlot, before: [Layer], wasPit: Bool) -> (String, String) {
+        if f.fossil { return ("A fossil — far older than people!", f.dates) }
+        switch right {
+        case .layer(let i):
+            return ("Same time as \(before[i].finds[0].the)!", "Their dates overlap — one layer.")
+        case .gap(let k):
+            let pos: Double = { switch chosen { case .gap(let c): return Double(c); case .layer(let l): return Double(l) + 0.5 } }()
+            let other: DigFind
+            let text: String
+            if pos > Double(k) {
+                other = before[k].finds[0]
+                text = "Older than \(other.the) — deeper!"
+            } else {
+                other = before[k - 1].finds[0]
+                text = "Newer than \(other.the) — higher!"
+            }
+            if wasPit { return (text, "The pit was dug down from the top — so it's newer than every layer it cuts.") }
+            let crosses = (f.hi < 0 && other.lo > 0) || (other.hi < 0 && f.lo > 0)
+            if crosses && max(f.hi, other.hi) < 1_000 && min(f.lo, other.lo) > -1_000 {
+                return (text, "BC comes before AD — and there's no year 0.")
+            }
+            if f.hi < 0 && other.hi < 0 && max(f.lo, other.lo) > -5_000 { return (text, "BC years count down: bigger is older.") }
+            return (text, "\(f.dates)  ·  \(other.dates)")
+        }
     }
 
-    var answer: Int { eras.firstIndex(of: find.era) ?? 0 }
+    private func reveal() {
+        stage = .reveal
+        current = nil
+        missedLayer = nil
+        line = "Brush off the dates!"
+        sub = "Oldest at the bottom."
+        good = true
+        for k in 0..<layers.count {
+            later(0.35 + 0.42 * Double(k)) { m in m.revealed = k + 1; Sfx.play(.tick) }
+        }
+        let end = 0.35 + 0.42 * Double(layers.count)
+        later(end) { m in
+            m.line = "Your section is done!"; m.sub = "Oldest at the bottom, newest on top."
+            Sfx.play(.sparkle)
+        }
+        later(end + 1.8) { $0.newSection() }
+    }
 
     override func botAct(correct: Bool) {
-        guard stage == .waiting else { return }
-        drop(on: correct ? answer : eras.indices.filter { $0 != answer }.randomElement() ?? 0)
+        guard stage == .waiting, let right = rightSlot else { return }
+        drop(correct ? right : (openSlots.filter { $0 != right }.randomElement() ?? right))
     }
 }
 
@@ -210,261 +526,490 @@ struct TheDigView: View {
     }
 }
 
+enum DigSoil {
+    /// Distinct strata: sand, red clay, loam, grey ash, rust gravel, chalky marl, dark humus.
+    static let palette: [UInt] = [0xc79a5e, 0x9a5a3a, 0x7a5f45, 0x9a9184, 0xa8693c, 0xc2b48e, 0x5e4534]
+}
+
 private struct DigBackdrop: View {
     var body: some View {
         GeometryReader { g in
             ZStack(alignment: .top) {
-                // The cut face of the dig: bands of soil, darker the deeper they go.
                 VStack(spacing: 0) {
-                    LinearGradient(colors: [Color(hex: 0x7cc0ea), Color(hex: 0xcfe8f0)], startPoint: .top, endPoint: .bottom)
-                        .frame(height: g.size.height * 0.3)
-                    Color(hex: 0x5f9a3a).frame(height: 22)
-                    ForEach(0..<6, id: \.self) { k in
-                        DigWavy(seed: k + 2).fill(luShade(0x8a7a62, -k * 14))
-                    }
+                    LinearGradient(colors: [Color(hex: 0x6fb3e0), Color(hex: 0xd9ecf0)], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 330)
+                    LinearGradient(colors: [Color(hex: 0x5a4030), Color(hex: 0x2e2018)], startPoint: .top, endPoint: .bottom)
                 }
+                // Distant hills and a ruined temple on the skyline.
+                DigHills().fill(Color(hex: 0x9cbf8a)).frame(height: 80).offset(y: 172)
+                DigRuin().fill(Color(hex: 0xe9dcc0).opacity(0.85)).frame(width: 120, height: 64)
+                    .position(x: g.size.width * 0.78, y: 206)
+                Circle().fill(Color(hex: 0xfff3b0)).frame(width: 46).shadow(color: Color(hex: 0xffd75a), radius: 18)
+                    .position(x: g.size.width * 0.86, y: 92)
             }
+        }
+        .ignoresSafeArea()
+    }
+}
+
+private struct DigHills: Shape {
+    func path(in r: CGRect) -> Path {
+        Path { p in
+            p.move(to: CGPoint(x: r.minX, y: r.maxY))
+            p.addLine(to: CGPoint(x: r.minX, y: r.minY + r.height * 0.55))
+            p.addQuadCurve(to: CGPoint(x: r.width * 0.45, y: r.minY + r.height * 0.4), control: CGPoint(x: r.width * 0.2, y: r.minY - 6))
+            p.addQuadCurve(to: CGPoint(x: r.maxX, y: r.minY + r.height * 0.3), control: CGPoint(x: r.width * 0.75, y: r.minY + r.height * 0.75))
+            p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
+            p.closeSubpath()
         }
     }
 }
 
-private struct DigLayerFrames: PreferenceKey {
-    static var defaultValue: [Int: CGRect] = [:]
-    static func reduce(value: inout [Int: CGRect], nextValue: () -> [Int: CGRect]) { value.merge(nextValue()) { $1 } }
+/// A broken temple front: steps, four columns (one snapped), a fallen pediment corner.
+private struct DigRuin: Shape {
+    func path(in r: CGRect) -> Path {
+        Path { p in
+            let w = r.width, h = r.height
+            p.addRect(CGRect(x: 0, y: h * 0.86, width: w, height: h * 0.14))
+            p.addRect(CGRect(x: w * 0.06, y: h * 0.78, width: w * 0.88, height: h * 0.08))
+            for (k, top) in [0.2, 0.2, 0.52, 0.2].enumerated() {
+                p.addRect(CGRect(x: w * (0.12 + 0.22 * Double(k)), y: h * top, width: w * 0.09, height: h * (0.78 - top)))
+            }
+            p.addRect(CGRect(x: w * 0.06, y: h * 0.12, width: w * 0.6, height: h * 0.08))
+            p.move(to: CGPoint(x: w * 0.06, y: h * 0.12))
+            p.addLine(to: CGPoint(x: w * 0.36, y: 0))
+            p.addLine(to: CGPoint(x: w * 0.62, y: h * 0.1))
+            p.addLine(to: CGPoint(x: w * 0.62, y: h * 0.12))
+            p.closeSubpath()
+        }
+    }
+}
+
+private struct DigLayout {
+    var layers: [CGRect] = []
+    var gaps: [CGRect] = []        // gaps[0] = the bottom
+    var floorY: CGFloat = 0
 }
 
 private struct DigPlay: View {
     @ObservedObject var model: DigModel
-    @State private var frames: [Int: CGRect] = [:]
     @State private var drag: CGSize = .zero
     @State private var dragPoint: CGPoint?
-    @State private var findFrame: CGRect = .zero
+    @State private var trenchOrigin: CGPoint = .zero
+    @State private var trenchSize: CGSize = .zero
     @State private var shakes: CGFloat = 0
+    @State private var trowelOn = false
+    @State private var pat = false
 
     var body: some View {
         VStack(spacing: 0) {
             HUDSpace(56)
-            surface
-                .zIndex(2)
-            layers
-                .zIndex(1)
+            surface.zIndex(2)
+            trench.zIndex(1)
         }
         .coordinateSpace(name: "dig")
-        .onPreferenceChange(DigLayerFrames.self) { frames = $0 }
         .onChange(of: model.roundNo) { _ in drag = .zero; dragPoint = nil }
         .onChange(of: model.lastMiss) { _ in withAnimation(.linear(duration: 0.45)) { shakes += 1 } }
+        .onChange(of: model.trowelTick) { _ in
+            trowelOn = true
+            pat.toggle()
+            let tick = model.trowelTick
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { if model.trowelTick == tick { trowelOn = false } }
+        }
     }
 
-    private var hoverLayer: Int? {
+    // MARK: Layout of the section
+
+    private var slotsOpen: Bool { model.stage == .waiting }
+
+    private func layout(_ size: CGSize) -> DigLayout {
+        var L = DigLayout()
+        let n = model.layers.count
+        let floor: CGFloat = 40
+        let top: CGFloat = 26
+        let H = size.height - floor - top
+        L.floorY = size.height - floor
+        guard n > 0 else { return L }
+        let open = slotsOpen
+        let maxLayer: CGFloat = 150
+        var slot: CGFloat = open ? max(42, min(64, H * 0.42 / CGFloat(n + 1))) : 0
+        var lh = min(maxLayer, (H - slot * CGFloat(n + 1)) / CGFloat(n))
+        if open && lh >= maxLayer { slot = min(150, (H - lh * CGFloat(n)) / CGFloat(n + 1)) }
+        lh = min(maxLayer, (H - slot * CGFloat(n + 1)) / CGFloat(n))
+        var y = L.floorY
+        L.gaps.append(CGRect(x: 0, y: y - slot, width: size.width, height: slot)); y -= slot
+        for _ in 0..<n {
+            L.layers.append(CGRect(x: 0, y: y - lh, width: size.width, height: lh)); y -= lh
+            L.gaps.append(CGRect(x: 0, y: y - slot, width: size.width, height: slot)); y -= slot
+        }
+        return L
+    }
+
+    /// Which slot a point (in trench space) means: a layer's middle when sharing is on, else the
+    /// nearest gap.
+    private func slot(at p: CGPoint, _ L: DigLayout) -> DigSlot? {
+        guard !L.gaps.isEmpty, p.y > -40, p.y < trenchSize.height + 10 else { return nil }
+        if model.tiesOn {
+            for (i, r) in L.layers.enumerated() where r.insetBy(dx: 0, dy: r.height * 0.22).contains(CGPoint(x: r.midX, y: p.y)) {
+                return .layer(i)
+            }
+        }
+        let k = L.gaps.indices.min { abs(L.gaps[$0].midY - p.y) < abs(L.gaps[$1].midY - p.y) } ?? 0
+        return .gap(k)
+    }
+
+    private var hover: DigSlot? {
         guard let p = dragPoint else { return nil }
-        return frames.first { $0.key >= 0 && $0.value.contains(p) }?.key
+        return slot(at: CGPoint(x: p.x - trenchOrigin.x, y: p.y - trenchOrigin.y), layout(trenchSize))
     }
 
-    // MARK: Surface: grass, the archaeologist, her sieve with the find, and a caption.
+    // MARK: Surface: the archaeologist, her sieve, and what she says
 
     private var surface: some View {
         let mood: ForumPerson.Mood = {
             switch model.stage {
-            case .placed: return .cheer
+            case .placed, .reveal: return .cheer
             case .missed: return .oops
             case .waiting: return dragPoint != nil ? .think : .talk
+            case .settling: return .happy
             }
         }()
         return ZStack(alignment: .bottom) {
-            // Grass lip.
-            Rectangle().fill(LinearGradient(colors: [Color(hex: 0x7dbb4e), Color(hex: 0x4f8a32)], startPoint: .top, endPoint: .bottom))
-                .frame(height: 22)
-            HStack(alignment: .bottom, spacing: 8) {
-                ForumPerson(mood: mood, hat: .sunHat, tunic: 0x6b8f9e, skin: 0xc98d62, size: 112, lookX: 0.6)
-                    .offset(y: 8)
-                VStack(alignment: .leading, spacing: 6) {
+            // The meadow beside the trench, where the archaeologist stands.
+            ZStack(alignment: .top) {
+                LinearGradient(colors: [Color(hex: 0x9ccf6a), Color(hex: 0x5f9a3a)], startPoint: .top, endPoint: .bottom)
+                DigTufts().fill(Color(hex: 0x4f8a2e)).frame(height: 12).offset(y: -6)
+            }
+            .frame(height: 64)
+            HStack(alignment: .bottom, spacing: 6) {
+                ForumPerson(mood: mood, hat: .sunHat, tunic: 0x6b8f9e, skin: 0xc98d62, size: 108, lookX: 0.6)
+                    .offset(y: 6)
+                VStack(alignment: .leading, spacing: 4) {
                     caption
-                    findView
+                    HStack(spacing: 10) {
+                        sieve
+                        if let f = model.current, model.datesShown {
+                            dateTag(f.dates, big: true)
+                        }
+                        Spacer(minLength: 0)
+                    }
                 }
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 12)
-            .padding(.bottom, 16)
-            if model.limit > 0 {
-                sunTimer.frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 18).padding(.bottom, 22)
-            }
+            .padding(.bottom, 2)
         }
-        .frame(height: 176)
+        .frame(height: 190, alignment: .bottom)
     }
 
     private var caption: some View {
-        let f = model.find
-        let era = digEras[f.era]
-        let text: String = {
-            switch model.stage {
-            case .waiting: return model.showName ? f.name : "Where does it go?"
-            case .placed: return "Yes! \(era.name)!"
-            case .missed: return "It's from \(era.from)!"
-            }
-        }()
-        let hex: UInt = {
-            switch model.stage {
-            case .waiting: return Lu.inkDark
-            case .placed: return 0x2f6a2a
-            case .missed: return 0x9a3a1a
-            }
-        }()
-        return ForumBubble(fill: 0xfdf6e3, tailX: 0.08) {
+        ForumBubble(fill: 0xfdf6e3, tailX: 0.08) {
             HStack(spacing: 8) {
-                Text(text).font(luFont(17, .heavy)).foregroundStyle(Color(hex: hex))
-                    .lineLimit(2).minimumScaleFactor(0.6)
-                if case .missed = model.stage, model.datesOnly {
-                    Text(era.dates).font(luFont(12, .bold)).foregroundStyle(Color(hex: 0x6a5a48)).lineLimit(1).minimumScaleFactor(0.6)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(model.line).font(luFont(17, .heavy))
+                        .foregroundStyle(Color(hex: model.good ? Lu.inkDark : 0x9a3a1a))
+                        .lineLimit(2).minimumScaleFactor(0.6)
+                    if !model.sub.isEmpty {
+                        Text(model.sub).font(luFont(12, .bold)).foregroundStyle(Color(hex: 0x6a5a48))
+                            .lineLimit(2).minimumScaleFactor(0.7)
+                    }
                 }
                 Spacer(minLength: 0)
-                LibrarySpeakerButton(size: 36) { LibraryVoice.say(model.showName ? f.name : "Drag it to its layer") }
+                LibrarySpeakerButton(size: 34) {
+                    LibraryVoice.say(model.current.map { "\($0.name). Deeper is older." } ?? model.line)
+                }
             }
         }
-        .transaction { $0.animation = nil }     // swap the words outright (a cross-fade overprints them)
+        .frame(minHeight: 58)
+        .transaction { $0.animation = nil }
     }
 
-    /// The find in a wooden sieve: drag it down into the ground.
-    private var findView: some View {
-        let missedTo: Int? = { if case .missed(let i) = model.stage { return i }; return nil }()
+    /// The wooden sieve with the find: drag it down into the section (or tap a gap).
+    private var sieve: some View {
+        let lifted = dragPoint != nil
         return ZStack {
-            Circle().fill(Color(hex: 0x9a6a3a)).frame(width: 92, height: 92)
-            Circle().stroke(Color(hex: 0x6a4224), lineWidth: 5).frame(width: 92, height: 92)
-            Circle().fill(Color(hex: 0xc9a46a)).frame(width: 76, height: 76)
-            Text(model.find.emoji).font(.system(size: 54))
-                .offset(offsetForFind(missedTo))
-                .scaleEffect(model.stage == .placed ? 0.2 : (dragPoint != nil ? 1.25 : 1))
-                .opacity(model.stage == .placed ? 0 : 1)
-                .shadow(color: missedTo != nil ? Color(hex: Lu.gold) : .black.opacity(0.3), radius: missedTo != nil ? 12 : 4)
-                .animation(dragPoint != nil ? .interactiveSpring() : .spring(response: 0.55, dampingFraction: 0.75), value: drag)
-                .animation(.spring(response: 0.6, dampingFraction: 0.8), value: model.stage)
-                .gesture(
-                    DragGesture(minimumDistance: 2, coordinateSpace: .named("dig"))
-                        .onChanged { v in
-                            guard model.stage == .waiting, model.phase == .playing else { return }
-                            if dragPoint == nil { Haptics.light(); Sfx.play(.tick) }
-                            drag = v.translation; dragPoint = v.location
-                        }
-                        .onEnded { v in
-                            dragPoint = nil
-                            if let hit = frames.first(where: { $0.key >= 0 && $0.value.contains(v.location) })?.key {
-                                // Keep it where it was dropped; it sinks in (or flies to its real layer).
-                                if hit != model.answer { drag = .zero }
-                                model.drop(on: hit)
-                            } else {
-                                drag = .zero
+            Circle().fill(Color(hex: 0x9a6a3a)).frame(width: 84, height: 84)
+            Circle().stroke(Color(hex: 0x6a4224), lineWidth: 5).frame(width: 84, height: 84)
+            DigMesh().stroke(Color(hex: 0x6a4a2a).opacity(0.5), lineWidth: 1).frame(width: 70, height: 70).clipShape(Circle())
+            if let f = model.current {
+                DigGlyph(emoji: f.emoji, size: 50)
+                    .shadow(color: .black.opacity(0.35), radius: lifted ? 8 : 3, y: lifted ? 6 : 2)
+                    .scaleEffect(lifted ? 1.2 : 1)
+                    .offset(drag)
+                    .animation(lifted ? .interactiveSpring() : .spring(response: 0.45, dampingFraction: 0.75), value: drag)
+                    .gesture(
+                        DragGesture(minimumDistance: 2, coordinateSpace: .named("dig"))
+                            .onChanged { v in
+                                guard model.stage == .waiting, model.phase == .playing else { return }
+                                if dragPoint == nil { Haptics.light(); Sfx.play(.tick) }
+                                drag = v.translation; dragPoint = v.location
                             }
-                        }
-                )
-                .zIndex(3)
-        }
-        .frame(width: 92, height: 92)
-        .background(GeometryReader { g in Color.clear.onAppear { findFrame = g.frame(in: .named("dig")) }
-            .onChange(of: g.frame(in: .named("dig"))) { findFrame = $0 } })
-    }
-
-    /// Where the find sits: following the finger, dropped, or flown to its real layer on a miss.
-    private func offsetForFind(_ missedTo: Int?) -> CGSize {
-        if let i = missedTo, let fr = frames[i], findFrame != .zero {
-            return CGSize(width: fr.midX - findFrame.midX + 40, height: fr.midY - findFrame.midY)
-        }
-        if model.stage == .placed && drag == .zero, let fr = frames[model.answer], findFrame != .zero {
-            return CGSize(width: fr.midX - findFrame.midX, height: fr.midY - findFrame.midY)
-        }
-        return drag
-    }
-
-    private var sunTimer: some View {
-        TimelineView(.animation(minimumInterval: 0.1, paused: model.deadline == nil || model.phase != .playing)) { tl in
-            let left = model.deadline.map { max(0, $0.timeIntervalSince(tl.date)) } ?? 0
-            let f = model.limit > 0 ? left / model.limit : 0
-            Circle().fill(Color(hex: f < 0.3 ? 0xe8743b : 0xffd95a)).frame(width: 46, height: 46)
-                .shadow(color: Color(hex: 0xffb340), radius: 10)
-                .offset(y: 8 + CGFloat(1 - f) * 52)
-                .frame(width: 70, height: 60, alignment: .top)
-                .clipped()
-        }
-    }
-
-    // MARK: The layers (newest on top)
-
-    private var layers: some View {
-        let shown = Array(model.eras.enumerated()).reversed()
-        return VStack(spacing: 0) {
-            ForEach(Array(shown), id: \.element) { i, era in
-                layer(i, era)
+                            .onEnded { v in
+                                let s = slot(at: CGPoint(x: v.location.x - trenchOrigin.x, y: v.location.y - trenchOrigin.y), layout(trenchSize))
+                                dragPoint = nil
+                                drag = .zero
+                                if let s, v.location.y > trenchOrigin.y - 30 { model.drop(s) }
+                            }
+                    )
+                    .transition(.scale(scale: 0.3).combined(with: .opacity))
+                    .id(f.id)
             }
         }
-        .modifier(ForumShake(amount: 6, shakes: shakes))
-        .id(model.roundNo)
-        .transition(.opacity)
-        .animation(.easeOut(duration: 0.25), value: model.roundNo)
+        .frame(width: 84, height: 84)
+        .zIndex(3)
     }
 
-    private func layer(_ i: Int, _ e: Int) -> some View {
-        let era = digEras[e]
-        let depth = Double(e) / Double(digEras.count - 1)
-        let hover = hoverLayer == i
-        let missed: Bool = { if case .missed(let k) = model.stage { return k == i }; return false }()
-        let placed = model.stage == .placed && i == model.answer
-        let many = model.eras.count >= 5
+    private func dateTag(_ s: String, big: Bool = false) -> some View {
+        Text(s).font(luFont(big ? 17 : 12, .heavy)).foregroundStyle(Color(hex: 0x2a1a0c))
+            .lineLimit(1).minimumScaleFactor(0.6)
+            .padding(.horizontal, big ? 12 : 7).padding(.vertical, big ? 6 : 3)
+            .background(Capsule().fill(LinearGradient(colors: [Color(hex: 0xffe08a), Color(hex: 0xe0a93a)], startPoint: .top, endPoint: .bottom)))
+            .overlay(Capsule().stroke(Color(hex: 0x7a5418), lineWidth: 1))
+            .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
+    }
+
+    // MARK: The trench
+
+    private var trench: some View {
+        GeometryReader { g in
+            let L = layout(g.size)
+            let hv = hover
+            ZStack(alignment: .topLeading) {
+                DigTrenchBack(floorY: L.floorY)
+                // The layers, bottom → top.
+                ForEach(Array(model.layers.enumerated()), id: \.element.id) { i, layer in
+                    if i < L.layers.count {
+                        let r = L.layers[i]
+                        layerView(i, layer, r, hover: hv == .layer(i))
+                            .frame(width: r.width, height: r.height)
+                            .position(x: r.midX, y: r.midY)
+                            .transition(.asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .opacity))
+                    }
+                }
+                // Open gaps between layers.
+                if slotsOpen {
+                    ForEach(Array(L.gaps.enumerated()), id: \.offset) { k, r in
+                        gapView(k, r, hover: hv == .gap(k), count: L.gaps.count)
+                            .frame(width: r.width - 56, height: max(0, r.height - 8))
+                            .position(x: r.midX - 6, y: r.midY)
+                            .onTapGesture { model.drop(.gap(k)) }
+                    }
+                }
+                if let j = model.pitBeside, j < L.layers.count {
+                    DigPit().fill(Color(hex: 0x2c1e14).opacity(0.85))
+                        .overlay(DigPit().stroke(Color(hex: 0xe8c890).opacity(0.7), style: StrokeStyle(lineWidth: 2, dash: [6, 4])))
+                        .frame(width: 74, height: L.layers[j].midY + 4)
+                        .position(x: g.size.width * 0.74, y: (L.layers[j].midY + 4) / 2)
+                        .allowsHitTesting(false)
+                }
+                // "Same time?" tags sit above the pit so it never hides them.
+                if model.tiesOn && model.stage == .waiting {
+                    ForEach(Array(L.layers.enumerated()), id: \.offset) { i, r in
+                        sameTimeTag(hover: hv == .layer(i))
+                            .position(x: r.maxX - 74, y: r.midY + 2)
+                            .onTapGesture { model.drop(.layer(i)) }
+                    }
+                }
+                DigSideMarks(height: L.floorY).allowsHitTesting(false).zIndex(3)
+                trowel(L).zIndex(4)
+                brush(L).zIndex(4)
+            }
+            .animation(.spring(response: 0.5, dampingFraction: 0.82), value: model.layers.map(\.id))
+            .animation(.spring(response: 0.45, dampingFraction: 0.85), value: slotsOpen)
+            .modifier(ForumShake(amount: 5, shakes: shakes))
+            .background(GeometryReader { gg in
+                Color.clear
+                    .onAppear { trenchOrigin = gg.frame(in: .named("dig")).origin; trenchSize = gg.size }
+                    .onChange(of: gg.frame(in: .named("dig"))) { trenchOrigin = $0.origin; trenchSize = $0.size }
+            })
+        }
+    }
+
+    private func layerView(_ i: Int, _ layer: DigModel.Layer, _ r: CGRect, hover: Bool) -> some View {
+        let showDates = model.datesShown || model.stage == .missed || i < model.revealed
+        let missed = model.missedLayer == layer.id
+        let tint = DigSoil.palette[layer.soil % DigSoil.palette.count]
+        let emojiSize = min(40, max(24, r.height * 0.42))
+        let lead = CGFloat(20 + (layer.id * 37) % 46)
         return ZStack(alignment: .leading) {
-            DigWavy(seed: e)
-                .fill(LinearGradient(colors: [luShade(era.tint, 12 - Int(depth * 0)), luShade(era.tint, -22)],
-                                     startPoint: .top, endPoint: .bottom))
-            DigPebbles(seed: e).fill(Color.black.opacity(0.16))
-            // Finds buried here earlier in the run.
-            GeometryReader { g in
-                ForEach(Array((model.buried[e] ?? []).suffix(6).enumerated()), id: \.offset) { k, emo in
-                    Text(emo).font(.system(size: many ? 22 : 28))
-                        .rotationEffect(.degrees(Double((k * 47) % 60) - 30))
-                        .opacity(0.55)
-                        .position(x: g.size.width * (0.5 + 0.08 * CGFloat(k)), y: g.size.height * (k.isMultiple(of: 2) ? 0.45 : 0.68))
-                }
-            }
-            // The label: a picture + name, or just the dates.
-            HStack(spacing: 8) {
-                if !model.datesOnly {
-                    Text(era.icon).font(.system(size: many ? 26 : 34, weight: .bold)).foregroundStyle(Color(hex: Lu.gold))
-                }
-                VStack(alignment: .leading, spacing: 0) {
-                    if !model.datesOnly {
-                        Text(era.name).font(luFont(many ? 15 : 18, .heavy)).foregroundStyle(Color(hex: Lu.ink))
-                    }
-                    if model.datesOnly || model.d >= 3 {
-                        Text(era.dates).font(luFont(model.datesOnly ? (many ? 15 : 17) : 11, .heavy))
-                            .foregroundStyle(Color(hex: model.datesOnly ? Lu.ink : Lu.inkDim))
+            DigWavy(seed: layer.id)
+                .fill(LinearGradient(colors: [luShade(tint, 10), luShade(tint, -26)], startPoint: .top, endPoint: .bottom))
+            DigGrain(seed: layer.id).allowsHitTesting(false)
+            HStack(spacing: 14) {
+                ForEach(layer.finds) { f in
+                    HStack(spacing: 6) {
+                        ZStack {
+                            Ellipse().fill(Color.black.opacity(0.22)).frame(width: emojiSize * 1.35, height: emojiSize * 0.9)
+                            DigGlyph(emoji: f.emoji, size: emojiSize)
+                                .rotationEffect(.degrees(Double((f.id * 29) % 40) - 20))
+                        }
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(f.name).font(luFont(layer.finds.count > 1 ? 11 : 13, .heavy))
+                                .foregroundStyle(Color(hex: Lu.ink))
+                                .lineLimit(2).minimumScaleFactor(0.7)
+                                .shadow(color: .black.opacity(0.6), radius: 1.5)
+                            if showDates { dateTag(f.dates) }
+                        }
+                        .frame(maxWidth: layer.finds.count > 1 ? 104 : 190, alignment: .leading)
                     }
                 }
-                .lineLimit(1).minimumScaleFactor(0.6)
             }
-            .padding(.horizontal, 10).padding(.vertical, 6)
-            .background(Capsule().fill(Color.black.opacity(0.35)))
-            .padding(.leading, 12)
-            if i == 0 && model.eras.count >= 2 {
-                Text("OLDEST ↓").font(luFont(10, .heavy)).tracking(1.2).foregroundStyle(Color(hex: Lu.inkDim).opacity(0.8))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(8)
-            }
+            .padding(.leading, layer.finds.count > 1 ? 10 : lead)
+            .padding(.top, 5)
         }
-        .overlay(DigWavy(seed: e).stroke(Color(hex: missed || placed ? Lu.mint : (hover ? Lu.gold : 0x2a1a10)),
-                                         lineWidth: missed || placed || hover ? 4 : 1.5))
-        .shadow(color: missed || placed ? Color(hex: Lu.mint).opacity(0.7) : .clear, radius: 10)
+        .overlay(DigWavy(seed: layer.id).stroke(Color(hex: missed ? 0xff7a50 : (hover ? Lu.gold : 0x2a1a10)).opacity(missed || hover ? 1 : 0.55),
+                                                lineWidth: missed || hover ? 4 : 1.2))
+        .shadow(color: missed ? Color(hex: 0xff7a50).opacity(0.8) : .clear, radius: 10)
         .brightness(hover ? 0.08 : 0)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())
-        .onTapGesture { if model.d < 2.5 { model.drop(on: i) } }   // little hands may tap instead of dragging
-        .background(GeometryReader { g in
-            Color.clear.preference(key: DigLayerFrames.self, value: [i: g.frame(in: .named("dig"))])
-        })
-        .zIndex(missed || placed ? 1 : 0)
+        .onTapGesture { if model.tiesOn { model.drop(.layer(i)) } }
+        .zIndex(missed ? 2 : 0)
+    }
+
+    private func sameTimeTag(hover: Bool) -> some View {
+        Text("same time?")
+            .font(luFont(10, .heavy)).foregroundStyle(Color(hex: hover ? 0x2a1a0c : Lu.ink).opacity(0.9))
+            .padding(.horizontal, 7).padding(.vertical, 3)
+            .background(Capsule().fill(hover ? Color(hex: Lu.gold) : Color(hex: 0x2a1a10).opacity(0.75)))
+            .overlay(Capsule().stroke(Color(hex: Lu.ink).opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
+    }
+
+    private func gapView(_ k: Int, _ r: CGRect, hover: Bool, count: Int) -> some View {
+        let hint: String? = model.d < 3.5 ? (k == count - 1 ? "newer ↑" : (k == 0 ? "older ↓" : nil)) : nil
+        return ZStack {
+            RoundedRectangle(cornerRadius: 12)
+                .fill(hover ? Color(hex: Lu.gold).opacity(0.45) : Color.white.opacity(0.12))
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(Color(hex: hover ? Lu.gold : Lu.ink).opacity(hover ? 1 : 0.7), style: StrokeStyle(lineWidth: hover ? 3 : 2, dash: [8, 6]))
+            HStack(spacing: 8) {
+                Image(systemName: "plus.circle.fill").font(.system(size: min(26, r.height * 0.45), weight: .bold))
+                if let hint { Text(hint).font(luFont(15, .heavy)) }
+            }
+            .foregroundStyle(Color(hex: hover ? 0x2a1a0c : Lu.ink).opacity(0.9))
+        }
+        .contentShape(Rectangle())
+    }
+
+    @ViewBuilder private func trowel(_ L: DigLayout) -> some View {
+        if trowelOn, let id = model.lastPlaced, let i = model.layers.firstIndex(where: { $0.id == id }), i < L.layers.count {
+            let r = L.layers[i]
+            ZStack {
+                ForEach(0..<5, id: \.self) { k in
+                    Circle().fill(Color(hex: 0xe8d4a8).opacity(pat ? 0 : 0.6))
+                        .frame(width: 10, height: 10)
+                        .offset(x: CGFloat(k - 2) * 14, y: pat ? -18 : 6)
+                        .scaleEffect(pat ? 2.2 : 0.5)
+                        .animation(.easeOut(duration: 0.7), value: pat)
+                }
+                DigTrowel()
+                    .frame(width: 72, height: 34)
+                    .rotationEffect(.degrees(pat ? -24 : 8), anchor: .trailing)
+                    .animation(.easeInOut(duration: 0.15).repeatCount(5, autoreverses: true), value: pat)
+                    .offset(x: 30, y: -12)
+            }
+            .position(x: r.width * 0.62, y: r.minY + 6)
+            .allowsHitTesting(false)
+            .transition(.opacity)
+        }
+    }
+
+    @ViewBuilder private func brush(_ L: DigLayout) -> some View {
+        if model.stage == .reveal, model.revealed > 0, model.revealed <= L.layers.count {
+            let r = L.layers[model.revealed - 1]
+            DigBrush()
+                .frame(width: 58, height: 30)
+                .rotationEffect(.degrees(-18))
+                .position(x: r.width - (model.revealed.isMultiple(of: 2) ? 64 : 52), y: r.midY + 10)
+                .animation(.easeInOut(duration: 0.38), value: model.revealed)
+                .allowsHitTesting(false)
+        }
     }
 }
 
-/// A soil band with a gently wavy top edge (different per era).
+// MARK: Drawing kit
+
+/// The trench itself: loose topsoil above the section, bedrock below, cut walls at the sides.
+private struct DigTrenchBack: View {
+    let floorY: CGFloat
+    var body: some View {
+        GeometryReader { g in
+            ZStack(alignment: .topLeading) {
+                LinearGradient(colors: [Color(hex: 0x4a3426), Color(hex: 0x3a291e)], startPoint: .top, endPoint: .bottom)
+                DigGrain(seed: 99).opacity(0.7)
+                // Bedrock under the floor.
+                ZStack {
+                    Rectangle().fill(LinearGradient(colors: [Color(hex: 0x6d6a66), Color(hex: 0x4a4845)], startPoint: .top, endPoint: .bottom))
+                    DigCracks().stroke(Color.black.opacity(0.35), lineWidth: 1.2)
+                }
+                .frame(height: max(0, g.size.height - floorY))
+                .offset(y: floorY)
+                // Grass lip with roots poking into the trench.
+                Rectangle().fill(LinearGradient(colors: [Color(hex: 0x86c255), Color(hex: 0x4f8a32)], startPoint: .top, endPoint: .bottom))
+                    .frame(height: 14)
+                DigRoots().stroke(Color(hex: 0xd8c08a).opacity(0.55), lineWidth: 1.4).frame(height: 40).offset(y: 12)
+                // The surveyor's string line with its pegs.
+                Rectangle().fill(Color(hex: 0xfdf6e3).opacity(0.8)).frame(height: 1.5).offset(y: 20)
+                ForEach([0.03, 0.97], id: \.self) { x in
+                    RoundedRectangle(cornerRadius: 2).fill(Color(hex: 0xb07a40)).frame(width: 6, height: 18)
+                        .position(x: g.size.width * x, y: 18)
+                }
+                // Cut walls: shade at the edges so the face reads as dug INTO the ground.
+                HStack {
+                    LinearGradient(colors: [.black.opacity(0.45), .clear], startPoint: .leading, endPoint: .trailing).frame(width: 18)
+                    Spacer()
+                    LinearGradient(colors: [.clear, .black.opacity(0.45)], startPoint: .leading, endPoint: .trailing).frame(width: 18)
+                }
+            }
+        }
+    }
+}
+
+/// The ranging pole (red and white, every band the same height) and the old/new arrows.
+private struct DigSideMarks: View {
+    let height: CGFloat
+    var body: some View {
+        GeometryReader { g in
+            let top: CGFloat = 26
+            let h = max(0, height - top)
+            let bands = max(1, Int(h / 40))
+            VStack(spacing: 0) {
+                ForEach(0..<bands, id: \.self) { k in
+                    Rectangle().fill(Color(hex: k.isMultiple(of: 2) ? 0xd9412f : 0xf4efe4)).frame(height: h / CGFloat(bands))
+                }
+            }
+            .frame(width: 10, height: h)
+            .overlay(Rectangle().stroke(Color.black.opacity(0.4), lineWidth: 1))
+            .shadow(color: .black.opacity(0.4), radius: 2, x: -1)
+            .position(x: g.size.width - 16, y: top + h / 2)
+            Image(systemName: "arrow.up").font(.system(size: 11, weight: .black)).foregroundStyle(Color(hex: Lu.ink).opacity(0.8))
+                .position(x: g.size.width - 16, y: top - 6)
+        }
+    }
+}
+
+/// Grass blades along the meadow's edge.
+private struct DigTufts: Shape {
+    func path(in r: CGRect) -> Path {
+        Path { p in
+            var x = r.minX
+            var k = 0
+            while x < r.maxX {
+                let h = r.height * CGFloat(0.5 + Double((k * 7) % 5) / 8)
+                p.move(to: CGPoint(x: x, y: r.maxY))
+                p.addLine(to: CGPoint(x: x + 3, y: r.maxY - h))
+                p.addLine(to: CGPoint(x: x + 6, y: r.maxY))
+                x += 9; k += 1
+            }
+        }
+    }
+}
+
+/// A soil band with a gently wavy top edge.
 private struct DigWavy: Shape {
     let seed: Int
     func path(in r: CGRect) -> Path {
         Path { p in
-            let amp: CGFloat = 5
+            let amp: CGFloat = 4
             p.move(to: CGPoint(x: r.minX, y: r.minY + amp))
             let steps = 8
             for k in 1...steps {
@@ -473,24 +1018,314 @@ private struct DigWavy: Shape {
                 let cx = x - r.width / CGFloat(steps) / 2
                 p.addQuadCurve(to: CGPoint(x: x, y: y), control: CGPoint(x: cx, y: r.minY + amp - amp * CGFloat(cos(Double(k + seed) * 1.7))))
             }
-            p.addLine(to: CGPoint(x: r.maxX, y: r.maxY + 2))
-            p.addLine(to: CGPoint(x: r.minX, y: r.maxY + 2))
+            p.addLine(to: CGPoint(x: r.maxX, y: r.maxY + 1))
+            p.addLine(to: CGPoint(x: r.minX, y: r.maxY + 1))
             p.closeSubpath()
         }
     }
 }
 
-/// Little stones scattered through a layer.
-private struct DigPebbles: Shape {
+/// Stones, specks and faint bedding lines — a different mix for every layer.
+private struct DigGrain: View {
     let seed: Int
-    func path(in r: CGRect) -> Path {
-        Path { p in
-            for k in 0..<18 {
-                let fx = CGFloat((k * 73 + seed * 31) % 100) / 100
-                let fy = CGFloat((k * 41 + seed * 17) % 80) / 100 + 0.15
-                let s = CGFloat(3 + (k * 13 + seed) % 6)
-                p.addEllipse(in: CGRect(x: r.minX + r.width * fx, y: r.minY + r.height * fy, width: s * 1.4, height: s))
+    var body: some View {
+        Canvas { ctx, size in
+            var rng = DigRNG(seed: UInt64(seed &* 2654435761 &+ 17))
+            let stones = 6 + Int(rng.next() % 10)
+            for _ in 0..<stones {
+                let w = CGFloat(4 + rng.next() % 9), h = w * CGFloat(0.55 + Double(rng.next() % 30) / 100)
+                let x = CGFloat(rng.next() % 1000) / 1000 * size.width
+                let y = CGFloat(rng.next() % 1000) / 1000 * size.height * 0.85 + size.height * 0.1
+                let rect = CGRect(x: x, y: y, width: w, height: h)
+                ctx.fill(Path(ellipseIn: rect), with: .color(Color(white: Double(rng.next() % 40) / 100 + 0.35).opacity(0.55)))
+                ctx.stroke(Path(ellipseIn: rect), with: .color(.black.opacity(0.25)), lineWidth: 0.7)
+            }
+            for _ in 0..<60 {
+                let x = CGFloat(rng.next() % 1000) / 1000 * size.width
+                let y = CGFloat(rng.next() % 1000) / 1000 * size.height
+                ctx.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 1.8, height: 1.8)),
+                         with: .color(rng.next() % 2 == 0 ? .black.opacity(0.25) : .white.opacity(0.18)))
+            }
+            for k in 1...2 {
+                let y = size.height * CGFloat(k) / 3 + CGFloat(rng.next() % 8)
+                var p = Path()
+                p.move(to: CGPoint(x: 0, y: y))
+                p.addCurve(to: CGPoint(x: size.width, y: y + 3), control1: CGPoint(x: size.width * 0.3, y: y - 4),
+                           control2: CGPoint(x: size.width * 0.7, y: y + 6))
+                ctx.stroke(p, with: .color(.white.opacity(0.07)), lineWidth: 2)
             }
         }
+    }
+}
+
+private struct DigRNG {
+    var state: UInt64
+    init(seed: UInt64) { state = seed == 0 ? 0x9E3779B97F4A7C15 : seed }
+    mutating func next() -> UInt64 {
+        state ^= state << 13; state ^= state >> 7; state ^= state << 17
+        return state
+    }
+}
+
+private struct DigCracks: Shape {
+    func path(in r: CGRect) -> Path {
+        Path { p in
+            for k in 0..<7 {
+                let x = r.width * CGFloat(k) / 7 + 20
+                p.move(to: CGPoint(x: x, y: r.minY))
+                p.addLine(to: CGPoint(x: x + 8, y: r.midY))
+                p.addLine(to: CGPoint(x: x - 4, y: r.maxY))
+            }
+        }
+    }
+}
+
+private struct DigRoots: Shape {
+    func path(in r: CGRect) -> Path {
+        Path { p in
+            for k in 0..<9 {
+                let x = r.width * (CGFloat(k) + 0.4) / 9
+                p.move(to: CGPoint(x: x, y: 0))
+                p.addQuadCurve(to: CGPoint(x: x + CGFloat(k % 3 - 1) * 8, y: r.height * CGFloat(0.4 + Double(k % 4) * 0.15)),
+                               control: CGPoint(x: x + 6, y: r.height * 0.3))
+            }
+        }
+    }
+}
+
+private struct DigMesh: Shape {
+    func path(in r: CGRect) -> Path {
+        Path { p in
+            stride(from: r.minX, through: r.maxX, by: 7).forEach { x in p.move(to: CGPoint(x: x, y: r.minY)); p.addLine(to: CGPoint(x: x, y: r.maxY)) }
+            stride(from: r.minY, through: r.maxY, by: 7).forEach { y in p.move(to: CGPoint(x: r.minX, y: y)); p.addLine(to: CGPoint(x: r.maxX, y: y)) }
+        }
+    }
+}
+
+/// A pit dug down from the surface: wide at the top, rounded at the bottom.
+private struct DigPit: Shape {
+    func path(in r: CGRect) -> Path {
+        Path { p in
+            p.move(to: CGPoint(x: r.minX, y: r.minY))
+            p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
+            p.addLine(to: CGPoint(x: r.maxX - r.width * 0.18, y: r.maxY - 14))
+            p.addQuadCurve(to: CGPoint(x: r.minX + r.width * 0.18, y: r.maxY - 14), control: CGPoint(x: r.midX, y: r.maxY + 8))
+            p.closeSubpath()
+        }
+    }
+}
+
+/// An archaeologist's pointing trowel: a steel diamond blade on a wooden handle.
+private struct DigTrowel: View {
+    var body: some View {
+        GeometryReader { g in
+            let w = g.size.width, h = g.size.height
+            ZStack {
+                Path { p in
+                    p.move(to: CGPoint(x: 0, y: h * 0.5))
+                    p.addLine(to: CGPoint(x: w * 0.5, y: h * 0.12))
+                    p.addLine(to: CGPoint(x: w * 0.6, y: h * 0.5))
+                    p.addLine(to: CGPoint(x: w * 0.5, y: h * 0.88))
+                    p.closeSubpath()
+                }
+                .fill(LinearGradient(colors: [Color(hex: 0xe6ecef), Color(hex: 0x8b969c)], startPoint: .top, endPoint: .bottom))
+                .overlay(Path { p in p.move(to: CGPoint(x: 0, y: h * 0.5)); p.addLine(to: CGPoint(x: w * 0.6, y: h * 0.5)) }
+                    .stroke(Color.black.opacity(0.25), lineWidth: 1))
+                Rectangle().fill(Color(hex: 0x6a6a6a)).frame(width: w * 0.1, height: h * 0.12).position(x: w * 0.65, y: h * 0.5)
+                Capsule().fill(LinearGradient(colors: [Color(hex: 0xb07a40), Color(hex: 0x6a4222)], startPoint: .top, endPoint: .bottom))
+                    .frame(width: w * 0.32, height: h * 0.3).position(x: w * 0.84, y: h * 0.5)
+            }
+            .shadow(color: .black.opacity(0.4), radius: 3, y: 2)
+        }
+    }
+}
+
+/// A soft brush for the reveal.
+private struct DigBrush: View {
+    var body: some View {
+        GeometryReader { g in
+            let w = g.size.width, h = g.size.height
+            ZStack {
+                Capsule().fill(LinearGradient(colors: [Color(hex: 0xc98a4a), Color(hex: 0x7a4a22)], startPoint: .top, endPoint: .bottom))
+                    .frame(width: w * 0.55, height: h * 0.28).position(x: w * 0.72, y: h * 0.5)
+                RoundedRectangle(cornerRadius: 2).fill(Color(hex: 0xb8b8b8)).frame(width: w * 0.08, height: h * 0.5).position(x: w * 0.42, y: h * 0.5)
+                ForEach(0..<7, id: \.self) { k in
+                    Capsule().fill(Color(hex: 0xf2e2b8)).frame(width: w * 0.36, height: 2.6)
+                        .position(x: w * 0.2, y: h * (0.2 + 0.1 * CGFloat(k)))
+                }
+            }
+            .shadow(color: .black.opacity(0.4), radius: 3, y: 2)
+        }
+    }
+}
+
+// MARK: Drawn finds (objects no emoji shows well); `emoji` "#name" picks one.
+
+private struct DigGlyph: View {
+    let emoji: String
+    let size: CGFloat
+    var body: some View {
+        switch emoji {
+        case "#caesar": DigCoin(size: size, metal: [0xf0f0ee, 0x9a9da2], face: .laurel)
+        case "#penny": DigCoin(size: size, metal: [0xd99a6c, 0x8a4a28], face: .bun)
+        case "#augustus": DigCoin(size: size, metal: [0xe8e8e4, 0x8e9196], face: .twoFigures)
+        case "#cob": DigCob(size: size)
+        case "#knife": DigKnifeCoin(size: size)
+        case "#jade": DigJadeMask(size: size)
+        default: Text(emoji).font(.system(size: size))
+        }
+    }
+}
+
+/// A struck coin: metal disc, beaded rim, and its design.
+private struct DigCoin: View {
+    enum Face { case laurel, bun, twoFigures }
+    let size: CGFloat
+    let metal: [UInt]
+    let face: Face
+    var body: some View {
+        let d = size * 1.05
+        let ink = luShade(metal[1], -30)
+        ZStack {
+            Circle().fill(RadialGradient(colors: [Color(hex: metal[0]), Color(hex: metal[1])], center: .init(x: 0.35, y: 0.3),
+                                         startRadius: 1, endRadius: d * 0.7))
+            Circle().stroke(ink.opacity(0.6), style: StrokeStyle(lineWidth: max(1, d * 0.035), dash: [1, d * 0.05]))
+                .padding(d * 0.06)
+            switch face {
+            case .laurel:
+                // Caesar: profile facing right, a laurel wreath round his head.
+                DigProfile().fill(ink.opacity(0.55)).frame(width: d * 0.46, height: d * 0.6).offset(x: d * 0.01, y: d * 0.02)
+                ForEach(0..<6, id: \.self) { k in
+                    Ellipse().fill(Color(hex: 0x4f7a3a).opacity(0.9)).frame(width: d * 0.1, height: d * 0.045)
+                        .rotationEffect(.degrees(-50 + Double(k) * 18))
+                        .offset(x: -d * 0.15 + CGFloat(k) * d * 0.055, y: -d * 0.15 - (2.5 - abs(CGFloat(k) - 2.5)) * d * 0.018)
+                }
+            case .bun:
+                // Victoria: profile facing left, hair drawn back into a bun.
+                DigProfile().fill(ink.opacity(0.6)).frame(width: d * 0.46, height: d * 0.6).scaleEffect(x: -1).offset(x: -d * 0.01, y: d * 0.02)
+                Circle().fill(ink.opacity(0.8)).frame(width: d * 0.15).offset(x: d * 0.13, y: -d * 0.05)
+                Capsule().fill(ink.opacity(0.45)).frame(width: d * 0.22, height: d * 0.04).rotationEffect(.degrees(-20)).offset(x: d * 0.02, y: -d * 0.12)
+            case .twoFigures:
+                // Augustus's grandsons Gaius and Lucius, each with a round shield and a spear.
+                ForEach([-1.0, 1.0], id: \.self) { side in
+                    ZStack {
+                        Capsule().fill(ink.opacity(0.65)).frame(width: d * 0.09, height: d * 0.34)
+                        Circle().fill(ink.opacity(0.65)).frame(width: d * 0.09).offset(y: -d * 0.21)
+                        Circle().stroke(ink.opacity(0.75), lineWidth: max(1, d * 0.025)).frame(width: d * 0.15).offset(x: CGFloat(side) * -d * 0.06, y: d * 0.02)
+                        Rectangle().fill(ink.opacity(0.65)).frame(width: max(1, d * 0.02), height: d * 0.5).offset(x: CGFloat(side) * d * 0.07, y: -d * 0.04)
+                    }
+                    .offset(x: CGFloat(side) * d * 0.13)
+                }
+            }
+        }
+        .frame(width: d, height: d)
+        .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
+    }
+}
+
+/// A head-and-shoulders profile facing right: crown, brow, nose, lips, chin, neck.
+private struct DigProfile: Shape {
+    func path(in r: CGRect) -> Path {
+        func P(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + r.width * x, y: r.minY + r.height * y) }
+        return Path { p in
+            p.move(to: P(0.18, 1.0))
+            p.addLine(to: P(0.28, 0.74))
+            p.addQuadCurve(to: P(0.08, 0.36), control: P(0.0, 0.62))
+            p.addQuadCurve(to: P(0.55, 0.02), control: P(0.12, 0.02))
+            p.addQuadCurve(to: P(0.82, 0.3), control: P(0.8, 0.06))
+            p.addLine(to: P(0.98, 0.46))   // nose
+            p.addLine(to: P(0.84, 0.5))
+            p.addLine(to: P(0.88, 0.56))   // lips
+            p.addLine(to: P(0.83, 0.6))
+            p.addQuadCurve(to: P(0.7, 0.72), control: P(0.86, 0.7))   // chin
+            p.addLine(to: P(0.66, 0.8))
+            p.addQuadCurve(to: P(0.86, 1.0), control: P(0.7, 0.94))
+            p.closeSubpath()
+        }
+    }
+}
+
+/// A Spanish "cob": a lumpy, hand-cut silver piece of eight with a cross stamped on it.
+private struct DigCob: View {
+    let size: CGFloat
+    var body: some View {
+        let d = size * 1.05
+        ZStack {
+            DigLump().fill(RadialGradient(colors: [Color(hex: 0xf2f2ee), Color(hex: 0x8a8d92)], center: .init(x: 0.35, y: 0.3),
+                                          startRadius: 1, endRadius: d * 0.7))
+            DigLump().stroke(Color(hex: 0x5a5d62).opacity(0.6), lineWidth: 1)
+            // Jerusalem-style cross with little balls in the quarters.
+            Rectangle().fill(Color(hex: 0x4a4d52).opacity(0.7)).frame(width: d * 0.07, height: d * 0.5)
+            Rectangle().fill(Color(hex: 0x4a4d52).opacity(0.7)).frame(width: d * 0.5, height: d * 0.07)
+            ForEach(0..<4, id: \.self) { k in
+                Circle().fill(Color(hex: 0x4a4d52).opacity(0.6)).frame(width: d * 0.08)
+                    .offset(x: (k % 2 == 0 ? -1 : 1) * d * 0.14, y: (k < 2 ? -1 : 1) * d * 0.14)
+            }
+        }
+        .frame(width: d, height: d * 0.92)
+        .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
+    }
+}
+
+private struct DigLump: Shape {
+    func path(in r: CGRect) -> Path {
+        let pts: [(CGFloat, CGFloat)] = [(0.5, 0.02), (0.8, 0.1), (0.98, 0.38), (0.9, 0.72), (0.66, 0.97),
+                                         (0.3, 0.92), (0.06, 0.74), (0.02, 0.4), (0.2, 0.12)]
+        return Path { p in
+            p.move(to: CGPoint(x: r.minX + r.width * pts[0].0, y: r.minY + r.height * pts[0].1))
+            for (i, q) in pts.enumerated() {
+                let n = pts[(i + 1) % pts.count]
+                p.addQuadCurve(to: CGPoint(x: r.minX + r.width * n.0, y: r.minY + r.height * n.1),
+                               control: CGPoint(x: r.minX + r.width * (q.0 + n.0) / 2 * 1.02, y: r.minY + r.height * (q.1 + n.1) / 2 * 0.98))
+            }
+            p.closeSubpath()
+        }
+    }
+}
+
+/// Wang Mang's bronze knife coin: a round coin head with a square hole, on a long blade.
+private struct DigKnifeCoin: View {
+    let size: CGFloat
+    var body: some View {
+        let d = size * 1.1
+        let bronze = LinearGradient(colors: [Color(hex: 0xb08a4a), Color(hex: 0x5e7a52)], startPoint: .topLeading, endPoint: .bottomTrailing)
+        ZStack {
+            RoundedRectangle(cornerRadius: d * 0.04).fill(bronze)
+                .frame(width: d * 0.2, height: d * 0.62).offset(y: d * 0.18)
+            Circle().fill(bronze).frame(width: d * 0.38).offset(y: -d * 0.25)
+            Circle().stroke(Color(hex: 0x3e4a32).opacity(0.6), lineWidth: 1.2).frame(width: d * 0.3).offset(y: -d * 0.25)
+            Rectangle().fill(Color.black.opacity(0.55)).frame(width: d * 0.1, height: d * 0.1).offset(y: -d * 0.25)
+            ForEach(0..<3, id: \.self) { k in
+                Rectangle().fill(Color(hex: 0x3e4a32).opacity(0.55)).frame(width: d * 0.08, height: 1.4)
+                    .offset(y: d * (0.04 + 0.1 * CGFloat(k)))
+            }
+        }
+        .rotationEffect(.degrees(-24))
+        .frame(width: d * 0.8, height: d)
+        .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
+    }
+}
+
+/// A Maya jade mosaic mask: green face, white shell eyes with dark pupils, red-lipped mouth.
+private struct DigJadeMask: View {
+    let size: CGFloat
+    var body: some View {
+        let d = size * 1.05
+        ZStack {
+            RoundedRectangle(cornerRadius: d * 0.3)
+                .fill(LinearGradient(colors: [Color(hex: 0x7fd3a0), Color(hex: 0x1f7a52)], startPoint: .top, endPoint: .bottom))
+                .frame(width: d * 0.72, height: d * 0.9)
+            DigMesh().stroke(Color(hex: 0x0f4a30).opacity(0.35), lineWidth: 0.8).frame(width: d * 0.72, height: d * 0.9)
+                .clipShape(RoundedRectangle(cornerRadius: d * 0.3))
+            ForEach([-1.0, 1.0], id: \.self) { side in
+                Ellipse().fill(Color(hex: 0xf4f0e2)).frame(width: d * 0.2, height: d * 0.11)
+                    .overlay(Circle().fill(Color(hex: 0x1a1a1a)).frame(width: d * 0.07))
+                    .offset(x: CGFloat(side) * d * 0.15, y: -d * 0.12)
+            }
+            Capsule().fill(Color(hex: 0x1f7a52)).frame(width: d * 0.08, height: d * 0.2).offset(y: d * 0.04)
+            Capsule().fill(Color(hex: 0xa8483a)).frame(width: d * 0.26, height: d * 0.07).offset(y: d * 0.25)
+        }
+        .frame(width: d, height: d)
+        .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
     }
 }

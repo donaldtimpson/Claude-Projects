@@ -48,13 +48,17 @@ struct LettersView: View {
                 // lowercase is trimmed only when its ascender would overshoot the
                 // capital (see LetterFit) — separate Texts, because per-segment
                 // sizes inside a Text concatenation are not reliably honoured.
-                HStack(alignment: .lastTextBaseline, spacing: 12) {
-                    phonics(l.upper, size: 132)
-                    phonics(l.lower, size: 132 * LetterFit.lowerScale(upper: l.upper,
-                                                                     lower: l.lower))
+                DeckScaled { k in
+                    VStack(spacing: 20) {
+                        HStack(alignment: .lastTextBaseline, spacing: 12) {
+                            phonics(l.upper, size: 132 * k)
+                            phonics(l.lower, size: 132 * k * LetterFit.lowerScale(upper: l.upper,
+                                                                                 lower: l.lower))
+                        }
+                        Text("\(l.sound)  as in \(l.asIn)")
+                            .font(.andika(20 * k, bold: true)).foregroundStyle(accent)
+                    }
                 }
-                Text("\(l.sound)  as in \(l.asIn)")
-                    .font(.andika(20, bold: true)).foregroundStyle(accent)
                 Spacer()
                 // Aimed at the adult holding the phone: "buh-a-tuh" never blends
                 // into "bat", and that one habit stalls more readers than anything.

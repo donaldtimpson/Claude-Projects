@@ -122,7 +122,7 @@ final class Progress {
     func wroteLetter(_ l: String)   { if wroteLetters.insert(l.lowercased()).inserted { check() } }
     func heardFirstSound(_ phoneme: String) { soundHits[phoneme, default: 0] += 1; check() }
     func blended()                  { blendRight += 1; check() }
-    func keptSticker(_ s: String)   { stickers.append(s); save() }
+    func keptSticker(_ s: String)   { stickers.append(s); check() }
     func setPathFloor(_ i: Int)     { pathFloor = max(0, i); save() }
 
     /// Read a little book to the end AND answered its question about it.
@@ -190,6 +190,7 @@ final class Progress {
         if books.count >= (c.books?.count ?? 99) { grant("all-books") }
         if !drawings.isEmpty { grant("first-drawing") }
         if drawings.count >= 10 { grant("ten-drawings") }
+        if stickers.count >= 3 { grant("three-plays") }
         if !spelledWords.isEmpty { grant("first-spell") }
         if spelledWords.count >= 10 { grant("spell-ten") }
         if rhymeRight >= 1  { grant("first-rhyme") }
