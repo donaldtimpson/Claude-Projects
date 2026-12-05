@@ -106,7 +106,7 @@ the intro card (how to play, laurel goals, start level), the level-up banner and
 | Pigeon Post | Pippa the pigeon flies your letters anywhere on the real world map. | `pigeonPost` |
 | Agrippa's Map | Finish Agrippa's great map — drag each land into its place. | `agrippaMap` |
 | Pharos Beam | Swing the lighthouse beam to the ship that calls. | `pharosBeam` |
-| Lost Zoo Ferry | Sail each lost animal home to the right land. | `zooFerry` |
+| The Escaped Menagerie | Drop each escaped animal on the world map where it really lives — continents, habitats, countries. | `zooFerry` |
 | Flag Festival | Pop the balloon with the flag the herald calls — then names, continents and capitals. | `flagFrenzy` |
 
 ### The Library — Language Arts
