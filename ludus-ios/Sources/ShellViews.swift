@@ -557,7 +557,7 @@ struct ArcadeIntroView: View {
 
     private func title(icon: CGFloat, size: CGFloat) -> some View {
         VStack(spacing: 8) {
-            Text(spec.icon).font(.system(size: icon))
+            GameEmblem(icon: spec.icon, size: icon)
                 .scaleEffect(shown ? 1 : 0.4)
             Text(spec.title).font(luSerif(size, .black)).foregroundStyle(Color(hex: Lu.ink))
                 .multilineTextAlignment(.center).minimumScaleFactor(0.6).lineLimit(2)
@@ -925,7 +925,7 @@ struct ArcadeOverView: View {
                         .foregroundStyle(Color(hex: Lu.gold)).shadow(color: Color(hex: Lu.gold).opacity(0.6), radius: 10)
                         .scaleEffect(pop ? 1 : 0.3)
                 } else {
-                    Text(spec.icon).font(.system(size: 52)).scaleEffect(pop ? 1 : 0.5)
+                    GameEmblem(icon: spec.icon, size: 52).scaleEffect(pop ? 1 : 0.5)
                 }
                 Text(headline).font(luSerif(30, .black)).foregroundStyle(Color(hex: Lu.ink))
                     .multilineTextAlignment(.center).minimumScaleFactor(0.6).lineLimit(2)
@@ -1038,7 +1038,7 @@ struct ArcadePauseView: View {
             Color.black.opacity(0.35).ignoresSafeArea()
             VStack(spacing: 14) {
                 HStack(spacing: 12) {
-                    Text(spec.icon).font(.system(size: 36))
+                    GameEmblem(icon: spec.icon, size: 36)
                     Text(spec.title).font(luSerif(24, .black)).foregroundStyle(Color(hex: Lu.ink))
                         .lineLimit(2).minimumScaleFactor(0.6)
                     Spacer(minLength: 0)
