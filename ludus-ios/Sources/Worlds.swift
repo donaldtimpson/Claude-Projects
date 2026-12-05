@@ -54,7 +54,7 @@ func ludusGame(_ id: GameID, onClose: @escaping () -> Void) -> some View {
     case .critterSort:     CritterSwipeView(onClose: onClose)
     case .seesaw:          SeesawView(onClose: onClose)
     case .forge:           ForgeView(onClose: onClose)
-    case .dressMarcus:     DressMarcusView(onClose: onClose)
+    case .dressMarcus:     EurekaBathView(onClose: onClose)
     case .zookeeper:       ZookeeperView(onClose: onClose)
     case .timeGuard:       TimeGuardView(onClose: onClose)
     case .caesarWheel:     CaesarWheelView(onClose: onClose)
@@ -153,8 +153,8 @@ let ludusWorlds: [LudusWorld] = [
     LudusWorld(name: "Lab Rats", subject: "Science", emoji: "🔬", colorHex: Lu.tangerine, games: [
         .init(title: "Vulcan's Forge", mechanic: "heat & cool", premise: "Melt, boil and freeze things in the fire inside Vesuvius.", game: .forge,
               icon: "🔥", howTo: how(("🧊", "Look what to make"), ("🔥", "HOLD to heat it up"), ("❄️", "HOLD snow to cool it"))),
-        .init(title: "Dress Marcus", mechanic: "dress-up", premise: "Dress Marcus for the weather — or he'll freeze!", game: .dressMarcus,
-              icon: "🧥", howTo: how(("🌦️", "Look out the window"), ("🧣", "Drag clothes onto Marcus"), ("😄", "Keep him comfy!"))),
+        .init(title: "Eureka! Archimedes' Bath", mechanic: "sink or float", premise: "Will it sink or float? Guess — then drop it in Archimedes' bath and watch!", game: .dressMarcus,
+              icon: "🛁", howTo: how(("🍎", "Look at the thing"), ("🤔", "Guess: sink or float?"), ("💦", "Drop it in and watch!"))),
         .init(title: "Archimedes' Seesaw", mechanic: "balance", premise: "Put the weight on the right peg to balance the beam.", game: .seesaw,
               icon: "⚖️", howTo: how(("🧱", "Drag the weight"), ("📍", "Drop it on a peg"), ("⚖️", "Make it balance!"))),
         .init(title: "Zookeeper's Breakfast", mechanic: "feed", premise: "Give every animal the food it really eats.", game: .zookeeper,

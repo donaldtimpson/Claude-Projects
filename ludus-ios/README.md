@@ -186,7 +186,7 @@ before "Who's playing?" is asked again; default 600).
 | Game | Premise | id |
 |---|---|---|
 | Vulcan's Forge | Melt, boil and freeze things in the fire inside Vesuvius. | `forge` |
-| Dress Marcus | Dress Marcus for the weather — or he'll freeze! | `dressMarcus` |
+| Eureka! Archimedes' Bath | Sink or float? Predict, drop it in the bath and watch — up to density, other liquids and the king's crown. | `dressMarcus` (id kept from the game it replaced) |
 | Archimedes' Seesaw | Put the weight on the right peg to balance the beam. | `seesaw` |
 | Zookeeper's Breakfast | Give every animal the food it really eats. | `zookeeper` |
 | Critter Sort | Fling each animal into its house — mammal, bird, fish and more. | `critterSort` |
