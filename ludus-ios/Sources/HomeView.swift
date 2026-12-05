@@ -239,6 +239,7 @@ struct SealProgress {
 struct HomeView: View {
     @AppStorage(LudusStore.denariiKey, store: LudusStore.defaults) private var denarii = 0
     @AppStorage("ludus_last_world", store: LudusStore.defaults) private var lastSubject = ""
+    @ObservedObject private var onboarding = Onboarding.shared
 
     @State private var travelerT: CGFloat = 0        // arc-length position on the road
     @State private var manualCamY: CGFloat = 0       // vertical camera offset (≤ 0); updated live while dragging
@@ -352,6 +353,12 @@ struct HomeView: View {
                             .offset(x: lm.labelDX, y: 47)
                             .allowsHitTesting(false)
                     }
+                    // First launch: a hand points at the Temple (Onboarding.swift).
+                    .overlay(alignment: .top) {
+                        if onboarding.stage == .toTemple && lm.subject == "Math" && !isSel {
+                            PointingHand().offset(y: 40)
+                        }
+                    }
                     // Seal on the building (blue mark); the traveler rests at the green mark (stop).
                     .position(x: lm.x * w, y: lm.y * h)
                 }
@@ -414,6 +421,7 @@ struct HomeView: View {
             lastSubject = world.subject
             Haptics.light()
             showCard(lm)
+            onboarding.arrived(world.subject)
         }
         return dur
     }
@@ -499,6 +507,7 @@ struct HomeView: View {
     private func enter(_ world: LudusWorld, at lm: Landmark) {
         let mf = layout.map
         guard entered == nil, mf.w > 0 else { return }
+        onboarding.entered()
         let sy = lm.y * mf.h + clampCG(manualCamY, mf.minTravel, mf.camMax) - 40   // aim at the building, above its seal
         zoomAnchor = UnitPoint(x: lm.x, y: clampCG(sy / mf.vh, 0.05, 0.95))
         withAnimation(.easeIn(duration: 0.42)) { zoom = 1 }
@@ -521,8 +530,8 @@ struct HomeView: View {
         guard lay.map.w > 0 else { return }
         guard didInit else {
             didInit = true
-            // Stand where the child last was; on a first-ever launch, start at the first landmark.
-            let lm = landmarks.first(where: { $0.subject == lastSubject }) ?? landmarks.first!
+            // Stand where the child last was; on a first-ever launch, at the Temple (where the first-launch hand points).
+            let lm = landmarks.first(where: { $0.subject == lastSubject }) ?? landmarks.first(where: { $0.subject == "Math" })!
             travelerT = lm.arriveAt
             manualCamY = lay.map.cam(at: lm.arriveAt, travel: false)
             #if DEBUG

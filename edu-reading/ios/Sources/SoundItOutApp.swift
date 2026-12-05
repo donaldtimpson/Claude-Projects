@@ -61,12 +61,29 @@ private struct RootView: View {
                 case "blending":   BlendingView()
                 case "wordblending": WordBlendingView()
                 case "trace":      TraceView()
-                case "draw":       TraceView(pictures: true)
+                case "draw":       DrawHub()
+                case "drawpic":    GuidedDrawView(picture: DrawLibrary.find(ProcessInfo.processInfo.arguments.last ?? "") ?? DrawLibrary.all[0])
+                case "freedraw":   FreeDrawView()
+                case "drawsheet":
+                    ScrollView {
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 4), spacing: 4) {
+                            ForEach(DrawLibrary.all) { p in
+                                VStack(spacing: 0) {
+                                    DrawArt(drawing: DrawLibrary.example(p))
+                                    Text(p.name).font(.system(size: 9))
+                                }
+                                .background(.white)
+                            }
+                        }
+                        .padding(4)
+                    }
+                case "gallery":    GalleryView()
                 case "strokesheet": StrokeSheet(set: ProcessInfo.processInfo.arguments.last ?? "")
                 case "spell":      SpellView()
                 case "rhyme":      RhymeView()
                 case "soundhunt":  SoundGameView(mode: .blend)
                 case "firstsound": SoundGameView(mode: .first)
+                case "lettersound": LetterSoundView()
                 case "match":      MatchView()
                 case "words":      WordsView()
                 case "sentences":  SentencesView()

@@ -1,12 +1,12 @@
 {
-  "images": [
-    {
-      "filename": "dinosaur.jpg",
-      "idiom": "universal"
-    }
-  ],
-  "info": {
-    "author": "xcode",
-    "version": 1
+ "images": [
+  {
+   "filename": "dinosaur.jpg",
+   "idiom": "universal"
   }
+ ],
+ "info": {
+  "author": "xcode",
+  "version": 1
+ }
 }

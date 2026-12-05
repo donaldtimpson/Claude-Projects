@@ -1,38 +1,10 @@
 import type { MetadataRoute } from "next";
+import { BLOCKED_BOTS } from "@/lib/bots";
 
-// Every crawled page used to be a database query, and the Neon free plan bills
-// for the time the database is awake. Search engines may index the catalog;
-// AI-training and SEO-tool crawlers (which re-crawl constantly and send no
-// students) are turned away, and nobody crawls the per-user or query pages.
-const BLOCKED_BOTS = [
-  "GPTBot",
-  "ChatGPT-User",
-  "OAI-SearchBot",
-  "ClaudeBot",
-  "Claude-Web",
-  "anthropic-ai",
-  "CCBot",
-  "Google-Extended",
-  "Applebot-Extended",
-  "PerplexityBot",
-  "Bytespider",
-  "Amazonbot",
-  "meta-externalagent",
-  "FacebookBot",
-  "Diffbot",
-  "cohere-ai",
-  "ImagesiftBot",
-  "Omgilibot",
-  "Timpibot",
-  "AhrefsBot",
-  "SemrushBot",
-  "MJ12bot",
-  "DotBot",
-  "BLEXBot",
-  "DataForSeoBot",
-  "PetalBot",
-  "YandexBot",
-];
+// Every crawled page can wake the database, and the Neon free plan bills for the
+// time it is awake. Search engines may index the catalog; AI-training and
+// SEO-tool crawlers (lib/bots.ts) are turned away — here politely, and with a
+// hard 403 in proxy.ts — and nobody crawls the per-user, query, or print pages.
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -51,6 +23,10 @@ export default function robots(): MetadataRoute.Robots {
           "/leaderboard",
           "/courses/*/test",
           "/courses/*/review",
+          // Print views duplicate the lecture and problem-set pages.
+          "/courses/*/*/notes",
+          "/courses/*/problems/*/print",
+          "/worksheets",
         ],
         crawlDelay: 10,
       },

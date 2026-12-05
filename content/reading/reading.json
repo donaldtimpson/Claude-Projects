@@ -356,13 +356,6 @@
       ]
     },
     {
-      "word": "goose",
-      "category": "Sea & Pond",
-      "images": [
-        "🪿"
-      ]
-    },
-    {
       "word": "octopus",
       "category": "Sea & Pond",
       "images": [
@@ -469,7 +462,7 @@
     },
     {
       "word": "apple",
-      "category": "Fruit & Veg",
+      "category": "Fruits & Veggies",
       "images": [
         "🍎",
         "🍏"
@@ -477,175 +470,173 @@
     },
     {
       "word": "banana",
-      "category": "Fruit & Veg",
+      "category": "Fruits & Veggies",
       "images": [
         "🍌"
       ]
     },
     {
       "word": "orange",
-      "category": "Fruit & Veg",
+      "category": "Fruits & Veggies",
       "images": [
         "🍊"
       ]
     },
     {
       "word": "grape",
-      "category": "Fruit & Veg",
+      "category": "Fruits & Veggies",
       "images": [
         "🍇"
       ]
     },
     {
       "word": "lemon",
-      "category": "Fruit & Veg",
+      "category": "Fruits & Veggies",
       "images": [
         "🍋"
       ]
     },
     {
       "word": "strawberry",
-      "category": "Fruit & Veg",
+      "category": "Fruits & Veggies",
       "images": [
         "🍓"
       ]
     },
     {
       "word": "pear",
-      "category": "Fruit & Veg",
+      "category": "Fruits & Veggies",
       "images": [
         "🍐"
       ]
     },
     {
-      "word": "melon",
-      "category": "Fruit & Veg",
+      "word": "watermelon",
+      "category": "Fruits & Veggies",
       "images": [
         "🍉"
       ]
     },
     {
       "word": "peach",
-      "category": "Fruit & Veg",
+      "category": "Fruits & Veggies",
       "images": [
         "🍑"
       ]
     },
     {
       "word": "cherry",
-      "category": "Fruit & Veg",
+      "category": "Fruits & Veggies",
       "images": [
         "🍒"
       ]
     },
     {
       "word": "carrot",
-      "category": "Fruit & Veg",
+      "category": "Fruits & Veggies",
       "images": [
         "🥕"
       ]
     },
     {
       "word": "potato",
-      "category": "Fruit & Veg",
+      "category": "Fruits & Veggies",
       "images": [
         "🥔"
       ]
     },
     {
       "word": "tomato",
-      "category": "Fruit & Veg",
+      "category": "Fruits & Veggies",
       "images": [
         "🍅"
       ]
     },
     {
       "word": "onion",
-      "category": "Fruit & Veg",
+      "category": "Fruits & Veggies",
       "images": [
         "🧅"
       ]
     },
     {
       "word": "mushroom",
-      "category": "Fruit & Veg",
+      "category": "Fruits & Veggies",
       "images": [
         "🍄"
       ]
     },
     {
       "word": "corn",
-      "category": "Fruit & Veg",
+      "category": "Fruits & Veggies",
       "images": [
         "🌽"
       ]
     },
     {
       "word": "pumpkin",
-      "category": "Fruit & Veg",
+      "category": "Fruits & Veggies",
       "images": [
         "🎃"
       ]
     },
     {
       "word": "nuts",
-      "category": "Fruit & Veg",
-      "images": [
-        "🥜"
-      ]
+      "category": "Fruits & Veggies",
+      "images": []
     },
     {
       "word": "broccoli",
-      "category": "Fruit & Veg",
+      "category": "Fruits & Veggies",
       "images": [
         "🥦"
       ]
     },
     {
       "word": "peas",
-      "category": "Fruit & Veg",
+      "category": "Fruits & Veggies",
       "images": [
         "🫛"
       ]
     },
     {
       "word": "pineapple",
-      "category": "Fruit & Veg",
+      "category": "Fruits & Veggies",
       "images": [
         "🍍"
       ]
     },
     {
       "word": "avocado",
-      "category": "Fruit & Veg",
+      "category": "Fruits & Veggies",
       "images": [
         "🥑"
       ]
     },
     {
       "word": "coconut",
-      "category": "Fruit & Veg",
+      "category": "Fruits & Veggies",
       "images": [
         "🥥"
       ]
     },
     {
       "word": "blueberry",
-      "category": "Fruit & Veg",
+      "category": "Fruits & Veggies",
       "images": [
         "🫐"
       ]
     },
     {
       "word": "kiwi",
-      "category": "Fruit & Veg",
+      "category": "Fruits & Veggies",
       "images": [
         "🥝"
       ]
     },
     {
       "word": "cucumber",
-      "category": "Fruit & Veg",
+      "category": "Fruits & Veggies",
       "images": [
         "🥒"
       ]
@@ -696,8 +687,7 @@
       "category": "Food & Drink",
       "images": [
         "🍰",
-        "🎂",
-        "🧁"
+        "🎂"
       ]
     },
     {
@@ -866,14 +856,14 @@
       "word": "phone",
       "category": "At Home",
       "images": [
-        "☎️"
+        "📱"
       ]
     },
     {
-      "word": "bag",
+      "word": "backpack",
       "category": "At Home",
       "images": [
-        "👜"
+        "🎒"
       ]
     },
     {
@@ -919,7 +909,7 @@
       ]
     },
     {
-      "word": "sofa",
+      "word": "couch",
       "category": "At Home",
       "images": [
         "🛋️"
@@ -945,11 +935,6 @@
       "images": [
         "🛁"
       ]
-    },
-    {
-      "word": "blanket",
-      "category": "Bath & Bedtime",
-      "images": []
     },
     {
       "word": "soap",
@@ -1021,16 +1006,12 @@
     {
       "word": "pan",
       "category": "In the Kitchen",
-      "images": [
-        "🍳"
-      ]
+      "images": []
     },
     {
       "word": "kettle",
       "category": "In the Kitchen",
-      "images": [
-        "🫖"
-      ]
+      "images": []
     },
     {
       "word": "jar",
@@ -1050,9 +1031,7 @@
       "word": "cup",
       "category": "In the Kitchen",
       "images": [
-        "🥤",
-        "☕",
-        "🍵"
+        "🥤"
       ]
     },
     {
@@ -1126,7 +1105,7 @@
       ]
     },
     {
-      "word": "fire engine",
+      "word": "fire truck",
       "category": "Things That Go",
       "images": [
         "🚒"
@@ -1154,7 +1133,7 @@
       ]
     },
     {
-      "word": "motorbike",
+      "word": "motorcycle",
       "category": "Things That Go",
       "images": [
         "🏍️"
@@ -1216,9 +1195,7 @@
     {
       "word": "snow",
       "category": "Sky & Weather",
-      "images": [
-        "❄️"
-      ]
+      "images": []
     },
     {
       "word": "rainbow",
@@ -1253,13 +1230,6 @@
       "category": "Sky & Weather",
       "images": [
         "⛄"
-      ]
-    },
-    {
-      "word": "storm",
-      "category": "Sky & Weather",
-      "images": [
-        "⛈️"
       ]
     },
     {
@@ -1303,11 +1273,9 @@
       "images": []
     },
     {
-      "word": "sea",
+      "word": "ocean",
       "category": "Out in the Wild",
-      "images": [
-        "🌊"
-      ]
+      "images": []
     },
     {
       "word": "sand",
@@ -1369,16 +1337,6 @@
       ]
     },
     {
-      "word": "stick",
-      "category": "Out in the Wild",
-      "images": []
-    },
-    {
-      "word": "puddle",
-      "category": "Out in the Wild",
-      "images": []
-    },
-    {
       "word": "cactus",
       "category": "Out in the Wild",
       "images": [
@@ -1403,14 +1361,7 @@
       "images": []
     },
     {
-      "word": "school",
-      "category": "Places We Go",
-      "images": [
-        "🏫"
-      ]
-    },
-    {
-      "word": "shop",
+      "word": "store",
       "category": "Places We Go",
       "images": []
     },
@@ -1438,13 +1389,6 @@
       "category": "Places We Go",
       "images": [
         "🌉"
-      ]
-    },
-    {
-      "word": "hospital",
-      "category": "Places We Go",
-      "images": [
-        "🏥"
       ]
     },
     {
@@ -1598,13 +1542,6 @@
       ]
     },
     {
-      "word": "family",
-      "category": "Family & Helpers",
-      "images": [
-        "👪"
-      ]
-    },
-    {
       "word": "doctor",
       "category": "Family & Helpers",
       "images": [
@@ -1654,20 +1591,6 @@
       ]
     },
     {
-      "word": "king",
-      "category": "Family & Helpers",
-      "images": [
-        "🤴"
-      ]
-    },
-    {
-      "word": "queen",
-      "category": "Family & Helpers",
-      "images": [
-        "👸"
-      ]
-    },
-    {
       "word": "hand",
       "category": "My Body",
       "images": [
@@ -1694,13 +1617,6 @@
       "images": [
         "👁️",
         "👀"
-      ]
-    },
-    {
-      "word": "mouth",
-      "category": "My Body",
-      "images": [
-        "👄"
       ]
     },
     {
@@ -1760,13 +1676,6 @@
       ]
     },
     {
-      "word": "surprised",
-      "category": "Feelings",
-      "images": [
-        "😲"
-      ]
-    },
-    {
       "word": "sick",
       "category": "Feelings",
       "images": [
@@ -1778,13 +1687,6 @@
       "category": "Feelings",
       "images": [
         "🤪"
-      ]
-    },
-    {
-      "word": "tired",
-      "category": "Feelings",
-      "images": [
-        "🥱"
       ]
     },
     {
@@ -1972,24 +1874,10 @@
       ]
     },
     {
-      "word": "ride",
-      "category": "Doing Things",
-      "images": [
-        "🚴"
-      ]
-    },
-    {
       "word": "wave",
       "category": "Doing Things",
       "images": [
         "👋"
-      ]
-    },
-    {
-      "word": "hug",
-      "category": "Doing Things",
-      "images": [
-        "🫂"
       ]
     }
   ],
@@ -2601,7 +2489,6 @@
     {
       "word": "log",
       "level": "CVC",
-      "image": "🪵",
       "parts": [
         "l",
         "o",
@@ -2661,7 +2548,6 @@
     {
       "word": "van",
       "level": "CVC",
-      "image": "🚐",
       "parts": [
         "v",
         "a",
@@ -2680,7 +2566,6 @@
     {
       "word": "hen",
       "level": "CVC",
-      "image": "🐔",
       "parts": [
         "h",
         "e",
@@ -2709,7 +2594,6 @@
     {
       "word": "rat",
       "level": "CVC",
-      "image": "🐀",
       "parts": [
         "r",
         "a",
@@ -2719,7 +2603,6 @@
     {
       "word": "mug",
       "level": "CVC",
-      "image": "☕",
       "parts": [
         "m",
         "u",
@@ -2732,6 +2615,16 @@
       "parts": [
         "p",
         "o",
+        "t"
+      ]
+    },
+    {
+      "word": "ant",
+      "level": "CVC",
+      "image": "🐜",
+      "parts": [
+        "a",
+        "n",
         "t"
       ]
     },
@@ -2776,7 +2669,6 @@
     {
       "word": "shop",
       "level": "Digraphs",
-      "image": "🏪",
       "parts": [
         "sh",
         "o",
@@ -3161,7 +3053,6 @@
     {
       "word": "gift",
       "level": "Blends",
-      "image": "🎁",
       "parts": [
         "g",
         "i",
@@ -3296,7 +3187,6 @@
     {
       "word": "note",
       "level": "SilentE",
-      "image": "📝",
       "parts": [
         "n",
         "o:oa",
@@ -3307,7 +3197,6 @@
     {
       "word": "game",
       "level": "SilentE",
-      "image": "🎮",
       "parts": [
         "g",
         "a:ay",
@@ -3512,7 +3401,6 @@
     {
       "word": "pine",
       "level": "SilentE",
-      "image": "🌲",
       "parts": [
         "p",
         "i:igh",
@@ -3616,7 +3504,6 @@
     {
       "word": "seed",
       "level": "VowelTeams",
-      "image": "🌱",
       "parts": [
         "s",
         "ee",
@@ -3676,7 +3563,6 @@
     {
       "word": "snow",
       "level": "VowelTeams",
-      "image": "❄️",
       "parts": [
         "s",
         "n",
@@ -3695,7 +3581,6 @@
     {
       "word": "light",
       "level": "VowelTeams",
-      "image": "💡",
       "parts": [
         "l",
         "igh",
@@ -3817,7 +3702,6 @@
     {
       "word": "fork",
       "level": "RControlled",
-      "image": "🍴",
       "parts": [
         "f",
         "or",
@@ -3836,7 +3720,6 @@
     {
       "word": "storm",
       "level": "RControlled",
-      "image": "⛈️",
       "parts": [
         "s",
         "t",
@@ -3847,7 +3730,6 @@
     {
       "word": "fern",
       "level": "RControlled",
-      "image": "🌿",
       "parts": [
         "f",
         "er",
@@ -3921,7 +3803,6 @@
     {
       "word": "surf",
       "level": "RControlled",
-      "image": "🏄",
       "parts": [
         "s",
         "ur",
@@ -3959,7 +3840,6 @@
     {
       "word": "mouth",
       "level": "Diphthongs",
-      "image": "👄",
       "parts": [
         "m",
         "ou",
@@ -4015,7 +3895,6 @@
     {
       "word": "town",
       "level": "Diphthongs",
-      "image": "🏘️",
       "parts": [
         "t",
         "ow",
@@ -4046,7 +3925,6 @@
     {
       "word": "oil",
       "level": "Diphthongs",
-      "image": "🛢️",
       "parts": [
         "oi",
         "l"
@@ -4074,7 +3952,6 @@
     {
       "word": "toy",
       "level": "Diphthongs",
-      "image": "🧸",
       "parts": [
         "t",
         "oy"
@@ -4161,7 +4038,6 @@
     {
       "word": "bugs",
       "level": "Endings",
-      "image": "🐛",
       "parts": [
         "b",
         "u",
@@ -4196,7 +4072,6 @@
     {
       "word": "singing",
       "level": "Endings",
-      "image": "🎤",
       "parts": [
         "s",
         "i",
@@ -4369,11 +4244,11 @@
       "level": 2
     },
     {
-      "text": "Chop the fish.",
+      "text": "Get the fish.",
       "level": 2
     },
     {
-      "text": "The shop is shut.",
+      "text": "The shed is shut.",
       "level": 2
     },
     {
@@ -4381,7 +4256,7 @@
       "level": 2
     },
     {
-      "text": "The chick is thin.",
+      "text": "The chick is wet.",
       "level": 2
     },
     {
@@ -4593,7 +4468,7 @@
       "level": 6
     },
     {
-      "text": "She should start the car.",
+      "text": "She should start to run.",
       "level": 6
     },
     {
@@ -4629,11 +4504,11 @@
       "level": 7
     },
     {
-      "text": "Draw a coin.",
+      "text": "I got a coin.",
       "level": 7
     },
     {
-      "text": "The mouse is loud.",
+      "text": "The crowd is loud.",
       "level": 7
     },
     {
@@ -4649,7 +4524,7 @@
       "level": 8
     },
     {
-      "text": "He is fishing in the sea.",
+      "text": "He is fishing in the pond.",
       "level": 8
     },
     {
@@ -5054,7 +4929,7 @@
           "regular": false
         }
       ],
-      "sentence": "They ran to the shop.",
+      "sentence": "They ran to the bus.",
       "level": 3
     },
     {
@@ -5575,7 +5450,7 @@
     "Wild Animals",
     "Sea & Pond",
     "Bugs & Little Ones",
-    "Fruit & Veg",
+    "Fruits & Veggies",
     "Food & Drink",
     "At Home",
     "Bath & Bedtime",
@@ -5625,7 +5500,7 @@
       "hex": "6E4520"
     },
     {
-      "word": "grey",
+      "word": "gray",
       "hex": "9AA0A6"
     },
     {
@@ -5881,10 +5756,6 @@
         {
           "word": "bat",
           "image": "🦇"
-        },
-        {
-          "word": "rat",
-          "image": "🐀"
         }
       ]
     },
@@ -5897,10 +5768,6 @@
         {
           "word": "frog",
           "image": "🐸"
-        },
-        {
-          "word": "log",
-          "image": "🪵"
         }
       ]
     },
@@ -5967,22 +5834,6 @@
     {
       "words": [
         {
-          "word": "bug",
-          "image": "🐛"
-        },
-        {
-          "word": "mug",
-          "image": "☕"
-        },
-        {
-          "word": "hug",
-          "image": "🫂"
-        }
-      ]
-    },
-    {
-      "words": [
-        {
           "word": "fox",
           "image": "🦊"
         },
@@ -6005,10 +5856,6 @@
         {
           "word": "rain",
           "image": "🌧️"
-        },
-        {
-          "word": "chain",
-          "image": "⛓️"
         }
       ]
     },
@@ -6045,10 +5892,6 @@
         {
           "word": "ring",
           "image": "💍"
-        },
-        {
-          "word": "king",
-          "image": "🤴"
         },
         {
           "word": "wing",
@@ -6105,26 +5948,6 @@
         {
           "word": "whale",
           "image": "🐳"
-        },
-        {
-          "word": "mail",
-          "image": "📬"
-        }
-      ]
-    },
-    {
-      "words": [
-        {
-          "word": "pan",
-          "image": "🍳"
-        },
-        {
-          "word": "van",
-          "image": "🚐"
-        },
-        {
-          "word": "man",
-          "image": "👨"
         }
       ]
     },
@@ -6163,24 +5986,8 @@
           "image": "🥧"
         },
         {
-          "word": "tie",
-          "image": "👔"
-        },
-        {
           "word": "fly",
           "image": "🪰"
-        }
-      ]
-    },
-    {
-      "words": [
-        {
-          "word": "nose",
-          "image": "👃"
-        },
-        {
-          "word": "rose",
-          "image": "🌹"
         }
       ]
     },
@@ -6193,18 +6000,6 @@
         {
           "word": "rice",
           "image": "🍚"
-        }
-      ]
-    },
-    {
-      "words": [
-        {
-          "word": "kite",
-          "image": "🪁"
-        },
-        {
-          "word": "light",
-          "image": "💡"
         }
       ]
     }
@@ -6276,8 +6071,8 @@
           "picture": "👦🛍️"
         },
         {
-          "text": "Yum! Fish and chips!",
-          "picture": "🐟🍟"
+          "text": "Yum! Fish is the best!",
+          "picture": "🐟😋"
         }
       ],
       "question": {
@@ -6392,8 +6187,8 @@
           "picture": "🐐⛵"
         },
         {
-          "text": "The boat had hay to eat.",
-          "picture": "🌾"
+          "text": "The goat ate hay on the boat.",
+          "picture": "🐐🌾"
         },
         {
           "text": "The goat had a long sleep.",
@@ -6420,8 +6215,8 @@
           "picture": "🌙🌳"
         },
         {
-          "text": "A girl and her dog sit on a bench.",
-          "picture": "👧🐕"
+          "text": "A girl, her dad and a dog sit on a bench.",
+          "picture": "👧👨🐕"
         },
         {
           "text": "A star is far up.",
@@ -6436,7 +6231,7 @@
           "picture": "🐦🌿"
         },
         {
-          "text": "The girl and the dog start for home.",
+          "text": "The girl, her dad and the dog start for home.",
           "picture": "🏠"
         }
       ],
@@ -6491,13 +6286,13 @@
       }
     },
     {
-      "title": "Fun at the Sea",
+      "title": "Fun at the Beach",
       "level": 8,
-      "cover": "🌊",
+      "cover": "🏖️",
       "pages": [
         {
-          "text": "We are going to the sea.",
-          "picture": "🌊"
+          "text": "We are going to the beach.",
+          "picture": "🏖️"
         },
         {
           "text": "Dad is fishing.",

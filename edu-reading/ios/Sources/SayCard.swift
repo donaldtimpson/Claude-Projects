@@ -8,6 +8,8 @@ import SwiftUI
 struct SayCard: View {
     let text: String
     var size: CGFloat = 118
+    /// Larger on an iPad card (set by CardStack).
+    @Environment(\.deckScale) private var deckScale
     var sentence: Bool = false
     var accent: Color = Theme.go
     var caption: String? = nil
@@ -30,14 +32,14 @@ struct SayCard: View {
             Spacer()
             Group {
                 if sentence {
-                    phonicsSentence(text, size: size, sight: sight)
+                    phonicsSentence(text, size: size * deckScale, sight: sight)
                         .multilineTextAlignment(.center)
                 } else {
                     // A word is always one line — a longer word (grape, jumping)
                     // shrinks to fit rather than breaking across two lines.
                     Group {
-                        if let sounds { phonicsParts(sounds, active: active, size: size) }
-                        else { phonics(text, size: size) }
+                        if let sounds { phonicsParts(sounds, active: active, size: size * deckScale) }
+                        else { phonics(text, size: size * deckScale) }
                     }
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)

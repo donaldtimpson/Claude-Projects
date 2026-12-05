@@ -71,11 +71,7 @@ enum Sfx {
 
     private static func ensureEngine() -> AVAudioEngine? {
         if let engine { return engine }
-        let s = AVAudioSession.sharedInstance()
-        if s.category != .playback {
-            try? s.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
-        }
-        try? s.setActive(true)
+        LudusAudio.forEffects()      // off the main thread (see LudusAudio)
         let e = AVAudioEngine()
         for _ in 0..<6 {
             let p = AVAudioPlayerNode()

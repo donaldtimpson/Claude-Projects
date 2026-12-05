@@ -38,7 +38,22 @@ struct SessionView: View {
                 }
             }
         }
-        .overlay(alignment: .top) { if !finished { progressDots.padding(.top, 14) } }
+        // Decks and books carry their own dots; two rows stacked read as noise.
+        .overlay(alignment: .bottom) { if !finished && !(at < plan.count && !showingNext && plan[at].hasOwnDots) { progressDots.padding(.bottom, 4) } }
+        // A way past an activity that isn't working today, without losing the
+        // session (and its sticker) — the back button leaves the whole session.
+        .overlay(alignment: .bottomTrailing) {
+            if !finished && !showingNext {
+                Button { Voice.shared.cancelSoundOut(); advance() } label: {
+                    Image(systemName: "forward.end.fill").font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(Skin.live.onSkySoft).frame(width: 36, height: 36)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain).modifier(GlassCircle())
+                .padding(.trailing, 12).padding(.bottom, 2)
+                .accessibilityLabel("Skip this one")
+            }
+        }
         .toolbar(.hidden, for: .navigationBar)
         .noBackSwipe()
         .onAppear {
@@ -73,7 +88,13 @@ struct SessionView: View {
 
     private func introduce() {
         showingNext = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) { if showingNext { start() } }
+        guard at < plan.count else { return }
+        let token = stepToken
+        Voice.shared.say(plan[at].spoken) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { if showingNext && token == stepToken { start() } }
+        }
+        // If speech never reports back, don't strand the child on this screen.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) { if showingNext && token == stepToken { start() } }
     }
     private func start() {
         guard at < plan.count else { return }
@@ -93,8 +114,9 @@ struct SessionView: View {
 
     private func rounds(_ a: Activity) -> Int {
         switch a {
+        case .drawWord: return 1
         case .find(let n), .draw(let n), .rhyme(let n), .soundHunt(let n),
-             .firstSound(let n, _), .spell(let n, _): return n
+             .firstSound(let n, _), .letterSound(let n, _, _), .spell(let n, _): return n
         case .trace(let ls): return ls.count
         default: return 1        // decks finish at their last card; a book at its end
         }
@@ -104,10 +126,14 @@ struct SessionView: View {
         switch a {
         case .lookMix(let n): PictureWordsView(mix: true, mixSize: n)
         case .find: QuizView()
-        case .draw: TraceView(pictures: true, only: [nextPicture()])
+        case .draw: GuidedDrawView(picture: DrawLibrary.next(for: progress))
+        case .drawWord(let names):
+            let pics = names.compactMap(DrawLibrary.find)
+            GuidedDrawView(picture: pics.first { !progress.drawings.contains($0.name) } ?? pics.randomElement() ?? DrawLibrary.next(for: progress))
         case .rhyme: RhymeView()
         case .soundHunt: SoundGameView(mode: .blend)
         case .firstSound(_, let ls): SoundGameView(mode: .first, only: ls)
+        case .letterSound(_, let ls, let known): LetterSoundView(only: ls, known: known)
         case .letters(let ls): LettersView(only: ls)
         case .trace(let ls): TraceView(only: ls)
         case .words(let level, let allowed): WordsView(level: level, allowed: allowed)
@@ -118,11 +144,6 @@ struct SessionView: View {
         }
     }
 
-    /// The next picture not yet drawn, in the Draw lane's developmental order.
-    private func nextPicture() -> String {
-        Strokes.pictures.first { !progress.drawings.contains($0.name) }?.name
-            ?? Strokes.pictures.randomElement()!.name
-    }
 }
 
 /// The end of a session: three stickers, pick one, it goes on your board.
