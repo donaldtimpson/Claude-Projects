@@ -68,7 +68,8 @@ struct TraceView: View {
                     .modifier(CardSurfaceStyle(skin: Skin.current))
                 controls
             }
-            .padding(18)
+            // Clear of the back chevron and the a/A/1 toggle, which sit at the top.
+            .padding(.horizontal, 18).padding(.bottom, 18).padding(.top, 56)
         }
         .overlay(alignment: .topLeading) { BackChevron { dismiss() }.padding(.leading, 10).padding(.top, 6) }
         .overlay(alignment: .topTrailing) {

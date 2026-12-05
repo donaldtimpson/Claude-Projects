@@ -3,7 +3,7 @@ import SwiftUI
 // MARK: - Duel in the Arena — two players, one flat iPad
 //
 // The arena floor seen from above: raked sand, the stands' red-and-cream awning at both ends, and
-// a marble spina across the middle carrying each player's laurel tally. The screen splits into two
+// a marble spina across the middle carrying each player's tally of shields. The screen splits into two
 // halves facing the two edges the children sit at; the top half is turned 180° so its player reads
 // it the right way up. The halves always face the screen's top and bottom edges: lying flat, an
 // iPad keeps whichever way it was last held, so the children simply sit at those two edges — across
@@ -83,14 +83,14 @@ private struct DuelHalf: View {
             VStack(spacing: 10) {
                 DuelBadge(player: me)
                 Spacer(minLength: 0)
-                Text(n == 0 ? "GO!" : romanNumeral(n))
+                Text(n == 0 ? "GO!" : "\(n)")
                     .font(luSerif(wide ? 110 : 88, .black))
                     .foregroundStyle(LinearGradient(colors: [.white, Color(hex: Lu.gold), Color(hex: Lu.tangerine)],
                                                     startPoint: .top, endPoint: .bottom))
                     .shadow(color: .black.opacity(0.45), radius: 0, x: 0, y: 4)
                     .id(n)
                     .transition(.scale(scale: 1.8).combined(with: .opacity))
-                Text(me.level.label).font(luFont(18, .heavy)).foregroundStyle(Color(hex: 0x4a2a12))
+                Text("\(me.level.icon) \(me.level.label)").font(luFont(18, .heavy)).foregroundStyle(Color(hex: 0x4a2a12))
                 Spacer(minLength: 0)
             }
             .animation(.spring(response: 0.3, dampingFraction: 0.6), value: n)
@@ -182,13 +182,18 @@ private struct DuelSetup: View {
     private func levelChip(_ lv: DuelLevel) -> some View {
         let on = me.level == lv
         return Button { model.choose(side, level: lv) } label: {
-            VStack(spacing: 3) {
-                Text(lv.rank).font(luSerif(wide ? 15 : 13, .black)).textCase(.uppercase).tracking(1)
-                    .foregroundStyle(Color(hex: on ? 0x5a3a08 : Lu.inkDim))
-                Text(lv.label).font(luFont(wide ? 21 : 19, .heavy))
-                    .foregroundStyle(Color(hex: on ? Lu.inkDark : Lu.ink))
-                    .lineLimit(1).minimumScaleFactor(0.6)
+            HStack(spacing: 8) {
+                Text(lv.icon).font(.system(size: wide ? 30 : 26))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(lv.label).font(luFont(wide ? 20 : 17, .heavy))
+                        .foregroundStyle(Color(hex: on ? Lu.inkDark : Lu.ink))
+                        .lineLimit(1).minimumScaleFactor(0.6)
+                    Text("like \(lv.sample)").font(luFont(wide ? 14 : 12, .bold))
+                        .foregroundStyle(Color(hex: on ? 0x5a3a08 : Lu.inkDim))
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                }
             }
+            .padding(.horizontal, 8)
             .frame(maxWidth: .infinity).frame(height: wide ? 74 : 62)
             .background(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
@@ -287,7 +292,7 @@ private struct DuelPlay: View {
         if let w = roundWinner {
             let mine = w == side
             HStack(spacing: 6) {
-                if mine { Image(systemName: "laurel.leading"); Text("+1"); Image(systemName: "laurel.trailing") }
+                if mine { Image(systemName: "shield.fill"); Text("+1") }
                 else { Text("Too slow — next one!") }
             }
             .font(luFont(mine ? 22 : 17, .black))
@@ -316,6 +321,7 @@ private struct DuelPlay: View {
 
     private func stones(height: CGFloat) -> some View {
         let opts = me.q?.options ?? []
+        let round = model.round
         return HStack(spacing: wide ? 16 : 10) {
             ForEach(Array(opts.enumerated()), id: \.offset) { i, v in
                 let right = v == me.q?.answer
@@ -323,12 +329,15 @@ private struct DuelPlay: View {
                           state: stoneState(i, right: right),
                           height: height,
                           id: "duel.\(side.rawValue).answer.\(right ? "right" : "wrong\(i)")") {
-                    model.tap(side, option: i)
+                    model.tap(side, option: i, round: round)
                 }
             }
         }
         .frame(maxWidth: wide ? 860 : .infinity)
         .id(model.round)
+        // Stones swap at once, no fade: last round's never sit under a finger mid-change, and a new
+        // round's are live from the first frame (a stone still fading in ignores touches).
+        .transition(.identity)
         .animation(.easeOut(duration: 0.15), value: me.locked)
         .animation(.easeOut(duration: 0.15), value: model.phase)
     }
@@ -442,7 +451,7 @@ private struct DuelLockRing: View {
     }
 }
 
-// MARK: Result — the victor's laurel, and a kind word for the other side
+// MARK: Result — the victor's crossed swords, and a kind word for the other side
 
 private struct DuelResult: View {
     @ObservedObject var model: DuelModel
@@ -456,7 +465,7 @@ private struct DuelResult: View {
         VStack(spacing: 8) {
             Spacer(minLength: 0)
             if won {
-                LaurelMedal(medal: .gold, earned: true, size: 66)
+                Text("⚔️").font(.system(size: 64))
                     .scaleEffect(pop ? 1 : 0.3).rotationEffect(.degrees(pop ? 0 : -25))
                 Text("Victor!").font(luSerif(46, .black)).textCase(.uppercase).tracking(2)
                     .foregroundStyle(LinearGradient(colors: [.white, Color(hex: Lu.gold), Color(hex: Lu.tangerine)],
@@ -500,7 +509,7 @@ private struct DuelResult: View {
     }
 }
 
-// MARK: - The spina: the marble strip down the middle with both laurel tallies
+// MARK: - The spina: the marble strip down the middle with both shield tallies
 
 private struct DuelSpina: View {
     @ObservedObject var model: DuelModel
@@ -523,7 +532,7 @@ private struct DuelSpina: View {
                 Button { withAnimation(.easeOut(duration: 0.2)) { model.paused = true } } label: {
                     Image(systemName: "xmark").font(.system(size: 15, weight: .heavy))
                         .foregroundStyle(Color(hex: 0x6a5434))
-                        .frame(width: 40, height: 40)
+                        .frame(width: 44, height: 44)
                         .background(Circle().fill(Color(hex: 0xd9c8a2)))
                         .overlay(Circle().stroke(Color(hex: Lu.goldLine), lineWidth: 1.5))
                 }
@@ -531,7 +540,7 @@ private struct DuelSpina: View {
                 .accessibilityIdentifier("duel.close")
                 Spacer()
                 // The goal, readable from either end (numerals are symmetric enough: a plain VII).
-                Text(romanNumeral(model.targetPoints)).font(luSerif(18, .black))
+                Text("\(model.targetPoints)").font(luFont(18, .black))
                     .foregroundStyle(Color(hex: 0x6a5434))
                     .frame(width: 40, height: 40)
                     .background(Circle().stroke(Color(hex: Lu.goldLine), lineWidth: 1.5))
@@ -552,9 +561,9 @@ private struct DuelSpina: View {
     @ViewBuilder private func row(_ side: DuelSide) -> some View {
         if inSetup {
             HStack(spacing: 8) {
-                Image(systemName: "laurel.leading")
+                Image(systemName: "shield.lefthalf.filled")
                 Text("Duel in the Arena").textCase(.uppercase).tracking(2)
-                Image(systemName: "laurel.trailing")
+                Image(systemName: "shield.righthalf.filled")
             }
             .font(luSerif(19, .black)).foregroundStyle(Color(hex: 0x6a4a1c))
             .lineLimit(1).minimumScaleFactor(0.6)
@@ -565,12 +574,10 @@ private struct DuelSpina: View {
             HStack(spacing: 6) {
                 ForEach(0..<model.targetPoints, id: \.self) { i in
                     let got = i < p.score
-                    HStack(spacing: -7) {
-                        Image(systemName: "laurel.leading")
-                        Image(systemName: "laurel.trailing")
-                    }
-                    .font(.system(size: 24, weight: .bold))
-                    .foregroundStyle(Color(hex: got ? 0xd9a520 : 0xcdbb94))
+                    // A shield per point won (the arcade's laurels mean games won, not duel points).
+                    Image(systemName: got ? "shield.fill" : "shield")
+                    .font(.system(size: 22, weight: .bold))
+                    .foregroundStyle(Color(hex: got ? (side == .top ? model.top.wax : model.bottom.wax) : 0xb8a57c))
                     .shadow(color: got ? Color(hex: Lu.gold).opacity(0.8) : .clear, radius: 4)
                     .scaleEffect(got ? 1.1 : 0.9)
                     .animation(.spring(response: 0.35, dampingFraction: 0.5), value: got)

@@ -23,6 +23,10 @@ enum Awards {
         // Early and easy: the first one should land in the first minute.
         Award(id: "first-word", name: "First Word", blurb: "You read a word out loud",
               face: "🌱", tint: 0x6FA368),
+        // Places must be reachable by a child who only ever presses Play — reading
+        // badges need the microphone or a grown-up, so these open the first places.
+        Award(id: "three-plays", name: "Sticker Collector", blurb: "Three Plays finished",
+              face: "🌟", tint: 0xE0A038, unlocksWorld: "meadow"),
         Award(id: "ten-words", name: "Ten Words", blurb: "Ten words read", face: "🔟",
               tint: 0x4E8FBF, unlocksWorld: "meadow"),
         Award(id: "letters-half", name: "Halfway Through", blurb: "Thirteen letters met",
@@ -65,7 +69,7 @@ enum Awards {
         Award(id: "first-drawing", name: "First Drawing", blurb: "You drew a picture",
               face: "🖍️", tint: 0xE0724E),
         Award(id: "ten-drawings", name: "Little Artist", blurb: "Ten pictures drawn",
-              face: "🎨", tint: 0xC77CB0),
+              face: "🎨", tint: 0xC77CB0, unlocksWorld: "beach"),
         Award(id: "first-spell", name: "First Word Built", blurb: "You spelled a word",
               face: "🧩", tint: 0xC98A3E),
         Award(id: "spell-ten", name: "Ten Words Built", blurb: "Ten words spelled",

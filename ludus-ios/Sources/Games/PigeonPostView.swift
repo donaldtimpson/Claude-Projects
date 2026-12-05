@@ -13,8 +13,11 @@ import SwiftUI
 //   countries (8) — old kinds stay as review;
 //   continent colours and picture badges fade out (d 2 → 4), the clue line fades out (d 5 → 7),
 //   small countries zoom to their neighbourhood (off-centre) so they're finger-sized;
-//   a patience bar appears from d 6 (a generous 22 s, after the new "more countries" kind has settled)
-//   and tightens to 10 s by d 10; lat/long tolerance 14° → 7°.
+//   a patience bar appears from d 8.8 (a generous 24 s, once the last new kind — smaller countries
+//   at 8 — has settled) and tightens to 10 s by d 11; lat/long tolerance 14° → 7°.
+// The map fills the phone: below d 2.5 the whole world shows (continent badges for pre-readers);
+// after that every letter's view is cropped to the screen's own shape around the place — never
+// centred on it, so the middle of the map is never the answer — which roughly doubles the scale.
 // The clock never runs while the letter is still being delivered: it waits (bar full) until the
 // card has landed and the map has panned — or, while letters are read aloud, until the voice is done.
 
@@ -188,6 +191,8 @@ private final class PigeonModel: ArcadeModel {
     // Flight (map space) — the view animates Pippa along it.
     @Published var flight: (from: CGPoint?, to: CGPoint, start: Date, dur: Double)?
     private var recent: [String] = []
+    /// The map view's shape (height ÷ width), reported by the view, so each letter's view fills it.
+    var mapAspect: CGFloat = 1.3
 
     init() {
         task = PPTask(target: .continent("Africa"), title: "Africa", icon: "🦁", hint: "", camera: LH.world)
@@ -212,7 +217,7 @@ private final class PigeonModel: ArcadeModel {
         task = makeTask()
         stage = .waiting; said = nil; tapped = nil; wrongCountry = nil; reveal = false
         flight = nil
-        perQ = d < 6 ? 0 : ramp(22, 10, from: 6, to: 10); tLeft = perQ
+        perQ = d < 8.8 ? 0 : ramp(24, 10, from: 8.8, to: 11); tLeft = perQ
         clockOn = false
         taskID += 1
         let id = taskID
@@ -223,7 +228,12 @@ private final class PigeonModel: ArcadeModel {
         // Read aloud to the younger players; the clock (if any) starts once the voice is done.
         if d < 6 { LibraryVoice.say(task.spoken, then: start) }
         // Otherwise once the card has landed and the map has panned to the region.
-        else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.9, execute: start) }
+        else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { [weak self] in
+                guard let self, self.taskID == id, self.phase == .playing else { return }
+                self.clockOn = true
+            }
+        }
     }
 
     private func fresh<T>(_ pool: [T], _ name: (T) -> String) -> T {
@@ -233,6 +243,40 @@ private final class PigeonModel: ArcadeModel {
         return pick
     }
 
+    /// A view of `region` cropped to the map's own shape (so it fills the screen) that still shows
+    /// all of `focus` — placed off-centre at random, so "the middle" is never the answer. If the
+    /// focus can't fit the crop, the plain region (letterboxed) is used.
+    private func fill(_ region: CGRect, focus: CGRect) -> CGRect {
+        let a = max(0.5, mapAspect)
+        var w = region.width, h = region.height
+        if h / w < a { w = h / a } else { h = w * a }       // crop the long side to the screen's shape
+        // A focus sticking out past the region (a pin near the dateline) is clamped into it first, so
+        // the random placement below still applies — never a crop centred on the answer.
+        var fc = focus.intersection(region)
+        if fc.isNull || fc.isEmpty {
+            let c = CGPoint(x: min(max(focus.midX, region.minX), region.maxX), y: min(max(focus.midY, region.minY), region.maxY))
+            fc = CGRect(x: c.x - 1, y: c.y - 1, width: 2, height: 2)
+        }
+        let f = fc.insetBy(dx: -max(6, w * 0.08), dy: -max(6, h * 0.08))
+        guard f.width <= w, f.height <= h else { return region.union(focus) }   // can't crop: show it all
+        // Anywhere the crop still covers the focus and stays inside the region (where it can).
+        let lo = CGPoint(x: max(region.minX, f.maxX - w), y: max(region.minY, f.maxY - h))
+        let hi = CGPoint(x: min(region.maxX - w, f.minX), y: min(region.maxY - h, f.minY))
+        // (If the padded focus pokes past the region's edge the two bounds cross; any value between
+        // them still shows the focus — never just its centre.)
+        let x = CGFloat.random(in: min(lo.x, hi.x)...max(lo.x, hi.x))
+        let y = CGFloat.random(in: min(lo.y, hi.y)...max(lo.y, hi.y))
+        return CGRect(x: x, y: y, width: w, height: h)
+    }
+
+    /// The world as a letter's view: whole while the youngest still need every continent (and its
+    /// badge) in sight; later a screen-shaped crop of the whole map (on a phone
+    /// ≈ 180° of longitude, about twice the scale of the whole world).
+    private func worldView(_ focus: CGPoint, pad: CGFloat = 40) -> CGRect {
+        if d < 2.5 { return LH.world }
+        return fill(LH.world, focus: CGRect(x: focus.x - pad, y: focus.y - pad, width: pad * 2, height: pad * 2))
+    }
+
     private func makeTask() -> PPTask {
         let kind = tier([1, 2, 3, 4.5, 5.5, 7, 8])
         switch kind {
@@ -240,23 +284,24 @@ private final class PigeonModel: ArcadeModel {
             // Antarctica waits until the badges have faded a little (it's the odd one, drawn as ice).
             let pool = LH.continents.filter { $0 != "Antarctica" || d >= 2 }
             let c = fresh(pool) { $0 }
-            return PPTask(target: .continent(c), title: c, icon: LH.icon(c), hint: "A continent", camera: LH.world)
+            return PPTask(target: .continent(c), title: c, icon: LH.icon(c), hint: "A continent", camera: worldView(LH.anchor(c), pad: 60))
         case 1:
             let o = fresh(ppOceans) { $0.name }
-            return PPTask(target: .ocean(o), title: o.name, icon: o.icon, hint: o.hint, camera: LH.world)
+            return PPTask(target: .ocean(o), title: o.name, icon: o.icon, hint: o.hint, camera: worldView(LH.oceanPin(o.name), pad: 60))
         case 3:
             let pool = ppFeatures.filter { $0.minD <= d + 0.5 }
             let f = fresh(pool.isEmpty ? Array(ppFeatures.prefix(4)) : pool) { $0.name }
             // Zoom to the feature's part of the world, so a river or a peak is a finger-sized target.
             let pts = f.line.map { LH.point(lat: $0.0, lon: $0.1) }
             let box = pts.dropFirst().reduce(CGRect(origin: pts[0], size: .zero)) { $0.union(CGRect(origin: $1, size: .zero)) }
-            let cam = LH.region(f.region).union(box.insetBy(dx: -30, dy: -30))
+            let cam = fill(LH.region(f.region).union(box.insetBy(dx: -30, dy: -30)), focus: box.insetBy(dx: -8, dy: -8))
             return PPTask(target: .feature(f), title: f.name, icon: f.icon, hint: f.hint, camera: cam)
         case 5:
             let lat = Double([-30, -15, 0, 15, 30, 45, 60].randomElement()!)
             let lon = Double(Int.random(in: -11...11) * 15)
             return PPTask(target: .latlon(lat, lon), title: "\(ppLat(lat))  \(ppLon(lon))", icon: "🧭",
-                          hint: "Latitude: N/S of the equator · Longitude: E/W of 0°", camera: LH.world)
+                          hint: "Latitude: N/S of the equator · Longitude: E/W of 0°",
+                          camera: worldView(LH.point(lat: lat, lon: lon), pad: 70))
         default:
             let pool = kind == 2 ? ppCountries[0] : (kind == 4 ? ppCountries[1] : ppCountries[2])
             let c = fresh(pool) { $0.name }
@@ -271,6 +316,7 @@ private final class PigeonModel: ArcadeModel {
                 let jx = CGFloat.random(in: -0.28...0.28) * w, jy = CGFloat.random(in: -0.25...0.25) * h
                 cam = CGRect(x: mb.midX - w / 2 + jx, y: mb.midY - h / 2 + jy, width: w, height: h)
             }
+            if c.name != "Russia" { cam = fill(cam, focus: mb) }
             return PPTask(target: .country(c), title: c.name, icon: ppFlag(c.name), hint: "In \(LH.continent(of: c, at: LH.pin(c)))", camera: cam)
         }
     }
@@ -300,8 +346,8 @@ private final class PigeonModel: ArcadeModel {
         case .continent(let c):
             if onIce { return (c == "Antarctica", "Antarctica") }
             if let n = land ?? LH.countryNear(p, tol: tol) {
-                let k = LH.continent(of: n, at: p)
-                return (k == c, k)
+                let ks = LH.continentChoices(of: n, at: p)
+                return (ks.contains(c), ks.contains(c) ? c : ks[0])
             }
             return (false, LH.water(at: p).name)
         case .ocean(let o):
@@ -400,6 +446,7 @@ private func ppSelfCheck() {
         let k = LH.country(at: p).map { LH.continent(of: $0, at: p) }
         if k != c { print("SELFCHECK FAIL anchor \(c) \(k ?? "sea")") }
     }
+    LH.selfCheckContinents()
     print("SELFCHECK pigeonPost OK: \(ppCountries.map(\.count)) countries")
 }
 #endif
@@ -481,13 +528,19 @@ struct PigeonPostView: View {
                 GeometryReader { geo in
                     // As tall as the space allows (up to a little taller than wide), and centred with
                     // Pippa's rail right under it — no dead band of sky between the letter and the map.
-                    let h = max(200, min(geo.size.height - 74, geo.size.width * 1.2))
-                    let spare = max(0, geo.size.height - 74 - h)
+                    // The map takes all of it: each letter's view is cropped to this shape (`fill`).
+                    // The whole-world view (the youngest) keeps the world's own shape, so there are
+                    // no bands of empty sea and ice above and below it.
+                    let full = max(200, geo.size.height - 74)
+                    let h = m.task.camera == LH.world ? min(full, geo.size.width * LH.world.height / LH.world.width) : full
                     VStack(spacing: 0) {
-                        Spacer(minLength: 0).frame(height: spare * 0.4)
+                        Spacer(minLength: 0).frame(height: (full - h) * 0.4)
                         mapArea(CGSize(width: geo.size.width, height: h)).frame(height: h)
                         Spacer(minLength: 74)
                     }
+                    .animation(.easeInOut(duration: 0.5), value: h)
+                    .onAppear { m.mapAspect = full / max(1, geo.size.width) }
+                    .onChange(of: geo.size) { s in m.mapAspect = max(200, s.height - 74) / max(1, s.width) }
                 }
             }
             .padding(.horizontal, 12)
@@ -699,6 +752,17 @@ struct PigeonPostView: View {
             if let wrong, country.name == wrong { return Color(hex: Lu.coral).opacity(0.85) }
             return tints[cont] ?? land
         }
+        // Thrace (Europe) and Sinai (Asia) are coloured — and revealed — by their own continent, the
+        // same areas the judge uses (`LH.splitRegions`).
+        for r in LH.splitRegions where r.country != wrong {
+            guard let country = GeoAtlas.countries.first(where: { $0.name == r.country }), country.box.intersects(vis) else { continue }
+            if reveal, answerCountry == r.country { continue }
+            var rc = c
+            rc.clip(to: r.path)
+            let col = reveal && answerContinent == r.continent ? Color(hex: Lu.mint) : (tints[r.continent] ?? land)
+            rc.fill(country.path, with: .color(col))
+            rc.stroke(country.path, with: .color(.black.opacity(0.28)), lineWidth: line)
+        }
         // Antarctica.
         let iceRight = reveal && answerContinent == "Antarctica"
         c.fill(LH.antarctica, with: .color(Color(hex: iceRight ? Lu.mint : 0xf4fbff)))
@@ -741,9 +805,10 @@ struct PigeonPostView: View {
             // Longitudes on two staggered rows, so neighbours never run into each other.
             for (k, lon) in stride(from: -150.0, through: 150, by: 30).enumerated() {
                 let p = cam.view(LH.point(lat: 0, lon: lon))
-                let yy = cam.view(CGPoint(x: 0, y: LH.iceTop - 6)).y + (k % 2 == 0 ? 0 : 13)
+                let yy = min(cam.view(CGPoint(x: 0, y: LH.iceTop - 6)).y, cam.size.height - 21) + (k % 2 == 0 ? 0 : 13)
+                guard p.x > 14, p.x < cam.size.width - 14 else { continue }
                 ctx.draw(ctx.resolve(Text(ppLon(lon)).font(luFont(10, .heavy)).foregroundColor(Color(hex: lhInk))),
-                         at: CGPoint(x: p.x, y: min(cam.size.height - 8, yy)))
+                         at: CGPoint(x: p.x, y: yy))
             }
         }
     }

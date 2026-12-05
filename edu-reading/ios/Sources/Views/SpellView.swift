@@ -40,14 +40,15 @@ struct SpellView: View {
         GeometryReader { geo in
         // Everything scales with the screen: a phone is the baseline, an iPad up to 1.7×.
         let k = min(max(geo.size.width / 393, 1), 1.7)
+        let short = geo.size.height < 520          // iPhone landscape: squeeze vertically
         ZStack {
             Skin.current.appGround.ignoresSafeArea()
             if let round {
-                VStack(spacing: 26) {
+                VStack(spacing: short ? 10 : 26) {
                     Spacer(minLength: 0)
                     Button { say() } label: {
                         if let img = round.image {
-                            Text(img).font(.system(size: 116 * k))
+                            Text(img).font(.system(size: short ? 64 : 116 * k))
                         } else {
                             Image(systemName: "speaker.wave.2.circle.fill")
                                 .font(.system(size: 96)).foregroundStyle(accent)
@@ -57,7 +58,7 @@ struct SpellView: View {
 
                     slots(k)
                     Spacer(minLength: 0)
-                    trayView(k)
+                    trayView(k, width: geo.size.width - 40, short: short)
                 }
                 .padding(20)
                 .overlay { if done { ReadItCelebration(accent: accent).allowsHitTesting(false) } }
@@ -104,14 +105,19 @@ struct SpellView: View {
         }
     }
 
-    private func trayView(_ k: CGFloat) -> some View {
-        // A fixed number of columns, so a short tray sits centred, not hugging the left.
-        LazyVGrid(columns: Array(repeating: GridItem(.fixed(72 * k), spacing: 12 * k), count: max(1, min(tray.count, 5))),
-                  spacing: 12 * k) {
+    private func trayView(_ k: CGFloat, width: CGFloat, short: Bool) -> some View {
+        // A fixed number of columns, so a short tray sits centred, not hugging the left —
+        // and tiles that shrink to fit, so the last one is never cut off. In landscape
+        // the whole tray goes on one row.
+        let cols = max(1, min(tray.count, short ? 8 : 5))
+        let gap = 12 * k
+        let tw = min(72 * k, (width - gap * CGFloat(cols - 1)) / CGFloat(cols))
+        return LazyVGrid(columns: Array(repeating: GridItem(.fixed(tw), spacing: gap), count: cols),
+                  spacing: gap) {
             ForEach(tray) { tile in
                 Button { tap(tile) } label: {
-                    phonics(tile.grapheme, size: 32 * k)
-                        .frame(width: 72 * k, height: 66 * k)
+                    phonics(tile.grapheme, size: 32 * tw / 72)
+                        .frame(width: tw, height: tw * 0.92)
                         .background(Skin.live.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
                             .stroke(accent.opacity(0.45), lineWidth: 1.5))

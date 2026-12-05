@@ -30,6 +30,9 @@ struct DrawPart {
     var area: CGRect? = nil
     /// What to say when this part comes up (free parts ask for it in words).
     var say: String? = nil
+    /// Choose-your-own: alternative shapes for this part (the first is `path`).
+    /// The child picks one before drawing it — pointy ears or round ones.
+    var options: [String]? = nil
 
     struct Wiggle { let anchor: CGPoint; let degrees: Double; var speed: Double = 2.2 }
 
@@ -37,10 +40,18 @@ struct DrawPart {
                       wiggle: Wiggle? = nil) -> DrawPart {
         DrawPart(kind: .trace, path: p, closed: closed, fill: fill, ink: ink, wiggle: wiggle)
     }
+    /// A part the child chooses before drawing: `options[0]` is the default.
+    static func choose(_ options: [String], closed: Bool = false, fill: UInt? = nil, ink: UInt? = nil,
+                       wiggle: Wiggle? = nil, say: String) -> DrawPart {
+        DrawPart(kind: .trace, path: options[0], closed: closed, fill: fill, ink: ink, wiggle: wiggle,
+                 say: say, options: options)
+    }
     static func free(_ area: CGRect, sample: String, ink: UInt? = nil, say: String) -> DrawPart {
         DrawPart(kind: .free, path: sample, ink: ink, area: area, say: say)
     }
-    static func dot(_ x: Double, _ y: Double) -> DrawPart { DrawPart(kind: .dot, path: "D \(x) \(y)") }
+    static func dot(_ x: Double, _ y: Double, ink: UInt? = nil) -> DrawPart {
+        DrawPart(kind: .dot, path: "D \(x) \(y)", ink: ink)
+    }
     static func given(_ p: String, closed: Bool = false, fill: UInt? = nil) -> DrawPart {
         DrawPart(kind: .given, path: p, closed: closed, fill: fill)
     }
@@ -70,7 +81,7 @@ enum DrawScene {
         case .snow: return (0xC9DDF0, 0xEEF4FA, 0xFFFFFF, 0.2)
         case .sea: return (0xBFE3F7, 0xE8F5FC, 0x5DA9DC, 0.2)
         case .water: return (0x8FCBEB, 0x4E9FD0, nil, 0)
-        case .night: return (0x5B6FB0, 0x95A3D8, nil, 0)
+        case .night: return (0x8394D0, 0xBCC6EC, nil, 0)
         case .road: return (0xBFE3F7, 0xE8F5FC, 0x9AA3AB, 0.16)
         case .rainy: return (0xB7C4CF, 0xE3E9EE, 0x9CCB72, 0.12)
         case .pond: return (0xBFE3F7, 0xE8F5FC, 0x6FB3C9, 0.24)
@@ -95,19 +106,26 @@ struct DrawPicture: Identifiable {
         case "boat": return .sea
         case "fish": return .water
         case "frog": return .pond
-        case "car": return .road
-        case "rocket", "moon", "star": return .night
-        case "ice cream": return .beach
-        case "ball", "balloon", "kite", "sun", "rainbow", "apple": return .sky
+        case "car", "bus": return .road
+        case "rocket", "moon", "star", "owl": return .night
+        case "ice cream", "crab": return .beach
+        case "ball", "balloon", "kite", "sun", "rainbow", "apple", "robot": return .sky
         default: return .meadow
         }
     }
 
     /// Parsed strokes for each part — parsed once per picture, not on every frame and touch.
-    var strokes: [[Strokes.Stroke]] {
-        if let c = DrawPicture.cache[name] { return c }
-        let v = parts.map { Strokes.parse($0.path) }
-        DrawPicture.cache[name] = v
+    var strokes: [[Strokes.Stroke]] { strokes(choices: [:]) }
+
+    /// The strokes with this drawing's choose-your-own picks applied.
+    func strokes(choices: [Int: Int]) -> [[Strokes.Stroke]] {
+        let key = name + choices.sorted { $0.key < $1.key }.map { "|\($0.key):\($0.value)" }.joined()
+        if let c = DrawPicture.cache[key] { return c }
+        let v = parts.indices.map { i -> [Strokes.Stroke] in
+            if let k = choices[i], let opts = parts[i].options, k < opts.count { return Strokes.parse(opts[k]) }
+            return Strokes.parse(parts[i].path)
+        }
+        DrawPicture.cache[key] = v
         return v
     }
     private static var cache: [String: [[Strokes.Stroke]]] = [:]
@@ -164,7 +182,7 @@ enum DrawLibrary {
             .trace("M .2 .5 L .05 .5", ink: orange),
             .trace("M .8 .5 L .95 .5", ink: orange),
             .dot(0.43, 0.46), .dot(0.57, 0.46),
-            .trace("A .5 .53 .08 20 160"),
+            .choose(["A .5 .53 .08 20 160", "A .5 .57 .035 -90 -450"], say: "A smile, or an oh?"),
         ], stickers: [DrawSticker(emoji: "🕶️", at: CGPoint(x: 0.5, y: 0.47), size: 0.2), DrawSticker(emoji: "☁️")],
         motion: .pulse, particles: .sparkles),
 
@@ -185,20 +203,22 @@ enum DrawLibrary {
             .trace("A .5 .3 .15 -90 -450", closed: true, fill: white),
             .dot(0.45, 0.27), .dot(0.55, 0.27),
             .dot(0.5, 0.6), .dot(0.5, 0.7), .dot(0.5, 0.8),
-            .trace("M .29 .58 L .1 .44", ink: brown,
-                   wiggle: .init(anchor: CGPoint(x: 0.29, y: 0.58), degrees: 16, speed: 3)),
-            .trace("M .71 .58 L .9 .44", ink: brown,
-                   wiggle: .init(anchor: CGPoint(x: 0.71, y: 0.58), degrees: -16, speed: 3)),
+            .choose(["M .29 .58 L .1 .44", "M .29 .56 L .16 .3", "M .29 .6 L .08 .7"], ink: brown,
+                    wiggle: .init(anchor: CGPoint(x: 0.29, y: 0.58), degrees: 16, speed: 3),
+                    say: "Which way does his arm go?"),
+            .choose(["M .71 .58 L .9 .44", "M .71 .56 L .84 .3", "M .71 .6 L .92 .7"], ink: brown,
+                    wiggle: .init(anchor: CGPoint(x: 0.71, y: 0.58), degrees: -16, speed: 3),
+                    say: "And his other arm?"),
         ], stickers: [DrawSticker(emoji: "🎩", at: CGPoint(x: 0.5, y: 0.12), size: 0.2),
                       DrawSticker(emoji: "🧣", at: CGPoint(x: 0.5, y: 0.47), size: 0.15),
-                      DrawSticker(emoji: "🥕", at: CGPoint(x: 0.54, y: 0.31), size: 0.1)],
+                      DrawSticker(emoji: "🥕", at: CGPoint(x: 0.53, y: 0.345), size: 0.085)],
         motion: .still, particles: .snow),
 
         DrawPicture(name: "flower", parts: [
-            .trace("A .5 .32 .07 -90 -450", closed: true, fill: yellow),
             .trace("A .5 .14 .1 -90 -450", closed: true, fill: pink),
             .trace("A .32 .32 .1 180 -180", closed: true, fill: pink),
             .trace("A .68 .32 .1 0 -360", closed: true, fill: pink),
+            .trace("A .5 .32 .08 -90 -450", closed: true, fill: yellow),
             .trace("M .5 .39 L .5 .95", ink: green),
             .trace("E .62 .78 .11 .05 180 -180", closed: true, fill: green),
         ], stickers: [DrawSticker(emoji: "🐝"), DrawSticker(emoji: "🦋")], motion: .sway, particles: .sparkles),
@@ -222,8 +242,10 @@ enum DrawLibrary {
 
         DrawPicture(name: "cat", parts: [
             .trace("A .5 .58 .3 -90 -450", closed: true, fill: orange),
-            .trace("M .26 .42 L .25 .12 L .45 .3", closed: true, fill: orange),
-            .trace("M .55 .3 L .75 .12 L .74 .42", closed: true, fill: orange),
+            .choose(["M .26 .42 L .25 .12 L .45 .3", "M .24 .42 A .3 .3 .13 160 380"],
+                    closed: true, fill: orange, say: "Pointy ears, or round ears?"),
+            .choose(["M .55 .3 L .75 .12 L .74 .42", "M .56 .32 A .7 .3 .13 160 380"],
+                    closed: true, fill: orange, say: "And the other one!"),
             .dot(0.4, 0.54), .dot(0.6, 0.54),
             .dot(0.5, 0.64),
             .trace("M .36 .66 L .1 .62", wiggle: .init(anchor: CGPoint(x: 0.36, y: 0.66), degrees: 8)),
@@ -234,10 +256,10 @@ enum DrawLibrary {
         motion: .rock, particles: .hearts),
 
         DrawPicture(name: "snail", parts: [
-            .trace("A .55 .5 .25 -90 -450", closed: true, fill: orange),
-            .trace("S .55 .5 .16 1.25", ink: brown),
-            .trace("M .88 .8 L .1 .8", ink: green),
-            .trace("M .14 .8 L .1 .55", ink: green),
+            .trace("E .48 .76 .4 .07 -90 -450", closed: true, fill: 0xC9B27A),
+            .trace("A .57 .48 .25 -90 -450", closed: true, fill: orange),
+            .trace("S .57 .48 .16 1.25", ink: brown),
+            .trace("M .14 .72 L .1 .55", ink: 0x8A7A4A),
             .dot(0.1, 0.52),
             .free(CGRect(x: 0.06, y: 0.84, width: 0.88, height: 0.13), sample: "W .3 .9 .95 .015 3",
                   ink: 0x8FC1E3, say: "Snails leave a shiny trail. Draw one!"),
@@ -255,9 +277,10 @@ enum DrawLibrary {
             .trace("A .34 .38 .1 -90 -450", closed: true, fill: white),
             .trace("A .66 .38 .1 -90 -450", closed: true, fill: white),
             .dot(0.34, 0.39), .dot(0.66, 0.39),
-            .trace("A .5 .6 .15 20 160"),
+            .choose(["A .5 .6 .15 20 160", "A .5 .66 .05 -90 -450", "M .38 .64 L .62 .64"],
+                    say: "Happy, surprised, or sleepy?"),
         ], stickers: [DrawSticker(emoji: "👑", at: CGPoint(x: 0.5, y: 0.22), size: 0.13), DrawSticker(emoji: "🪷"), DrawSticker(emoji: "🪰")],
-        motion: .bounce, particles: .bubbles),
+        motion: .bounce, particles: .sparkles),
 
         // ── Corners and diagonals ──────────────────────────────────
         DrawPicture(name: "kite", parts: [
@@ -315,8 +338,80 @@ enum DrawLibrary {
             .given("A .7 .8 .09 180 330 A .86 .8 .09 210 360 L .61 .8", closed: true, fill: white),
         ], stickers: [DrawSticker(emoji: "🦄"), DrawSticker(emoji: "☀️")], motion: .still, particles: .sparkles),
 
+        DrawPicture(name: "pig", parts: [
+            .trace("A .5 .55 .3 -90 -450", closed: true, fill: pink),
+            .trace("M .28 .35 L .24 .1 L .44 .27", closed: true, fill: pink),
+            .trace("M .56 .27 L .76 .1 L .72 .35", closed: true, fill: pink),
+            .dot(0.39, 0.45), .dot(0.61, 0.45),
+            .trace("E .5 .64 .13 .09 -90 -450", closed: true, fill: 0xF7B5CC),
+            .dot(0.45, 0.64), .dot(0.55, 0.64),
+            .free(CGRect(x: 0.06, y: 0.86, width: 0.88, height: 0.12), sample: "W .08 .93 .92 .02 4",
+                  ink: brown, say: "Now give the pig some mud!"),
+        ], stickers: [DrawSticker(emoji: "🎀", at: CGPoint(x: 0.7, y: 0.3), size: 0.1), DrawSticker(emoji: "🌼")],
+        motion: .bounce, particles: .hearts),
+
+        DrawPicture(name: "bus", parts: [
+            .trace("M .06 .74 L .06 .26 L .94 .26 L .94 .74 L .06 .74", closed: true, fill: yellow),
+            .trace("M .12 .33 L .4 .33 L .4 .5 L .12 .5 L .12 .33", closed: true, fill: sky),
+            .trace("M .46 .33 L .72 .33 L .72 .5 L .46 .5 L .46 .33", closed: true, fill: sky),
+            .trace("M .78 .74 L .78 .33 L .89 .33 L .89 .74", closed: true, fill: sky),
+            .trace("A .26 .78 .09 90 -270", closed: true, fill: black),
+            .trace("A .72 .78 .09 90 -270", closed: true, fill: black),
+        ], stickers: [DrawSticker(emoji: "🐶", at: CGPoint(x: 0.26, y: 0.42), size: 0.11),
+                      DrawSticker(emoji: "🐱", at: CGPoint(x: 0.59, y: 0.42), size: 0.11)],
+        motion: .drive, particles: .smoke(CGPoint(x: 0.03, y: 0.7))),
+
+        DrawPicture(name: "crab", parts: [
+            .trace("E .5 .6 .26 .16 -90 -450", closed: true, fill: red),
+            .trace("M .42 .45 L .4 .29"), .trace("M .58 .45 L .6 .29"),
+            .dot(0.4, 0.26), .dot(0.6, 0.26),
+            .trace("M .27 .53 L .2 .46"), .trace("M .73 .53 L .8 .46"),
+            .trace("A .16 .38 .09 -80 -370", closed: true, fill: red),
+            .trace("A .84 .38 .09 -100 190", closed: true, fill: red),
+            .free(CGRect(x: 0.06, y: 0.7, width: 0.88, height: 0.24),
+                  sample: "M .16 .86 L .3 .72 L .36 .9 L .5 .78 L .64 .9 L .7 .72 L .84 .86",
+                  say: "Give the crab lots of legs!"),
+        ], stickers: [DrawSticker(emoji: "🐚"), DrawSticker(emoji: "⭐️")], motion: .crawl, particles: .bubbles),
+
+        DrawPicture(name: "owl", parts: [
+            .trace("E .5 .56 .28 .34 -90 -450", closed: true, fill: brown),
+            .trace("M .3 .33 L .26 .14 L .42 .24", closed: true, fill: brown),
+            .trace("M .58 .24 L .74 .14 L .7 .33", closed: true, fill: brown),
+            .trace("A .38 .44 .1 -90 -450", closed: true, fill: white),
+            .trace("A .62 .44 .1 -90 -450", closed: true, fill: white),
+            .dot(0.38, 0.45), .dot(0.62, 0.45),
+            .trace("M .45 .56 L .5 .64 L .55 .56 L .45 .56", closed: true, fill: orange),
+            .trace("A .32 .62 .14 240 120", wiggle: .init(anchor: CGPoint(x: 0.25, y: 0.5), degrees: 12)),
+            .trace("A .68 .62 .14 -60 60", wiggle: .init(anchor: CGPoint(x: 0.75, y: 0.5), degrees: -12)),
+            .given("M .1 .93 L .9 .93", ink_: brown),
+        ], stickers: [DrawSticker(emoji: "🌙"), DrawSticker(emoji: "⭐️")], motion: .bob, particles: .stars),
+
+        DrawPicture(name: "robot", parts: [
+            .trace("M .3 .1 L .7 .1 L .7 .36 L .3 .36 L .3 .1", closed: true, fill: grey),
+            .trace("M .5 .1 L .5 .02", wiggle: .init(anchor: CGPoint(x: 0.5, y: 0.1), degrees: 15)),
+            .dot(0.41, 0.2), .dot(0.59, 0.2),
+            .trace("M .4 .29 L .6 .29"),
+            .trace("M .5 .36 L .5 .42"),
+            .trace("M .22 .42 L .78 .42 L .78 .82 L .22 .82 L .22 .42", closed: true, fill: blue),
+            .trace("M .22 .5 L .08 .64", wiggle: .init(anchor: CGPoint(x: 0.22, y: 0.5), degrees: 20)),
+            .trace("M .78 .5 L .92 .64", wiggle: .init(anchor: CGPoint(x: 0.78, y: 0.5), degrees: -20)),
+            .trace("M .36 .82 L .36 .95"), .trace("M .64 .82 L .64 .95"),
+        ], stickers: [DrawSticker(emoji: "❤️", at: CGPoint(x: 0.5, y: 0.6), size: 0.12), DrawSticker(emoji: "⚡️")],
+        motion: .rock, particles: .sparkles),
+
+        DrawPicture(name: "dinosaur", parts: [
+            .trace("E .45 .62 .26 .17 -90 -450", closed: true, fill: green),
+            .trace("M .58 .48 L .72 .2 L .8 .23 L .7 .57", closed: true, fill: green),
+            .trace("E .84 .18 .1 .065 -90 -450", closed: true, fill: green),
+            .dot(0.87, 0.16),
+            .trace("M .2 .66 L .03 .8 L .23 .73", closed: true, fill: green),
+            .trace("M .3 .76 L .3 .93"), .trace("M .58 .77 L .58 .93"),
+            .free(CGRect(x: 0.2, y: 0.32, width: 0.42, height: 0.16),
+                  sample: "M .22 .54 L .26 .4 L .32 .48 L .37 .36 L .43 .46 L .49 .36 L .54 .47",
+                  ink: orange, say: "Give the dinosaur spikes on his back!"),
+        ], stickers: [DrawSticker(emoji: "🥚"), DrawSticker(emoji: "🌋")], motion: .bounce, particles: .leaves),
+
         DrawPicture(name: "butterfly", parts: [
-            .trace("M .5 .25 L .5 .8", ink: black),
             .trace("A .32 .38 .16 -90 -450", closed: true, fill: purple,
                    wiggle: .init(anchor: CGPoint(x: 0.5, y: 0.45), degrees: 0, speed: 5)),
             .trace("A .68 .38 .16 -90 -450", closed: true, fill: purple,
@@ -325,6 +420,7 @@ enum DrawLibrary {
                    wiggle: .init(anchor: CGPoint(x: 0.5, y: 0.55), degrees: 0, speed: 5)),
             .trace("A .64 .66 .11 -90 -450", closed: true, fill: pink,
                    wiggle: .init(anchor: CGPoint(x: 0.5, y: 0.55), degrees: 0, speed: 5)),
+            .trace("M .5 .25 L .5 .8", ink: black),
             .trace("M .48 .25 L .4 .1", ink: black),
             .trace("M .52 .25 L .6 .1", ink: black),
         ], stickers: [DrawSticker(emoji: "🌸"), DrawSticker(emoji: "🌼")], motion: .float, particles: .sparkles),
@@ -340,7 +436,7 @@ enum DrawLibrary {
 
         DrawPicture(name: "moon", parts: [
             .trace("A .5 .5 .36 -60 -300 A .78 .5 .33 107 253", closed: true, fill: yellow),
-            .dot(0.8, 0.2), .dot(0.86, 0.72),
+            .dot(0.8, 0.2, ink: yellow), .dot(0.86, 0.72, ink: yellow),
         ], stickers: [DrawSticker(emoji: "🦉"), DrawSticker(emoji: "☁️")], motion: .bob, particles: .stars),
 
         DrawPicture(name: "star", parts: [
