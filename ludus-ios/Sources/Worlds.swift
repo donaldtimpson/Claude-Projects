@@ -170,7 +170,7 @@ let ludusWorlds: [LudusWorld] = [
         .init(title: "Time Guard", mechanic: "spot", premise: "Something in the old scene is from the wrong time. Zap it home!", game: .timeGuard,
               icon: "⏳", howTo: how(("👀", "Search the old scene"), ("📱", "Tap the wrong-time thing"), ("🌀", "Zap it home!"))),
         .init(title: "Circus Maximus", mechanic: "race", premise: "Race seven laps round the Circus — Latin roots are your speed.", game: .chariot,
-              icon: "🐎", howTo: how(("🎨", "Pick your team's colour"), ("💧", "At each turn: which gate fits the Latin?"), ("🏆", "Right = overtake! Win the race"))),
+              icon: "🐎", howTo: how(("🎨", "Pick your team's color"), ("💧", "At each turn: which gate fits the Latin?"), ("🏆", "Right = overtake! Win the race"))),
         .init(title: "Caesar's Wheel", mechanic: "cipher", premise: "Turn Caesar's secret wheel to read the message.", game: .caesarWheel,
               icon: "🔐", howTo: how(("🔄", "Turn the wheel to the key"), ("🔤", "Watch the word appear"), ("👆", "Tap or spell what it says!"))),
     ]),

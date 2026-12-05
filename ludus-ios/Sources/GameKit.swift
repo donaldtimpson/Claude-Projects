@@ -133,6 +133,10 @@ class ArcadeModel: ObservableObject {
     let maxHearts = 3
     /// Correct answers needed to climb a level. Games may vary it with `level`.
     func perLevel(_ level: Int) -> Int { 6 }
+    /// Turning the iPad mid-run keeps play going: games lay out from their geometry each frame.
+    /// A game whose live objects were placed in absolute points of the OLD play area (fruit
+    /// mid-flight, tiles mid-fall) returns true, and the shell pauses it on a change of shape.
+    var pausesOnRelayout: Bool { false }
 
     init(key: String, goal: GameGoal? = nil) {
         self.key = key
@@ -460,7 +464,8 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
         GeometryReader { g in
             let layout = ArcadeLayout(size: g.size, wide: spec.game.map { ArcadeLayout.wideGames.contains($0) } ?? false)
             stage(layout, size: g.size)
-                .onChange(of: layout) { _ in model.pause() }   // rotated mid-run: let the child re-settle
+                // Rotated mid-run: play carries on, except in the few games that can't re-lay out live.
+                .onChange(of: layout) { _ in if model.pausesOnRelayout { model.pause() } }
         }
     }
 
@@ -469,16 +474,14 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
             backdrop.ignoresSafeArea()
             // Off the tree under the intro, so a game's own animated scene isn't running
             // (or drawn a second time) behind it.
+            // One branch for both shapes (column or full screen), so a turn of the iPad keeps the
+            // game's views — and their state — alive instead of rebuilding them.
             if model.phase != .intro {
-                if layout.column {
-                    content
-                        .environment(\.ludusHUDOnTop, false)
-                        .environment(\.ludusColumnBleed, layout.bleed)
-                        .frame(width: ArcadeLayout.columnWidth)
-                        .frame(maxWidth: .infinity)
-                } else {
-                    content
-                }
+                content
+                    .environment(\.ludusHUDOnTop, !layout.column)
+                    .environment(\.ludusColumnBleed, layout.bleed)
+                    .frame(width: layout.column ? ArcadeLayout.columnWidth : nil)
+                    .frame(maxWidth: .infinity)
             }
             if layout.column { rails } else { hud }
             // Coins flying from the play area into the purse.

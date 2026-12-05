@@ -896,7 +896,11 @@ private struct ASBoard: View {
                 .position(x: g.origin.x + span / 2, y: g.origin.y + span / 2)
             ForEach(0..<(p.n * p.n), id: \.self) { i in
                 let r = g.rect(i)
-                let v = model.wrongCell == i ? model.wrongValue : model.vals[i]
+                // Bounds-checked: a board leaving (animated out under the next puzzle) still renders
+                // with ITS puzzle `p` while the model already holds the next puzzle's seats.
+                let live = model.vals.count == p.n * p.n
+                let v = live && model.wrongCell == i ? model.wrongValue
+                    : (live && model.vals.indices.contains(i) ? model.vals[i] : -1)
                 ASSeat(s: g.s - 3, look: v >= 0 ? model.look(v) : nil,
                        selected: model.selected == i || dropTarget == i,
                        lane: lane.contains(i), area: areaSet.contains(i),
@@ -929,7 +933,7 @@ private struct ASBoard: View {
     }
 
     private func laneCells(_ p: ASPuzzle) -> Set<Int> {
-        guard let sel = model.selected else { return [] }
+        guard let sel = model.selected, p.cageOf.indices.contains(sel) else { return [] }   // (stale board: skip)
         var out = Set<Int>()
         for u in p.units where u.contains(sel) { out.formUnion(u) }
         if p.cageOf[sel] >= 0 { out.formUnion(p.cages[p.cageOf[sel]].cells) }

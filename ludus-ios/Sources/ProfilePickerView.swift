@@ -616,7 +616,7 @@ private struct PlayerEditor: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(SealPressStyle())
-                    .accessibilityLabel("Wax colour \(i + 1)")
+                    .accessibilityLabel("Wax color \(i + 1)")
                 }
             }
         }

@@ -289,7 +289,10 @@ private final class CaesarWheelModel: ArcadeModel {
     init() {
         super.init(key: GameID.caesarWheel.rawValue)
         #if DEBUG
-        if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { CWGen.selfCheck() }
+        // ~11,000 puzzles: off the main thread, so the game (and the splash) aren't held up.
+        if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil {
+            DispatchQueue.global(qos: .utility).async { CWGen.selfCheck() }
+        }
         #endif
     }
 

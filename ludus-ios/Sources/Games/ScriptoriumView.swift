@@ -690,6 +690,8 @@ private struct SCLesson: Equatable {
 
 @MainActor
 private final class ScriptModel: ArcadeModel {
+    /// Falling tiles are laid out in points across the old desk: a turn re-deals the wave.
+    override var pausesOnRelayout: Bool { true }
     @Published var word = scCVC[0]
     @Published var owner: [Int] = []
     @Published var filled = 0                  // sounds written, in order

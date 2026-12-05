@@ -573,8 +573,10 @@ private struct FFBanner: View {
             .background(FFPennant().fill(LinearGradient(colors: [Color(hex: 0xfbf0d6), Color(hex: 0xefdcb2)], startPoint: .top, endPoint: .bottom))
                 .overlay(FFPennant().stroke(Color(hex: 0x9c7b33), lineWidth: 2))
                 .shadow(color: .black.opacity(0.35), radius: 6, y: 3))
+            // A new call swaps in at once (the old one is gone the same frame, never cross-faded
+            // over it) and pops up from slightly small.
             .id(target)
-            .transition(.scale(scale: 0.85).combined(with: .opacity))
+            .transition(.asymmetric(insertion: .scale(scale: 0.85), removal: .identity))
 
             ZStack {
                 if let note {
@@ -582,11 +584,12 @@ private struct FFBanner: View {
                         .multilineTextAlignment(.center).minimumScaleFactor(0.6)
                         .padding(.horizontal, 14).padding(.vertical, 8)
                         .background(Capsule().fill(Color(hex: Lu.gold)))
-                        .transition(.scale(scale: 0.7).combined(with: .opacity))
+                        .id(note)
+                        .transition(.asymmetric(insertion: .scale(scale: 0.7), removal: .identity))
                 } else if combo >= 2 {
                     Text("COMBO ×\(combo)!").font(luFont(18)).foregroundStyle(.white)
                         .shadow(color: .black.opacity(0.5), radius: 2)
-                        .id(combo).transition(.scale(scale: 1.3).combined(with: .opacity))
+                        .id(combo).transition(.asymmetric(insertion: .scale(scale: 1.3), removal: .identity))
                 }
             }
             .frame(height: 40)

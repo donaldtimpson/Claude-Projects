@@ -413,7 +413,7 @@ private final class MasonModel: ArcadeModel {
         forumAfter(self, oldWay ? 3.2 : 1.9, round: { $0.roundNo }) { $0.next() }
     }
 
-    private func timeUp() { fail(reason: "The traveller walked on!") }
+    private func timeUp() { fail(reason: "The traveler walked on!") }
 
     private func fail(reason: String) {
         stage = .wrong

@@ -5,11 +5,15 @@ import SwiftUI
 // (Kept apart from LibraryVoice.swift, which QuickFire also calls.)
 
 /// Text with *starred* parts in a mark colour, underlined — for "why" lessons after a miss.
-func libMarked(_ s: String, base: UInt, mark: UInt) -> Text {
+/// `quoted`: the marked bits are words talked ABOUT (use–mention), set as “*word*” — italic in
+/// curly quotes — so "“is” is a VERB" can't read like a typo.
+func libMarked(_ s: String, base: UInt, mark: UInt, quoted: Bool = false) -> Text {
     var out = Text("")
     for (i, part) in s.components(separatedBy: "*").enumerated() where !part.isEmpty {
-        out = out + (i % 2 == 1 ? Text(part).foregroundColor(Color(hex: mark)).underline(true, color: Color(hex: mark))
-                                : Text(part).foregroundColor(Color(hex: base)))
+        out = out + (i % 2 == 1
+            ? (quoted ? Text("“\(part)”").italic().foregroundColor(Color(hex: mark))
+                      : Text(part).foregroundColor(Color(hex: mark)).underline(true, color: Color(hex: mark)))
+            : Text(part).foregroundColor(Color(hex: base)))
     }
     return out
 }
