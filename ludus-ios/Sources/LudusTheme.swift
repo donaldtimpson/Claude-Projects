@@ -233,22 +233,24 @@ func luPanelShape(_ radius: CGFloat) -> some View {
         .overlay(RoundedRectangle(cornerRadius: radius).stroke(Color(hex: Lu.line), lineWidth: 2))
 }
 
-/// Close (✕) button shared by every full-screen game.
+/// Close (✕) button shared by every full-screen game — 44 pt, a full fingertip.
 struct LudusCloseButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
             Image(systemName: "xmark")
-                .font(.system(size: 16, weight: .heavy))
+                .font(.system(size: 18, weight: .heavy))
                 .foregroundStyle(Color(hex: Lu.inkDim))
-                .frame(width: 38, height: 38)
+                .frame(width: 44, height: 44)
                 .background(luGlass(12))
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("Close")
     }
 }
 
-/// Lives display — 3 hearts filling/emptying, in a panel pill.
+/// Lives display — 3 hearts filling/emptying, in a HUD-height pill. A lost heart stays as a pale
+/// outline (never the house purple, which vanished on dark scenes).
 struct HeartsRow: View {
     let hearts: Int
     var maxHearts: Int = 3
@@ -256,12 +258,16 @@ struct HeartsRow: View {
         HStack(spacing: 3) {
             ForEach(0..<maxHearts, id: \.self) { i in
                 Image(systemName: i < hearts ? "heart.fill" : "heart")
-                    .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(Color(hex: i < hearts ? Lu.coral : Lu.line))
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(i < hearts ? Color(hex: Lu.coral) : Color.white.opacity(0.4))
+                    .scaleEffect(i < hearts ? 1 : 0.85)
+                    .animation(.spring(response: 0.3, dampingFraction: 0.5), value: hearts)
             }
         }
-        .padding(.horizontal, 12).padding(.vertical, 9)
+        .padding(.horizontal, 10)
+        .frame(height: 46)
         .background(luGlass(14))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(hearts) hearts")
     }
 }
-

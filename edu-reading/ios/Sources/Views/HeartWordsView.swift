@@ -14,28 +14,30 @@ struct HeartWordsView: View {
     var body: some View {
         DeckScreen(title: "By Heart", count: pool.count, index: $index, accent: accent) { i in
             let h = pool[min(i, pool.count - 1)]
-            VStack(spacing: 26) {
-                Spacer()
-                HStack(alignment: .lastTextBaseline, spacing: 6) {
-                    ForEach(Array(h.parts.enumerated()), id: \.offset) { _, p in
-                        if p.regular {
-                            phonics(p.grapheme, size: 62)
-                        } else {
-                            Text(p.grapheme)
-                                .font(.andika(62, bold: true))
-                                .foregroundStyle(accent)
-                                .padding(.horizontal, 5)
-                                .background(Theme.heartSoft)
-                                .clipShape(RoundedRectangle(cornerRadius: 8))
+            DeckScaled { k in
+                VStack(spacing: 26) {
+                    Spacer()
+                    HStack(alignment: .lastTextBaseline, spacing: 6) {
+                        ForEach(Array(h.parts.enumerated()), id: \.offset) { _, p in
+                            if p.regular {
+                                phonics(p.grapheme, size: 62 * k)
+                            } else {
+                                Text(p.grapheme)
+                                    .font(.andika(62 * k, bold: true))
+                                    .foregroundStyle(accent)
+                                    .padding(.horizontal, 5)
+                                    .background(Theme.heartSoft)
+                                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                            }
                         }
                     }
+                    Text("♥").font(.system(size: 22 * k)).foregroundStyle(accent)
+                    phonicsSentence(h.sentence, size: 26 * k, sight: c.sightSet)
+                        .multilineTextAlignment(.center)
+                    Spacer()
                 }
-                Text("♥").font(.system(size: 22)).foregroundStyle(accent)
-                phonicsSentence(h.sentence, size: 26, sight: c.sightSet)
-                    .multilineTextAlignment(.center)
-                Spacer()
+                .padding(24)
             }
-            .padding(24)
         } onTap: { i in
             Voice.shared.say(pool[min(i, pool.count - 1)].word)
         }

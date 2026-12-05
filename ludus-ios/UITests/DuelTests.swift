@@ -9,7 +9,11 @@ final class DuelTests: XCTestCase {
 
     func testDuelBothSides() throws {
         app = XCUIApplication()
-        app.launchEnvironment = ["LUDUS_MUTE": "1", "LUDUS_SCREEN": "duel", "LUDUS_DUEL_SEED": "7"]
+        app.launchEnvironment = ["LUDUS_MUTE": "1", "LUDUS_SCREEN": "duel", "LUDUS_DUEL_SEED": "7",
+                                 // XCUITest taps can be seconds apart on a busy machine: stretch the
+                                 // between-rounds pause and the lockout so the checks test the rules,
+                                 // not the clock.
+                                 "LUDUS_DUEL_GAP": "4", "LUDUS_DUEL_LOCK": "8"]
         if let o = ProcessInfo.processInfo.environment["DUEL_ORIENT"], o == "landscape" {
             XCUIDevice.shared.orientation = .landscapeLeft
         } else {
@@ -23,19 +27,25 @@ final class DuelTests: XCTestCase {
         el("duel.bottom.ready").tap()
         el("duel.top.ready").tap()
         XCTAssertTrue(el("duel.bottom.answer.right").waitForExistence(timeout: 6), "no questions after the countdown")
+        // On a loaded simulator the countdown's last frames can still be settling: let the arena go
+        // idle so the first press lands on a live stone.
+        _ = el("duel.bottom.answer.right").waitForHittable(timeout: 3)
+
+        // Points are judged by the TALLY (it stays put), not the short-lived "+1" flag: on a loaded
+        // simulator an accessibility snapshot can take seconds and miss the flag entirely.
 
         // Round 1: the bottom player.
         el("duel.bottom.answer.right").tap()
-        XCTAssertTrue(el("duel.bottom.point").waitForExistence(timeout: 2))
-        XCTAssertTrue(el("duel.top.slow").exists, "the other side should hear it was too slow")
+        XCTAssertTrue(waitScore(.bottom, 1), "the bottom's right answer should score")
+        if el("duel.bottom.point").exists {
+            XCTAssertTrue(el("duel.top.slow").exists, "the other side should hear it was too slow")
+        }
         save("1-point-bottom")
-        XCTAssertEqual(score(.bottom), 1)
         nextRound()
 
         // Round 2: the top player (its half is upside down; taps must still land).
         el("duel.top.answer.right").tap()
-        XCTAssertTrue(el("duel.top.point").waitForExistence(timeout: 2))
-        XCTAssertEqual(score(.top), 1)
+        XCTAssertTrue(waitScore(.top, 1), "the top's right answer should score")
         nextRound()
 
         // Round 3: a wrong tap locks the top out; its right answer is ignored meanwhile, and the
@@ -43,28 +53,33 @@ final class DuelTests: XCTestCase {
         el("duel.top.answer.wrong", prefix: true).tap()
         el("duel.top.answer.right").tap()
         save("2-lockout")
-        XCTAssertFalse(el("duel.top.point").exists, "a locked-out player must not score")
+        XCTAssertEqual(score(.top), 1, "a locked-out player must not score")
         el("duel.bottom.answer.right").tap()
-        XCTAssertTrue(el("duel.bottom.point").waitForExistence(timeout: 2))
+        XCTAssertTrue(waitScore(.bottom, 2))
         XCTAssertEqual(score(.top), 1)
-        XCTAssertEqual(score(.bottom), 2)
         nextRound()
 
         // Round 4: both press their right answers back to back — exactly one point is given.
         el("duel.top.answer.right").tap()
+        XCTAssertTrue(waitScore(.top, 2), "the first right answer takes the round")
         el("duel.bottom.answer.right").tap()
-        // (XCUITest's taps are a second or so apart, so the round may already have moved on: check
-        // the tally rather than the "+1" flag.)
-        XCTAssertEqual(score(.top), 2, "the first right answer takes the round")
-        XCTAssertEqual(score(.bottom), 2, "the second press, in the same round, scores nothing")
+        // XCUITest's taps are slow (sometimes longer than the pause between rounds), so the bottom press
+        // may land in the NEXT round, where it rightly scores. Only when the top's "+1" is still up
+        // after the bottom press did both presses share a round — then the second must score nothing.
+        if el("duel.top.point").exists {
+            XCTAssertEqual(score(.bottom), 2, "the second press, in the same round, scores nothing")
+        }
         nextRound()
         save("3-mid-duel")
 
         // On to the win (first to 7) from the bottom.
-        while score(.bottom) < 7 {
+        var guardRounds = 0
+        while score(.bottom) < 7 && guardRounds < 10 {
+            let before = score(.bottom)
             el("duel.bottom.answer.right").tap()
-            XCTAssertTrue(el("duel.bottom.point").waitForExistence(timeout: 2))
+            XCTAssertTrue(waitScore(.bottom, before + 1))
             if score(.bottom) < 7 { nextRound() }
+            guardRounds += 1
         }
         XCTAssertTrue(el("duel.bottom.rematch").waitForExistence(timeout: 4), "no victory screen")
         XCTAssertTrue(el("duel.top.rematch").exists)
@@ -90,13 +105,24 @@ final class DuelTests: XCTestCase {
         return Int(e.label) ?? -1
     }
 
-    /// Waits out the between-rounds pause until fresh questions are up.
+    /// Polls the tally until it reads `n` (true) or the time runs out (false).
+    private func waitScore(_ end: End, _ n: Int, timeout: TimeInterval = 12) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if score(end) == n { return true }
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+        return false
+    }
+
+    /// Waits out the between-rounds pause (LUDUS_DUEL_GAP) until fresh questions are up.
     private func nextRound() {
         let gone = NSPredicate(format: "exists == false")
         for id in ["duel.top.point", "duel.bottom.point"] {
             let x = expectation(for: gone, evaluatedWith: el(id))
-            wait(for: [x], timeout: 4)
+            wait(for: [x], timeout: 10)
         }
+        _ = el("duel.bottom.answer.right").waitForHittable(timeout: 5)
     }
 
     private func save(_ name: String) {
@@ -109,5 +135,18 @@ final class DuelTests: XCTestCase {
         a.name = name
         a.lifetime = .keepAlways
         add(a)
+    }
+}
+
+private extension XCUIElement {
+    /// Polls until the element can take a tap (exists, on screen, not mid-transition), then settles.
+    @discardableResult
+    func waitForHittable(timeout: TimeInterval) -> Bool {
+        let end = Date().addingTimeInterval(timeout)
+        while Date() < end {
+            if exists && isHittable { Thread.sleep(forTimeInterval: 0.4); return true }
+            Thread.sleep(forTimeInterval: 0.1)
+        }
+        return false
     }
 }

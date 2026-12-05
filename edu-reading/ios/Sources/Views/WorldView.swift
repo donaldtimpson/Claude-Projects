@@ -59,7 +59,7 @@ struct WorldView: View {
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack(spacing: 14) {
                                     ForEach(Array(drawStore.drawings.prefix(8).enumerated()), id: \.element.id) { i, d in
-                                        DrawArt(drawing: d).padding(6)
+                                        DrawArt(drawing: d, scenery: true).padding(6)
                                             .frame(width: 104, height: 104)
                                             .background(.white, in: RoundedRectangle(cornerRadius: 4))
                                             .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
@@ -305,6 +305,7 @@ struct ProfileEditor: View {
     @State private var face: String
     @State private var colour: UInt
     @State private var confirmDelete = false
+    @State private var answer = ""
 
     init(editing: Profile? = nil) {
         self.editing = editing
@@ -386,21 +387,29 @@ struct ProfileEditor: View {
         .overlay(RoundedRectangle(cornerRadius: 22).stroke(Color(hex: colour), lineWidth: 3))
     }
 
+    /// Removing a child's card wipes their progress and drawings, so it asks a
+    /// grown-up question first — a sibling can't do it with two taps.
     private var deleteButton: some View {
-        Button(confirmDelete ? "Tap again to remove this card" : "Remove this card") {
-            if confirmDelete {
+        Button("Remove this card") { answer = ""; confirmDelete = true }
+        .font(.andika(16, bold: true))
+        .foregroundStyle(Theme.vowel)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 12)
+        .background(Theme.paper, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.vowel, lineWidth: 1.5))
+        .alert("For grown-ups: what is six times seven?", isPresented: $confirmDelete) {
+            TextField("Answer", text: $answer).keyboardType(.numberPad)
+            Button("Remove", role: .destructive) {
+                guard answer.trimmingCharacters(in: .whitespaces) == "42" else { return }
                 let wasCurrent = editing?.id == profiles.currentID
                 if let e = editing { profiles.remove(e) }
                 if wasCurrent { progress.load(profile: profiles.currentID) }
                 dismiss()
-            } else { confirmDelete = true }
+            }
+            Button("Keep it", role: .cancel) {}
+        } message: {
+            Text("This removes the card, its progress and its drawings.")
         }
-        .font(.andika(16, bold: true))
-        .foregroundStyle(confirmDelete ? .white : Theme.vowel)
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 12)
-        .background(confirmDelete ? Theme.vowel : Theme.paper, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.vowel, lineWidth: 1.5))
     }
 
     private func done() {
