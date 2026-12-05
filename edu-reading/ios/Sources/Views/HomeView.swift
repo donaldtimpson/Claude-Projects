@@ -23,7 +23,7 @@ struct HomeView: View {
                         let hero = Group {
                             NavigationLink { SessionView() } label: { PlayCard() }
                                 .buttonStyle(.plain)
-                            NavigationLink { DrawHub() } label: { DrawCard() }
+                            NavigationLink { DrawHub() } label: { DrawCard(slim: !wide) }
                                 .buttonStyle(.plain)
                         }
                         if wide { HStack(spacing: 16) { hero } } else { VStack(spacing: 14) { hero } }
@@ -167,6 +167,9 @@ private struct PlayCard: View {
 /// The way into the Draw studio: the child's latest picture if there is one
 /// (their own work, moving), otherwise a snowman waiting to be drawn.
 private struct DrawCard: View {
+    /// On a phone the cards stack: Draw is the smaller one, so Play stays the
+    /// biggest, brightest thing on the screen.
+    var slim = false
     @Environment(Progress.self) private var progress
     private let store = DrawingStore.shared
 
@@ -177,18 +180,18 @@ private struct DrawCard: View {
                 if let d = store.drawings.first { DrawArt(drawing: d, alive: true, scenery: true) }
                 else { DrawArt(drawing: DrawLibrary.example(DrawLibrary.find("snowman") ?? DrawLibrary.all[0]), alive: true) }
             }
-            .padding(8)
-            .frame(width: 104, height: 104)
+            .padding(slim ? 5 : 8)
+            .frame(width: slim ? 70 : 104, height: slim ? 70 : 104)
             .background(.white, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             .shadow(color: .black.opacity(0.15), radius: 6, y: 3)
             VStack(alignment: .leading, spacing: 6) {
-                Text("🖍️").font(.system(size: 44))
+                Text("🖍️").font(.system(size: slim ? 32 : 44))
                 Text("Draw").font(.andika(14, bold: true)).foregroundStyle(.white.opacity(0.92))
             }
             Spacer(minLength: 0)
         }
-        .padding(18)
-        .frame(maxWidth: .infinity, minHeight: 140)
+        .padding(slim ? 12 : 18)
+        .frame(maxWidth: .infinity, minHeight: slim ? 94 : 140)
         .background(
             LinearGradient(colors: [accent, accent.mixed(with: .black, amount: 0.2)],
                            startPoint: .topLeading, endPoint: .bottomTrailing),
