@@ -526,19 +526,15 @@ struct PigeonPostView: View {
                 HUDSpace(58)
                 letterCard
                 GeometryReader { geo in
-                    // As tall as the space allows (up to a little taller than wide), and centred with
-                    // Pippa's rail right under it — no dead band of sky between the letter and the map.
-                    // The map takes all of it: each letter's view is cropped to this shape (`fill`).
-                    // The whole-world view (the youngest) keeps the world's own shape, so there are
-                    // no bands of empty sea and ice above and below it.
+                    // The map takes all the space between the letter and Pippa's rail — no dead band
+                    // of sky. Each letter's view is cropped to this shape (`fill`); the whole world
+                    // (the youngest), on a frame taller than the world, opens up the northern sea
+                    // above the Arctic, where the chart's compass rose and a ship sit (`mapCam`).
                     let full = max(200, geo.size.height - 74)
-                    let h = m.task.camera == LH.world ? min(full, geo.size.width * LH.world.height / LH.world.width) : full
                     VStack(spacing: 0) {
-                        Spacer(minLength: 0).frame(height: (full - h) * 0.4)
-                        mapArea(CGSize(width: geo.size.width, height: h)).frame(height: h)
+                        mapArea(CGSize(width: geo.size.width, height: full)).frame(height: full)
                         Spacer(minLength: 74)
                     }
-                    .animation(.easeInOut(duration: 0.5), value: h)
                     .onAppear { m.mapAspect = full / max(1, geo.size.width) }
                     .onChange(of: geo.size) { s in m.mapAspect = max(200, s.height - 74) / max(1, s.width) }
                 }
@@ -559,6 +555,18 @@ struct PigeonPostView: View {
 
     private func currentCam(_ now: Date) -> CGRect {
         LH.lerp(camFrom, camTo, LH.smooth(now.timeIntervalSince(camStart) / 0.7))
+    }
+
+    /// A view rect fitted to the map frame's shape. A rect shorter than the frame (the whole world in
+    /// portrait) grows taller, but never past the Antarctic ice: the ice band stays on the bottom
+    /// edge and the extra room is open northern sea. Continuous in `r`, so camera moves stay smooth.
+    private func mapCam(_ r: CGRect, _ size: CGSize) -> CGRect {
+        let a = size.height / max(1, size.width)
+        let h = r.width * a
+        guard h > r.height else { return r }
+        var g = CGRect(x: r.minX, y: r.midY - h / 2, width: r.width, height: h)
+        if g.maxY > LH.world.maxY { g.origin.y -= min(g.maxY - LH.world.maxY, (h - r.height) / 2) }
+        return g
     }
 
     // MARK: The letter (the call)
@@ -600,7 +608,7 @@ struct PigeonPostView: View {
     private func mapArea(_ size: CGSize) -> some View {
         TimelineView(.animation(paused: m.phase != .playing)) { tl in
             let now = tl.date
-            let cam = LH.Camera(currentCam(now), size)
+            let cam = LH.Camera(mapCam(currentCam(now), size), size)
             ZStack {
                 Canvas { ctx, sz in draw(&ctx, LH.Camera(cam.rect, sz), now) }
                     .clipShape(RoundedRectangle(cornerRadius: 18))
@@ -702,6 +710,70 @@ struct PigeonPostView: View {
     }
 
     // MARK: Drawing the map
+    /// When the whole world sits in a tall frame, the open sea above the Arctic gets an old chart's
+    /// furniture: a compass rose (north up) on the left and a little ship on the right.
+    private func drawNorthSea(_ c: GraphicsContext, vis: CGRect, now: Date) {
+        let room = LH.world.minY - vis.minY           // map units of sea above the drawn world
+        guard room > 70 else { return }
+        // A tall frame (a phone) has room for the chart's title scroll as well.
+        let titled = room > 260
+        let cy = vis.minY + room * (titled ? 0.64 : 0.55)
+        let r = min(150, room * (titled ? 0.2 : 0.36))
+        let ink = Color(hex: 0xfdf6e3)
+        if titled { drawCartouche(c, at: CGPoint(x: LH.world.midX, y: vis.minY + room * 0.28), size: min(64, room * 0.085)) }
+        var rc = c
+        rc.translateBy(x: LH.world.minX + 150, y: cy)
+        rc.opacity = 0.9
+        rc.stroke(Path(ellipseIn: CGRect(x: -r * 0.78, y: -r * 0.78, width: r * 1.56, height: r * 1.56)), with: .color(ink.opacity(0.7)), lineWidth: r * 0.03)
+        rc.stroke(Path(ellipseIn: CGRect(x: -r * 0.62, y: -r * 0.62, width: r * 1.24, height: r * 1.24)), with: .color(ink.opacity(0.45)), lineWidth: r * 0.02)
+        // Eight points: the four long ones split light/dark like an engraved rose.
+        for k in 0..<8 {
+            let long = k % 2 == 0
+            let len = r * (long ? 0.95 : 0.55), wid = r * (long ? 0.16 : 0.11)
+            let ang = Double(k) * .pi / 4
+            var pc = rc
+            pc.rotate(by: .radians(ang))
+            var left = Path(); left.move(to: .zero); left.addLine(to: CGPoint(x: 0, y: -len)); left.addLine(to: CGPoint(x: -wid, y: -wid)); left.closeSubpath()
+            var right = Path(); right.move(to: .zero); right.addLine(to: CGPoint(x: 0, y: -len)); right.addLine(to: CGPoint(x: wid, y: -wid)); right.closeSubpath()
+            pc.fill(left, with: .color(k == 0 ? Color(hex: 0xc0392b) : ink))
+            pc.fill(right, with: .color(k == 0 ? Color(hex: 0x8e2a1f) : Color(hex: 0x9c7b33)))
+        }
+        rc.fill(Path(ellipseIn: CGRect(x: -r * 0.07, y: -r * 0.07, width: r * 0.14, height: r * 0.14)), with: .color(Color(hex: 0x9c7b33)))
+        rc.draw(Text("N").font(.system(size: r * 0.34, weight: .black, design: .serif)).foregroundColor(ink),
+                at: CGPoint(x: 0, y: -r * 1.18))
+        // A ship bobbing along the top of the chart.
+        let bob = CGFloat(sin(now.timeIntervalSinceReferenceDate * 1.3)) * 3
+        var sc = c
+        sc.translateBy(x: LH.world.maxX - 190, y: cy + bob)
+        sc.rotate(by: .degrees(sin(now.timeIntervalSinceReferenceDate * 1.1) * 3))
+        sc.draw(Text("⛵").font(.system(size: r * 0.9)), at: .zero)
+    }
+
+    /// A parchment scroll across the top of the chart: ORBIS TERRARUM ("the circle of the lands",
+    /// the Romans' name for the whole world).
+    private func drawCartouche(_ c: GraphicsContext, at p: CGPoint, size fs: CGFloat) {
+        let text = c.resolve(Text("ORBIS TERRARUM").font(.system(size: fs, weight: .bold, design: .serif))
+            .foregroundColor(Color(hex: lhInk)))
+        let tw = text.measure(in: CGSize(width: 2000, height: 400)).width
+        let w = tw + fs * 2.2, h = fs * 1.9
+        let body = CGRect(x: p.x - w / 2, y: p.y - h / 2, width: w, height: h)
+        let paper = Color(hex: 0xf6ead0), shade = Color(hex: 0xd9c393), edge = Color(hex: 0x9c7b33)
+        // Rolled ends: a curl on each side, a little lower and darker than the face.
+        for side in [-1.0, 1.0] as [CGFloat] {
+            let x = side < 0 ? body.minX : body.maxX
+            let curl = CGRect(x: x - fs * 0.55, y: body.minY + fs * 0.25, width: fs * 1.1, height: h)
+            c.fill(Path(roundedRect: curl, cornerRadius: fs * 0.5), with: .color(shade))
+            c.stroke(Path(roundedRect: curl, cornerRadius: fs * 0.5), with: .color(edge), lineWidth: fs * 0.05)
+        }
+        c.fill(Path(roundedRect: body.offsetBy(dx: 0, dy: fs * 0.12), cornerRadius: fs * 0.2), with: .color(.black.opacity(0.18)))
+        c.fill(Path(roundedRect: body, cornerRadius: fs * 0.2), with: .linearGradient(
+            Gradient(colors: [paper, shade]), startPoint: CGPoint(x: 0, y: body.minY), endPoint: CGPoint(x: 0, y: body.maxY)))
+        c.stroke(Path(roundedRect: body, cornerRadius: fs * 0.2), with: .color(edge), lineWidth: fs * 0.06)
+        c.stroke(Path(roundedRect: body.insetBy(dx: fs * 0.22, dy: fs * 0.22), cornerRadius: fs * 0.12),
+                 with: .color(Color(hex: 0xb2442e).opacity(0.45)), lineWidth: fs * 0.03)
+        c.draw(text, at: CGPoint(x: p.x, y: p.y + fs * 0.04))
+    }
+
     private func draw(_ ctx: inout GraphicsContext, _ cam: LH.Camera, _ now: Date) {
         let full = CGRect(origin: .zero, size: cam.size)
         ctx.fill(Path(full), with: .linearGradient(Gradient(colors: [Color(hex: 0x6fb6d6), Color(hex: 0x3f87b3)]),
@@ -734,6 +806,7 @@ struct PigeonPostView: View {
         var isLatLon = false
         if case .latlon = task.target { isLatLon = true }
         LH.drawGrid(c, step: isLatLon ? 15 : 30, alpha: isLatLon ? 0.35 : 0.12, line: line * (isLatLon ? 1.4 : 1), color: .white)
+        drawNorthSea(c, vis: vis, now: now)
 
         // Land.
         let land = Color(hex: 0xe9dcb8)

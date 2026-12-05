@@ -8,7 +8,9 @@ import SwiftUI
 // (Gradus) and the three laurels. Static apart from a one-off entrance, so it idles at 0%.
 //
 // On an iPad held sideways the vista becomes a full-height left column with the seal and name over
-// its fade, and the five tablets stand beside it; upright, the vista is shorter so all five fit.
+// its fade, and the five tablets stand beside it. Upright (phone or iPad) the vista is a band across
+// the top ~30% of the screen — cropped, never squashed — with the seal and name over its fade, so
+// all five tablets fit below it without scrolling.
 
 /// Where each world lives on the map (mirrors HomeView `landmarks`): the place's name, its chrome
 /// key (Seal<key>, Vista<key>) and its wax colour.
@@ -32,8 +34,14 @@ private enum Page {
     static let paper2 = Color(hex: 0xe4cd9b)
     static let tablet = Color(hex: 0xf8edd3)
     static let gilt = Color(hex: 0xc99a3a)
-    static let heroH: CGFloat = 318
-    static let heroWideH: CGFloat = 236        // upright iPad: shorter, so all five tablets fit
+    /// Upright: the vista's share of the screen height (status bar included) — a phone, and an
+    /// upright iPad (whose tablets are a little taller: one more line of room for the premise).
+    static let heroShare: CGFloat = 0.3
+    static let heroShareWide: CGFloat = 0.25
+    /// How far the seal-and-name header rides up onto the vista's fade.
+    static let headerLift: CGFloat = 64
+    /// The baked vistas' shape (width ÷ height, 1290 × 1032).
+    static let vistaAspect: CGFloat = 1290.0 / 1032.0
 }
 
 struct WorldView: View {
@@ -66,19 +74,19 @@ struct WorldView: View {
                 if landscape {
                     sideBySide(size: geo.size, insets: ins)
                 } else {
+                    // Upright: the vista as a band (~30% of the screen, cropped to fit), the seal and
+                    // name on its fade, then the five tablets — all in view without scrolling (the
+                    // Temple's duel invitation may sit below the fold; its chip is up top too).
+                    let full = geo.size.height + ins.top + ins.bottom
+                    let heroTotal = (full * (wide ? Page.heroShareWide : Page.heroShare)).rounded()
                     ScrollView(showsIndicators: false) {
                         VStack(spacing: 0) {
-                            hero(width: geo.size.width, height: wide ? Page.heroWideH : Page.heroH, topInset: ins.top)
-                            if wide {
-                                // Upright iPad: seal beside the name, phone-sized tablets (the stage
-                                // already scales them up), so all five fit under the vista.
-                                sideHeader.padding(.top, -44)
-                            } else {
-                                header(wide: false).padding(.top, -48)
-                            }
-                            tablets(wide: false)
+                            hero(width: geo.size.width, height: heroTotal - ins.top, topInset: ins.top)
+                            sideHeader(compact: !wide).padding(.top, -Page.headerLift)
+                            tablets(wide: false, compact: !wide)
                                 .frame(maxWidth: wide ? 600 : .infinity)
-                                .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, wide ? 24 : 40)
+                                .padding(.horizontal, wide ? 16 : 14).padding(.top, 8)
+                                .padding(.bottom, wide ? 24 : 28)
                         }
                     }
                     .ignoresSafeArea(edges: .top)
@@ -114,11 +122,11 @@ struct WorldView: View {
         return games.filter { $0.medal < .gold }.min { lv($0) < lv($1) }
     }
 
-    private func tablets(wide: Bool) -> some View {
+    private func tablets(wide: Bool, compact: Bool = false) -> some View {
         let next = suggested?.id
-        return VStack(spacing: wide ? 14 : 12) {
+        return VStack(spacing: wide ? 14 : compact ? 8 : 12) {
             ForEach(Array(games.enumerated()), id: \.element.id) { i, spec in
-                GameTablet(spec: spec, wax: place.wax, wide: wide, suggested: spec.id == next) { if let id = spec.game { active = id } }
+                GameTablet(spec: spec, wax: place.wax, wide: wide, compact: compact, suggested: spec.id == next) { if let id = spec.game { active = id } }
                     .opacity(shown ? 1 : 0)
                     .offset(y: shown ? 0 : 24)
                     .animation(.spring(response: 0.5, dampingFraction: 0.8).delay(0.12 + Double(i) * 0.06), value: shown)
@@ -175,15 +183,28 @@ struct WorldView: View {
     private func hero(width: CGFloat, height: CGFloat, topInset: CGFloat) -> some View {
         GeometryReader { g in
             let pull = max(0, g.frame(in: .named(LudusStage<EmptyView>.space)).minY)
-            Image("Vista" + place.key).resizable().aspectRatio(contentMode: .fill)
-                .frame(width: width, height: height + topInset + pull)
+            let frameH = height + topInset + pull
+            let fade = min(130, height * 0.62)
+            // The painting at its own shape (never squashed), cropped: its landmark (≈ 1/3 down the
+            // vista) is centred in the clear band between the status bar and the fade.
+            let imgW = max(width, frameH * Page.vistaAspect)
+            let imgH = imgW / Page.vistaAspect
+            let clearMid = (topInset + frameH - fade * 0.5) / 2
+            let shift = min(max(0, imgH * 0.33 - clearMid), max(0, imgH - frameH))
+            Image("Vista" + place.key).resizable()
+                .frame(width: imgW, height: imgH)
+                .offset(y: -shift)
+                .frame(width: width, height: frameH, alignment: .top)
                 .scaleEffect(shown ? 1 : 1.12, anchor: .center)
                 .animation(.easeOut(duration: 0.9), value: shown)
                 .clipped()
                 .overlay(alignment: .bottom) {
-                    LinearGradient(colors: [Page.paper.opacity(0), Page.paper.opacity(0.85), Page.paper],
+                    // Deep enough for the seal and name that sit on it to read clearly.
+                    LinearGradient(stops: [.init(color: Page.paper.opacity(0), location: 0),
+                                           .init(color: Page.paper.opacity(0.82), location: 0.5),
+                                           .init(color: Page.paper, location: 0.85)],
                                    startPoint: .top, endPoint: .bottom)
-                        .frame(height: 120)
+                        .frame(height: fade + 3).offset(y: 3)   // past the clip edge: no hairline seam
                 }
                 .overlay(alignment: .top) {
                     LinearGradient(colors: [.black.opacity(0.35), .clear], startPoint: .top, endPoint: .bottom)
@@ -194,26 +215,27 @@ struct WorldView: View {
         .frame(height: height + topInset)
     }
 
-    /// The upright-iPad header: seal on the left, subject / name / tally beside it.
-    private var sideHeader: some View {
+    /// The upright header, on the vista's fade: seal on the left, subject / name / tally beside it.
+    /// `compact` = phone.
+    private func sideHeader(compact: Bool) -> some View {
         let n = games.count
         let won = games.filter(\.won).count
-        return HStack(spacing: 18) {
+        let seal: CGFloat = compact ? 70 : 96
+        return HStack(spacing: compact ? 12 : 18) {
             SealStack(key: place.key, progress: SealProgress(n: n, done: won))
-                .frame(width: 100, height: 100)
+                .frame(width: seal, height: seal)
                 .shadow(color: .black.opacity(0.25), radius: 3, y: 2)
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: compact ? 1 : 3) {
                 Text(world.subject.uppercased())
-                    .font(luCinzel(15, bold: true)).tracking(2).foregroundStyle(waxInk(place.wax, 25))
+                    .font(luCinzel(compact ? 12 : 15, bold: true)).tracking(2).foregroundStyle(waxInk(place.wax, 25))
                 ZStack {
-                    Text(place.name.uppercased()).foregroundStyle(Color(hex: 0xfff5dc).opacity(0.6)).offset(y: 0.8)
+                    Text(place.name.uppercased()).foregroundStyle(Color(hex: 0xfff5dc).opacity(0.7)).offset(y: 0.8)
                     Text(place.name.uppercased()).foregroundStyle(Prov.ink)
                 }
-                .font(luCinzel(32)).tracking(0.8).lineLimit(1).minimumScaleFactor(0.6)
+                .font(luCinzel(compact ? 25 : 32)).tracking(0.8).lineLimit(1).minimumScaleFactor(0.6)
                 Text(won == 0 ? "\(n) games to win" : won >= n ? "Every game won — Ave!" : "\(won) of \(n) games won")
-                    .font(luGaramond(18, semibold: true)).foregroundStyle(Prov.ink.opacity(0.75))
+                    .font(luGaramond(compact ? 15 : 18, semibold: true)).foregroundStyle(Prov.ink.opacity(0.78))
             }
-            .padding(.top, 30)
         }
         .frame(maxWidth: 600 - 32, alignment: .leading)
         .padding(.horizontal, 16)
@@ -267,13 +289,16 @@ private struct GameTablet: View {
     let spec: GameSpec
     let wax: UInt
     var wide = false
+    /// Phone: a tighter tablet (smaller roundel, two-line premise) so all five fit on one screen.
+    var compact = false
     var suggested = false
     let onPlay: () -> Void
     @State private var speaking = false
 
     var body: some View {
         let reached = spec.game.map { LudusProgress.maxLevel($0.rawValue) } ?? 0
-        HStack(spacing: wide ? 16 : 12) {
+        let roundel: CGFloat = wide ? 72 : compact ? 54 : 62
+        HStack(spacing: wide ? 16 : compact ? 10 : 12) {
             Button {
                 Haptics.light()
                 withAnimation(.spring(response: 0.25, dampingFraction: 0.5)) { speaking = true }
@@ -286,9 +311,9 @@ private struct GameTablet: View {
                                                  center: UnitPoint(x: 0.35, y: 0.3), startRadius: 2, endRadius: 40))
                     Circle().strokeBorder(Page.gilt, lineWidth: 2.5)
                     Circle().strokeBorder(Color.black.opacity(0.2), lineWidth: 0.8).padding(4)
-                    GameEmblem(icon: spec.icon, size: wide ? 36 : 30)
+                    GameEmblem(icon: spec.icon, size: wide ? 36 : compact ? 27 : 30)
                 }
-                .frame(width: wide ? 72 : 62, height: wide ? 72 : 62)
+                .frame(width: roundel, height: roundel)
                 .shadow(color: speaking ? Page.gilt : .black.opacity(0.18), radius: speaking ? 8 : 2, y: 1.5)
                 .scaleEffect(speaking ? 1.08 : 1)
                 .overlay(alignment: .bottomTrailing) {
@@ -298,7 +323,7 @@ private struct GameTablet: View {
                         .background(Circle().fill(Prov.ink.opacity(0.85)).overlay(Circle().strokeBorder(Page.gilt, lineWidth: 1)))
                         .offset(x: 3, y: 3)
                 }
-                .padding(.vertical, 4)
+                .padding(.vertical, compact ? 0 : 4)
                 .contentShape(Rectangle())
             }
             .buttonStyle(PlaqueButtonStyle())
@@ -306,20 +331,21 @@ private struct GameTablet: View {
 
             Button(action: onPlay) {
                 HStack(spacing: wide ? 14 : 10) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(spec.title.uppercased()).font(luCinzel(wide ? 18 : 16)).foregroundStyle(Prov.ink)
+                    VStack(alignment: .leading, spacing: compact ? 1 : 3) {
+                        Text(spec.title.uppercased()).font(luCinzel(wide ? 18 : compact ? 15 : 16)).foregroundStyle(Prov.ink)
                             .lineLimit(1).minimumScaleFactor(0.7)
-                        Text(spec.premise).font(luGaramond(wide ? 17 : 15)).foregroundStyle(Prov.ink.opacity(0.75))
-                            .lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                        Text(spec.premise).font(luGaramond(wide ? 17 : compact ? 14 : 15)).foregroundStyle(Prov.ink.opacity(0.75))
+                            .lineLimit(compact ? 2 : 3).minimumScaleFactor(compact ? 0.8 : 1)
+                            .fixedSize(horizontal: false, vertical: true)
                             .multilineTextAlignment(.leading)
                         // How far the child has climbed, and the wreaths ahead — the same picture as in the game.
                         LaurelPath(goal: spec.goal, level: reached, best: reached, style: .parchment, showMarker: false)
-                            .padding(.top, 2)
+                            .padding(.top, compact ? 0 : 2)
                     }
                     Spacer(minLength: 2)
                     Image(systemName: "play.fill").font(.system(size: wide ? 19 : 16, weight: .black))
                         .foregroundStyle(Color(hex: 0xfff3d6))
-                        .frame(width: wide ? 50 : 42, height: wide ? 50 : 42)
+                        .frame(width: wide ? 50 : compact ? 38 : 42, height: wide ? 50 : compact ? 38 : 42)
                         .background(Circle().fill(Prov.red).overlay(Circle().strokeBorder(Page.gilt, lineWidth: 1.5)))
                         .modifier(Breathe(on: suggested))
                 }
@@ -328,7 +354,7 @@ private struct GameTablet: View {
             .buttonStyle(PlaqueButtonStyle())
             .accessibilityLabel("Play \(spec.title). \(spec.premise)")
         }
-        .padding(.horizontal, wide ? 18 : 12).padding(.vertical, wide ? 14 : 12)
+        .padding(.horizontal, wide ? 18 : 12).padding(.vertical, wide ? 14 : compact ? 8 : 12)
         .background(
             RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Page.tablet)
                 .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)

@@ -89,8 +89,6 @@ private func ttnMakeFruit(division: Bool, target: Int, maxMul: Int, right: Bool,
 
 @MainActor
 private final class TTNEngine: ArcadeModel {
-    /// Fruit mid-flight follow arcs aimed in points across the old field: a turn re-throws.
-    override var pausesOnRelayout: Bool { true }
     @Published private(set) var target = 2
     @Published private(set) var division = false
     @Published private(set) var tableIndex = 0
@@ -122,7 +120,8 @@ private final class TTNEngine: ArcadeModel {
     // Continuous tuning: gravity (pt/s² on an 800-pt field), seconds between launches, fruit radius.
     private var gravity: CGFloat { CGFloat(ramp(200, 520, to: 9.5)) }
     private var interval: Double { ramp(1.7, 0.8, to: 9.5) }
-    private var radius: CGFloat { max(36, min(56, size.width * CGFloat(ramp(0.135, 0.108, to: 6)))) }
+    private var radius: CGFloat { radius(for: size.width) }
+    private func radius(for w: CGFloat) -> CGFloat { max(36, min(56, w * CGFloat(ramp(0.135, 0.108, to: 6)))) }
     var maxMul: Int { rampInt(5, 12, to: 8) }
     private var bombChance: Double { ramp(0, 0.1, from: 4, to: 9) }
     /// How often a wrong fruit is a near miss (±1, a digit swap, a neighbouring table) rather than
@@ -188,6 +187,7 @@ private final class TTNEngine: ArcadeModel {
     // MARK: Simulation (inside the Canvas draw pass — defer @Published writes)
 
     func advance(to date: Date, size: CGSize) {
+        if self.size != size { relayout(from: self.size, to: size) }
         self.size = size
         guard phase == .playing else { lastTick = nil; return }
         guard let prev = lastTick else { lastTick = date; return }
@@ -251,6 +251,30 @@ private final class TTNEngine: ArcadeModel {
             if blade[i].life <= 0 { blade.remove(at: i) }
         }
         if shake > 0 { shake -= CGFloat(dt) }
+    }
+
+    /// Turning the iPad mid-throw: everything in the air is carried into the new field as the same
+    /// FRACTION of it. Gravity scales with the field's height and time is untouched, so scaling
+    /// x/vx by the width ratio and y/vy by the height ratio keeps every arc landing where it would
+    /// have — play just carries on.
+    private func relayout(from old: CGSize, to new: CGSize) {
+        guard old.width > 0, old.height > 0, new.width > 0, new.height > 0 else { return }
+        let sx = new.width / old.width, sy = new.height / old.height
+        let r = radius(for: new.width)
+        for i in fruit.indices {
+            fruit[i].x *= sx; fruit[i].vx *= sx; fruit[i].y *= sy; fruit[i].vy *= sy
+            fruit[i].r = r
+        }
+        for i in halves.indices {
+            halves[i].x *= sx; halves[i].vx *= sx; halves[i].y *= sy; halves[i].vy *= sy
+            halves[i].r = r
+        }
+        for i in particles.indices { particles[i].x *= sx; particles[i].y *= sy }
+        for i in splats.indices { splats[i].x *= sx; splats[i].y *= sy }
+        for i in floaters.indices {
+            floaters[i].x = min(max(floaters[i].x * sx, 120), max(120, new.width - 120)); floaters[i].y *= sy
+        }
+        blade.removeAll()
     }
 
     private func spawnOne() {
