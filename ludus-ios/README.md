@@ -168,7 +168,7 @@ before "Who's playing?" is asked again; default 600).
 | Polyphemus Is Hungry | Feed the Cyclops only foods with his sound. | `polyphemus` |
 | Scriptorium | Hear each sound of the word, then catch the letters that spell it. | `scrollCatcher` |
 | Minerva's Owl | Aim the owl at the moth with the right kind of word. | `minervaOwl` |
-| Stepping Stones | Lay the word stones in sentence order so the frog can hop home. | `wordBridge` |
+| Rana's Editor | Rana the frog hops home on your sentence — build it right: capitals, commas, the right word. | `wordBridge` |
 | Synonym Snake | Eat the words that fit the sign — dodge the rest. | `synonymSnake` |
 
 ### The Colosseum — Logic & Puzzles
