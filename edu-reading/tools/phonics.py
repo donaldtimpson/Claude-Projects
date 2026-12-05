@@ -13,6 +13,9 @@ sentence that sneaks in "for" at the digraph stage fails the build instead of
 reaching a child.
 
     python3 phonics.py lint              # check (exit 1 on any problem)
+
+`lint` also holds the pictures to account: no emoji may stand for two different
+words, and every photo must be reachable, used and credited.
     python3 phonics.py fill              # add `parts` to words that lack them
     python3 phonics.py parts <word>...   # show how words would segment
 """
@@ -179,6 +182,84 @@ def lint(d):
     words = [w["word"] for w in d["words"]]
     for dup in {x for x in words if words.count(x) > 1}:
         errs.append(f"word '{dup}' appears twice")
+    return errs + lint_pictures(d) + lint_photos(d)
+
+
+def _bare(e):
+    return e.replace("️", "")
+
+
+def lint_pictures(d):
+    """A picture may only stand for a word a four-year-old would name it. The
+    cheapest violation to catch: one emoji doing duty for two different words —
+    🐛 as "bug" and as "caterpillar", 🧸 as "toy" and as "teddy". Whichever word
+    the child says, Sound Hunt and First Sound mark one of them wrong."""
+    errs = []
+    owner = {}
+    for p in d["pictureWords"]:
+        for e in p["images"]:
+            owner.setdefault(_bare(e), []).append(p["word"].lower())
+    for e, ws in owner.items():
+        if len(set(ws)) > 1:
+            errs.append(f"picture {e} stands for several picture words: {sorted(set(ws))}")
+
+    def same(a, b):        # "cats" may share the cat's picture
+        return a == b or a == b + "s" or b == a + "s"
+
+    def check(word, e, label):
+        for other in owner.get(_bare(e), []):
+            if not same(word.lower(), other):
+                errs.append(f"{label} '{word}' {e} is also the picture for '{other}'")
+
+    for w in d["words"]:
+        if w.get("image"):
+            check(w["word"], w["image"], "word")
+    for rs in d["rhymeSets"]:
+        if len(rs["words"]) < 2:
+            errs.append(f"rhyme set {[x['word'] for x in rs['words']]} has fewer than two words")
+        for x in rs["words"]:
+            if x.get("image"):
+                check(x["word"], x["image"], "rhyme word")
+    return errs
+
+
+def lint_photos(d):
+    """Photos are found by name — <word>, <word>-2, <word>-3 … — and the app stops
+    at the first gap, so a hole hides every photo after it. Every photo needs a
+    picture word to show it, and a credit (CC BY obliges naming the photographer)."""
+    app = os.path.join(ROOT, "edu-reading/ios/Resources")
+    cat = os.path.join(app, "Assets.xcassets")
+    if not os.path.isdir(cat):
+        return []
+    errs = []
+    assets = {n[:-len(".imageset")] for n in os.listdir(cat) if n.endswith(".imageset")}
+    words = {p["word"] for p in d["pictureWords"]}
+    claimed = set()
+    for w in words:
+        n = 1 if w in assets else 0
+        while n and f"{w}-{n + 1}" in assets:
+            n += 1
+        if n:
+            claimed |= {w} | {f"{w}-{i}" for i in range(2, n + 1)}
+        elif any(a.startswith(w + "-") and a[len(w) + 1:].isdigit() for a in assets):
+            errs.append(f"photo '{w}-N' exists but '{w}' does not")
+    for a in sorted(assets - claimed):
+        errs.append(f"photo '{a}' is not shown by any picture word (missing word, or a gap in its numbering)")
+    for p in d["pictureWords"]:
+        if not p["images"] and p["word"] not in assets:
+            errs.append(f"picture word '{p['word']}' has neither a photo nor an emoji")
+    try:
+        credits = json.load(open(os.path.join(app, "Content/photo-credits.json")))
+    except FileNotFoundError:
+        return errs
+    credited = {c["asset"] for c in credits}
+    for a in sorted(assets - credited):
+        errs.append(f"photo '{a}' has no entry in photo-credits.json")
+    for a in sorted(credited - assets):
+        errs.append(f"photo-credits.json credits '{a}', which is not in the asset catalog")
+    for c in credits:
+        if c["asset"] in assets and c["asset"] != c["word"] and not c["asset"].startswith(c["word"] + "-"):
+            errs.append(f"credit for '{c['asset']}' names the word '{c['word']}'")
     return errs
 
 
@@ -206,7 +287,7 @@ def main():
     for e in errs:
         print("  ✗", e)
     if errs:
-        print(f"{len(errs)} decodability problem(s) in reading.json"); sys.exit(1)
+        print(f"{len(errs)} problem(s) in reading.json"); sys.exit(1)
     print(f"decodable: {len(d['words'])} words, {len(d['sentences'])} sentences, "
           f"{len(d['heartWords'])} heart words")
 
