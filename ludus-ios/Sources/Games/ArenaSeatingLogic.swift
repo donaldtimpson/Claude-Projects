@@ -115,11 +115,20 @@ enum ASWhy: Equatable {
     case naked
     case hidden(unit: Int)
     case pair(unit: Int)
+    /// A fan confined, inside unit `from`, to the seats it shares with unit `to`, so the rest of
+    /// `to` can't have it (pointing: box → row/column; claiming: row/column → box).
+    case pointing(from: Int, to: Int, value: Int)
     case sight(clue: Int)
     case cage(cage: Int)
 }
 
-struct ASStep: Equatable { let cell: Int, value: Int; let why: ASWhy }
+struct ASStep: Equatable {
+    let cell: Int, value: Int
+    let why: ASWhy
+    /// A hidden single that an advanced step made possible: the unit where the fan now has only
+    /// this seat (`why` is the advanced step that ruled out the others).
+    var via: Int? = nil
+}
 
 struct ASSolver {
     let p: ASPuzzle
@@ -127,6 +136,7 @@ struct ASSolver {
     var val: [Int]                  // -1 = empty
     var cand: [Int]                 // bitmask of fans that may still sit here
     var elimBy: [ASWhy?]            // the advanced reason that last narrowed a seat
+    var elimVal: [[ASWhy?]]         // per seat and fan: the advanced reason that ruled it out
     private(set) var broken = false
     let full: Int
 
@@ -137,6 +147,7 @@ struct ASSolver {
         val = values ?? p.sol.indices.map { p.given[$0] ? p.sol[$0] : -1 }
         cand = Array(repeating: full, count: p.n * p.n)
         elimBy = Array(repeating: nil, count: p.n * p.n)
+        elimVal = Array(repeating: Array(repeating: nil, count: p.n), count: p.n * p.n)
         for i in val.indices where val[i] >= 0 { cand[i] = 1 << val[i] }
         for i in val.indices where val[i] >= 0 {
             for q in p.peers[i] where val[q] < 0 { cand[q] &= ~(1 << val[i]) }
@@ -192,7 +203,13 @@ struct ASSolver {
                 for v in 0..<p.n where placed & (1 << v) == 0 {
                     var spot = -1, count = 0
                     for c in u where val[c] < 0 && cand[c] & (1 << v) != 0 { spot = c; count += 1 }
-                    if count == 1 { return ASStep(cell: spot, value: v, why: .hidden(unit: ui)) }
+                    if count == 1 {
+                        // If an advanced step ruled the fan out of another seat here, that step is the why.
+                        var via: ASWhy?
+                        for c in u where val[c] < 0 && c != spot { if let w = elimVal[c][v] { via = w; break } }
+                        if let via { return ASStep(cell: spot, value: v, why: via, via: ui) }
+                        return ASStep(cell: spot, value: v, why: .hidden(unit: ui))
+                    }
                 }
             }
         }
@@ -209,6 +226,8 @@ struct ASSolver {
 
     private mutating func narrow(_ cell: Int, to m: Int, _ why: ASWhy) -> Bool {
         guard val[cell] < 0, cand[cell] & ~m != 0 else { return false }
+        var gone = cand[cell] & ~m
+        while gone != 0 { elimVal[cell][gone.trailingZeroBitCount] = why; gone &= gone - 1 }
         cand[cell] &= m
         elimBy[cell] = why
         return true
@@ -227,13 +246,19 @@ struct ASSolver {
             let cells = isRow ? (0..<n).map { idx * n + $0 } : (0..<n).map { $0 * n + idx }
             if cells.allSatisfy({ val[$0] >= 0 }) { continue }
             let nearCount = near.map { p.clues[$0].count }, farCount = far.map { p.clues[$0].count }
-            var support = Array(repeating: 0, count: n)
+            // Supports under the near clue alone, the far clue alone, and both together — so a
+            // narrowed seat names the clue that really forced it.
+            var sNear = Array(repeating: 0, count: n), sFar = sNear, support = sNear
             var cur = Array(repeating: 0, count: n)
             func dfs(_ k: Int, _ used: Int) {
                 if k == n {
-                    if let a = nearCount, asVisible(cur) != a { return }
-                    if let b = farCount, asVisible(cur.reversed()) != b { return }
-                    for j in 0..<n { support[j] |= 1 << cur[j] }
+                    let okNear = nearCount.map { asVisible(cur) == $0 } ?? true
+                    let okFar = farCount.map { asVisible(cur.reversed()) == $0 } ?? true
+                    for j in 0..<n {
+                        if okNear { sNear[j] |= 1 << cur[j] }
+                        if okFar { sFar[j] |= 1 << cur[j] }
+                        if okNear && okFar { support[j] |= 1 << cur[j] }
+                    }
                     return
                 }
                 var m = cand[cells[k]] & ~used
@@ -245,8 +270,19 @@ struct ASSolver {
                 }
             }
             dfs(0, 0)
-            let why = ASWhy.sight(clue: near ?? far!)
-            for j in 0..<n where narrow(cells[j], to: support[j], why) { changed = true }
+            for j in 0..<n {
+                let c = cells[j]
+                guard val[c] < 0, cand[c] & ~support[j] != 0 else { continue }
+                // The clue that does it alone; if it takes both, the one that does more of it.
+                let soloNear = near != nil && cand[c] & sNear[j] == cand[c] & support[j]
+                let soloFar = far != nil && cand[c] & sFar[j] == cand[c] & support[j]
+                let ki: Int
+                if soloNear { ki = near! } else if soloFar { ki = far! }
+                else if let a = near, let b = far {
+                    ki = (cand[c] & ~sNear[j]).nonzeroBitCount >= (cand[c] & ~sFar[j]).nonzeroBitCount ? a : b
+                } else { ki = near ?? far! }
+                if narrow(c, to: support[j], .sight(clue: ki)) { changed = true }
+            }
             if changed { return true }
         }
         return changed
@@ -308,7 +344,7 @@ struct ASSolver {
                     let lineCells = isRow ? (0..<n).map { li * n + $0 } : (0..<n).map { $0 * n + li }
                     var hit = false
                     for c in lineCells where !box.contains(c) {
-                        if narrow(c, to: full & ~(1 << v), .pair(unit: bi)) { hit = true }
+                        if narrow(c, to: full & ~(1 << v), .pointing(from: bi, to: isRow ? li : n + li, value: v)) { hit = true }
                     }
                     if hit { return true }
                 }
@@ -323,7 +359,7 @@ struct ASSolver {
                 guard boxes.count == 1, let b = boxes.first else { continue }
                 var hit = false
                 for c in p.units[2 * n + b] where !line.contains(c) {
-                    if narrow(c, to: full & ~(1 << v), .pair(unit: li)) { hit = true }
+                    if narrow(c, to: full & ~(1 << v), .pointing(from: li, to: 2 * n + b, value: v)) { hit = true }
                 }
                 if hit { return true }
             }

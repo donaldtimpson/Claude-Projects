@@ -11,7 +11,7 @@ import SwiftUI
 // the fans do the wave and the stands behind fill up as the grid does.
 //
 // Difficulty is continuous (`d`):
-//   • I    — 2 × 2 then 3 × 3 of pictures with ONE empty seat ("which fan is missing?"), spoken;
+//   • I    — 2 × 2 then 3 × 3 of pictures, always ONE empty seat ("which fan is missing?"), spoken;
 //   • II–IV — 3 × 3 with more empty seats: full houses, then naked singles, then hidden singles;
 //   • V    — 4 × 4 with boxes (each box needs every fan too);
 //   • VI–VII — 6 × 6 boxed (pairs and pointing near the top), and SIGHTLINES: fans numbered by height,
@@ -84,8 +84,28 @@ private final class SeatModel: ArcadeModel {
     /// One right seat = one answer; bigger grids need more of them to climb.
     override func perLevel(_ level: Int) -> Int { max(6, min(36, 6 + (level - 1) * (level - 1))) }
 
+    private var resuming = false
+
+    override func resume() {
+        resuming = true
+        super.resume()
+        resuming = false
+    }
+
     override func onBegin() {
         gen += 1
+        // Back from the pause card mid-puzzle: keep the part-filled board (a 6 × 6 is a lot to lose).
+        if resuming, let p, vals.count == p.n * p.n, cheerStart == nil, !waiting {
+            if let i = wrongCell {                      // paused mid-miss: finish showing the answer
+                vals[i] = p.sol[i]; shown.insert(i); wrongCell = nil
+            }
+            conflict = nil; hint = nil
+            if vals.contains(-1) {
+                busy = false
+                armIdle()
+                return
+            }
+        }
         if score == 0 { seenKinds = [] }
         p = nil; vals = []; hint = nil; cheerStart = nil; text = ""; busy = true
         ready = nil
@@ -108,10 +128,10 @@ private final class SeatModel: ArcadeModel {
         switch kind {
         case .latin:
             if d < 1.5 || (d < 2.3 && Double.random(in: 0..<1) < 0.3) {
-                return ASRecipe(kind: .latin, n: 2, empties: d < 1.5 ? 1 : 2, tech: [.fullHouse])
+                return ASRecipe(kind: .latin, n: 2, empties: d < 2 ? 1 : 2, tech: [.fullHouse])
             }
             let tech: ASTech = d < 2.3 ? [.fullHouse] : (d < 3.3 ? [.fullHouse, .naked] : .singles)
-            return ASRecipe(kind: .latin, n: 3, empties: rampInt(1, 6, from: 1.3, to: 4.2), tech: tech)
+            return ASRecipe(kind: .latin, n: 3, empties: rampInt(1, 6, from: 2, to: 4.5), tech: tech)
         case .box4:
             return ASRecipe(kind: .box4, n: 4, bw: 2, bh: 2, empties: rampInt(6, 11, from: 4.5, to: 6.5), tech: .singles)
         case .box6:
@@ -172,7 +192,7 @@ private final class SeatModel: ArcadeModel {
         let (t, s) = prompt(for: next, fresh: fresh)
         setLine(t, fresh ? .rule : .plain)
         sayLine = s
-        if fresh || d < 3 { LibraryVoice.say(s) }
+        if (fresh || d < 3) && phase == .playing { LibraryVoice.say(s) }
         if fresh { later(4.5) { [unowned self] in withAnimation { newRule = false } } }
         armIdle()
     }
@@ -195,7 +215,7 @@ private final class SeatModel: ArcadeModel {
             return (t, t.replacingOccurrences(of: "—", with: ","))
         case .killer:
             let t = fresh ? "New: cages! The \(noun)s in a dashed cage add up to its number, with no repeats inside."
-                          : "Cages add up to their number. No repeats in a row, column or cage."
+                          : "Cages add up to their number. No repeats in a row, column\(p.boxed ? ", box" : "") or cage."
             return (t, t)
         }
     }
@@ -320,12 +340,59 @@ private final class SeatModel: ArcadeModel {
             if let q = cg.cells.first(where: { $0 != i && vals[$0] == v }) {
                 return ("There's already a \(v + 1) in this cage!", "There's already a \(v + 1) in this cage!", q)
             }
-            return ("That can't work — check the cage's \(cg.sum).", "That can't work. Check the cage's \(cg.sum).", nil)
+            if !cageCanMake(cg, with: v, at: i) {
+                return ("No way to make the cage's \(cg.sum) with a \(v + 1) here.", "No way to make the cage's \(cg.sum) with a \(v + 1) here.", nil)
+            }
         }
-        if p.kind == .sight {
-            return ("That can't work with the sightline clues.", "That can't work with the sightline clues.", nil)
+        if let k = brokenClue(v, at: i) {
+            return ("With the \(k.count) clue, a \(v + 1) can't sit here.", "With the \(k.count) clue, a \(v + 1) can't sit here.", nil)
         }
         return ("Not here — that \(p.numbers ? "number" : "fan") belongs elsewhere.", "Not here.", nil)
+    }
+
+    /// Can the cage still reach its sum (no repeats, no clash with seated fans) with `v` in seat `i`?
+    private func cageCanMake(_ cg: ASCage, with v: Int, at i: Int) -> Bool {
+        guard let p else { return true }
+        var trial = vals
+        trial[i] = v
+        let open = cg.cells.filter { trial[$0] < 0 }
+        func fits(_ c: Int, _ w: Int) -> Bool { !p.peers[c].contains { trial[$0] == w } }
+        func go(_ k: Int) -> Bool {
+            if k == open.count { return cg.cells.reduce(0) { $0 + trial[$1] + 1 } == cg.sum }
+            for w in 0..<p.n where fits(open[k], w) {
+                trial[open[k]] = w
+                if go(k + 1) { return true }
+                trial[open[k]] = -1
+            }
+            return false
+        }
+        return go(0)
+    }
+
+    /// A sightline clue whose row/column can't be filled at all with `v` in seat `i`.
+    private func brokenClue(_ v: Int, at i: Int) -> ASClue? {
+        guard let p, p.kind == .sight else { return nil }
+        for k in p.clues {
+            let line = p.line(k)
+            guard line.contains(i) else { continue }
+            var trial = vals
+            trial[i] = v
+            let both = p.clues.filter { p.line($0).sorted() == line.sorted() }
+            func ok() -> Bool { both.allSatisfy { asVisible(p.line($0).map { trial[$0] }) == $0.count } }
+            func go(_ j: Int) -> Bool {
+                if j == line.count { return ok() }
+                let c = line[j]
+                if trial[c] >= 0 { return go(j + 1) }
+                for w in 0..<p.n where !p.peers[c].contains(where: { trial[$0] == w }) {
+                    trial[c] = w
+                    if go(j + 1) { return true }
+                    trial[c] = -1
+                }
+                return false
+            }
+            if !go(0) { return k }
+        }
+        return nil
     }
 
     /// A little cheer when a row or column fills.
@@ -403,6 +470,24 @@ private final class SeatModel: ArcadeModel {
         var t: (String, String)
         var clue: Int?, cage: Int?
         var point = true
+        if let u = st.via {
+            // A hidden single unlocked by a clue, a cage, a pair or a pointing fan.
+            let un = p.unitName(u)
+            var tool = ""
+            var extra: [Int] = []
+            switch st.why {
+            case .sight(let ki): tool = "the \(p.clues[ki].count) clue"; clue = ki; extra = p.line(p.clues[ki])
+            case .cage(let ci): tool = "the \(p.cages[ci].sum) cage"; cage = ci; extra = p.cages[ci].cells
+            case .pair(let pu): tool = "a pair in this \(p.unitName(pu))"; extra = p.units[pu]
+            case .pointing(let f, let to, _): tool = "the \(p.unitName(f)) where it's stuck in one \(p.unitName(to))"; extra = p.units[f] + p.units[to]
+            default: tool = "the other clues"
+            }
+            let areaAll = Array(Set(p.units[u]).union(extra))
+            let tt = strong ? both { "\(tool.prefix(1).uppercased() + tool.dropFirst()) rules the \($0) out of the other seats in this \(un), so it can only sit here." }
+                            : both { "Where can the \($0) go in this \(un)? Use \(tool) to rule seats out." }
+            return ASHint(cell: i, value: v, area: areaAll, clue: clue, cage: cage, strong: strong,
+                          point: strong, text: tt.0, say: tt.1)
+        }
         switch st.why {
         case .fullHouse(let u):
             let un = p.unitName(u)
@@ -413,7 +498,8 @@ private final class SeatModel: ArcadeModel {
         case .naked:
             for (ui, u) in p.units.enumerated() where u.contains(i) { _ = ui; area += u }
             if p.cageOf[i] >= 0 { area += p.cages[p.cageOf[i]].cells }
-            let look = p.boxed ? "row, column and box" : "row and column"
+            let parts = ["row", "column"] + (p.boxed ? ["box"] : []) + (p.cageOf[i] >= 0 ? ["cage"] : [])
+            let look = parts.dropLast().joined(separator: ", ") + " and " + parts.last!
             t = strong ? both { "Only the \($0) fits here — every other \(noun) is already in its \(look)." }
                        : ("Check this seat's \(look): only one \(noun) is left for it.",
                           "Check this seat's \(look). Only one \(noun) is left for it.")
@@ -429,6 +515,18 @@ private final class SeatModel: ArcadeModel {
             t = strong ? both { "Two seats in this \(un) share the same two \(pl), so the others can't have them. That leaves the \($0) here." }
                        : ("Look for two seats in this \(un) that can only hold the same two \(pl) — no other seat can have those.",
                           "Look for two seats in this \(un) that can only hold the same two \(pl). No other seat can have those.")
+        case .pointing(let from, let to, let w):
+            let a = p.unitName(from), b = p.unitName(to)
+            area = Array(Set(p.units[from]).union(p.units[to]))
+            point = strong
+            let lw = label(w), sw = name(w)
+            if strong {
+                t = ("In this \(a), the \(lw) can only go in seats of one \(b), so the rest of that \(b) can't have it. That leaves the \(label(v)) here.",
+                     "In this \(a), the \(sw) can only go in seats of one \(b), so the rest of that \(b) can't have it. That leaves the \(name(v)) here.")
+            } else {
+                t = ("Where can the \(lw) go in this \(a)? Only in one \(b) — so the rest of that \(b) can't have it.",
+                     "Where can the \(sw) go in this \(a)? Only in one \(b). So the rest of that \(b) can't have it.")
+            }
         case .sight(let ki):
             let k = p.clues[ki]
             let line = p.line(k)
