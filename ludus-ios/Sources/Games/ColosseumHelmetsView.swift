@@ -121,6 +121,33 @@ struct LCClue: Hashable {
         return isOr ? "\(subject) \(p[0]), or \(p[1]). Or both!" : "\(subject) \(p[0]), and \(p[1])."
     }
 
+    /// While position words are new: what "left of" / "next to" exactly mean, in a short line under
+    /// the tablet and spoken after it. "Left of" is ANYWHERE to the left; the 🦅 helmet itself is
+    /// not next to the 🦅, so "NOT next to 🦅" allows it.
+    var hint: String? {
+        guard let t = terms.first(where: { $0.atom.isPosition }) else { return nil }
+        switch (t.atom, t.not) {
+        case (.left(let e), _): return "Anywhere to the left of the \(e.emoji) helmet"
+        case (.right(let e), _): return "Anywhere to the right of the \(e.emoji) helmet"
+        case (.next(let e), false): return "Right beside the \(e.emoji) helmet, either side"
+        case (.next(let e), true): return "Not beside it — the \(e.emoji) helmet itself is fine"
+        case (.end, false): return "The first helmet or the last one"
+        case (.end, true): return "Not the first helmet, not the last one"
+        case (.nextMus, false): return "Right beside Mus's helmet"
+        case (.nextMus, true): return "Not beside Mus's helmet"
+        case (.leftOfMus, _): return "Anywhere to the left of Mus's helmet"
+        case (.rightOfMus, _): return "Anywhere to the right of Mus's helmet"
+        default: return nil
+        }
+    }
+
+    /// The hint as speech (badges said as words).
+    var spokenHint: String? {
+        guard var h = hint else { return nil }
+        for e in LCEmblem.allCases { h = h.replacingOccurrences(of: e.emoji, with: e.word) }
+        return h.replacingOccurrences(of: " — ", with: ". ") + "."
+    }
+
     private static func phrase(_ t: LCTerm) -> String {
         let no = t.not
         switch t.atom {
@@ -149,6 +176,13 @@ struct LCPuzzle {
 }
 
 let lcRoman = ["I", "II", "III", "IV", "V"]
+/// Tablet numerals as spoken ("Tablet two"), so speech matches the "II" on the tablet.
+let lcSpokenNumber = ["one", "two", "three", "four", "five"]
+
+/// "I", "I and II", "I, II and III" (or the spoken numbers).
+func lcList(_ names: [String]) -> String {
+    names.count <= 1 ? (names.first ?? "") : names.dropLast().joined(separator: ", ") + " and " + names.last!
+}
 
 // MARK: - Generator + checker
 
@@ -167,8 +201,9 @@ enum LCGen {
         }
         switch kind {
         case .picture:
-            let n = lerp(2, 3, 1.3, 2.3)
-            return Params(n: n, ks: n == 2 ? [1] : [1, 2], colours: d < 2 ? 2 : 3, emblems: d >= 1.8)
+            // Gradus I is two helmets, one tablet (two choices); the third helmet comes in Gradus II.
+            let n = d < 2 ? 2 : lerp(2, 3, 2.0, 2.3)
+            return Params(n: n, ks: n == 2 ? [1] : [1, 2], colours: d < 2 ? 2 : 3, emblems: d >= 1.5)
         case .position:
             let n = lerp(3, 4, 2.5, 4.5)
             return Params(n: n, ks: n == 3 ? [2] : [2, 3], colours: 3, emblems: true)
@@ -404,6 +439,17 @@ enum LCGen {
         return out
     }
 
+    /// A puzzle of `kind` at `d`, dropping to easier kinds if none turns up (never fails).
+    static func makeChain(_ kind: LCKind, d: Double) -> LCPuzzle {
+        var kind = kind
+        while true {
+            if let p = make(kind, params(kind, d: d)) { return p }
+            guard kind != .picture, let k = LCKind(rawValue: kind.rawValue - 1) else { break }
+            kind = k
+        }
+        return fallback()
+    }
+
     /// The always-there easy puzzle: two helmets, "NOT 🔴".
     static func fallback() -> LCPuzzle {
         let L = LCLayout(colours: [.red, .blue], emblems: [nil, nil])
@@ -418,12 +464,16 @@ enum LCGen {
 private func lcSelfCheck() {
     var problems: [String] = []
     var made = 0, failed = 0
+    var worst: [LCKind: Double] = [:]        // slowest single make(), ms
     let start = Date()
     for kind in LCKind.allCases {
         for d in stride(from: 1.0, through: 11.0, by: 0.5) {
             let pr = LCGen.params(kind, d: d)
             for _ in 0..<40 {
-                guard let p = LCGen.make(kind, pr) else { failed += 1; continue }
+                let t0 = Date()
+                let made1 = LCGen.make(kind, pr)
+                worst[kind] = max(worst[kind] ?? 0, Date().timeIntervalSince(t0) * 1000)
+                guard let p = made1 else { failed += 1; continue }
                 made += 1
                 let ps = LCGen.problems(p)
                 if !ps.isEmpty { problems.append("\(kind) d\(d): \(ps.joined(separator: ","))") }
@@ -435,6 +485,8 @@ private func lcSelfCheck() {
             }
         }
     }
+    // Gradus I (d < 2) is always two helmets, one tablet.
+    for d in [1.0, 1.5, 1.99] where LCGen.params(.picture, d: d).n != 2 { problems.append("Gradus I not 2 helmets at \(d)") }
     // Hand-checked sentences.
     let s1 = LCClue(terms: [LCTerm(atom: .colour(.red), not: true)]).spoken
     if s1 != "Leo's helmet is not red." { problems.append("speech: \(s1)") }
@@ -449,7 +501,7 @@ private func lcSelfCheck() {
     if LCAtom.next(.star).holds(1, other: nil, L) == false || LCAtom.next(.star).holds(0, other: nil, L) { problems.append("next") }
     if !LCAtom.left(.sword).holds(0, other: nil, L) || LCAtom.left(.sword).holds(2, other: nil, L) { problems.append("left") }
     let ms = Int(Date().timeIntervalSince(start) * 1000)
-    print("LEO SELFCHECK: \(problems.isEmpty ? "OK" : problems.prefix(12).joined(separator: " | ")) — \(made) puzzles audited, \(failed) generator misses, \(ms) ms")
+    print("LEO SELFCHECK: \(problems.isEmpty ? "OK" : problems.prefix(12).joined(separator: " | ")) — \(made) puzzles audited, \(failed) generator misses, \(ms) ms; worst make() ms: \(LCKind.allCases.map { "\($0)=\(String(format: "%.1f", worst[$0] ?? 0))" }.joined(separator: " "))")
 }
 
 // MARK: - Model
@@ -487,6 +539,8 @@ private final class LeoCluesModel: ArcadeModel {
     @Published var pulse: Int?
     @Published var blamed: [Int] = []
     @Published var helps: [Bool] = []
+    /// Show + speak what position words mean (until a level past their cross-out help ends).
+    @Published var showHints = false
 
     private var gen = 0
     private var sinceBonus = 0
@@ -526,7 +580,21 @@ private final class LeoCluesModel: ArcadeModel {
             newBonus()
             return
         }
-        let p = makePuzzle()
+        // Generated off the main thread (a two-hider puzzle can take a couple dozen ms on the
+        // simulator, more on an old phone); the round starts the moment it's ready.
+        let kind = LCKind(rawValue: tier([1, 2.5, 4.5, 6.5, 8.5])) ?? .picture
+        let d0 = d, g = gen
+        if stage == .guess { stage = .cover }     // nothing can be lifted until the new row lands
+        Task.detached(priority: .userInitiated) {
+            let p = LCGen.makeChain(kind, d: d0)
+            await MainActor.run { [weak self] in
+                guard let self, self.gen == g, self.phase == .playing else { return }
+                self.start(p)
+            }
+        }
+    }
+
+    private func start(_ p: LCPuzzle) {
         let junk = hlJunk.shuffled()
         var t = Transaction(); t.disablesAnimations = true
         withTransaction(t) {
@@ -537,6 +605,7 @@ private final class LeoCluesModel: ArcadeModel {
             lifted = []; dropped = []; hop = [:]; picked = nil; right = false
             marks = [:]; chalk = []; applied = []; pulse = nil; blamed = []
             helps = p.clues.map { helpOn($0, p.kind) }
+            showHints = d < 6.5
             stage = .guess
             roundID += 1
         }
@@ -548,22 +617,22 @@ private final class LeoCluesModel: ArcadeModel {
             }
         }
         // Pre-readers hear every tablet; later on a tap reads one.
-        if d < 3.5 {
-            let lines = p.clues.enumerated().map { i, c in p.clues.count > 1 ? "Clue \(i + 1). \(c.spoken)" : c.spoken }
+        if p.two {
+            later(0.5) { LibraryVoice.say("Leo and Mus are hiding under different helmets!") }
+        } else if d < 3.5 {
+            let lines = p.clues.enumerated().map { i, c in
+                (p.clues.count > 1 ? "Tablet \(lcSpokenNumber[i]). " : "") + say(c)
+            }
             later(0.5) { LibraryVoice.say("Where's Leo? " + lines.joined(separator: " ")) }
         } else if p.kind == .lie && d < 9.5 {
             later(0.5) { LibraryVoice.say("One tablet is a lie!") }
         }
     }
 
-    private func makePuzzle() -> LCPuzzle {
-        var kind = LCKind(rawValue: tier([1, 2.5, 4.5, 6.5, 8.5])) ?? .picture
-        while true {
-            if let p = LCGen.make(kind, LCGen.params(kind, d: d)) { return p }
-            guard kind != .picture, let k = LCKind(rawValue: kind.rawValue - 1) else { break }
-            kind = k
-        }
-        return LCGen.fallback()
+    /// A tablet read aloud, with what its position words mean while they're new.
+    private func say(_ c: LCClue) -> String {
+        guard showHints, let h = c.spokenHint else { return c.spoken }
+        return c.spoken + " " + h
     }
 
     /// While a kind of clue is new, its tablet crosses helmets out for the child. Each help ends
@@ -584,7 +653,7 @@ private final class LeoCluesModel: ArcadeModel {
     /// Tapping a tablet always reads it; while its help is on it also crosses out what it rules out.
     func tapClue(_ t: Int) {
         guard phase == .playing, stage == .guess, !bonus, puzzle.clues.indices.contains(t) else { return }
-        LibraryVoice.say(puzzle.clues[t].spoken)
+        LibraryVoice.say(say(puzzle.clues[t]))
         withAnimation(.easeOut(duration: 0.15)) { pulse = t }
         later(0.7) { [unowned self] in if pulse == t { withAnimation(.easeIn(duration: 0.3)) { pulse = nil } } }
         guard helps.indices.contains(t), helps[t] else { Sfx.play(.tick); return }
@@ -648,8 +717,14 @@ private final class LeoCluesModel: ArcadeModel {
                 }
                 Sfx.play(.sparkle)
             }
-            if b.count == 1 && puzzle.liar == nil {
-                LibraryVoice.say("Clue \(b[0] + 1) says: \(puzzle.clues[b[0]].spoken)")
+            // Every miss is spoken too (pre-readers can't read the line on screen).
+            let spokenList = lcList(b.map { lcSpokenNumber[$0] })
+            if puzzle.liar != nil {
+                LibraryVoice.say("Tablets \(spokenList) \(b.count == 2 ? "both" : "all") say no. Only one tablet can lie.")
+            } else if b.count == 1 {
+                LibraryVoice.say("Tablet \(spokenList) says: \(puzzle.clues[b[0]].spoken)")
+            } else if !b.isEmpty {
+                LibraryVoice.say("Tablets \(spokenList) rule that helmet out together.")
             }
             if !last { later(3.4) { [unowned self] in newRound() } }
         }
@@ -662,8 +737,8 @@ private final class LeoCluesModel: ArcadeModel {
             return musID != nil ? "Found Leo — and Mus!" : "You found Leo! 🎉"
         }
         let names = blamed.map { lcRoman[$0] }
-        let list = names.count <= 1 ? (names.first ?? "") : names.dropLast().joined(separator: ", ") + " and " + names.last!
-        if puzzle.liar != nil { return "Tablets \(list) both say no — only one can lie." }
+        let list = lcList(names)
+        if puzzle.liar != nil { return "Tablets \(list) \(names.count == 2 ? "both" : "all") say no — only one can lie." }
         let who = picked == musID ? "That's Mus! " : ""
         return names.count == 1 ? "\(who)Tablet \(list) rules that one out." : "\(who)Tablets \(list) rule that one out."
     }
@@ -1025,6 +1100,7 @@ private struct LCTablet: View {
     var blamed = false
     var invite = false
     var lie = false
+    var hint: String?
 
     @State private var breathe = false
 
@@ -1035,7 +1111,14 @@ private struct LCTablet: View {
                 .background(Circle().fill(Color(hex: Lu.gold)))
                 .overlay(Circle().stroke(Color(hex: 0x9a6a10), lineWidth: 1.5))
             Spacer(minLength: 0)
-            LCClueLine(clue: clue, two: two, size: size)
+            VStack(spacing: 2) {
+                LCClueLine(clue: clue, two: two, size: size)
+                if let h = hint {
+                    Text(h).font(luFont(max(11, size * 0.5), .semibold))
+                        .foregroundStyle(Color(hex: Lu.inkDark).opacity(0.7))
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                }
+            }
             Spacer(minLength: 0)
             Image(systemName: "speaker.wave.2.fill").font(.system(size: size * 0.5, weight: .bold))
                 .foregroundStyle(Color(hex: Lu.inkDark).opacity(0.35))
@@ -1213,7 +1296,7 @@ private struct LCStage: View {
         } else if model.puzzle.liar != nil {
             text = "One tablet LIES! Where's Leo?"
         } else if model.puzzle.two {
-            text = "🦁 Leo and 🐭 Mus are hiding!"
+            text = "🦁 Leo and 🐭 Mus: different helmets!"
         } else {
             text = "Leo's helmet is…"
         }
@@ -1240,7 +1323,8 @@ private struct LCStage: View {
                          blamed: model.stage == .reveal && !model.right && model.blamed.contains(i),
                          invite: model.stage == .guess && model.d < 2.5 && model.helps.indices.contains(i)
                              && model.helps[i] && !model.applied.contains(i),
-                         lie: model.stage == .reveal && model.puzzle.liar == i)
+                         lie: model.stage == .reveal && model.puzzle.liar == i,
+                         hint: model.showHints ? c.hint : nil)
                     .contentShape(Rectangle())
                     .onTapGesture { model.tapClue(i) }
             }
