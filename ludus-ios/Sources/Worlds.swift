@@ -139,8 +139,8 @@ let ludusWorlds: [LudusWorld] = [
               icon: "🐍", howTo: how(("👆", "Tap where to turn"), ("😋", "Eat the ones that fit"), ("🚫", "Dodge the others"))),
     ]),
     LudusWorld(name: "Brain Benders", subject: "Logic & Puzzles", emoji: "🧩", colorHex: Lu.grape, games: [
-        .init(title: "Where's Leo?", mechanic: "track", premise: "Leo the lion cub hides — follow his helmet through the shuffle!", game: .whereLeo,
-              icon: "🦁", howTo: how(("👋", "Leo hides under a helmet"), ("👀", "Watch it as they shuffle"), ("👆", "Tap Leo's helmet!"))),
+        .init(title: "Leo's Clues", mechanic: "deduce", premise: "Leo the lion cub is hiding under a helmet — read the clue tablets and work out which!", game: .whereLeo,
+              icon: "🦁", howTo: how(("📜", "Read the clue tablets"), ("❌", "Tap one to cross helmets out"), ("🦁", "Lift the helmet Leo must be under!"))),
         .init(title: "Mosaic Mender", mechanic: "pattern", premise: "Mus the mouse pinched a tile — find the one that fits the pattern.", game: .mosaicMender,
               icon: "🐭", howTo: how(("🔴", "Look at the pattern"), ("🧺", "Pick the tile that fits"), ("☝️", "Drag it up into the gap"))),
         .init(title: "Chariot Code", mechanic: "coding", premise: "Plan the chariot's route with arrows, then press GO.", game: .chariotCode,

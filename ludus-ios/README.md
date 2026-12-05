@@ -123,7 +123,7 @@ the intro card (how to play, laurel goals, start level), the level-up banner and
 
 | Game | Premise | id |
 |---|---|---|
-| Where's Leo? | Leo the lion cub hides — follow his helmet through the shuffle! | `whereLeo` |
+| Leo's Clues | Leo hides under a helmet — read the clue tablets (NOT / AND / OR, two hiders, one liar) and lift his. | `whereLeo` |
 | Mosaic Mender | Mus the mouse pinched a tile — find the one that fits the pattern. | `mosaicMender` |
 | Chariot Code | Plan the chariot's route with arrows, then press GO. | `chariotCode` |
 | Porta Custos | Only gladiators who follow the rule may enter. | `portaCustos` |
