@@ -99,6 +99,7 @@ struct SoundGameView: View {
                 .animation(.spring(response: 0.25, dampingFraction: 0.6), value: lit)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("Hear it again")
     }
 
     private func choice(_ w: Word, in round: Round, size: CGFloat) -> some View {
@@ -121,6 +122,7 @@ struct SoundGameView: View {
         }
         .buttonStyle(.plain)
         .disabled(!armed || out || right != nil)
+        .accessibilityLabel(w.word)
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: armed)
     }
 

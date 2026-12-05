@@ -72,6 +72,7 @@ struct RhymeView: View {
             .shadow(color: .black.opacity(0.08), radius: 6, y: 3)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("Hear \(round.target.word) again")
     }
 
     private func choice(_ p: Pic, in round: Round, size: CGFloat) -> some View {
@@ -98,6 +99,7 @@ struct RhymeView: View {
         }
         .buttonStyle(.plain)
         .disabled(!armed || out || right != nil)
+        .accessibilityLabel(p.word)
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: lit)
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: armed)
     }

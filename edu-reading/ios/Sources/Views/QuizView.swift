@@ -168,6 +168,7 @@ struct QuizView: View {
         }
         .buttonStyle(.plain)
         .disabled(!armed || out || right != nil)
+        .accessibilityLabel(w)
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: armed)
     }
 
