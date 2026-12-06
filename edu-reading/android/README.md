@@ -163,6 +163,8 @@ ids are upper-case UUID strings.
 - `whenIdle(done)`, `hasPhoneme(id)`, `hasAnyLetterAudio`.
 - `chime()`, `celebrate()`, `render(tones, partials, decay): ShortArray?`, `harpGliss()`, `playEffect(pcm)` and `wav(pcm)`.
 - **Completion semantics match iOS.** Every callback is posted to the main thread. The `owner` guard means that when an utterance or clip is interrupted, its stop callback never fires the new one's completion. Replacing a clip drops the old one silently. `whenIdle` can call `done` twice (once from the finish, once from its 2.5 s safety net), exactly like iOS.
+- **Backgrounding (Android-only).** iOS suspends the app when it leaves the screen, so nothing carries on from the pocket. Here `SoundItOutApp` calls `Voice.background()` when the last activity stops (not on rotation): speech, clips and effects stop, the current prompt's completion is held, and any prompt asked for meanwhile is held silently. `Voice.foreground()` completes the held prompt, so a prompt chain carries on from its next step.
+- **Debug voice trace.** Debug builds log every say / phoneme / effect start, finish, cancel (a prompt replaced before it finished), stale callback, soundOut step, and background/foreground to logcat tag `SIOVoice`: `adb logcat -s SIOVoice`. Release builds compile it out (`BuildConfig.DEBUG`).
 - `Buzz.yes()`, `Buzz.no()` and `Buzz.pick()` use predefined vibration effects: double-click, tick, tick.
 
 ### Path (core/Path.kt)

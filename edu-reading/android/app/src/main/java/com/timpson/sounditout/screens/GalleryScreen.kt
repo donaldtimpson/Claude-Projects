@@ -134,14 +134,16 @@ fun GalleryScreen() {
                 store.drawings.lastOrNull { it.picture == name && it.id != d.id && it.date < d.date }
             }
             val grey = hex(0x6B7785)
+            // `.presentationDetents([.large])` with the content centred in it: the sheet
+            // is full height, and the picture takes what the rest leaves (aspect-fit).
             Column(
-                Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 24.dp),
+                Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(18.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically),
             ) {
                 DrawArt(
                     d,
-                    Modifier.padding(horizontal = 24.dp)
+                    Modifier.weight(1f, fill = false).padding(horizontal = 24.dp)
                         .softShadow(Color.Black.copy(alpha = 0.12f), 8.dp, 4.dp, 8.dp)
                         .background(Color.White, RoundedCornerShape(8.dp))
                         .padding(12.dp),

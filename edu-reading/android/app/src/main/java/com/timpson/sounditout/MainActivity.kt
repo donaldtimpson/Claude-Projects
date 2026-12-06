@@ -37,7 +37,11 @@ class MainActivity : ComponentActivity() {
         val arg = if (debug) intent.getStringExtra("arg") else null
         val forcedWorld = if (debug) intent.getStringExtra("world") else null
 
-        if (savedInstanceState == null) {
+        // RootView.onAppear. Also after process death: Android then restores the
+        // activity (savedInstanceState != null) into a fresh process whose Progress
+        // was never loaded, so without this every earning would save to "solo".
+        if (savedInstanceState == null || !app.appeared) {
+            app.appeared = true
             progress.load(profiles.currentID)
             progress.openedToday()
             // Open into the current child's own world, if they have earned it.
@@ -50,7 +54,7 @@ class MainActivity : ComponentActivity() {
                     if (progress.opened(w)) Skin.live.set(w)
                 }
             }
-            if (debug) Seed.applyIfAsked(progress, intent.getIntExtra("seed", -1), intent.getBooleanExtra("seeddrawings", false))
+            if (debug && savedInstanceState == null) Seed.applyIfAsked(progress, intent.getIntExtra("seed", -1), intent.getBooleanExtra("seeddrawings", false))
         }
 
         val start: Any = screen?.let { Route.forDebugScreen(it, arg) } ?: Route.Home

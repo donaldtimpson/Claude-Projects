@@ -176,7 +176,10 @@ fun GuidedDrawScreen(picture: DrawPicture, next: DrawPicture? = null) {
     val pour = m.colourState.pour
     LaunchedEffect(pour) { if (pour != null) m.poured() }
 
-    Box(Modifier.fillMaxSize().noBackSwipe().semantics { testTagsAsResourceId = true }) {
+    // iOS switches the edge swipe off for the whole screen. Android honours at most
+    // 200dp of exclusion per edge (the bottom-most), so it goes on the canvas, where
+    // a stroke starting near the edge must stay a stroke.
+    Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
         AppGround()
         BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             val compact = maxHeight < 500.dp && maxWidth > maxHeight
@@ -254,6 +257,7 @@ private fun CanvasCard(m: GuidedDrawModel, modifier: Modifier) {
             val phase = m.phase
             Box(
                 Modifier.fillMaxSize()
+                    .noBackSwipe()
                     .testTag("drawCanvas")
                     .semantics { stateDescription = m.stateLabel }
                     .pointerInput(m) {
@@ -282,6 +286,10 @@ private fun CanvasCard(m: GuidedDrawModel, modifier: Modifier) {
                                     Main.after(0.22) { hop = false }
                                     m.sayWordFn()
                                 }
+                            },
+                            onCancel = { _, _ ->
+                                ColourTools.cancel(m.colourState)
+                                m.touchEnd()
                             },
                         )
                     },

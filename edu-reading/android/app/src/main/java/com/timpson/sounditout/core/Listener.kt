@@ -82,8 +82,16 @@ class Listener(context: Context) {
         if (state != State.MATCHED) state = State.OFF
     }
 
+    /** Set once the on-device recogniser has said it has no English model: from then
+     *  on the ordinary one (which still prefers offline) is used, as iOS falls back
+     *  when `supportsOnDeviceRecognition` is false. Process-wide (in the companion),
+     *  so each new deck doesn't trip over it again. */
+    private var onDevice = false
+
     private fun makeRecognizer(): SpeechRecognizer? = runCatching {
-        if (Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
+        onDevice = !onDeviceFailed && Build.VERSION.SDK_INT >= 31 &&
+            SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
+        if (onDevice) {
             SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
         } else {
             SpeechRecognizer.createSpeechRecognizer(context)
@@ -117,6 +125,21 @@ class Listener(context: Context) {
             override fun onError(error: Int) {
                 if (myRun != run) return
                 if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) { stop(); return }
+                // No English model to listen with. These never clear by retrying, so
+                // a retry loop would just reopen the mic forever: fall back from the
+                // on-device recogniser once, otherwise stay off — as iOS does when its
+                // recogniser is unavailable. Nothing is ever reported to the child.
+                if (Build.VERSION.SDK_INT >= 31 && (error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ||
+                        error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE)) {
+                    if (onDevice) {
+                        onDeviceFailed = true
+                        val m = onMatch ?: return
+                        Main.async { if (myRun == run) listen(word, m) }
+                    } else {
+                        stop()
+                    }
+                    return
+                }
                 // A non-match is never reported; just listen again.
                 again(myRun, if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 0.5 else 0.15)
             }
@@ -155,6 +178,8 @@ class Listener(context: Context) {
     }
 
     companion object {
+        private var onDeviceFailed = false
+
         fun isAuthorized(context: Context): Boolean =
             ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
                 PackageManager.PERMISSION_GRANTED && SpeechRecognizer.isRecognitionAvailable(context)

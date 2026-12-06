@@ -80,7 +80,8 @@ fun FreeDrawScreen() {
         kept = true
     }
 
-    Box(Modifier.fillMaxSize().noBackSwipe().semantics { testTagsAsResourceId = true }) {
+    // The edge-swipe exclusion goes on the canvas: Android honours only 200dp per edge.
+    Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
         AppGround()
         BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             val side = minOf(maxWidth - 32.dp, maxHeight - 12.dp - 42.dp - 130.dp - 52.dp - 4.dp)
@@ -98,7 +99,7 @@ fun FreeDrawScreen() {
                         val geo by rememberUpdatedState(Triple(s, (w - s) / 2, (h - s) / 2))
                         val enabled by rememberUpdatedState(!kept)
                         Box(
-                            Modifier.fillMaxSize().testTag("drawCanvas").pointerInput(Unit) {
+                            Modifier.fillMaxSize().noBackSwipe().testTag("drawCanvas").pointerInput(Unit) {
                                 dragEvents(
                                     onMove = { pos, travel ->
                                         val (sd, x0, y0) = geo
@@ -110,6 +111,7 @@ fun FreeDrawScreen() {
                                         ColourTools.end(enabled, state, Pt((pos.x - x0) / sd, (pos.y - y0) / sd), null,
                                             { drawing }, { drawing = it }, StudioFx)
                                     },
+                                    onCancel = { _, _ -> ColourTools.cancel(state) },
                                 )
                             },
                             contentAlignment = Alignment.Center,

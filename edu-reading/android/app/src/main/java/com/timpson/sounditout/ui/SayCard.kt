@@ -42,6 +42,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
@@ -184,12 +187,14 @@ fun ListenToSay(
     val hold = remember { arrayOfNulls<Job>(1) }
     val listen = settings.listenForVoice
 
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(word, listen) {
         // start()
         hold[0]?.cancel(); hold[0] = null
         listener.stop()
         celebrate = false
-        if (listen && Listener.isAuthorized(context) && word.isNotEmpty()) {
+        fun begin() {
+            if (!(listen && Listener.isAuthorized(context) && word.isNotEmpty())) return
             listener.listen(word) {
                 Main.async {
                     // The whole reward at once: a felt yes (haptic), a heard yes (the
@@ -203,17 +208,36 @@ fun ListenToSay(
                 }
             }
         }
+        begin()
+        // Android only: the recogniser is restarted after every pause, so left alone
+        // it would keep reopening the mic in the background. Stop it when the app
+        // leaves the screen and pick up again on return. (On iOS the system cuts the
+        // mic off for a backgrounded app.) A match already made is left to land.
+        val watch = LifecycleEventObserver { _, e ->
+            when (e) {
+                Lifecycle.Event.ON_STOP -> if (listener.state != Listener.State.MATCHED) listener.stop()
+                Lifecycle.Event.ON_START -> if (listener.state == Listener.State.OFF) begin()
+                else -> {}
+            }
+        }
+        lifecycle.addObserver(watch)
         onDispose {
+            lifecycle.removeObserver(watch)
             hold[0]?.cancel(); hold[0] = null
             listener.stop()
         }
     }
 
-    val scale by animateFloatAsState(if (celebrate) pop else 1f, swiftUISpring(0.34, 0.45), label = "pop")
+    // `celebrate = false` happens with no animation on iOS (a new word, or voice
+    // turned back on), so the pop snaps back; only the yes springs.
+    val scaleAnim = remember { Animatable(1f) }
+    LaunchedEffect(celebrate) {
+        if (celebrate) scaleAnim.animateTo(pop, swiftUISpring(0.34, 0.45)) else scaleAnim.snapTo(1f)
+    }
 
     if (inFront) {
         Box(modifier) {
-            Box(Modifier.graphicsLayer { scaleX = scale; scaleY = scale }) { content() }
+            Box(Modifier.graphicsLayer { scaleX = scaleAnim.value; scaleY = scaleAnim.value }) { content() }
             if (listen) {
                 ListeningPill(
                     listener.level, listener.state != Listener.State.OFF, accent,
@@ -245,7 +269,7 @@ fun ListenToSay(
                 )
             }
             if (celebrate) ReadItCelebration(accent)
-            Box(Modifier.graphicsLayer { scaleX = scale; scaleY = scale }) { content() }
+            Box(Modifier.graphicsLayer { scaleX = scaleAnim.value; scaleY = scaleAnim.value }) { content() }
         }
     }
 }

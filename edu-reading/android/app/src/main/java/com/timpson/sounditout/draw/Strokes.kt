@@ -108,7 +108,8 @@ object Strokes {
     }
 
     /** Parse the path language into strokes of evenly spaced points (~0.02 apart). */
-    fun parse(src: String): List<Stroke> = src.split("|").map { part ->
+    // Swift's split(separator:) drops empty pieces ("a||b", a trailing "|"), so no empty strokes.
+    fun parse(src: String): List<Stroke> = src.split("|").filter { it.isNotEmpty() }.map { part ->
         // Built in Double (Swift CGFloat), stored as Float points.
         val xs = ArrayList<Double>()
         val ys = ArrayList<Double>()

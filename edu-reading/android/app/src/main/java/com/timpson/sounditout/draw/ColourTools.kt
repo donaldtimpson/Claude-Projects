@@ -134,6 +134,14 @@ object ColourTools {
         }
     }
 
+    /** The system took the touch back (a resting palm, a system gesture): nothing lands —
+     *  no tap, no scribble — as a cancelled touch never reaches DragGesture.onEnded on iOS.
+     *  A sticker already dragged stays where it got to (its undo step is kept). */
+    fun cancel(s: ColourState) {
+        s.scribble = emptyList(); s.travel = 0f
+        s.moving = null; s.moved = false; s.began = false
+    }
+
     /** A sticker from the tray. An anchored sticker has one place; tapping it again takes it off. */
     fun add(sticker: DrawSticker, s: ColourState, get: () -> SavedDrawing, set: (SavedDrawing) -> Unit, fx: DrawFx) {
         val d = get()

@@ -11,6 +11,8 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.util.Log
+import com.timpson.sounditout.BuildConfig
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
@@ -35,10 +37,23 @@ import kotlin.math.tanh
 // change (Gradle copies every .m4a there into assets/sounds/).
 //
 // Every completion callback runs on the main thread.
+//
+// Debug builds log every start, finish, cancel and interruption to logcat tag
+// "SIOVoice" (see [trace]); release builds compile it out.
 object Voice {
     private var appContext: Context? = null
     private var tts: TextToSpeech? = null
     private var ttsReady = false
+    /** The engine failed to start: speech completes at once, as if said. */
+    private var ttsFailed = false
+    /** The utterance handed to the engine and not yet finished. AVSpeechSynthesizer's
+     *  isSpeaking is true the moment speak() returns; TextToSpeech.isSpeaking lags
+     *  until the engine picks the request up, so whenIdle reads this as well. */
+    private var ttsSpeaking: String? = null
+    /** The app is in the background. iOS suspends the app (no background audio
+     *  mode), so nothing is heard; here the voice is stopped and new prompts are
+     *  held silently until the app comes back (see [background]). */
+    private var backgrounded = false
     /** An utterance asked for before the engine finished starting up. */
     private var queued: Pair<String, String>? = null
     private var player: MediaPlayer? = null
@@ -53,6 +68,23 @@ object Voice {
      *  ignored; otherwise the old one's "stopped" would run the NEW one's completion
      *  straight away (choices unlocking while the prompt is still being said). */
     private var owner: Any? = null
+    /** What `owner` is saying, for the debug trace. */
+    private var ownerLabel: String? = null
+
+    const val TAG = "SIOVoice"
+
+    /** Debug-only voice trace (logcat tag SIOVoice). The message is built only in
+     *  debug builds; BuildConfig.DEBUG is a constant, so release drops it. */
+    private inline fun trace(msg: () -> String) {
+        if (BuildConfig.DEBUG) Log.d(TAG, msg())
+    }
+
+    /** Take ownership of the completion slot. Whatever owned it is dropped silently,
+     *  exactly as on iOS (its completion never runs) — traced as a cancel. */
+    private fun own(source: Any?, label: String, done: (() -> Unit)?) {
+        if (owner != null) trace { "cancel $ownerLabel (interrupted by $label)" }
+        owner = source; ownerLabel = label; onDone = done
+    }
 
     /** The bundled .m4a names (without extension) under assets/sounds/. Tests may set it. */
     @Volatile internal var clips: Set<String> = emptySet()
@@ -82,16 +114,19 @@ object Voice {
                             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
                     )
                     t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                        override fun onStart(id: String?) {}
-                        override fun onDone(id: String?) { Main.async { finish(id) } }
+                        override fun onStart(id: String?) { trace { "tts playing $id" } }
+                        override fun onDone(id: String?) { Main.async { ttsEnded(id, "done"); finish(id) } }
                         @Deprecated("Deprecated in Java")
-                        override fun onError(id: String?) { Main.async { finish(id) } }
-                        override fun onStop(id: String?, interrupted: Boolean) { Main.async { finish(id) } }
+                        override fun onError(id: String?) { Main.async { ttsEnded(id, "error"); finish(id) } }
+                        override fun onStop(id: String?, interrupted: Boolean) { Main.async { ttsEnded(id, "stopped"); finish(id) } }
                     })
                     ttsReady = true
-                    queued?.let { (text, id) -> queued = null; if (owner == id) speakNow(text, id) }
+                    trace { "tts ready" }
+                    queued?.let { (text, id) -> queued = null; if (owner == id && !backgrounded) speakNow(text, id) }
                 } else {
-                    // No engine: never strand a caller waiting for "done".
+                    // No engine: never strand a caller waiting for "done" — now or later.
+                    ttsFailed = true
+                    trace { "tts failed to start (status $status)" }
                     queued?.let { (_, id) -> queued = null; finish(id) }
                 }
             }
@@ -103,34 +138,87 @@ object Voice {
     fun say(text: String, then: (() -> Unit)? = null) {
         val key = text.lowercase().trim { it in ".!?, " }
         if (key in clips) {
+            if (backgrounded) { hold("say \"$text\" (recording)", then); return }
             val p = makePlayer(key)
             replacePlayer(p)
-            owner = p; onDone = then
+            own(p, "say \"$text\" (recording)", then)
+            trace { "start $ownerLabel" }
             if (p == null) { finish(null); return }
             p.setOnCompletionListener { finish(it) }
             runCatching { p.start() }.onFailure { finish(p) }
             return
         }
         val t = tts
-        t?.stop()
+        stopTts()
         val id = "u${++utteranceSeq}"
-        owner = id; onDone = then
+        own(id, "say \"$text\" ($id)", then)
         when {
-            t == null -> finish(id)
-            !ttsReady -> queued = text to id
-            else -> speakNow(text, id)
+            backgrounded -> trace { "held $ownerLabel (app in background)" }
+            t == null || ttsFailed -> { trace { "start $ownerLabel: no engine, finishing" }; finish(id) }
+            !ttsReady -> { trace { "queued $ownerLabel (engine starting)" }; queued = text to id }
+            else -> { trace { "start $ownerLabel" }; speakNow(text, id) }
         }
     }
 
     private fun speakNow(text: String, id: String) {
+        ttsSpeaking = id
         val r = tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, id) ?: TextToSpeech.ERROR
-        if (r != TextToSpeech.SUCCESS) finish(id)
+        if (r != TextToSpeech.SUCCESS) { ttsEnded(id, "rejected"); finish(id) }
+    }
+
+    /** synth.stopSpeaking(at: .immediate). The interrupted utterance's own stop
+     *  callback arrives later and, no longer owning anything, is ignored. */
+    private fun stopTts() {
+        tts?.stop()
+        ttsSpeaking = null
+    }
+
+    private fun ttsEnded(id: String?, how: String) {
+        if (id != null && id == ttsSpeaking) ttsSpeaking = null
+        trace { "tts $how $id" }
+    }
+
+    /** While backgrounded: take the completion slot without playing anything. The
+     *  prompt completes when the app comes back ([foreground]). */
+    private fun hold(label: String, done: (() -> Unit)?) {
+        own(Any(), label, done)
+        trace { "held $ownerLabel (app in background)" }
     }
 
     private fun finish(source: Any?) {
-        if (source != null && source != owner) return
-        val d = onDone; onDone = null; owner = null
+        if (source != null && source != owner) { trace { "ignored stale callback" }; return }
+        val d = onDone
+        trace { "finish ${ownerLabel ?: "(nothing)"}" }
+        onDone = null; owner = null; ownerLabel = null
         Main.async { d?.invoke() }
+    }
+
+    // MARK: app lifecycle (Android-only; iOS gets this from suspension)
+
+    /** The app left the screen. iOS (no background audio mode) goes silent here;
+     *  Android would keep talking from the pocket, so stop everything. Whatever was
+     *  being said keeps its completion pending, so the screen is not left waiting
+     *  forever: it runs when the app comes back. */
+    fun background() {
+        if (backgrounded) return
+        backgrounded = true
+        trace { "interrupted: app in background${ownerLabel?.let { ", holding $it" } ?: ""}" }
+        // Detach the completion from the player/utterance first, so the stop below
+        // can't complete it now (and start the chain's next prompt in the background).
+        if (owner != null) owner = Any()
+        stopTts()
+        queued = null
+        replacePlayer(null)
+        runCatching { fx?.stop() }
+    }
+
+    /** Back on screen: complete whatever was cut off (or held) so the prompt chain
+     *  carries on from its next step, as iOS does when its interrupted audio ends. */
+    fun foreground() {
+        if (!backgrounded) return
+        backgrounded = false
+        trace { "resumed: app in foreground${ownerLabel?.let { ", completing $it" } ?: ""}" }
+        if (owner != null) finish(owner)
     }
 
     private fun makePlayer(name: String): MediaPlayer? {
@@ -162,14 +250,14 @@ object Voice {
     /** A short rising tone for "you read it". Deliberately not a voice saying
      *  "well done" — that gets old by the fifth card, and it talks over the child.
      *  (iOS plays system sound 1104; Android has no equivalent, so it is synthesised.) */
-    fun chime() { chimePcm?.let { playEffect(it) } }
+    fun chime() { trace { "effect chime" }; chimePcm?.let { playEffect(it) } }
 
     /** The "YOU READ IT!" reward, for the one moment that earns it: a child saying a
      *  word aloud. iOS uses system sound 1322 (chosen by ear in SoundLab); Android
      *  can't ship that, so it plays the synthesised harp gliss from the same audition.
      *  A beginning reader often has their mouth at the speaker with eyes off the
      *  screen, so the reward has to be heard, not only seen. */
-    fun celebrate() { celebratePcm?.let { playEffect(it) } }
+    fun celebrate() { trace { "effect celebrate" }; celebratePcm?.let { playEffect(it) } }
 
     private val chimePcm: ShortArray? by lazy {
         render(listOf(Tone(880.0, 0.0, 0.22, 0.7), Tone(1318.51, 0.07, 0.3, 0.8)), decay = 9.0)
@@ -178,6 +266,7 @@ object Voice {
 
     /** Play rendered 16-bit mono 44.1kHz audio. Used by the sound audition (SoundLab). */
     fun playEffect(pcm: ShortArray) {
+        if (backgrounded) { trace { "effect skipped (app in background)" }; return }
         runCatching {
             fx?.release()
             val track = AudioTrack.Builder()
@@ -267,8 +356,9 @@ object Voice {
      *  is. Callers use it to stop accepting taps while a word is being said.
      *  (As on iOS, `done` can run twice: once on finish and once from the safety net.) */
     fun whenIdle(done: () -> Unit) {
-        val speaking = tts?.isSpeaking == true || (queued != null)
+        val speaking = ttsSpeaking != null || tts?.isSpeaking == true || (queued != null)
         if (speaking || isPlayerPlaying) {
+            trace { "whenIdle: busy with ${ownerLabel ?: "audio"}" }
             val existing = onDone
             onDone = { existing?.invoke(); done() }
             // A callback can be missed; never leave the screen dead because of it.
@@ -288,25 +378,29 @@ object Voice {
      *  Phonicademy 44 Sounds pack (see tools/phoneme-clips-LICENSES.md). Synthesis
      *  can't make an isolated stop consonant — it gives silence or "kuh" — so a sound
      *  with no clip is never faked. */
-    fun hasPhoneme(id: String): Boolean = id.split("+").all { "ph_$it" in clips }
+    fun hasPhoneme(id: String): Boolean = id.split("+").filter { it.isNotEmpty() }.all { "ph_$it" in clips }
 
     /** Play one phoneme. "ng+k" plays two clips back to back; "_" (a silent letter)
      *  plays nothing and finishes straight away. */
     fun phoneme(id: String, then: (() -> Unit)? = null) {
-        val list = id.split("+").filter { it != "_" }
-        playClips(list, gap = 0.0, done = then)
+        // Swift's split drops empty pieces, so "" plays nothing.
+        val list = id.split("+").filter { it.isNotEmpty() && it != "_" }
+        trace { "phoneme $id" }
+        playClips(list, gap = 0.0, done = then, label = id)
     }
 
-    private fun playClips(list: List<String>, gap: Double, done: (() -> Unit)?) {
+    private fun playClips(list: List<String>, gap: Double, done: (() -> Unit)?, label: String) {
         val first = list.firstOrNull()
-        if (first == null) { Main.async { done?.invoke() }; return }
-        if ("ph_$first" !in clips) { playClips(list.drop(1), gap, done); return }
-        tts?.stop()
+        if (first == null) { trace { "phoneme $label done" }; Main.async { done?.invoke() }; return }
+        if ("ph_$first" !in clips) { trace { "phoneme $label: no clip ph_$first" }; playClips(list.drop(1), gap, done, label); return }
+        stopTts()
         queued = null
+        val next: () -> Unit = { Main.after(gap) { playClips(list.drop(1), gap, done, label) } }
+        if (backgrounded) { hold("phoneme ph_$first", next); return }
         val p = makePlayer("ph_$first")
         replacePlayer(p)
-        owner = p
-        onDone = { Main.after(gap) { playClips(list.drop(1), gap, done) } }
+        own(p, "phoneme ph_$first", next)
+        trace { "start $ownerLabel" }
         if (p == null) { finish(null); return }
         p.setOnCompletionListener { finish(it) }
         runCatching { p.start() }.onFailure { finish(p) }
@@ -320,16 +414,18 @@ object Voice {
     fun soundOut(sounds: List<Sound>, word: String, onStep: (Int?) -> Unit, then: (() -> Unit)? = null) {
         soundOutRun += 1
         val run = soundOutRun
+        trace { "soundOut \"$word\" run $run: ${sounds.joinToString(" ") { "${it.grapheme}/${it.phoneme}" }}" }
         // Only sound a word out when every sound in it has a real recording. A word
         // with a sound we have no clip for (sh, ee …) is simply said whole: better
         // than sounding out three letters and skipping the fourth.
         if (!sounds.all { it.phoneme == "_" || hasPhoneme(it.phoneme) }) {
+            trace { "soundOut \"$word\": a sound has no clip, saying it whole" }
             onStep(null)
             say(word, then)
             return
         }
         fun step(i: Int) {
-            if (run != soundOutRun) return
+            if (run != soundOutRun) { trace { "soundOut \"$word\" run $run stopped at step $i" }; return }
             if (i >= sounds.size) {
                 Main.after(0.35) {
                     if (run != soundOutRun) return@after
@@ -339,6 +435,7 @@ object Voice {
                 return
             }
             if (sounds[i].phoneme == "_") { step(i + 1); return }
+            trace { "soundOut \"$word\" step $i ${sounds[i].grapheme}" }
             onStep(i)
             phoneme(sounds[i].phoneme) { Main.after(0.18) { step(i + 1) } }
         }
@@ -346,7 +443,7 @@ object Voice {
     }
 
     /** Stop any sounding-out in progress (leaving a card, starting another). */
-    fun cancelSoundOut() { soundOutRun += 1 }
+    fun cancelSoundOut() { soundOutRun += 1; trace { "soundOut cancel (run ${soundOutRun - 1})" } }
 }
 
 /** A small physical yes and no. Feedback a child feels is more definite than

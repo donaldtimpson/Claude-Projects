@@ -113,8 +113,8 @@ private class SpellModel(val level: String?) {
             Buzz.no()
             wrongTile = tile.id
             wrongTap += 1
-            val t = wrongTap
-            Main.after(0.5) { if (t == wrongTap) wrongTile = null }
+            // As on iOS, unguarded: a second miss inside 0.5 s is cut short by the first's clear.
+            Main.after(0.5) { wrongTile = null }
         }
     }
 

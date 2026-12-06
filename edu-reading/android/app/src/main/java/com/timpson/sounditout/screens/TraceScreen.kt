@@ -145,7 +145,8 @@ fun TraceScreen(only: List<String>? = null) {
 
     LaunchedEffect(Unit) { announce() }
 
-    Box(Modifier.fillMaxSize().noBackSwipe().semantics { testTagsAsResourceId = true }) {
+    // The edge-swipe exclusion goes on the tracing card: Android honours only 200dp per edge.
+    Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
         AppGround()
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             // Clear of the back chevron and the a/A/1 toggle, which sit at the top.
@@ -216,7 +217,7 @@ private fun StrokeTracer(
         val nudgeScale by animateFloatAsState(if (m.nudge) 1.25f else 1f, spring(0.5f, 632f), label = "nudge")
         val glow by animateFloatAsState(if (m.nudge) 10f else 3f, spring(0.5f, 632f), label = "glow")
         Box(
-            Modifier.fillMaxSize().testTag("traceCanvas")
+            Modifier.fillMaxSize().noBackSwipe().testTag("traceCanvas")
                 .semantics { stateDescription = if (m.done) "done" else "stroke ${m.strokeIndex}" }
                 .pointerInput(m) {
                     dragEvents(onMove = { p, _ -> m.touchMove(Pt(p.x, p.y), mapNow) }, onEnd = { _, _ -> m.touchEnd() })
