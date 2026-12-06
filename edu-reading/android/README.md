@@ -6,7 +6,7 @@ same numbers. The Swift is the reference. Where a Swift comment explains *why*,
 the Kotlin keeps that reasoning as a short comment.
 
 This README is the brief for anyone porting a screen. Read "Core APIs" and the
-file map before starting.
+file map before starting. Releasing to Google Play: see `PLAY_STORE.md`.
 
 ## Build and run
 

@@ -81,6 +81,8 @@ private struct AdultView: View {
                 }
 
                 section("SETTINGS") {
+                    // Only offered where speech can be recognised on the device itself.
+                    if Listener.isSupported {
                     Toggle(isOn: Binding(
                         get: { settings.listenForVoice },
                         set: { want in
@@ -101,6 +103,7 @@ private struct AdultView: View {
                         }
                     }
                     .tint(Theme.go)
+                    }
 
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Pictures").font(.andika(16)).foregroundStyle(Theme.ink)
