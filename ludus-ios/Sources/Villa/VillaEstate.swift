@@ -251,9 +251,8 @@ private func wingRoomArt(_ wing: VillaWing, _ s: WingState) -> some View {
 
 /// A gilded wing: a gold frieze along the top, warm gold light from above and a few slow glints.
 struct GildOverlay: View {
+    @Environment(\.coverStill) private var still     // a cover in the album's grid holds still
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 15)) { tl in
-            let t = tl.date.timeIntervalSinceReferenceDate
             GeometryReader { g in
                 let w = g.size.width, h = g.size.height
                 ZStack(alignment: .top) {
@@ -270,17 +269,23 @@ struct GildOverlay: View {
                             })
                         Rectangle().fill(Color(hex: 0x7a5410)).frame(height: 2)
                     }
-                    // glints drifting along the frieze
-                    ForEach(0..<3, id: \.self) { i in
-                        let ph = (t * 0.07 + Double(i) / 3).truncatingRemainder(dividingBy: 1)
-                        Image(systemName: "sparkle").font(.system(size: max(9, w * 0.03), weight: .bold))
-                            .foregroundStyle(Color(hex: 0xfff4c4))
-                            .opacity(sin(ph * .pi))
-                            .position(x: w * CGFloat(ph), y: max(4, h * 0.025))
+                    // glints drifting along the frieze (Core Animation sprites: no per-frame work)
+                    AmbientLayer(fps: 15, paused: still) { size in
+                        let fs = max(9, size.width * 0.03)
+                        let art = AmbientArt(CGSize(width: fs * 1.6, height: fs * 1.6)) { ctx, sz in
+                            ctx.draw(Text(Image(systemName: "sparkle")).font(.system(size: fs, weight: .bold))
+                                        .foregroundColor(Color(hex: 0xfff4c4)), at: CGPoint(x: sz.width / 2, y: sz.height / 2))
+                        }
+                        return (0..<3).map { i in
+                            func ph(_ t: Double) -> Double { (t * 0.07 + Double(i) / 3).truncatingRemainder(dividingBy: 1) }
+                            return AmbientSprite(art: art, center: CGPoint(x: 0, y: max(4, size.height * 0.025)), tracks: [
+                                AmbientTrack(keyPath: "position.x", period: 1 / 0.07) { t in Double(size.width) * ph(t) },
+                                AmbientTrack(keyPath: "opacity", period: 1 / 0.07) { t in sin(ph(t) * .pi) },
+                            ])
+                        }
                     }
                 }
             }
-        }
     }
 }
 

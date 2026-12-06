@@ -320,15 +320,8 @@ struct ProfilePickerView: View {
                 editing = first ? .first : .add
             } label: {
                 VStack(spacing: 6) {
-                    ZStack {
-                        Circle().fill(Pk.ink.opacity(0.07))
-                        Circle().strokeBorder(Pk.ink.opacity(0.35), style: StrokeStyle(lineWidth: 2.5, dash: [7, 6]))
-                        Image(systemName: first ? "questionmark" : "plus").font(.system(size: 38, weight: .heavy))
-                            .foregroundStyle(Pk.ink.opacity(0.55))
-                    }
-                    .frame(width: 100 * k, height: 100 * k)
-                    .frame(width: 124 * k, height: 124 * k)
-                    .modifier(Beckon(on: profiles.all.count <= 1))
+                    BeckonSeal(symbol: first ? "questionmark" : "plus", d: 100 * k, beckoning: profiles.all.count <= 1)
+                        .frame(width: 124 * k, height: 124 * k)
                     Text(first ? "NAME ME" : "ADD A PLAYER").font(luCinzel((first ? 21 : 17) * k)).foregroundStyle(Pk.ink.opacity(0.75))
                         .lineLimit(1).minimumScaleFactor(0.6)
                     Text(" ").font(luCinzel(12 * k, bold: true))
@@ -417,17 +410,33 @@ private struct StampIn: ViewModifier {
     }
 }
 
-/// A gentle breathing pulse that says "tap me next".
-private struct Beckon: ViewModifier {
-    let on: Bool
-    @State private var up = false
-    func body(content: Content) -> some View {
-        content
-            .scaleEffect(on && up ? 1.06 : 1)
-            .onAppear {
-                guard on else { return }
-                withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { up = true }
+/// An empty seal (a dashed ring and a ? or +). When it's the one to tap next it breathes — played by
+/// Core Animation on a pre-drawn picture (a SwiftUI repeatForever scale re-rendered the screen
+/// every frame).
+private struct BeckonSeal: View {
+    let symbol: String, d: CGFloat, beckoning: Bool
+
+    static func draw(_ ctx: inout GraphicsContext, _ size: CGSize, symbol: String) {
+        let r = CGRect(origin: .zero, size: size)
+        ctx.fill(Path(ellipseIn: r), with: .color(Pk.ink.opacity(0.07)))
+        ctx.stroke(Path(ellipseIn: r.insetBy(dx: 1.25, dy: 1.25)), with: .color(Pk.ink.opacity(0.35)),
+                   style: StrokeStyle(lineWidth: 2.5, dash: [7, 6]))
+        ctx.draw(Text(Image(systemName: symbol)).font(.system(size: 38, weight: .heavy)).foregroundColor(Pk.ink.opacity(0.55)),
+                 at: CGPoint(x: r.midX, y: r.midY))
+    }
+
+    var body: some View {
+        if beckoning {
+            let symbol = symbol
+            let art = AmbientArt(CGSize(width: d, height: d)) { ctx, size in Self.draw(&ctx, size, symbol: symbol) }
+            AmbientLayer(fps: 30) { size in
+                [AmbientSprite(art: art, center: CGPoint(x: size.width / 2, y: size.height / 2), tracks: [
+                    AmbientTrack(keyPath: "transform.scale", period: 1.8) { 1 + 0.06 * ambientBreath($0, period: 1.8) }])]
             }
+            .frame(width: d, height: d)
+        } else {
+            Canvas { ctx, size in Self.draw(&ctx, size, symbol: symbol) }.frame(width: d, height: d)
+        }
     }
 }
 

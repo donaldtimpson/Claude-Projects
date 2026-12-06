@@ -1316,9 +1316,9 @@ private struct MDPlay: View {
             let top: CGFloat = 262
             let bh = min(250, max(190, groundY - top))
             ZStack(alignment: .topLeading) {
-                TimelineView(.animation(paused: !(model.stage == .travel || model.stage == .trotting) || model.phase != .playing)) { tl in
-                    let pos = model.travel(at: tl.date)
-                    scene(pos: pos, date: tl.date, w: w, h: h, groundY: groundY, bh: bh)
+                GameClock(model.phase, moving: model.stage == .travel || model.stage == .trotting) { now in
+                    let pos = model.travel(at: now)
+                    scene(pos: pos, date: now, w: w, h: h, groundY: groundY, bh: bh)
                 }
                 VStack(spacing: 8) {
                     HUDSpace(54)

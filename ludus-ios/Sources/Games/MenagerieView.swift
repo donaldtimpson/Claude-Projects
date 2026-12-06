@@ -615,7 +615,7 @@ struct MenagerieView: View {
 
     var body: some View {
         ArcadeShell(model: m, spec: GameID.zooFerry.spec ?? GameSpec(title: "The Escaped Menagerie", mechanic: "", premise: "", game: .zooFerry),
-                    accent: Lu.tangerine, onClose: onClose, backdrop: { EMBackdrop() }) {
+                    accent: Lu.tangerine, onClose: onClose, backdrop: { EMBackdrop(paused: m.phase != .playing) }) {
             GeometryReader { root in
                 ZStack {
                     VStack(spacing: 8) {
@@ -639,11 +639,14 @@ struct MenagerieView: View {
             .coordinateSpace(name: "em")
         }
         .task {
-            var last = Date()
+            // (The accumulator is a local: as @State, writing it 30 times a second re-rendered the
+            // whole game forever, paused or not.)
+            var last = Date(), tickAcc = 0.0
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 33_000_000)
                 let now = Date(); let dt = now.timeIntervalSince(last); last = now
-                if autoPan != 0, dragging != nil, m.phase == .playing {
+                guard m.phase == .playing else { tickAcc = 0; continue }
+                if autoPan != 0, dragging != nil {
                     let s = cam(now).scale
                     pan.x += autoPan * 300 / s * CGFloat(dt)
                 }
@@ -661,7 +664,6 @@ struct MenagerieView: View {
             else { withAnimation(.linear(duration: 0.1)) { bob = false } }
         }
     }
-    @State private var tickAcc: Double = 0
     @State private var lastPan = Date.distantPast
 
     private func resetTouch() {
@@ -736,8 +738,7 @@ struct MenagerieView: View {
     // MARK: The map
 
     private var mapArea: some View {
-        TimelineView(.animation(paused: m.phase != .playing)) { tl in
-            let now = tl.date
+        GameClock(m.phase) { now in
             let c = cam(now)
             ZStack {
                 Canvas { ctx, _ in draw(&ctx, c, now) }
@@ -1250,23 +1251,35 @@ private struct EMWagon: View {
 }
 
 /// The menagerie courtyard: a warm Roman sky, an arcade of stone arches, sand underfoot, paw prints.
+/// Drawn once; the drifting clouds are Core Animation sprites (no per-frame work).
 private struct EMBackdrop: View {
+    var paused = false
+    private static let cloud = AmbientArt(CGSize(width: 124, height: 46)) { ctx, size in
+        let ox = size.width / 2 - 29, oy = size.height / 2      // the puff group's anchor
+        for (dx, r) in [(0.0, 26.0), (28, 34), (60, 24)] {
+            ctx.fill(Path(ellipseIn: CGRect(x: ox + dx - r, y: oy - r * 0.6, width: r * 2, height: r * 1.2)), with: .color(.white.opacity(0.75)))
+        }
+    }
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 20)) { tl in
-            let t = tl.date.timeIntervalSinceReferenceDate
+        ZStack {
             Canvas { ctx, size in
-                let w = size.width, h = size.height
                 ctx.fill(Path(CGRect(origin: .zero, size: size)),
                          with: .linearGradient(Gradient(colors: [Color(hex: 0x86c6e6), Color(hex: 0xcde7ee), Color(hex: 0xf6dcae)]),
-                                               startPoint: .zero, endPoint: CGPoint(x: 0, y: h * 0.62)))
-                // drifting clouds
-                for i in 0..<3 {
-                    let x = (CGFloat(t) * CGFloat(6 + i * 3) + CGFloat(i) * 220).truncatingRemainder(dividingBy: w + 260) - 130
-                    let y = h * [0.08, 0.2, 0.33][i]
-                    for (dx, r) in [(0.0, 26.0), (28, 34), (60, 24)] {
-                        ctx.fill(Path(ellipseIn: CGRect(x: x + dx - r, y: y - r * 0.6, width: r * 2, height: r * 1.2)), with: .color(.white.opacity(0.75)))
-                    }
+                                               startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height * 0.62)))
+            }
+            // drifting clouds
+            AmbientLayer(fps: 20, paused: paused) { size in
+                let w = size.width, h = size.height
+                return (0..<3).map { i in
+                    let v = Double(6 + i * 3), span = Double(w) + 260
+                    return AmbientSprite(art: Self.cloud, center: CGPoint(x: 0, y: h * [0.08, 0.2, 0.33][i]), tracks: [
+                        AmbientTrack(keyPath: "position.x", period: span / v) { t in
+                            (t * v + Double(i) * 220).truncatingRemainder(dividingBy: span) - 130 + 29
+                        }])
                 }
+            }
+            Canvas { ctx, size in
+                let w = size.width, h = size.height
                 // the arcade
                 let top = h * 0.5, arch: CGFloat = 64
                 ctx.fill(Path(CGRect(x: 0, y: top - 30, width: w, height: h * 0.22)), with: .color(Color(hex: 0xe2c9a0)))

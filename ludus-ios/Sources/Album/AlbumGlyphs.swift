@@ -35,9 +35,8 @@ extension Album {
 
 /// A one-time hand over the home bar's album corner: "Your coins go here!" (spoken once).
 struct AlbumHint: View {
-    @State private var bob = false
     var body: some View {
-        VStack(spacing: 2) {
+        AmbientBob { VStack(spacing: 2) {
             Text("YOUR ALBUM").font(luCinzel(12, bold: true)).tracking(1.2)
                 .foregroundStyle(Color(hex: 0xfff3d6))
                 .padding(.horizontal, 10).padding(.vertical, 4)
@@ -45,10 +44,9 @@ struct AlbumHint: View {
                 .fixedSize()
             Text("👇").font(.system(size: 40)).shadow(color: .black.opacity(0.4), radius: 3, y: 2)
         }
+        .fixedSize() }
         .fixedSize()
-        .offset(y: bob ? 6 : -6)
         .onAppear {
-            withAnimation(.easeInOut(duration: 0.6).repeatForever(autoreverses: true)) { bob = true }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
                 AlbumVoice.say("You earned coins! Tap your album to buy picture cards.")
             }

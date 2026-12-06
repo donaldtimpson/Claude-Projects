@@ -390,7 +390,7 @@ struct SeesawView: View {
         ArcadeShell(model: model,
                     spec: GameID.seesaw.spec ?? GameSpec(title: "Archimedes' Seesaw", mechanic: "", premise: "", game: .seesaw),
                     accent: Lu.tangerine, onClose: onClose,
-                    backdrop: { SeesawGarden() }) {
+                    backdrop: { SeesawGarden(paused: model.phase != .playing) }) {
             SeesawPlay(model: model)
         }
     }
@@ -778,6 +778,7 @@ private struct PivotStone: Shape {
 
 /// The garden: a warm sky, Vesuvius smoking on the horizon, a colonnade and a mosaic terrace.
 private struct SeesawGarden: View {
+    var paused = false
     var body: some View {
         GeometryReader { g in
             let W = g.size.width, H = g.size.height
@@ -785,7 +786,7 @@ private struct SeesawGarden: View {
                 LinearGradient(colors: [Color(hex: 0x7cc3ea), Color(hex: 0xcfe9f2), Color(hex: 0xf6e3bf)], startPoint: .top, endPoint: .bottom)
                 Circle().fill(Color(hex: 0xfff2b0)).frame(width: 70, height: 70).blur(radius: 1)
                     .shadow(color: Color(hex: 0xffe680), radius: 30).position(x: W * 0.82, y: H * 0.12)
-                VesMountain(smoke: true)
+                VesMountain(smoke: true, paused: paused)
                     .frame(width: W * 0.9, height: H * 0.24)
                     .position(x: W * 0.36, y: H * 0.36)
                 // distant cypress trees

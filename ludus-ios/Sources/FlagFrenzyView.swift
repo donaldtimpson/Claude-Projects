@@ -513,11 +513,11 @@ struct FlagFrenzyView: View {
 
     var body: some View {
         ArcadeShell(model: model, spec: GameID.flagFrenzy.spec ?? GameSpec(title: "Flag Festival", mechanic: "", premise: "", game: .flagFrenzy),
-                    accent: Lu.sky, onClose: onClose, backdrop: { FFFestival() }) {
+                    accent: Lu.sky, onClose: onClose, backdrop: { FFFestival(paused: model.phase != .playing) }) {
             ZStack(alignment: .top) {
-                TimelineView(.animation(paused: model.phase != .playing)) { tl in
+                GameClock(model.phase) { now in
                     Canvas { ctx, sz in
-                        model.advance(to: tl.date, size: sz)
+                        model.advance(to: now, size: sz)
                         model.render(&ctx)
                     }
                 }
@@ -654,10 +654,27 @@ private struct FFPennant: Shape {
 }
 
 /// Festival dusk over the harbour town: a warm sky, a low sun, bunting, rooftops and the Pharos.
+/// Drawn once; the drifting clouds and the beacon's flicker are Core Animation sprites (no per-frame work).
 private struct FFFestival: View {
+    var paused = false
+    private static let cloud = AmbientArt(CGSize(width: 110, height: 56)) { ctx, size in
+        let ox = size.width / 2 - 25, oy = size.height / 2      // the puff group's anchor
+        for (dx, dy, rr) in [(0.0, 0.0, 22.0), (24, -8, 28), (52, 0, 20), (26, 8, 26)] {
+            let r = CGFloat(rr)
+            ctx.fill(Path(ellipseIn: CGRect(x: ox + CGFloat(dx) - r, y: oy + CGFloat(dy) - r * 0.6, width: r * 2, height: r * 1.2)),
+                     with: .color(Color(hex: 0xffe9d6).opacity(0.35)))
+        }
+    }
+    private static let beaconGlow = AmbientArt(CGSize(width: 52, height: 52)) { ctx, size in
+        ctx.fill(Path(ellipseIn: CGRect(x: size.width / 2 - 22, y: size.height / 2 - 22, width: 44, height: 44)),
+                 with: .color(Color(hex: 0xffd27a).opacity(0.45)))
+    }
+    private static let beaconCore = AmbientArt(CGSize(width: 14, height: 20)) { ctx, size in
+        ctx.fill(Path(ellipseIn: CGRect(origin: .zero, size: size)), with: .color(Color(hex: 0xfff1b8)))
+    }
+
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 24)) { tl in
-            let t = tl.date.timeIntervalSinceReferenceDate
+        ZStack {
             Canvas { ctx, size in
                 let w = size.width, h = size.height
                 ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(
@@ -667,16 +684,20 @@ private struct FFFestival: View {
                 let sc = CGPoint(x: w * 0.3, y: h * 0.82)
                 ctx.fill(Path(ellipseIn: CGRect(x: sc.x - 90, y: sc.y - 90, width: 180, height: 180)), with: .color(Color(hex: 0xffe3a3).opacity(0.25)))
                 ctx.fill(Path(ellipseIn: CGRect(x: sc.x - 46, y: sc.y - 46, width: 92, height: 92)), with: .color(Color(hex: 0xffd27a)))
-                // Drifting clouds.
-                for i in 0..<3 {
-                    let x = (CGFloat(t) * (6 + CGFloat(i) * 4) + CGFloat(i) * 160).truncatingRemainder(dividingBy: w + 200) - 100
-                    let y = h * [0.32, 0.5, 0.62][i]
-                    for (dx, dy, rr) in [(0.0, 0.0, 22.0), (24, -8, 28), (52, 0, 20), (26, 8, 26)] {
-                        let r = CGFloat(rr)
-                        ctx.fill(Path(ellipseIn: CGRect(x: x + CGFloat(dx) - r, y: y + CGFloat(dy) - r * 0.6, width: r * 2, height: r * 1.2)),
-                                 with: .color(Color(hex: 0xffe9d6).opacity(0.35)))
-                    }
+            }
+            // Drifting clouds.
+            AmbientLayer(fps: 24, paused: paused) { size in
+                let w = size.width, h = size.height
+                return (0..<3).map { i in
+                    let v = 6 + Double(i) * 4, span = Double(w) + 200
+                    return AmbientSprite(art: Self.cloud, center: CGPoint(x: 0, y: h * [0.32, 0.5, 0.62][i]), tracks: [
+                        AmbientTrack(keyPath: "position.x", period: span / v) { t in
+                            (t * v + Double(i) * 160).truncatingRemainder(dividingBy: span) - 100 + 25
+                        }])
                 }
+            }
+            Canvas { ctx, size in
+                let w = size.width, h = size.height
                 // Rooftops + the Pharos silhouette.
                 let base = h - 70
                 var town = Path()
@@ -698,10 +719,6 @@ private struct FFFestival: View {
                 tower.move(to: CGPoint(x: lx - 22, y: base - 30)); tower.addLine(to: CGPoint(x: lx - 12, y: base - 170))
                 tower.addLine(to: CGPoint(x: lx + 12, y: base - 170)); tower.addLine(to: CGPoint(x: lx + 22, y: base - 30)); tower.closeSubpath()
                 ctx.fill(tower, with: .color(Color(hex: 0x2c1a40)))
-                let flick = 1 + 0.12 * sin(t * 11)
-                ctx.fill(Path(ellipseIn: CGRect(x: lx - 22 * flick, y: base - 196 - 22 * flick, width: 44 * flick, height: 44 * flick)),
-                         with: .color(Color(hex: 0xffd27a).opacity(0.45)))
-                ctx.fill(Path(ellipseIn: CGRect(x: lx - 7, y: base - 196, width: 14, height: 20)), with: .color(Color(hex: 0xfff1b8)))
                 // Lit windows.
                 for k in 0..<9 {
                     let wx = CGFloat((k * 97) % 100) / 100 * w * 0.7 + 10
@@ -723,6 +740,15 @@ private struct FFFestival: View {
                         ctx.fill(flag, with: .color(Color(hex: ffBalloonHexes[(k + row * 3) % ffBalloonHexes.count]).opacity(0.85)))
                     }
                 }
+            }
+            // The beacon on the Pharos: a flickering glow round its flame.
+            AmbientLayer(fps: 24, paused: paused) { size in
+                let lx = size.width * 0.82, base = size.height - 70
+                return [
+                    AmbientSprite(art: Self.beaconGlow, center: CGPoint(x: lx, y: base - 196), tracks: [
+                        AmbientTrack(keyPath: "transform.scale", period: 2 * .pi / 11) { t in 1 + 0.12 * sin(t * 11) }]),
+                    AmbientSprite(art: Self.beaconCore, center: CGPoint(x: lx, y: base - 186)),
+                ]
             }
         }
     }

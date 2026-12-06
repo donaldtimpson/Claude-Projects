@@ -109,9 +109,8 @@ final class Onboarding: ObservableObject {
 /// The hand that points at the Temple on the first visit (and then at PLAY).
 struct PointingHand: View {
     var label = "TAP HERE"
-    @State private var bob = false
     var body: some View {
-        VStack(spacing: 2) {
+        AmbientBob { VStack(spacing: 2) {
             Text("👆").font(.system(size: 46))
                 .shadow(color: .black.opacity(0.4), radius: 3, y: 2)
             Text(label).font(luCinzel(12, bold: true)).tracking(1.2)
@@ -120,9 +119,8 @@ struct PointingHand: View {
                 .background(Capsule().fill(Prov.red).overlay(Capsule().strokeBorder(Color(hex: 0xc99a3a), lineWidth: 1)))
                 .fixedSize()
         }
+        .fixedSize() }
         .fixedSize()
-        .offset(y: bob ? 6 : -6)
-        .onAppear { withAnimation(.easeInOut(duration: 0.6).repeatForever(autoreverses: true)) { bob = true } }
         .allowsHitTesting(false)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label.capitalized)

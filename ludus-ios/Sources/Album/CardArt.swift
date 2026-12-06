@@ -689,32 +689,104 @@ struct EmptySlotView: View {
 }
 
 /// Foil: a slow diagonal glint across every gilded card; rare and legendary ones are holographic too
-/// (a rainbow sheen that drifts).
+/// (a rainbow sheen that drifts). Played by Core Animation on pre-drawn gradients (the app does no
+/// per-frame work), on one clock shared by every card, so a page's glints sweep together. Only cards
+/// on screen exist (the album's grids are lazy) and a card off the window stops its animations.
 private struct Foil: View {
     let radius: CGFloat
     var holo = false
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 24)) { tl in
-            let t = tl.date.timeIntervalSinceReferenceDate
-            let ph = CGFloat((t * 0.3).truncatingRemainder(dividingBy: 1.8)) - 0.3   // pause between sweeps
-            GeometryReader { g in
-                ZStack {
-                    if holo {
-                        AngularGradient(colors: [.red, .yellow, .green, .cyan, .blue, .purple, .red],
-                                        center: .init(x: 0.5 + 0.3 * cos(t * 0.5), y: 0.5 + 0.3 * sin(t * 0.4)))
-                            .opacity(0.22)
-                            .blendMode(.overlay)
-                    }
-                    LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: Color.white.opacity(holo ? 0.7 : 0.55), location: 0.5),
-                                           .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing)
-                        .frame(width: g.size.width * 0.35, height: g.size.height * 1.6)
-                        .rotationEffect(.degrees(20))
-                        .offset(x: g.size.width * ph * 1.3 - g.size.width * 0.2, y: -g.size.height * 0.3)
-                        .blendMode(.overlay)
-                }
-            }
-            .clipShape(RoundedRectangle(cornerRadius: radius))
-            .allowsHitTesting(false)
+        FoilLayers(radius: radius, holo: holo).allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
+private struct FoilLayers: UIViewRepresentable {
+    let radius: CGFloat, holo: Bool
+    func makeUIView(context: Context) -> FoilView { FoilView() }
+    func updateUIView(_ v: FoilView, context: Context) { v.configure(radius: radius, holo: holo) }
+}
+
+private final class FoilView: UIView {
+    private static let fps = 24.0
+    private let glint = CAGradientLayer()
+    private let sheen = CAGradientLayer()
+    private var holo = false
+    private var laidOut: CGSize = .zero
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        backgroundColor = .clear
+        layer.masksToBounds = true
+        sheen.type = .conic
+        sheen.colors = [UIColor.systemRed, .systemYellow, .systemGreen, .systemCyan, .systemBlue, .systemPurple, .systemRed].map(\.cgColor)
+        sheen.opacity = 0.22
+        sheen.compositingFilter = "overlayBlendMode"
+        glint.startPoint = CGPoint(x: 0, y: 0.5); glint.endPoint = CGPoint(x: 1, y: 0.5)
+        glint.compositingFilter = "overlayBlendMode"
+        layer.addSublayer(sheen)
+        layer.addSublayer(glint)
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    func configure(radius: CGFloat, holo: Bool) {
+        layer.cornerRadius = radius
+        layer.cornerCurve = .continuous
+        let a: CGFloat = holo ? 0.7 : 0.55
+        glint.colors = [UIColor(white: 1, alpha: 0), UIColor(white: 1, alpha: a), UIColor(white: 1, alpha: 0)].map(\.cgColor)
+        sheen.isHidden = !holo
+        if holo != self.holo { self.holo = holo; laidOut = .zero; setNeedsLayout() }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard bounds.size != laidOut, bounds.width > 0 else { return }
+        laidOut = bounds.size
+        let w = bounds.width, h = bounds.height
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        // (Placement matches the SwiftUI layout this replaced: the glint is a 0.35w × 1.6h band
+        // tilted 20°, centred 0.2h down the card.)
+        sheen.frame = CGRect(x: 0, y: 0, width: w, height: h)
+        glint.bounds = CGRect(x: 0, y: 0, width: w * 0.35, height: h * 1.6)
+        glint.position = CGPoint(x: glintX(0), y: h * 0.2)
+        glint.setAffineTransform(CGAffineTransform(rotationAngle: .pi / 9))
+        setSheenCenter(t: 0)
+        CATransaction.commit()
+        start()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        start()
+    }
+
+    /// Glint centre at time t: a sweep every 6 s (ph −0.3 … 1.5, off the card for the last part).
+    private func glintX(_ t: Double) -> CGFloat {
+        let w = bounds.width
+        let ph = CGFloat((t * 0.3).truncatingRemainder(dividingBy: 1.8)) - 0.3
+        return w * ph * 1.3 + w * 0.3
+    }
+    private func sheenCenter(_ t: Double) -> CGPoint { CGPoint(x: 0.5 + 0.3 * cos(t * 0.5), y: 0.5 + 0.3 * sin(t * 0.4)) }
+    private func setSheenCenter(t: Double) {
+        let c = sheenCenter(t); sheen.startPoint = c; sheen.endPoint = CGPoint(x: c.x + 0.5, y: c.y)
+    }
+
+    private func start() {
+        glint.removeAllAnimations(); sheen.removeAllAnimations()
+        guard window != nil, laidOut != .zero, !LudusMotion.reduced else { return }
+        let g = ambientStepped("position.x", period: 6, fps: Self.fps) { Double(glintX($0)) }
+        g.beginTime = ambientPhaseStart(glint, period: g.duration)
+        glint.add(g, forKey: "sweep")
+        guard holo else { return }
+        let period = 20 * Double.pi, n = Int((period * Self.fps).rounded()), dur = Double(n) / Self.fps
+        let pts = (0..<n).map { sheenCenter(Double($0) * dur / Double(n)) }
+        for (key, pick) in [("startPoint", { (c: CGPoint) in c }), ("endPoint", { (c: CGPoint) in CGPoint(x: c.x + 0.5, y: c.y) })] {
+            let a = CAKeyframeAnimation(keyPath: key)
+            a.values = pts.map { NSValue(cgPoint: pick($0)) }
+            a.calculationMode = .discrete
+            a.duration = dur; a.repeatCount = .infinity; a.isRemovedOnCompletion = false
+            a.beginTime = ambientPhaseStart(sheen, period: dur)
+            sheen.add(a, forKey: key)
         }
     }
 }

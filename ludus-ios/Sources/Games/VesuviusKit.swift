@@ -191,21 +191,27 @@ final class VesRunClock {
 struct VesMountain: View {
     var smoke = true
     var tint: UInt = 0x7a6a78
+    var paused = false                  // freeze the smoke (pass `phase != .playing`)
+    private static let puff = AmbientArt(CGSize(width: 96, height: 96)) { ctx, size in
+        ctx.fill(Path(ellipseIn: CGRect(origin: .zero, size: size)), with: .color(.white))
+    }
     var body: some View {
         GeometryReader { g in
             let W = g.size.width, H = g.size.height
             ZStack {
                 if smoke {
-                    TimelineView(.animation(minimumInterval: 1.0 / 20)) { tl in
-                        let t = tl.date.timeIntervalSinceReferenceDate
-                        ZStack {
-                            ForEach(0..<5, id: \.self) { i in
-                                let k = (t * 0.08 + Double(i) / 5).truncatingRemainder(dividingBy: 1)
-                                Circle().fill(Color.white.opacity(0.55 * (1 - k)))
-                                    .frame(width: 26 + k * 70, height: 26 + k * 70)
-                                    .position(x: W * 0.56 + CGFloat(k) * W * 0.18 + CGFloat(sin(t + Double(i))) * 4,
-                                              y: H * 0.08 - CGFloat(k) * H * 0.7)
-                            }
+                    // Puffs rising from the crater (Core Animation sprites: no per-frame work).
+                    AmbientLayer(fps: 20, paused: paused) { _ in
+                        (0..<5).map { i in
+                            func k(_ t: Double) -> Double { (t * 0.08 + Double(i) / 5).truncatingRemainder(dividingBy: 1) }
+                            let w = Double(W), h = Double(H)
+                            return AmbientSprite(art: Self.puff, center: .zero, tracks: [
+                                AmbientTrack(keyPath: "position.x", period: 12.5) { t in w * 0.56 + k(t) * w * 0.18 },
+                                AmbientTrack(keyPath: "position.y", period: 12.5) { t in h * 0.08 - k(t) * h * 0.7 },
+                                AmbientTrack(keyPath: "transform.scale", period: 12.5) { t in (26 + k(t) * 70) / 96 },
+                                AmbientTrack(keyPath: "opacity", period: 12.5) { t in 0.55 * (1 - k(t)) },
+                                AmbientTrack(keyPath: "transform.translation.x", period: 2 * .pi) { t in sin(t + Double(i)) * 4 },
+                            ])
                         }
                     }
                 }

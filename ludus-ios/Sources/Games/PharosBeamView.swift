@@ -683,9 +683,10 @@ private struct PBBeamShape: Shape {
 /// The Pharos seen from the gallery: a stone tower with a living flame on top.
 private struct PBTower: View {
     let glow: Bool
+    var paused = false
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 20)) { tl in
-            let t = tl.date.timeIntervalSinceReferenceDate
+        GameClock(paused: paused) { now in
+            let t = now.timeIntervalSinceReferenceDate
             let flick = 1 + 0.08 * sin(t * 13) + 0.05 * sin(t * 7.3)
             VStack(spacing: 0) {
                 ZStack {
@@ -726,39 +727,46 @@ private struct Trapezoid: Shape {
     }
 }
 
-/// Night over the harbour: deep sky, twinkling stars, a moon, rolling swell.
+/// Night over the harbour: deep sky, twinkling stars, a moon, rolling swell. The sky is drawn once;
+/// the stars and swell are redrawn on a 24 Hz clock that stops off play. (Not Core Animation: 70
+/// separately twinkling layers cost the render server far more than this Canvas costs the app.)
 private struct PBNight: View {
+    var paused = false
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 24)) { tl in
-            let t = tl.date.timeIntervalSinceReferenceDate
+        ZStack {
             Canvas { ctx, size in
-                let w = size.width, h = size.height
                 ctx.fill(Path(CGRect(origin: .zero, size: size)),
                          with: .linearGradient(Gradient(colors: [Color(hex: 0x0b1030), Color(hex: 0x15285a), Color(hex: 0x0e3a5c)]),
-                                               startPoint: .zero, endPoint: CGPoint(x: 0, y: h)))
-                for i in 0..<70 {
-                    let x = CGFloat((i * 7919) % 1000) / 1000 * w
-                    let y = CGFloat((i * 104729) % 1000) / 1000 * h * 0.5
-                    let tw = 0.45 + 0.55 * (0.5 + 0.5 * sin(t * (1.5 + Double(i % 5) * 0.4) + Double(i)))
-                    let r: CGFloat = i % 9 == 0 ? 1.8 : 1.1
-                    ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)), with: .color(.white.opacity(tw)))
-                }
-                // Moon.
-                let mc = CGPoint(x: w * 0.84, y: h * 0.13)
-                ctx.fill(Path(ellipseIn: CGRect(x: mc.x - 46, y: mc.y - 46, width: 92, height: 92)), with: .color(Color(hex: 0xfff4c8).opacity(0.12)))
-                ctx.fill(Path(ellipseIn: CGRect(x: mc.x - 22, y: mc.y - 22, width: 44, height: 44)), with: .color(Color(hex: 0xfff4c8)))
-                ctx.fill(Path(ellipseIn: CGRect(x: mc.x - 9, y: mc.y - 12, width: 9, height: 9)), with: .color(Color(hex: 0xe6d9a8)))
-                // Swell.
-                for k in 0..<7 {
-                    let y0 = h * (0.66 + CGFloat(k) * 0.055)
-                    var p = Path()
-                    p.move(to: CGPoint(x: 0, y: y0))
-                    var x: CGFloat = 0
-                    while x <= w {
-                        p.addLine(to: CGPoint(x: x, y: y0 + CGFloat(sin(Double(x) / 28 + t * (0.8 + Double(k) * 0.15) + Double(k))) * 4))
-                        x += 8
+                                               startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
+            }
+            GameClock(paused: paused, fps: 24) { now in
+                let t = now.timeIntervalSinceReferenceDate
+                Canvas { ctx, size in
+                    let w = size.width, h = size.height
+                    for i in 0..<70 {
+                        let x = CGFloat((i * 7919) % 1000) / 1000 * w
+                        let y = CGFloat((i * 104729) % 1000) / 1000 * h * 0.5
+                        let tw = 0.45 + 0.55 * (0.5 + 0.5 * sin(t * (1.5 + Double(i % 5) * 0.4) + Double(i)))
+                        let r: CGFloat = i % 9 == 0 ? 1.8 : 1.1
+                        ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)), with: .color(.white.opacity(tw)))
                     }
-                    ctx.stroke(p, with: .color(Color(hex: 0x6fb3d9).opacity(0.10 + Double(k) * 0.025)), lineWidth: 2)
+                    // Moon.
+                    let mc = CGPoint(x: w * 0.84, y: h * 0.13)
+                    ctx.fill(Path(ellipseIn: CGRect(x: mc.x - 46, y: mc.y - 46, width: 92, height: 92)), with: .color(Color(hex: 0xfff4c8).opacity(0.12)))
+                    ctx.fill(Path(ellipseIn: CGRect(x: mc.x - 22, y: mc.y - 22, width: 44, height: 44)), with: .color(Color(hex: 0xfff4c8)))
+                    ctx.fill(Path(ellipseIn: CGRect(x: mc.x - 9, y: mc.y - 12, width: 9, height: 9)), with: .color(Color(hex: 0xe6d9a8)))
+                    // Swell.
+                    for k in 0..<7 {
+                        let y0 = h * (0.66 + CGFloat(k) * 0.055)
+                        var p = Path()
+                        p.move(to: CGPoint(x: 0, y: y0))
+                        var x: CGFloat = 0
+                        while x <= w {
+                            p.addLine(to: CGPoint(x: x, y: y0 + CGFloat(sin(Double(x) / 28 + t * (0.8 + Double(k) * 0.15) + Double(k))) * 4))
+                            x += 8
+                        }
+                        ctx.stroke(p, with: .color(Color(hex: 0x6fb3d9).opacity(0.10 + Double(k) * 0.025)), lineWidth: 2)
+                    }
                 }
             }
         }
@@ -772,7 +780,7 @@ struct PharosBeamView: View {
 
     var body: some View {
         ArcadeShell(model: m, spec: GameID.pharosBeam.spec ?? GameSpec(title: "Pharos Beam", mechanic: "", premise: "", game: .pharosBeam),
-                    accent: Lu.sky, onClose: onClose, backdrop: { PBNight() }) {
+                    accent: Lu.sky, onClose: onClose, backdrop: { PBNight(paused: m.phase != .playing) }) {
             LudusColumnBleedReader { bleed in
             let sideBanner = bleed >= 150
             VStack(spacing: 12) {
@@ -916,7 +924,7 @@ struct PharosBeamView: View {
                 .blendMode(.screen)
                 .allowsHitTesting(false)
             ForEach(r.bearings.indices, id: \.self) { i in spot(i, R) }
-            PBTower(glow: m.outcome == .lit).scaleEffect(r.nav ? 0.62 : 1).offset(y: r.nav ? -2 : 0)
+            PBTower(glow: m.outcome == .lit, paused: m.phase != .playing).scaleEffect(r.nav ? 0.62 : 1).offset(y: r.nav ? -2 : 0)
             PBRose(round: r, R: R, lettersOnly: true).allowsHitTesting(false)
         }
         .frame(width: R * 2, height: R * 2)
