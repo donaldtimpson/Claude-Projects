@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 // MARK: - Arena Seating  (Brain Benders · logic grid)
@@ -64,6 +65,15 @@ private final class SeatModel: ArcadeModel {
     @Published var newRule = false
     @Published var faces: [Int] = []
     @Published var puzzleID = 0
+    /// Each seat's hop count (a right fan sits down with a bounce).
+    @Published var seatHops: [Int: Int] = [:]
+    /// A row / column that just filled: a little wave runs along it.
+    @Published var lineWave: (cells: [Int], start: Date)?
+    /// The board's frame in the shell's space (the view reports it), for the burst point.
+    var boardFrame: CGRect = .zero
+
+    /// Its own confetti is only for a full house: each right seat gets the shell's burst, from the seat.
+    override var shellBurst: Bool { true }
 
     private(set) var sayLine = ""
     private var seenKinds: Set<ASKind> = []
@@ -76,6 +86,7 @@ private final class SeatModel: ArcadeModel {
 
     init() {
         super.init(key: GameID.torches.rawValue)
+        _ = phaseWatch
         #if DEBUG
         if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { asSelfCheck() }
         #endif
@@ -154,10 +165,13 @@ private final class SeatModel: ArcadeModel {
 
     /// Makes the next puzzle off the main thread (a 6 × 6 can take a moment), ready for when the
     /// crowd stops cheering.
-    private func fetch() {
+    ///
+    /// Robust against a draw that never comes back in time: a watchdog re-asks after a few seconds
+    /// (the late answer is then dropped), and the third try is a small 3 × 3 that is instant.
+    private func fetch(attempt: Int = 0) {
         fetchGen += 1
         let f = fetchGen
-        let r = recipe()
+        let r = attempt >= 2 ? ASRecipe(kind: .latin, n: 3, empties: rampInt(1, 6, from: 2, to: 4.5), tech: .singles) : recipe()
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let made = asMake(r)
             DispatchQueue.main.async {
@@ -166,11 +180,33 @@ private final class SeatModel: ArcadeModel {
                 if self.waiting { self.show() }
             }
         }
+        watch(f, attempt: attempt, r: r, after: 5)
+    }
+
+    /// Re-asks for a puzzle that hasn't come back while the child is waiting on an empty board
+    /// (while the crowd still cheers, a slow 6 × 6 just keeps its time).
+    private func watch(_ f: Int, attempt: Int, r: ASRecipe, after s: Double) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + s) { [weak self] in
+            guard let self, self.fetchGen == f, self.ready == nil else { return }
+            guard self.waiting else { self.watch(f, attempt: attempt, r: r, after: 2); return }
+            NSLog("[Arena] puzzle draw slow (attempt %d, %@ %d×%d) — trying again", attempt + 1, "\(r.kind)", r.n, r.n)
+            self.fetch(attempt: attempt + 1)
+        }
     }
 
     private func newPuzzle() {
-        if ready != nil { show() } else { waiting = true }
+        waiting = true
+        if ready != nil { show() }
     }
+
+    /// A puzzle that arrived while play was frozen (a laurel moment, the pause card) is dealt the
+    /// moment play resumes, so the board is never left empty.
+    private lazy var phaseWatch: AnyCancellable = $phase
+        .receive(on: DispatchQueue.main)
+        .sink { [weak self] ph in
+            guard let self, ph == .playing, self.waiting, self.ready != nil else { return }
+            self.show()
+        }
 
     private func show() {
         guard phase == .playing || phase == .paused, let next = ready else { return }
@@ -294,7 +330,16 @@ private final class SeatModel: ArcadeModel {
                 if left(v) == 0 { armed = nil }
             }
             Haptics.tap(0.5)
+            seatHops[i, default: 0] += 1
+            if boardFrame.width > 0 {
+                let r = ASGeom(n: p.n, sight: p.kind == .sight, size: boardFrame.size).rect(i)
+                burst(at: CGPoint(x: boardFrame.minX + r.midX, y: boardFrame.minY + r.midY))
+            }
             hit()
+            // The fan pops into the seat; the crowd's "oooh" swells as the stands fill.
+            Sfx.play(.pop, volume: 0.7)
+            let filled = Double(vals.filter { $0 >= 0 }.count) / Double(max(1, vals.count))
+            if vals.contains(-1) { Sfx.play(.ooh, volume: Float(0.12 + 0.7 * filled * filled)) }
             if !vals.contains(-1) { solved() } else { cheerLine(i); armIdle() }
             return
         }
@@ -402,6 +447,14 @@ private final class SeatModel: ArcadeModel {
         let rowDone = (0..<p.n).allSatisfy { vals[r * p.n + $0] >= 0 }
         let colDone = (0..<p.n).allSatisfy { vals[$0 * p.n + c] >= 0 }
         if rowDone || colDone {
+            var cells: [Int] = []
+            if rowDone { cells += (0..<p.n).map { r * p.n + $0 } }
+            if colDone { cells += (0..<p.n).map { $0 * p.n + c }.filter { !cells.contains($0) } }
+            // Ripple out from the seat just filled.
+            cells.sort { abs($0 / p.n - r) + abs($0 % p.n - c) < abs($1 / p.n - r) + abs($1 % p.n - c) }
+            let start = Date()
+            lineWave = (cells, start)
+            later(1.2) { [unowned self] in if lineWave?.start == start { lineWave = nil } }
             setLine(rowDone && colDone ? "Row and column full! 👏" : (rowDone ? "Row full! 👏" : "Column full! 👏"), .good)
         } else if tone != .rule {
             setLine(p.numbers ? "Keep going — use the clues!" : "Keep going — no repeats!", .plain)
@@ -416,6 +469,7 @@ private final class SeatModel: ArcadeModel {
         withAnimation(.easeOut(duration: 0.3)) { cheerStart = Date() }
         setLine("FULL HOUSE! The crowd roars!", .good)
         Sfx.play(.sparkle)
+        Sfx.play(.cheer)
         Haptics.success()
         fetch()
         later(2.9) { [unowned self] in
@@ -867,8 +921,8 @@ private struct ASBoard: View {
     var body: some View {
         if let p = model.p, model.vals.count == p.n * p.n {
             let g = ASGeom(n: p.n, sight: p.kind == .sight, size: size)
-            TimelineView(.animation(minimumInterval: 1 / 30, paused: model.cheerStart == nil)) { tl in
-                board(p, g, wave: model.cheerStart.map { tl.date.timeIntervalSince($0) })
+            TimelineView(.animation(minimumInterval: 1 / 30, paused: model.cheerStart == nil && model.lineWave == nil)) { tl in
+                board(p, g, wave: model.cheerStart.map { tl.date.timeIntervalSince($0) }, now: tl.date)
             }
             .id(model.puzzleID)
             .transition(.scale(scale: 0.9).combined(with: .opacity))
@@ -881,7 +935,7 @@ private struct ASBoard: View {
         }
     }
 
-    private func board(_ p: ASPuzzle, _ g: ASGeom, wave: Double?) -> some View {
+    private func board(_ p: ASPuzzle, _ g: ASGeom, wave: Double?, now: Date) -> some View {
         let span = g.s * CGFloat(p.n)
         let lane = laneCells(p)
         let hint = model.hint
@@ -907,7 +961,9 @@ private struct ASBoard: View {
                        lane: lane.contains(i), area: areaSet.contains(i),
                        point: hint?.point == true && hint?.cell == i,
                        shown: model.shown.contains(i), wrong: model.wrongCell == i,
-                       clash: model.conflict == i, hop: hop(i, p.n, g.s, wave), cushion: p.cages.isEmpty)
+                       clash: model.conflict == i, hop: hop(i, p.n, g.s, wave) + lineHop(i, g.s, now), cushion: p.cages.isEmpty)
+                    .modifier(FeelBump(t: CGFloat(model.seatHops[i] ?? 0), dy: -g.s * 0.12, grow: 0.16))
+                    .animation(.easeOut(duration: 0.38), value: model.seatHops[i] ?? 0)
                     .modifier(ASShake(t: model.wrongCell == i ? model.shakeT : 0))
                     .position(x: r.midX, y: r.midY)
                     .onTapGesture { model.tapSeat(i) }
@@ -922,6 +978,14 @@ private struct ASBoard: View {
             if wave != nil { ASConfetti(start: model.cheerStart ?? Date()).allowsHitTesting(false) }
         }
         .frame(width: size.width, height: size.height)
+    }
+
+    /// A filled row / column: each fan along it hops in turn, out from the seat just taken.
+    private func lineHop(_ i: Int, _ s: CGFloat, _ now: Date) -> CGFloat {
+        guard let w = model.lineWave, let k = w.cells.firstIndex(of: i) else { return 0 }
+        let phase = now.timeIntervalSince(w.start) * 11 - Double(k) * 1.1
+        guard phase > 0, phase < .pi else { return 0 }
+        return CGFloat(sin(phase)) * s * 0.22
     }
 
     /// The Mexican wave sweeping the block, column by column.
@@ -1157,6 +1221,7 @@ struct ArenaSeatingView: View {
                 ruleStrip
                 GeometryReader { geo in
                     ASBoard(model: model, size: geo.size, dropTarget: dropCell)
+                        .shellFrame { model.boardFrame = $0 }
                         .background(GeometryReader { b in
                             Color.clear.preference(key: ASBoardFrame.self, value: b.frame(in: .named("asPlay")))
                         })

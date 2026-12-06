@@ -284,6 +284,14 @@ private final class CaesarWheelModel: ArcadeModel {
     @Published var read: Set<Int> = []        // tiles read through the wheel (no-read-out levels)
     @Published var typed: [Character] = []    // the keyboard answer so far
     @Published var puzzleNo = 0
+    // The win: the read-out unscrambles letter by letter, a wax seal stamps, the scroll unrolls and
+    // the legionary salutes.
+    @Published var unscrambled = Int.max      // letters settled so far (the rest flicker); max = all
+    @Published var sealed = false
+    @Published var scroll = false
+    @Published var salute = false
+    /// The message board's frame in the shell's space (the view reports it), for the burst point.
+    var tilesFrame: CGRect = .zero
     private var lastSaid = ""
 
     init() {
@@ -319,6 +327,7 @@ private final class CaesarWheelModel: ArcadeModel {
             puzzle = made
             stage = .asking
             lit = nil; read = []; typed = []
+            unscrambled = .max; sealed = false; scroll = false; salute = false
             puzzleNo += 1
         }
         withAnimation(.spring(response: 0.5, dampingFraction: 0.8)) { turn = 0 }
@@ -410,10 +419,31 @@ private final class CaesarWheelModel: ArcadeModel {
     private func win() {
         stage = .right
         if puzzle.byWheel { read = Set(Array(puzzle.shown).indices) }
+        if tilesFrame.width > 0 { burst(at: CGPoint(x: tilesFrame.midX, y: tilesFrame.midY)) }
         hit(points: puzzle.answerBy == .crack ? 3 : puzzle.byWheel ? 2 : 1)
-        Sfx.play(.sparkle)
         LibraryVoice.say(puzzle.byWheel ? "Ave! It says: \(puzzle.plain.lowercased())." : "Ave!")
-        after(puzzle.byWheel ? 3.2 : 1.7) { $0.next() }
+        // The read-out unscrambles one letter at a time, a tick each…
+        let n = puzzle.shown.filter { cwIndex($0) != nil }.count
+        let step = min(0.08, 0.9 / Double(max(1, n)))
+        unscrambled = 0
+        for k in 1...max(1, n) {
+            after(Double(k) * step) { m in
+                withAnimation(.spring(response: 0.22, dampingFraction: 0.5)) { m.unscrambled = k }
+                Sfx.play(.tick, volume: 0.55)
+            }
+        }
+        let done = Double(max(1, n)) * step
+        // …then the wax seal stamps down, the scroll unrolls and the legionary salutes.
+        after(done + 0.15) { m in
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.55)) { m.sealed = true }
+            Sfx.play(.thud); Haptics.success()
+        }
+        after(done + 0.45) { m in
+            withAnimation(.easeOut(duration: 0.5)) { m.scroll = true }
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { m.salute = true }
+            Sfx.play(.sparkle, volume: 0.7)
+        }
+        after(max(puzzle.byWheel ? 3.2 : 1.7, done + 1.8)) { $0.next() }
     }
 
     private func lose(_ i: Int) {
@@ -489,12 +519,24 @@ struct CaesarWheelView: View {
                 CWTiles(model: model)
                     .id(model.puzzleNo)
                     .transition(.identity)
+                    .shellFrame { model.tilesFrame = $0 }
+                    .overlay(alignment: .bottomTrailing) {
+                        if model.sealed {
+                            CWSeal().offset(x: 6, y: 14)
+                                .transition(.scale(scale: 2.6).combined(with: .opacity))
+                        }
+                    }
                 GeometryReader { g in
                     let d = min(g.size.width - 8, g.size.height)
                     ZStack {
                         CWWheel(model: model, size: d)
                             .frame(width: d, height: d)
                         CWTurnButtons(model: model, size: d)
+                        if model.stage == .right {
+                            CWScroll(text: model.puzzle.mode == .decode ? model.puzzle.plain : model.puzzle.coded,
+                                     open: model.scroll, width: min(g.size.width - 16, 420))
+                                .allowsHitTesting(false)
+                        }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
@@ -521,7 +563,7 @@ private struct CWHeader: View {
     var body: some View {
         let p = model.puzzle
         HStack(spacing: 8) {
-            ForumPerson(mood: face, hat: .helmet, tunic: 0xa82820, skin: 0xe8b88e, size: 70)
+            ForumPerson(mood: model.salute ? .happy : face, hat: .helmet, tunic: 0xa82820, skin: 0xe8b88e, size: 70, salute: model.salute)
                 .scaleEffect(model.stage == .right ? 1.1 : 1)
                 .animation(.spring(response: 0.3, dampingFraction: 0.4), value: model.stage)
             VStack(alignment: .leading, spacing: 2) {
@@ -668,8 +710,12 @@ private struct CWTiles: View {
             if p.answerBy == .spell { return model.lit == i }
             return p.live || model.read.contains(i)
         }()
-        let partner = model.partner(of: c)
-        let good = (p.glow && model.keyed) || model.stage == .right
+        let order = Array(p.shown).prefix(i).filter { cwIndex($0) != nil }.count
+        let settling = model.stage == .right && model.unscrambled != .max
+        let scrambled = settling && order >= model.unscrambled
+        let partner = scrambled ? cwLetter(Int(libHash(i * 31 + model.unscrambled, 7) * 26)) : model.partner(of: c)
+        let pop = settling && order == model.unscrambled - 1
+        let good = ((p.glow && model.keyed) || model.stage == .right) && !scrambled
         let lit = model.lit == i
         // Frequency puzzles: tapping a tile lights every copy of that code letter.
         let twin = p.answerBy == .crack && model.lit.map { Array(p.shown)[$0] == c } == true
@@ -686,7 +732,8 @@ private struct CWTiles: View {
                     .foregroundStyle(Color(hex: good ? Lu.mint : (showPartner ? Lu.gold : 0x8a6a44)))
                     .frame(width: w, height: w * 0.9)
                     .background(RoundedRectangle(cornerRadius: 8).stroke(Color(hex: good ? Lu.mint : 0x8a6a44), lineWidth: 1.5))
-                    .scaleEffect(good ? 1.08 : 1)
+                    .scaleEffect(pop ? 1.3 : (good ? 1.08 : 1))
+                    .opacity(scrambled ? 0.55 : 1)
             }
         }
         .buttonStyle(.plain)
@@ -977,6 +1024,56 @@ private struct CWChoices: View {
         .shadow(color: .black.opacity(0.3), radius: 4, y: 3)
         .scaleEffect(model.stage != .asking && i == p.correct ? 1.05 : 1)
         .animation(.spring(response: 0.3, dampingFraction: 0.5), value: model.stage)
+    }
+}
+
+/// The wax seal stamped on a cracked message.
+private struct CWSeal: View {
+    var body: some View {
+        ZStack {
+            Circle().fill(RadialGradient(colors: [Color(hex: 0xd8473a), Color(hex: 0x8e1f17)], center: .center, startRadius: 2, endRadius: 34))
+                .frame(width: 64, height: 64)
+            Circle().stroke(Color(hex: 0x6e140e), lineWidth: 2.5).frame(width: 48, height: 48)
+            Text("SPQR").font(luSerif(13, .black)).foregroundStyle(Color(hex: 0xffd9c9))
+        }
+        .rotationEffect(.degrees(-14))
+        .shadow(color: .black.opacity(0.45), radius: 4, y: 3)
+        .allowsHitTesting(false)
+    }
+}
+
+/// The cracked message written out on a scroll that unrolls from the middle.
+private struct CWScroll: View {
+    let text: String
+    let open: Bool
+    let width: CGFloat
+
+    var body: some View {
+        let k: CGFloat = open ? 1 : 0.06
+        let body = width - 40
+        ZStack {
+            RoundedRectangle(cornerRadius: 6)
+                .fill(LinearGradient(colors: [Color(hex: 0xf8ecd0), Color(hex: 0xe6d0a0)], startPoint: .top, endPoint: .bottom))
+                .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(hex: 0x9c7b33), lineWidth: 2))
+                .overlay(
+                    VStack(spacing: 4) {
+                        Text("AVE!").font(luFont(12, .heavy)).tracking(2).foregroundStyle(Color(hex: 0x9a3a1a))
+                        Text(text).font(luSerif(28, .black)).foregroundStyle(Color(hex: Lu.inkDark))
+                            .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.4)
+                    }
+                    .padding(.horizontal, 18)
+                    .opacity(open ? 1 : 0)
+                )
+                .frame(width: body * k, height: 118)
+            ForEach([-1.0, 1.0], id: \.self) { side in
+                Capsule()
+                    .fill(LinearGradient(colors: [Color(hex: 0xb07a3a), Color(hex: 0x6a3e16), Color(hex: 0xb07a3a)], startPoint: .leading, endPoint: .trailing))
+                    .frame(width: 20, height: 138)
+                    .overlay(Capsule().stroke(Color(hex: 0x4a2a0e), lineWidth: 1.5))
+                    .offset(x: CGFloat(side) * (body * k / 2 + 8))
+            }
+        }
+        .shadow(color: .black.opacity(0.45), radius: 8, y: 4)
     }
 }
 

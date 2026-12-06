@@ -193,6 +193,8 @@ private final class PigeonModel: ArcadeModel {
     private var recent: [String] = []
     /// The map view's shape (height ÷ width), reported by the view, so each letter's view fills it.
     var mapAspect: CGFloat = 1.3
+    /// Where Pippa is landing, in the shell's space (the view supplies it), for the burst point.
+    var landingPoint: (() -> CGPoint?)?
 
     init() {
         task = PPTask(target: .continent("Africa"), title: "Africa", icon: "🦁", hint: "", camera: LH.world)
@@ -377,7 +379,7 @@ private final class PigeonModel: ArcadeModel {
         let (ok, name) = judge(p, tol: tol)
         tapped = p
         stage = .flying
-        Sfx.play(.whoosh); Haptics.tap(0.4)
+        Sfx.play(.flap); Sfx.play(.whoosh, volume: 0.5); Haptics.tap(0.4)
         let dur = 0.75
         flight = (nil, p, Date(), dur)
         DispatchQueue.main.asyncAfter(deadline: .now() + dur) { [weak self] in
@@ -385,7 +387,9 @@ private final class PigeonModel: ArcadeModel {
             if ok {
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { self.stage = .delivered; self.reveal = true }
                 self.said = "Delivered to \(ppThe(self.task.title))!"
-                Sfx.play(.thud)
+                // She lands with a flutter and a happy coo; the sparks fly from where she landed.
+                Sfx.play(.flap, volume: 0.8); Sfx.play(.coo)
+                if let at = self.landingPoint?() { self.burst(at: at) }
                 self.hit()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
                     guard let self, self.phase == .playing else { return }
@@ -393,6 +397,7 @@ private final class PigeonModel: ArcadeModel {
                 }
             } else {
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { self.stage = .wrong }
+                Sfx.play(.flap, volume: 0.8); Sfx.play(.coo, volume: 0.6)
                 let place = ppThe(name)
                 self.said = "Coo? That's \(place)\(place.hasSuffix("!") ? "" : ".")"
                 if case .country = self.task.target, let land = LH.country(at: p) { self.wrongCountry = land.name }
@@ -409,6 +414,7 @@ private final class PigeonModel: ArcadeModel {
             self.flight = (p, self.task.home, Date(), 0.8)
             withAnimation(.easeInOut(duration: 0.4)) { self.reveal = true }
             Sfx.play(.sparkle)
+            Sfx.play(.flap, volume: 0.6)
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.7) { [weak self] in
             guard let self, self.phase == .playing, !self.dying else { return }
@@ -518,6 +524,7 @@ struct PigeonPostView: View {
     @State private var camFrom = LH.world
     @State private var camTo = LH.world
     @State private var camStart = Date.distantPast
+    @State private var mapShell: CGRect = .zero      // the map's frame in the shell's space
 
     var body: some View {
         ArcadeShell(model: m, spec: GameID.pigeonPost.spec ?? GameSpec(title: "Pigeon Post", mechanic: "", premise: "", game: .pigeonPost),
@@ -533,6 +540,7 @@ struct PigeonPostView: View {
                     let full = max(200, geo.size.height - 74)
                     VStack(spacing: 0) {
                         mapArea(CGSize(width: geo.size.width, height: full)).frame(height: full)
+                            .shellFrame { mapShell = $0 }
                         Spacer(minLength: 74)
                     }
                     .onAppear { m.mapAspect = full / max(1, geo.size.width) }
@@ -551,6 +559,8 @@ struct PigeonPostView: View {
         .onChange(of: m.taskID) { _ in
             camFrom = currentCam(Date()); camTo = m.task.camera; camStart = Date()
         }
+        .onAppear { m.landingPoint = { landingPoint() } }
+        .onDisappear { m.landingPoint = nil }
     }
 
     private func currentCam(_ now: Date) -> CGRect {
@@ -671,6 +681,16 @@ struct PigeonPostView: View {
 
     private func perchSpot(_ size: CGSize) -> CGPoint { CGPoint(x: 44, y: size.height + 18) }
 
+    /// Where Pippa's flight ends (her pin), in the shell's space.
+    private func landingPoint() -> CGPoint? {
+        guard let f = m.flight, mapShell.width > 0 else { return nil }
+        let size = mapShell.size
+        let cam = LH.Camera(mapCam(currentCam(Date()), size), size)
+        let b = cam.view(f.to)
+        return CGPoint(x: mapShell.minX + min(max(b.x, 26), size.width - 26),
+                       y: mapShell.minY + min(max(b.y, 44), size.height - 10))
+    }
+
     private func pigeon(_ cam: LH.Camera, _ size: CGSize, _ now: Date) -> some View {
         let home = perchSpot(size)
         var pos = home
@@ -691,8 +711,11 @@ struct PigeonPostView: View {
                 pos.y = min(max(pos.y, 44), size.height - 10)
             }
         }
+        // Just landed: a flutter of the wings as she settles.
+        let landT = m.flight.map { now.timeIntervalSince($0.start) - $0.dur } ?? -1
         let flap = flying ? (sin(now.timeIntervalSinceReferenceDate * 22) + 1) / 2
-                          : (m.stage == .waiting ? 0.1 + 0.1 * sin(now.timeIntervalSinceReferenceDate * 3) : 0.25)
+                          : (landT >= 0 && landT < 0.5 ? 0.25 + 0.5 * (sin(landT * 38) + 1) / 2 * (1 - landT / 0.5)
+                          : (m.stage == .waiting ? 0.1 + 0.1 * sin(now.timeIntervalSinceReferenceDate * 3) : 0.25))
         let landed = m.flight != nil && !flying
         let showLetter = !(landed && m.stage == .delivered)
         return ZStack {

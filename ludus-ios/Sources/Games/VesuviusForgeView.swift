@@ -435,7 +435,9 @@ private final class ForgeModel: ArcadeModel {
     @Published var line: String?              // the cheer / the lesson
     @Published var roundID = 0
     @Published var cheers = 0
-    @Published var oops = 0
+    @Published var oops = 0                   // a ruined pot: a puff of soot from the crucible
+    @Published var steams = 0                 // snow on a hot pot: a puff of steam
+    private(set) var sizzleAt = Date.distantPast
     @Published var letGoHint = false          // in the goal but a button is still held
     // Prediction rounds
     @Published var predict: FPredict?
@@ -556,6 +558,8 @@ private final class ForgeModel: ArcadeModel {
         flame += ((bellows && stage == .working ? 1 : 0) - flame) * min(1, dt / max(0.05, lag))
         cooling += ((snow && stage == .working ? 1 : 0) - cooling) * min(1, dt / 0.15)
         guard stage == .working else { return }
+        // Snow held on a hot pot keeps hissing (and steaming) while it's held.
+        if snow && reading.t > 60 && now.timeIntervalSince(sizzleAt) > 0.7 { snowHits() }
         heat = fStep(order, heat: heat, flame: flame, cooling: cooling, pace: pace, dt: dt)
         if fuelLit, let f = fuel {
             fuel = max(0, f - dt)
@@ -656,9 +660,18 @@ private final class ForgeModel: ArcadeModel {
             if down && !bellows { Sfx.play(.whoosh, volume: 0.5) }
             bellows = down
         } else {
-            if down && !snow { Sfx.play(.tick) }
+            if down && !snow {
+                if reading.t > 60 { snowHits() } else { Sfx.play(.splash, volume: 0.3) }
+            }
             snow = down
         }
+    }
+
+    /// Snow meets hot metal: a sizzle and a puff of steam.
+    private func snowHits() {
+        sizzleAt = Date()
+        Sfx.play(.sizzle, volume: 0.8)
+        steams += 1
     }
 
     override func botAct(correct: Bool) {
@@ -716,6 +729,15 @@ private struct ForgePlay: View {
                         ZStack {
                             Crucible(model: model)
                             VesBurst(trigger: model.cheers, emojis: ["✨", "⭐️", "🔥", "💛"], radius: 120, size: 28)
+                            // A ruined pot coughs soot; snow on a hot one steams.
+                            if model.oops > 0 && model.stage == .failed {
+                                FeelDust(color: Color(hex: 0x3a3330).opacity(0.9), count: 10, spread: 70, rise: 90, blob: 40, seed: model.oops)
+                                    .id("soot\(model.oops)")
+                            }
+                            if model.steams > 0 && Date().timeIntervalSince(model.sizzleAt) < 0.8 {
+                                FeelDust(color: Color.white.opacity(0.75), count: 7, spread: 50, rise: 80, blob: 32, seed: model.steams + 99)
+                                    .id("steam\(model.steams)")
+                            }
                         }
                         .frame(maxWidth: .infinity)
                     }

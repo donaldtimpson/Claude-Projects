@@ -53,6 +53,17 @@ private struct PCGladiator: Identifiable, Equatable {
     var pet: PCPet?
     var weapon: PCWeapon
     var number: Int?
+    /// Looks only (never part of a rule): helmet, crest colour, skin, build and stride.
+    var look = Int.random(in: 0..<100_000)
+
+    var helmet: Int { look % 4 }
+    var crestHex: UInt { [0xe8503a, 0x3a6fd8, 0xf4ead2, 0x2a2a2a, 0x8a4fc9][(look / 4) % 5] }
+    var skinHex: UInt { [0xf1c79a, 0xdcaa7c, 0xb88050, 0x8e5c38][(look / 20) % 4] }
+    var limbHex: UInt { [0xe0a878, 0xcc9466, 0xa46e42, 0x7c4c2c][(look / 20) % 4] }
+    /// 0.86 … 1.1: a slight lad or a big bruiser.
+    var build: CGFloat { 0.86 + CGFloat((look / 80) % 7) * 0.04 }
+    /// Steps per stride: big men plod, small ones trot.
+    var cadence: CGFloat { 1.3 - (build - 0.86) * 1.6 }
 }
 
 private enum PCAtom: Hashable {
@@ -367,6 +378,9 @@ private final class PortaModel: ArcadeModel {
     @Published var ruleVersion = 0
     @Published var studying = false        // a new rule is up; the next gladiator waits for it
     @Published var asking = false          // he's at the bars (no clock) waiting for your call
+    @Published var bonks = 0               // bumps each time a gladiator bounces off the bars (dust)
+    /// The arena's frame in the shell's space (the view reports it), for the burst point.
+    var arenaFrame: CGRect = .zero
 
     private var gen = 0
     private var walkStart = Date()
@@ -467,6 +481,7 @@ private final class PortaModel: ArcadeModel {
         let p = CGFloat(min(1, max(0, Date().timeIntervalSince(walkStart) / walkDur)))
         let should = rule.admits(w), right = open == should
         if open {
+            Sfx.play(.creak)
             withAnimation(.easeOut(duration: 0.3)) { gateOpen = true }
             let d = 0.4 + Double(1.45 - p) * 0.6
             withAnimation(.easeIn(duration: d)) { x = 1.45 }
@@ -476,6 +491,8 @@ private final class PortaModel: ArcadeModel {
             let d = 0.1 + Double(1 - p) * 0.5
             withAnimation(.easeIn(duration: d)) { x = 1 }
             later(d) { [unowned self] in
+                Sfx.play(.clang, volume: 0.8)
+                bonks += 1
                 mood = right ? .dizzy : .sad
                 withAnimation(.spring(response: 0.4, dampingFraction: 0.42)) { x = 0.8 }
                 resolve(w, entered: false, should: should, timedOut: timedOut)
@@ -490,14 +507,23 @@ private final class PortaModel: ArcadeModel {
             outcome = PCOutcome(walker: w, right: right, shouldEnter: should, reveal: hidden && !right, timedOut: idle)
             crowd = idle ? "😴" : (right ? "🙌" : "😱")
         }
-        Sfx.play(entered ? .whoosh : .thud, volume: 0.7)
+        if entered { Sfx.play(.whoosh, volume: 0.7) }
+        // The crowd: a cheer for a right call, a sympathetic "awww" for a wrong one.
+        if !idle { Sfx.play(right ? .cheer : .groan, volume: 0.7) }
         if hidden {
             addClue(w, should)
             if !right { ruleStale = true }       // the secret is out — a fresh one next
         }
         sinceRule += 1
         if idle { combo = 0 }                    // no point, no heart — and the streak is over
-        else if right { hit(points: hidden ? 2 : 1) } else { miss(delay: 2.3) }
+        else if right {
+            if arenaFrame.width > 0 {
+                let w = arenaFrame.width, h = arenaFrame.height
+                burst(at: CGPoint(x: arenaFrame.minX + w - min(112, w * 0.29) / 2 - 8, y: arenaFrame.minY + h * 0.86 - h * 0.39))
+            }
+            hit(points: hidden ? 2 : 1)
+            praise(gen)
+        } else { miss(delay: 2.3) }
         let wait = right ? 1.05 : 2.5            // a miss lingers so the reason sinks in
         later(wait - 0.3) { [unowned self] in withAnimation(.easeIn(duration: 0.3)) { leaving = true } }
         later(wait) { [unowned self] in if !dying { nextWalker() } }
@@ -708,7 +734,7 @@ private struct PCFigure: View {
         ZStack {
             // Legs + sandals
             ForEach([0.43, 0.57], id: \.self) { x in
-                Capsule().fill(Color(hex: 0xe0a878)).frame(width: s * 0.08, height: s * 0.26).position(x: s * x, y: s * 0.84)
+                Capsule().fill(Color(hex: g.limbHex)).frame(width: s * 0.08, height: s * 0.26).position(x: s * x, y: s * 0.84)
                 Capsule().fill(Color(hex: 0x7a4a26)).frame(width: s * 0.12, height: s * 0.05).position(x: s * (x + 0.02), y: s * 0.97)
             }
             // Tunic
@@ -716,18 +742,17 @@ private struct PCFigure: View {
                 .frame(width: s * 0.36, height: s * 0.36).position(x: s * 0.5, y: s * 0.6)
             Capsule().fill(Color(hex: 0x6a4a26)).frame(width: s * 0.34, height: s * 0.04).position(x: s * 0.5, y: s * 0.62)
             // Weapon arm (raised, behind the head)
-            Capsule().fill(Color(hex: 0xe0a878)).frame(width: s * 0.07, height: s * 0.22)
+            Capsule().fill(Color(hex: g.limbHex)).frame(width: s * 0.07, height: s * 0.22)
                 .rotationEffect(.degrees(-30)).position(x: s * 0.68, y: s * 0.44)
             Text(g.weapon.emoji).font(.system(size: s * 0.28)).position(x: s * 0.78, y: s * 0.3)
             // Head
-            Circle().fill(Color(hex: 0xf1c79a)).frame(width: s * 0.24).position(x: s * 0.5, y: s * 0.3)
+            Circle().fill(Color(hex: g.skinHex)).frame(width: s * 0.24).position(x: s * 0.5, y: s * 0.3)
             PCFace(mood: mood, s: s * 0.24).position(x: s * 0.5, y: s * 0.31)
             // Helmet: bronze dome + red crest + cheek guard
             Circle().trim(from: 0.5, to: 1).fill(LinearGradient(colors: [Color(hex: 0xf2d38a), Color(hex: 0xb07e30)], startPoint: .top, endPoint: .bottom))
                 .frame(width: s * 0.27, height: s * 0.27).position(x: s * 0.5, y: s * 0.28)
-            Capsule().fill(Color(hex: 0xc9973e)).frame(width: s * 0.3, height: s * 0.035).position(x: s * 0.5, y: s * 0.28)
-            PCCrest().fill(LinearGradient(colors: [Color(hex: 0xe8503a), Color(hex: 0xa52a1e)], startPoint: .top, endPoint: .bottom))
-                .frame(width: s * 0.26, height: s * 0.1).position(x: s * 0.5, y: s * 0.13)
+            Capsule().fill(Color(hex: 0xc9973e)).frame(width: g.helmet == 2 ? s * 0.4 : s * 0.3, height: s * 0.035).position(x: s * 0.5, y: s * 0.28)
+            helmetTop(s)
             // Shield in front
             PCShield(hex: g.colour.hex, label: g.number.map(String.init), size: s * 0.46)
                 .position(x: s * 0.4, y: s * 0.62)
@@ -737,6 +762,29 @@ private struct PCFigure: View {
         .frame(width: s, height: s)
         .background(alignment: .bottom) {
             Ellipse().fill(Color.black.opacity(0.22)).frame(width: s * 0.8, height: s * 0.1).offset(y: s * 0.04)
+        }
+    }
+}
+
+extension PCFigure {
+    /// The helmet's top, one of four: a crest, a tall plume, a broad-brimmed knob, a fan of feathers.
+    @ViewBuilder func helmetTop(_ s: CGFloat) -> some View {
+        let crest = LinearGradient(colors: [Color(hex: g.crestHex), luShade(g.crestHex, -45)], startPoint: .top, endPoint: .bottom)
+        switch g.helmet {
+        case 1:
+            Capsule().fill(crest).frame(width: s * 0.07, height: s * 0.24)
+                .rotationEffect(.degrees(-8)).position(x: s * 0.52, y: s * 0.06)
+        case 2:
+            Circle().fill(Color(hex: 0xc9973e)).frame(width: s * 0.07).position(x: s * 0.5, y: s * 0.15)
+            Capsule().fill(crest).frame(width: s * 0.05, height: s * 0.09).position(x: s * 0.5, y: s * 0.1)
+        case 3:
+            ForEach([-22.0, 0, 22], id: \.self) { a in
+                Capsule().fill(crest).frame(width: s * 0.05, height: s * 0.17)
+                    .rotationEffect(.degrees(a), anchor: .bottom)
+                    .position(x: s * 0.5, y: s * 0.085)
+            }
+        default:
+            PCCrest().fill(crest).frame(width: s * 0.26, height: s * 0.1).position(x: s * 0.5, y: s * 0.13)
         }
     }
 }
@@ -903,6 +951,7 @@ private struct PCMini: View {
 private struct PCStride: AnimatableModifier {
     var x: CGFloat
     let from: CGFloat, to: CGFloat, footY: CGFloat, height: CGFloat
+    var cadence: CGFloat = 1
     var animatableData: CGFloat {
         get { x }
         set { x = newValue }
@@ -912,9 +961,9 @@ private struct PCStride: AnimatableModifier {
         let inside = max(0, x - 1.02)                 // past the bars: shrink into the dark
         content
             .scaleEffect(1 - inside * 0.9, anchor: .bottom)
-            .rotationEffect(.degrees(Double(sin(x * 30)) * 3))
+            .rotationEffect(.degrees(Double(sin(x * 30 * cadence)) * 3))
             .opacity(Double(1 - min(1, inside / 0.35)))
-            .position(x: px, y: footY - height / 2 - abs(sin(x * 15)) * 7)
+            .position(x: px, y: footY - height / 2 - abs(sin(x * 15 * cadence)) * 7 / cadence)
     }
 }
 
@@ -1167,13 +1216,20 @@ private struct PCArena: View {
                 if let g = model.walker {
                     PCFigure(g: g, mood: model.mood, size: fig)
                         .rotationEffect(.degrees(model.mood == .dizzy || model.mood == .sad ? -12 : 0))
-                        .modifier(PCStride(x: model.x, from: start, to: stop, footY: footY, height: fig))
+                        .scaleEffect(g.build, anchor: .bottom)
+                        .modifier(PCStride(x: model.x, from: start, to: stop, footY: footY, height: fig, cadence: g.cadence))
                         .opacity(model.leaving ? 0 : 1)
                         .id(g.id)
                         .animation(.spring(response: 0.3, dampingFraction: 0.5), value: model.mood)
                 }
                 PCGate(open: model.gateOpen, w: gateW, h: gateH)
                     .position(x: gateX, y: footY - gateH / 2 + 4)
+                // Dust kicked up where he bounced off the bars.
+                if model.bonks > 0 {
+                    FeelDust(color: Color(hex: 0xd8bc86), count: 9, spread: 70, rise: 30, blob: 30, seed: model.bonks)
+                        .id(model.bonks)
+                        .position(x: gateX - gateW / 2 - 6, y: footY - 6)
+                }
                 if model.mood == .dizzy || model.mood == .sad {
                     VStack(spacing: 0) {
                         Text("💫").font(.system(size: 34))
@@ -1199,5 +1255,6 @@ private struct PCArena: View {
             }
             .animation(.spring(response: 0.3, dampingFraction: 0.5), value: model.mood)
         }
+        .shellFrame { model.arenaFrame = $0 }
     }
 }

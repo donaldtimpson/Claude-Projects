@@ -18,6 +18,7 @@ struct ForumPerson: View {
     var size: CGFloat = 120          // overall height
     var beard = false
     var lookX: CGFloat = 0           // pupils -1 … 1
+    var salute = false               // the right arm raised high (a Roman salute)
 
     var body: some View {
         let s = size / 100
@@ -26,7 +27,7 @@ struct ForumPerson: View {
             ForEach([-1.0, 1.0], id: \.self) { side in
                 Capsule().fill(Color(hex: skin))
                     .frame(width: 9 * s, height: 30 * s)
-                    .rotationEffect(.degrees(armAngle * side), anchor: .top)
+                    .rotationEffect(.degrees((salute && side > 0 ? 150 : armAngle) * side), anchor: .top)
                     .offset(x: CGFloat(side) * 21 * s, y: 13 * s)
             }
             // Body: tunic with a belt.
@@ -44,6 +45,7 @@ struct ForumPerson: View {
         }
         .frame(width: 80 * s, height: 100 * s)
         .animation(.spring(response: 0.3, dampingFraction: 0.55), value: mood)
+        .animation(.spring(response: 0.3, dampingFraction: 0.5), value: salute)
     }
 
     private var armAngle: Double {
