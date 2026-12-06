@@ -670,7 +670,7 @@ private struct CTToss: View {
                     let x0 = w * (hit ? [0.2, 0.5, 0.8][i] : 0.62)
                     let x1 = w * (hit ? [0.3, 0.52, 0.72][i] : 0.5)
                     let apex = h * (hit ? 0.15 : 0.35)
-                    let land = h + (hit ? 46 : 52)
+                    let land = h + (hit ? 46 : 104)     // the tomato lands below the lesson line, on the boards
                     if !hit && down {
                         // the splat: a squashed red blot with a few drops
                         ZStack {
