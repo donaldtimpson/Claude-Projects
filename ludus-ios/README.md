@@ -131,6 +131,10 @@ The shell is built for a 7-year-old who can barely read:
   (≈1.3× on iPad, 1.5× on a 13" Pro). Games are staged by `ArcadeShell`; the map, world pages,
   Album and Tabularium are wrapped at their presentation. Screen-relative geometry uses the
   `LudusStage.space` coordinate space or `LudusStage.screen`, never `.global` / `UIScreen`.
+  Games held sideways use a shorter 680-pt stage (≈1.2× on an 11" iPad): most play in a 600-pt
+  column with the HUD in the side rails (scenery runs on past the column via `ludusBleed` /
+  `ludusMirrorBleed`; a game can also put its answers in a rail, see Clock Tower, Pharos Beam);
+  `ArcadeLayout.wideGames` play full width with the HUD kept to the corners.
 - **Pausing is free.** ✕ mid-run or leaving the app sets `phase = .paused`; resume re-deals via
   `onBegin()`. Keep every timer and callback behind `phase == .playing` (`.celebrating` relies
   on the same guards). Leaving from the pause card closes the game at once with a "+N kept" toast.

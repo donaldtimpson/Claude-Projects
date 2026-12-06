@@ -434,7 +434,8 @@ struct PianoMouseView: View {
                     backdrop: { PianoInterior() }) {
             VStack(spacing: 8) {
                 HUDSpace(58)
-                PMMusicDesk(model: model)
+                // (Sideways on a tablet the keyboard runs the full width; the sheet stays sheet-sized.)
+                PMMusicDesk(model: model).frame(maxWidth: 680)
                 ZStack {
                     if let t = model.revealText {
                         Text(t).font(luFont(17, .heavy)).foregroundStyle(Color(hex: 0xffe6a0))

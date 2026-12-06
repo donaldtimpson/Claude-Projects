@@ -866,16 +866,21 @@ struct MaestroMouseView: View {
     var body: some View {
         ArcadeShell(model: model, spec: GameID.maestroMouse.spec!, accent: Lu.coral, onClose: onClose,
                     backdrop: { MMGarden() }) {
+            // A short stage (an iPad held sideways, a small phone): the band shell gives up some
+            // height so the podium stays whole.
+            GeometryReader { g in
+            let short = g.size.height < 760
             VStack(spacing: 6) {
                 HUDSpace(56)
-                MMStage(model: model).frame(height: 232)
+                MMStage(model: model).frame(height: short ? 186 : 232)
                 MMScore(model: model).frame(height: 128)
                 MMMessage(model: model).frame(height: 52)
                 MMTempoBar(model: model).frame(height: 50)
-                MMPodium(model: model).frame(minHeight: 200)
+                MMPodium(model: model).frame(minHeight: short ? 168 : 200)
                     .padding(.bottom, 8)
             }
             .padding(.horizontal, 12)
+            }
         }
         .theatreSound(playing: model.phase == .playing)
         .onDisappear { model.stopBand(); LibraryVoice.stop() }

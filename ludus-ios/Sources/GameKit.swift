@@ -469,7 +469,7 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        LudusStage { stage }
+        LudusStage(arcade: true) { stage }
         .statusBarHidden(true)
         .onChange(of: scenePhase) { p in
             if p != .active { model.pause() }
@@ -501,7 +501,7 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
                     .frame(width: layout.column ? ArcadeLayout.columnWidth : nil)
                     .frame(maxWidth: .infinity)
             }
-            if layout.column { rails } else { hud }
+            if layout.column { rails(layout) } else if layout.landscape { cornerHUD } else { hud }
             // Coins flying from the play area into the purse.
             ForEach(coins) { c in
                 CoinSprite(coin: c, to: CGPoint(x: purseFrame.midX, y: purseFrame.midY))
@@ -786,24 +786,43 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
         .opacity(model.phase == .playing ? 1 : 0)
     }
 
-    /// Landscape tablet: the HUD moves off the play column into the side rails, a size up.
-    private var rails: some View {
-        HStack(alignment: .top, spacing: 0) {
+    /// Landscape tablet: the HUD moves off the play column into the side rails, a size up, the
+    /// laurel path as wide as its rail allows.
+    private func rails(_ layout: ArcadeLayout) -> some View {
+        let k = ArcadeLayout.railScale
+        return HStack(alignment: .top, spacing: 0) {
             HStack(spacing: 10) {
                 LudusCloseButton { pauseRun() }
                 HelpButton { openHelp() }
             }
-            .scaleEffect(1.3, anchor: .topLeading)
-            .padding(.leading, 20).padding(.top, 16)
-            Spacer(minLength: ArcadeLayout.columnWidth)
+            .scaleEffect(k, anchor: .topLeading)
+            .padding(.leading, 16).padding(.top, 16)
+            Spacer(minLength: 0)
             VStack(alignment: .trailing, spacing: 12) {
-                path.frame(width: 200)
+                path.frame(width: layout.railPathWidth)
                 status
             }
-            .scaleEffect(1.3, anchor: .topTrailing)
-            .padding(.trailing, 20).padding(.top, 16)
+            .scaleEffect(k, anchor: .topTrailing)
+            .padding(.trailing, 16).padding(.top, 16)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .opacity(model.phase == .playing ? 1 : 0)
+    }
+
+    /// Landscape tablet, wide game: the phone's HUD row, kept to the corners (the laurel path at
+    /// rail size, not stretched across the screen), so ✕ and ? stay big and the middle is play.
+    private var cornerHUD: some View {
+        VStack {
+            HStack(alignment: .top, spacing: 8) {
+                LudusCloseButton { pauseRun() }
+                HelpButton { openHelp() }
+                Spacer(minLength: 0)
+                path.frame(width: ArcadeLayout.cornerPathWidth)
+                status
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 14).padding(.top, 6)
         .opacity(model.phase == .playing ? 1 : 0)
     }
 }
@@ -814,8 +833,14 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
 /// rails, which carry the HUD. Naturally wide games (`wideGames`) keep the full width.
 struct ArcadeLayout: Equatable {
     static let columnWidth: CGFloat = 600
+    /// The least each side rail keeps beside the column (stage points): room for ✕ ? and the path.
+    static let minRail: CGFloat = 170
+    /// Rail HUD pieces draw a size up from the phone's.
+    static let railScale: CGFloat = 1.12
+    /// The laurel path in a wide game's corner HUD.
+    static let cornerPathWidth: CGFloat = 210
     /// Games whose play field is horizontal (number lines, maps, races): full width sideways.
-    static let wideGames: Set<GameID> = [.ballista, .zooFerry, .agrippaMap, .pigeonPost, .pharosBeam]
+    static let wideGames: Set<GameID> = [.ballista, .zooFerry, .agrippaMap, .pigeonPost, .pianoMouse]
 
     let landscape: Bool
     let column: Bool
@@ -826,6 +851,8 @@ struct ArcadeLayout: Equatable {
         column = landscape && !wide
         bleed = column ? max(0, (size.width - Self.columnWidth) / 2) : 0
     }
+    /// The laurel path's width in a side rail (before `railScale`): what the rail leaves.
+    var railPathWidth: CGFloat { min(220, max(120, (bleed - 32) / Self.railScale)) }
     /// Pause / game-over card width.
     var cardWidth: CGFloat { landscape ? 540 : 440 }
     // A change of shape (not a resize within it) is what pauses a run.
@@ -864,6 +891,44 @@ private struct LudusBleed: ViewModifier {
     func body(content: Content) -> some View { content.padding(.horizontal, -bleed) }
 }
 
+/// Reads `ludusColumnBleed` for play content written straight inside `ArcadeShell { … }` (the
+/// game view's own body sits outside the shell, where the value isn't set yet).
+struct LudusColumnBleedReader<C: View>: View {
+    @Environment(\.ludusColumnBleed) private var bleed
+    @ViewBuilder let content: (CGFloat) -> C
+    var body: some View { content(bleed) }
+}
+
+extension View {
+    /// For a painted scene laid out in the column's own proportions (so it can't just be widened):
+    /// a mirror image of it on each side of the column, so its sky, walls and ground run on
+    /// seamlessly past the edges. Decoration only (no taps); nothing at all outside the column.
+    func ludusMirrorBleed() -> some View { modifier(LudusMirrorBleed()) }
+}
+
+private struct LudusMirrorBleed: ViewModifier {
+    @Environment(\.ludusColumnBleed) private var bleed
+    func body(content: Content) -> some View {
+        content.background {
+            if bleed > 0 {
+                GeometryReader { g in
+                    let w = g.size.width, h = g.size.height
+                    ZStack {
+                        ForEach([-1.0, 1.0], id: \.self) { side in
+                            content
+                                .frame(width: w, height: h)
+                                .scaleEffect(x: -1, y: 1)
+                                .offset(x: side * w)
+                        }
+                    }
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                }
+            }
+        }
+    }
+}
+
 /// The gap a game leaves at the top of its play area for the shell's HUD row. Shrinks
 /// to a small margin when the HUD lives in the side rails instead.
 struct HUDSpace: View {
@@ -886,10 +951,18 @@ struct LudusStage<Content: View>: View {
     /// Sideways tablets lay out on a shorter stage, so they still scale up (11" ≈ 1.03×, 13" ≈ 1.28×)
     /// rather than dropping to phone point sizes on a big screen.
     static var landscapeDesignHeight: CGFloat { 800 }
+    /// A game held sideways plays on a shorter stage still, so its pieces come out about 1.2× on an
+    /// 11" iPad (1.45× on a 13"): the column game's play area is then ~720 × 820 pt instead of a
+    /// phone-sized 615. The stage is kept at least `arcadeMinWidth` wide, so the 600-pt column
+    /// always has its rails beside it (that caps the 13" scale).
+    static var arcadeLandscapeHeight: CGFloat { 680 }
+    static var arcadeMinWidth: CGFloat { ArcadeLayout.columnWidth + 2 * ArcadeLayout.minRail }
     /// 1 on phones (and narrow windows); height ÷ the design height on wider screens.
-    static func scale(width: CGFloat, height: CGFloat) -> CGFloat {
+    static func scale(width: CGFloat, height: CGFloat, arcade: Bool = false) -> CGFloat {
         if width < 600 { return 1 }
-        return max(1, height / (height >= width ? designHeight : landscapeDesignHeight))
+        if height >= width { return max(1, height / designHeight) }
+        if arcade { return max(1, min(height / arcadeLandscapeHeight, width / arcadeMinWidth)) }
+        return max(1, height / landscapeDesignHeight)
     }
     /// The whole screen in stage points (for code that must size against the physical screen).
     static var screen: CGSize {
@@ -898,14 +971,20 @@ struct LudusStage<Content: View>: View {
         return CGSize(width: b.width / k, height: b.height / k)
     }
 
+    /// A game (`ArcadeShell`): the shorter sideways stage (`arcadeLandscapeHeight`).
+    var arcade = false
     @ViewBuilder let content: () -> Content
+
+    init(arcade: Bool = false, @ViewBuilder content: @escaping () -> Content) {
+        self.arcade = arcade; self.content = content
+    }
 
     var body: some View {
         GeometryReader { g in
             let ins = g.safeAreaInsets
             let w = g.size.width + ins.leading + ins.trailing
             let h = g.size.height + ins.top + ins.bottom
-            let k = Self.scale(width: w, height: h)
+            let k = Self.scale(width: w, height: h, arcade: arcade)
             if k == 1 {
                 content().coordinateSpace(name: Self.space)
             } else {

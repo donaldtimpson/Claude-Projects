@@ -535,6 +535,7 @@ private struct TGSceneView: View {
             let r = model.round
             ZStack(alignment: .topLeading) {
                 TGScenePainting(era: r.scene.era)
+                    .ludusMirrorBleed()   // sideways tablet: the scene runs on past the column
                     .allowsHitTesting(false)
                 locals(r.scene, size)
                 ForEach(r.items) { item in

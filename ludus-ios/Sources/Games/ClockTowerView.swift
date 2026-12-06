@@ -661,21 +661,39 @@ private struct CTPlay: View {
     @State private var hop = false
     enum Hand { case hour, minute }
 
+    /// Sideways tablet: the column is short, so the answers move out beside the tower (into the
+    /// right-hand rail, under the HUD) and the clock gets the column's whole height.
+    @Environment(\.ludusColumnBleed) private var bleed
+    private var sideAnswers: Bool { bleed >= 150 }
+
     var body: some View {
         VStack(spacing: 8) {
             HUDSpace(54)
             request
             patienceBar
-            tower.frame(maxHeight: .infinity).padding(.top, 54)
-            if model.task.read { choices } else {
-                if model.task.askHalf { halfSwitch }
-                controls
-            }
+            tower.frame(maxHeight: .infinity).padding(.top, sideAnswers ? 40 : 54)
+            if !sideAnswers { answers }
         }
         .padding(.horizontal, 14).padding(.bottom, 6)
+        .overlay(alignment: .trailing) {
+            if sideAnswers {
+                let w = bleed - 32
+                VStack(spacing: 12) { answers }
+                    .frame(width: w)
+                    .offset(x: 14 + 10 + w, y: 40)
+            }
+        }
         .onChange(of: model.crows) { _ in
             withAnimation(.spring(response: 0.25, dampingFraction: 0.4)) { hop = true }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { withAnimation(.spring()) { hop = false } }
+        }
+    }
+
+    /// The answer row(s): the times to pick from, or a.m./p.m. and the setting controls.
+    @ViewBuilder private var answers: some View {
+        if model.task.read { choices } else {
+            if model.task.askHalf { halfSwitch }
+            controls
         }
     }
 
@@ -740,7 +758,7 @@ private struct CTPlay: View {
         GeometryReader { g in
             // While the minute numbers ride on the rim, the bezel is wider: the dial shrinks to fit.
             let rim = model.d < 7 && !model.task.minuteLocked
-            let face = min(g.size.width - 50, g.size.height - 110, 320) - (rim ? 28 : 0)
+            let face = min(g.size.width - 50, g.size.height - 110, sideAnswers ? 400 : 320) - (rim ? 28 : 0)
             ZStack(alignment: .top) {
                 // Tower body
                 RoundedRectangle(cornerRadius: 6)
@@ -820,11 +838,21 @@ private struct CTPlay: View {
     }
 
     /// − notch · RING THE BELL · + notch (the nudges only once the minute hand turns).
-    private var controls: some View {
-        HStack(spacing: 8) {
-            if !model.task.minuteLocked { nudgeButton(-1) }
-            bell
-            if !model.task.minuteLocked { nudgeButton(1) }
+    @ViewBuilder private var controls: some View {
+        if sideAnswers {
+            // Beside the tower: the bell, the nudges under it.
+            VStack(spacing: 10) {
+                bell
+                if !model.task.minuteLocked {
+                    HStack(spacing: 10) { nudgeButton(-1); nudgeButton(1) }
+                }
+            }
+        } else {
+            HStack(spacing: 8) {
+                if !model.task.minuteLocked { nudgeButton(-1) }
+                bell
+                if !model.task.minuteLocked { nudgeButton(1) }
+            }
         }
     }
 
@@ -864,7 +892,8 @@ private struct CTPlay: View {
 
     /// The a.m./p.m. switch, with picture cues: breakfast is a.m., bedtime is p.m.
     private var halfSwitch: some View {
-        HStack(spacing: 8) {
+        let stack = sideAnswers ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        return stack {
             ForEach(0..<2, id: \.self) { h in
                 let on = model.chosenHalf == h
                 Button(action: { model.setHalf(h) }) {
@@ -891,7 +920,8 @@ private struct CTPlay: View {
     /// Read rounds: the times to pick from, two to a row.
     private var choices: some View {
         let t = model.task
-        let cols = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
+        // (One to a row beside the tower on a sideways tablet.)
+        let cols = Array(repeating: GridItem(.flexible(), spacing: 10), count: sideAnswers ? 1 : 2)
         return LazyVGrid(columns: cols, spacing: 10) {
             ForEach(Array(t.choices.enumerated()), id: \.offset) { i, c in
                 let state: MarketChoiceState = model.picked == nil ? .open
