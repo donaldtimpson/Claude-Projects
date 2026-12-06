@@ -596,6 +596,9 @@ private final class PolyModel: ArcadeModel {
     private var gen = 0
     private var timeout: DispatchWorkItem?
 
+    /// About 75 s a level for a child: ~6 s a plate at I → 8 s by VI: 10 a level (60–80 s).
+    override func perLevel(_ level: Int) -> Int { 10 }
+
     init() {
         super.init(key: GameID.polyphemus.rawValue)
         #if DEBUG

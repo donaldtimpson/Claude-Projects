@@ -132,7 +132,8 @@ private final class ComedyModel: ArcadeModel {
             f()
         }
     }
-    override func perLevel(_ level: Int) -> Int { level <= 2 ? 4 : 6 }
+    /// About 75 s a level for a child: ~11 s a tune at I (it has to play) → 6–8 s later: 7 at I (75 s), then 10 (60–80 s).
+    override func perLevel(_ level: Int) -> Int { level == 1 ? 7 : 10 }
 
     /// How often each presentation comes up: a pair of chords, a single piece, the same tune as a
     /// major/minor pair, a cadence.
@@ -196,11 +197,15 @@ private final class ComedyModel: ArcadeModel {
         if d >= 6.5 { moods.append(.dreamy) }
         let pres = presentation()
         var mood: CTMood
-        switch tier([1, 5.2, 6.5], fadeIn: 1.2, keep: 0.5) {
-        case 1: mood = .spooky
-        case 2: mood = .dreamy
-        default: mood = Bool.random() ? .happy : .sad
-        }
+        // Each new mood fades in and leads for a while, then the four settle evenly — happy, sad,
+        // spooky, dreamy a quarter each at the top — so always guessing the newest mask (dreamy took
+        // ~62% of the singles from d 7.7 with `tier`) wins no more than its share.
+        let spooky = ramp(0, 0.5, from: 5.2, to: 6.4)
+        let dreamy = d < 7.7 ? ramp(0, 0.7, from: 6.5, to: 7.7) : ramp(0.7, 0.5, from: 7.7, to: 8.7)
+        let roll = Double.random(in: 0..<(1 + spooky + dreamy))
+        if roll >= 1 + spooky { mood = .dreamy }
+        else if roll >= 1 { mood = .spooky }
+        else { mood = Bool.random() ? .happy : .sad }
         if pres != 1 { mood = Bool.random() ? .happy : .sad }          // pairs and cadences: happy vs sad
         if mood == last && Bool.random() && pres == 1 { mood = moods.randomElement()! }   // fewer long runs
         let names = pres == 1 && chance(1, from: 7.2, to: 8.2)

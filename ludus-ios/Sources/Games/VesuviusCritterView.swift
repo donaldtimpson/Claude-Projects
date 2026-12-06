@@ -192,6 +192,9 @@ private final class CritterModel: ArcadeModel {
     }()
     #endif
 
+    /// About 75 s a level for a child: ~6 s a critter at I → 8 s by VI: 10 a level (60–80 s).
+    override func perLevel(_ level: Int) -> Int { 10 }
+
     init() {
         super.init(key: GameID.critterSort.rawValue)
         #if DEBUG
@@ -379,8 +382,10 @@ private struct CritterPlay: View {
         GeometryReader { g in
             let W = g.size.width, H = g.size.height
             let center = CGPoint(x: W / 2, y: H * 0.66)
-            let spots = houseSpots(W: W, H: H, center: center)
             let size = houseSize
+            // Sideways iPad: keep the top houses' roofs clear of the question bar (y ≈ 96).
+            let minY: CGFloat = bleed > 0 ? 96 + 30 + size.height / 2 : 0
+            let spots = houseSpots(W: W, H: H, center: center).map { CGPoint(x: $0.x, y: max($0.y, minY)) }
             ZStack {
                 // houses
                 ForEach(Array(model.houses.enumerated()), id: \.element.id) { i, h in

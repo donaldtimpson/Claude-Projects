@@ -190,6 +190,9 @@ private final class AgrippaModel: ArcadeModel {
     var sheetAspect: CGFloat = 1.45
     private var lastTitle = ""
 
+    /// About 75 s a level for a child: ~4 s a land at I → 5.5 s by VI: 12 at I (50 s), then 15 (~70–80 s).
+    override func perLevel(_ level: Int) -> Int { level == 1 ? 12 : 15 }
+
     init() {
         board = APBoard(title: "", region: LH.world, pieces: [], backdrop: [], continentBoard: true)
         super.init(key: GameID.agrippaMap.rawValue)

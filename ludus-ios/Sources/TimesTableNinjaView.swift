@@ -110,6 +110,9 @@ private final class TTNEngine: ArcadeModel {
     private var cueing = false
     private var cueID = 0
 
+    /// About 75 s a level for a child: ~3 s an answer at I → 2.2 s by VI: 15, 20, 25, then 30 answers (45 s at I, ~65 s from IV).
+    override func perLevel(_ level: Int) -> Int { min(30, 10 + 5 * level) }
+
     init() {
         super.init(key: GameID.timesTableNinja.rawValue)
         #if DEBUG

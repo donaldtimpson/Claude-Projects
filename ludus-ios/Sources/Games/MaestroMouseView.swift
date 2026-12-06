@@ -515,7 +515,8 @@ private final class MaestroModel: ArcadeModel {
     private var relight: (MMReq, Double)?
 
     init() { super.init(key: GameID.maestroMouse.rawValue) }
-    override func perLevel(_ level: Int) -> Int { 5 }
+    /// About 75 s a level for a child: ~5.5 s a cue at I → 4 s by VI: 12 at I (65 s), then 15 (~60–75 s).
+    override func perLevel(_ level: Int) -> Int { level == 1 ? 12 : 15 }
 
     override func onBegin() {
         token += 1

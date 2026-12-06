@@ -378,7 +378,8 @@ private final class BakeryModel: ArcadeModel {
     private var timer: Timer?
 
     init() { super.init(key: GameID.bakery.rawValue) }
-    override func perLevel(_ level: Int) -> Int { level == 1 ? 4 : 5 }
+    /// About 75 s a level for a child: ~9 s a scoop at I → 12 s by VI: 8, then 6 from IV (70 s).
+    override func perLevel(_ level: Int) -> Int { level <= 3 ? 8 : 6 }
 
     var sum: Int { scoops.reduce(0) { $0 + $1.tsp } }
     /// Half-width of the jug's band that counts, in teaspoons (a nudge is 2 tsp, so it's always reachable).

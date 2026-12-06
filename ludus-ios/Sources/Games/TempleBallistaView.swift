@@ -97,6 +97,9 @@ private final class BallistaModel: ArcadeModel {
 
     private var gen = 0
 
+    /// About 75 s a level for a child: ~5 s an answer at I → 7.5 s by VI: 10 a level (50 s at I, 75 s at VI).
+    override func perLevel(_ level: Int) -> Int { 10 }
+
     init() {
         super.init(key: GameID.ballista.rawValue)
     }
@@ -357,7 +360,7 @@ private final class BallistaModel: ArcadeModel {
         var problems: [String] = [], count = 0, rerolled = 0
         for step in 0..<54 {                       // d = 1, 1⅙, 1⅓ … 9⅚: the fractional difficulties too
             let lv = 1 + step / 6
-            m.startLevel = lv; m.level = lv; m.progress = step % 6
+            m.startLevel = lv; m.level = lv; m.progress = step % 6 * m.perLevel(lv) / 6
             var stepRerolls = 0
             for _ in 0..<120 {
                 var q = m.makeQ(); count += 1

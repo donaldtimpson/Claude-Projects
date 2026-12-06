@@ -115,7 +115,8 @@ private final class GalleyModel: ArcadeModel {
         freshRun = true
         super.begin(level: start)
     }
-    override func perLevel(_ level: Int) -> Int { 5 }
+    /// About 75 s a level for a child: ~8 s a bar at I → 11 s by VI: 8 a level (65–90 s); the race runs the whole level.
+    override func perLevel(_ level: Int) -> Int { 8 }
     override func onBegin() {
         if freshRun || leg != level {
             // A new run (or a new leg): both galleys at the quay.
@@ -129,7 +130,7 @@ private final class GalleyModel: ArcadeModel {
         next(after: 0.8)
     }
 
-    /// The rival's stroke per round: he needs ~8 rounds for a leg of 5 good bars.
+    /// The rival's stroke per round: he needs ~1.5 rounds for each good bar the leg asks of you.
     private var rivalStep: Double { 0.65 / Double(perLevel(level)) }
 
     var beat: Double { 60 / round.bpm }
@@ -138,7 +139,9 @@ private final class GalleyModel: ArcadeModel {
 
     func makeRound() -> GDRound {
         var bpm = ramp(76, 112, to: 8.5) + ramp(0, 20, from: 8.5, to: 10.5)
-        let kind = tier([1, 2.6], fadeIn: 1.2, keep: 0.25)
+        // The plain steady-beat bars stay as review, fading to a rare one (~4%) by Gradus VII — at
+        // the top they were a fifth of the bars, free points between the real echoes.
+        let kind = tier([1, 2.6], fadeIn: 1.2, keep: ramp(0.25, 0.04, from: 5, to: 7))
         if kind == 0 {
             let n = d >= 3.2 ? 8 : 4
             return GDRound(echo: false, cells: Array(repeating: .ta, count: n), bpm: bpm,

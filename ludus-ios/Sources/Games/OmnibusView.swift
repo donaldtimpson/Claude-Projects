@@ -92,8 +92,9 @@ private func obKnobs(_ m: ArcadeModel) -> OBKnobs {
                    crowd: m.chance(1, from: 4.0, to: 4.8), family: m.chance(1, from: 4.0, to: 4.8),
                    multi: m.chance(1, from: 7.2, to: 8.0), fraction: m.chance(1, from: 7.2, to: 8.2))
     let kinds: [OBAsk] = [.now, .change, .offTotal, .fare(Int.random(in: 2...m.rampInt(3, 9, from: 8, to: 9.5)))]
-    // "How many now?" stays a big share as review (keep 0.45): it's the running-total skill itself.
-    let ask = kinds[m.tier([1, 4.8, 7.2, 8.0], keep: 0.45)]
+    // "How many now?" stays as review (keep 0.12 — it's the running-total skill itself, but at 0.45,
+    // capped to 0.2, the older asks were over a third of the top rounds; now about a quarter).
+    let ask = kinds[m.tier([1, 4.8, 7.2, 8.0], keep: 0.12)]
     return OBKnobs(tier: t, ask: ask, fog: m.chance(1, from: 1.6, to: 2.3),
                    offs: m.chance(1, from: 3.1, to: 3.8), hideCount: m.chance(1, from: 5.6, to: 6.4),
                    percent: m.chance(0.4, from: 8.0, to: 9.5), choices: m.d < 1.8 ? 2 : 3, tight: m.d < 1.8)
@@ -283,6 +284,9 @@ private final class OmnibusModel: ArcadeModel {
     private var atStop = false
     private var task: Task<Void, Never>?
     private var nextID = 0
+
+    /// About 75 s a level for a child: ~9.5 s a ride at I → 16 s by VI: 5 a level (~50 s at I, 80 s at VI).
+    override func perLevel(_ level: Int) -> Int { 5 }
 
     init() { super.init(key: GameID.omnibus.rawValue) }
 
