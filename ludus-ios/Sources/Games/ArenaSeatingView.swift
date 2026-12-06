@@ -88,7 +88,10 @@ private final class SeatModel: ArcadeModel {
         super.init(key: GameID.torches.rawValue)
         _ = phaseWatch
         #if DEBUG
-        if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { asSelfCheck() }
+        // Hundreds of proved puzzles: off the main thread (as Caesar's Wheel), so the splash isn't held.
+        if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil {
+            DispatchQueue.global(qos: .utility).async { asSelfCheck() }
+        }
         #endif
     }
 

@@ -221,13 +221,20 @@ enum LearningPath {
 final class SessionStep {
     let rounds: Int
     private let onFinish: () -> Void
-    private var finished = false
+    /// Set once the step has reached its target (its hand-over to the next is queued).
+    private(set) var finished = false
+    /// Set once the session has moved past this step (finished, skipped, or left).
+    /// Only the step on screen may move the session on — a skip followed by the
+    /// skipped game's own late finish must not skip twice — and a game's delayed
+    /// callbacks check it, so nothing it queued talks over the next "up next".
+    private(set) var over = false
     init(rounds: Int, onFinish: @escaping () -> Void) { self.rounds = rounds; self.onFinish = onFinish }
     func finish() {
-        guard !finished else { return }
+        guard !finished, !over else { return }
         finished = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { self.onFinish() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { if !self.over { self.onFinish() } }
     }
+    func end() { over = true }
     /// Convenience for games: report one more success; finishes at `rounds`.
     private var count = 0
     func scored() { count += 1; if count >= rounds { finish() } }

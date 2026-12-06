@@ -127,7 +127,7 @@ object LivingScene {
         size: Double, opacity: Double, rotation: Double = 0.0,
     ) {
         val c = d.drawContext.canvas.nativeCanvas
-        emojiPaint.textSize = size.toFloat() // canvas is already density-scaled
+        emojiPaint.textSize = size.toFloat() * EMOJI_SCALE // canvas is already density-scaled; Noto draws a size up
         emojiPaint.alpha = (opacity.coerceIn(0.0, 1.0) * 255).roundToInt()
         emojiPaint.getFontMetrics(emojiMetrics)
         c.save()

@@ -616,7 +616,9 @@ struct PigeonPostView: View {
             }
         }
         .id(m.taskID)
-        .transition(.asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .opacity))
+        // A new letter grows in where it stands. (It used to slide down from the top edge, so for
+        // its first moments — longer while a cold launch is still busy — it lay over ✕ and ?.)
+        .transition(.asymmetric(insertion: .scale(scale: 0.9, anchor: .top).combined(with: .opacity), removal: .opacity))
         .animation(.spring(response: 0.4, dampingFraction: 0.75), value: m.taskID)
     }
 

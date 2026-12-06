@@ -394,6 +394,8 @@ struct StatusPill: View {
     let practice: Bool
     let den: Int
     let pulse: Int
+    /// The run's streak: from ×3 a flame sits beside the coins.
+    var streak: Int = 0
     var body: some View {
         VStack(spacing: 2) {
             if showHearts {
@@ -421,7 +423,13 @@ struct StatusPill: View {
                     .accessibilityLabel("\(hearts) hearts")
                 }
             }
-            CoinPurse(den: den, pulse: pulse, compact: showHearts)
+            HStack(spacing: 3) {
+                CoinPurse(den: den, pulse: pulse, compact: showHearts)
+                if streak >= 3 {
+                    StreakFlame(streak: streak)
+                        .transition(.scale(scale: 0.3, anchor: .leading).combined(with: .opacity))
+                }
+            }
         }
         .padding(.horizontal, 8)
         .frame(minWidth: 64, minHeight: 46)

@@ -37,6 +37,16 @@ struct QuizView: View {
     /// finger already on its way down and is answered by accident.
     @State private var armed = false
     @State private var asked = 0
+    /// Which deal is on screen: a late "armed" from an earlier question's prompt
+    /// must not unlock this one before its word has been said.
+    @State private var dealt = 0
+    /// Off once the game leaves the screen; with `session.over`, it stops anything
+    /// still queued (the next deal, its prompt) from talking over what comes next.
+    @State private var alive = true
+    private var live: Bool { alive && session?.over != true }
+    private func later(_ s: Double, _ run: @escaping () -> Void) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + s) { if live { run() } }
+    }
 
     /// Screenshot router only: force the printed-word mode.
     private var reads: Bool {
@@ -81,7 +91,8 @@ struct QuizView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .noBackSwipe()
-        .onAppear { if round == nil { deal() } }
+        .onAppear { alive = true; if round == nil { deal() } }
+        .onDisappear { alive = false }
         #if DEBUG
         // Screenshot only: answer the first question automatically so the right
         // and wrong states can be looked at rather than assumed.
@@ -183,13 +194,13 @@ struct QuizView: View {
             session?.scored()
             asked += 1
             // Long enough to see the green and the tick before the next question.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) {
+            later(1.3) {
                 withAnimation(.easeInOut(duration: 0.25)) { right = nil; deal() }
             }
         } else {
             Buzz.no()
             withAnimation(.default.repeatCount(3, autoreverses: true).speed(6)) { flash = w }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+            later(0.45) {
                 withAnimation(.easeOut(duration: 0.25)) {
                     flash = nil
                     _ = ruledOut.insert(w)
@@ -224,25 +235,27 @@ struct QuizView: View {
         round = Round(answer: answer.word, choices: (picks + [answer.word]).shuffled())
         ruledOut = []
         armed = false
+        dealt += 1
+        let deal = dealt
         if reads {
             // Nothing to wait for, but still a beat so a fast tapper cannot answer
             // the next question with the tap that answered the last one.
             if !prompted { prompted = true; Voice.shared.say("Which picture is this word?") }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+            later(0.45) {
                 withAnimation { armed = true }
             }
         } else {
             let ask = !prompted
             prompted = true
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            later(0.3) {
                 Voice.shared.say(ask ? "Find the \(answer.word)!" : answer.word) {
-                    withAnimation { armed = true }
+                    if deal == dealt { withAnimation { armed = true } }
                 }
             }
             // Belt and braces: if the utterance never reports back, do not leave
             // the child tapping a dead screen.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
-                if !armed { withAnimation { armed = true } }
+            later(3.0) {
+                if !armed && deal == dealt { withAnimation { armed = true } }
             }
         }
     }

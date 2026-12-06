@@ -34,6 +34,13 @@ struct LetterSoundView: View {
     @State private var generation = 0
     @State private var lastAnswer: String?
     @State private var narrated = false
+    /// Off once the game leaves the screen; with `session.over`, it stops anything
+    /// still queued (the next deal, its prompt chain) from talking over what comes next.
+    @State private var alive = true
+    private var live: Bool { alive && session?.over != true }
+    private func later(_ s: Double, _ run: @escaping () -> Void) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + s) { if live { run() } }
+    }
 
     private var targets: [Letter] {
         let all = c.letters.filter { Voice.shared.hasPhoneme(c.phoneme(of: $0)) }
@@ -72,8 +79,8 @@ struct LetterSoundView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .noBackSwipe()
-        .onAppear { if round == nil { deal() } }
-        .onDisappear { generation += 1; Voice.shared.cancelSoundOut() }
+        .onAppear { alive = true; if round == nil { deal() } }
+        .onDisappear { alive = false; generation += 1; Voice.shared.cancelSoundOut() }
     }
 
     private func prompt(_ round: Round) -> some View {
@@ -125,8 +132,8 @@ struct LetterSoundView: View {
             progress.heardFirstSound(c.phoneme(of: l))
             progress.answeredQuiz()
             session?.scored()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { Voice.shared.phoneme(c.phoneme(of: l)) }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
+            later(0.35) { Voice.shared.phoneme(c.phoneme(of: l)) }
+            later(1.6) {
                 withAnimation(.easeInOut(duration: 0.25)) { right = nil; deal() }
             }
         } else {
@@ -134,7 +141,7 @@ struct LetterSoundView: View {
             Voice.shared.phoneme(c.phoneme(of: l))
             Buzz.no()
             withAnimation(.default.repeatCount(3, autoreverses: true).speed(6)) { flash = l.lower }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+            later(0.45) {
                 withAnimation(.easeOut(duration: 0.25)) { flash = nil; _ = ruledOut.insert(l.lower) }
             }
         }
@@ -160,7 +167,7 @@ struct LetterSoundView: View {
         let gen = generation
         let narrate = !narrated
         narrated = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { play(r, gen, narrate: narrate) }
+        later(0.4) { play(r, gen, narrate: narrate) }
     }
 
     /// The first round asks in words; after that, just the sound, twice.
@@ -168,7 +175,7 @@ struct LetterSoundView: View {
         armed = false
         let id = c.phoneme(of: r.answer)
         func sound(_ times: Int) {
-            guard gen == generation else { return }
+            guard gen == generation, live else { return }
             guard times > 0 else { lit = false; withAnimation { armed = true }; return }
             lit = true
             Voice.shared.phoneme(id) {

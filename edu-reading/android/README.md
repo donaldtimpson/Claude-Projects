@@ -161,9 +161,9 @@ ids are upper-case UUID strings.
 - `Voice.phoneme(id, then)`: `"ng+k"` plays two clips, and `"_"` finishes at once.
 - `Voice.soundOut(sounds, word, onStep: (Int?) -> Unit, then)` and `cancelSoundOut()`.
 - `whenIdle(done)`, `hasPhoneme(id)`, `hasAnyLetterAudio`.
-- `chime()`, `celebrate()`, `render(tones, partials, decay): ShortArray?`, `harpGliss()`, `playEffect(pcm)` and `wav(pcm)`.
+- `chime()`, `celebrate()` (each on its own track, so they overlap like iOS system sounds), `render(tones, partials, decay): ShortArray?`, `harpGliss()`, `playEffect(pcm)` (one at a time, for SoundLab) and `wav(pcm)`.
 - **Completion semantics match iOS.** Every callback is posted to the main thread. The `owner` guard means that when an utterance or clip is interrupted, its stop callback never fires the new one's completion. Replacing a clip drops the old one silently. `whenIdle` can call `done` twice (once from the finish, once from its 2.5 s safety net), exactly like iOS.
-- **Backgrounding (Android-only).** iOS suspends the app when it leaves the screen, so nothing carries on from the pocket. Here `SoundItOutApp` calls `Voice.background()` when the last activity stops (not on rotation): speech, clips and effects stop, the current prompt's completion is held, and any prompt asked for meanwhile is held silently. `Voice.foreground()` completes the held prompt, so a prompt chain carries on from its next step.
+- **Backgrounding (Android-only).** iOS suspends the app when it leaves the screen, so nothing carries on from the pocket. Here `SoundItOutApp` calls `Voice.background()` when the last activity stops (not on rotation): speech, clips and effects stop, and the interrupted prompt (or one asked for meanwhile: a timer in a chain still fires) is held. `Voice.foreground()` says it again from the start, and its completion carries the chain on, so nothing is cut in half or skipped.
 - **Debug voice trace.** Debug builds log every say / phoneme / effect start, finish, cancel (a prompt replaced before it finished), stale callback, soundOut step, and background/foreground to logcat tag `SIOVoice`: `adb logcat -s SIOVoice`. Release builds compile it out (`BuildConfig.DEBUG`).
 - `Buzz.yes()`, `Buzz.no()` and `Buzz.pick()` use predefined vibration effects: double-click, tick, tick.
 

@@ -124,6 +124,25 @@ class VoiceTest {
         assertEquals(1, b)
     }
 
+    @Test fun aPhonemeChainHeldInTheBackgroundCarriesOnWhenTheAppComesBack() {
+        Voice.background()
+        var n = 0
+        Voice.phoneme("ng+k") { n++ }
+        assertEquals("held while in the background", 0, n)
+        Voice.foreground()
+        assertEquals("both clips, then the completion once", 1, n)
+    }
+
+    @Test fun aSequenceEndsWhenItsSoundOutIsCancelled() {
+        // Ending a sequence twice, or one that has already been replaced, is harmless.
+        val seq = Voice.beginSequence()
+        Voice.cancelSoundOut()
+        Voice.endSequence(seq)
+        var n = 0
+        Voice.whenIdle { n++ }
+        assertEquals("nothing left to wait for", 1, n)
+    }
+
     @Test fun whenIdleRunsWhenNothingIsPlaying() {
         var n = 0
         Voice.whenIdle { n++ }

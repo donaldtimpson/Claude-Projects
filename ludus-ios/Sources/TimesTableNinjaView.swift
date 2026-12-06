@@ -369,9 +369,19 @@ private final class TTNEngine: ArcadeModel {
     }
 
     /// DEBUG autoplayer: a short swipe through a right fruit (or, when wrong, a wrong one / bomb).
+    /// Like a child, it only slips when there's a choice to make (a right fruit is up too): fruit
+    /// that falls costs nothing, so the old bot — which sliced a wrong fruit on every "wrong" tick but
+    /// often found no right fruit on a "right" one — missed about as often as it hit. It also never
+    /// aims at a fruit that overlaps another (one swipe would cut both).
     override func botAct(correct: Bool) {
         let live = fruit.filter { $0.alive && $0.y > 200 && $0.y < size.height - $0.r }
-        let pick = live.filter { (!$0.bomb && isRight($0)) == correct }.min { $0.y < $1.y }
+        func clear(_ f: TTNFruit) -> Bool {
+            !live.contains { ($0.x != f.x || $0.y != f.y) && hypot($0.x - f.x, $0.y - f.y) < $0.r + f.r + 24 }
+        }
+        let rightOnes = live.filter { !$0.bomb && isRight($0) && clear($0) }
+        guard !rightOnes.isEmpty else { return }
+        let pick = correct ? rightOnes.min { $0.y < $1.y }
+                           : live.filter { ($0.bomb || !isRight($0)) && clear($0) }.min { $0.y < $1.y }
         guard let f = pick else { return }
         bladeMove(CGPoint(x: f.x - 6, y: f.y))
         bladeMove(CGPoint(x: f.x + 6, y: f.y))

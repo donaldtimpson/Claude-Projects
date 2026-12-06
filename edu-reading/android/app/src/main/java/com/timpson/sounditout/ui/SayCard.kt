@@ -102,6 +102,11 @@ fun SayCard(
     val sight = remember { ReadingContent.shared.sightSet }
     /** A sentence is matched on its last word — that's the one being sounded out. */
     val target = text.split(" ").filter { it.isNotEmpty() }.let { if (it.size > 1) it.last() else text }
+    // What SwiftUI's VStack takes from the word's proposed height before
+    // minimumScaleFactor sees it: the 22pt gaps, a one-line caption and the two
+    // Spacers' 8pt minimum. Compose's Column hands the word nearly the whole height,
+    // so FitText is told to keep this much back.
+    val reserve = (16 + 44 + if (caption != null) 22 + 24 else 0).dp
 
     Column(
         modifier.fillMaxSize().padding(24.dp),
@@ -118,9 +123,9 @@ fun SayCard(
                     // shrinks to fit rather than breaking across two lines.
                     if (sounds != null) {
                         val (t, lines) = phonicsParts(sounds, active)
-                        FitText(t, andika(size * k, bold = true), lines)
+                        FitText(t, andika(size * k, bold = true), lines, reserveHeight = reserve)
                     } else {
-                        FitText(phonicsString(text), andika(size * k, bold = true))
+                        FitText(phonicsString(text), andika(size * k, bold = true), reserveHeight = reserve)
                     }
                 }
             }
@@ -143,14 +148,20 @@ fun FitText(
     underlines: List<com.timpson.sounditout.ui.theme.Underline> = emptyList(),
     modifier: Modifier = Modifier,
     minScale: Float = 0.5f,
+    reserveHeight: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
     val measurer = rememberTextMeasurer()
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val maxW = constraints.maxWidth
         val natural = remember(text, style) {
-            measurer.measure(text, style, maxLines = 1, softWrap = false).size.width
+            measurer.measure(text, style, maxLines = 1, softWrap = false).size
         }
-        val scale = if (natural > maxW && natural > 0) maxOf(minScale, maxW.toFloat() / natural) else 1f
+        // SwiftUI's minimumScaleFactor shrinks to the proposed HEIGHT as well as the
+        // width (Word Blending's word sits in a 250pt-high SayCard and comes out smaller).
+        val wScale = if (natural.width > maxW && natural.width > 0) maxW.toFloat() / natural.width else 1f
+        val maxH = if (constraints.hasBoundedHeight) constraints.maxHeight - with(LocalDensity.current) { reserveHeight.roundToPx() } else Int.MAX_VALUE
+        val hScale = if (natural.height > maxH && natural.height > 0) maxH.toFloat() / natural.height else 1f
+        val scale = maxOf(minScale, minOf(wScale, hScale))
         InkText(text, style.copy(fontSize = style.fontSize * scale), underlines = underlines, maxLines = 1)
     }
 }

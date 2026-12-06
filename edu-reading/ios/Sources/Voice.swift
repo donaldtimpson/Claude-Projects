@@ -24,26 +24,45 @@ final class Voice: NSObject {
     /// the old one's "cancelled" would run the NEW one's completion straight away
     /// (choices unlocking while the prompt is still being said).
     private var owner: AnyObject?
+    /// How to say what `owner` is saying again from the start — for coming back
+    /// from the background (see `background()`).
+    private var ownerReplay: (() -> Void)?
+    /// The app is in the background. There is no background audio mode, so nothing
+    /// can be heard: the voice is stopped and any new prompt is held until the app
+    /// comes back.
+    private var backgrounded = false
+    /// The prompt cut off by, or asked for during, the background — said on return.
+    private var held: (token: AnyObject, replay: () -> Void)?
 
     private override init() {
         super.init()
         try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.mixWithOthers])
         try? AVAudioSession.sharedInstance().setActive(true)
         synth.delegate = self
+        let nc = NotificationCenter.default
+        nc.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.background()
+        }
+        nc.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.foreground()
+        }
     }
 
     func say(_ text: String, then done: (() -> Void)? = nil) {
+        if backgrounded { hold(done) { [weak self] in self?.say(text, then: done) }; return }
         let key = text.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ".!?, "))
         if let url = Bundle.main.url(forResource: key, withExtension: "m4a") {
             player = try? AVAudioPlayer(contentsOf: url)
             player?.delegate = self
             owner = player; onDone = done
+            ownerReplay = { [weak self] in self?.say(text, then: done) }
             if player?.play() != true { finish(from: player) }
             return
         }
         synth.stopSpeaking(at: .immediate)
         let u = AVSpeechUtterance(string: text)
         owner = u; onDone = done
+        ownerReplay = { [weak self] in self?.say(text, then: done) }
         u.rate = 0.36           // a beginning reader needs it slow
         u.pitchMultiplier = 1.05
         u.postUtteranceDelay = 0
@@ -52,8 +71,56 @@ final class Voice: NSObject {
 
     private func finish(from source: AnyObject?) {
         guard source == nil || source === owner else { return }
-        let d = onDone; onDone = nil; owner = nil
+        let d = onDone; onDone = nil; owner = nil; ownerReplay = nil
         DispatchQueue.main.async { d?() }
+    }
+
+    // MARK: app lifecycle
+
+    /// While backgrounded: take the completion slot without playing anything, and
+    /// play it when the app comes back.
+    private func hold(_ done: (() -> Void)?, replay: @escaping () -> Void) {
+        let token = NSObject()
+        owner = token; onDone = done; ownerReplay = nil
+        held = (token, replay)
+    }
+
+    /// The app left the screen. With no background audio mode the system silences
+    /// it mid-word, and what it then reports is not to be trusted: a player can be
+    /// left paused with no "finished" ever coming (the game sits dead, waiting), or
+    /// the utterance can end unheard and its completion move the chain on silently.
+    /// So stop everything here ourselves; whatever was being said is said again from
+    /// the start on return (a word cut in half is no prompt), and its completion then
+    /// carries the chain on.
+    private func background() {
+        guard !backgrounded else { return }
+        backgrounded = true
+        // Detach the completion from the player/utterance first, so the stop below
+        // can't complete it now (and start the chain's next prompt in the background).
+        if owner != nil {
+            let token = NSObject()
+            owner = token
+            if let replay = ownerReplay { held = (token, replay) }
+        }
+        ownerReplay = nil
+        synth.stopSpeaking(at: .immediate)
+        player?.stop(); player = nil
+        fx?.stop()
+    }
+
+    /// Back on screen: say again whatever was cut off, or play what was asked for
+    /// meanwhile, so the prompt chain carries on.
+    private func foreground() {
+        guard backgrounded else { return }
+        backgrounded = false
+        let h = held
+        held = nil
+        if let h, h.token === owner {
+            owner = nil; onDone = nil
+            h.replay()
+        } else if owner != nil {
+            finish(from: owner)
+        }
     }
 
     /// A short rising tone for "you read it". Deliberately not a voice saying
@@ -148,6 +215,14 @@ final class Voice: NSObject {
     /// Calls back when whatever is playing finishes — or straight away if nothing
     /// is. Callers use it to stop accepting taps while a word is being said.
     func whenIdle(_ done: @escaping () -> Void) {
+        // A sound-out is a chain of clips with gaps between them; waiting on the clip
+        // playing now would re-arm a deck after its first sound, and the next tap
+        // would throw the card away mid-word. Wait for the whole word instead.
+        if sequence != 0 {
+            sequenceWaiters.append(done)
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.sequenceNet, execute: done)
+            return
+        }
         if synth.isSpeaking || (player?.isPlaying ?? false) {
             let existing = onDone
             onDone = { existing?(); done() }
@@ -192,6 +267,10 @@ final class Voice: NSObject {
             return
         }
         synth.stopSpeaking(at: .immediate)
+        if backgrounded {
+            hold(done) { [weak self] in self?.playClips(clips, gap: gap, then: done) }
+            return
+        }
         player = try? AVAudioPlayer(contentsOf: url)
         player?.delegate = self
         owner = player
@@ -200,10 +279,37 @@ final class Voice: NSObject {
                 self?.playClips(Array(clips.dropFirst()), gap: gap, then: done)
             }
         }
+        ownerReplay = { [weak self] in self?.playClips(clips, gap: gap, then: done) }
         if player?.play() != true { finish(from: player) }
     }
 
     private var soundOutRun = 0
+    /// A prompt made of several clips with gaps between them (a sound-out, a blend)
+    /// that is playing now (0 = none), and whoever is waiting for it (`whenIdle`).
+    private var sequence = 0
+    private var sequenceCount = 0
+    private var sequenceWaiters: [() -> Void] = []
+    /// Safety net while waiting on a sequence: longer than any word's clips.
+    private static let sequenceNet = 8.0
+
+    /// Start a multi-clip prompt, so `whenIdle` waits for all of it rather than the
+    /// clip playing now. Ends any sequence before it.
+    func beginSequence() -> Int {
+        endSequence(sequence)
+        sequenceCount += 1
+        sequence = sequenceCount
+        return sequence
+    }
+
+    /// The multi-clip part is over (its last clip or word is starting, or it was cut
+    /// short): waiters now wait on what is playing, as `whenIdle` always has.
+    func endSequence(_ id: Int) {
+        guard id != 0, id == sequence else { return }
+        sequence = 0
+        let w = sequenceWaiters
+        sequenceWaiters = []
+        w.forEach { whenIdle($0) }
+    }
 
     /// Sound a word out: each grapheme's phoneme in turn (onStep lights it up),
     /// a breath, then the whole word. Silent letters light up with their partner
@@ -212,6 +318,7 @@ final class Voice: NSObject {
                   onStep: @escaping (Int?) -> Void, then done: (() -> Void)? = nil) {
         soundOutRun += 1
         let run = soundOutRun
+        endSequence(sequence)
         // Only sound a word out when every sound in it has a real recording. A word
         // with a sound we have no clip for (sh, ee …) is simply said whole: better
         // than sounding out three letters and skipping the fourth.
@@ -220,6 +327,7 @@ final class Voice: NSObject {
             say(word, then: done)
             return
         }
+        let seq = beginSequence()
         func step(_ i: Int) {
             guard run == soundOutRun else { return }
             guard i < sounds.count else {
@@ -227,6 +335,7 @@ final class Voice: NSObject {
                     guard let self, run == self.soundOutRun else { return }
                     onStep(nil)
                     self.say(word, then: done)
+                    self.endSequence(seq)
                 }
                 return
             }
@@ -240,7 +349,10 @@ final class Voice: NSObject {
     }
 
     /// Stop any sounding-out in progress (leaving a card, starting another).
-    func cancelSoundOut() { soundOutRun += 1 }
+    func cancelSoundOut() {
+        soundOutRun += 1
+        endSequence(sequence)
+    }
 }
 
 extension Voice: AVSpeechSynthesizerDelegate, AVAudioPlayerDelegate {

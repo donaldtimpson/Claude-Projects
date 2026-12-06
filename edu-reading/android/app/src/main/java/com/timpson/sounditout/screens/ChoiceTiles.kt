@@ -65,7 +65,9 @@ internal fun EmojiChoice(
     val spring = swiftSpring<Float>(0.3f, 0.7f)
     val scale by animateFloatAsState(if (isRight || lit) 1.06f else 1f, swiftSpring(0.3f, 0.6f), label = "scale")
     val alpha by animateFloatAsState(
-        if (out && !isWrong) 0.35f else (if (armed || lit) 1f else 0.6f), spring, label = "alpha",
+        // …times SwiftUI's own dimming of the `.disabled` button.
+        (if (out && !isWrong) 0.35f else (if (armed || lit) 1f else 0.6f)) * (if (enabled) 1f else DISABLED_ALPHA),
+        spring, label = "alpha",
     )
     val shake = wrongShake(isWrong)
     val shape = RoundedCornerShape(22.dp)

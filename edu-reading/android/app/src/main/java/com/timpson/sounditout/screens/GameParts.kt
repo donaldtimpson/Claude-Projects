@@ -69,9 +69,12 @@ internal fun <T> swiftSpring(response: Float, damping: Float): SpringSpec<T> =
 /** `.font(.system(size:))` for emoji: a fixed point size that does NOT follow the
  *  font-scale setting (SwiftUI's fixed system sizes don't follow Dynamic Type), so a
  *  picture never outgrows its tile. */
+/** How far SwiftUI dims a `.disabled` plain button (measured on iOS 26: ~0.54). */
+internal const val DISABLED_ALPHA = 0.54f
+
 @Composable
 internal fun emoji(size: Float): TextStyle =
-    TextStyle(fontSize = with(LocalDensity.current) { size.dp.toSp() })
+    com.timpson.sounditout.ui.theme.systemSize(with(LocalDensity.current) { size.dp.toSp().value })
 
 @Composable
 internal fun emoji(size: Dp): TextStyle = emoji(size.value)

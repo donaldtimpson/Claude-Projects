@@ -119,7 +119,10 @@ The shell is built for a 7-year-old who can barely read:
   gold wreaths on the game's goal levels, Arabic numbers. Same picture in the intro, HUD, pause,
   game-over and the world page's tablets. "Win" = the bronze laurel, everywhere.
 - **HUD:** ✕ (44 pt) · ? · laurel path · hearts over the run's coin purse (coins fly into it on
-  every payout). Level 1 shows PRACTICE instead of hearts (misses are free there).
+  every payout; from a ×3 streak a 🔥 flame sits beside the coins, inside the purse). Level 1 shows
+  PRACTICE instead of hearts (misses are free there). **Nothing the shell announces hangs over the
+  play area:** "Level 4!", "Now hearts count!" and streak cheers ("On fire! ×5") queue and show one
+  at a time over the laurel path (`HUDNotice`, ShellFeel.swift).
 - **Laurel moment:** a laurel won mid-run sets `phase = .celebrating` — play freezes behind the
   same `phase == .playing` guards as a pause; the wreath drops, the voice says it, "Keep going"
   re-deals through `onBegin()`. Plain level-ups never cover play: the HUD marker bounces.

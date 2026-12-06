@@ -605,8 +605,9 @@ struct OmnibusView: View {
                     .frame(maxWidth: .infinity, minHeight: 64)
                     .padding(.horizontal, 12)
                     .background(OBSign())
-                    .id(model.caption)
-                    .motionSafeTransition(.scale(scale: 0.9).combined(with: .opacity))
+                    // A new caption replaces the old at once: a crossfade laid "5 are riding" over
+                    // "2 get on" in the sign for a moment.
+                    .transaction { $0.animation = nil }
 
                 // The street runs edge to edge (past the column too, when sideways).
                 GeometryReader { geo in
@@ -799,14 +800,15 @@ private struct OBScene: View {
             Rectangle().fill(Color(hex: 0xb8a27a)).frame(height: size.height - g.curbTop).offset(y: g.curbTop)
             Rectangle().fill(Color(hex: 0xe2d3b0)).frame(height: 6).offset(y: g.curbTop)
             // the stop: a post with a sign
-            Capsule().fill(Color(hex: 0x6b4423)).frame(width: 6, height: 60).position(x: size.width - 30, y: g.curbTop + 40)
+            // (Inset so the sign's board and its rim sit wholly on the screen.)
+            Capsule().fill(Color(hex: 0x6b4423)).frame(width: 6, height: 60).position(x: size.width - 40, y: g.curbTop + 40)
             VStack(spacing: 0) {
                 Text("STATIO").font(luSerif(11, .black)).foregroundStyle(Color(hex: 0x2b1708))
                 Image(systemName: "bus.fill").font(.system(size: 14, weight: .bold)).foregroundStyle(Color(hex: 0x8a2a1c))
             }
             .frame(width: 52, height: 36)
             .background(RoundedRectangle(cornerRadius: 6).fill(Color(hex: Lu.gold)).overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(hex: 0x6b4423), lineWidth: 2)))
-            .position(x: size.width - 30, y: g.curbTop + 8)
+            .position(x: size.width - 40, y: g.curbTop + 8)
 
             OBBus(g: g, fog: misted, badge: model.busBadge, cheer: model.cheer)
             // where a right answer bursts: the middle of the bus

@@ -22,6 +22,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
@@ -48,23 +53,40 @@ import com.timpson.sounditout.ui.theme.softShadow
  */
 fun Modifier.noBackSwipe(): Modifier = this.systemGestureExclusion()
 
-/** The ultraThinMaterial disc behind the adult controls: translucent, a hairline, a soft shadow. */
+/** The disc behind the adult controls. iOS 26 draws it as Liquid Glass
+ *  (`.glassEffect(.regular)`), which picks light or dark from what is behind it:
+ *  measured on the simulator, every world gets a bright frosted disc (about 60% white
+ *  over the ground, even the snow and reef nights) except Space, whose sky is dark
+ *  enough for a smoky one with a faint light rim. Both cast a wide soft shadow. */
 fun Modifier.glassCircle(): Modifier = this
-    .softShadow(Color.Black.copy(alpha = 0.10f), 4.dp, 2.dp, cornerRadius = 100.dp)
+    .softShadow(Color.Black.copy(alpha = 0.10f), 10.dp, 3.dp, cornerRadius = 100.dp)
+    .drawBehind {
+        val dark = Skin.live.world.id == "space"
+        drawCircle(if (dark) Color.Black.copy(alpha = 0.27f) else Color.White.copy(alpha = if (Skin.live.isDark) 0.58f else 0.8f))
+        drawCircle(
+            if (dark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.6f),
+            radius = size.minDimension / 2 - 0.25.dp.toPx(),
+            style = Stroke(0.5.dp.toPx()),
+        )
+    }
     .clip(CircleShape)
-    .background(Color.White.copy(alpha = 0.28f))
-    .border(0.5.dp, Theme.ink.copy(alpha = 0.10f), CircleShape)
 
 /** The way out of a deck. Translucent on purpose: the card fills most of the
  *  screen, so a solid disc would punch a hole in the picture.
  *  Usual placement: `Modifier.align(TopStart).padding(start = 10.dp, top = 6.dp)`
  *  inside the safe area. Default action: LocalNav.current.back(). */
 @Composable
-fun BackChevron(modifier: Modifier = Modifier, action: (() -> Unit)? = null) {
+fun BackChevron(
+    modifier: Modifier = Modifier,
+    action: (() -> Unit)? = null,
+    // The navigation bar's own back button (iOS 26) is a 44pt disc with a larger chevron.
+    diameter: androidx.compose.ui.unit.Dp = 42.dp,
+    glyph: androidx.compose.ui.unit.Dp = 20.dp,
+) {
     val nav = LocalNav.current
     Box(
         modifier
-            .size(42.dp)      // a full touch target
+            .size(diameter)      // a full touch target
             .glassCircle()
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -73,14 +95,29 @@ fun BackChevron(modifier: Modifier = Modifier, action: (() -> Unit)? = null) {
             .semantics { contentDescription = "Back" },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            Icons.AutoMirrored.Rounded.ArrowBackIos,
-            contentDescription = null,
-            tint = Skin.live.cardInk,
-            // The iOS chevron sits optically centred; ArrowBackIos carries its weight
-            // on the left, so nudge it right a touch.
-            modifier = Modifier.size(18.dp).offset(x = 3.dp),
-        )
+        // SF chevron.left, 18pt semibold: 9 x 15pt overall with a 2.7pt round-capped
+        // stroke, sitting 1.3pt left of centre. Drawn, because Material's
+        // ArrowBackIos is a thinner, filled shape. `glyph` 20 is that size.
+        val ink = Skin.live.cardInk
+        androidx.compose.foundation.Canvas(Modifier.size(glyph)) {
+            val k = size.width / 20.dp.toPx()
+            val u = 1.dp.toPx() * k
+            val cx = size.width / 2 - 1.3f * u
+            val cy = size.height / 2
+            val p = androidx.compose.ui.graphics.Path().apply {
+                moveTo(cx + 3.15f * u, cy - 6.3f * u)
+                lineTo(cx - 3.15f * u, cy)
+                lineTo(cx + 3.15f * u, cy + 6.3f * u)
+            }
+            drawPath(
+                p, ink,
+                style = Stroke(
+                    width = 2.7f * u,
+                    cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                    join = androidx.compose.ui.graphics.StrokeJoin.Round,
+                ),
+            )
+        }
     }
 }
 
@@ -111,4 +148,28 @@ fun Modifier.plainButton(label: String? = null, onClick: () -> Unit): Modifier {
         .graphicsLayer { alpha = if (pressed) 0.75f else 1f }
         .clickable(interactionSource = source, indication = null, onClick = onClick)
         .then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier)
+}
+
+/** SF `speaker.wave.2.circle.fill`: a filled disc with the speaker KNOCKED OUT of
+ *  it, so the ground shows through the glyph (it is not drawn white). The glyph is
+ *  0.57 x 0.45 of the disc, as measured on iOS. */
+@Composable
+fun SpeakerCircleFill(diameter: androidx.compose.ui.unit.Dp, tint: Color, modifier: Modifier = Modifier) {
+    val painter = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.AutoMirrored.Rounded.VolumeUp)
+    androidx.compose.foundation.Canvas(modifier.size(diameter)) {
+        drawIntoCanvas { c ->
+            c.saveLayer(androidx.compose.ui.geometry.Rect(androidx.compose.ui.geometry.Offset.Zero, size), androidx.compose.ui.graphics.Paint())
+            drawCircle(tint)
+            val g = size.minDimension * 0.625f
+            c.saveLayer(
+                androidx.compose.ui.geometry.Rect(androidx.compose.ui.geometry.Offset.Zero, size),
+                androidx.compose.ui.graphics.Paint().apply { blendMode = androidx.compose.ui.graphics.BlendMode.DstOut },
+            )
+            translate((size.width - g) / 2, (size.height - g) / 2) {
+                with(painter) { draw(androidx.compose.ui.geometry.Size(g, g), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.Black)) }
+            }
+            c.restore()
+            c.restore()
+        }
+    }
 }
