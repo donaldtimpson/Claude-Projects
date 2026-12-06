@@ -37,19 +37,24 @@ speaks (Library, Market…) can take a few seconds in the simulator while speech
 
 ## The economy (`Economy.swift`)
 
-- **Denarii** (silver) — spending money, by **frontier pay** (`LudusEconomy.pay`, called from
-  GameKit's `hit()`): a right answer pays 2 when the child plays at or above their *own* best
-  Gradus in that game, else 1; a level climbed pays +10 when it's a new best, else +5. Relative to
-  the child, so the youngest earn as much as the oldest, and farming easy levels pays half.
-  (Score is each game's own business.)
+- **Denarii** (silver) — spending money, paid **by the level** (`LudusEconomy.pay`, called from
+  GameKit's `hit()`). Every level holds a purse — 12 when the child plays at or above their *own* best
+  Gradus in that game (the frontier), else 6 — shared out over that level's right answers with the
+  fractions carried, so the HUD flies whole coins as they accrue; a level climbed pays +10 when it's a
+  new best, else +5. Every game's level is tuned to take a child **about 75 s** (`perLevel` ≈ 75 s ÷
+  the child's seconds per answer — e.g. Times Table Ninja 15→30 quick slices, Libra and Caesar's Wheel
+  4→2 long puzzles, Arena Seating 6→10 seats), so every game earns about the same: ~17–21 silver a
+  minute at the frontier, ~9 replaying, **~250–400 on a day of play** (`LudusEconomy.silverPerDay` =
+  325 is what the album and prize suggestions assume). Relative to the child, so the youngest earn as
+  much as the oldest, and farming easy levels pays half. (Score is each game's own business.)
 - **Aurei** (gold) — earned only by **laurels**: bronze 1, silver +2, gold +3 per game (up to
   6 a game, 240 in all). Computed from progress — never bought, never stored separately.
 - **Rank** = aurei *earned* (not the balance), so spending never demotes, and it runs the
   whole way to the 240 the laurels can earn: Tiro → Legionary (5) → Centurion (20) →
   Tribune (45) → Legate (80) → Consul (130) → Caesar (200).
 - **The Album** (`Album/`, content in `Resources/Album/cards.json`) — a collectible card album:
-  - **Pages**: eight world pages of 24 picture-fact cards (12 common at 20 silver, 8 uncommon at
-    35, 4 rare at 60 — 760 a page ≈ 4–5 days of play) and a **Wonders** page of 12 legendary cards
+  - **Pages**: eight world pages of 24 picture-fact cards (12 common at 40 silver, 8 uncommon at
+    70, 4 rare at 120 — 1,520 a page ≈ 4–5 days of play, the whole album ~6 weeks) and a **Wonders** page of 12 legendary cards
     bought with gold (5 each). New pages ship as data: add a page and its cards to `cards.json`.
   - **The market stall**: three face-up cards, restocked after every game (`LudusStore.award`
     counts runs); no packs, no odds, no duplicates. A tap only says the name and price (spoken);
@@ -123,14 +128,17 @@ The shell is built for a 7-year-old who can barely read:
   `ArcadeShell.goalView` (= `ArcadeHooks.goalView`) is a slot for the economy's goal widget; the app
   sets it at launch to `EconomyGoalView` (saving goal or next stall card, picture + fill bar).
 - **Payout:** `ArcadeModel.payout(_:)` is THE one place the denarii rates live; it asks
-  `LudusEconomy.pay` (frontier pay: 2 / 1 per answer, +10 / +5 per level).
+  `LudusEconomy.pay` (a 12 / 6 purse per level shared over its answers, +10 / +5 per level climbed).
 
 - **Continuous difficulty.** Tune everything off `model.d` — a smooth number that climbs a
   little with every right answer (2.5 = halfway through Gradus II) and eases back after a
   miss. Helpers: `ramp(a, b, to:)`, `rampInt`, `chance(p, from:, to:)`, and
   `tier([1, 2.5, 4, …])` which picks a content *kind* — new kinds fade in over ~1.5 levels
   and old ones stay as review. **No per-level tables, no rule switches at a Gradus.**
-- **Gradus / laurels** are milestones: a level per 6 right answers; bronze/silver/gold at
+- **Gradus / laurels** are milestones: a level per `perLevel` right answers (default 6; each game
+  sets it so a level takes a child ~75 s, shorter at Level I — `d` moves 1/perLevel per answer, so
+  content still ramps by the level); a missing heart comes back every 5 right answers or on a
+  level-up, whichever is first; bronze/silver/gold at
   III/V/VIII by default. Level I is practice (misses cost no heart). Reached laurel levels
   become start options.
 - **Own scene.** `ArcadeShell(…, backdrop: { MyScene() }) { play }` — the backdrop sits behind
@@ -163,7 +171,8 @@ The shell is built for a 7-year-old who can barely read:
 the reveal, `LUDUS_RECALL_ANSWER=right|wrong`, `LUDUS_CHOICES=n`) open a card's reveal/question ·
 `LUDUS_GIFT=<game id>` (with `LUDUS_ALBUM`) leaves that game's laurel gift due · `LUDUS_MIGRATE_DEMO=1`
 (an old villa save, migrated at launch: shows the welcome card) · `LUDUS_PRIZES_DEMO=1` ·
-`LUDUS_MUTE=1` · `LUDUS_SELFCHECK=1` (per-game content checks + the Album's cards, stall, tarnish,
+`LUDUS_MUTE=1` · `LUDUS_PACE=1` (every begin / right answer / level-up / game over on the console
+with a timestamp and the purse — seconds per level, coins per minute) · `LUDUS_SELFCHECK=1` (per-game content checks + the Album's cards, stall, tarnish,
 pay and migration: "ALBUM SELFCHECK … PASS") · `LUDUS_TOUR` (map tour) ·
 `LUDUS_INTRO=full|quick|count` · `LUDUS_PAUSE=1` (open the ? card) · `LUDUS_ONBOARD=1|temple` /
 `LUDUS_NO_ONBOARD=1` (first-launch tour; UI tests turn it off) · `LUDUS_REASK_AFTER=s` (seconds away

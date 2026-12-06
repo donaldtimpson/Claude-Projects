@@ -335,6 +335,9 @@ class ArcadeModel: ObservableObject {
         guard phase == .playing else { return false }
         combo = 0
         lastMiss += 1
+        #if DEBUG
+        if Self.paceLog { NSLog("PACE miss %@ t=%.3f lv=%d", key, Date().timeIntervalSince1970, level) }
+        #endif
         ease = min(1.2, ease + 0.4)
         Sfx.play(.wrong)
         // Level I is practice: a miss costs no heart (the game still shows the right answer).
@@ -352,8 +355,10 @@ class ArcadeModel: ObservableObject {
     var dying: Bool { hearts <= 0 }
 
     /// Right answers that win back a missing heart even mid-level (a level-up also gives one back).
-    /// Six = the old level length, so a long level is as forgiving as a short one was.
-    static let heartEvery = 6
+    /// Five: a child answering ~85% right holds steady over a long level (a heart back per 5 hits ≈
+    /// the misses 85% brings), so a 20–30-answer level is climbable at the same edge a 6-answer one
+    /// was; at 6 an 85% bot died ~15 answers into Ninja's 30-answer levels and never climbed.
+    static let heartEvery = 5
     /// Right answers while a heart has been missing, since one was last given back.
     private var sinceHeart = 0
 
