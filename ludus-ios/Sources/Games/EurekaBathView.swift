@@ -836,61 +836,72 @@ private struct BathScene: View {
         let waterTop = baseTop + (out || model.leaping ? 7 : 0)
         let bottom = H - 22
         let lanes = laneXs(W)
-        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: model.phase != .playing)) { tl in
-            let now = tl.date
-            let t = model.dropAt.map { now.timeIntervalSince($0) } ?? -1
-            let clockT = now.timeIntervalSinceReferenceDate
+        // Only what moves is redrawn each frame, at 30 Hz: the static bath (walls, shelf, marble,
+        // Archimedes, the tablet) sits outside the clock, so a tick never re-renders it.
+        ZStack {
             ZStack {
                 bathBack(W: W, waterTop: baseTop, bottom: bottom)
                 // The shelf the things arrive on.
                 Shelf().frame(width: W * 0.64, height: 16).position(x: W * 0.66, y: shelfY + 8)
-                // Archimedes — in the bath, on his plank, or mid-leap.
-                archimedes(W: W, waterTop: baseTop, out: out)
-                if let c = r.context {
-                    let p = ebPose(c, liquid: r.liquid, t: 30, shelfY: shelfY, waterTop: waterTop, bottom: bottom)
-                    ItemArt(item: c)
-                        .frame(width: c.box.width, height: c.box.height)
-                        .rotationEffect(.degrees(sin(clockT * 1.3) * 2))
-                        .position(x: W * 0.47, y: p.y)
-                }
-                // The things.
-                // New things slide in from the right along the shelf.
-                let a = min(1, max(0, now.timeIntervalSince(model.roundStart) / 0.45))
-                let slide = W * 0.6 * CGFloat(pow(1 - a, 3))
+            }
+            .drawingGroup()
+            // Archimedes — in the bath, on his plank, or mid-leap.
+            archimedes(W: W, waterTop: baseTop, out: out)
+            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: model.phase != .playing)) { tl in
+                let now = tl.date
+                let t = model.dropAt.map { now.timeIntervalSince($0) } ?? -1
+                let clockT = now.timeIntervalSinceReferenceDate
                 ZStack {
-                    ForEach(Array(r.items.enumerated()), id: \.offset) { i, it in
-                        item(it, i: i, x: lanes[min(i, lanes.count - 1)] + (t < 0 ? slide : 0), t: t, shelfY: shelfY, waterTop: waterTop, bottom: bottom, clock: clockT)
+                    if let c = r.context {
+                        let p = ebPose(c, liquid: r.liquid, t: 30, shelfY: shelfY, waterTop: waterTop, bottom: bottom)
+                        ItemArt(item: c)
+                            .frame(width: c.box.width, height: c.box.height)
+                            .rotationEffect(.degrees(sin(clockT * 1.3) * 2))
+                            .position(x: W * 0.47, y: p.y)
                     }
-                }
-                .id(model.roundID)
-                // Bubbles behind sinkers, ripples where things went in.
-                if t > ebFall {
-                    ForEach(Array(r.items.enumerated()), id: \.offset) { i, it in
-                        effects(it, x: lanes[min(i, lanes.count - 1)], t: t, shelfY: shelfY, waterTop: waterTop, bottom: bottom)
+                    // The things.
+                    // New things slide in from the right along the shelf.
+                    let a = min(1, max(0, now.timeIntervalSince(model.roundStart) / 0.45))
+                    let slide = W * 0.6 * CGFloat(pow(1 - a, 3))
+                    ZStack {
+                        ForEach(Array(r.items.enumerated()), id: \.offset) { i, it in
+                            item(it, i: i, x: lanes[min(i, lanes.count - 1)] + (t < 0 ? slide : 0), t: t, shelfY: shelfY, waterTop: waterTop, bottom: bottom, clock: clockT)
+                        }
                     }
+                    .id(model.roundID)
+                    // Bubbles behind sinkers, ripples where things went in.
+                    if t > ebFall {
+                        ForEach(Array(r.items.enumerated()), id: \.offset) { i, it in
+                            effects(it, x: lanes[min(i, lanes.count - 1)], t: t, shelfY: shelfY, waterTop: waterTop, bottom: bottom)
+                        }
+                    }
+                    // The water itself, over everything in it.
+                    Water(liquid: r.liquid, time: clockT)
+                        .frame(width: W - 24, height: bottom - waterTop + 6)
+                        .position(x: W / 2, y: waterTop - 6 + (bottom - waterTop + 6) / 2)   // surface line = waterTop
+                        .allowsHitTesting(false)
+                        .animation(.easeInOut(duration: 0.6), value: waterTop)
                 }
-                // The water itself, over everything in it.
-                Water(liquid: r.liquid, time: clockT)
-                    .frame(width: W - 24, height: bottom - waterTop + 6)
-                    .position(x: W / 2, y: waterTop - 6 + (bottom - waterTop + 6) / 2)   // surface line = waterTop
-                    .allowsHitTesting(false)
-                    .animation(.easeInOut(duration: 0.6), value: waterTop)
-                bathFront(W: W, waterTop: baseTop, bottom: bottom, r: r)
-                Steam(time: clockT).frame(width: W * 0.8, height: 70).position(x: W * 0.5, y: baseTop - 30).allowsHitTesting(false)
-                ForEach(Array(lanes.prefix(max(1, r.items.count)).enumerated()), id: \.offset) { _, x in
-                    VesBurst(trigger: model.splashes, emojis: ["💧", "💦", "💧"], radius: 52, size: 18)
-                        .position(x: x, y: waterTop - 6)
-                }
-                VesBurst(trigger: model.cheers, emojis: ["✨", "⭐️", "💛", "🫧"], radius: 120, size: 26)
-                    .position(x: W * 0.62, y: waterTop - 40)
-                if !r.tablet.isEmpty { tablet(r.tablet).position(x: W * 0.64, y: 44) }
-                if model.leaping {
-                    VesBubble(text: "Εὕρηκα!\nEureka!", hex: Lu.gold)
-                        .fixedSize()
-                        .position(x: W * 0.17 + 120, y: baseTop - (out ? 190 : 215))
-                        .zIndex(5)
-                        .transition(.scale(scale: 0.4).combined(with: .opacity))
-                }
+            }
+            bathFront(W: W, waterTop: baseTop, bottom: bottom, r: r)
+                .drawingGroup()
+            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: model.phase != .playing)) { tl in
+                Steam(time: tl.date.timeIntervalSinceReferenceDate)
+            }
+            .frame(width: W * 0.8, height: 70).position(x: W * 0.5, y: baseTop - 30).allowsHitTesting(false)
+            ForEach(Array(lanes.prefix(max(1, r.items.count)).enumerated()), id: \.offset) { _, x in
+                VesBurst(trigger: model.splashes, emojis: ["💧", "💦", "💧"], radius: 52, size: 18)
+                    .position(x: x, y: waterTop - 6)
+            }
+            VesBurst(trigger: model.cheers, emojis: ["✨", "⭐️", "💛", "🫧"], radius: 120, size: 26)
+                .position(x: W * 0.62, y: waterTop - 40)
+            if !r.tablet.isEmpty { tablet(r.tablet).position(x: W * 0.64, y: 44) }
+            if model.leaping {
+                VesBubble(text: "Εὕρηκα!\nEureka!", hex: Lu.gold)
+                    .fixedSize()
+                    .position(x: W * 0.17 + 120, y: baseTop - (out ? 190 : 215))
+                    .zIndex(5)
+                    .transition(.scale(scale: 0.4).combined(with: .opacity))
             }
         }
     }
@@ -1050,16 +1061,20 @@ private struct BathScene: View {
     }
 }
 
-/// The liquid: a translucent body with a moving wavy surface.
+/// The liquid: a translucent body with a moving wavy surface. The body below the lowest dip of
+/// the wave is a static gradient (drawn once); only the thin surface band and its white line are
+/// re-drawn each frame — same gradient, same shapes, a sliver of the pixels.
 private struct Water: View {
     let liquid: EBLiquid
     let time: Double
     var body: some View {
         let (a, b, op) = liquid.colors
+        let fill = LinearGradient(colors: [Color(hex: a).opacity(op * 0.85), Color(hex: b).opacity(min(1, op + 0.15))],
+                                  startPoint: .top, endPoint: .bottom)
         ZStack {
-            WaveBody(phase: time * 1.6, amp: 2.5)
-                .fill(LinearGradient(colors: [Color(hex: a).opacity(op * 0.85), Color(hex: b).opacity(min(1, op + 0.15))],
-                                     startPoint: .top, endPoint: .bottom))
+            WaterDeep(liquid: liquid)
+            WaveBody(phase: time * 1.6, amp: 2.5, bandOnly: true)
+                .fill(fill)
             WaveBody(phase: time * 1.6, amp: 2.5, lineOnly: true)
                 .stroke(Color.white.opacity(0.75), lineWidth: 2)
             if liquid == .salty {
@@ -1074,20 +1089,43 @@ private struct Water: View {
     }
 }
 
+/// The still body of the water, under the wave band (it never changes while the liquid is the same).
+private struct WaterDeep: View, Equatable {
+    let liquid: EBLiquid
+    var body: some View {
+        let (a, b, op) = liquid.colors
+        WaveBody(phase: 0, amp: 2.5, deepOnly: true)
+            .fill(LinearGradient(colors: [Color(hex: a).opacity(op * 0.85), Color(hex: b).opacity(min(1, op + 0.15))],
+                                 startPoint: .top, endPoint: .bottom))
+            .drawingGroup()
+    }
+}
+
 private struct WaveBody: Shape {
     var phase: Double
     var amp: CGFloat
     var lineOnly = false
+    /// Only the surface band: from the wave down to its lowest dip (`top + amp`).
+    var bandOnly = false
+    /// Only the still body below the band.
+    var deepOnly = false
     func path(in r: CGRect) -> Path {
-        Path { p in
-            let top: CGFloat = 6
+        let top: CGFloat = 6
+        if deepOnly {
+            return Path(CGRect(x: r.minX, y: top + amp, width: r.width, height: max(0, r.maxY - top - amp)))
+        }
+        return Path { p in
             p.move(to: CGPoint(x: r.minX, y: top + amp * CGFloat(sin(phase))))
             var x: CGFloat = 0
             while x <= r.width {
                 p.addLine(to: CGPoint(x: x, y: top + amp * CGFloat(sin(phase + Double(x) / 26))))
                 x += 6
             }
-            if !lineOnly {
+            if bandOnly {
+                p.addLine(to: CGPoint(x: r.maxX, y: top + amp))
+                p.addLine(to: CGPoint(x: r.minX, y: top + amp))
+                p.closeSubpath()
+            } else if !lineOnly {
                 p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
                 p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
                 p.closeSubpath()

@@ -587,7 +587,10 @@ private final class MaestroModel: ArcadeModel {
 
     // MARK: The conductor
 
-    func setHeight(_ h: Double) { height = max(0, min(1, h)) }
+    func setHeight(_ h: Double) {
+        let v = max(0, min(1, h))
+        if v != height { height = v }       // a same-value set would still re-render every view on the model
+    }
 
     /// Finger down on the podium: a beat (and a baton height).
     func touchDown(h: Double, at t: Double = CACurrentMediaTime()) {
@@ -883,16 +886,21 @@ struct MaestroMouseView: View {
             // height so the podium stays whole.
             GeometryReader { g in
             let short = g.size.height < 760
+            // One shared 30 Hz frame clock drives the stage, the score, the speed bar and the
+            // podium (the band's timing and the judging run on the audio clock, not this).
+            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: model.phase != .playing)) { tl in
+            let frame = tl.date
             VStack(spacing: 6) {
                 HUDSpace(56)
-                MMStage(model: model).frame(height: short ? 186 : 232)
-                MMScore(model: model).frame(height: 128)
+                MMStage(model: model, frame: frame).frame(height: short ? 186 : 232)
+                MMScore(model: model, frame: frame).frame(height: 128)
                 MMMessage(model: model).frame(height: 52)
-                MMTempoBar(model: model).frame(height: 50)
-                MMPodium(model: model).frame(minHeight: short ? 168 : 200)
+                MMTempoBar(model: model, frame: frame).frame(height: 50)
+                MMPodium(model: model, frame: frame).frame(minHeight: short ? 168 : 200)
                     .padding(.bottom, 8)
             }
             .padding(.horizontal, 12)
+            }
             }
         }
         .theatreSound(playing: model.phase == .playing)
@@ -908,13 +916,14 @@ struct MaestroMouseView: View {
 
 private struct MMStage: View {
     @ObservedObject var model: MaestroModel
+    let frame: Date
     private let players: [(head: String, inst: String, tunic: UInt)] = [("🐘", "🎺", 0x4a7ac8), ("🐻", "🥁", 0xc84a3a), ("🐸", "🎻", 0x3a9a5a), ("🐷", "🎷", 0xc87ab8)]
     private let crowd = ["🦔", "🐰", "🦉", "🐿️", "🦊"]
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 60, paused: model.phase != .playing)) { tl in
+        Group {
             let now = CACurrentMediaTime()
-            let t = tl.date.timeIntervalSinceReferenceDate
+            let t = frame.timeIntervalSinceReferenceDate
             let pos = model.position(now)
             let f = pos - floor(pos)
             let playing = !model.waiting && pos >= 0
@@ -1208,13 +1217,27 @@ private struct MMOvation: View {
 
 private struct MMScore: View {
     @ObservedObject var model: MaestroModel
+    let frame: Date
     private let ppb: CGFloat = 46                      // points per beat
     private let ink = Color(hex: 0x2a1a10)
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 60, paused: model.phase != .playing)) { _ in
-            let pos = model.position(CACurrentMediaTime())
-            Canvas { c, s in draw(c, s, pos: pos) }
+        // The staff and the clef / "now" line never move: drawn once (Equatable layers). What
+        // scrolls — the stretch washes under the staff, the notes and markings over it — is drawn
+        // once per BEAT, one beat wider than the score, and slid left by the beat's fraction each
+        // frame: a moving layer, not a redraw.
+        let pos = model.position(CACurrentMediaTime())
+        let base = floor(pos)
+        let shift = -CGFloat(pos - base) * ppb
+        GeometryReader { g in
+            ZStack(alignment: .topLeading) {
+                MMScoreStrip(model: model, base: Int(base), washes: true, sections: model.sections, size: g.size).equatable()
+                    .offset(x: shift)
+                MMScoreStill(top: false).equatable()
+                MMScoreStrip(model: model, base: Int(base), washes: false, sections: model.sections, size: g.size).equatable()
+                    .offset(x: shift)
+                MMScoreStill(top: true).equatable()
+            }
         }
         .background(RoundedRectangle(cornerRadius: 14)
             .fill(LinearGradient(colors: [Color(hex: 0xf8ecd0), Color(hex: 0xe8d4a8)], startPoint: .top, endPoint: .bottom)))
@@ -1222,8 +1245,9 @@ private struct MMScore: View {
         .clipShape(RoundedRectangle(cornerRadius: 14))
     }
 
-    private func draw(_ c: GraphicsContext, _ s: CGSize, pos: Double) {
-        let w = s.width, h = s.height
+    /// Draws the scrolling score as it stands at `pos`, for a score `w` wide.
+    func draw(_ c: GraphicsContext, _ s: CGSize, pos: Double, washes: Bool, w: CGFloat) {
+        let h = s.height
         let nowX = w * 0.27
         let gap: CGFloat = 8
         let mid = h * 0.5
@@ -1234,6 +1258,7 @@ private struct MMScore: View {
         let last = Int(ceil(pos + Double((w - nowX) / ppb))) + 1
 
         // Stretch washes: green when played right, red when missed; a faint wash for the stretch now.
+        if washes {
         for sec in model.sections where sec.end >= first && sec.start <= last {
             let r = CGRect(x: x(Double(sec.start)), y: 0, width: CGFloat(sec.beats) * ppb, height: h)
             switch sec.result {
@@ -1248,12 +1273,9 @@ private struct MMScore: View {
             }
             }
         }
-        // Staff
-        for i in 0..<5 {
-            var p = Path(); let ly = bottom - CGFloat(i) * gap
-            p.move(to: CGPoint(x: 0, y: ly)); p.addLine(to: CGPoint(x: w, y: ly))
-            c.stroke(p, with: .color(ink.opacity(0.75)), lineWidth: 1.1)
+        return
         }
+        // (The staff lines sit between the washes and the notes: MMScoreStill.)
         // Bar lines every 4 beats
         if first <= last {
             for b in first...last where b >= 0 && b % 4 == 0 {
@@ -1277,6 +1299,24 @@ private struct MMScore: View {
                     .foregroundColor(Color(hex: r == .missed ? 0xb03a2a : 0x2f7a3a)),
                        at: CGPoint(x: x(Double(sec.end)) - 14, y: 12))
             }
+        }
+    }
+
+    /// The still parts of the score: the five staff lines (under the notes), or the clef over its
+    /// parchment fade and the gold "now" line (over everything).
+    static func drawStill(_ c: GraphicsContext, _ s: CGSize, top: Bool) {
+        let w = s.width, h = s.height
+        let nowX = w * 0.27
+        let gap: CGFloat = 8
+        let bottom = h * 0.5 + gap * 2                    // E4 line
+        let ink = Color(hex: 0x2a1a10)
+        guard top else {
+            for i in 0..<5 {
+                var p = Path(); let ly = bottom - CGFloat(i) * gap
+                p.move(to: CGPoint(x: 0, y: ly)); p.addLine(to: CGPoint(x: w, y: ly))
+                c.stroke(p, with: .color(ink.opacity(0.75)), lineWidth: 1.1)
+            }
+            return
         }
         // The clef, over a parchment fade on the left
         c.fill(Path(CGRect(x: 0, y: 0, width: 46, height: h)), with: .linearGradient(
@@ -1474,8 +1514,11 @@ private func mmTempoX(_ bpm: Double) -> Double { max(0, min(1, log(bpm / 40) / l
 
 private struct MMTempoBar: View {
     @ObservedObject var model: MaestroModel
+    let frame: Date
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 60, paused: model.phase != .playing)) { _ in
+        ZStack {
+            // The coloured track and the 🐢 / 🐇 never move: one still layer.
+            MMTempoTrack().equatable()
             let now = CACurrentMediaTime()
             let pos = model.position(now)
             let f = pos - floor(pos)
@@ -1483,10 +1526,6 @@ private struct MMTempoBar: View {
             Canvas { c, s in
                 let x0: CGFloat = 40, x1 = s.width - 40, cy = s.height / 2
                 func X(_ bpm: Double) -> CGFloat { x0 + (x1 - x0) * CGFloat(mmTempoX(bpm)) }
-                let track = Path(roundedRect: CGRect(x: x0, y: cy - 7, width: x1 - x0, height: 14), cornerRadius: 7)
-                c.fill(track, with: .linearGradient(Gradient(colors: [Color(hex: 0x4fa6cf), Color(hex: 0x63b96b), Color(hex: 0xe8973a), Color(hex: 0xe0684f)]),
-                                                    startPoint: CGPoint(x: x0, y: 0), endPoint: CGPoint(x: x1, y: 0)))
-                c.stroke(track, with: .color(.black.opacity(0.35)), lineWidth: 1)
                 if let z = glow.tempo?.0 {
                     let a = X(z.lowerBound), b = X(z.upperBound)
                     let r = Path(roundedRect: CGRect(x: a, y: cy - 15, width: max(8, b - a), height: 30), cornerRadius: 10)
@@ -1497,19 +1536,12 @@ private struct MMTempoBar: View {
                     let arrow = Text(faster ? "faster ▶︎▶︎" : "◀︎◀︎ slower").font(.system(size: 13, weight: .heavy)).foregroundColor(Color(hex: 0xc8ffc8))
                     c.draw(arrow, at: CGPoint(x: X(model.bpm) + (faster ? 46 : -46), y: cy - 17))
                 }
-                // Word ticks (Italian) once they're in play.
-                let op = model.labelOpacity
-                if model.d >= 3.2 && op > 0 {
-                    var ticks: [(String, Double)] = [("Adagio", 62), ("Allegro", 136)]
-                    if model.schemeTempo != .coarse { ticks.append(("Andante", 96)) }
-                    if model.schemeTempo == .fine { ticks.append(("Presto", 190)) }
-                    for (wd, b) in ticks {
-                        c.draw(Text(wd).font(.system(size: 12, weight: .bold, design: .serif).italic()).foregroundColor(Color(hex: Lu.ink).opacity(0.85 * op)),
-                               at: CGPoint(x: X(b), y: cy + 17))
-                    }
-                }
-                c.draw(Text("🐢").font(.system(size: 24)), at: CGPoint(x: 18, y: cy))
-                c.draw(Text("🐇").font(.system(size: 24)), at: CGPoint(x: s.width - 18, y: cy))
+            }
+            // Word ticks (Italian) once they're in play: still, redrawn only when they change.
+            MMTempoTicks(scheme: model.d >= 3.2 ? model.schemeTempo : nil, op: model.labelOpacity).equatable()
+            Canvas { c, s in
+                let x0: CGFloat = 40, x1 = s.width - 40, cy = s.height / 2
+                func X(_ bpm: Double) -> CGFloat { x0 + (x1 - x0) * CGFloat(mmTempoX(bpm)) }
                 // The band's tempo: a gold puck that thumps on every beat.
                 if !model.waiting {
                     let px = X(model.bpm)
@@ -1526,10 +1558,71 @@ private struct MMTempoBar: View {
     }
 }
 
+/// The speed bar's still track: the slow-to-fast colours, the tortoise and the hare.
+private struct MMTempoTrack: View, Equatable {
+    var body: some View {
+        Canvas { c, s in
+            let x0: CGFloat = 40, x1 = s.width - 40, cy = s.height / 2
+            let track = Path(roundedRect: CGRect(x: x0, y: cy - 7, width: x1 - x0, height: 14), cornerRadius: 7)
+            c.fill(track, with: .linearGradient(Gradient(colors: [Color(hex: 0x4fa6cf), Color(hex: 0x63b96b), Color(hex: 0xe8973a), Color(hex: 0xe0684f)]),
+                                                startPoint: CGPoint(x: x0, y: 0), endPoint: CGPoint(x: x1, y: 0)))
+            c.stroke(track, with: .color(.black.opacity(0.35)), lineWidth: 1)
+            c.draw(Text("🐢").font(.system(size: 24)), at: CGPoint(x: 18, y: cy))
+            c.draw(Text("🐇").font(.system(size: 24)), at: CGPoint(x: s.width - 18, y: cy))
+        }
+    }
+}
+
+/// The scrolling score at a whole beat, one beat wider than the score (it's slid left by the
+/// beat's fraction). Redrawn only when the beat turns or a stretch changes.
+private struct MMScoreStrip: View, Equatable {
+    let model: MaestroModel
+    let base: Int
+    let washes: Bool
+    let sections: [MMSection]
+    let size: CGSize
+    static func == (a: Self, b: Self) -> Bool {
+        a.base == b.base && a.washes == b.washes && a.size == b.size && a.sections == b.sections && a.model === b.model
+    }
+    var body: some View {
+        Canvas { c, s in
+            MMScore(model: model, frame: .distantPast).draw(c, s, pos: Double(base), washes: washes, w: size.width)
+        }
+        .frame(width: size.width + 46, height: size.height)
+    }
+}
+
+/// The speed bar's Italian words (Adagio to Presto), once they're in play.
+private struct MMTempoTicks: View, Equatable {
+    let scheme: MMTempoScheme?
+    let op: Double
+    var body: some View {
+        Canvas { c, s in
+            guard let scheme, op > 0 else { return }
+            let x0: CGFloat = 40, x1 = s.width - 40, cy = s.height / 2
+            func X(_ bpm: Double) -> CGFloat { x0 + (x1 - x0) * CGFloat(mmTempoX(bpm)) }
+            var ticks: [(String, Double)] = [("Adagio", 62), ("Allegro", 136)]
+            if scheme != .coarse { ticks.append(("Andante", 96)) }
+            if scheme == .fine { ticks.append(("Presto", 190)) }
+            for (wd, b) in ticks {
+                c.draw(Text(wd).font(.system(size: 12, weight: .bold, design: .serif).italic()).foregroundColor(Color(hex: Lu.ink).opacity(0.85 * op)),
+                       at: CGPoint(x: X(b), y: cy + 17))
+            }
+        }
+    }
+}
+
+/// The score's still layers (Equatable: never redrawn by the frame clock).
+private struct MMScoreStill: View, Equatable {
+    let top: Bool
+    var body: some View { Canvas { c, s in MMScore.drawStill(c, s, top: top) } }
+}
+
 // MARK: The podium — tap the beat, height = loudness
 
 private struct MMPodium: View {
     @ObservedObject var model: MaestroModel
+    let frame: Date
     @State private var down = false
     @State private var ripples: [(id: Int, p: CGPoint, t: Double)] = []
     @State private var rid = 0
@@ -1537,11 +1630,14 @@ private struct MMPodium: View {
 
     var body: some View {
         GeometryReader { g in
-            TimelineView(.animation(minimumInterval: 1 / 60, paused: model.phase != .playing)) { tl in
+            ZStack {
+                // The wooden podium, its wedge and its marks: a still layer (redrawn only when the
+                // marks change); each frame draws just the glowing zone, the baton and the ripples.
+                MMPodiumWood(scheme: model.d >= 3.2 ? model.schemeDyn : nil, op: model.labelOpacity, inset: inset).equatable()
                 let now = CACurrentMediaTime()
                 let pos = model.position(now)
                 let glow = model.glow(at: Int(floor(pos)))
-                Canvas { c, s in draw(c, s, now: now, glow: glow, t: tl.date.timeIntervalSinceReferenceDate) }
+                Canvas { c, s in draw(c, s, now: now, glow: glow, t: frame.timeIntervalSinceReferenceDate) }
             }
             .overlay {
                 if model.waiting && model.phase == .playing {
@@ -1575,37 +1671,6 @@ private struct MMPodium: View {
     private func draw(_ c: GraphicsContext, _ s: CGSize, now: Double, glow: (dyn: (ClosedRange<Double>, MMMark)?, tempo: (ClosedRange<Double>, MMMark)?, swell: Bool?, change: Bool?), t: Double) {
         let w = s.width, H = s.height
         func Y(_ h: Double) -> CGFloat { inset + CGFloat(1 - h) * (H - 2 * inset) }
-        let body = Path(roundedRect: CGRect(origin: .zero, size: s), cornerRadius: 22)
-        c.fill(body, with: .linearGradient(Gradient(colors: [Color(hex: 0x7a4a26), Color(hex: 0x4a2a14)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: H)))
-        // wood grain
-        for i in 0..<9 {
-            var p = Path(); let gy = H * (0.06 + Double(i) * 0.11)
-            p.move(to: CGPoint(x: 10, y: gy)); p.addCurve(to: CGPoint(x: w - 10, y: gy + 6), control1: CGPoint(x: w * 0.3, y: gy - 8), control2: CGPoint(x: w * 0.7, y: gy + 12))
-            c.stroke(p, with: .color(.black.opacity(0.08)), lineWidth: 2)
-        }
-        c.stroke(body, with: .color(Color(hex: Lu.gold).opacity(0.8)), lineWidth: 2.5)
-        // The loudness wedge on the left: thin and quiet at the bottom, big and loud at the top.
-        var wedge = Path()
-        wedge.move(to: CGPoint(x: 16, y: Y(1))); wedge.addLine(to: CGPoint(x: 48, y: Y(1)))
-        wedge.addLine(to: CGPoint(x: 34, y: Y(0))); wedge.addLine(to: CGPoint(x: 30, y: Y(0))); wedge.closeSubpath()
-        c.fill(wedge, with: .linearGradient(Gradient(colors: [Color(hex: 0xe0684f), Color(hex: 0xf5c542), Color(hex: 0x4fa6cf)]),
-                                            startPoint: CGPoint(x: 0, y: Y(1)), endPoint: CGPoint(x: 0, y: Y(0))))
-        c.draw(Text("🦁").font(.system(size: 30)), at: CGPoint(x: 74, y: Y(1) + 10))
-        c.draw(Text("🐭").font(.system(size: 18)), at: CGPoint(x: 70, y: Y(0) - 8))
-        // Italian marks beside the wedge, once they're in play.
-        let op = model.labelOpacity
-        if model.d >= 3.2 && op > 0 {
-            let marks: [(String, Double)]
-            switch model.schemeDyn {
-            case .coarse: marks = [("f", 0.8), ("p", 0.2)]
-            case .mid: marks = [("f", 0.8), ("mf", 0.5), ("p", 0.2)]
-            case .fine: marks = [("ff", 0.9), ("f", 0.7), ("mf", 0.5), ("p", 0.3), ("pp", 0.1)]
-            }
-            for (m, lv) in marks {
-                c.draw(Text(m).font(.system(size: 18, weight: .heavy, design: .serif).italic()).foregroundColor(Color(hex: Lu.ink).opacity(0.9 * op)),
-                       at: CGPoint(x: 104, y: Y(lv)))
-            }
-        }
         // The zone the marking asks for.
         let pulse = 0.5 + 0.5 * sin(t * 5)
         if let gd = glow.dyn {
@@ -1646,6 +1711,50 @@ private struct MMPodium: View {
             let rr = 14 + age * 110
             c.stroke(Path(ellipseIn: CGRect(x: r.p.x - rr, y: r.p.y - rr, width: 2 * rr, height: 2 * rr)),
                      with: .color(Color(hex: 0xffe9a0).opacity(0.8 * (1 - age / 0.6))), lineWidth: 3)
+        }
+    }
+}
+
+/// The podium's still wood: grain, the gold edge, the loudness wedge with 🦁 / 🐭, and the
+/// Italian marks beside it once they're in play.
+private struct MMPodiumWood: View, Equatable {
+    let scheme: MMDynScheme?
+    let op: Double
+    let inset: CGFloat
+    var body: some View {
+        Canvas { c, s in
+            let w = s.width, H = s.height
+            func Y(_ h: Double) -> CGFloat { inset + CGFloat(1 - h) * (H - 2 * inset) }
+        let body = Path(roundedRect: CGRect(origin: .zero, size: s), cornerRadius: 22)
+        c.fill(body, with: .linearGradient(Gradient(colors: [Color(hex: 0x7a4a26), Color(hex: 0x4a2a14)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: H)))
+        // wood grain
+        for i in 0..<9 {
+            var p = Path(); let gy = H * (0.06 + Double(i) * 0.11)
+            p.move(to: CGPoint(x: 10, y: gy)); p.addCurve(to: CGPoint(x: w - 10, y: gy + 6), control1: CGPoint(x: w * 0.3, y: gy - 8), control2: CGPoint(x: w * 0.7, y: gy + 12))
+            c.stroke(p, with: .color(.black.opacity(0.08)), lineWidth: 2)
+        }
+        c.stroke(body, with: .color(Color(hex: Lu.gold).opacity(0.8)), lineWidth: 2.5)
+        // The loudness wedge on the left: thin and quiet at the bottom, big and loud at the top.
+        var wedge = Path()
+        wedge.move(to: CGPoint(x: 16, y: Y(1))); wedge.addLine(to: CGPoint(x: 48, y: Y(1)))
+        wedge.addLine(to: CGPoint(x: 34, y: Y(0))); wedge.addLine(to: CGPoint(x: 30, y: Y(0))); wedge.closeSubpath()
+        c.fill(wedge, with: .linearGradient(Gradient(colors: [Color(hex: 0xe0684f), Color(hex: 0xf5c542), Color(hex: 0x4fa6cf)]),
+                                            startPoint: CGPoint(x: 0, y: Y(1)), endPoint: CGPoint(x: 0, y: Y(0))))
+        c.draw(Text("🦁").font(.system(size: 30)), at: CGPoint(x: 74, y: Y(1) + 10))
+        c.draw(Text("🐭").font(.system(size: 18)), at: CGPoint(x: 70, y: Y(0) - 8))
+        // Italian marks beside the wedge, once they're in play.
+        if let scheme, op > 0 {
+            let marks: [(String, Double)]
+            switch scheme {
+            case .coarse: marks = [("f", 0.8), ("p", 0.2)]
+            case .mid: marks = [("f", 0.8), ("mf", 0.5), ("p", 0.2)]
+            case .fine: marks = [("ff", 0.9), ("f", 0.7), ("mf", 0.5), ("p", 0.3), ("pp", 0.1)]
+            }
+            for (m, lv) in marks {
+                c.draw(Text(m).font(.system(size: 18, weight: .heavy, design: .serif).italic()).foregroundColor(Color(hex: Lu.ink).opacity(0.9 * op)),
+                       at: CGPoint(x: 104, y: Y(lv)))
+            }
+        }
         }
     }
 }

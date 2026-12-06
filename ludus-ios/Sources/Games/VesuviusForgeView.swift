@@ -422,30 +422,56 @@ private func fgSelfCheck() -> String? {
 // MARK: Model
 
 @MainActor
-private final class ForgeModel: ArcadeModel {
-    enum Stage { case working, done, failed }
-    @Published var order = fOrder(tier: 0, d: 1)
+/// The pot's moment-to-moment physics, published 30 times a second while it moves. It lives on
+/// its own object so only the views that draw it (the crucible, the thermometer, the ring, the
+/// fuel, the buttons) re-render each tick — not the whole arcade shell.
+private final class ForgeLive: ObservableObject {
     @Published var heat: Double = -10
     @Published var flame: Double = 0          // 0…1 — how hard the fire is burning
     @Published var cooling: Double = 0        // 0…1 — the snow bucket
     @Published var hold: Double = 0           // 0…1 — the "keep it there" ring
     @Published var evap: Double = 0           // 0…1 — sea water dried away
-    @Published var stage: Stage = .working
     @Published var fuel: Double? = nil        // seconds left (nil = no limit)
+    @Published var letGoHint = false          // in the goal but a button is still held
+    @Published var predT: Double = 0
+}
+
+/// Which button is held (changes only on a press or a release): the two big buttons watch this,
+/// not the 30 Hz physics.
+private final class ForgeButtons: ObservableObject {
+    @Published var bellows = false            // finger on the bellows
+    @Published var snow = false               // finger on the snow bucket
+}
+
+/// Writes only a real change (a @Published set always notifies, even with the same value).
+private func fSet<T: Equatable>(_ v: inout T, _ n: T) { if v != n { v = n } }
+
+private final class ForgeModel: ArcadeModel {
+    enum Stage { case working, done, failed }
+    let live = ForgeLive()
+    let buttons = ForgeButtons()
+    @Published var order = fOrder(tier: 0, d: 1)
+    var heat: Double { get { live.heat } set { fSet(&live.heat, newValue) } }
+    var flame: Double { get { live.flame } set { fSet(&live.flame, newValue < 0.002 ? 0 : newValue) } }
+    var cooling: Double { get { live.cooling } set { fSet(&live.cooling, newValue < 0.002 ? 0 : newValue) } }
+    var hold: Double { get { live.hold } set { fSet(&live.hold, newValue) } }
+    var evap: Double { get { live.evap } set { fSet(&live.evap, newValue) } }
+    @Published var stage: Stage = .working
+    var fuel: Double? { get { live.fuel } set { fSet(&live.fuel, newValue) } }
     @Published var line: String?              // the cheer / the lesson
     @Published var roundID = 0
     @Published var cheers = 0
     @Published var oops = 0                   // a ruined pot: a puff of soot from the crucible
     @Published var steams = 0                 // snow on a hot pot: a puff of steam
     private(set) var sizzleAt = Date.distantPast
-    @Published var letGoHint = false          // in the goal but a button is still held
+    var letGoHint: Bool { get { live.letGoHint } set { fSet(&live.letGoHint, newValue) } }
     // Prediction rounds
     @Published var predict: FPredict?
     @Published var picked: Int?
-    @Published var predT: Double = 0
+    var predT: Double { get { live.predT } set { fSet(&live.predT, newValue) } }
 
-    var bellows = false                       // finger on the bellows
-    var snow = false                          // finger on the snow bucket
+    var bellows: Bool { get { buttons.bellows } set { fSet(&buttons.bellows, newValue) } }
+    var snow: Bool { get { buttons.snow } set { fSet(&buttons.snow, newValue) } }
     private var botGoal: Double?
     private var timer: Timer?
     private var last = Date()
@@ -716,19 +742,21 @@ private struct ForgePlay: View {
                 HUDSpace(50)
                 orderCard
                 if let q = model.predict {
-                    PredictStage(model: model, q: q)
+                    PredictStage(model: model, live: model.live, q: q)
                         .frame(maxHeight: .infinity)
                     lineView
                     predictControls(q)
                         .padding(.bottom, max(8, H * 0.01))
                 } else {
                     HStack(alignment: .center, spacing: 6) {
-                        ForgeThermometer(lo: model.order.mat.lo, hi: model.order.mat.hi, t: model.reading.t,
-                                         marks: marks(model.order), band: band(model.order),
-                                         bandAlpha: model.stage == .failed ? 1 : model.bandAlpha)
-                            .frame(width: 78)
+                        FLiveRead(live: model.live) {
+                            ForgeThermometer(lo: model.order.mat.lo, hi: model.order.mat.hi, t: model.reading.t,
+                                             marks: marks(model.order), band: band(model.order),
+                                             bandAlpha: model.stage == .failed ? 1 : model.bandAlpha)
+                        }
+                        .frame(width: 78)
                         ZStack {
-                            Crucible(model: model)
+                            Crucible(model: model, live: model.live)
                             VesBurst(trigger: model.cheers, emojis: ["✨", "⭐️", "🔥", "💛"], radius: 120, size: 28)
                             // A ruined pot coughs soot; snow on a hot one steams.
                             // (From the pot's mouth, where the metal sits.)
@@ -788,9 +816,11 @@ private struct ForgePlay: View {
                 .font(.system(size: 36))
                 .frame(width: 58, height: 58)
                 .background(Circle().fill(Color(hex: 0x2a1410)))
-                .overlay(Circle().trim(from: 0, to: q == nil ? model.hold : 0)
-                    .stroke(Color(hex: Lu.gold), style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                    .rotationEffect(.degrees(-90)))
+                .overlay(FLiveRead(live: model.live) {
+                    Circle().trim(from: 0, to: q == nil ? model.hold : 0)
+                        .stroke(Color(hex: Lu.gold), style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                })
             VStack(alignment: .leading, spacing: 2) {
                 Text(q == nil ? o.title : "PREDICT!").font(luFont(13, .heavy)).tracking(1.5).foregroundStyle(Color(hex: Lu.gold))
                 Text(q?.say ?? o.say).font(luSerif(q == nil ? 21 : 18, .black)).foregroundStyle(Color(hex: 0xfff1d6))
@@ -798,11 +828,13 @@ private struct ForgePlay: View {
             }
             Spacer(minLength: 0)
             LibrarySpeakerButton(size: 38) { model.sayAgain() }
-            if let f = model.fuel {
-                VStack(spacing: 0) {
-                    Text(o.cooling ? "⏳" : "🪵").font(.system(size: 22))
-                    Text("\(Int(f.rounded(.up)))").font(luFont(16)).monospacedDigit()
-                        .foregroundStyle(Color(hex: f < 5 ? Lu.coral : 0xfff1d6))
+            FLiveRead(live: model.live) {
+                if let f = model.fuel {
+                    VStack(spacing: 0) {
+                        Text(o.cooling ? "⏳" : "🪵").font(.system(size: 22))
+                        Text("\(Int(f.rounded(.up)))").font(luFont(16)).monospacedDigit()
+                            .foregroundStyle(Color(hex: f < 5 ? Lu.coral : 0xfff1d6))
+                    }
                 }
             }
         }
@@ -813,7 +845,9 @@ private struct ForgePlay: View {
         .transition(.scale(scale: 0.9).combined(with: .opacity))
     }
 
-    @ViewBuilder private var lineView: some View {
+    private var lineView: some View { FLiveRead(live: model.live) { lineBody } }
+
+    @ViewBuilder private var lineBody: some View {
         let text = model.line ?? (model.letGoHint ? "Now let go — let it sit! ✋" : nil)
         ZStack {
             if let l = text {
@@ -831,8 +865,12 @@ private struct ForgePlay: View {
     }
 
     private func controls(width: CGFloat) -> some View {
+        FButtonsRead(buttons: model.buttons) { controlsBody }
+    }
+
+    private var controlsBody: some View {
         HStack(spacing: 14) {
-            HoldButton(label: "BLOW", sub: "the bellows", art: AnyView(BellowsArt(squeeze: model.flame)),
+            HoldButton(label: "BLOW", sub: "the bellows", art: AnyView(FLiveRead(live: model.live) { BellowsArt(squeeze: model.flame) }),
                        tint: 0xd8622a, active: model.bellows) { model.press("fire", $0) }
             if model.showSnow {
                 HoldButton(label: "COOL", sub: "snow bucket", art: AnyView(Text("❄️").font(.system(size: 40))),
@@ -876,10 +914,25 @@ private struct ForgePlay: View {
     }
 }
 
+/// The buttons row: re-renders only when a button is pressed or let go.
+private struct FButtonsRead<Content: View>: View {
+    @ObservedObject var buttons: ForgeButtons
+    @ViewBuilder let content: () -> Content
+    var body: some View { content() }
+}
+
+/// A bit of the play screen that reads the pot's live physics: it alone re-renders on each tick.
+private struct FLiveRead<Content: View>: View {
+    @ObservedObject var live: ForgeLive
+    @ViewBuilder let content: () -> Content
+    var body: some View { content() }
+}
+
 /// A prediction: one shared fire under two small pots (or one pot of dry ice), a shared
 /// thermometer sweeping from `from` to `to` once a guess is in.
 private struct PredictStage: View {
     @ObservedObject var model: ForgeModel
+    @ObservedObject var live: ForgeLive
     let q: FPredict
 
     var body: some View {
@@ -1086,6 +1139,7 @@ private struct ForgeThermometer: View {
 /// The crucible on its fire, with the material inside in whatever state it's in.
 private struct Crucible: View {
     @ObservedObject var model: ForgeModel
+    @ObservedObject var live: ForgeLive
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: model.phase != .playing)) { tl in
