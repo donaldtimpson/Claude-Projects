@@ -203,14 +203,24 @@ enum LH {
     static func pin(_ c: AtlasCountry) -> CGPoint {
         let b = mainBox(c)
         let mid = CGPoint(x: b.midX, y: b.midY)
-        if c.path.contains(mid) { return mid }
+        // A pin must hit-test back to its own country (a point on a shared border can land in the
+        // neighbour, and Path.contains on the boundary differs between iOS versions).
+        func mine(_ q: CGPoint) -> Bool { country(at: q)?.name == c.name }
+        if mine(mid) { return mid }
         // Long, bent countries: walk in from the box centre to the first point inside.
         for f in stride(from: 0.1, through: 0.5, by: 0.1) {
             for q in [CGPoint(x: b.midX, y: b.minY + b.height * f), CGPoint(x: b.midX, y: b.maxY - b.height * f),
                       CGPoint(x: b.minX + b.width * f, y: b.midY), CGPoint(x: b.maxX - b.width * f, y: b.midY)]
-            where c.path.contains(q) { return q }
+            where mine(q) { return q }
         }
-        return mid
+        // Last resort: the inside grid point nearest the centre.
+        var best: CGPoint?, bestD = CGFloat.infinity
+        for i in 1..<12 { for j in 1..<12 {
+            let q = CGPoint(x: b.minX + b.width * CGFloat(i) / 12, y: b.minY + b.height * CGFloat(j) / 12)
+            let d = hypot(q.x - mid.x, q.y - mid.y)
+            if d < bestD && mine(q) { best = q; bestD = d }
+        } }
+        return best ?? mid
     }
 
     // MARK: Oceans

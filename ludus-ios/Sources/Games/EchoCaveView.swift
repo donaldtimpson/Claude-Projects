@@ -292,17 +292,23 @@ private final class EchoModel: ArcadeModel {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in if self?.flashKey == k { self?.flashIdx = nil } }
     }
 
+    /// One decision per tune (not per note): a wrong tune misses ONE note, at a random place in it.
+    private var botFor = -1, botSlipAt: Int?
     override func botAct(correct: Bool) {
         guard phase == .playing, stage == .yours else { return }
+        if botFor != token {
+            botFor = token
+            botSlipAt = correct ? nil : Int.random(in: 0..<max(1, tune.count))
+        }
         if kind == .oddNote, let odd = oddAt {
             let others = tune.indices.filter { $0 != odd }
-            pickBead(correct || others.isEmpty ? odd : others.randomElement()!)
+            pickBead(botSlipAt == nil || others.isEmpty ? odd : others.randomElement()!)
             return
         }
         guard played < tune.count else { return }
         let want = tune[played]
         let wrongs = pitches.indices.filter { $0 != want }
-        tap(correct || wrongs.isEmpty ? want : wrongs.randomElement()!)
+        tap(botSlipAt != played || wrongs.isEmpty ? want : wrongs.randomElement()!)
     }
 }
 

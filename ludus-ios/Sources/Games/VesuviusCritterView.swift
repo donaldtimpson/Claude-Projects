@@ -263,7 +263,9 @@ private final class CritterModel: ArcadeModel {
         let lead = announced.map { "New house\($0.contains(" and ") ? "s" : ""): \($0)! " } ?? ""
         let spoken = mystery ? "Mystery animal! It " + pick.clues.map(clueSentence).joined(separator: ", it ") + ". Which house?" : prompt
         LibraryVoice.say(lead + spoken) { [weak self] in
-            guard let self, self.roundID == id, self.patience > 0 else { return }
+            guard let self, self.roundID == id else { return }
+            self.askedFor = id
+            guard self.patience > 0 else { return }
             self.startClock(round: id)
         }
     }
@@ -346,10 +348,14 @@ private final class CritterModel: ArcadeModel {
         withAnimation(.easeInOut(duration: 0.3)) { serve() }
     }
 
+    /// The round whose question has been said: a mystery's clues are spoken, so the autoplayer
+    /// waits for them there.
+    private var askedFor = -1
+    override var botReady: Bool { stage != .waiting || !mystery || askedFor == roundID }
     override func botAct(correct: Bool) {
         guard stage == .waiting else { return }
         if correct { send(to: critter.cls) }
-        else if let w = houses.first(where: { $0.id != critter.cls }) { send(to: w.id) }
+        else if let w = houses.filter({ $0.id != critter.cls }).randomElement() { send(to: w.id) }
     }
 }
 

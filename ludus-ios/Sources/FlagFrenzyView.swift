@@ -392,9 +392,16 @@ private final class FlagFrenzyModel: ArcadeModel {
         // "wrong" tick used to pop a wrong one anyway (a right tick had nothing to do), so a stretch
         // without the called flag cost the bot three hearts in a few seconds.
         guard tappable.contains(where: { target.isRight($0.country) }) else { return }
-        let choice = tappable.filter { target.isRight($0.country) == correct }.randomElement()
+        // A slip with no wrong balloon in reach is owed, not dropped: paid on the next tick that has one.
+        if !correct { slipOwed = true }
+        let wrong = tappable.filter { !target.isRight($0.country) }
+        let choice: FFBubble?
+        if slipOwed, let w = wrong.randomElement() { slipOwed = false; choice = w }
+        else if correct { choice = tappable.filter { target.isRight($0.country) }.randomElement() }
+        else { choice = nil }
         if let b = choice { tap(CGPoint(x: b.x, y: b.y)) }
     }
+    private var slipOwed = false
 
     // MARK: Drawing
 

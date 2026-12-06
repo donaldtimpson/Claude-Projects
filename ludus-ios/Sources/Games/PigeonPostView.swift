@@ -427,6 +427,8 @@ private final class PigeonModel: ArcadeModel {
         }
     }
 
+    /// The autoplayer waits for the card to be read (or land) and the clock to start, like a child.
+    override var botReady: Bool { stage != .waiting || clockOn }
     override func botAct(correct: Bool) {
         guard stage == .waiting else { return }
         if correct {

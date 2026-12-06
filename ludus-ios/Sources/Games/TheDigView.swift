@@ -409,7 +409,10 @@ private final class DigModel: ArcadeModel {
         if let j = pitBeside { sub = "Found in a pit, down by \(layers[j].finds[0].the)!" }
         else if d < 3 { sub = "Older or newer? Deeper is older." }
         else { sub = layers.count == 1 ? "Above it, or below?" : "Where does it go?" }
-        LibraryVoice.say(d < 3 ? "\(f.name). Older, or newer?" : f.name)
+        let round = roundNo
+        LibraryVoice.say(d < 3 ? "\(f.name). Older, or newer?" : f.name) { [weak self] in
+            if self?.roundNo == round { self?.namedFor = round }
+        }
     }
 
     var openSlots: [DigSlot] {
@@ -504,6 +507,9 @@ private final class DigModel: ArcadeModel {
         later(end + 1.8) { $0.newSection() }
     }
 
+    /// The find that has been named aloud (the autoplayer waits for it, like a listening child).
+    private var namedFor = -1
+    override var botReady: Bool { stage != .waiting || namedFor == roundNo }
     override func botAct(correct: Bool) {
         guard stage == .waiting, let right = rightSlot else { return }
         drop(correct ? right : (openSlots.filter { $0 != right }.randomElement() ?? right))

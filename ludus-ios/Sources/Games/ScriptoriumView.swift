@@ -1012,8 +1012,11 @@ private final class ScriptModel: ArcadeModel {
     override func botAct(correct: Bool) {
         let live = tiles.filter { $0.state == .falling && $0.delay <= 0 && tileY($0) > panelBottom + 50 }
         guard botWave != waveNo, lesson == nil, let right = live.first(where: { $0.right }) else { return }
+        // Decided once per wave. A wrong wave waits for a wrong tile to come into reach (it never
+        // turns into a catch of the right one), and picks among them at random.
+        let good = botRoll(waveNo, correct)
+        guard let pick = good ? right : live.filter({ !$0.right }).randomElement() else { return }
         botWave = waveNo
-        let pick = correct ? right : (live.first { !$0.right } ?? right)
         tap(at: drawPos(pick))
     }
 
