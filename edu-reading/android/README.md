@@ -46,6 +46,9 @@ adb shell am start -n com.timpson.sounditout/.MainActivity --es screen home --ei
 | `world <id>` | `-world <id>` | force a theme (shown, not saved) |
 | `seed <n>` (int) | `-seed n` | reset, then read n words and meet n letters (toasts suppressed) |
 | `seeddrawings true` (bool) | `-seeddrawings` | also keep five pictures and five stickers |
+| `drawstate colour\|alive\|freegrass` | `-drawstate …` | with `screen drawpic`: start with the example already traced (colouring / finished / all but the free part) |
+| `autoflip true` / `slowflip true` (bool) | `-autoflip` / `-slowflip` | decks turn by themselves every 3.2 s (9 s slowed), and slowflip slows the throw and turn right down, so a turn can be screenshotted mid-move |
+| `level <n>` | `-level n` | the Numbers deck counts to n, whatever the setting |
 
 See `Route.forDebugScreen` in `nav/Routes.kt`. When a debug screen is the start
 destination, back with nothing to pop exits the app.
@@ -92,8 +95,11 @@ ui/                     Locals, Chrome (BackChevron, glassCircle, noBackSwipe, p
                         SystemBarsInk), AwardToast(+Host), StickerBoard, Pictures (+WordPicture)
 nav/                    Routes (every destination + DEBUG names), Nav (Nav class + AppNavHost)
 screens/                HomeScreen, SceneScreen, SoundGameMode, and every screen as it's ported
+                        (+ GameParts, ChoiceTiles, Deal: shared by the games, books and Play session)
 screens/placeholders/   one file per unported screen, all in package `...screens`
-draw/                   DrawLibrary (names only, partial), DrawArt (placeholder)
+draw/                   the Draw studio's non-screen code: Strokes, DrawLibrary, DrawArt (+ example),
+                        GuidedDrawModel + StrokeTracerModel (the tracing rules, JVM-tested),
+                        ColourTools (+ DrawTray UI), DrawGeometry
 ```
 
 Every screen composable lives in package `com.timpson.sounditout.screens`,
@@ -186,6 +192,15 @@ ids are upper-case UUID strings.
 - `StickerBoard(stickers, size)`.
 - `Pictures.photoCount/photo/drawing/showable` and `WordPicture(word)`.
 
+### Decks (ui/CardStack.kt, ui/AdaptiveCard.kt, ui/SayCard.kt, ui/Shapes.kt, core/Listener.kt)
+- `DeckScreen(title, count, index: MutableState<Int>, accent, onTap, ordered?, speaks, advance, onAdvance, onHold) { i -> card }`: ground, card, dots, back chevron, order toggle. A `Binding` is a `MutableState`.
+- `CardStack(...)` is the card on its own; `Dots(count, index, accent)` the dots/scrubber (Books uses it). Bump `advance` to turn the card as a swipe would. In a Play session, turning past the last card calls `session.finish()`.
+- `LocalDeckScale.current` is `@Environment(\.deckScale)` (DeckScaled). `CardIds`, `CardTag(id)`, `OrderToggle`, `Sparkle`.
+- `AdaptiveCard(modifier, aspect, art = {}, caption = {})`.
+- `SayCard(text, size, sentence, accent, caption, sounds, active) { onSaid }`, `ListenToSay(word, modifier, accent, pop, inFront, onMatch) { content }` (the `.listensToSay` modifier), `ListeningPill`, `ReadItCelebration(accent)` (200dp, bursts beyond), `markRead(word, progress)`, `celebrateMark()`, `FitText`.
+- `Listener(context)`: `listen(word) {}`, `stop()`, `state`, `level`; `Listener.isAuthorized(context)`; `Listener.matches/normalize/editDistance`; `rememberListenerAccess()` for the grown-ups' toggle.
+- `swiftUISpring(response, damping)` and `SwiftEaseIn/Out/InOut` match SwiftUI's animation curves. `DeckOnChange(value) {}` is `.onChange(of:)`.
+
 ### Navigation (nav)
 - `Route.*` covers every destination. `AppNavHost` registers all of them with iOS-style push and pop slides.
 - `Nav.go(route)`, `back()`, `home()` (a session's house button) and `replace(route)`.
@@ -253,43 +268,51 @@ exists.
 | SoundItOutApp.swift | SoundItOutApp.kt, MainActivity.kt (RootView, Seed), nav/Routes.kt (`-screen`) | ported |
 | Views/HomeView.swift | screens/HomeScreen.kt | ported |
 | DrawStudio.swift: SavedDrawing, DrawingStore | core/DrawingStore.kt | ported |
-| DrawStudio.swift: DrawArt | draw/DrawArt.kt | placeholder (shows the picture's emoji) |
-| DrawStudio.swift: GuidedDrawView, FreeDrawView, DrawHub, GalleryView, ColourTools, `DrawLibrary.example` | screens/placeholders/{GuidedDraw,FreeDraw,DrawHub,Gallery}Screen.kt; `example` stub in draw/DrawArt.kt | placeholder, owner TBD |
-| DrawLibrary.swift | draw/DrawLibrary.kt | partial (names, order, Crayon, find/after/next/withArticle); owner TBD |
-| Strokes.swift (Strokes, StrokeSheet) | screens/placeholders/StrokeSheetScreen.kt | placeholder, owner TBD |
-| CardStack.swift (CardStack, Dots, Sparkle, DeckScreen, CardIds, CardTag, AdaptiveCard, OrderToggle, Flip, DeckScale) | — (BackChevron and GlassCircle are already in ui/Chrome.kt) | owner TBD. Needed by every deck. |
-| SayCard.swift (SayCard, ListenToSay, ListeningPill, ReadItCelebration) | — | owner TBD |
-| Listener.swift (on-device speech recognition) | — | owner TBD (needs RECORD_AUDIO plus SpeechRecognizer with on-device preference) |
-| SoundLab.swift | screens/placeholders/SoundLabScreen.kt | placeholder (DEBUG) |
-| Views/SessionView.swift (SessionView, StickerReward) | screens/placeholders/SessionScreen.kt | placeholder. StickerBoard is ported in ui/StickerBoard.kt. |
-| Views/DeckStyle.swift (DeckStyle, PictureDecksHub) | screens/placeholders/PictureDecksHubScreen.kt | placeholder |
-| Views/PictureWordsView.swift (+ MixMemory) | screens/placeholders/PictureWordsScreen.kt | placeholder |
-| Views/QuizView.swift | screens/placeholders/QuizScreen.kt | placeholder |
-| Views/SoundGameView.swift | screens/placeholders/SoundGameScreen.kt (+ screens/SoundGameMode.kt) | placeholder |
-| Views/LetterSoundView.swift | screens/placeholders/LetterSoundScreen.kt | placeholder |
-| Views/RhymeView.swift | screens/placeholders/RhymeScreen.kt | placeholder |
-| Views/MatchView.swift | screens/placeholders/MatchScreen.kt | placeholder |
-| Views/LettersView.swift | screens/placeholders/LettersScreen.kt | placeholder |
-| Views/BlendingView.swift (BlendingView, SyllableCard, BlendArrow, WordBlendingView) | screens/placeholders/{Blending,WordBlending}Screen.kt | placeholder |
-| Views/WordsView.swift | screens/placeholders/WordsScreen.kt | placeholder |
-| Views/HeartWordsView.swift | screens/placeholders/HeartWordsScreen.kt | placeholder |
-| Views/SentencesView.swift | screens/placeholders/SentencesScreen.kt | placeholder |
-| Views/BooksView.swift (BooksView, BookReader, WrapWords, FlowLayout) | screens/placeholders/{Books,BookReader}Screen.kt | placeholder |
-| Views/TraceView.swift (TraceView, StrokeTracer) | screens/placeholders/TraceScreen.kt | placeholder |
-| Views/SpellView.swift (+ Shake) | screens/placeholders/SpellScreen.kt | placeholder |
-| Views/IdeaDecks.swift (Colors, Shapes, Numbers, Swatch, shapes, ColourSheet, ShapeSheet) | screens/placeholders/{Colors,Shapes,Numbers,ColourSheet,ShapeSheet}Screen.kt | placeholder |
-| Views/WorldView.swift (WorldView, ProfilePicker, ProfileEditor) | screens/placeholders/{World,ProfilePicker,ProfileEditor}Screen.kt | placeholder |
-| Views/ParentGateView.swift (+ AdultView, PathSummary, LetterGrid) | screens/placeholders/ParentGateScreen.kt | placeholder |
-| Views/PhotoCreditsView.swift | screens/placeholders/PhotoCreditsScreen.kt | placeholder |
+| DrawStudio.swift: DrawArt, `DrawLibrary.example` | draw/DrawArt.kt (`DrawArt`, `DrawArtStyle`, `DrawLibrary.example`) | ported |
+| DrawStudio.swift: GuidedDrawView, OptionPreview, TapHint | screens/GuidedDrawScreen.kt (UI) + draw/GuidedDrawModel.kt (state, tolerances, timers) | ported |
+| DrawStudio.swift: ColourTools | draw/ColourTools.kt (gesture logic, stickers, undo) + draw/DrawTray.kt (Tray, `dragEvents`) | ported |
+| DrawStudio.swift: FreeDrawView, DrawHub, GalleryView | screens/{FreeDraw,DrawHub,Gallery}Screen.kt | ported |
+| DrawLibrary.swift | draw/DrawLibrary.kt (+ withArticle/after/next from DrawStudio.swift) | ported (all 31 pictures) |
+| Strokes.swift (Strokes, StrokeSheet) | draw/Strokes.kt, screens/StrokeSheetScreen.kt | ported |
+| SoundItOutApp.swift: DEBUG drawsheet grid | screens/DrawSheetScreen.kt | ported |
+| CardStack.swift (CardStack, Dots, Sparkle, DeckScreen, CardIds, CardTag, AdaptiveCard, OrderToggle, Flip, DeckScale) | ui/CardStack.kt (+ `LocalDeckScale`, `swiftUISpring`, `SwiftEase*`, `DeckOnChange`), ui/AdaptiveCard.kt; BackChevron/GlassCircle in ui/Chrome.kt; Flip is a graphicsLayer rotationY | ported |
+| SayCard.swift (SayCard, ListenToSay, ListeningPill, ReadItCelebration, markRead, celebrateMark) | ui/SayCard.kt (+ `FitText`, the one-line shrink-to-fit) | ported |
+| Listener.swift (on-device speech recognition) | core/Listener.kt (+ `rememberListenerAccess()` = `requestAccess`) | ported (see differences) |
+| SoundLab.swift | screens/SoundLabScreen.kt | ported (DEBUG; the iOS system-sound section auditions ToneGenerator tones instead) |
+| Views/SessionView.swift (SessionView, StickerReward) | screens/SessionScreen.kt (StickerBoard in ui/StickerBoard.kt) | ported |
+| Views/DeckStyle.swift (DeckStyle, PictureDecksHub) | screens/PictureDecksHubScreen.kt | ported |
+| Views/PictureWordsView.swift (+ MixMemory) | screens/PictureWordsScreen.kt | ported |
+| Views/QuizView.swift | screens/QuizScreen.kt | ported (no `-quizread`/`-autoright` screenshot flags) |
+| Views/SoundGameView.swift | screens/SoundGameScreen.kt (+ SoundGameMode.kt; dealing in Deal.kt, tiles in ChoiceTiles.kt) | ported |
+| Views/LetterSoundView.swift | screens/LetterSoundScreen.kt (dealing in Deal.kt) | ported |
+| Views/RhymeView.swift | screens/RhymeScreen.kt (dealing in Deal.kt) | ported |
+| Views/MatchView.swift | screens/MatchScreen.kt | ported |
+| Views/LettersView.swift | screens/LettersScreen.kt | ported |
+| Views/BlendingView.swift (BlendingView, SyllableCard, BlendArrow, WordBlendingView) | screens/BlendingScreen.kt (+ SyllableCard, BlendArrow), screens/WordBlendingScreen.kt | ported |
+| Views/WordsView.swift | screens/WordsScreen.kt | ported |
+| Views/HeartWordsView.swift | screens/HeartWordsScreen.kt | ported |
+| Views/SentencesView.swift | screens/SentencesScreen.kt | ported |
+| Views/BooksView.swift (BooksView, BookReader, WrapWords, FlowLayout) | screens/BooksScreen.kt, screens/BookReaderScreen.kt (WrapWords = FlowRow) | ported |
+| Views/TraceView.swift (TraceView, StrokeTracer, Mapper) | screens/TraceScreen.kt (UI) + draw/StrokeTracerModel.kt (judging, demo, `TraceMapper`) | ported |
+| Views/SpellView.swift (+ Shake) | screens/SpellScreen.kt (dealing in Deal.kt) | ported |
+| Views/IdeaDecks.swift (Colors, Shapes, Numbers, Swatch, shapes, ColourSheet, ShapeSheet) | screens/{Colors,Shapes,Numbers,ColourSheet,ShapeSheet}Screen.kt; Swatch, AnyShapeProxy (a Compose `Shape`), starPath, hexString in ui/Shapes.kt | ported |
+| Views/WorldView.swift (WorldView, ProfilePicker, ProfileEditor) | screens/{World,ProfilePicker,ProfileEditor}Screen.kt (+ screens/WorldKit.kt: inline title bar, adaptive grid, segmented picker, toggle) | ported (the editor is pushed, not a sheet) |
+| Views/ParentGateView.swift (+ AdultView, PathSummary, LetterGrid) | screens/ParentGateScreen.kt | ported ("Listen for their voice" asks for RECORD_AUDIO behind the gate) |
+| Views/PhotoCreditsView.swift | screens/PhotoCreditsScreen.kt | ported |
 
 ## Where Android can't be identical
 
 - **chime / celebrate.** iOS plays system sounds 1104 and 1322, which Android can't ship. `chime()` is a short synthesised two-note rise, and `celebrate()` is the synthesised harp gliss from SoundLab's own audition.
+- **Listening ("listen for their voice").** Android's SpeechRecognizer ends after each pause, so `Listener` restarts it after every result or error until it is stopped or matches. It uses the on-device recogniser when `isOnDeviceRecognitionAvailable` (API 31+), otherwise `EXTRA_PREFER_OFFLINE` — like iOS, which only forces on-device when it's supported. `EXTRA_BIASING_STRINGS` (API 33+) stands in for `contextualStrings`. The mic level comes from `onRmsChanged` (dB), not a tap on the raw buffer. Some recognisers play a start beep on each restart. Permission is RECORD_AUDIO, asked for from the grown-ups' area through `rememberListenerAccess()`.
+- **AdaptiveCard's blurred wash** needs RenderEffect (API 31+). Below that the mat around a wide photo is the plain card colour.
 - **The speech voice.** TextToSpeech uses the device's engine (Google TTS on the emulator), so the voice differs from AVSpeech's. The rate and pitch are mapped from the Swift values.
 - **Shadows.** SwiftUI shadows are drawn as blurred round-rects (`softShadow`, BlurMaskFilter), which looks close. BlurMaskFilter needs hardware support from API 28, so API 26–27 get a sharp shadow edge.
 - **Back-swipe.** Android's back gesture can only be excluded over 200dp of height per edge. Apply `noBackSwipe()` to the card itself, not the whole screen.
 - **Emoji.** Android renders Noto Color Emoji, not Apple's, so the same characters look different.
 - **Reduce Motion** maps to the system "Remove animations" setting (animator duration scale 0).
+- **Draw studio.** SwiftUI's "compact vertical size class" (the side-by-side canvas and tray) is taken as a window under 500dp tall and wider than tall. SF Symbols become Material icons (Replay, PlayArrow, Check, Undo, Add, Delete, TouchApp) and the marker's `arrowtriangle.right.fill` is drawn as a triangle. The 1/60 s Timers are coroutine/Handler ticks. Everything that decides whether a stroke counts is the Swift logic, unchanged (see draw/GuidedDrawModel.kt).
+- **SF Symbols in the games** are Material Rounded icons: ear.fill → Hearing, waveform → GraphicEq, speaker.wave → VolumeUp, forward.end.fill → SkipNext, house.fill → Home, questionmark → QuestionMark. Little Books has no system navigation bar, so its "Little Books" title sits beside a BackChevron.
+- **Late callbacks in the games are guarded.** Where a Swift game's `asyncAfter` could still fire after the view left (speaking over the next activity, a Match board resetting twice, Find It's 3 s fallback arming the next question early, a Spell skip during the cheer skipping two words, a skipped session step's own late finish advancing twice), the Kotlin checks a generation / liveness flag first. In a Play session a game also stops its prompt chain the moment its step starts sliding out (`LocalExiting`).
 
 ## Tests
 
@@ -299,7 +322,12 @@ system property set in Gradle.
 
 - `ContentTest`: `phoneme(of:)`, `sounds(of:)`, every word re-splitting to itself, `shuffledWithin`.
 - `PathTest`: step order, sessions, the floor, sound activities dropped when there are no clips, books closing levels.
+- `ListenerTest`: the generous matching (normalize, anywhere-in-the-phrase, one or two letters' slack).
 - `ProgressTest`: award thresholds, world unlocks, snapshot round-trip, old snapshots still loading, came-back, reset, Settings and Profiles persistence.
+- `draw/StrokesTest`: the stroke language (spacing, arc direction, dots, waves, spirals), every glyph and all 31 pictures parse, `example`.
+- `draw/GuidedDrawTest`: the iOS DrawStudioTests run against `GuidedDrawModel` (rain, snowman one touch per part, tree + free grass, small circle either way, grass in many blades, cat ear choices) plus colouring, stickers, the 0.6 s grace, hints. `FakeTime` drives the timers.
+- `draw/StrokeTracerTest`: letter tracing — start tolerance, no backwards, lift and carry on, dots, the demo.
+- `DealTest` (screens): the games' dealing rules — First Sound has exactly one right choice, Sound Hunt never offers the same sounds twice, Letter Sounds never repeats and favours sounds short of two hits, Rhyme decoys come from other families, Build a Word's pool order and tray (word + n decoys, one a vowel).
 
 Use `MemoryStore` in place of SharedPreferences, `Main.immediate = true` to run
 delayed work inline, and `Voice.clips` to simulate bundled clips.

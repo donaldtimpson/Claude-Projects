@@ -32,6 +32,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -166,7 +170,11 @@ private fun Header() {
     val profiles = LocalProfiles.current
     val progress = LocalProgress.current
     val nav = LocalNav.current
-    Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.padding(top = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Row(
             Modifier.plainButton { nav.go(Route.ProfilePicker) },
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -247,9 +255,13 @@ private fun GridTile(t: Tile) {
         verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
     ) {
         Text(t.emoji, style = systemSize(44f))
+        // .lineLimit(1).minimumScaleFactor(0.7): shrink a long name to fit, down to 70%.
+        var scale by remember(t.name) { mutableFloatStateOf(1f) }
         Text(
-            t.name, style = andika(15, bold = true), color = Skin.live.cardInk,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 6.dp),
+            t.name, style = andika(15f * scale, bold = true), color = Skin.live.cardInk,
+            maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 6.dp),
+            onTextLayout = { if (it.hasVisualOverflow && scale > 0.7f) scale = maxOf(0.7f, scale - 0.05f) },
         )
     }
 }
