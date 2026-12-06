@@ -378,7 +378,7 @@ final class AlbumBook: ObservableObject {
 // signature card, already gilded. Each player's prize list is merged into one family list.
 
 extension Album {
-    static let starterPurse = 200
+    static let starterPurse = 400
 
     @MainActor
     static func migrateAll() {

@@ -382,8 +382,10 @@ private struct CritterPlay: View {
         GeometryReader { g in
             let W = g.size.width, H = g.size.height
             let center = CGPoint(x: W / 2, y: H * 0.66)
-            let spots = houseSpots(W: W, H: H, center: center)
             let size = houseSize
+            // Sideways iPad: keep the top houses' roofs clear of the question bar (y ≈ 96).
+            let minY: CGFloat = bleed > 0 ? 96 + 30 + size.height / 2 : 0
+            let spots = houseSpots(W: W, H: H, center: center).map { CGPoint(x: $0.x, y: max($0.y, minY)) }
             ZStack {
                 // houses
                 ForEach(Array(model.houses.enumerated()), id: \.element.id) { i, h in

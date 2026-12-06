@@ -92,7 +92,7 @@ speaks (Library, Market…) can take a few seconds in the simulator while speech
   - **Saving goal** — one at a time (a card or a prize), shown as a picture and a fill bar in the
     Album and after every game (`EconomyGoalView`).
 - **Migration** (`Album.migrate`, economy version 2): once per player, the villa's things and the
-  coins are reset (laurels, levels and bests untouched); the child gets 200 silver and every
+  coins are reset (laurels, levels and bests untouched); the child gets at least 400 silver and every
   laurel-holding game's signature card already gilded; per-player prize lists merge into the
   family list; a spoken "Your villa became an album" card shows once on the map.
 
