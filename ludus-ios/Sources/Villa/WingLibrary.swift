@@ -74,15 +74,15 @@ struct LibraryRoom: View {
         libraryItems.filter { s.has($0.id) }.sorted { (librarySpots[$0.id]?.y ?? 0) < (librarySpots[$1.id]?.y ?? 0) }
     }
     var body: some View {
-        WingRoom(wall: Color(hex: 0xc98d36), panel: Color(hex: 0xe7c372), floor: Color(hex: 0xece0c4)) { w, h, t in
+        WingRoom(wall: Color(hex: 0xc98d36), panel: Color(hex: 0xe7c372), floor: Color(hex: 0xece0c4)) { w, h in
             ZStack(alignment: .topLeading) {
                 LibFloor(w: w, h: h)
                 LibGarlands(w: w, h: h)
-                LibWindow(w: w, h: h, t: t)
+                LibWindow(w: w, h: h)
                 ForEach(order) { item in
                     if let p = librarySpots[item.id] {
                         WingSpot(x: p.x, y: p.y, size: p.size, w: w, h: h, lift: s.lift(item.id)) {
-                            LibThing(id: item.id, t: t, room: true)
+                            LibThing(id: item.id, room: true)
                         }
                         .onTapGesture { s.onTap(item.id) }
                     }
@@ -95,12 +95,11 @@ struct LibraryRoom: View {
 /// Which drawing an item is. `room` adds the floor shadow and the lamp's glow on the wall.
 private struct LibThing: View {
     let id: String
-    var t: Double = 0
     var room = false
     var body: some View {
         switch id {
         case "lib_tablet": LibTablet()
-        case "lib_lamp": LibLampstand(t: t, glow: room)
+        case "lib_lamp": LibLampstand(glow: room)
         case "lib_shelf": LibShelf(shadow: room)
         case "lib_capsa": LibCapsa(shadow: room)
         case "lib_desk": LibDesk(shadow: room)
@@ -252,7 +251,7 @@ private struct LibRibbon: Shape {
 
 /// An arched window in the back wall: open shutters, the hills and a drifting cloud.
 private struct LibWindow: View {
-    let w: CGFloat, h: CGFloat, t: Double
+    let w: CGFloat, h: CGFloat
     var body: some View {
         let cx = w * 0.74, top = h * 0.11, ww = w * 0.19, wh = h * 0.36
         ZStack(alignment: .topLeading) {
@@ -270,7 +269,12 @@ private struct LibWindow: View {
                 LinearGradient(colors: [Color(hex: 0x8fbfd4), Color(hex: 0xf5e2b6)], startPoint: .top, endPoint: .bottom)
                 LibCloud().fill(Color.white.opacity(0.9))
                     .frame(width: ww * 0.45, height: wh * 0.12)
-                    .offset(x: CGFloat(((t * 0.015).truncatingRemainder(dividingBy: 1)) * 1.6 - 0.8) * ww, y: -wh * 0.62)
+                    .wingMotion { _ in
+                        [AmbientTrack(keyPath: "transform.translation.x", period: 1 / 0.015) {
+                            Double(ww) * (($0 * 0.015).truncatingRemainder(dividingBy: 1) * 1.6 - 0.8)
+                        }]
+                    }
+                    .offset(y: -wh * 0.62)
                 LibHills(back: true).fill(Fr.hillBack).frame(height: wh * 0.42)
                 LibHills(back: false).fill(Fr.hillFront).frame(height: wh * 0.3)
                 ForEach([0.22, 0.32, 0.74], id: \.self) { fx in
@@ -498,17 +502,19 @@ private struct LibBeardStrands: Shape {
 // MARK: Bronze lampstand with an oil lamp
 
 private struct LibLampstand: View {
-    let t: Double
     var glow = true
+    /// The flame flickers (seamless over 2π s).
+    private static func flicker(_ t: Double) -> Double { wingFlicker(t, 13, 7, phase: 1) }
     var body: some View {
         GeometryReader { g in
             let w = g.size.width, h = g.size.height
-            let f = 1 + 0.12 * sin(t * 13) + 0.07 * sin(t * 7.3 + 1)       // the flame flickers
             ZStack(alignment: .topLeading) {
                 if glow {
-                    Circle().fill(RadialGradient(colors: [Color(hex: 0xffd77a).opacity(0.38 * f), Color(hex: 0xffd77a).opacity(0)], center: .center, startRadius: 0, endRadius: w * 0.55))
+                    Circle().fill(RadialGradient(colors: [Color(hex: 0xffd77a).opacity(0.45), Color(hex: 0xffd77a).opacity(0)], center: .center, startRadius: 0, endRadius: w * 0.55))
                         .frame(width: w * 1.1, height: w * 1.1).position(x: w * 0.7, y: h * 0.12)
-                        .blendMode(.screen)
+                        .wingMotion(pad: 0.4) { _ in
+                            [AmbientTrack(keyPath: "opacity", period: 2 * .pi) { 0.84 * Self.flicker($0) }]
+                        }
                     Ellipse().fill(Color.black.opacity(0.2)).lib(0.5, 0.985, 0.5, 0.04, w, h)
                 }
                 // tripod of lion legs
@@ -538,8 +544,11 @@ private struct LibLampstand: View {
                 Ellipse().stroke(Color(hex: 0x7a3a1c), lineWidth: 0.7).lib(0.47, 0.12, 0.13, 0.022, w, h)
                 // flame
                 LibFlame().fill(LinearGradient(colors: [Color(hex: 0xfff3b0), Color(hex: 0xffb43c), Color(hex: 0xe8602a)], startPoint: .bottom, endPoint: .top))
-                    .frame(width: w * 0.07, height: h * 0.075 * f)
-                    .position(x: w * 0.72, y: h * (0.112 - 0.0375 * f))
+                    .frame(width: w * 0.07, height: h * 0.075)
+                    .position(x: w * 0.72, y: h * (0.112 - 0.0375))
+                    .wingMotion(anchor: UnitPoint(x: 0.72, y: 0.112)) { _ in
+                        [AmbientTrack(keyPath: "transform.scale.y", period: 2 * .pi) { Self.flicker($0) }]
+                    }
             }
         }
     }

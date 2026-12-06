@@ -29,20 +29,30 @@ extension Album {
 extension Album {
     static let hintKey = "ludus_album_hint_seen"
     /// After the child's first game, until they've opened the album once: point at it.
-    static var hintDue: Bool { runs >= 1 && !LudusStore.defaults.bool(forKey: hintKey) }
+    static var hintDue: Bool {
+        #if DEBUG
+        // LUDUS_ALBUM_HINT=1: show the hint now (screenshots)
+        if ProcessInfo.processInfo.environment["LUDUS_ALBUM_HINT"] != nil && !LudusStore.defaults.bool(forKey: hintKey) { return true }
+        #endif
+        return runs >= 1 && !LudusStore.defaults.bool(forKey: hintKey)
+    }
     static func hintSeen() { LudusStore.defaults.set(true, forKey: hintKey) }
 }
 
-/// A one-time hand over the home bar's album corner: "Your coins go here!" (spoken once).
+/// A one-time hand at the home bar's album corner: "Your coins go here!" (spoken once). It points
+/// down at the album from above, its label beside it; or — `beside` (the sideways iPad's panel, where
+/// the rank sits just above the coins and the panel's edge just left of them) — a smaller hand points
+/// in from the left and the label sits just over the coins. Hang it on the album glyph with
+/// `.albumHint(_:beside:)`.
 struct AlbumHint: View {
+    var beside = false
+    /// The pointing hand's box (the emoji at 40 pt), for lining its tip up with the glyph.
+    static let handHeight: CGFloat = 48
     var body: some View {
-        AmbientBob { VStack(spacing: 2) {
-            Text("YOUR ALBUM").font(luCinzel(12, bold: true)).tracking(1.2)
-                .foregroundStyle(Color(hex: 0xfff3d6))
-                .padding(.horizontal, 10).padding(.vertical, 4)
-                .background(Capsule().fill(Fr.frame).overlay(Capsule().strokeBorder(Fr.gold, lineWidth: 1)))
-                .fixedSize()
-            Text("👇").font(.system(size: 40)).shadow(color: .black.opacity(0.4), radius: 3, y: 2)
+        AmbientBob { VStack(alignment: .leading, spacing: 2) {
+            if !beside { AlbumHintLabel() }
+            Text(beside ? "👉" : "👇").font(.system(size: 40)).shadow(color: .black.opacity(0.4), radius: 3, y: 2)
+                .frame(height: Self.handHeight)
         }
         .fixedSize() }
         .fixedSize()
@@ -53,6 +63,49 @@ struct AlbumHint: View {
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+/// The hint's "YOUR ALBUM" tag.
+private struct AlbumHintLabel: View {
+    var body: some View {
+        Text("YOUR ALBUM").font(luCinzel(12, bold: true)).tracking(1.2)
+            .foregroundStyle(Color(hex: 0xfff3d6))
+            .padding(.horizontal, 10).padding(.vertical, 4)
+            .background(Capsule().fill(Fr.frame).overlay(Capsule().strokeBorder(Fr.gold, lineWidth: 1)))
+            .fixedSize()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+extension View {
+    /// The album hint, anchored to this view (the album glyph): its hand's tip just above it, or just
+    /// to its left when `beside`.
+    @ViewBuilder func albumHint(_ show: Bool, beside: Bool) -> some View {
+        if !show {
+            self
+        } else if beside {
+            self
+                .overlay(alignment: .leading) {
+                    AlbumHint(beside: true)
+                        .scaleEffect(0.7, anchor: .trailing)
+                        .alignmentGuide(.leading) { $0[.trailing] + 1 }
+                }
+                .overlay(alignment: .topLeading) {
+                    AlbumHintLabel()
+                        .scaleEffect(0.8, anchor: .bottomLeading)
+                        .alignmentGuide(.top) { $0[.bottom] + 3 }
+                }
+        } else {
+            // the hand over the glyph, its label running off to the right (the album sits at the
+            // bar's left end, so a centred label would leave the screen)
+            overlay(alignment: .topLeading) {
+                AlbumHint()
+                    .alignmentGuide(.top) { $0[.bottom] + 2 }
+                    .alignmentGuide(.leading) { $0[.leading] + 4 }
+            }
+        }
     }
 }
 

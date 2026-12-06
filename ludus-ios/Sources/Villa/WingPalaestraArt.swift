@@ -26,7 +26,7 @@ enum Pl {
 // MARK: The backdrop
 
 struct PalaestraBackdrop: View {
-    let w: CGFloat, h: CGFloat, t: Double
+    let w: CGFloat, h: CGFloat
     static let floorLine: CGFloat = 0.54
     private let roofTop: CGFloat = 0.1, eave: CGFloat = 0.17, beam: CGFloat = 0.235, step: CGFloat = 0.5
 
@@ -35,10 +35,14 @@ struct PalaestraBackdrop: View {
         ZStack(alignment: .topLeading) {
             // sky: clouds, and cypresses showing over the roof
             ForEach(0..<2, id: \.self) { i in
-                let drift = CGFloat((t * 0.006 + Double(i) * 0.55).truncatingRemainder(dividingBy: 1.4)) - 0.2
+                // drifting across, once every four minutes (Core Animation)
+                let drift = { (t: Double) -> Double in (t * 0.006 + Double(i) * 0.55).truncatingRemainder(dividingBy: 1.4) - 0.2 }
                 HPCloud().fill(.white.opacity(0.78))
                     .frame(width: w * (0.22 - CGFloat(i) * 0.04), height: w * 0.07)
-                    .position(x: drift * w * 1.2, y: h * (0.035 + CGFloat(i) * 0.03))
+                    .wingMotion { _ in
+                        [AmbientTrack(keyPath: "transform.translation.x", period: 1.4 / 0.006) { Double(w) * 1.2 * (drift($0) - drift(0)) }]
+                    }
+                    .position(x: CGFloat(drift(0)) * w * 1.2, y: h * (0.035 + CGFloat(i) * 0.03))
             }
             ForEach([0.07, 0.17, 0.83, 0.94], id: \.self) { x in
                 Ellipse().fill(LinearGradient(colors: [Fr.leaf, Fr.leafDark], startPoint: .leading, endPoint: .trailing))
@@ -500,7 +504,6 @@ private struct PlTalus: Shape {
 
 /// The racehorse at its hitching rail, with the victor's wreath and palm branch hung on the posts.
 struct PlHorse: View {
-    var t: Double = 0
     var body: some View {
         HPBox { W, H in
             ZStack(alignment: .topLeading) {
@@ -511,8 +514,12 @@ struct PlHorse: View {
                 Rectangle().fill(LinearGradient(colors: [Pl.wood, Pl.woodDeep], startPoint: .top, endPoint: .bottom))
                     .hp(W, H, x: 0.5, y: 0.5, w: 0.92, h: 0.045)
                 // a palm branch, the winner's prize, tied to the right post behind the horse
-                PlPalm().frame(width: W * 0.16, height: H * 0.32).rotationEffect(.degrees(10 + 3 * sin(t * 1.3)), anchor: .bottom).position(x: W * 0.92, y: H * 0.38)
-                PlStandingHorse(t: t).hp(W, H, x: 0.57, y: 0.6, w: 0.84, h: 0.7)
+                PlPalm().frame(width: W * 0.16, height: H * 0.32).rotationEffect(.degrees(10), anchor: .bottom)
+                    .wingMotion(anchor: .bottom, pad: 0.3) { _ in
+                        [AmbientTrack(keyPath: "transform.rotation.z", period: 2 * .pi / 1.3) { 3 * .pi / 180 * sin($0 * 1.3) }]
+                    }
+                    .position(x: W * 0.92, y: H * 0.38)
+                PlStandingHorse().hp(W, H, x: 0.57, y: 0.6, w: 0.84, h: 0.7)
                 // the victor's laurel wreath, hung on the left post
                 Circle().stroke(Fr.leaf, style: StrokeStyle(lineWidth: max(1, W * 0.035), dash: [W * 0.03, W * 0.012]))
                     .hp(W, H, x: 0.09, y: 0.39, w: 0.14, h: 0.14)
@@ -528,28 +535,31 @@ struct PlHorse: View {
 /// A groomed chestnut racehorse in profile (facing left), dressed in the colours of the Greens: a
 /// green plume on its head, green ribbons in its mane and tail, and a green breastband with gold discs.
 private struct PlStandingHorse: View {
-    var t: Double = 0
     var body: some View {
         HPBox { W, H in
             let coat = LinearGradient(colors: [Color(hex: 0xa85e30), Color(hex: 0x7a3f1d)], startPoint: .top, endPoint: .bottom)
             let far = Color(hex: 0x5a2e15)
             let hair = Color(hex: 0x2e1a10)
             let green = Color(hex: 0x2f8a3c)
-            let swish = CGFloat(sin(t * 1.6)) * 0.02
             ZStack(alignment: .topLeading) {
                 // far legs (darker, behind)
                 HPPoly(pts: [(0.38, 0.5), (0.44, 0.5), (0.43, 0.92), (0.4, 0.92)]).fill(far)
                 HPPoly(pts: [(0.68, 0.48), (0.76, 0.5), (0.73, 0.7), (0.72, 0.92), (0.69, 0.92), (0.69, 0.7)]).fill(far)
                 Rectangle().fill(hair).hp(W, H, x: 0.415, y: 0.94, w: 0.045, h: 0.04)
                 Rectangle().fill(hair).hp(W, H, x: 0.705, y: 0.94, w: 0.045, h: 0.04)
-                // tail, with a green ribbon bound round its top
+                // tail, with a green ribbon bound round its top; it swishes (Core Animation)
                 HPPath { p, P in
                     p.move(to: P(0.87, 0.36))
-                    p.addQuadCurve(to: P(0.93 + swish, 0.8), control: P(0.97, 0.5))
-                    p.addQuadCurve(to: P(0.86, 0.5), control: P(0.86 + swish, 0.7))
+                    p.addQuadCurve(to: P(0.93, 0.8), control: P(0.97, 0.5))
+                    p.addQuadCurve(to: P(0.86, 0.5), control: P(0.86, 0.7))
                     p.closeSubpath()
                 }
                 .fill(hair)
+                .wingMotion(anchor: UnitPoint(x: 0.87, y: 0.36)) { s in
+                    // the tip swings ±0.02 of the width, 0.44 of the height below the root
+                    let a = Double(atan(0.02 * s.width / max(1, 0.44 * s.height)))
+                    return [AmbientTrack(keyPath: "transform.rotation.z", period: 2 * .pi / 1.6) { -a * sin($0 * 1.6) }]
+                }
                 Capsule().fill(green).frame(width: W * 0.06, height: H * 0.035).rotationEffect(.degrees(50)).position(x: W * 0.895, y: H * 0.42)
                 // body: shoulder, barrel and quarters
                 Ellipse().fill(coat).hp(W, H, x: 0.56, y: 0.47, w: 0.5, h: 0.28)
@@ -605,7 +615,10 @@ private struct PlStandingHorse: View {
                 ForEach(0..<3, id: \.self) { i in
                     Capsule().fill(i == 1 ? Color(hex: 0x3fa64e) : green)
                         .frame(width: W * 0.03, height: H * 0.13)
-                        .rotationEffect(.degrees(Double(i - 1) * 22 + 6 * sin(t * 2 + Double(i))), anchor: .bottom)
+                        .rotationEffect(.degrees(Double(i - 1) * 22), anchor: .bottom)
+                        .wingMotion(anchor: .bottom, pad: 1) { _ in
+                            [AmbientTrack(keyPath: "transform.rotation.z", period: .pi) { 6 * .pi / 180 * sin($0 * 2 + Double(i)) }]
+                        }
                         .position(x: W * 0.205, y: H * 0.02)
                 }
                 Circle().fill(Fr.gold).hp(W, H, x: 0.205, y: 0.085, w: 0.03, h: 0.035)

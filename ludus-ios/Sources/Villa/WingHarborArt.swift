@@ -116,13 +116,14 @@ private struct HbHeadland: Shape {
 }
 
 struct HarborBackdrop: View {
-    let w: CGFloat, h: CGFloat, t: Double
+    let w: CGFloat, h: CGFloat
     static let horizon: CGFloat = 0.36
     static let quayEdge: CGFloat = 0.66
 
     var body: some View {
         let hz = h * Self.horizon, qe = h * Self.quayEdge
         let wide = w * 3, cx = w / 2
+        // what moves (clouds, gulls, the far sail, the swell, glints) is played by Core Animation
         ZStack(alignment: .topLeading) {
             // sun and drifting clouds
             Circle().fill(RadialGradient(colors: [Color(hex: 0xfff4cf), Color(hex: 0xf6d27a).opacity(0)], center: .center,
@@ -130,22 +131,30 @@ struct HarborBackdrop: View {
                 .frame(width: w * 0.26, height: w * 0.26).position(x: w * 0.8, y: h * 0.1)
             Circle().fill(Color(hex: 0xfff1c4)).frame(width: w * 0.075).position(x: w * 0.8, y: h * 0.1)
             ForEach(0..<3, id: \.self) { i in
-                let drift = CGFloat((t * 0.006 + Double(i) * 0.37).truncatingRemainder(dividingBy: 1.4)) - 0.2
+                let drift = { (t: Double) -> Double in (t * 0.006 + Double(i) * 0.37).truncatingRemainder(dividingBy: 1.4) - 0.2 }
                 HPCloud().fill(.white.opacity(0.78))
                     .frame(width: w * (0.24 - CGFloat(i) * 0.04), height: w * 0.075)
-                    .position(x: drift * w * 1.2, y: h * (0.07 + CGFloat(i % 2) * 0.07))
+                    .wingMotion { _ in
+                        [AmbientTrack(keyPath: "transform.translation.x", period: 1.4 / 0.006) { Double(w) * 1.2 * (drift($0) - drift(0)) }]
+                    }
+                    .position(x: CGFloat(drift(0)) * w * 1.2, y: h * (0.07 + CGFloat(i % 2) * 0.07))
             }
             // gulls
             ForEach(0..<2, id: \.self) { i in
-                let gx = CGFloat((t * 0.018 + Double(i) * 0.45).truncatingRemainder(dividingBy: 1.3)) - 0.15
-                let flap = CGFloat(sin(t * 5 + Double(i) * 2)) * 0.25
+                let gx = { (t: Double) -> Double in (t * 0.018 + Double(i) * 0.45).truncatingRemainder(dividingBy: 1.3) - 0.15 }
                 HPPath { p, P in
-                    p.move(to: P(0, 0.5 + flap)); p.addQuadCurve(to: P(0.5, 0.55), control: P(0.25, 0))
-                    p.addQuadCurve(to: P(1, 0.5 + flap), control: P(0.75, 0))
+                    p.move(to: P(0, 0.5)); p.addQuadCurve(to: P(0.5, 0.55), control: P(0.25, 0))
+                    p.addQuadCurve(to: P(1, 0.5), control: P(0.75, 0))
                 }
                 .stroke(Fr.ink.opacity(0.55), style: StrokeStyle(lineWidth: max(1, w * 0.005), lineCap: .round))
                 .frame(width: w * 0.045, height: w * 0.02)
-                .position(x: gx * w, y: h * (0.2 + CGFloat(i) * 0.05) + CGFloat(sin(t * 0.7 + Double(i))) * h * 0.01)
+                .wingMotion(anchor: UnitPoint(x: 0.5, y: 0.25), pad: 0.5) { _ in [
+                    AmbientTrack(keyPath: "transform.translation.x", period: 1.3 / 0.018) { Double(w) * (gx($0) - gx(0)) },
+                    AmbientTrack(keyPath: "transform.translation.y", period: 2 * .pi / 0.7) { Double(h) * 0.01 * (sin($0 * 0.7 + Double(i)) - sin(Double(i))) },
+                    // the wings beat
+                    AmbientTrack(keyPath: "transform.scale.y", period: 2 * .pi / 5) { 1 + 0.5 * sin($0 * 5 + Double(i) * 2) },
+                ] }
+                .position(x: CGFloat(gx(0)) * w, y: h * (0.2 + CGFloat(i) * 0.05) + CGFloat(sin(Double(i))) * h * 0.01)
             }
             // a far headland with a little white temple
             HbHeadland(ox: w, w: w, base: hz + 1, height: h * 0.07)
@@ -160,23 +169,38 @@ struct HarborBackdrop: View {
             HPPoly(pts: [(0.5, 0), (0.95, 0.75), (0.1, 0.75)]).fill(Hb.sail.opacity(0.9))
                 .overlay(Rectangle().fill(Hb.hullDeep.opacity(0.7)).frame(height: w * 0.006).frame(maxHeight: .infinity, alignment: .bottom))
                 .frame(width: w * 0.025, height: w * 0.03)
-                .position(x: w * (0.6 + 0.02 * CGFloat(sin(t * 0.05))), y: hz - w * 0.01)
+                .wingMotion { _ in
+                    [AmbientTrack(keyPath: "transform.translation.x", period: 2 * .pi / 0.05) { Double(w) * 0.02 * sin($0 * 0.05) }]
+                }
+                .position(x: w * 0.6, y: hz - w * 0.01)
             // the swell: rows of ripples, larger and slower toward us
             ForEach(0..<6, id: \.self) { i in
                 let f = CGFloat(i) / 5
                 let y = hz + (qe - hz) * (0.1 + 0.82 * f * f * 0.6 + 0.3 * f)
-                HbRipples(y: y, amp: h * (0.002 + 0.004 * f), wave: w * (0.05 + 0.06 * f))
+                let amp = h * (0.002 + 0.004 * f), lw = max(0.7, w * (0.002 + 0.003 * f))
+                let band = 2 * amp + 4 * lw
+                // each row of ripples rocks to and fro with the swell, the near ones further and slower
+                HbRipples(y: band / 2, amp: amp, wave: w * (0.05 + 0.06 * f))
                     .stroke(Color.white.opacity(0.32 + 0.2 * Double(f)),
-                            style: StrokeStyle(lineWidth: max(0.7, w * (0.002 + 0.003 * f)), lineCap: .round,
+                            style: StrokeStyle(lineWidth: lw, lineCap: .round,
                                                dash: [w * (0.03 + 0.05 * f), w * (0.05 + 0.07 * f)],
-                                               dashPhase: CGFloat(t * Double(4 + 6 * f)) + CGFloat(i * 17)))
-                    .frame(width: wide, height: h).position(x: cx, y: h / 2)
+                                               dashPhase: CGFloat(i * 17)))
+                    .frame(width: wide, height: band)
+                    .wingMotion { _ in
+                        let period = 5 + 3 * Double(f)
+                        return [AmbientTrack(keyPath: "transform.translation.x", period: period) {
+                            Double(w) * (0.02 + 0.03 * Double(f)) * sin(2 * .pi * ($0 / period + Double(i) * 0.29))
+                        }]
+                    }
+                    .position(x: cx, y: y)
             }
             // sun glints on the water
             ForEach(0..<5, id: \.self) { i in
-                let a = 0.5 + 0.5 * sin(t * 1.7 + Double(i) * 1.9)
-                Capsule().fill(Color.white.opacity(0.75 * a))
+                Capsule().fill(Color.white.opacity(0.75 * (0.5 + 0.5 * sin(Double(i) * 1.9))))
                     .frame(width: w * 0.03, height: max(1, w * 0.004))
+                    .wingMotion(pad: 0.5) { _ in
+                        [AmbientTrack(keyPath: "opacity", period: 2 * .pi / 1.7) { (0.5 + 0.5 * sin($0 * 1.7 + Double(i) * 1.9)) / max(0.05, 0.5 + 0.5 * sin(Double(i) * 1.9)) }]
+                    }
                     .position(x: w * (0.7 + 0.05 * CGFloat(i % 3) - 0.04 * CGFloat(i / 3)), y: h * (0.4 + 0.035 * CGFloat(i)))
             }
             // the stone mole running out to the lighthouse's spot
@@ -297,7 +321,7 @@ private struct HbRopeCoil: View {
 /// Where a floating thing meets the sea: its drawing is cut off at the waterline and a foam lip with
 /// a little translucent swell sits over the cut, so it reads as afloat on any part of the sea.
 struct HbAfloat<Art: View>: View {
-    let t: Double
+    var t: Double = 0             // the phase of the little swell along the waterline
     var top: CGFloat = 0.86
     @ViewBuilder let art: Art
     var body: some View {
@@ -328,8 +352,7 @@ struct HbAfloat<Art: View>: View {
 /// A Roman merchant ship (corbita): a round-bellied hull, the swan-neck sternpost, a big square sail,
 /// a little foresail (artemon) leaning over the bow and a painted eye to see the way.
 struct HbShip: View {
-    let t: Double
-    var body: some View { HbAfloat(t: t, top: 0.9) { hull } }
+    var body: some View { HbAfloat(top: 0.9) { hull } }
     private var hull: some View {
         HPBox { W, H in
             ZStack(alignment: .topLeading) {
@@ -343,17 +366,15 @@ struct HbShip: View {
                 .stroke(Fr.ink.opacity(0.45), lineWidth: max(0.5, W * 0.004))
                 // mast and pennant
                 Rectangle().fill(Hb.hullDeep).hp(W, H, x: 0.52, y: 0.39, w: 0.022, h: 0.64)
-                let flap = CGFloat(sin(t * 3.1)) * 0.012
-                HPPoly(pts: [(0, 0), (1, 0.5 + flap * 20), (0, 1)]).fill(Fr.frame)
-                    .hp(W, H, x: 0.56 + flap, y: 0.06, w: 0.08, h: 0.035)
+                HPPoly(pts: [(0, 0), (1, 0.5), (0, 1)]).fill(Fr.frame)
+                    .hp(W, H, x: 0.56, y: 0.06, w: 0.08, h: 0.035)
                 // the main sail
-                let belly = 0.012 * CGFloat(sin(t * 0.8))
                 HPPath { p, P in
                     p.move(to: P(0.25, 0.13))
                     p.addQuadCurve(to: P(0.79, 0.13), control: P(0.52, 0.10))
-                    p.addQuadCurve(to: P(0.76, 0.56), control: P(0.84 + belly, 0.34))
-                    p.addQuadCurve(to: P(0.28, 0.56), control: P(0.52, 0.62 + belly))
-                    p.addQuadCurve(to: P(0.25, 0.13), control: P(0.2 - belly, 0.34))
+                    p.addQuadCurve(to: P(0.76, 0.56), control: P(0.84, 0.34))
+                    p.addQuadCurve(to: P(0.28, 0.56), control: P(0.52, 0.62))
+                    p.addQuadCurve(to: P(0.25, 0.13), control: P(0.2, 0.34))
                     p.closeSubpath()
                 }
                 .fill(LinearGradient(colors: [Hb.sail, Hb.sailShade], startPoint: .leading, endPoint: .trailing))
@@ -363,7 +384,7 @@ struct HbShip: View {
                 }
                 .stroke(Fr.ochre.opacity(0.6), lineWidth: max(0.5, W * 0.004))
                 HPPath { p, P in
-                    p.move(to: P(0.265, 0.47)); p.addQuadCurve(to: P(0.775, 0.47), control: P(0.52, 0.52 + belly))
+                    p.move(to: P(0.265, 0.47)); p.addQuadCurve(to: P(0.775, 0.47), control: P(0.52, 0.52))
                 }
                 .stroke(Fr.frame.opacity(0.85), lineWidth: max(1, W * 0.025))
                 // yard
@@ -422,8 +443,7 @@ struct HbShip: View {
 
 /// A small rowing boat with its oars shipped, moored at the quay.
 struct HbBoat: View {
-    let t: Double
-    var body: some View { HbAfloat(t: t + 1, top: 0.8) { boat } }
+    var body: some View { HbAfloat(t: 1, top: 0.8) { boat } }
     private var boat: some View {
         HPBox { W, H in
             ZStack(alignment: .topLeading) {
@@ -459,29 +479,37 @@ struct HbBoat: View {
 
 /// Two dolphins taking turns to leap out of the swell.
 struct HbDolphins: View {
-    let t: Double
-    var still = false
-    var body: some View { HbAfloat(t: t + 2, top: 0.84) { pod } }
+    var body: some View { HbAfloat(t: 2, top: 0.84) { pod } }
+    /// At rest the pair hang mid-leap; in a room they take turns to leap (Core Animation).
     private var pod: some View {
         HPBox { W, H in
             ZStack(alignment: .topLeading) {
                 ForEach(0..<2, id: \.self) { i in
-                    let p = (t * 0.22 + Double(i) * 0.5).truncatingRemainder(dividingBy: 1)
-                    let q = min(1, p / 0.42)                    // the leap takes the first 42% of the cycle
-                    let up = still || p < 0.42
                     let x0: CGFloat = i == 0 ? 0.12 : 0.42
-                    let x = still ? (i == 0 ? 0.3 : 0.7) : x0 + 0.42 * CGFloat(q)
-                    let y = still ? (i == 0 ? 0.5 : 0.6) : 0.82 - 0.55 * CGFloat(sin(Double.pi * q))
-                    let tilt = still ? (i == 0 ? -20.0 : 25.0) : -35 + 70 * q
+                    let rest = (x: i == 0 ? 0.3 : 0.7, y: i == 0 ? 0.5 : 0.6, tilt: i == 0 ? -20.0 : 25.0)
+                    let ph = { (t: Double) -> Double in (t * 0.22 + Double(i) * 0.5).truncatingRemainder(dividingBy: 1) }
+                    let q = { (t: Double) -> Double in min(1, ph(t) / 0.42) }      // the leap takes the first 42% of the cycle
                     HbDolphin()
                         .frame(width: W * 0.4, height: W * 0.24)
-                        .rotationEffect(.degrees(tilt))
-                        .position(x: W * x, y: H * y)
-                        .opacity(up ? 1 : 0)
+                        .rotationEffect(.degrees(rest.tilt))
+                        .wingMotion(pad: 0.25) { _ in [
+                            AmbientTrack(keyPath: "transform.translation.x", period: 1 / 0.22) { Double(W) * (Double(x0) + 0.42 * q($0) - rest.x) },
+                            AmbientTrack(keyPath: "transform.translation.y", period: 1 / 0.22) { Double(H) * (0.82 - 0.55 * sin(.pi * q($0)) - rest.y) },
+                            AmbientTrack(keyPath: "transform.rotation.z", period: 1 / 0.22) { (-35 + 70 * q($0) - rest.tilt) * .pi / 180 },
+                            AmbientTrack(keyPath: "opacity", period: 1 / 0.22) { ph($0) < 0.42 ? 1 : 0 },
+                        ] }
+                        .position(x: W * rest.x, y: H * rest.y)
                     // splash rings where it dives in
-                    let r = up ? 0 : CGFloat((p - 0.42) / 0.58)
-                    Ellipse().stroke(Color.white.opacity(up ? 0 : 0.8 * Double(1 - r)), lineWidth: max(0.8, W * 0.012))
-                        .frame(width: W * (0.1 + 0.25 * r), height: H * (0.03 + 0.05 * r))
+                    Ellipse().stroke(Color.white.opacity(0.8), lineWidth: max(0.8, W * 0.012))
+                        .frame(width: W * 0.35, height: H * 0.08)
+                        .wingMotion(showsAtRest: false) { _ in
+                            let r = { (t: Double) -> Double in max(0, (ph(t) - 0.42) / 0.58) }
+                            return [
+                                AmbientTrack(keyPath: "transform.scale.x", period: 1 / 0.22) { (0.1 + 0.25 * r($0)) / 0.35 },
+                                AmbientTrack(keyPath: "transform.scale.y", period: 1 / 0.22) { (0.03 + 0.05 * r($0)) / 0.08 },
+                                AmbientTrack(keyPath: "opacity", period: 1 / 0.22) { ph($0) < 0.42 ? 0 : 1 - r($0) },
+                            ]
+                        }
                         .position(x: W * (x0 + 0.42), y: H * 0.86)
                 }
             }
@@ -556,16 +584,18 @@ private struct HbDolphinPart: Shape {
 
 /// A little Pharos: square tower, octagonal storey, round lantern and the fire on top.
 struct HbLighthouse: View {
-    let t: Double
+    /// The fire flickers (−1…1, seamless over 2π s).
+    private static func flick(_ t: Double) -> Double { sin(t * 11) * 0.5 + sin(t * 17) * 0.5 }
     var body: some View {
         HPBox { W, H in
             let stone = LinearGradient(colors: [Fr.marble, Fr.marbleShade], startPoint: .leading, endPoint: .trailing)
-            let flick = CGFloat(sin(t * 11) * 0.5 + sin(t * 17) * 0.5)
             ZStack(alignment: .topLeading) {
                 // glow
                 Circle().fill(RadialGradient(colors: [Color(hex: 0xffd27a).opacity(0.75), Color(hex: 0xffb347).opacity(0)],
-                                             center: .center, startRadius: 0, endRadius: W * (0.2 + 0.02 * flick)))
-                    .hp(W, H, x: 0.5, y: 0.08, w: 0.5, h: 0.5)
+                                             center: .center, startRadius: 0, endRadius: W * 0.2))
+                    .frame(width: W * 0.5, height: H * 0.5)
+                    .wingMotion { _ in [AmbientTrack(keyPath: "transform.scale", period: 2 * .pi) { 1 + 0.1 * Self.flick($0) }] }
+                    .position(x: W * 0.5, y: H * 0.08)
                 // plinth and the square tower
                 Rectangle().fill(Fr.marbleShade).hp(W, H, x: 0.5, y: 0.955, w: 0.78, h: 0.09)
                 Rectangle().fill(stone).hp(W, H, x: 0.5, y: 0.89, w: 0.66, h: 0.05)
@@ -590,9 +620,16 @@ struct HbLighthouse: View {
                 }
                 Rectangle().fill(Fr.ochre).hp(W, H, x: 0.5, y: 0.145, w: 0.22, h: 0.018)
                 // the fire
-                Ellipse().fill(Color(hex: 0xe8562a)).hp(W, H, x: 0.5, y: 0.1, w: 0.14 + 0.01 * flick, h: 0.1 + 0.015 * flick)
-                Ellipse().fill(Color(hex: 0xffc94a)).hp(W, H, x: 0.5, y: 0.11, w: 0.08, h: 0.07 + 0.01 * flick)
-                Ellipse().fill(Color(hex: 0xfff3c0)).hp(W, H, x: 0.5, y: 0.12, w: 0.035, h: 0.035)
+                ZStack(alignment: .topLeading) {
+                    Ellipse().fill(Color(hex: 0xe8562a)).hp(W, H, x: 0.5, y: 0.1, w: 0.14, h: 0.1)
+                    Ellipse().fill(Color(hex: 0xffc94a)).hp(W, H, x: 0.5, y: 0.11, w: 0.08, h: 0.07)
+                    Ellipse().fill(Color(hex: 0xfff3c0)).hp(W, H, x: 0.5, y: 0.12, w: 0.035, h: 0.035)
+                }
+                .frame(width: W, height: H, alignment: .topLeading)
+                .wingMotion(anchor: UnitPoint(x: 0.5, y: 0.15)) { _ in [
+                    AmbientTrack(keyPath: "transform.scale.x", period: 2 * .pi) { 1 + 0.07 * Self.flick($0) },
+                    AmbientTrack(keyPath: "transform.scale.y", period: 2 * .pi) { 1 + 0.15 * Self.flick($0) },
+                ] }
             }
         }
     }

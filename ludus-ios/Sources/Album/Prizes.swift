@@ -170,11 +170,19 @@ final class PrizeBook: ObservableObject {
 
 // MARK: - The prize page of the Album
 
+// DEBUG LUDUS_GROWNUP=confirm|pin|manage opens grown-up mode at that step (screenshots; with
+// LUDUS_ALBUM_PAGE=prizes).
+#if DEBUG
+private let debugGrownUp = ProcessInfo.processInfo.environment["LUDUS_GROWNUP"]
+#else
+private let debugGrownUp: String? = nil
+#endif
+
 struct PrizeBoard: View {
     @ObservedObject var album: AlbumBook
     let onClose: () -> Void
     @ObservedObject private var book = PrizeBook.shared
-    @State private var manage = false
+    @State private var manage = debugGrownUp != nil
     @State private var wanting: String?        // a prize the child can't afford yet: "save for this?"
 
     var body: some View {
@@ -237,9 +245,9 @@ struct PrizeBoard: View {
 
     /// The prize hall: claims waiting on the board above the family strongbox.
     private var hall: some View {
-        WingRoom(wall: Color(hex: 0x5a2a1c), panel: Color(hex: 0x7a3a26), floorLine: 0.7) { w, h, t in
+        WingRoom(wall: Color(hex: 0x5a2a1c), panel: Color(hex: 0x7a3a26), floorLine: 0.7) { w, h in
             ZStack(alignment: .topLeading) {
-                Arca(glint: 0.5 + 0.5 * sin(t * 1.6))
+                Arca(glint: 0.5, moving: true)
                     .frame(width: w * 0.3, height: w * 0.22)
                     .position(x: w * 0.5, y: h * 0.86)
                 VStack(spacing: w * 0.02) {
@@ -337,38 +345,38 @@ private struct PrizeManager: View {
                     Section {
                         Text("The prizes PIN was reset from the Settings app on \(when.formatted(date: .abbreviated, time: .shortened)). If that wasn't you, a child may have reset it: check the prizes and claims below.")
                         Button("OK, I've checked") { GrownUpPIN.dismissResetNotice(); resetNotice = nil }
-                    } header: { Text("PIN reset") }
+                    } header: { GrownUpHeader("PIN reset") }
                 }
                 if !book.pending.isEmpty {
-                    Section("Waiting for you") {
+                    Section {
                         ForEach(book.pending) { c in
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack {
                                     Text(c.emoji)
                                     VStack(alignment: .leading) {
                                         Text(c.name)
-                                        if let who = c.playerName { Text(who).font(.caption).foregroundStyle(.secondary) }
+                                        if let who = c.playerName { Text(who).font(luGaramond(14)).foregroundStyle(.secondary) }
                                     }
                                     Spacer()
-                                    Button("Given ✓") { book.markGiven(c) }.buttonStyle(.borderedProminent).tint(.green)
+                                    Button("Given ✓") { book.markGiven(c) }.buttonStyle(.borderedProminent).tint(Fr.leaf)
                                 }
                                 if let cost = c.cost, book.canRefund(c) {
                                     Button("Refund \(cost) \(c.silver == true ? "silver" : "gold")") { book.refund(c) }
-                                        .font(.footnote).buttonStyle(.borderless)
+                                        .font(luGaramond(15, semibold: true)).buttonStyle(.borderless)
                                 } else if c.cost != nil {
                                     Text("This player was removed, so there's no one to refund.")
-                                        .font(.footnote).foregroundStyle(.secondary)
+                                        .font(luGaramond(15)).foregroundStyle(.secondary)
                                 }
                             }
                         }
-                    }
+                    } header: { GrownUpHeader("Waiting for you") }
                 }
-                Section("Add a prize") {
+                Section {
                     TextField("Prize (e.g. Pick tonight's dinner)", text: $name)
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack { ForEach(emojis, id: \.self) { e in
                             Text(e).font(.title2).padding(4)
-                                .background(Circle().fill(e == emoji ? Color.yellow.opacity(0.4) : .clear))
+                                .background(Circle().fill(e == emoji ? Fr.gold.opacity(0.45) : .clear))
                                 .onTapGesture { emoji = e }
                         } }
                     }
@@ -385,17 +393,17 @@ private struct PrizeManager: View {
                         name = ""
                     }
                     .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
-                }
-                Section("Ideas — tap to add") {
+                } header: { GrownUpHeader("Add a prize") }
+                Section {
                     ForEach(PrizeBook.suggestions.filter { s in !book.prizes.contains { $0.name == s.name } }) { s in
                         Button { book.add(s) } label: {
                             HStack { Text(s.emoji); Text(s.name).foregroundStyle(.primary); Spacer()
                                 Text("\(s.cost) \(s.isSilver ? "silver" : "gold")").foregroundStyle(.secondary) }
                         }
                     }
-                }
+                } header: { GrownUpHeader("Ideas — tap to add") }
                 if !book.prizes.isEmpty {
-                    Section("Prizes for the whole family (swipe to remove)") {
+                    Section {
                         ForEach(book.prizes) { p in
                             HStack {
                                 Text(p.emoji); Text(p.name); Spacer()
@@ -406,22 +414,35 @@ private struct PrizeManager: View {
                             }
                         }
                         .onDelete { idx in idx.map { book.prizes[$0] }.forEach(book.remove) }
-                    }
+                    } header: { GrownUpHeader("Prizes for the whole family (swipe to remove)") }
                 }
                 Section {
                     Text("Silver: 12 for each level a child plays at their own best (6 for a level below it), paid out a coin at a time as they answer, plus 5–10 for each level climbed — roughly 250–400 on a day of play, so silver suits everyday prizes. Gold comes only from laurels (1 for bronze, 2 more for silver, 3 more for gold: up to 6 a game, 240 in all), so gold suits big ones. Every player shares this list; each claim shows who made it.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(luGaramond(15)).foregroundStyle(.secondary)
                 }
             }
+            .font(luGaramond(17))
+            .scrollContentBackground(.hidden)
+            .background(GrownUpPaper())
             .navigationTitle("Prizes")
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text("PRIZES").font(luCinzel(18, bold: true)).tracking(2).foregroundStyle(Fr.frame)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }.font(luGaramond(18, semibold: true))
+                }
+            }
         }
     }
 }
 
-/// A Roman strongbox: oak body, domed lid, gilt bands and a lock plate.
+/// A Roman strongbox: oak body, domed lid, gilt bands and a lock plate. `moving`: a sheen of light
+/// slides to and fro across it (Core Animation).
 struct Arca: View {
     var glint: Double
+    var moving = false
     var body: some View {
         GeometryReader { g in
             let w = g.size.width, h = g.size.height
@@ -441,9 +462,20 @@ struct Arca: View {
                 Rectangle().fill(gold).frame(width: w, height: h * 0.06).offset(y: h * 0.34)
                 RoundedRectangle(cornerRadius: 3).fill(gold).frame(width: w * 0.16, height: h * 0.24).offset(x: w * 0.42, y: h * 0.4)
                 Capsule().fill(Color(hex: 0x3a2412)).frame(width: w * 0.035, height: h * 0.1).offset(x: w * 0.4825, y: h * 0.47)
-                Rectangle().fill(Color.white.opacity(0.3 * glint)).frame(width: w * 0.035, height: h * 0.8)
-                    .offset(x: w * CGFloat(0.08 + 0.82 * glint), y: h * 0.12)
-                    .blendMode(.screen)
+                if moving {
+                    Rectangle().fill(Color.white.opacity(0.3)).frame(width: w * 0.035, height: h * 0.8)
+                        .offset(x: w * 0.49, y: h * 0.12)
+                        .frame(width: w, height: h, alignment: .topLeading)
+                        .wingMotion { s in
+                            func g(_ t: Double) -> Double { 0.5 + 0.5 * sin(t * 1.6) }
+                            return [AmbientTrack(keyPath: "transform.translation.x", period: 2 * .pi / 1.6) { Double(s.width) * 0.82 * (g($0) - 0.5) },
+                                    AmbientTrack(keyPath: "opacity", period: 2 * .pi / 1.6) { g($0) }]
+                        }
+                } else {
+                    Rectangle().fill(Color.white.opacity(0.3 * glint)).frame(width: w * 0.035, height: h * 0.8)
+                        .offset(x: w * CGFloat(0.08 + 0.82 * glint), y: h * 0.12)
+                        .blendMode(.screen)
+                }
             }
             .frame(width: w, height: h, alignment: .topLeading)
         }
@@ -530,37 +562,53 @@ struct PINResetNotice: View {
 struct GrownUpGate<Content: View>: View {
     @ViewBuilder let content: Content
     @Environment(\.dismiss) private var dismiss
-    @State private var confirmed = GrownUpPIN.saved != nil
+    @State private var confirmed = GrownUpPIN.saved != nil || debugGrownUp == "pin"
     @State private var entry = ""
     @State private var first: String?
-    @State private var open = false
+    @State private var open = debugGrownUp == "manage"
     @State private var wrong = false
     @State private var now = Date()
     private var saved: String? { GrownUpPIN.saved }
 
+    // The Lyceum's quiet grown-up look: Cinzel heads and Garamond text, ink on parchment, the Pompeian
+    // red for actions — calm and plain, clearly not a children's screen.
     var body: some View {
-        if open { content } else if !confirmed { confirm } else { pad }
+        Group {
+            if open { content } else if !confirmed { confirm } else { pad }
+        }
+        .environment(\.colorScheme, .light)
+        .tint(Fr.frame)
+    }
+
+    private var cancel: some View {
+        HStack { Spacer(); Button("Cancel") { dismiss() }.font(luGaramond(18, semibold: true)).foregroundStyle(Fr.frame) }
+            .padding(.horizontal)
     }
 
     private var confirm: some View {
         ScrollView {
             VStack(spacing: 16) {
-                HStack { Spacer(); Button("Cancel") { dismiss() } }.padding(.horizontal)
-                Image(systemName: "lock.shield.fill").font(.system(size: 44)).foregroundStyle(.orange)
-                Text("Set up grown-up mode").font(.title2.weight(.semibold))
+                cancel
+                Image(systemName: "lock.shield.fill").font(.system(size: 40)).foregroundStyle(Fr.frame)
+                Text("GROWN-UP MODE").font(luCinzel(22, bold: true)).tracking(2).foregroundStyle(Fr.ink)
                 Text("Grown-up mode lets you write prizes, hand them out and give refunds. You'll choose a 4-digit PIN that only grown-ups know.\n\nChildren: please go and fetch a grown-up!")
-                    .font(.body).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(.horizontal, 28)
+                    .font(luGaramond(18)).foregroundStyle(Fr.ink.opacity(0.85)).multilineTextAlignment(.center).padding(.horizontal, 28)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("If you forget the PIN").font(.headline)
+                    Text("If you forget the PIN").font(luCinzel(14, bold: true)).tracking(0.8).foregroundStyle(Fr.frame)
                     Text("Open the Settings app, tap Ludus and turn on \u{201C}Reset prizes PIN\u{201D}, then come back to Ludus. Ludus will show the date of any reset on the prize board until you've checked it here.")
                     Text("To stop children doing this themselves, use Screen Time: Content & Privacy Restrictions, with changes set to \u{201C}Don't Allow\u{201D}.")
                 }
-                .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 28)
-                Button("I'm a grown-up — choose a PIN") { confirmed = true }
-                    .buttonStyle(.borderedProminent).padding(.top, 6)
+                .font(luGaramond(15)).foregroundStyle(Fr.ink.opacity(0.75)).padding(.horizontal, 28)
+                Button { confirmed = true } label: {
+                    Text("I'm a grown-up — choose a PIN").font(luGaramond(18, semibold: true)).foregroundStyle(Fr.parchment)
+                        .padding(.horizontal, 22).padding(.vertical, 11)
+                        .background(Capsule().fill(Fr.frame).overlay(Capsule().stroke(Fr.gold, lineWidth: 1.5)))
+                }
+                .buttonStyle(.plain).padding(.top, 6)
             }
             .padding(.top, 12)
         }
+        .background(GrownUpPaper())
     }
 
     private var title: String {
@@ -570,23 +618,28 @@ struct GrownUpGate<Content: View>: View {
 
     private var pad: some View {
         VStack(spacing: 22) {
-            HStack { Spacer(); Button("Cancel") { dismiss() } }.padding(.horizontal)
-            Text(title).font(.title3.weight(.semibold))
-            Text(hint).font(.footnote).foregroundStyle(wrong || locked != nil ? .red : .secondary)
+            cancel
+            Text(title).font(luCinzel(19, bold: true)).tracking(0.8).foregroundStyle(Fr.ink).multilineTextAlignment(.center)
+            Text(hint).font(luGaramond(16, semibold: wrong || locked != nil))
+                .foregroundStyle(wrong || locked != nil ? Fr.frame : Fr.ink.opacity(0.7))
                 .multilineTextAlignment(.center)
             HStack(spacing: 16) {
                 ForEach(0..<4, id: \.self) { i in
-                    Circle().fill(i < entry.count ? Color.primary : Color.secondary.opacity(0.25)).frame(width: 16, height: 16)
+                    Circle().fill(i < entry.count ? Fr.ink : Fr.ink.opacity(0.15))
+                        .overlay(Circle().stroke(Fr.ink.opacity(0.35), lineWidth: 1))
+                        .frame(width: 16, height: 16)
                 }
             }
             LazyVGrid(columns: Array(repeating: GridItem(.fixed(84)), count: 3), spacing: 14) {
                 ForEach(["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫"], id: \.self) { k in
                     if k.isEmpty { Color.clear.frame(height: 64) } else {
                         Button { press(k) } label: {
-                            Text(k).font(.title).frame(width: 76, height: 64)
-                                .background(Circle().fill(Color.secondary.opacity(0.15)))
+                            Text(k).font(luCinzel(28)).foregroundStyle(Fr.ink).frame(width: 76, height: 64)
+                                .background(Circle().fill(Color.white.opacity(0.6)).overlay(Circle().stroke(Fr.gold.opacity(0.8), lineWidth: 1.5))
+                                    .frame(width: 64, height: 64))
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel(k == "⌫" ? "Delete" : k)
                     }
                 }
             }
@@ -594,6 +647,8 @@ struct GrownUpGate<Content: View>: View {
             Spacer()
         }
         .padding(.top, 12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(GrownUpPaper())
         .onReceive(Timer.publish(every: 5, on: .main, in: .common).autoconnect()) { now = $0 }
     }
 
@@ -630,6 +685,20 @@ struct GrownUpGate<Content: View>: View {
     }
 }
 
+/// The grown-up screens' paper: plain parchment, edge to edge.
+private struct GrownUpPaper: View {
+    var body: some View { Fr.parchment.ignoresSafeArea() }
+}
+
+/// A section head in the grown-up screens.
+private struct GrownUpHeader: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View {
+        Text(text.uppercased()).font(luCinzel(12, bold: true)).tracking(1.2).foregroundStyle(Fr.frame)
+    }
+}
+
 /// A small "Grown-ups" control: hold to open (a gilt ring fills) — 2 seconds, or 3 before any PIN is set.
 struct GrownUpHold: View {
     let action: () -> Void
@@ -654,7 +723,13 @@ struct GrownUpHold: View {
         } onPressingChanged: { down in
             withAnimation(down ? .linear(duration: seconds) : .easeOut(duration: 0.2)) { holding = down }
         }
-        .accessibilityLabel("Grown-ups: hold to manage prizes")
+        // One VoiceOver button (a VoiceOver user can't hold): double-tap opens the PIN keypad, so
+        // the PIN, not the hold, keeps it in grown-up hands.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Grown-ups")
+        .accessibilityHint("Opens grown-up mode to manage prizes. Needs the grown-up PIN.")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { action() }
         .accessibilityIdentifier("prize-grownups")
     }
 }

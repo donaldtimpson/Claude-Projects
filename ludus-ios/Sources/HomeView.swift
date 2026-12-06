@@ -664,22 +664,18 @@ struct HomeView: View {
     // The coin corner opens the Album — where silver is spent: a little fan of cards, the silver
     // count, and a gold dot when something there is ready (a card to gild, one to buy). `pad` = the
     // side whose 14-pt margin is part of the tap target.
-    private func silverButton(pad: Edge.Set) -> some View {
+    private func silverButton(pad: Edge.Set, hintBeside: Bool = false) -> some View {
         Button { openAlbum() } label: {
             HStack(spacing: 5.5) {
+                // After the first game: a one-time hand pointing at the album (where the coins go).
                 AlbumGlyph(size: Chrome.coin, ready: albumReady)
+                    .albumHint(albumHint && onboarding.stage == .none && !albumWelcome, beside: hintBeside)
                 coinText("\(denarii)")
             }
             .padding(.vertical, 10).padding(pad, 14).contentShape(Rectangle())
         }
         .buttonStyle(PlaqueButtonStyle())
         .accessibilityLabel("Your album. \(denarii) silver coins")
-        // After the first game: a one-time hand pointing at the album (where the coins go).
-        .overlay(alignment: .top) {
-            if albumHint && onboarding.stage == .none && !albumWelcome {
-                AlbumHint().offset(x: 10, y: -78)
-            }
-        }
     }
 
     private var albumHint: Bool { _ = denarii; return Album.hintDue }
@@ -802,7 +798,7 @@ struct HomeView: View {
                     .frame(height: Chrome.rank.height * 1.35)
                     .padding(.top, 6)
                 HStack(spacing: 0) {
-                    silverButton(pad: .trailing)
+                    silverButton(pad: .trailing, hintBeside: true)
                     Rectangle().fill(Color(hex: 0xc99a3a).opacity(0.7)).frame(width: 5, height: 5)
                         .rotationEffect(.degrees(45))
                     goldButton(pad: .leading)

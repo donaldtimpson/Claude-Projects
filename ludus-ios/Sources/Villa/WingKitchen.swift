@@ -35,9 +35,9 @@ private let kitchenSpots: [String: (x: CGFloat, y: CGFloat, size: CGFloat, shado
 struct KitchenRoom: View {
     let s: WingState
     var body: some View {
-        WingRoom(floor: Color(hex: 0xb8714a), floorLine: 0.62) { w, h, t in
+        WingRoom(floor: Color(hex: 0xb8714a), floorLine: 0.62) { w, h in
             ZStack(alignment: .topLeading) {
-                KitchenBackdrop(w: w, h: h, t: t)
+                KitchenBackdrop(w: w, h: h)
                 ForEach(kitchenItems.filter { s.has($0.id) }) { item in
                     if let p = kitchenSpots[item.id] {
                         WingSpot(x: p.x, y: p.y, size: p.size, w: w, h: h, lift: s.lift(item.id)) {
@@ -47,7 +47,7 @@ struct KitchenRoom: View {
                                         .frame(width: w * p.size * p.shadow, height: w * p.size * 0.09)
                                         .offset(y: w * p.size * 0.035)
                                 }
-                                kitchenArt(item.id, t: t)
+                                kitchenArt(item.id)
                             }
                         }
                         .contentShape(Rectangle())
@@ -65,7 +65,7 @@ struct KitchenThumb: View {
     var body: some View {
         GeometryReader { g in
             let side = min(g.size.width, g.size.height) * 0.92
-            kitchenArt(id, t: 0)
+            kitchenArt(id)
                 .frame(width: side, height: side)
                 .position(x: g.size.width / 2, y: g.size.height - side / 2 - g.size.height * 0.03)
         }
@@ -74,14 +74,14 @@ struct KitchenThumb: View {
 }
 
 @ViewBuilder
-private func kitchenArt(_ id: String, t: Double) -> some View {
+private func kitchenArt(_ id: String) -> some View {
     switch id {
-    case "kit_oven": BreadOven(t: t)
-    case "kit_hearth": CookingHearth(t: t)
-    case "kit_honey": HoneyPots(t: t)
+    case "kit_oven": BreadOven()
+    case "kit_hearth": CookingHearth()
+    case "kit_honey": HoneyPots()
     case "kit_garum": GarumJar()
     case "kit_amphorae": OilJars()
-    case "kit_quern": Quern(t: t)
+    case "kit_quern": Quern()
     case "kit_table": MarketTable()
     case "kit_figs": FigBasket()
     default: EmptyView()
@@ -171,21 +171,29 @@ private struct FlameShape: Shape {
     }
 }
 
+/// `n` tongues of flame, each flickering about its base (Core Animation); `phase` offsets the flicker.
 private struct Fire: View {
-    let t: Double
+    var phase: Double = 0
     var n = 3
     var body: some View {
-        Art { s in
-            ForEach(0..<n, id: \.self) { i in
-                let fi = Double(i)
-                let f = 0.82 + 0.12 * sin(t * 9 + fi * 2.1) + 0.06 * sin(t * 23 + fi * 4)
-                let wide: CGFloat = n == 1 ? 0.8 : 0.5
-                let x = n == 1 ? 0.1 : CGFloat(fi) / CGFloat(n - 1) * (1 - wide)
-                let tall = (i == n / 2 ? 1.0 : 0.72) * f
+        let wide: CGFloat = n == 1 ? 0.8 : 0.5
+        let x = { (i: Int) -> Double in n == 1 ? 0.1 : Double(i) / Double(n - 1) * Double(1 - wide) }
+        let tall = { (i: Int, t: Double) -> Double in
+            let fi = Double(i), u = t + phase
+            return (i == n / 2 ? 1.0 : 0.72) * (0.82 + 0.12 * sin(u * 9 + fi * 2.1) + 0.06 * sin(u * 23 + fi * 4))
+        }
+        ZStack {
+            WingSprites(count: n, period: 2 * .pi, size: CGSize(width: wide, height: 1), pose: { i, t in
+                let h = tall(i, t)
+                return WingPose(x(i) + Double(wide) / 2, 1 - h / 2, sx: 1, sy: h)
+            }) {
                 FlameShape().fill(LinearGradient(colors: [K.fireEdge, K.fireMid, K.fireCore], startPoint: .top, endPoint: .bottom))
-                    .at(x, 1 - tall, wide, tall, s)
+            }
+            WingSprites(count: n, period: 2 * .pi, size: CGSize(width: wide * 0.4, height: 0.5), pose: { i, t in
+                let h = tall(i, t)
+                return WingPose(x(i) + Double(wide) / 2, 1 - h / 4, sx: 1, sy: h)
+            }) {
                 FlameShape().fill(K.fireCore.opacity(0.9))
-                    .at(x + wide * 0.3, 1 - tall * 0.5, wide * 0.4, tall * 0.5, s)
             }
         }
     }
@@ -212,7 +220,7 @@ private extension View {
 // MARK: - The empty room
 
 private struct KitchenBackdrop: View {
-    let w: CGFloat, h: CGFloat, t: Double
+    let w: CGFloat, h: CGFloat
     var body: some View {
         let fy = h * 0.62
         ZStack(alignment: .topLeading) {
@@ -236,7 +244,7 @@ private struct KitchenBackdrop: View {
             // a small barred window, high on the wall
             KitchenWindow().frame(width: w * 0.12, height: h * 0.13).position(x: w * 0.88, y: h * 0.17)
             // the household shrine
-            Lararium(t: t).frame(width: w * 0.2, height: h * 0.28).position(x: w * 0.5, y: h * 0.2)
+            Lararium().frame(width: w * 0.2, height: h * 0.28).position(x: w * 0.5, y: h * 0.2)
             // a plank shelf with utensils hanging below
             Shelf().frame(width: w * 0.36, height: h * 0.13).position(x: w * 0.5, y: h * 0.535)
             // herringbone brick floor
@@ -310,7 +318,6 @@ private struct KitchenWindow: View {
 }
 
 private struct Lararium: View {
-    let t: Double
     var body: some View {
         Art { s in
             // pediment and cornice
@@ -335,10 +342,13 @@ private struct Lararium: View {
             Circle().fill(K.bronzeHi).at(0.37, 0.53, 0.05, 0.035, s)
             // ledge with a lamp, always alight
             Rectangle().fill(vg(Fr.marble, Fr.marbleShade)).at(0.0, 0.72, 1.0, 0.05, s)
-            let f = 0.85 + 0.15 * sin(t * 10) * sin(t * 2.7)
             Circle().fill(RadialGradient(colors: [K.fireMid.opacity(0.4), .clear], center: .center, startRadius: 0, endRadius: s.width * 0.14)).at(0.08, 0.58, 0.3, 0.2, s)
-            FlameShape().fill(LinearGradient(colors: [K.fireEdge, K.fireMid, K.fireCore], startPoint: .top, endPoint: .bottom))
-                .at(0.27, 0.70 - 0.06 * f, 0.05, 0.06 * f, s)
+            WingSprites(period: 2 * .pi, size: CGSize(width: 0.05, height: 0.06), pose: { _, t in
+                let f = 0.85 + 0.15 * sin(t * 10) * sin(t * 3)
+                return WingPose(0.295, 0.70 - 0.03 * f, sx: 1, sy: f)
+            }) {
+                FlameShape().fill(LinearGradient(colors: [K.fireEdge, K.fireMid, K.fireCore], startPoint: .top, endPoint: .bottom))
+            }
             Pth { p, u in p.move(to: u(0.12, 0.69)); p.addQuadCurve(to: u(0.3, 0.7), control: u(0.2, 0.66)); p.addQuadCurve(to: u(0.12, 0.69), control: u(0.16, 0.75)) }
                 .fill(vg(K.clayHi, K.clayDeep)).at(0, 0, 1, 1, s)
             // the guardian serpent painted below, slithering toward an altar
@@ -387,17 +397,17 @@ private struct Shelf: View {
 // MARK: - The items
 
 private struct BreadOven: View {
-    let t: Double
     var body: some View {
         Art { s in
-            let glow = 0.8 + 0.2 * sin(t * 2.2) * sin(t * 1.3 + 1)
             // smoke from the flue, rising and fading
-            ForEach(0..<4, id: \.self) { i in
+            WingSprites(count: 4, period: 1 / 0.22, size: CGSize(width: 0.26, height: 0.26), pose: { i, t in
                 let ph = (t * 0.22 + Double(i) * 0.25).truncatingRemainder(dividingBy: 1)
                 let sz = 0.1 + 0.16 * ph
-                Circle().fill(Color(hex: 0x9a9088).opacity(0.5 * (1 - ph)))
-                    .at(0.5 - sz / 2 + 0.12 * ph + 0.03 * sin(ph * 9), 0.04 - 0.62 * ph, sz, sz, s)
+                return WingPose(0.5 + 0.12 * ph + 0.03 * sin(ph * 9), 0.04 - 0.62 * ph + sz / 2, scale: sz / 0.26, opacity: 1 - ph)
+            }) {
+                Circle().fill(Color(hex: 0x9a9088).opacity(0.5))
             }
+            .at(0, 0, 1, 1, s)
             Rectangle().fill(vg(Color(hex: 0xa86140), K.brickDeep)).at(0.43, 0.02, 0.14, 0.18, s)
             Rectangle().fill(K.brickDeep).at(0.41, 0.01, 0.18, 0.03, s)
             // brick base with a wood store
@@ -417,7 +427,10 @@ private struct BreadOven: View {
             // mouth, glowing, a loaf inside
             ArchShape().fill(Color(hex: 0xc9a67a)).at(0.27, 0.32, 0.46, 0.32, s)
             ArchShape().fill(K.soot).at(0.31, 0.36, 0.38, 0.28, s)
-            ArchShape().fill(RadialGradient(colors: [K.fireMid.opacity(0.85 * glow), K.fireEdge.opacity(0.3), .clear], center: .bottom, startRadius: 0, endRadius: s.width * 0.22)).at(0.31, 0.36, 0.38, 0.28, s)
+            ArchShape().fill(RadialGradient(colors: [K.fireMid.opacity(0.85), K.fireEdge.opacity(0.3), .clear], center: .bottom, startRadius: 0, endRadius: s.width * 0.22))
+                .frame(width: s.width * 0.38, height: s.height * 0.28)
+                .wingMotion { _ in [AmbientTrack(keyPath: "opacity", period: 2 * .pi) { 0.8 + 0.2 * sin($0 * 2) * sin($0 + 1) }] }
+                .position(x: s.width * 0.5, y: s.height * 0.5)
             Ellipse().fill(K.crustDeep).at(0.4, 0.54, 0.2, 0.07, s)
             // stone ledge and a finished loaf, marked in eight
             RoundedRectangle(cornerRadius: 1.5).fill(vg(Color(hex: 0xd6caae), K.stoneDeep)).at(0.18, 0.62, 0.64, 0.05, s)
@@ -445,16 +458,17 @@ private struct Loaf: View {
 }
 
 private struct CookingHearth: View {
-    let t: Double
     var body: some View {
         Art { s in
             // steam from the cauldron
-            ForEach(0..<4, id: \.self) { i in
+            WingSprites(count: 4, period: 1 / 0.35, size: CGSize(width: 0.17, height: 0.17), pose: { i, t in
                 let ph = (t * 0.35 + Double(i) * 0.25).truncatingRemainder(dividingBy: 1)
                 let sz = 0.07 + 0.1 * ph
-                Circle().fill(Color.white.opacity(0.6 * (1 - ph)))
-                    .at(0.3 - sz / 2 + 0.05 * sin(ph * 7 + Double(i)), 0.16 - 0.32 * ph, sz, sz, s)
+                return WingPose(0.3 + 0.05 * sin(ph * 7 + Double(i)), 0.16 - 0.32 * ph + sz / 2, scale: sz / 0.17, opacity: 1 - ph)
+            }) {
+                Circle().fill(Color.white.opacity(0.6))
             }
+            .at(0, 0, 1, 1, s)
             // plastered masonry body, two arches stacked with firewood
             Rectangle().fill(vg(Color(hex: 0xeadbb8), Color(hex: 0xcdb48a))).at(0.04, 0.5, 0.92, 0.5, s)
             ForEach([0.12, 0.56] as [CGFloat], id: \.self) { x in
@@ -468,12 +482,15 @@ private struct CookingHearth: View {
             // stone top with embers
             RoundedRectangle(cornerRadius: 2).fill(vg(Color(hex: 0xd6caae), K.stoneDeep)).at(0.0, 0.46, 1.0, 0.07, s)
             Ellipse().fill(K.soot).at(0.1, 0.41, 0.8, 0.08, s)
-            ForEach(0..<6, id: \.self) { i in
-                Ellipse().fill(K.fireEdge).opacity(0.5 + 0.4 * sin(t * 3 + Double(i)))
-                    .at(0.14 + CGFloat(i) * 0.12, 0.43, 0.08, 0.035, s)
+            // glowing embers
+            WingSprites(count: 6, period: 2 * .pi / 3, size: CGSize(width: 0.08, height: 0.035), pose: { i, t in
+                WingPose(0.18 + Double(i) * 0.12, 0.4475, opacity: 0.5 + 0.4 * sin(t * 3 + Double(i)))
+            }) {
+                Ellipse().fill(K.fireEdge)
             }
-            Fire(t: t, n: 3).at(0.16, 0.3, 0.26, 0.15, s)
-            Fire(t: t + 1.3, n: 2).at(0.62, 0.34, 0.2, 0.11, s)
+            .at(0, 0, 1, 1, s)
+            Fire(n: 3).at(0.16, 0.3, 0.26, 0.15, s)
+            Fire(phase: 1.3, n: 2).at(0.62, 0.34, 0.2, 0.11, s)
             // tripod and bronze cauldron, bubbling, a ladle in it
             Pth { p, u in p.move(to: u(0.16, 0.46)); p.addLine(to: u(0.22, 0.32)); p.move(to: u(0.44, 0.46)); p.addLine(to: u(0.38, 0.32)) }
                 .stroke(Color(hex: 0x3d3a3a), style: StrokeStyle(lineWidth: 2, lineCap: .round)).at(0, 0, 1, 1, s)
@@ -481,11 +498,15 @@ private struct CookingHearth: View {
             Pth { p, u in p.move(to: u(0.12, 0.17)); p.addLine(to: u(0.48, 0.17)); p.addQuadCurve(to: u(0.3, 0.38), control: u(0.5, 0.38)); p.addQuadCurve(to: u(0.12, 0.17), control: u(0.1, 0.38)) }
                 .fill(LinearGradient(colors: [K.bronzeHi, K.bronze, K.bronzeDeep], startPoint: .topLeading, endPoint: .bottomTrailing)).at(0, 0, 1, 1, s)
             Ellipse().fill(Color(hex: 0x9a6a3a)).at(0.12, 0.15, 0.36, 0.05, s)
-            ForEach(0..<3, id: \.self) { i in
+            // bubbles
+            WingSprites(count: 3, period: 1 / 1.3, size: CGSize(width: 0.05, height: 0.05), pose: { i, t in
                 let ph = (t * 1.3 + Double(i) * 0.33).truncatingRemainder(dividingBy: 1)
-                Circle().stroke(Color(hex: 0xd9b48a), lineWidth: 1).opacity(1 - ph)
-                    .at(0.18 + CGFloat(i) * 0.09, 0.15 - 0.02 * ph, 0.03 + 0.02 * ph, 0.03 + 0.02 * ph, s)
+                let d = 0.03 + 0.02 * ph
+                return WingPose(0.18 + Double(i) * 0.09 + d / 2, 0.15 - 0.02 * ph + d / 2, scale: d / 0.05, opacity: 1 - ph)
+            }) {
+                Circle().stroke(Color(hex: 0xd9b48a), lineWidth: 1)
             }
+            .at(0, 0, 1, 1, s)
             Ellipse().stroke(K.bronzeDeep, lineWidth: 1).at(0.12, 0.15, 0.36, 0.05, s)
             // frying pan (patella) with two eggs, handle out to the right
             Capsule().fill(K.bronzeDeep).frame(width: s.width * 0.24, height: s.width * 0.03)
@@ -501,7 +522,6 @@ private struct CookingHearth: View {
 }
 
 private struct HoneyPots: View {
-    let t: Double
     var body: some View {
         Art { s in
             // covered pot, left
@@ -523,20 +543,22 @@ private struct HoneyPots: View {
             Pth { p, u in p.move(to: u(0.72, 0.62)); p.addQuadCurve(to: u(0.96, 0.62), control: u(0.84, 0.5)); p.addLine(to: u(0.94, 0.7)); p.addQuadCurve(to: u(0.74, 0.7), control: u(0.84, 0.73)); p.closeSubpath() }
                 .fill(vg(K.linen, Color(hex: 0xd8c8a4))).at(0, 0, 1, 1, s)
             Rectangle().fill(Fr.frame).at(0.75, 0.67, 0.18, 0.022, s)
-            // a bee who found it
-            let a = t * 1.8
-            KBee(t: t, facing: sin(a) > 0 ? -1 : 1).frame(width: s.width * 0.12, height: s.width * 0.09)
-                .position(x: s.width * (0.6 + 0.22 * CGFloat(cos(a))), y: s.height * (0.1 + 0.06 * CGFloat(sin(a * 2))))
+            // a bee who found it, buzzing round the pot (Core Animation)
+            WingSprites(period: 2 * .pi / 1.8, size: CGSize(width: 0.12, height: 0.09 * s.width / max(1, s.height)), pose: { _, t in
+                let a = t * 1.8
+                return WingPose(0.6 + 0.22 * cos(a), 0.1 + 0.06 * sin(a * 2), sx: sin(a) > 0 ? -1 : 1, sy: 1)
+            }) {
+                KBee()
+            }
+            .at(0, 0, 1, 1, s)
         }
     }
 }
 
 /// A little honeybee: striped ochre body, a dark head and two fluttering wings.
 private struct KBee: View {
-    let t: Double
-    let facing: CGFloat
     var body: some View {
-        let flap = 0.55 + 0.45 * abs(sin(t * 38))
+        let flap = 0.8
         Art { s in
             ForEach([0.0, 1.0], id: \.self) { k in
                 Ellipse().fill(Color.white.opacity(0.75)).overlay(Ellipse().stroke(Color(hex: 0x8a7a66).opacity(0.6), lineWidth: 0.4))
@@ -552,7 +574,6 @@ private struct KBee: View {
             Circle().fill(Color(hex: 0x3a2814)).at(0.06, 0.44, 0.24, 0.32, s)
             Pth.poly([(0.8, 0.6), (0.98, 0.66), (0.8, 0.72)]).fill(Color(hex: 0x3a2814)).at(0, 0, 1, 1, s)
         }
-        .scaleEffect(x: facing, y: 1)
     }
 }
 
@@ -705,12 +726,17 @@ private struct OilJars: View {
 }
 
 private struct Quern: View {
-    let t: Double
+    /// The handle goes round with the upper stone (Core Animation): behind the stone, then in front.
+    private func handle(front: Bool) -> some View {
+        WingSprites(period: 2 * .pi / 1.1, size: CGSize(width: 0.06, height: 0.32), pose: { _, t in
+            let a = t * 1.1
+            return WingPose(0.36 + 0.22 * cos(a), 0.47 + 0.05 * sin(a) - 0.14, opacity: (sin(a) > 0) == front ? 1 : 0)
+        }) {
+            Handle()
+        }
+    }
     var body: some View {
         Art { s in
-            let a = t * 1.1
-            let hx = 0.36 + 0.22 * CGFloat(cos(a)), hy = 0.47 + 0.05 * CGFloat(sin(a))
-            let front = sin(a) > 0
             // a sack of grain, ears of wheat poking out
             Pth { p, u in
                 p.move(to: u(0.66, 0.5)); p.addQuadCurve(to: u(0.94, 0.5), control: u(0.8, 0.58))
@@ -729,7 +755,7 @@ private struct Quern: View {
             // lower stone
             Rectangle().fill(hg(K.basalt, K.basaltDeep)).at(0.1, 0.66, 0.52, 0.2, s)
             Ellipse().fill(hg(K.basalt, K.basaltDeep)).at(0.1, 0.8, 0.52, 0.1, s)
-            if !front { Handle().at(hx - 0.03, hy - 0.3, 0.06, 0.32, s) }
+            handle(front: false).at(0, 0, 1, 1, s)
             // upper stone with its grain hole
             Rectangle().fill(hg(Color(hex: 0x8a837c), K.basaltDeep)).at(0.12, 0.5, 0.48, 0.16, s)
             Ellipse().fill(hg(Color(hex: 0x8a837c), K.basaltDeep)).at(0.12, 0.61, 0.48, 0.1, s)
@@ -741,7 +767,7 @@ private struct Quern: View {
             }
             Ellipse().fill(K.basaltDeep).at(0.29, 0.455, 0.14, 0.05, s)
             ForEach(0..<4, id: \.self) { i in Circle().fill(Color(hex: 0xd9a944)).at(0.31 + CGFloat(i) * 0.025, 0.46 + CGFloat(i % 2) * 0.012, 0.02, 0.02, s) }
-            if front { Handle().at(hx - 0.03, hy - 0.3, 0.06, 0.32, s) }
+            handle(front: true).at(0, 0, 1, 1, s)
             // a little flour heap in front
             Ellipse().fill(Color(hex: 0xfbf6ea)).at(0.24, 0.86, 0.22, 0.07, s)
         }

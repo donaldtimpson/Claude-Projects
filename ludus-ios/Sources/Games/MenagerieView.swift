@@ -660,8 +660,10 @@ struct MenagerieView: View {
         .onChange(of: m.roundID) { _ in resetTouch() }
         .onChange(of: m.phase) { p in
             resetTouch()      // a drag cut short by a pause must not stay "held"
-            if p == .playing && !LudusMotion.reduced { withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { bob = true } }
-            else { withAnimation(.linear(duration: 0.1)) { bob = false } }
+            // The bob's forever-animation lives on the animal's rotation alone (see trayAnimal): set in a
+            // withAnimation it also caught the wagon's slide-in when play began with a new round, and
+            // the wagon could rock forever between its place and below the screen.
+            bob = p == .playing && !LudusMotion.reduced
         }
     }
     @State private var lastPan = Date.distantPast
@@ -1088,6 +1090,7 @@ struct MenagerieView: View {
         return VStack(spacing: 0) {
             EMAnimalPic(look: a.look, size: big ? 78 : 56)
                 .rotationEffect(.degrees(m.stage == .waiting && !LudusMotion.reduced ? (bob ? -4 : 4) : 0), anchor: .bottom)
+                .animation(bob ? .easeInOut(duration: 0.8).repeatForever(autoreverses: true) : .linear(duration: 0.1), value: bob)
             if !big {
                 Text(a.name).font(luFont(13, .heavy)).foregroundStyle(Color(hex: lhInk))
                     .lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.7)

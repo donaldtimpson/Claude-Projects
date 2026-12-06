@@ -1682,8 +1682,17 @@ private struct CRTeamPick: View {
         }
         .padding(18)
         .frame(maxWidth: 400)
-        .background(luGlass(22))
+        .background(crCardBacking)
         .padding(.horizontal, 20)
+    }
+}
+
+/// The team picker's and the podium's card: the house glass over a near-opaque dusk-brown fill, so
+/// the bright stands and the prompt behind don't show through the words.
+private var crCardBacking: some View {
+    ZStack {
+        RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color(hex: 0x24160c).opacity(0.94))
+        luGlass(22)
     }
 }
 
@@ -1743,7 +1752,7 @@ private struct CRPodium: View {
         }
         .padding(18)
         .frame(maxWidth: 400)
-        .background(luGlass(22))
+        .background(crCardBacking)
         .padding(.horizontal, 20)
         .scaleEffect(pop ? 1 : 0.9)
         .onAppear { withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { pop = true } }
