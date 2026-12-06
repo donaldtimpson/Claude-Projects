@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.LastBaseline
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.timpson.sounditout.core.ReadingContent
 import com.timpson.sounditout.core.Voice
 import com.timpson.sounditout.ui.DeckScreen
@@ -74,7 +75,7 @@ fun HeartWordsScreen() {
                 }
             }
             // U+FE0E asks for the text glyph, so it takes the accent colour like iOS.
-            Text("♥\uFE0E", style = systemSize(22f * k), color = accent)
+            Text("♥\uFE0E", style = androidx.compose.ui.text.TextStyle(fontSize = (22f * k).sp), color = accent)  // text, not emoji: unscaled
             PhonicsSentence(h.sentence, 26f * k, c.sightSet, textAlign = TextAlign.Center)
             Spacer(Modifier.weight(1f))
         }

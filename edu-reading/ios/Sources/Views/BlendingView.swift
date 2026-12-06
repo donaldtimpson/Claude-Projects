@@ -24,6 +24,8 @@ struct BlendingView: View {
     @State private var cards: [(consonant: String, vowel: String)] = []
     /// Which sound-dot is lit while the syllable plays: 0, 1, or 2 for "both".
     @State private var active: Int?
+    /// The blend playing now (a Voice sequence id); 0 stops it.
+    @State private var blendRun = 0
 
     private func makePool() {
         let pairs = c.syllableConsonants.flatMap { con in
@@ -51,22 +53,36 @@ struct BlendingView: View {
             let vow = cards[i].vowel
             let v = Voice.shared
             func lit(_ n: Int?) { withAnimation(.easeOut(duration: 0.12)) { active = n } }
+            // One sequence, so the deck stays deaf to a second tap until the blend has
+            // been heard; and a turned card (or leaving) stops it rather than letting
+            // it play on over the next card.
+            let seq = v.beginSequence()
+            blendRun = seq
+            func live() -> Bool { blendRun == seq }
             lit(0)
             v.phoneme(con) {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                    guard live() else { return }
                     lit(1)
                     v.phoneme(vow) {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                            guard live() else { return }
                             lit(2)
-                            v.phoneme(con) { v.phoneme(vow) { lit(nil) } }
+                            v.phoneme(con) {
+                                if live() { v.phoneme(vow) { if live() { lit(nil) } } }
+                                v.endSequence(seq)
+                            }
                         }
                     }
                 }
             }
-        } onAdvance: { active = nil }
+        } onAdvance: { stopBlend(); active = nil }
         .onAppear { if cards.isEmpty { makePool() } }
+        .onDisappear { stopBlend() }
         .onChange(of: ordered) { index = 0; makePool() }
     }
+
+    private func stopBlend() { Voice.shared.endSequence(blendRun); blendRun = 0 }
 }
 
 /// One blending card: consonant in ink, vowel in red (the app's phonics convention),

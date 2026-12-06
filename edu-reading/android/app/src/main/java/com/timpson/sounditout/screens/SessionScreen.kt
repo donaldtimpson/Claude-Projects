@@ -180,7 +180,7 @@ fun SessionScreen() {
                         .plainButton("Skip this one") { Voice.cancelSoundOut(); m.advance() },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Rounded.SkipNext, null, tint = Skin.live.onSkySoft, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Rounded.SkipNext, null, tint = Skin.live.onSkySoft, modifier = Modifier.size(23.dp))  // SF forward.end.fill 13pt bold is ~17pt wide
                 }
             }
         }

@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,6 +65,9 @@ fun BlendingScreen() {
     var cards by remember { mutableStateOf(makePool()) }
     /** Which sound-dot is lit while the syllable plays: 0, 1, or 2 for "both". */
     var active by remember { mutableStateOf<Int?>(null) }
+    /** The blend playing now (a Voice sequence id); 0 stops it. */
+    var blendRun by remember { mutableStateOf(0) }
+    DisposableEffect(Unit) { onDispose { Voice.endSequence(blendRun); blendRun = 0 } }
     DeckOnChange(ordered.value) { index.value = 0; cards = makePool() }
 
     // Text-to-speech reads a syllable as a whole word ("do" → "doo"), the opposite of
@@ -79,20 +83,31 @@ fun BlendingScreen() {
                 val con = if (card.consonant == "qu") "kw" else (c.phonemeDefaults?.get(card.consonant) ?: card.consonant)
                 val vow = card.vowel
                 active = 0
+                // One sequence, so the deck stays deaf to a second tap until the blend
+                // has been heard; and a turned card stops it (iOS plays on over the
+                // next card).
+                val seq = Voice.beginSequence()
+                blendRun = seq
+                fun live() = blendRun == seq
                 Voice.phoneme(con) {
                     Main.after(0.25) {
+                        if (!live()) return@after
                         active = 1
                         Voice.phoneme(vow) {
                             Main.after(0.45) {
+                                if (!live()) return@after
                                 active = 2
-                                Voice.phoneme(con) { Voice.phoneme(vow) { active = null } }
+                                Voice.phoneme(con) {
+                                    if (live()) Voice.phoneme(vow) { if (live()) active = null }
+                                    Voice.endSequence(seq)
+                                }
                             }
                         }
                     }
                 }
             }
         },
-        onAdvance = { active = null },
+        onAdvance = { Voice.endSequence(blendRun); blendRun = 0; active = null },
     ) { i ->
         val card = cards[minOf(i, cards.size - 1)]
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

@@ -30,6 +30,17 @@ struct SpellView: View {
     @State private var wrongTile: UUID?
     @State private var shake: CGFloat = 0
     @State private var active: Int?
+    /// Which round is on screen: a skip during the cheer must not let the old
+    /// round's "next word" skip a second one.
+    @State private var roundToken = 0
+    /// Off once the game leaves the screen; with `session.over`, it stops the
+    /// read-back still queued from talking over what comes next.
+    @State private var alive = true
+    private var live: Bool { alive && session?.over != true }
+    /// A built word not yet counted toward the session: it counts once its read-back
+    /// has finished (or the child skips on), so the step never ends — and "up next"
+    /// never starts — while the word is still being sounded out.
+    @State private var unscored = false
 
     struct Tile: Identifiable { let id = UUID(); let grapheme: String; let phoneme: String }
 
@@ -77,8 +88,8 @@ struct SpellView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .noBackSwipe()
-        .onAppear { if pool.isEmpty { makePool() } }
-        .onDisappear { Voice.shared.cancelSoundOut() }
+        .onAppear { alive = true; if pool.isEmpty { makePool() } }
+        .onDisappear { alive = false; Voice.shared.cancelSoundOut() }
     }
 
     private func slots(_ k: CGFloat) -> some View {
@@ -154,13 +165,18 @@ struct SpellView: View {
         done = true
         guard let w = round else { return }
         progress.spelledWord(w.word)
-        session?.scored()
+        unscored = true
+        let token = roundToken
         // Read back what was built — each sound lit in its slot, then the word.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            guard live, token == roundToken else { return }
             let cheer = {
+                scoreBuilt()
                 Buzz.yes()
                 Voice.shared.celebrate()
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) { index += 1; setupRound() }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) {
+                    if live && token == roundToken { index += 1; setupRound() }
+                }
             }
             if Voice.shared.hasAnyLetterAudio {
                 Voice.shared.soundOut(sounds, word: w.word,
@@ -171,7 +187,13 @@ struct SpellView: View {
         }
     }
 
-    private func skip() { Voice.shared.cancelSoundOut(); index += 1; setupRound() }
+    private func scoreBuilt() {
+        guard unscored else { return }
+        unscored = false
+        session?.scored()
+    }
+
+    private func skip() { Voice.shared.cancelSoundOut(); scoreBuilt(); index += 1; setupRound() }
     private func say() { if let w = round?.word { Voice.shared.say(w) } }
 
     private func makePool() {
@@ -184,6 +206,7 @@ struct SpellView: View {
     }
 
     private func setupRound() {
+        roundToken += 1
         placed = 0; done = false; wrongTile = nil; active = nil
         guard let round else { return }
         let mine = sounds

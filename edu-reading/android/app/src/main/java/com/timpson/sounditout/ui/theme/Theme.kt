@@ -27,6 +27,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -86,12 +87,26 @@ val Andika = FontFamily(
 
 /** Font.andika(size, bold:) — SwiftUI points map 1:1 to sp. */
 fun andika(size: Float, bold: Boolean = false): TextStyle =
-    TextStyle(fontFamily = Andika, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, fontSize = size.sp)
+    TextStyle(
+        fontFamily = Andika, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, fontSize = size.sp,
+        lineBreak = androidx.compose.ui.text.style.LineBreak.Paragraph,
+    )
 
 fun andika(size: Int, bold: Boolean = false): TextStyle = andika(size.toFloat(), bold)
 
 /** System-font text at a point size — Font.system(size:) (emoji, mostly). */
-fun systemSize(size: Float): TextStyle = TextStyle(fontSize = size.sp)
+/** Noto Color Emoji glyph size relative to Apple Color Emoji at the same font size. */
+const val EMOJI_SCALE = 0.9f
+
+fun systemSize(size: Float): TextStyle = TextStyle(
+    // Noto's emoji are drawn ~11% larger than Apple's at the same point size (and
+    // advance 1.25em against ~1.07em), so every picture came out a size up. Scale the
+    // glyph to Apple's, and give the line Apple's 1.21em height so the layout around
+    // it is unchanged.
+    fontSize = (size * EMOJI_SCALE).sp,
+    lineHeight = (size * 1.21f).sp,
+    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+)
 
 val VOWELS: Set<Char> = "aeiouAEIOU".toSet()
 

@@ -30,6 +30,13 @@ struct RhymeView: View {
     @State private var naming: String?     // the choice being named right now
     @State private var generation = 0      // so a stale naming chain stops
     @State private var asked = false       // the first round asks in words
+    /// Off once the game leaves the screen; with `session.over`, it stops anything
+    /// still queued (the next deal, its prompt chain) from talking over what comes next.
+    @State private var alive = true
+    private var live: Bool { alive && session?.over != true }
+    private func later(_ s: Double, _ run: @escaping () -> Void) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + s) { if live { run() } }
+    }
 
     var body: some View {
         GeometryReader { geo in
@@ -59,8 +66,8 @@ struct RhymeView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .noBackSwipe()
-        .onAppear { if round == nil { deal() } }
-        .onDisappear { generation += 1 }
+        .onAppear { alive = true; if round == nil { deal() } }
+        .onDisappear { alive = false; generation += 1 }
     }
 
     private func target(_ round: Round) -> some View {
@@ -117,17 +124,17 @@ struct RhymeView: View {
             progress.rhymeGot()
             session?.scored()
             // Say the pair together — "cat, bat" — so the rhyme itself is the reward.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+            later(0.35) {
                 Voice.shared.say("\(round.target.word), \(p.word)")
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+            later(2.2) {
                 withAnimation(.easeInOut(duration: 0.25)) { right = nil; deal() }
             }
         } else {
             Voice.shared.say(p.word)
             Buzz.no()
             withAnimation(.default.repeatCount(3, autoreverses: true).speed(6)) { flash = p.word }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+            later(0.45) {
                 withAnimation(.easeOut(duration: 0.25)) { flash = nil; _ = ruledOut.insert(p.word) }
             }
         }
@@ -148,20 +155,20 @@ struct RhymeView: View {
         let gen = generation
         let ask = !asked
         asked = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+        later(0.35) {
             Voice.shared.say(ask ? "What rhymes with \(r.target.word)?" : r.target.word) { name(r.choices, 0, gen) }
         }
     }
 
     /// Name each choice in turn as it lights up, then hand over to the child.
     private func name(_ choices: [Pic], _ i: Int, _ gen: Int) {
-        guard gen == generation else { return }
+        guard gen == generation, live else { return }
         guard i < choices.count else {
             withAnimation { naming = nil; armed = true }
             return
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + (i == 0 ? 0.5 : 0.25)) {
-            guard gen == generation else { return }
+            guard gen == generation, live else { return }
             withAnimation { naming = choices[i].word }
             Voice.shared.say(choices[i].word) { name(choices, i + 1, gen) }
         }

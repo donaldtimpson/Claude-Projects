@@ -43,6 +43,13 @@ struct TraceView: View {
     @State private var index = 0
     @State private var mode: Mode = .lower    // lowercase first: it's most of what's read
     @State private var advanceToken = 0
+    /// Off once the view leaves the screen; with `session.over`, it stops the letter
+    /// still queued after a finish from sounding over the session's "up next".
+    @State private var alive = true
+    private var live: Bool { alive && session?.over != true }
+    private func later(_ s: Double, _ run: @escaping () -> Void) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + s) { if live { run() } }
+    }
 
     private var keys: [String] {
         if let only { return only }
@@ -77,7 +84,8 @@ struct TraceView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .noBackSwipe()
-        .onAppear { announce() }
+        .onAppear { alive = true; announce() }
+        .onDisappear { alive = false }
     }
 
     private var controls: some View {
@@ -134,10 +142,11 @@ struct TraceView: View {
         Voice.shared.celebrate()
         let k = item.key
         progress.wroteLetter(k)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { announce() }
         session?.scored()
+        // The letter again — unless that was the session's last: "up next" follows.
+        if session?.finished != true { later(0.6) { announce() } }
         let token = advanceToken
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) { if token == advanceToken { step(1) } }
+        later(2.8) { if token == advanceToken { step(1) } }
     }
 }
 

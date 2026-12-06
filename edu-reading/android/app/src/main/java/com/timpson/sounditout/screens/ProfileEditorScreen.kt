@@ -85,8 +85,8 @@ fun ProfileEditorScreen(editing: Profile? = null) {
         title = if (card == null) "Make a card" else "Your card",
         ground = { Box(Modifier.fillMaxSize().background(Theme.ground)) },
         titleColor = Skin.live.onSky,   // NavInk: every bar title is the world's onSky ink
-        leading = { Box(Modifier.padding(start = 6.dp)) { BarButton("Cancel") { nav.back() } } },
-        trailing = { BarButton("Done", bold = true) { done() } },
+        leading = { BarButton("Cancel") { nav.back() } },
+        trailing = { BarButton("Done") { done() } },
     ) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),

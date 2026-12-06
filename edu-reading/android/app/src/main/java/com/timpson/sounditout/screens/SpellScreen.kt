@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
@@ -95,6 +96,10 @@ private class SpellModel(val level: String?) {
     var alive = true
     /** Bumped per word, so a finished word's late "next word" can't skip the one after. */
     private var roundToken = 0
+    /** A built word not yet counted toward the session: it counts once its read-back
+     *  has finished (or the child skips on), so the step never ends — and "up next"
+     *  never starts — while the word is still being sounded out. */
+    private var unscored = false
 
     val round: ReadingContent.Word? get() = if (pool.isEmpty()) null else pool[index % pool.size]
     val sounds: List<Sound> get() = round?.let { c.sounds(it) } ?: emptyList()
@@ -122,13 +127,14 @@ private class SpellModel(val level: String?) {
         done = true
         val w = round ?: return
         progress.spelledWord(w.word)
-        session?.scored()
+        unscored = true
         val token = roundToken
         val s = sounds
         // Read back what was built — each sound lit in its slot, then the word.
         Main.after(0.4) {
             if (!alive || token != roundToken) return@after
             val cheer = {
+                scoreBuilt()
                 Buzz.yes()
                 Voice.celebrate()
                 Main.after(1.3) { if (alive && token == roundToken) { index += 1; setupRound() } }
@@ -141,7 +147,13 @@ private class SpellModel(val level: String?) {
         }
     }
 
-    fun skip() { Voice.cancelSoundOut(); index += 1; setupRound() }
+    private fun scoreBuilt() {
+        if (!unscored) return
+        unscored = false
+        session?.scored()
+    }
+
+    fun skip() { Voice.cancelSoundOut(); scoreBuilt(); index += 1; setupRound() }
     fun say() { round?.word?.let { Voice.say(it) } }
 
     fun makePool() {
@@ -192,9 +204,7 @@ fun SpellScreen(level: String? = null) {
                                 Text(img, style = emoji(if (short) 64f else 116f * k))
                             } else {
                                 // speaker.wave.2.circle.fill
-                                Box(Modifier.size(96.dp).background(accent, CircleShape), contentAlignment = Alignment.Center) {
-                                    Icon(Icons.AutoMirrored.Rounded.VolumeUp, null, tint = Color.White, modifier = Modifier.size(50.dp))
-                                }
+                                com.timpson.sounditout.ui.SpeakerCircleFill(96.dp, accent)
                             }
                         }
                         Slots(m, k, accent)
@@ -232,6 +242,8 @@ private fun Slots(m: SpellModel, k: Float, accent: Color) {
             Box(
                 Modifier
                     .plainButton(if (next) "Hear the next sound" else null) { if (next) Voice.phoneme(s.phoneme) }
+                    // `.disabled(!next)`: SwiftUI dims a disabled button to about half.
+                    .alpha(if (next) 1f else DISABLED_ALPHA)
                     .size(((if (wide) 78 else 56) * k).dp, (64 * k).dp)
                     .background(if (isActive) Theme.go.copy(alpha = 0.18f) else Skin.live.card, shape)
                     .border(

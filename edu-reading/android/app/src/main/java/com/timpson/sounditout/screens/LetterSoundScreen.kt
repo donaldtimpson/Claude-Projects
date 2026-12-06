@@ -157,7 +157,7 @@ fun LetterSoundScreen(only: List<String>? = null, known: List<String> = emptyLis
                     HearAgainButton(
                         Icons.Rounded.GraphicEq, accent, m.lit,
                         diameter = if (compact) 96.dp else 140.dp,
-                        iconSize = if (compact) 44.dp else 66.dp,
+                        iconSize = if (compact) 50.dp else 76.dp,  // the SF waveform at 60pt semibold is 57 x 63pt
                         label = "Hear the sound again",
                     ) { if (m.armed) m.play(round, m.generation, narrate = false) }
                     Spacer(Modifier.weight(1f))
@@ -188,7 +188,10 @@ private fun LetterChoice(m: LetterSoundModel, l: ReadingContent.Letter, side: Dp
     val out = l.lower in m.ruledOut
     val scale by animateFloatAsState(if (isRight) 1.08f else 1f, swiftSpring(0.3f, 0.6f), label = "scale")
     val alpha by animateFloatAsState(
-        if (out && !isWrong) 0.3f else (if (m.armed) 1f else 0.6f), swiftSpring(0.3f, 0.7f), label = "alpha",
+        // …times SwiftUI's own dimming of the `.disabled(!armed || out || right != nil)` button.
+        (if (out && !isWrong) 0.3f else (if (m.armed) 1f else 0.6f)) *
+            (if (!m.armed || out || m.right != null) DISABLED_ALPHA else 1f),
+        swiftSpring(0.3f, 0.7f), label = "alpha",
     )
     val shake = wrongShake(isWrong)
     val shape = RoundedCornerShape(26.dp)

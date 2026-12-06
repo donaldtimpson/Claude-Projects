@@ -78,7 +78,7 @@ fun WordPicture(word: String, modifier: Modifier = Modifier, preferPhoto: Boolea
         drawing != null -> BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
             val side = minOf(maxWidth, maxHeight)
             val size = with(LocalDensity.current) { (side * 0.62f).toSp() }
-            Text(drawing, style = TextStyle(fontSize = size), modifier = Modifier.wrapContentSize())
+            Text(drawing, style = TextStyle(fontSize = size * com.timpson.sounditout.ui.theme.EMOJI_SCALE), modifier = Modifier.wrapContentSize())
         }
         photo != null ->
             Image(photo, contentDescription = word, modifier = modifier, contentScale = ContentScale.Fit)

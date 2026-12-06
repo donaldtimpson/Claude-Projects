@@ -35,10 +35,25 @@ class Skin2 {
         store.getString(KEY)?.let { world = World.find(it) }
     }
 
-    fun set(w: World) {
+    /** `animated`: iOS WorldView sets the world inside `withAnimation(.easeInOut(duration:
+     *  0.45))`, so the whole app crossfades into the new place. The root's
+     *  [com.timpson.sounditout.ui.WorldCrossfade] installs [animator] to do that. */
+    fun set(w: World, animated: Boolean = false) {
+        val n = ++changes
+        val a = animator
+        // The animated change lands a frame or two later (after the snapshot); a
+        // later set always wins over it.
+        if (animated && a != null) a { if (n == changes) apply(w) } else apply(w)
+    }
+    private var changes = 0
+
+    private fun apply(w: World) {
         world = w
         store?.putString(KEY, w.id)
     }
+
+    /** Runs a world change under the root's crossfade (null when there is no root). */
+    var animator: ((change: () -> Unit) -> Unit)? = null
 
     val card: Color get() = hex(world.card)
     val band: Color get() = hex(world.band)
