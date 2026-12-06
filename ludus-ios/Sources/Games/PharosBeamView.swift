@@ -352,7 +352,12 @@ private final class PharosModel: ArcadeModel {
     @Published var perQ: Double = 0
     @Published var clockOn = false
     @Published var home = 0                  // ships brought safely into harbour this run
+    @Published var docked = 0                // bumps as each lit ship reaches the harbour (ripple + counter pop)
+    /// The sea disc's frame in the shell's space (the view reports it), for the burst point.
+    var discFrame: CGRect = .zero
     private var locked = false
+    private var humAt = Date.distantPast
+    private var humAngle: Double = 0
 
     /// About 75 s a level for a child: ~6 s a ship at I → 9 s by VI: 10, then 8 from IV (60–75 s).
     override func perLevel(_ level: Int) -> Int { level <= 3 ? 10 : 8 }
@@ -364,7 +369,7 @@ private final class PharosModel: ArcadeModel {
         #endif
     }
 
-    override func onBegin() { home = 0; next() }
+    override func onBegin() { home = 0; docked = 0; next() }
 
     private func roll() -> PBRound {
         var kind = tier([1, 2, 3, 4, 5, 6, 7, 7.8, 8.6])
@@ -398,6 +403,12 @@ private final class PharosModel: ArcadeModel {
         guard phase == .playing, !locked else { return }
         beam += pbDelta(beam, screen)
         if round.nav, let out { reach = max(0.15, min(0.98, out)) }
+        // The lamp hums as the beam swings (a soft note every few tenths while it's moving).
+        let now = Date()
+        if abs(beam - humAngle) >= 4, now.timeIntervalSince(humAt) >= 0.26 {
+            humAt = now; humAngle = beam
+            Sfx.play(.hum, volume: 0.45)
+        }
     }
 
     /// Let go: snap to the nearest spot and light it.
@@ -437,12 +448,24 @@ private final class PharosModel: ArcadeModel {
         let id = roundID
         withAnimation(.spring(response: 0.35, dampingFraction: 0.55)) { outcome = right ? .lit : .missed }
         if right {
+            if let i, discFrame.width > 0 {
+                let R = discFrame.width / 2, u = pbUnit(round.screen(i)), rad = R * CGFloat(round.radius(i))
+                burst(at: CGPoint(x: discFrame.minX + R + u.x * rad, y: discFrame.minY + R + u.y * rad))
+            }
             hit()
+            praise(roundID)
             home += 1
+            Sfx.play(.horn, volume: 0.8)
             // Lit, she sails in along the beam, past the rocks, into the harbour.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
                 guard let self, self.phase == .playing, self.roundID == id else { return }
                 withAnimation(.easeIn(duration: 0.95)) { self.sailing = true }
+            }
+            // …and docks: the harbour ripples and the count pops.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.25) { [weak self] in
+                guard let self, self.phase == .playing, self.roundID == id else { return }
+                Sfx.play(.splash, volume: 0.35)
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.45)) { self.docked += 1 }
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
                 guard let self, self.phase == .playing, self.roundID == id else { return }
@@ -758,6 +781,12 @@ struct PharosBeamView: View {
                 GeometryReader { geo in
                     let R = min(geo.size.width, geo.size.height) / 2 - 16
                     disc(R).position(x: geo.size.width / 2, y: geo.size.height / 2)
+                    // The harbour ripples as each ship docks (outside the disc, which is redrawn
+                    // for the next ship, so the rings play out across the change).
+                    if m.docked > 0 {
+                        FeelRipple(color: Color(hex: 0xcff3ff), size: R * 0.95).id(m.docked)
+                            .position(x: geo.size.width / 2, y: geo.size.height / 2 + R * 0.1)
+                    }
                 }
                 footer.frame(height: 54)
             }
@@ -832,16 +861,31 @@ struct PharosBeamView: View {
         let text: String, hex: UInt
         switch m.outcome {
         case .none: (text, hex) = (r.nav ? "👆 Drag out to her ring — let go to shine!" : "👆 Drag the beam — let go to shine!", Lu.ink)
-        case .lit: (text, hex) = (r.caravan ? "Safe in from the sand! 🐪 \(m.home) home" : "Safe past the rocks! ⚓ \(m.home) home", Lu.mint)
+        case .lit: (text, hex) = (r.caravan ? "Safe in from the sand!" : "Safe past the rocks!", Lu.mint)
         case .missed:
             let lost = r.caravan ? "Lost in the sand!" : "Crunch — the rocks!"
             (text, hex) = (r.degrees ? "\(lost) It was at \(r.answerName)" : "\(lost) It was in the \(r.answerName)", 0xffb3a3)
         }
-        return Text(text).font(luFont(18, .heavy)).foregroundStyle(Color(hex: hex))
-            .multilineTextAlignment(.center).minimumScaleFactor(0.6).lineLimit(1)
-            .padding(.horizontal, 16).padding(.vertical, 10)
-            .background(Capsule().fill(Color.black.opacity(0.35)))
-            .transaction { $0.animation = nil }
+        return HStack(spacing: 8) {
+            Text(text).font(luFont(18, .heavy)).foregroundStyle(Color(hex: hex))
+                .multilineTextAlignment(.center).minimumScaleFactor(0.6).lineLimit(1)
+                .padding(.horizontal, 16).padding(.vertical, 10)
+                .background(Capsule().fill(Color.black.opacity(0.35)))
+                .transaction { $0.animation = nil }
+            if m.docked > 0 { homeBadge(r.caravan ? "🐪" : "⚓") }
+        }
+    }
+
+    /// "⚓ N home": pops (and counts up) as each ship docks.
+    private func homeBadge(_ icon: String) -> some View {
+        let n = m.docked
+        return Text("\(icon) \(n) home").font(luFont(17, .black)).foregroundStyle(Color(hex: Lu.inkDark))
+            .monospacedDigit()
+            .padding(.horizontal, 10).padding(.vertical, 4)
+            .background(Capsule().fill(Color(hex: Lu.gold)))
+            .modifier(FeelBump(t: CGFloat(n), dy: -6, grow: 0.35))
+            .animation(.easeOut(duration: 0.45), value: n)
+            .fixedSize()
     }
 
     private func disc(_ R: CGFloat) -> some View {
@@ -874,6 +918,7 @@ struct PharosBeamView: View {
             PBRose(round: r, R: R, lettersOnly: true).allowsHitTesting(false)
         }
         .frame(width: R * 2, height: R * 2)
+        .shellFrame { m.discFrame = $0 }
         .contentShape(Circle())
         .gesture(DragGesture(minimumDistance: 0)
             .onChanged { g in

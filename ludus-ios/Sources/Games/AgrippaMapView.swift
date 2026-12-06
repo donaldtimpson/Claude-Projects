@@ -188,6 +188,8 @@ private final class AgrippaModel: ArcadeModel {
     @Published var sealed = false
     /// The sheet's shape (height ÷ width), reported by the view, so a board's window fills it.
     var sheetAspect: CGFloat = 1.45
+    /// The map board's frame in the shell's space (the view reports it), for the burst point.
+    var boardShell: CGRect = .zero
     private var lastTitle = ""
 
     /// About 75 s a level for a child: ~4 s a land at I → 5.5 s by VI: 12 at I (50 s), then 15 (~70–80 s).
@@ -318,7 +320,12 @@ private final class AgrippaModel: ArcadeModel {
             withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { _ = placed.insert(id) }
             flash = (id, false, Date())
             note = "\(piece.badge) \(piece.name)!"
+            // Stamped down: a thud, an ink ring (drawn with the flash) and the sparks from the spot.
             Sfx.play(.thud)
+            if boardShell.width > 0 {
+                let v = LH.Camera(board.region, boardShell.size).view(piece.home)
+                burst(at: CGPoint(x: boardShell.minX + v.x, y: boardShell.minY + v.y))
+            }
             hit()
             checkDone()
         } else {
@@ -531,6 +538,7 @@ struct AgrippaMapView: View {
                             Spacer(minLength: 0)
                             GeometryReader { g in
                                 boardView(g.size)
+                                    .shellFrame { m.boardShell = $0 }
                                     .onAppear { boardFrame = g.frame(in: .named("ap")) }
                                     .onChange(of: g.frame(in: .named("ap"))) { f in boardFrame = f }
                             }
@@ -658,6 +666,25 @@ struct AgrippaMapView: View {
                     apFill(c, p.parts, .color(Color(hex: f.wrong ? Lu.mint : 0xffffff).opacity(a * 0.75)))
                     apStroke(c, p.parts, Color(hex: f.wrong ? 0x2e7d32 : 0xfff3c4).opacity(a), StrokeStyle(lineWidth: line * 3))
                 }
+            }
+        }
+        // A piece stamped home: an ink ring slams out from it, with a ring of short ink strokes.
+        if let f = m.flash, !f.wrong, let p = b.pieces.first(where: { $0.id == f.id }) {
+            let k = now.timeIntervalSince(f.at) / 0.5
+            if k >= 0 && k < 1 {
+                let v = cam.view(p.home)
+                let ink = Color(hex: 0x8e1f17)
+                let r = CGFloat(16 + 38 * (1 - pow(1 - k, 3)))
+                ctx.stroke(Path(ellipseIn: CGRect(x: v.x - r, y: v.y - r, width: r * 2, height: r * 2)),
+                           with: .color(ink.opacity(0.85 * (1 - k))), lineWidth: CGFloat(5 * (1 - k) + 1))
+                var ticks = Path()
+                for j in 0..<10 {
+                    let a = Double(j) / 10 * 2 * .pi
+                    let u = CGPoint(x: cos(a), y: sin(a))
+                    ticks.move(to: CGPoint(x: v.x + u.x * r * 1.12, y: v.y + u.y * r * 1.12))
+                    ticks.addLine(to: CGPoint(x: v.x + u.x * r * 1.32, y: v.y + u.y * r * 1.32))
+                }
+                ctx.stroke(ticks, with: .color(Color(hex: 0xb8862e).opacity(1 - k)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
             }
         }
         // A wrong piece (or tag) sliding to its home.

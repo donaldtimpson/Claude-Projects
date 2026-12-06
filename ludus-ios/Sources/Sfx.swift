@@ -44,6 +44,12 @@ enum SfxKind: Hashable {
     case coo          // a pigeon / dove
     case bray         // a donkey's hee-haw
     case crow         // a rooster
+    case hum          // a soft low hum (a lamp's beam sweeping; play it every few tenths while it moves)
+    case horn         // a ship's horn: toot-toot
+    case ooh          // a crowd's soft rising "oooh"
+    case clang        // iron bars slamming
+    case flap         // wings beating
+    case sizzle       // snow on hot metal: a hiss and crackle
 }
 
 /// The voice of a world's right-answer `.correct` ding (the shell sets `Sfx.timbre` from the game's
@@ -145,7 +151,8 @@ enum Sfx {
     /// unclipped buffer. Logs "SFX SELFCHECK PASS" (or FAIL with the culprits).
     static func selfCheck() {
         let kinds: [SfxKind] = [.wrong, .levelUp, .win, .pop, .coin, .whoosh, .chomp, .tick, .thud, .sparkle,
-                                .streak, .bell, .splash, .cheer, .groan, .gallop, .creak, .squeak, .coo, .bray, .crow]
+                                .streak, .bell, .splash, .cheer, .groan, .gallop, .creak, .squeak, .coo, .bray, .crow,
+                                .hum, .horn, .ooh, .clang, .flap, .sizzle]
         var bad: [String] = []
         func check(_ name: String, _ s: [Float]) {
             let peak = s.map { abs($0) }.max() ?? 0
@@ -398,6 +405,40 @@ enum Sfx {
             let notes: [(Double, Double, Double, Double)] = [(0, 72, 0.1, 0), (0.12, 77, 0.1, 0), (0.24, 79, 0.12, 0), (0.39, 79, 0.5, -5)]
             for n in notes {
                 tone(&o, at: n.0, midi: n.1, dur: n.2, gain: 0.1, partials: nasal, attack: 0.015, decay: 2.5, glide: n.3)
+            }
+        case .hum:
+            // A warm low hum with a breath of air, faded in and out so repeats overlap smoothly.
+            tone(&o, at: 0, midi: 50, dur: 0.34, gain: 0.22, partials: [(1, 1), (2, 0.45), (3, 0.15)], attack: 0.08, decay: 2, glide: 0.6)
+            tone(&o, at: 0, midi: 57, dur: 0.34, gain: 0.08, partials: [(1, 1)], attack: 0.1, decay: 2)
+            noise(&o, at: 0, dur: 0.34, gain: 0.04, decay: 3, lowpass: 0.05, attack: 0.1)
+        case .horn:
+            // Two reedy horn blasts, the second longer.
+            let reed: [(Double, Double)] = [(1, 1), (2, 0.8), (3, 0.55), (4, 0.3), (5, 0.15), (6, 0.08)]
+            tone(&o, at: 0, midi: 50, dur: 0.24, gain: 0.12, partials: reed, attack: 0.03, decay: 1.5)
+            tone(&o, at: 0.3, midi: 50, dur: 0.6, gain: 0.13, partials: reed, attack: 0.04, decay: 1.4, glide: -0.6)
+            tone(&o, at: 0.3, midi: 57, dur: 0.6, gain: 0.05, partials: reed, attack: 0.05, decay: 1.6, glide: -0.6)
+        case .ooh:
+            // A crowd's "oooh": round voices rising together, then easing off.
+            for i in 0..<7 {
+                tone(&o, at: Double(i) * 0.025, midi: 57 + Double((i * 5) % 9), dur: 0.7, gain: 0.07,
+                     partials: [(1, 1), (2, 0.3), (3, 0.08)], attack: 0.14, decay: 3, glide: 2.5)
+            }
+            noise(&o, at: 0, dur: 0.5, gain: 0.05, decay: 5, lowpass: 0.08, attack: 0.1)
+        case .clang:
+            // Iron on stone: a heavy knock under a short metallic ring.
+            tone(&o, at: 0, midi: 43, dur: 0.16, gain: 0.35, partials: [(1, 1), (1.5, 0.3)], decay: 26, glide: -4)
+            tone(&o, at: 0, midi: 74, dur: 0.6, gain: 0.12, partials: [(1, 1), (2.76, 0.55), (5.4, 0.3), (8.9, 0.12)], decay: 7)
+            noise(&o, at: 0, dur: 0.05, gain: 0.18, decay: 80, lowpass: 0.5)
+        case .flap:
+            // Three quick feathery beats.
+            for i in 0..<3 {
+                noise(&o, at: Double(i) * 0.085, dur: 0.07, gain: 0.8 - Float(i) * 0.15, decay: 45, lowpass: 0.22, attack: 0.012)
+            }
+        case .sizzle:
+            // A hiss that fades, with a few crackles.
+            noise(&o, at: 0, dur: 0.75, gain: 0.2, decay: 4, lowpass: 0.85, attack: 0.02)
+            for i in 0..<7 {
+                noise(&o, at: 0.03 + Double((i * 37) % 60) / 100, dur: 0.01, gain: 0.22, decay: 300, lowpass: 0.7)
             }
         }
         // Normalize gently so nothing clips.

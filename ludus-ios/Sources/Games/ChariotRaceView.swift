@@ -461,6 +461,11 @@ private final class CircusModel: ArcadeModel {
     var podiumAt = Date.distantPast
     @Published var clockStart = Date.distantFuture
     @Published var bonus = 0
+    /// Bumps on each overtake (ours: dust + a camera lurch forward) and each time we're passed.
+    @Published var overtakes = 0
+    @Published var passedBy = 0
+    /// The track view's frame in the shell's space (the view reports it), for the burst point.
+    var trackFrame: CGRect = .zero
     var timed = false
     var travel = 14.0
     var gateFrom = Date.distantPast
@@ -624,8 +629,17 @@ private final class CircusModel: ArcadeModel {
                 let passed = order[me - 1]
                 order.swapAt(me - 1, me)
                 news = "You pass the \(name(passed))!"
+                Sfx.play(.gallop)
+                withAnimation(.easeOut(duration: 0.45)) { overtakes += 1 }
             } else {
                 news = "Clean turn — you pull away!"
+                Sfx.play(.cheer, volume: 0.8)
+            }
+            if trackFrame.width > 0, let i = picked {
+                // Where our chariot is: in the lane just taken, near the bottom of the track.
+                let w = trackFrame.width
+                let off = (CGFloat(i) - CGFloat(lanes - 1) / 2) * (w * 0.8 / CGFloat(max(2, lanes)))
+                burst(at: CGPoint(x: trackFrame.minX + w / 2 + 14 + off, y: trackFrame.maxY - 80))
             }
             hit()
             retarget(dur: 1.5, anchor: anchor(lap + 1))
@@ -635,6 +649,9 @@ private final class CircusModel: ArcadeModel {
                 let by = order[me + 1]
                 order.swapAt(me, me + 1)
                 news = "The \(name(by)) pass you!"
+                Sfx.play(.groan, volume: 0.8)
+                Sfx.play(.gallop, volume: 0.6)
+                passedBy += 1
             } else {
                 news = picked == nil ? "Too slow at the turn!" : "You swing wide at the turn!"
             }
@@ -1113,6 +1130,17 @@ private struct CRTrack: View {
                           lean: model.stage == .result && !model.lastRight ? 9 : (model.lane - model.lane.rounded()) * 14)
                     .position(x: laneX(model.lane, depth: 0, w: w), y: h - 64)
                     .modifier(ForumShake(amount: 10, shakes: skid))
+                // Dust thrown up as we overtake (or as a rival thunders past us).
+                if model.overtakes > 0 {
+                    FeelDust(color: Color(hex: 0xd9bd8a), count: 10, spread: 90, rise: 40, blob: 34, seed: model.overtakes)
+                        .id("o\(model.overtakes)")
+                        .position(x: laneX(model.lane, depth: 0, w: w), y: h - 24)
+                }
+                if model.passedBy > 0 {
+                    FeelDust(color: Color(hex: 0xcfb07a), count: 8, spread: 70, rise: 30, blob: 30, seed: model.passedBy + 50)
+                        .id("p\(model.passedBy)")
+                        .position(x: laneX(model.lane, depth: 0, w: w) + 60, y: h - 30)
+                }
                 if model.stage == .result && !model.news.isEmpty {
                     CRNews(text: model.news, good: model.lastRight)
                         .position(x: w / 2, y: h * 0.36)
@@ -1126,6 +1154,9 @@ private struct CRTrack: View {
                 }
             }
         }
+        // The camera lurches forward on an overtake.
+        .shellFrame { model.trackFrame = $0 }
+        .modifier(FeelBump(t: CGFloat(model.overtakes), dy: -6, grow: 0.045))
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 0)
             .onChanged { v in
