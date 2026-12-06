@@ -210,8 +210,12 @@ private final class FountainModel: ArcadeModel {
 
     override func botAct(correct: Bool) {
         guard stage == .ready else { return }
+        // A slip misses by 1.8–3 tolerances, up or down at random — but only a way the jug has room
+        // for (clamped near the brim or the bottom, it would land back inside the tolerance).
+        let off = tol * Double.random(in: 1.8...3)
+        let ways = [1.0, -1.0].filter { order.target + $0 * off <= 0.99 && order.target + $0 * off >= 0.01 }
         let aim = correct ? order.target + Double.random(in: -0.3...0.3) * tol
-                          : order.target + (Bool.random() || order.target < 0.25 ? 1 : -1) * tol * Double.random(in: 1.8...3)
+                          : order.target + (ways.randomElement() ?? (order.target < 0.5 ? 1 : -1)) * off
         setLevel(min(0.99, max(0.01, aim)))
         serve()
     }

@@ -150,7 +150,10 @@ The shell is built for a 7-year-old who can barely read:
 - **Sound.** `Sfx.play(.pop/.coin/.whoosh/.chomp/…)` — asset-free synthesized effects;
   right/wrong/level-up/laurel play automatically. Music games use `ToneSynth`; speech uses
   `LibraryVoice`.
-- **Every miss shows the right answer.** Every game implements `botAct(correct:)`.
+- **Every miss shows the right answer.** Every game implements `botAct(correct:)` as an honest
+  bot: one right/wrong decision per round (`botRoll`), a slip only when there's a real choice, a
+  random wrong option, nothing the child can't see, and nothing before the prompt has been said or
+  the clock armed (override `botReady`; the shell skips `botAct` until it's true).
 - **Frame budget** (`GameClock.swift`; check with `tools/perfcheck.sh`). A bot-played game should
   stay under ~20% app CPU and an idle screen (home, a world page, the album, a paused game) under 2%:
   - No static scenery in a `TimelineView` or per-frame `Canvas` — draw it once, outside the clock.

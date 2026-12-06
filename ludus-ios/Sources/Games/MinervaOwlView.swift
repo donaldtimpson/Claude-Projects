@@ -251,7 +251,9 @@ private final class OwlModel: ArcadeModel {
         // until then the bar waits, full.
         let g = gen
         LibraryVoice.say(cueLine) { [weak self] in
-            guard let self, p > 0, self.gen == g, self.phase == .playing, !self.done, self.lesson == nil else { return }
+            guard let self, self.gen == g else { return }
+            self.cuedFor = g
+            guard p > 0, self.phase == .playing, !self.done, self.lesson == nil else { return }
             self.startDawn(p)
         }
     }
@@ -388,6 +390,9 @@ private final class OwlModel: ArcadeModel {
         }
     }
 
+    /// The round whose cue the owl has finished saying (the autoplayer waits for it).
+    private var cuedFor = -1
+    override var botReady: Bool { cuedFor == gen }
     override func botAct(correct: Bool) {
         guard !busy, centers.count == tokens.count else { return }
         let open = targets.filter { !caught.contains($0) }

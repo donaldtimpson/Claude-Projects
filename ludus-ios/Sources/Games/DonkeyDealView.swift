@@ -666,7 +666,9 @@ final class MarketDayModel: ArcadeModel {
     }
 
     private func startClock(_ s: Int) {
-        guard serial == s, stage == .choosing, phase == .playing, patience > 0 else { return }
+        guard serial == s, stage == .choosing, phase == .playing else { return }
+        askedFor = s
+        guard patience > 0 else { return }
         deadline = Date().addingTimeInterval(patience)
         after(patience, s) { m in if m.stage == .choosing { m.resolve(nil) } }
     }
@@ -749,6 +751,9 @@ final class MarketDayModel: ArcadeModel {
         after(2.9 + Double(haul.count) * 0.32, s) { $0.newTrip(at: $0.homePos) }
     }
 
+    /// The stop whose question has been said (or had time to be read): the autoplayer waits for it.
+    private var askedFor = -1
+    override var botReady: Bool { stage != .choosing || askedFor == serial }
     override func botAct(correct: Bool) {
         guard stage == .choosing, let st = stop, !st.options.isEmpty else { return }
         if correct { choose(st.correct) }

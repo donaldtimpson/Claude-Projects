@@ -637,7 +637,9 @@ private final class PolyModel: ArcadeModel {
         // the voice. Until then the bar waits, full.
         let g = gen
         LibraryVoice.say(round.say) { [weak self] in
-            guard let self, patience > 0, self.gen == g, self.phase == .playing, self.stage == .waiting else { return }
+            guard let self, self.gen == g, self.phase == .playing, self.stage == .waiting else { return }
+            self.askedFor = g
+            guard patience > 0 else { return }
             self.startClock(patience)
         }
     }
@@ -698,6 +700,9 @@ private final class PolyModel: ArcadeModel {
 
     func sayCue() { LibraryVoice.say(round.say) }
 
+    /// The round whose question he has finished asking (the autoplayer feeds him only after it).
+    private var askedFor = -1
+    override var botReady: Bool { stage != .waiting || askedFor == gen }
     override func botAct(correct: Bool) {
         guard stage == .waiting, !round.foods.isEmpty else { return }
         let wrong = round.foods.indices.filter { $0 != round.correct }

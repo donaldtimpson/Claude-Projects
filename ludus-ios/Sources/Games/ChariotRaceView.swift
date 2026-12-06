@@ -576,7 +576,9 @@ private final class CircusModel: ArcadeModel {
         travel = paced(ramp(14, 6, from: 3.3, to: 9) + (q.kind >= 2 ? ramp(3, 2, from: 4, to: 9) : 0))   // relaxed timing: 1.5×
         let n = roundNo
         LibraryVoice.say(q.say) { [weak self] in
-            guard let self, self.roundNo == n, self.phase == .playing, self.stage == .asking, self.timed else { return }
+            guard let self, self.roundNo == n, self.phase == .playing, self.stage == .asking else { return }
+            self.heardFor = n
+            guard self.timed else { return }
             self.clockStart = Date().addingTimeInterval(0.15)
             forumAfter(self, self.travel + 0.15, round: { $0.roundNo }) { m in
                 if m.stage == .asking { m.resolve() }
@@ -711,6 +713,9 @@ private final class CircusModel: ArcadeModel {
         }
     }
 
+    /// The question the herald has finished reading (the autoplayer answers only after it).
+    private var heardFor = -1
+    override var botReady: Bool { stage != .asking || heardFor == roundNo }
     override func botAct(correct ok: Bool) {
         switch stage {
         case .pickTeam: pick(team: Int.random(in: 0..<4))

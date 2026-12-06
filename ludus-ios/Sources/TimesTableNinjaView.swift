@@ -373,6 +373,7 @@ private final class TTNEngine: ArcadeModel {
     /// that falls costs nothing, so the old bot — which sliced a wrong fruit on every "wrong" tick but
     /// often found no right fruit on a "right" one — missed about as often as it hit. It also never
     /// aims at a fruit that overlaps another (one swipe would cut both).
+    private var slipOwed = false
     override func botAct(correct: Bool) {
         let live = fruit.filter { $0.alive && $0.y > 200 && $0.y < size.height - $0.r }
         func clear(_ f: TTNFruit) -> Bool {
@@ -380,8 +381,14 @@ private final class TTNEngine: ArcadeModel {
         }
         let rightOnes = live.filter { !$0.bomb && isRight($0) && clear($0) }
         guard !rightOnes.isEmpty else { return }
-        let pick = correct ? rightOnes.min { $0.y < $1.y }
-                           : live.filter { ($0.bomb || !isRight($0)) && clear($0) }.min { $0.y < $1.y }
+        // A slip rolled while nothing wrong is clear to cut isn't dropped (that made the bot ~0.9
+        // accurate): it's owed, and paid on the next tick that has a wrong fruit or bomb up.
+        if !correct { slipOwed = true }
+        let wrongOnes = live.filter { ($0.bomb || !isRight($0)) && clear($0) }
+        let pick: TTNFruit?
+        if slipOwed, let w = wrongOnes.randomElement() { slipOwed = false; pick = w }
+        else if correct { pick = rightOnes.min { $0.y < $1.y } }
+        else { pick = nil }
         guard let f = pick else { return }
         bladeMove(CGPoint(x: f.x - 6, y: f.y))
         bladeMove(CGPoint(x: f.x + 6, y: f.y))

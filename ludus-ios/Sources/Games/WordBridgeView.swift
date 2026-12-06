@@ -126,22 +126,29 @@ private final class BridgeModel: ArcadeModel {
             lesson = nil; lessonRule = nil; selected = nil; mended = []; nudge = false; found = []
             roundID += 1
         }
-        say()
+        let id = roundID
+        say { [weak self] in if self?.roundID == id { self?.heardFor = id } }
     }
 
+    /// The round whose sentence / cue has been said (the autoplayer waits for "hear" rounds).
+    private var heardFor = -1
+    override var botReady: Bool { item.kind != .hear || heardFor == roundID }
+
     /// I: the sentence itself; later only the cue (never the answer).
-    func say() {
+    func say(then done: (() -> Void)? = nil) {
         if item.kind == .hear {
-            speak(item.orders[0])
+            speak(item.orders[0], then: done)
         } else if !item.cue.isEmpty {
-            LibraryVoice.say(item.cue)
+            LibraryVoice.say(item.cue, then: done)
+        } else {
+            done?()
         }
     }
 
     /// Says a whole sentence — with a lift for a question and real excitement for a "!".
-    private func speak(_ stones: [String]) {
+    private func speak(_ stones: [String], then done: (() -> Void)? = nil) {
         let text = wbSentence(stones)
-        if stones.last == "!" { LibraryVoice.say(text, rate: 0.5, pitch: 1.32) } else { LibraryVoice.say(text, rate: 0.42) }
+        if stones.last == "!" { LibraryVoice.say(text, rate: 0.5, pitch: 1.32, then: done) } else { LibraryVoice.say(text, rate: 0.42, then: done) }
     }
 
     private func later(_ t: Double, _ step: @escaping (BridgeModel) -> Void) {
