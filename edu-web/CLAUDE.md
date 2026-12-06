@@ -90,6 +90,9 @@ YOUTUBE_OAUTH_REFRESH_TOKEN
 
 ## Database cost (Neon free plan)
 
+> **Planned:** move to Supabase over winter break 2026 (Dec 18 – ~28). Plan, trade-offs and
+> steps: `DATABASE_MIGRATION.md`.
+
 Neon's free plan allows 100 CU-hours/month and bills for time **awake**; the compute sleeps
 only after 5 idle minutes, so frequent small reads cost as much as heavy ones. Nov 2026 went over
 and the site was down for days. Guard rails:
