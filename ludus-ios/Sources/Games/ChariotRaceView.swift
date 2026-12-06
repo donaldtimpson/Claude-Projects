@@ -737,7 +737,7 @@ struct ChariotRaceView: View {
     var body: some View {
         ArcadeShell(model: model, spec: GameID.chariot.spec!, accent: Lu.gold,
                     onClose: { LibraryVoice.stop(); onClose() },
-                    backdrop: { CRStands() }) {
+                    backdrop: { CRStands(paused: model.phase != .playing) }) {
             CRPlay(model: model)
         }
         .onDisappear { LibraryVoice.stop() }
@@ -1785,6 +1785,18 @@ private struct CRPodium: View {
 
 /// The Circus Maximus: sky over the Palatine, packed stands with waving crowds, team bunting.
 private struct CRStands: View {
+    var paused = false
+
+    /// Walks the crowd: `row(y, r)` per tier, then `fan(x, y, r, k)` per spectator.
+    static func crowd(_ ctx: GraphicsContext, _ sz: CGSize, fan: (CGFloat, CGFloat, Int, Int) -> Void, row: (CGFloat, Int) -> Void) {
+        let top = sz.height * 0.1, n = 26
+        for r in 0..<22 {
+            let y = top + CGFloat(r) * sz.height * 0.04
+            row(y, r)
+            for k in 0..<n { fan((CGFloat(k) + (r.isMultiple(of: 2) ? 0.5 : 0)) * sz.width / CGFloat(n), y, r, k) }
+        }
+    }
+
     var body: some View {
         GeometryReader { g in
             let w = g.size.width, h = g.size.height
@@ -1795,29 +1807,30 @@ private struct CRStands: View {
                     Rectangle().fill(Color(hex: 0xefe4cc)).frame(width: 5, height: h * 0.04)
                         .position(x: w * (0.12 + 0.05 * Double(i)), y: h * 0.06)
                 }
-                TimelineView(.periodic(from: .now, by: 0.25)) { tl in
-                    let beat = Int(tl.date.timeIntervalSinceReferenceDate * 4)
+                // Tiers and tunics drawn once; only the heads and waving arms redraw, 4 times a second,
+                // and only while the race is on.
+                Canvas { ctx, sz in
+                    CRStands.crowd(ctx, sz) { x, y, r, k in
+                        let hue = [0xd8443a, 0x3f7fd0, 0x3f9a4a, 0xf1ece0, 0x9a6a3a, 0x6b5a8a][(k * 7 + r * 3) % 6]
+                        ctx.fill(Path(roundedRect: CGRect(x: x - 5, y: y + 9, width: 10, height: 9), cornerRadius: 3),
+                                 with: .color(Color(hex: UInt(hue))))
+                    } row: { y, r in
+                        ctx.fill(Path(CGRect(x: 0, y: y, width: sz.width, height: sz.height * 0.04)),
+                                 with: .color(Color(hex: r.isMultiple(of: 2) ? 0xcdb38a : 0xbfa478)))
+                    }
+                }
+                GameClock(paused: paused || LudusMotion.reduced, fps: 4) { date in
+                    let beat = Int(date.timeIntervalSinceReferenceDate * 4)
                     Canvas { ctx, sz in
-                        let top = sz.height * 0.1
-                        let rows = 22
-                        for r in 0..<rows {
-                            let y = top + CGFloat(r) * sz.height * 0.04
-                            ctx.fill(Path(CGRect(x: 0, y: y, width: sz.width, height: sz.height * 0.04)),
-                                     with: .color(Color(hex: r.isMultiple(of: 2) ? 0xcdb38a : 0xbfa478)))
-                            let n = 26
-                            for k in 0..<n {
-                                let x = (CGFloat(k) + (r.isMultiple(of: 2) ? 0.5 : 0)) * sz.width / CGFloat(n)
-                                let hue = [0xd8443a, 0x3f7fd0, 0x3f9a4a, 0xf1ece0, 0x9a6a3a, 0x6b5a8a][(k * 7 + r * 3) % 6]
-                                let up = (k * 13 + r * 7 + beat) % 9 == 0
-                                ctx.fill(Path(ellipseIn: CGRect(x: x - 4, y: y + (up ? -1 : 2), width: 8, height: 8)), with: .color(Color(hex: 0xe2b48a)))
-                                ctx.fill(Path(roundedRect: CGRect(x: x - 5, y: y + 9, width: 10, height: 9), cornerRadius: 3),
-                                         with: .color(Color(hex: UInt(hue))))
-                                if up {
-                                    ctx.fill(Path(CGRect(x: x - 6, y: y - 4, width: 2, height: 8)), with: .color(Color(hex: 0xe2b48a)))
-                                    ctx.fill(Path(CGRect(x: x + 4, y: y - 4, width: 2, height: 8)), with: .color(Color(hex: 0xe2b48a)))
-                                }
+                        let skin = GraphicsContext.Shading.color(Color(hex: 0xe2b48a))
+                        CRStands.crowd(ctx, sz) { x, y, r, k in
+                            let up = (k * 13 + r * 7 + beat) % 9 == 0
+                            ctx.fill(Path(ellipseIn: CGRect(x: x - 4, y: y + (up ? -1 : 2), width: 8, height: 8)), with: skin)
+                            if up {
+                                ctx.fill(Path(CGRect(x: x - 6, y: y - 4, width: 2, height: 8)), with: skin)
+                                ctx.fill(Path(CGRect(x: x + 4, y: y - 4, width: 2, height: 8)), with: skin)
                             }
-                        }
+                        } row: { _, _ in }
                     }
                 }
                 HStack(spacing: 0) {

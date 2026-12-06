@@ -535,7 +535,7 @@ struct PigeonPostView: View {
 
     var body: some View {
         ArcadeShell(model: m, spec: GameID.pigeonPost.spec ?? GameSpec(title: "Pigeon Post", mechanic: "", premise: "", game: .pigeonPost),
-                    accent: Lu.sky, onClose: onClose, backdrop: { PPSky() }) {
+                    accent: Lu.sky, onClose: onClose, backdrop: { PPSky(paused: m.phase != .playing) }) {
             VStack(spacing: 10) {
                 HUDSpace(58)
                 letterCard
@@ -1002,22 +1002,26 @@ private extension Color {
     }
 }
 
-/// The sky above the lighthouse: soft dawn blue, drifting clouds, a few gulls.
+/// The sky above the lighthouse: soft dawn blue with drifting clouds. The sky is drawn once; the
+/// clouds are Core Animation sprites (no per-frame work in the app) that hold still off play.
 private struct PPSky: View {
+    var paused = false
+    private static let clouds: [AmbientArt] = [CGSize(width: 130, height: 56), CGSize(width: 180, height: 74)].map { sz in
+        AmbientArt(sz, view: LHCloud(color: .white.opacity(0.85)))
+    }
+
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30)) { tl in
-            let t = tl.date.timeIntervalSinceReferenceDate
-            GeometryReader { g in
-                ZStack {
-                    LinearGradient(colors: [Color(hex: 0x8fd0ef), Color(hex: 0xc9e8f2), Color(hex: 0xf7e2c0)],
-                                   startPoint: .top, endPoint: .bottom)
-                    ForEach(0..<4, id: \.self) { i in
-                        let w = g.size.width
-                        let x = (CGFloat(t) * (8 + CGFloat(i) * 3) + CGFloat(i) * 170).truncatingRemainder(dividingBy: w + 240) - 120
-                        LHCloud(color: .white.opacity(0.85))
-                            .frame(width: 130 + CGFloat(i % 2) * 50, height: 56 + CGFloat(i % 2) * 18)
-                            .position(x: x, y: CGFloat([120, 300, 520, 760][i]) / 874 * g.size.height)
-                    }
+        ZStack {
+            LinearGradient(colors: [Color(hex: 0x8fd0ef), Color(hex: 0xc9e8f2), Color(hex: 0xf7e2c0)],
+                           startPoint: .top, endPoint: .bottom)
+            AmbientLayer(fps: 15, paused: paused) { size in
+                let span = Double(size.width + 240)
+                return (0..<4).map { i in
+                    let speed = 8 + Double(i) * 3, start = Double(i) * 170
+                    return AmbientSprite(art: Self.clouds[i % 2],
+                                         center: CGPoint(x: 0, y: CGFloat([120, 300, 520, 760][i]) / 874 * size.height),
+                                         tracks: [AmbientTrack(keyPath: "position.x", period: span / speed) { t in
+                                             (t * speed + start).truncatingRemainder(dividingBy: span) - 120 }])
                 }
             }
         }
