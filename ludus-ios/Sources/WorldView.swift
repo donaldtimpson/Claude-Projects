@@ -351,11 +351,7 @@ private struct GameTablet: View {
                             .padding(.top, compact ? 0 : 2)
                     }
                     Spacer(minLength: 2)
-                    Image(systemName: "play.fill").font(.system(size: wide ? 19 : 16, weight: .black))
-                        .foregroundStyle(Color(hex: 0xfff3d6))
-                        .frame(width: wide ? 50 : compact ? 38 : 42, height: wide ? 50 : compact ? 38 : 42)
-                        .background(Circle().fill(Prov.red).overlay(Circle().strokeBorder(Page.gilt, lineWidth: 1.5)))
-                        .modifier(Breathe(on: suggested))
+                    PlayDisc(d: wide ? 50 : compact ? 38 : 42, icon: wide ? 19 : 16, breathing: suggested)
                 }
                 .contentShape(Rectangle())
             }
@@ -387,18 +383,43 @@ private struct GameTablet: View {
     }
 }
 
-/// A gentle pulse on the suggested game's play button.
-private struct Breathe: ViewModifier {
-    let on: Bool
-    @State private var up = false
-    func body(content: Content) -> some View {
-        content
-            .scaleEffect(on && up ? 1.12 : 1)
-            .shadow(color: on ? Color(hex: 0xc99a3a).opacity(up ? 0.9 : 0.2) : .clear, radius: up ? 8 : 2)
-            .onAppear {
-                guard on else { return }
-                withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { up = true }
+/// The play button's red disc. On the suggested game it breathes — swells while a gold glow
+/// brightens round it — played by Core Animation on a pre-drawn disc and glow (a SwiftUI
+/// repeatForever pulse re-rendered the whole page every frame: ~9% CPU on an idle world page).
+private struct PlayDisc: View {
+    let d: CGFloat, icon: CGFloat, breathing: Bool
+
+    static func draw(_ ctx: inout GraphicsContext, _ size: CGSize, icon: CGFloat) {
+        let r = CGRect(origin: .zero, size: size)
+        ctx.fill(Path(ellipseIn: r), with: .color(Prov.red))
+        ctx.stroke(Path(ellipseIn: r.insetBy(dx: 0.75, dy: 0.75)), with: .color(Page.gilt), lineWidth: 1.5)
+        ctx.draw(Text(Image(systemName: "play.fill")).font(.system(size: icon, weight: .black)).foregroundColor(Color(hex: 0xfff3d6)),
+                 at: CGPoint(x: r.midX, y: r.midY))
+    }
+
+    var body: some View {
+        if breathing {
+            let d = d, icon = icon
+            let disc = AmbientArt(CGSize(width: d, height: d)) { ctx, size in Self.draw(&ctx, size, icon: icon) }
+            let glow = AmbientArt(CGSize(width: d + 20, height: d + 20)) { ctx, size in
+                let gold = Color(hex: 0xc99a3a)
+                ctx.fill(Path(ellipseIn: CGRect(origin: .zero, size: size)), with: .radialGradient(
+                    Gradient(stops: [.init(color: gold, location: 0.9 * d / (d + 20)), .init(color: gold.opacity(0), location: 1)]),
+                    center: CGPoint(x: size.width / 2, y: size.height / 2), startRadius: 0, endRadius: size.width / 2))
             }
+            AmbientLayer(fps: 30) { size in
+                let c = CGPoint(x: size.width / 2, y: size.height / 2)
+                let swell = AmbientTrack(keyPath: "transform.scale", period: 1.8) { 1 + 0.12 * ambientBreath($0, period: 1.8) }
+                return [
+                    AmbientSprite(art: glow, center: c, opacity: 0.25, tracks: [
+                        swell, AmbientTrack(keyPath: "opacity", period: 1.8) { 0.25 + 0.65 * ambientBreath($0, period: 1.8) }]),
+                    AmbientSprite(art: disc, center: c, tracks: [swell]),
+                ]
+            }
+            .frame(width: d, height: d)
+        } else {
+            Canvas { ctx, size in Self.draw(&ctx, size, icon: icon) }.frame(width: d, height: d)
+        }
     }
 }
 

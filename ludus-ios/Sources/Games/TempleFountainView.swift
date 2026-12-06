@@ -520,7 +520,7 @@ private struct FountainPlay: View {
                 }
                 .frame(width: w, height: h)
 
-                TimelineView(.animation(minimumInterval: 1 / 60, paused: model.phase != .playing)) { tl in
+                TimelineView(.animation(minimumInterval: 1 / 30, paused: model.phase != .playing)) { tl in
                     let lv = model.water
                     let t = tl.date.timeIntervalSinceReferenceDate
                     let pouring = tl.date.timeIntervalSince(model.lastRise) < 0.18

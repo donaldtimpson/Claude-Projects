@@ -726,7 +726,7 @@ struct ForgeView: View {
         ArcadeShell(model: model,
                     spec: GameID.forge.spec ?? GameSpec(title: "Vulcan's Forge", mechanic: "", premise: "", game: .forge),
                     accent: Lu.tangerine, onClose: onClose,
-                    backdrop: { ForgeCave() }) {
+                    backdrop: { ForgeCave(paused: model.phase != .playing) }) {
             ForgePlay(model: model)
         }
     }
@@ -1453,6 +1453,10 @@ private struct Flames: View {
 
 /// Vulcan's forge, deep in the volcano: dark basalt walls, glowing magma cracks, drifting embers.
 private struct ForgeCave: View {
+    var paused = false
+    private static let ember = AmbientArt(CGSize(width: 4, height: 4)) { c, size in
+        c.fill(Path(ellipseIn: CGRect(origin: .zero, size: size)), with: .color(Color(hex: 0xffa040)))
+    }
     var body: some View {
         GeometryReader { g in
             let W = g.size.width, H = g.size.height
@@ -1480,17 +1484,17 @@ private struct ForgeCave: View {
                 }
                 .stroke(Color(hex: 0xff6a1a).opacity(0.7), style: StrokeStyle(lineWidth: 3, lineCap: .round))
                 .shadow(color: .orange, radius: 6)
-                // embers drifting up
-                TimelineView(.animation(minimumInterval: 1.0 / 20)) { tl in
-                    let t = tl.date.timeIntervalSinceReferenceDate
-                    Canvas { c, size in
-                        for i in 0..<18 {
-                            let k = (t * (0.05 + Double(i % 4) * 0.015) + Double(i) * 0.137).truncatingRemainder(dividingBy: 1)
-                            let x = (Double((i * 67) % 100) / 100 + sin(t * 0.7 + Double(i)) * 0.02) * size.width
-                            let y = size.height * (1 - k)
-                            c.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 4, height: 4)),
-                                   with: .color(Color(hex: 0xffa040).opacity(0.8 * (1 - k))))
-                        }
+                // embers drifting up (Core Animation sprites: no per-frame work)
+                AmbientLayer(fps: 20, paused: paused) { size in
+                    (0..<18).map { i in
+                        let sp = 0.05 + Double(i % 4) * 0.015, k0 = Double(i) * 0.137
+                        func k(_ t: Double) -> Double { (t * sp + k0).truncatingRemainder(dividingBy: 1) }
+                        let w = Double(size.width), h = Double(size.height)
+                        return AmbientSprite(art: Self.ember, center: CGPoint(x: Double((i * 67) % 100) / 100 * w + 2, y: 0), tracks: [
+                            AmbientTrack(keyPath: "position.y", period: 1 / sp) { t in h * (1 - k(t)) + 2 },
+                            AmbientTrack(keyPath: "opacity", period: 1 / sp) { t in 0.8 * (1 - k(t)) },
+                            AmbientTrack(keyPath: "transform.translation.x", period: 2 * .pi / 0.7) { t in sin(t * 0.7 + Double(i)) * 0.02 * w },
+                        ])
                     }
                 }
                 // anvil silhouette
