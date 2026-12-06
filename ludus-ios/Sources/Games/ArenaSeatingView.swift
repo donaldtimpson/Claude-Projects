@@ -824,10 +824,11 @@ private struct ASGeom {
         self.n = max(1, n)
         let k = CGFloat(self.n)
         if sight {
-            s = max(10, min(84, (size.width - 10) / (k + 1.3), (size.height - 10) / (k + 1.3)))
+            s = max(10, min(120, (size.width - 10) / (k + 1.3), (size.height - 10) / (k + 1.3)))
             m = s * 0.65
         } else {
-            s = max(10, min(110, (size.width - 28) / k, (size.height - 28) / k))
+            // Capped so a 3×3 doesn't turn into slabs, yet big enough to fill an upright iPad.
+            s = max(10, min(150, (size.width - 28) / k, (size.height - 28) / k))
             m = 0
         }
         origin = CGPoint(x: (size.width - s * k) / 2, y: (size.height - s * k) / 2)
@@ -1152,7 +1153,7 @@ struct ArenaSeatingView: View {
                     accent: Lu.grape, onClose: onClose,
                     backdrop: { ASBackdrop(fill: fillShare, cheer: model.cheerStart).animation(.easeOut(duration: 0.5), value: fillShare) }) {
             VStack(spacing: 8) {
-                HUDSpace(56)
+                HUDSpace(64)
                 ruleStrip
                 GeometryReader { geo in
                     ASBoard(model: model, size: geo.size, dropTarget: dropCell)
@@ -1244,7 +1245,9 @@ struct ArenaSeatingView: View {
             .minimumScaleFactor(0.7)
             .padding(.horizontal, 14).padding(.vertical, 6)
             .frame(maxWidth: .infinity, minHeight: 60, maxHeight: 60)
-            .background(luGlass(16))
+            // Darker than plain glass: mint / sky hint lines must read on the sandy floor.
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(hex: 0x2a1a10).opacity(0.8))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.white.opacity(0.2), lineWidth: 1)))
             .overlay(alignment: .top) {
                 if model.cheerStart != nil {
                     Text("🎉 FULL HOUSE! 🎉").font(luFont(30)).foregroundStyle(Color(hex: Lu.gold))

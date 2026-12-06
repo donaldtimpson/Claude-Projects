@@ -747,9 +747,11 @@ struct PharosBeamView: View {
     var body: some View {
         ArcadeShell(model: m, spec: GameID.pharosBeam.spec ?? GameSpec(title: "Pharos Beam", mechanic: "", premise: "", game: .pharosBeam),
                     accent: Lu.sky, onClose: onClose, backdrop: { PBNight() }) {
+            LudusColumnBleedReader { bleed in
+            let sideBanner = bleed >= 150
             VStack(spacing: 12) {
                 HUDSpace(56)
-                banner
+                if !sideBanner { banner(side: false) }
                 GeometryReader { geo in
                     let R = min(geo.size.width, geo.size.height) / 2 - 16
                     disc(R).position(x: geo.size.width / 2, y: geo.size.height / 2)
@@ -757,6 +759,15 @@ struct PharosBeamView: View {
                 footer.frame(height: 54)
             }
             .padding(.horizontal, 14).padding(.bottom, 8)
+            // Sideways tablet: the signal note hangs in the left rail, under ✕ ?, and the lamp
+            // room's disc takes the column's whole height.
+            .overlay(alignment: .topLeading) {
+                if sideBanner {
+                    let w = bleed - 32
+                    banner(side: true).frame(width: w).offset(x: -(14 + 10 + w), y: 96)
+                }
+            }
+            }
         }
         // A task, not a Timer stored on this struct (that was rebuilt on every redraw).
         .task {
@@ -772,24 +783,34 @@ struct PharosBeamView: View {
     }
 
     /// The call: a signal note pinned up in the lamp room.
-    private var banner: some View {
+    private func banner(side: Bool) -> some View {
         let r = m.round
-        return HStack(spacing: 12) {
-            Text(r.traveller).font(.system(size: 42))
-                .rotationEffect(.degrees(bob ? -6 : 6))
-                .frame(width: 54)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(r.lead.uppercased()).font(luFont(11, .heavy)).tracking(1.4).foregroundStyle(Color(hex: lhInkSoft))
-                Text(r.title).font(luSerif(30, .black)).foregroundStyle(Color(hex: lhInk))
-                    .lineLimit(1).minimumScaleFactor(0.5)
-                if !r.sub.isEmpty {
-                    Text(r.sub).font(luFont(13, .bold)).foregroundStyle(Color(hex: lhInkSoft))
-                        .lineLimit(1).minimumScaleFactor(0.6)
+        let stack = side ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))
+        return stack {
+            HStack {
+                Text(r.traveller).font(.system(size: 42))
+                    .rotationEffect(.degrees(bob ? -6 : 6))
+                    .frame(width: 54)
+                if side {
+                    Spacer(minLength: 0)
+                    LibrarySpeakerButton(size: 40) { LibraryVoice.say(r.spoken) }
                 }
             }
-            Spacer(minLength: 0)
-            LibrarySpeakerButton(size: 40) { LibraryVoice.say(r.spoken) }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(r.lead.uppercased()).font(luFont(side ? 12 : 11, .heavy)).tracking(1.4).foregroundStyle(Color(hex: lhInkSoft))
+                Text(r.title).font(luSerif(30, .black)).foregroundStyle(Color(hex: lhInk))
+                    .lineLimit(side ? 2 : 1).minimumScaleFactor(0.5)
+                if !r.sub.isEmpty {
+                    Text(r.sub).font(luFont(side ? 14 : 13, .bold)).foregroundStyle(Color(hex: lhInkSoft))
+                        .lineLimit(side ? 3 : 1).minimumScaleFactor(0.6)
+                }
+            }
+            if !side {
+                Spacer(minLength: 0)
+                LibrarySpeakerButton(size: 40) { LibraryVoice.say(r.spoken) }
+            }
         }
+        .padding(.bottom, side && m.perQ > 0 ? 10 : 0)
         .padding(.horizontal, 14).padding(.vertical, 10)
         .frame(maxWidth: .infinity, minHeight: 84)
         .background(LHParchment())

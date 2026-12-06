@@ -316,10 +316,14 @@ struct GalleyDrumView: View {
     var body: some View {
         ArcadeShell(model: model, spec: GameID.galleyDrum.spec!, accent: Lu.tangerine, onClose: onClose,
                     backdrop: { GDSea() }) {
+            // A short stage (an iPad held sideways, any phone shorter than a Pro Max): the ship, map and drum give up
+            // some height so the drum stays on screen.
+            GeometryReader { g in
+            let short = g.size.height < 800
             VStack(spacing: 6) {
                 HUDSpace(58)
-                GDShip(model: model).frame(height: 230)
-                GDCards(model: model).frame(height: 92)
+                GDShip(model: model).frame(height: short ? 172 : 230)
+                GDCards(model: model).frame(height: 100)
                 ZStack {
                     if let l = model.lesson {
                         Text(l).font(luFont(16, .heavy)).foregroundStyle(Color(hex: 0xffe6a0))
@@ -332,11 +336,12 @@ struct GalleyDrumView: View {
                 }
                 .frame(height: 44)
                 Spacer(minLength: 0)
-                GDVoyage(model: model).frame(height: 128)
+                GDVoyage(model: model).frame(height: short ? 104 : 128)
                 Spacer(minLength: 0)
-                GDDrum(model: model).frame(height: 236).padding(.bottom, 4)
+                GDDrum(model: model).frame(height: short ? 176 : 236).padding(.bottom, 4)
             }
             .padding(.horizontal, 12)
+            }
         }
         .theatreSound(playing: model.phase == .playing)
     }
@@ -593,7 +598,7 @@ private struct GDCards: View {
                     }
                 }
             }
-            Text(hidden ? " " : c.label).font(luFont(small ? 11 : 14, .black)).foregroundStyle(Color(hex: 0x4a2a10))
+            Text(hidden ? " " : c.label).font(luFont(small ? 14 : 19, .black)).foregroundStyle(Color(hex: 0x4a2a10))
                 .lineLimit(1).minimumScaleFactor(0.5)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -740,13 +745,13 @@ private struct GDVoyage: View {
                         .position(x: lane(Double(i) / Double(per)), y: h * 0.42)
                 }
                 // Ports
-                Text(from).font(luFont(12, .heavy)).foregroundStyle(Color(hex: 0xf3e3c0).opacity(0.85))
+                Text(from).font(luFont(14, .heavy)).foregroundStyle(Color(hex: 0xf3e3c0).opacity(0.9))
                     .lineLimit(1).fixedSize()
                     .frame(width: w - 16, alignment: .leading)
                     .position(x: w / 2, y: h * 0.13)
                 GDLighthouse().frame(width: 26, height: 46)
                     .position(x: w * 0.92, y: h * 0.5)
-                Text("⚓ " + to).font(luFont(13, .black)).foregroundStyle(Color(hex: Lu.gold))
+                Text("⚓ " + to).font(luFont(15, .black)).foregroundStyle(Color(hex: Lu.gold))
                     .lineLimit(1).fixedSize()
                     .frame(width: w - 16, alignment: .trailing)
                     .position(x: w / 2, y: h * 0.13)

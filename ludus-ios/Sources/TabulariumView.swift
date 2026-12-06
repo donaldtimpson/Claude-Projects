@@ -61,20 +61,24 @@ struct TabulariumView: View {
                 LinearGradient(colors: [Tb.red, Tb.redDeep], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
                 if landscape {
                     HStack(alignment: .top, spacing: 28) {
-                        VStack(spacing: 14) {
+                        // The back button and sound switch stay put; the rest scrolls if it must.
+                        VStack(spacing: 10) {
                             topBar(wide: true)
-                            Spacer(minLength: 0)
-                            ladder(vertical: true)
-                            Spacer(minLength: 0)
-                            playerButton(wide: true)
-                            duelButton(wide: true)
+                            ScrollView(showsIndicators: false) {
+                                VStack(spacing: 14) {
+                                    ladder()
+                                    playerButton(wide: true)
+                                    duelButton(wide: true)
+                                }
+                                .padding(.bottom, 12)
+                            }
                         }
-                        .frame(width: 320)
+                        .frame(width: 360)
                         ScrollView(showsIndicators: false) {
                             wall(columns: 2, wide: true, emblem: 54)
                                 .frame(minHeight: geo.size.height - 24)
                         }
-                        .frame(width: geo.size.width - 320 - 3 * 28)
+                        .frame(width: geo.size.width - 360 - 3 * 28)
                     }
                     .padding(.vertical, 12)
                     .frame(width: geo.size.width, height: geo.size.height)
@@ -82,7 +86,7 @@ struct TabulariumView: View {
                     ScrollView(showsIndicators: false) {
                         VStack(spacing: 16) {
                             topBar(wide: wide)
-                            ladder(vertical: false, compact: wide)
+                            ladder()
                             wall(columns: wide ? 2 : 1, wide: wide, emblem: wide ? 44 : 54)
                             HStack(spacing: 10) {
                                 playerButton(wide: wide)
@@ -193,37 +197,24 @@ struct TabulariumView: View {
 
     // MARK: The rank ladder
 
-    /// Vertical (sideways iPad): the four gilt rank inscriptions as rungs, Consul at the top, the
-    /// child's rung on a plate, the climb to the next as a bar between. Horizontal (upright): the
-    /// current inscription large over a four-stop track (`compact`, upright iPad: side by side, so
-    /// the whole wall fits below).
-    private func ladder(vertical: Bool, compact: Bool = false) -> some View {
+    /// One picture per rank, so a child who can't read the inscriptions still sees the climb.
+    static let rankPictures = ["🌱", "🛡️", "⚔️", "🐎", "🦅", "🏛️", "👑"]
+
+    /// The rank as a 7-year-old sees it: the gilt inscription (tap to hear it), a staircase of
+    /// pictures with the child's seal on their step, and the way to the next step as coins to fill.
+    /// Underneath, smaller, the numbers for older children. One design for every shape (sideways
+    /// it sits in the scrolling left column).
+    private func ladder() -> some View {
         let earned = LudusEconomy.aureiEarned
         let rank = LudusEconomy.rank
-        return VStack(spacing: vertical ? 8 : 12) {
-            if vertical {
-                ForEach((0..<LudusEconomy.rankSteps.count).reversed(), id: \.self) { i in
-                    if i == rank.index + 1 { nextBar(rank: rank, earned: earned) }
-                    rung(i, rank: rank)
-                }
-            } else if compact {
-                HStack(spacing: 18) {
-                    VStack(spacing: 6) {
-                        Button(action: announce) { rankArt(rank.index, width: 220) }.buttonStyle(PlaqueButtonStyle())
-                        nextBar(rank: rank, earned: earned, short: true)
-                    }
-                    .frame(width: 230)
-                    track(rank: rank)
-                }
-            } else {
-                Button(action: announce) { rankArt(rank.index, width: 300) }.buttonStyle(PlaqueButtonStyle())
-                    .accessibilityLabel("Rank: \(rank.name). Hear it")
-                track(rank: rank)
-                nextBar(rank: rank, earned: earned)
-            }
-            laurelTally(explain: !compact)
+        return VStack(spacing: 12) {
+            Button(action: announce) { rankArt(rank.index, width: 280) }.buttonStyle(PlaqueButtonStyle())
+                .accessibilityLabel("Rank: \(rank.name). Hear it")
+            stairs(rank: rank)
+            nextBar(rank: rank, earned: earned)
+            laurelTally()
         }
-        .padding(vertical ? 12 : compact ? 14 : 16)
+        .padding(16)
         .background(RoundedRectangle(cornerRadius: 18).fill(Color.black.opacity(0.18))
             .overlay(RoundedRectangle(cornerRadius: 18).stroke(Tb.gold.opacity(0.45), lineWidth: 1)))
     }
@@ -234,117 +225,110 @@ struct TabulariumView: View {
             .frame(width: width, height: width * 0.2).clipped()
     }
 
-    private func rung(_ i: Int, rank: LudusEconomy.Rank) -> some View {
-        let here = i == rank.index
-        let reached = i <= rank.index
-        let need = LudusEconomy.rankSteps[i].1
-        return HStack(spacing: 0) {
-            rankArt(i, width: 244).opacity(reached ? 1 : 0.4).saturation(reached ? 1 : 0.2)
-            Spacer(minLength: 0)
-            Group {
-                if here {
-                    Text("YOU").font(luCinzel(15)).tracking(1.5).foregroundStyle(Tb.ink)
-                        .padding(.horizontal, 10).padding(.vertical, 5)
-                        .background(Capsule().fill(Tb.gold))
-                } else if !reached {
-                    HStack(spacing: 4) {
-                        Image("CoinGold").resizable().frame(width: 18, height: 18)
-                        Text("\(need)").font(luCinzel(16, bold: true)).foregroundStyle(Tb.parchment.opacity(0.75))
-                    }
-                } else {
-                    Image(systemName: "checkmark").font(.system(size: 16, weight: .heavy)).foregroundStyle(Tb.gold)
-                }
-            }
-            .frame(width: 66)
-        }
-        .padding(.vertical, 7)
-        .background(RoundedRectangle(cornerRadius: 12).fill(here ? Tb.redDeep : .clear)
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(here ? Tb.gold : .clear, lineWidth: 1.5)))
-    }
-
-    private func track(rank: LudusEconomy.Rank) -> some View {
+    /// Seven steps rising left to right, each with its rank's picture; the child's seal stands on
+    /// theirs. Tap a step to hear its name and price.
+    private func stairs(rank: LudusEconomy.Rank) -> some View {
         let steps = LudusEconomy.rankSteps
-        return HStack(alignment: .top, spacing: 0) {
+        return HStack(alignment: .bottom, spacing: 4) {
             ForEach(Array(steps.enumerated()), id: \.offset) { i, step in
-                VStack(spacing: 4) {
-                    Circle().fill(i <= rank.index ? Tb.gold : Tb.redDeep)
-                        .overlay(Circle().stroke(Tb.gold, lineWidth: 1.5))
-                        .frame(width: i == rank.index ? 22 : 16, height: i == rank.index ? 22 : 16)
-                        .frame(height: 22)
-                    // Seven ranks are too many names for one row: alternate rows, each label free to be
-                    // wider than its column (its neighbours sit on the other row).
-                    VStack(spacing: 2) {
-                        Text(step.0).font(luCinzel(12, bold: true))
-                            .foregroundStyle(Tb.parchment.opacity(i <= rank.index ? 1 : 0.55))
-                            .lineLimit(1).fixedSize()
-                        HStack(spacing: 3) {
-                            Image("CoinGold").resizable().frame(width: 12, height: 12)
-                            Text("\(step.1)").font(luGaramond(13, semibold: true)).foregroundStyle(Tb.parchment.opacity(0.7))
+                let here = i == rank.index, reached = i <= rank.index
+                Button {
+                    Haptics.light()
+                    ShellVoice.say(here ? "You are a \(step.0)!"
+                                   : reached ? "\(step.0). You've been one!"
+                                   : "\(step.0). \(LudusEconomy.gold(step.1)) from laurels.")
+                } label: {
+                    VStack(spacing: 3) {
+                        if here, let p = profiles.current {
+                            PlayerSeal(profile: p, size: 30)
+                        } else if here {
+                            Image(systemName: "arrowtriangle.down.fill").font(.system(size: 14, weight: .black))
+                                .foregroundStyle(Tb.gold)
                         }
+                        Text(Self.rankPictures[i]).font(.system(size: here ? 34 : 24))
+                            .saturation(reached ? 1 : 0)
+                            .opacity(reached ? 1 : 0.6)
+                        RoundedRectangle(cornerRadius: 5)
+                            .fill(reached ? AnyShapeStyle(LinearGradient(colors: [Color(hex: 0xf3cb5c), Color(hex: 0xc78c24)],
+                                                                         startPoint: .top, endPoint: .bottom))
+                                          : AnyShapeStyle(Tb.redDeep))
+                            .overlay(RoundedRectangle(cornerRadius: 5).stroke(Tb.gold.opacity(reached ? 0.9 : 0.5), lineWidth: 1.2))
+                            .frame(height: 10 + CGFloat(i) * 7)
                     }
-                    .fixedSize()
-                    .padding(.top, i % 2 == 1 ? 34 : 0)
-                    .frame(width: 10, alignment: .top)
+                    .frame(maxWidth: .infinity)
+                    .contentShape(Rectangle())
                 }
-                .frame(maxWidth: .infinity)
+                .buttonStyle(PlaqueButtonStyle())
+                .accessibilityLabel(here ? "\(step.0): you are here" : step.0)
             }
         }
-        .background(alignment: .top) {
-            Rectangle().fill(Tb.gold.opacity(0.5)).frame(height: 2).padding(.horizontal, 40).padding(.top, 10)
-        }
+        .frame(maxWidth: 400)
     }
 
-    /// The climb to the next rank, in aurei.
-    @ViewBuilder private func nextBar(rank: LudusEconomy.Rank, earned: Int, short: Bool = false) -> some View {
+    /// The climb to the next rank: this rank's picture → coins to fill → the next one's. Coins as
+    /// slots when there are few enough to count; a bar beyond that. The words come smaller, after.
+    @ViewBuilder private func nextBar(rank: LudusEconomy.Rank, earned: Int) -> some View {
         if let next = rank.next {
             let prev = LudusEconomy.rankSteps[rank.index].1
-            let f = CGFloat(earned - prev) / CGFloat(max(1, next - prev))
+            let span = max(1, next - prev), have = max(0, min(span, earned - prev))
+            let to = LudusEconomy.rankSteps[rank.index + 1].0
             VStack(spacing: 6) {
-                GeometryReader { g in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Tb.redDeep).overlay(Capsule().stroke(Tb.gold.opacity(0.6), lineWidth: 1))
-                        Capsule().fill(LinearGradient(colors: [Color(hex: 0xf3cb5c), Color(hex: 0xc78c24)], startPoint: .top, endPoint: .bottom))
-                            .frame(width: max(14, g.size.width * min(1, f)))
+                HStack(spacing: 8) {
+                    Text(Self.rankPictures[rank.index]).font(.system(size: 30))
+                    if span <= 10 {
+                        HStack(spacing: 3) {
+                            ForEach(0..<span, id: \.self) { k in
+                                if k < have {
+                                    Image("CoinGold").resizable().frame(width: 24, height: 24)
+                                } else {
+                                    Circle().strokeBorder(Tb.gold.opacity(0.55), style: StrokeStyle(lineWidth: 1.6, dash: [3, 2]))
+                                        .frame(width: 24, height: 24)
+                                }
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                    } else {
+                        GeometryReader { g in
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(Tb.redDeep).overlay(Capsule().stroke(Tb.gold.opacity(0.6), lineWidth: 1))
+                                Capsule().fill(LinearGradient(colors: [Color(hex: 0xf3cb5c), Color(hex: 0xc78c24)], startPoint: .top, endPoint: .bottom))
+                                    .frame(width: max(18, g.size.width * CGFloat(have) / CGFloat(span)))
+                                Image("CoinGold").resizable().frame(width: 22, height: 22).padding(.leading, -2)
+                            }
+                        }
+                        .frame(height: 18)
                     }
+                    Image(systemName: "arrow.right").font(.system(size: 15, weight: .heavy)).foregroundStyle(Tb.gold)
+                    Text(Self.rankPictures[rank.index + 1]).font(.system(size: 30)).saturation(0.3).opacity(0.8)
                 }
-                .frame(height: 14)
-                HStack(spacing: 5) {
-                    Image("CoinGold").resizable().frame(width: 18, height: 18)
-                    let more = "\(next - earned) more aure\(next - earned == 1 ? "us" : "i")"
-                    let to = LudusEconomy.rankSteps[rank.index + 1].0
-                    Text(short ? "\(more) → \(to)" : "\(more) to become \(to)")
-                        .font(luGaramond(16, semibold: true)).foregroundStyle(Tb.parchment)
-                        .lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.85)
-                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(have) of \(span) gold coins to become \(to)")
+                Text("\(next - earned) more aure\(next - earned == 1 ? "us" : "i") to become \(to)")
+                    .font(luGaramond(14, semibold: true)).foregroundStyle(Tb.parchment.opacity(0.7))
+                    .multilineTextAlignment(.center)
             }
-            .padding(.horizontal, 6).padding(.vertical, 4)
+            .padding(.horizontal, 4)
         } else {
-            Text(short ? "Ave, Caesar!" : "The highest rank in Rome. Ave, Caesar!").font(luGaramond(17, semibold: true)).foregroundStyle(Tb.parchment)
+            Text("The highest rank in Rome. Ave, Caesar!").font(luGaramond(17, semibold: true)).foregroundStyle(Tb.parchment)
                 .multilineTextAlignment(.center)
         }
     }
 
     /// Laurels held and still to win, across the arcade — and what each is worth.
-    private func laurelTally(explain: Bool) -> some View {
+    private func laurelTally() -> some View {
         let (held, total) = Self.laurels
         let left = total - held
         return VStack(spacing: 3) {
             HStack(spacing: 6) {
-                LaurelPair(size: 15).foregroundStyle(Tb.gold)
+                LaurelPair(size: 18).foregroundStyle(Tb.gold)
                 Text(left == 0 ? "Every laurel won!" : "\(held) of \(total) laurels")
-                    .font(luGaramond(17, semibold: true)).foregroundStyle(Tb.parchment)
-                if !explain {
-                    Text("· gold coins: bronze +1, silver +2, gold +3")
-                        .font(luGaramond(15)).foregroundStyle(Tb.parchment.opacity(0.75))
-                }
+                    .font(luGaramond(19, semibold: true)).foregroundStyle(Tb.parchment)
             }
-            if explain {
-                Text("Laurels earn gold aurei: 1 for bronze, 2 more for silver, 3 more for gold — 6 a game")
-                    .font(luGaramond(14)).foregroundStyle(Tb.parchment.opacity(0.75))
-                    .multilineTextAlignment(.center)
-            }
+            Text("Laurels earn gold aurei: 1 for bronze, 2 more for silver, 3 more for gold — 6 a game")
+                .font(luGaramond(13)).foregroundStyle(Tb.parchment.opacity(0.65))
+                .multilineTextAlignment(.center)
         }
-        .padding(.top, explain ? 4 : 0)
+        .padding(.top, 2)
     }
 
     // MARK: The laurel wall

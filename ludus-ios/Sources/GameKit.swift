@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // MARK: - GameKit — the shared arcade run + the advancement system
 //
@@ -87,7 +88,12 @@ struct ArcadeResult {
     var bestBefore: Int = 0, bestAfter: Int = 0
     /// The run ended because the hearts ran out (rather than the child leaving).
     var outOfHearts = false
+    /// The best laurel already celebrated mid-run (its own moment, `LaurelMoment`).
+    var medalCelebrated: Medal = .none
     var newMedal: Bool { medalAfter > medalBefore }
+    /// A laurel won this run that the game-over card still has to announce (one won mid-run had
+    /// its moment already: the card then leads with the coins instead of saying it again).
+    var freshMedal: Bool { medalAfter > max(medalBefore, medalCelebrated) }
     var newBestLevel: Bool { bestAfter > bestBefore && bestBefore > 0 }
 }
 
@@ -137,6 +143,11 @@ class ArcadeModel: ObservableObject {
     /// A game whose live objects were placed in absolute points of the OLD play area (fruit
     /// mid-flight, tiles mid-fall) returns true, and the shell pauses it on a change of shape.
     var pausesOnRelayout: Bool { false }
+    /// The shell's idle nudge (a first-timer at level I who hasn't touched for a while hears the
+    /// how-to again and sees a hand pulse over the play area) may fire right now. A game whose
+    /// level I has long stretches of watching or listening (a melody, a sequence being shown)
+    /// returns false while they play.
+    var idleNudgeOK: Bool { true }
 
     init(key: String, goal: GameGoal? = nil) {
         self.key = key
@@ -354,7 +365,7 @@ class ArcadeModel: ObservableObject {
                               level: level, startLevel: startLevel, newBest: isBest,
                               medalBefore: before, medalAfter: after,
                               bestBefore: bestAtStart, bestAfter: LudusProgress.maxLevel(key),
-                              outOfHearts: hearts <= 0)
+                              outOfHearts: hearts <= 0, medalCelebrated: medalSoFar)
         phase = .over
         if Self.live === self { Self.live = nil }
         // (A laurel won mid-run already had its fanfare.)
@@ -450,10 +461,15 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
     @State private var pursePulse = 0
     @State private var levelPulse = 0
     @State private var heartsNotice = false
+    /// Idle nudge (first-timers at level I): when the run last moved (an answer, a miss, the start),
+    /// how many nudges this run has had, and the hand currently shown.
+    @State private var lastAct = Date()
+    @State private var nudges = 0
+    @State private var nudgeHand = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        LudusStage { stage }
+        LudusStage(arcade: true) { stage }
         .statusBarHidden(true)
         .onChange(of: scenePhase) { p in
             if p != .active { model.pause() }
@@ -476,19 +492,26 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
             // (or drawn a second time) behind it.
             // One branch for both shapes (column or full screen), so a turn of the iPad keeps the
             // game's views — and their state — alive instead of rebuilding them.
-            if model.phase != .intro {
+            // Under a game-over card that celebrates a laurel, the scene alone: the run usually
+            // ended on a miss, and the game's frowning "wrong" state doesn't belong under a wreath.
+            if model.phase != .intro && !(model.phase == .over && model.result?.newMedal == true) {
                 content
                     .environment(\.ludusHUDOnTop, !layout.column)
                     .environment(\.ludusColumnBleed, layout.bleed)
                     .frame(width: layout.column ? ArcadeLayout.columnWidth : nil)
                     .frame(maxWidth: .infinity)
             }
-            if layout.column { rails } else { hud }
+            if layout.column { rails(layout) } else if layout.landscape { cornerHUD } else { hud }
             // Coins flying from the play area into the purse.
             ForEach(coins) { c in
                 CoinSprite(coin: c, to: CGPoint(x: purseFrame.midX, y: purseFrame.midY))
             }
             .allowsHitTesting(false)
+            if nudgeHand && model.phase == .playing {
+                IdleNudgeHand()
+                    .position(x: size.width / 2, y: size.height * 0.66)
+                    .transition(.opacity)
+            }
             if model.phase == .intro { intro(layout) }
             if model.phase == .celebrating, let m = model.celebration {
                 LaurelMoment(spec: spec, medal: m, goal: model.goal, maxWidth: layout.cardWidth,
@@ -524,6 +547,10 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
         .onPreferenceChange(PurseFrameKey.self) { purseFrame = $0 }
         .onChange(of: model.pays) { _ in flyCoins(size: size) }
         .onChange(of: model.levelUps) { _ in levelPulse += 1 }
+        // Anything the run does counts as the child acting (see `idleNudges`).
+        .onChange(of: model.score) { _ in lastAct = Date() }
+        .onChange(of: model.lastMiss) { _ in lastAct = Date() }
+        .task { await idleNudges() }
         .onChange(of: model.level) { lv in
             // Level 1 was practice; from 2 a miss costs a heart — say so, once per run.
             guard lv == 2, model.startLevel == 1, showHearts, model.phase == .playing else { return }
@@ -572,6 +599,47 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
             }
         }
         #endif
+    }
+
+    // MARK: Idle nudge
+    //
+    // A first-timer at level I who sits still (no touch, no answer) for ~6 s hears the how-to again,
+    // one step per nudge, and sees a hand pulse over the middle of the play area. Purely a hint: it
+    // never taps, answers or scores, and stops after three nudges a run. Generic — no game code.
+
+    /// The nudge may fire: a first or second run, started at level I and still on it, playing.
+    private var nudgeEligible: Bool {
+        model.phase == .playing && model.level == 1 && model.startLevel == 1
+            && LudusPlays.count(model.key) <= 2 && LudusProgress.maxLevel(model.key) <= 1
+            && !spec.howTo.isEmpty && model.idleNudgeOK
+    }
+
+    private func idleNudges() async {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["LUDUS_BOT"] != nil { return }
+        #endif
+        // Only a first-timer's run can be nudged: nobody else gets the touch watcher at all.
+        guard LudusPlays.count(model.key) <= 2, LudusProgress.maxLevel(model.key) <= 1 else { return }
+        TouchClock.install()
+        var wasPlaying = false
+        while !Task.isCancelled {
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            let playing = model.phase == .playing
+            // Coming (back) into play — the start, a resume — restarts the quiet clock.
+            if playing && !wasPlaying { lastAct = Date() }
+            wasPlaying = playing
+            if model.phase == .intro { nudges = 0 }
+            guard nudgeEligible, nudges < 3, !LibraryVoice.speaking else { continue }
+            let quiet = Date().timeIntervalSince(max(lastAct, TouchClock.last))
+            guard quiet >= (nudges == 0 ? 6 : 12) else { continue }
+            let step = spec.howTo[nudges % spec.howTo.count]
+            nudges += 1
+            lastAct = Date()
+            ShellVoice.say(step.text)
+            withAnimation(.easeOut(duration: 0.25)) { nudgeHand = true }
+            try? await Task.sleep(nanoseconds: 2_600_000_000)
+            withAnimation(.easeIn(duration: 0.3)) { nudgeHand = false }
+        }
     }
 
     // MARK: Intro → 3-2-1 → play
@@ -718,24 +786,43 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
         .opacity(model.phase == .playing ? 1 : 0)
     }
 
-    /// Landscape tablet: the HUD moves off the play column into the side rails, a size up.
-    private var rails: some View {
-        HStack(alignment: .top, spacing: 0) {
+    /// Landscape tablet: the HUD moves off the play column into the side rails, a size up, the
+    /// laurel path as wide as its rail allows.
+    private func rails(_ layout: ArcadeLayout) -> some View {
+        let k = ArcadeLayout.railScale
+        return HStack(alignment: .top, spacing: 0) {
             HStack(spacing: 10) {
                 LudusCloseButton { pauseRun() }
                 HelpButton { openHelp() }
             }
-            .scaleEffect(1.3, anchor: .topLeading)
-            .padding(.leading, 20).padding(.top, 16)
-            Spacer(minLength: ArcadeLayout.columnWidth)
+            .scaleEffect(k, anchor: .topLeading)
+            .padding(.leading, 16).padding(.top, 16)
+            Spacer(minLength: 0)
             VStack(alignment: .trailing, spacing: 12) {
-                path.frame(width: 200)
+                path.frame(width: layout.railPathWidth)
                 status
             }
-            .scaleEffect(1.3, anchor: .topTrailing)
-            .padding(.trailing, 20).padding(.top, 16)
+            .scaleEffect(k, anchor: .topTrailing)
+            .padding(.trailing, 16).padding(.top, 16)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .opacity(model.phase == .playing ? 1 : 0)
+    }
+
+    /// Landscape tablet, wide game: the phone's HUD row, kept to the corners (the laurel path at
+    /// rail size, not stretched across the screen), so ✕ and ? stay big and the middle is play.
+    private var cornerHUD: some View {
+        VStack {
+            HStack(alignment: .top, spacing: 8) {
+                LudusCloseButton { pauseRun() }
+                HelpButton { openHelp() }
+                Spacer(minLength: 0)
+                path.frame(width: ArcadeLayout.cornerPathWidth)
+                status
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 14).padding(.top, 6)
         .opacity(model.phase == .playing ? 1 : 0)
     }
 }
@@ -746,8 +833,14 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
 /// rails, which carry the HUD. Naturally wide games (`wideGames`) keep the full width.
 struct ArcadeLayout: Equatable {
     static let columnWidth: CGFloat = 600
+    /// The least each side rail keeps beside the column (stage points): room for ✕ ? and the path.
+    static let minRail: CGFloat = 170
+    /// Rail HUD pieces draw a size up from the phone's.
+    static let railScale: CGFloat = 1.12
+    /// The laurel path in a wide game's corner HUD.
+    static let cornerPathWidth: CGFloat = 210
     /// Games whose play field is horizontal (number lines, maps, races): full width sideways.
-    static let wideGames: Set<GameID> = [.ballista, .zooFerry, .agrippaMap, .pigeonPost, .pharosBeam]
+    static let wideGames: Set<GameID> = [.ballista, .zooFerry, .agrippaMap, .pigeonPost, .pianoMouse]
 
     let landscape: Bool
     let column: Bool
@@ -758,6 +851,8 @@ struct ArcadeLayout: Equatable {
         column = landscape && !wide
         bleed = column ? max(0, (size.width - Self.columnWidth) / 2) : 0
     }
+    /// The laurel path's width in a side rail (before `railScale`): what the rail leaves.
+    var railPathWidth: CGFloat { min(220, max(120, (bleed - 32) / Self.railScale)) }
     /// Pause / game-over card width.
     var cardWidth: CGFloat { landscape ? 540 : 440 }
     // A change of shape (not a resize within it) is what pauses a run.
@@ -796,6 +891,44 @@ private struct LudusBleed: ViewModifier {
     func body(content: Content) -> some View { content.padding(.horizontal, -bleed) }
 }
 
+/// Reads `ludusColumnBleed` for play content written straight inside `ArcadeShell { … }` (the
+/// game view's own body sits outside the shell, where the value isn't set yet).
+struct LudusColumnBleedReader<C: View>: View {
+    @Environment(\.ludusColumnBleed) private var bleed
+    @ViewBuilder let content: (CGFloat) -> C
+    var body: some View { content(bleed) }
+}
+
+extension View {
+    /// For a painted scene laid out in the column's own proportions (so it can't just be widened):
+    /// a mirror image of it on each side of the column, so its sky, walls and ground run on
+    /// seamlessly past the edges. Decoration only (no taps); nothing at all outside the column.
+    func ludusMirrorBleed() -> some View { modifier(LudusMirrorBleed()) }
+}
+
+private struct LudusMirrorBleed: ViewModifier {
+    @Environment(\.ludusColumnBleed) private var bleed
+    func body(content: Content) -> some View {
+        content.background {
+            if bleed > 0 {
+                GeometryReader { g in
+                    let w = g.size.width, h = g.size.height
+                    ZStack {
+                        ForEach([-1.0, 1.0], id: \.self) { side in
+                            content
+                                .frame(width: w, height: h)
+                                .scaleEffect(x: -1, y: 1)
+                                .offset(x: side * w)
+                        }
+                    }
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                }
+            }
+        }
+    }
+}
+
 /// The gap a game leaves at the top of its play area for the shell's HUD row. Shrinks
 /// to a small margin when the HUD lives in the side rails instead.
 struct HUDSpace: View {
@@ -818,10 +951,18 @@ struct LudusStage<Content: View>: View {
     /// Sideways tablets lay out on a shorter stage, so they still scale up (11" ≈ 1.03×, 13" ≈ 1.28×)
     /// rather than dropping to phone point sizes on a big screen.
     static var landscapeDesignHeight: CGFloat { 800 }
+    /// A game held sideways plays on a shorter stage still, so its pieces come out about 1.2× on an
+    /// 11" iPad (1.45× on a 13"): the column game's play area is then ~720 × 820 pt instead of a
+    /// phone-sized 615. The stage is kept at least `arcadeMinWidth` wide, so the 600-pt column
+    /// always has its rails beside it (that caps the 13" scale).
+    static var arcadeLandscapeHeight: CGFloat { 680 }
+    static var arcadeMinWidth: CGFloat { ArcadeLayout.columnWidth + 2 * ArcadeLayout.minRail }
     /// 1 on phones (and narrow windows); height ÷ the design height on wider screens.
-    static func scale(width: CGFloat, height: CGFloat) -> CGFloat {
+    static func scale(width: CGFloat, height: CGFloat, arcade: Bool = false) -> CGFloat {
         if width < 600 { return 1 }
-        return max(1, height / (height >= width ? designHeight : landscapeDesignHeight))
+        if height >= width { return max(1, height / designHeight) }
+        if arcade { return max(1, min(height / arcadeLandscapeHeight, width / arcadeMinWidth)) }
+        return max(1, height / landscapeDesignHeight)
     }
     /// The whole screen in stage points (for code that must size against the physical screen).
     static var screen: CGSize {
@@ -830,14 +971,20 @@ struct LudusStage<Content: View>: View {
         return CGSize(width: b.width / k, height: b.height / k)
     }
 
+    /// A game (`ArcadeShell`): the shorter sideways stage (`arcadeLandscapeHeight`).
+    var arcade = false
     @ViewBuilder let content: () -> Content
+
+    init(arcade: Bool = false, @ViewBuilder content: @escaping () -> Content) {
+        self.arcade = arcade; self.content = content
+    }
 
     var body: some View {
         GeometryReader { g in
             let ins = g.safeAreaInsets
             let w = g.size.width + ins.leading + ins.trailing
             let h = g.size.height + ins.top + ins.bottom
-            let k = Self.scale(width: w, height: h)
+            let k = Self.scale(width: w, height: h, arcade: arcade)
             if k == 1 {
                 content().coordinateSpace(name: Self.space)
             } else {
@@ -867,6 +1014,66 @@ extension ArcadeShell where Backdrop == LudusBackground {
     }
 }
 
+
+// MARK: - Idle nudge pieces
+
+/// When the screen was last touched, anywhere (for the shell's idle nudge). A watcher on the window
+/// sees every touch begin and move without ever recognizing, delaying or cancelling anything.
+@MainActor
+enum TouchClock {
+    private(set) static var last = Date.distantPast
+    static func touched() { last = Date() }
+
+    static func install() {
+        for scene in UIApplication.shared.connectedScenes {
+            guard let ws = scene as? UIWindowScene else { continue }
+            for w in ws.windows where !(w.gestureRecognizers ?? []).contains(where: { $0 is TouchWatcher }) {
+                w.addGestureRecognizer(TouchWatcher())
+            }
+        }
+    }
+
+    private final class TouchWatcher: UIGestureRecognizer, UIGestureRecognizerDelegate {
+        init() {
+            super.init(target: nil, action: nil)
+            cancelsTouchesInView = false
+            delaysTouchesBegan = false
+            delaysTouchesEnded = false
+            delegate = self
+        }
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) { TouchClock.touched() }
+        override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) { TouchClock.touched() }
+        override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) { state = .failed }
+        override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { state = .failed }
+        func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith o: UIGestureRecognizer) -> Bool { true }
+    }
+}
+
+/// The idle nudge's hint: a hand pressing over the play area with a ring rippling out under it.
+/// Only a picture — it can't be touched.
+struct IdleNudgeHand: View {
+    @State private var press = false
+    @State private var ripple = false
+    var body: some View {
+        ZStack {
+            Circle().stroke(Color(hex: Lu.gold), lineWidth: 4)
+                .frame(width: 90, height: 90)
+                .scaleEffect(ripple ? 1.6 : 0.5)
+                .opacity(ripple ? 0 : 0.9)
+            Text("👆").font(.system(size: 64))
+                .shadow(color: .black.opacity(0.45), radius: 4, y: 3)
+                .offset(y: press ? 34 : 50)
+                .scaleEffect(press ? 0.92 : 1)
+        }
+        .frame(width: 160, height: 160)
+        .onAppear {
+            withAnimation(.easeInOut(duration: 0.5).repeatForever(autoreverses: true)) { press = true }
+            withAnimation(.easeOut(duration: 1).repeatForever(autoreverses: false)) { ripple = true }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
 
 // MARK: - Game emblems
 

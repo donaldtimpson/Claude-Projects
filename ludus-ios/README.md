@@ -27,9 +27,12 @@ speaks (Library, Market…) can take a few seconds in the simulator while speech
 - **Rank, and the laurel corner, on the home bar → the Tabularium** (`TabulariumView.swift`):
   rank ladder, every game's laurels, the sound switch. The bar shows the laurel COUNT, never the
   gold balance (gold shows only where it's spent: the Wonders page and Prizes).
-- **First launch** (`Onboarding.swift`): a spoken "What's your name?" seal-maker (grown-up skip),
-  then a pointing hand at the Temple. **"Who's playing?"** comes back after 10+ min away when 2+
-  children share the device (`Profiles.swift`).
+- **First launch** (`Onboarding.swift`): a spoken "What's your name?" seal-maker — a pre-reader
+  just picks an animal, which stands in as the name ("Fox"); a grown-up can skip the naming — then a
+  pointing hand at the Temple, which moves onto PLAY when the traveler arrives. The current
+  player's seal sits beside the plaque (tap: "Who's playing?"). **"Who's playing?"** comes back
+  after 10+ min away when 2+ children share the device (`Profiles.swift`); a newly added player
+  becomes the current one.
 - **Worlds catalog** (`Worlds.swift`) — every game's title, premise, how-to and routing.
 
 ## The economy (`Economy.swift`)
@@ -96,7 +99,14 @@ The shell is built for a 7-year-old who can barely read:
 
 - **It speaks** (`ShellVoice`, on `LibraryVoice`): the how-to (each picture step lights as it's
   read), the laurel moment, the game-over summary, "Now hearts count!". Silent under the sound
-  switch / `LUDUS_MUTE`.
+  switch / `LUDUS_MUTE`. A line that should follow the current one (the album goal after the
+  game-over summary) goes through `ShellVoice.sayAfterCurrent(_:)`: dropped if the card goes or any
+  other shell line starts, so it never lands on the world page or the next run's how-to.
+- **A laurel is said once:** won mid-run it gets its own moment; the game-over card then leads with
+  the coins and the album goal instead of announcing it again.
+- **Idle nudge:** a first-timer at level I who doesn't touch for ~6 s hears the next how-to step
+  and sees a hand pulse over the play area (max 3 a run; never acts or scores). A game with long
+  watch/listen stretches at level I can veto it with `idleNudgeOK`.
 - **Intro:** the full spoken how-to for a game's first two plays (`LudusPlays`), then straight
   into a 3-2-1 — or, once a laurel opened a later start, a quick "where do you start?" card.
   "?" in the HUD pauses and reads the how-to again.
@@ -135,6 +145,10 @@ The shell is built for a 7-year-old who can barely read:
   (≈1.3× on iPad, 1.5× on a 13" Pro). Games are staged by `ArcadeShell`; the map, world pages,
   Album and Tabularium are wrapped at their presentation. Screen-relative geometry uses the
   `LudusStage.space` coordinate space or `LudusStage.screen`, never `.global` / `UIScreen`.
+  Games held sideways use a shorter 680-pt stage (≈1.2× on an 11" iPad): most play in a 600-pt
+  column with the HUD in the side rails (scenery runs on past the column via `ludusBleed` /
+  `ludusMirrorBleed`; a game can also put its answers in a rail, see Clock Tower, Pharos Beam);
+  `ArcadeLayout.wideGames` play full width with the HUD kept to the corners.
 - **Pausing is free.** ✕ mid-run or leaving the app sets `phase = .paused`; resume re-deals via
   `onBegin()`. Keep every timer and callback behind `phase == .playing` (`.celebrating` relies
   on the same guards). Leaving from the pause card closes the game at once with a "+N kept" toast.
@@ -153,7 +167,8 @@ the reveal, `LUDUS_RECALL_ANSWER=right|wrong`, `LUDUS_CHOICES=n`) open a card's 
 pay and migration: "ALBUM SELFCHECK … PASS") · `LUDUS_TOUR` (map tour) ·
 `LUDUS_INTRO=full|quick|count` · `LUDUS_PAUSE=1` (open the ? card) · `LUDUS_ONBOARD=1|temple` /
 `LUDUS_NO_ONBOARD=1` (first-launch tour; UI tests turn it off) · `LUDUS_REASK_AFTER=s` (seconds away
-before "Who's playing?" is asked again; default 600).
+before "Who's playing?" is asked again; default 600; skipped at launch when LUDUS_GAME / SCREEN /
+WORLD is set) · `LUDUS_VOICE_LOG=1` (every shell line on the console — checks speech order muted).
 
 ## The games
 

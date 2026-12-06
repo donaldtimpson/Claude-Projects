@@ -425,9 +425,9 @@ private struct Courtyard: View {
             let w = g.size.width, h = g.size.height
             ZStack(alignment: .topLeading) {
                 LinearGradient(colors: [Color(hex: 0x5aa3d8), Color(hex: 0xb5dcf0)], startPoint: .top, endPoint: .bottom)
-                // Roof tiles
+                // Roof tiles, all the way across however wide the screen is.
                 HStack(spacing: 0) {
-                    ForEach(0..<16) { _ in
+                    ForEach(0..<(Int(w / 30) + 2), id: \.self) { _ in
                         Capsule().fill(LinearGradient(colors: [Color(hex: 0xd2704a), Color(hex: 0x9a4426)], startPoint: .top, endPoint: .bottom))
                             .frame(width: 30, height: 30)
                     }

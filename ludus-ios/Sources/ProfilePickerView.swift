@@ -88,6 +88,58 @@ private extension Array {
     subscript(safe i: Int) -> Element? { indices.contains(i) ? self[i] : nil }
 }
 
+// MARK: Whose map is it
+
+/// The current player's seal and name on the home screen: a child sees at a glance whose save
+/// this is, and a tap opens "Who's playing?" to hand over. `compact` = the phone's corner (seal over
+/// a name tag); otherwise a wide plate for the sideways iPad's side panel. Nothing until a player
+/// has been named.
+struct PlayerChip: View {
+    var compact = true
+    @ObservedObject private var profiles = LudusProfiles.shared
+
+    var body: some View {
+        if let p = profiles.current {
+            Button {
+                Haptics.tap(); Sfx.play(.tick)
+                profiles.showPicker = true
+            } label: {
+                if compact {
+                    VStack(spacing: -6) {
+                        PlayerSeal(profile: p, size: 50)
+                        Text(p.name.uppercased()).font(luCinzel(12, bold: true)).tracking(0.4)
+                            .foregroundStyle(Pk.ink).lineLimit(1).minimumScaleFactor(0.6)
+                            .padding(.horizontal, 6).padding(.vertical, 2)
+                            .frame(maxWidth: 66)
+                            .background(Capsule().fill(Pk.parchment).overlay(Capsule().stroke(Pk.gold, lineWidth: 1)))
+                            .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
+                    }
+                    .frame(width: 66)
+                    .contentShape(Rectangle())
+                } else {
+                    HStack(spacing: 12) {
+                        PlayerSeal(profile: p, size: 68)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(p.name.uppercased()).font(luCinzel(24)).foregroundStyle(Pk.parchment)
+                                .lineLimit(1).minimumScaleFactor(0.6)
+                            Text(profiles.all.count > 1 ? "Tap to switch player" : "Tap to add a player")
+                                .font(luGaramond(16, semibold: true)).foregroundStyle(Pk.gold)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.leading, 6).padding(.trailing, 18).padding(.vertical, 4)
+                    .frame(maxWidth: 320)
+                    .background(Capsule().fill(Pk.redDeep.opacity(0.6)).overlay(Capsule().stroke(Pk.gold.opacity(0.6), lineWidth: 1.2)))
+                    .contentShape(Capsule())
+                }
+            }
+            .buttonStyle(SealPressStyle())
+            .accessibilityLabel("Playing: \(p.name). Who's playing?")
+            .accessibilityIdentifier("player-chip")
+        }
+    }
+}
+
 // MARK: - The picker
 
 struct ProfilePickerView: View {
@@ -112,7 +164,8 @@ struct ProfilePickerView: View {
                     ScrollView(showsIndicators: false) {
                         VStack(spacing: wide ? 14 : 18) {
                             title
-                            sheet(width: min(g.size.width - 32, wide ? 920 : 640))
+                            sheet(width: min(g.size.width - 32, wide ? 1040 : 640),
+                                  k: wide && g.size.width >= 900 ? 1.3 : 1)
                         }
                         .frame(maxWidth: .infinity)
                         .frame(minHeight: g.size.height - 140)     // centred when it fits
@@ -173,7 +226,7 @@ struct ProfilePickerView: View {
                 .font(luCinzel(32)).foregroundStyle(Pk.parchment)
                 .lineLimit(1).minimumScaleFactor(0.6)
             Text(subtitle)
-                .font(luGaramond(16, semibold: true)).foregroundStyle(Pk.parchment.opacity(0.8))
+                .font(luGaramond(19, semibold: true)).foregroundStyle(Pk.parchment.opacity(0.85))
                 .multilineTextAlignment(.center).padding(.horizontal, 24)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -191,8 +244,10 @@ struct ProfilePickerView: View {
 
     // MARK: The sheet of seals
 
-    private func sheet(width: CGFloat) -> some View {
-        let tileW: CGFloat = 148, gap: CGFloat = 10, inner = width - 28
+    /// `k` scales the seals and names up where the stage isn't scaled for us (a sideways iPad lays
+    /// out at about phone size, so its seals would otherwise be phone-small on a big screen).
+    private func sheet(width: CGFloat, k: CGFloat = 1) -> some View {
+        let tileW: CGFloat = 148 * k, gap: CGFloat = 10, inner = width - 28
         let items = tiles
         // As many columns as fit, then evened out so the last row isn't a lone straggler (6 → 3 + 3).
         let fit = max(1, min(items.count, Int((inner + gap) / (tileW + gap))))
@@ -202,7 +257,7 @@ struct ProfilePickerView: View {
         return VStack(spacing: 14) {
             ForEach(rows.indices, id: \.self) { r in
                 HStack(alignment: .top, spacing: gap) {
-                    ForEach(rows[r]) { t in tile(t).frame(width: tileW) }
+                    ForEach(rows[r]) { t in tile(t, k: k).frame(width: tileW) }
                 }
             }
         }
@@ -226,16 +281,16 @@ struct ProfilePickerView: View {
         return profiles.all.map(Tile.player) + (manage ? [] : [.add])
     }
 
-    @ViewBuilder private func tile(_ t: Tile) -> some View {
+    @ViewBuilder private func tile(_ t: Tile, k: CGFloat) -> some View {
         switch t {
         case .player(let p):
             let now = !profiles.mustPick && p.id == profiles.currentID
             Button { tap(p) } label: {
                 VStack(spacing: 6) {
                     ZStack(alignment: .topTrailing) {
-                        PlayerSeal(profile: p, size: 112)
+                        PlayerSeal(profile: p, size: 112 * k)
                             .scaleEffect(stamping == p.id ? 0.9 : 1)
-                            .overlay(Circle().stroke(Pk.gold, lineWidth: 3).frame(width: 124, height: 124)
+                            .overlay(Circle().stroke(Pk.gold, lineWidth: 3).frame(width: 124 * k, height: 124 * k)
                                 .opacity(stamping == p.id ? 1 : 0).scaleEffect(stamping == p.id ? 1 : 1.25))
                         if manage {
                             Image(systemName: "pencil").font(.system(size: 14, weight: .black)).foregroundStyle(Pk.parchment)
@@ -244,10 +299,10 @@ struct ProfilePickerView: View {
                                 .offset(x: 4, y: -2)
                         }
                     }
-                    .frame(width: 124, height: 124)
-                    Text(p.name.uppercased()).font(luCinzel(17)).foregroundStyle(Pk.ink)
+                    .frame(width: 124 * k, height: 124 * k)
+                    Text(p.name.uppercased()).font(luCinzel(21 * k)).foregroundStyle(Pk.ink)
                         .lineLimit(1).minimumScaleFactor(0.6)
-                    Text(now ? "PLAYING NOW" : " ").font(luCinzel(9.5, bold: true)).tracking(1.2)
+                    Text(now ? "PLAYING NOW" : " ").font(luCinzel(12 * k, bold: true)).tracking(1.2)
                         .foregroundStyle(Prov.red)
                 }
                 .padding(.vertical, 6)
@@ -271,12 +326,12 @@ struct ProfilePickerView: View {
                         Image(systemName: first ? "questionmark" : "plus").font(.system(size: 38, weight: .heavy))
                             .foregroundStyle(Pk.ink.opacity(0.55))
                     }
-                    .frame(width: 100, height: 100)
-                    .frame(width: 124, height: 124)
+                    .frame(width: 100 * k, height: 100 * k)
+                    .frame(width: 124 * k, height: 124 * k)
                     .modifier(Beckon(on: profiles.all.count <= 1))
-                    Text(first ? "NAME ME" : "ADD A PLAYER").font(luCinzel(first ? 17 : 14)).foregroundStyle(Pk.ink.opacity(0.75))
+                    Text(first ? "NAME ME" : "ADD A PLAYER").font(luCinzel((first ? 21 : 17) * k)).foregroundStyle(Pk.ink.opacity(0.75))
                         .lineLimit(1).minimumScaleFactor(0.6)
-                    Text(" ").font(luCinzel(9.5, bold: true))
+                    Text(" ").font(luCinzel(12 * k, bold: true))
                 }
                 .padding(.vertical, 6)
                 .contentShape(Rectangle())

@@ -210,9 +210,7 @@ struct EconomyGoalView: View {
     var dark = true                 // on the game-over glass (light text) or on the album's parchment
     @StateObject private var book = AlbumBook()
     @State private var spoken = false
-    @State private var visible = false
     @State private var showAlbum = false
-    @State private var voiceTag = UUID()
     @State private var shine = false
 
     private struct Goal { let title: String; let card: AlbumCard?; let emoji: String?; let price: Int; let gold: Bool; let saving: Bool }
@@ -246,11 +244,8 @@ struct EconomyGoalView: View {
                 goalPanel(g)
             }
         }
-        .onAppear { visible = true; book.refresh(); speakOnce() }
-        .onDisappear {
-            visible = false
-            AlbumVoice.stop(tag: voiceTag)          // never talk over the next screen
-        }
+        .onAppear { book.refresh(); speakOnce() }
+        // (the shell drops our queued line when the game-over card goes: ShellVoice.cancelAfterCurrent)
         .fullScreenCover(isPresented: $showAlbum, onDismiss: { book.refresh() }) {
             LudusStage { AlbumView(onClose: { showAlbum = false }) }
         }
@@ -340,7 +335,7 @@ struct EconomyGoalView: View {
     private func open() {
         guard dark else { return }
         Haptics.tap(); Sfx.play(.coin)
-        AlbumVoice.stop(tag: voiceTag)
+        ShellVoice.cancelAfterCurrent()     // the album speaks for itself
         Album.hintSeen()
         showAlbum = true
     }
@@ -359,16 +354,7 @@ struct EconomyGoalView: View {
             line = have >= g.price ? "You can buy \(g.title) now! Tap here to open your album."
                 : (g.saving ? "Saving for \(g.title): \(coin) to go." : "\(g.title) is at the market stall: \(coin) to go.")
         } else { return }
-        let tag = voiceTag
-        // wait for the shell's spoken summary to finish (up to ~12 s), then say ours — if still here
-        @MainActor func sayWhenQuiet(_ tries: Int) {
-            guard visible, !showAlbum else { return }
-            if LibraryVoice.speaking && tries > 0 {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { sayWhenQuiet(tries - 1) }
-            } else {
-                AlbumVoice.say(line, tag: tag)
-            }
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { sayWhenQuiet(25) }
+        // after the shell's spoken summary — dropped if the card goes or anything else speaks
+        ShellVoice.sayAfterCurrent(line)
     }
 }
