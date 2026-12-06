@@ -518,11 +518,21 @@ private final class ZooModel: ArcadeModel {
             withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { outcome = .yum }
             beat += 1; cheers += 1
             hit()
+            // Fed: two big chomps in time with the munching, then a happy squeak. Other boards: the squeak.
+            if round.kind == .feed {
+                Sfx.play(.chomp, volume: 0.8)
+                clock.after(0.44) { Sfx.play(.chomp, volume: 0.65) }
+                clock.after(0.8) { Sfx.play(.squeak, volume: 0.7) }
+            } else {
+                clock.after(0.15) { Sfx.play(.squeak, volume: 0.7) }
+            }
             clock.after(round.kind == .feed ? 1.6 : 2.2) { self.next() }
             return true
         }
         wrongItem = item; wrongZone = zone
         outcome = .yuck; beat += 1
+        // "Bleh": the head-shake (AnimalActor) with a soft, sympathetic groan.
+        Sfx.play(.groan, volume: 0.3)
         let last = miss(delay: 3.0)
         clock.after(0.8) { withAnimation(.spring(response: 0.45, dampingFraction: 0.6)) { self.revealing = true } }
         if !last { clock.after(3.2) { self.next() } }
@@ -721,7 +731,8 @@ struct ZookeeperView: View {
             ForEach(items) { it in
                 let used = model.outcome == .yum && it.id == model.round.answerItem && model.round.kind == .feed
                 VesDragToken(space: space, enabled: model.outcome == .none,
-                             onRelease: release(it), onTap: { model.drop(it.id, on: 0) }) {
+                             onRelease: release(it), onTap: { model.drop(it.id, on: 0) },
+                             onLift: { Sfx.play(.tick, volume: 0.6) }) {
                     ZKCard(item: it, big: big, words: showWords || model.round.kind != .feed,
                            state: (model.revealing || model.outcome == .yum) && it.id == model.round.answerItem ? .right
                                 : model.wrongItem == it.id ? .wrong : .plain)
@@ -843,7 +854,8 @@ struct ZookeeperView: View {
         return VStack(spacing: 14) {
             Spacer(minLength: 0)
             ZStack {
-                VesDragToken(space: space, enabled: model.outcome == .none, onRelease: release(item)) {
+                VesDragToken(space: space, enabled: model.outcome == .none, onRelease: release(item),
+                             onLift: { Sfx.play(.tick, volume: 0.6) }) {
                     VStack(spacing: 2) {
                         Text(item.emoji).font(.system(size: 92))
                         Text(item.label).font(luFont(18, .heavy)).foregroundStyle(Color(hex: 0x3a2410))

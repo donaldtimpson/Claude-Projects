@@ -590,6 +590,8 @@ private final class PolyModel: ArcadeModel {
     @Published var fed: Int?
     @Published var deadline: Date?
     @Published var tooSlow = false
+    /// His mouth's middle in shell coordinates (kept current by the view).
+    var mouthAnchor: CGPoint?
 
     private var gen = 0
     private var timeout: DispatchWorkItem?
@@ -666,6 +668,7 @@ private final class PolyModel: ArcadeModel {
         fed = i
         if i == round.correct {
             stage = .chomp
+            if let p = mouthAnchor { burst(at: p) }
             hit()
             later(1.0) { $0.next() }
         } else {
@@ -725,6 +728,8 @@ private struct PolyFrames: PreferenceKey {
     }
 }
 private let pMouthKey = -1, pBodyKey = -2
+/// The mouth again, in the shell's coordinates (where a right answer's sparks burst).
+private let pMouthShellKey = -3
 
 private struct PolyPlay: View {
     @ObservedObject var model: PolyModel
@@ -755,10 +760,15 @@ private struct PolyPlay: View {
         }
         .padding(.horizontal, 10)
         .coordinateSpace(name: "poly")
-        .onPreferenceChange(PolyFrames.self) { frames = $0 }
+        .onPreferenceChange(PolyFrames.self) { f in
+            frames = f
+            if let m = f[pMouthShellKey] { model.mouthAnchor = CGPoint(x: m.midX, y: m.midY) }
+        }
         .onChange(of: model.stage) { s in
             if s == .chomp || s == .gulp { chewSequence() }
             if s == .yuck { withAnimation(.linear(duration: 0.5)) { shakes += 1 } }
+            // a wrong plate spat across the cave: a raspberry of air and a wet splat
+            if s == .spit { Sfx.play(.whoosh, volume: 0.5); Sfx.play(.splash, volume: 0.22) }
             if s == .chomp { withAnimation(.spring(response: 0.25, dampingFraction: 0.4)) { hop = true }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { withAnimation(.spring()) { hop = false } } }
         }
@@ -769,6 +779,8 @@ private struct PolyPlay: View {
         for k in 0..<5 {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25 + Double(k) * 0.13) {
                 withAnimation(.easeInOut(duration: 0.11)) { chew = k % 2 == 0 }
+                // a crunch as the jaw closes (the chomp sound is two bites itself)
+                if k == 0 || k == 4 { Sfx.play(.chomp, volume: k == 0 ? 0.85 : 0.6) }
             }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.95) { chew = false }
@@ -1304,7 +1316,8 @@ private struct CyclopsFace: View {
             }
         }
         .background(GeometryReader { g in
-            Color.clear.preference(key: PolyFrames.self, value: [pMouthKey: g.frame(in: .named("poly"))])
+            Color.clear.preference(key: PolyFrames.self, value: [pMouthKey: g.frame(in: .named("poly")),
+                                                                  pMouthShellKey: g.frame(in: .named(ArcadeShellSpace.name))])
         })
     }
 }

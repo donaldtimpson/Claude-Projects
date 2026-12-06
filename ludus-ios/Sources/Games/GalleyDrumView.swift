@@ -88,6 +88,7 @@ private final class GalleyModel: ArcadeModel {
     @Published var leg = 1                        // which leg (= Gradus) is being sailed
     @Published var docked: String?               // "⚓ First into Neapolis!" when a leg ends
     var timingWord: String? = nil                 // "a bit late" after a good but dragging bar
+    var shipAnchor: CGPoint?                      // the galley's middle (shell coordinates): a good bar bursts there
     private var legDone = false
     private var expected: [Double] = []     // media times of your onsets
     private var window = 0.2
@@ -250,14 +251,17 @@ private final class GalleyModel: ArcadeModel {
         let extraOK = d < 2.2 ? 1 : 0
         rivalPos = min(1, rivalPos + rivalStep)
         if missed.isEmpty && extras <= extraOK {
-            surge += 1
+            surge += 1          // the galley lunges ahead with a spray wake (GDShip)
             distance += 1
             Sfx.play(.whoosh, volume: 0.6)
+            Sfx.play(.splash, volume: 0.35)
+            if let p = shipAnchor { burst(at: p) }
             // How was the timing, on average? (Only worth a word when it clearly drags or rushes.)
             let mean = offsets.values.reduce(0, +) / Double(max(1, offsets.count))
             if abs(mean) > window * 0.4 { timingWord = mean > 0 ? "a bit late!" : "a bit early!" }
             let per = Double(perLevel(level))
             let climbed = hit()
+            praise(surge)
             if climbed {
                 youPos = 1; legDone = true
                 let port = gdPorts[(leg) % gdPorts.count]
@@ -326,6 +330,7 @@ struct GalleyDrumView: View {
             VStack(spacing: 6) {
                 HUDSpace(58)
                 GDShip(model: model).frame(height: short ? 172 : 230)
+                    .feelAnchor { model.shipAnchor = $0 }
                 GDCards(model: model).frame(height: 100)
                 ZStack {
                     if let l = model.lesson {
@@ -371,11 +376,21 @@ private struct GDSea: View {
 private struct GDShip: View {
     @ObservedObject var model: GalleyModel
     @State private var oar = false
+    @State private var lunge = false
+    @State private var spray = 0
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: model.phase != .playing)) { tl in
             let now = CACurrentMediaTime()
             let t = tl.date.timeIntervalSinceReferenceDate
+            // The rowers' "hup!" on every click of the count-in and your turn (read off the audio
+            // clock, like the cards: no timers, nothing added to the judging).
+            let hup: Double = {
+                guard model.stage == .countIn || model.stage == .yours || model.stage == .captain else { return 0 }
+                let p = (now - model.t0) / model.beat
+                guard p >= 0 else { return 0 }
+                return max(0, 1 - (p - floor(p)) * 4)
+            }()
             GeometryReader { g in
                 let w = g.size.width, h = g.size.height
                 ZStack {
@@ -415,10 +430,15 @@ private struct GDShip: View {
                             ForEach(0..<7, id: \.self) { i in
                                 Circle().fill(Color(hex: 0xe0a070)).frame(width: 14, height: 14)
                                     .overlay(alignment: .top) { Capsule().fill(Color(hex: 0x3a2010)).frame(width: 14, height: 6) }
-                                    .offset(x: oar ? 3 : -3)
+                                    .offset(x: oar ? 3 : -3, y: -4 * hup)
                             }
                         }
                         .position(x: w * 0.47, y: h * 0.53)
+                        Text("Hup!").font(luFont(19, .black)).foregroundStyle(Color(hex: 0xfff3c4))
+                            .shadow(color: .black.opacity(0.7), radius: 0, y: 2)
+                            .scaleEffect(0.8 + 0.35 * hup)
+                            .opacity(min(1, hup * 1.6))
+                            .position(x: w * 0.68, y: h * 0.45 - 8 * hup)
                         // Oars
                         HStack(spacing: w * 0.045 + 10) {
                             ForEach(0..<7, id: \.self) { _ in
@@ -432,13 +452,27 @@ private struct GDShip: View {
                             .frame(width: 54, height: 66)
                             .position(x: w * 0.13, y: h * 0.42)
                         bubble(now: now).position(x: w * 0.25, y: h * 0.12)
+                        // a good bar: spray off the bow, a wake churned up behind the stern
+                        if spray > 0 {
+                            GDSpray(seed: spray).id(spray)
+                                .frame(width: w, height: h)
+                                .position(x: w / 2, y: h / 2)
+                        }
                     }
-                    .offset(y: bob)
+                    .rotationEffect(.degrees(lunge ? -3 : 0), anchor: .bottom)
+                    .offset(x: lunge ? w * 0.07 : 0, y: bob)
                 }
             }
         }
         .onChange(of: model.strokes) { _ in
             withAnimation(.easeOut(duration: 0.12)) { oar.toggle() }
+        }
+        .onChange(of: model.surge) { _ in
+            spray += 1
+            withAnimation(.easeOut(duration: 0.2)) { lunge = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) {
+                withAnimation(.spring(response: 0.9, dampingFraction: 0.75)) { lunge = false }
+            }
         }
     }
 
@@ -463,6 +497,39 @@ private struct GDShip: View {
                     Triangle().fill(.white).frame(width: 14, height: 12).rotationEffect(.degrees(180)).offset(x: 12, y: 10)
                 }
         }
+    }
+}
+
+/// A good bar's spray: white water thrown up off the bow and churned back off the stern, as the
+/// galley lunges. One-shot.
+private struct GDSpray: View {
+    let seed: Int
+    @State private var go = false
+    var body: some View {
+        GeometryReader { g in
+            let w = g.size.width, h = g.size.height
+            ZStack {
+                ForEach(0..<18, id: \.self) { i in
+                    let bow = i % 3 == 0
+                    let ox = bow ? w * 0.9 : w * 0.12
+                    let oy = h * (bow ? 0.7 : 0.74)
+                    let dx = bow ? 20 + 40 * libHash(i, seed) : -(30 + 90 * libHash(i, seed))
+                    let dy = -(16 + 46 * libHash(i + 5, seed))
+                    let r = 4 + 7 * libHash(i + 9, seed)
+                    Circle().fill(.white.opacity(0.85))
+                        .frame(width: r, height: r)
+                        .position(x: ox + (go ? dx : 0), y: oy + (go ? dy : 0))
+                        .opacity(go ? 0 : 1)
+                }
+                // the wake: a foamy streak stretching back from the stern
+                Capsule().fill(LinearGradient(colors: [.white.opacity(0.0), .white.opacity(0.7)], startPoint: .leading, endPoint: .trailing))
+                    .frame(width: go ? w * 0.45 : w * 0.05, height: 7)
+                    .position(x: w * 0.12 - (go ? w * 0.2 : 0), y: h * 0.77)
+                    .opacity(go ? 0 : 0.9)
+            }
+        }
+        .allowsHitTesting(false)
+        .onAppear { withAnimation(.easeOut(duration: 0.85)) { go = true } }
     }
 }
 
@@ -620,6 +687,7 @@ private struct GDDrum: View {
     @ObservedObject var model: GalleyModel
     @State private var squash = false
     @State private var down = false
+    @State private var ripple = 0
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / 60, paused: model.phase != .playing || model.stage == .idle)) { _ in
@@ -658,9 +726,15 @@ private struct GDDrum: View {
                         .fill(RadialGradient(colors: [Color(hex: 0xfff2d0), Color(hex: 0xe0c08a)], center: .center, startRadius: 4, endRadius: w * 0.5))
                         .overlay(Ellipse().fill(Color(hex: Lu.gold).opacity(glow * 0.75)))
                         .overlay(Ellipse().stroke(Color(hex: 0xd8a850), lineWidth: 7))
-                        .frame(width: w, height: h * 0.36 * (squash ? 0.9 : 1))
-                        .position(x: g.size.width / 2, y: h * 0.34)
+                        .frame(width: w * (squash ? 1.03 : 1), height: h * 0.36 * (squash ? 0.8 : 1))
+                        .position(x: g.size.width / 2, y: h * 0.34 + (squash ? 5 : 0))
                         .shadow(color: Color(hex: Lu.gold).opacity(glow), radius: 20)
+                    // each tap rings out across the skin
+                    if ripple > 0 {
+                        GDRipple().id(ripple)
+                            .frame(width: w * 0.9, height: h * 0.3)
+                            .position(x: g.size.width / 2, y: h * 0.34)
+                    }
                     Text("TAP").font(luFont(22, .black)).foregroundStyle(Color(hex: 0x8a5a2a).opacity(model.stage == .yours ? 0.9 : 0.35))
                         .position(x: g.size.width / 2, y: h * 0.34)
                 }
@@ -675,9 +749,22 @@ private struct GDDrum: View {
             }
         }
         .onChange(of: model.skin) { _ in
+            ripple += 1
             withAnimation(.easeOut(duration: 0.05)) { squash = true }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.07) { withAnimation(.spring(response: 0.2, dampingFraction: 0.4)) { squash = false } }
         }
+    }
+}
+
+/// A ring spreading out over the drum skin from a tap. One-shot.
+private struct GDRipple: View {
+    @State private var go = false
+    var body: some View {
+        Ellipse().stroke(Color(hex: 0x8a5a2a).opacity(0.7), lineWidth: 3)
+            .scaleEffect(go ? 1 : 0.2)
+            .opacity(go ? 0 : 0.9)
+            .allowsHitTesting(false)
+            .onAppear { withAnimation(.easeOut(duration: 0.4)) { go = true } }
     }
 }
 

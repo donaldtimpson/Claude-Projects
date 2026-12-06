@@ -95,6 +95,20 @@ private final class ComedyModel: ArcadeModel {
     @Published var chosenSlot: Int?
     @Published var singing: Int?             // pair rounds: which plain mask is singing now
     @Published var shows = 0
+    /// Bumps on every note's onset while a piece plays: the footlights flare, the masks bob.
+    @Published var beat = 0
+    /// The curtain: closed for a moment between rounds.
+    @Published var curtain = false
+    /// The audience's answer to the last pick: flowers (right) or one soft tomato (wrong).
+    @Published var toss: (hit: Bool, seq: Int)?
+    /// The weather on the backdrop once a piece is revealed: its mood (sun, rain, mist, stars).
+    @Published var weather: CTMood?
+    /// This round's praise line (the caption shows it).
+    @Published var bravo = "Bravo!"
+    /// Each mask's middle in shell coordinates (mood masks by mood, pair masks by slot).
+    var moodAnchor: [CTMood: CGPoint] = [:]
+    var slotAnchor: [Int: CGPoint] = [:]
+    private var tossSeq = 0
     private var soundUntil = Date.distantPast
     private var playToken = 0
 
@@ -236,9 +250,21 @@ private final class ComedyModel: ArcadeModel {
 
     private func next() {
         round += 1
-        item = make(last: item.mood)
-        revealed = false; chosen = nil; chosenSlot = nil; lesson = nil; performer = nil; heard = false
-        later(0.6) { [weak self] in
+        // The curtain swishes shut, the stage is reset behind it, and it opens on the next piece.
+        let first = shows == 0 && !revealed
+        if !first {
+            Sfx.play(.whoosh, volume: 0.45)
+            withAnimation(.easeIn(duration: 0.3)) { curtain = true }
+        }
+        later(first ? 0 : 0.34) { [weak self] in
+            guard let self else { return }
+            self.item = self.make(last: self.item.mood)
+            self.revealed = false; self.chosen = nil; self.chosenSlot = nil; self.lesson = nil; self.performer = nil; self.heard = false
+            self.toss = nil
+            withAnimation(.easeOut(duration: 0.5)) { self.weather = nil }
+            if !first { withAnimation(.easeOut(duration: 0.4)) { self.curtain = false } }
+        }
+        later(first ? 0.6 : 0.95) { [weak self] in
             guard let self else { return }
             self.play { [weak self] in
                 guard let self else { return }
@@ -255,6 +281,14 @@ private final class ComedyModel: ArcadeModel {
         soundUntil = Date().addingTimeInterval(d)
         playToken += 1
         let tok = playToken
+        // the footlights flare on every note's onset (only the onsets, so a few per piece)
+        let onsets = Set(item.events.map { ($0.at * 20).rounded() / 20 }).sorted()
+        for t in onsets {
+            DispatchQueue.main.asyncAfter(deadline: .now() + t) { [weak self] in
+                guard let self, self.playToken == tok, self.phase == .playing else { return }
+                self.beat += 1
+            }
+        }
         if let p = item.pair {
             singing = 0
             DispatchQueue.main.asyncAfter(deadline: .now() + p.split) { [weak self] in
@@ -277,8 +311,9 @@ private final class ComedyModel: ArcadeModel {
         let wait = max(0, soundUntil.timeIntervalSinceNow)
         if m == item.mood {
             performer = m; shows += 1
-            Sfx.play(.sparkle, volume: 0.6)
+            applaud(at: moodAnchor[m])
             hit()
+            bravo = praise(round)
             later(max(1.5, wait + 0.5)) { [weak self] in self?.next() }
         } else {
             performer = item.mood
@@ -286,6 +321,7 @@ private final class ComedyModel: ArcadeModel {
                 : item.kind == .cadence ? "It ended \(item.mood.word) \(item.mood.emoji) — a \(item.mood.quality.word) key"
                 : item.names ? "It was \(item.name) — \(item.root.name) \(item.mood.quality.word)"
                 : "It was \(item.mood.word) \(item.mood.emoji) — \(item.mood.quality.word)"
+            boo()
             let lastHeart = miss(delay: wait + 3.2)
             // Hear it again, now knowing what it was; move on once it has finished.
             later(wait + 0.4) { [weak self] in
@@ -308,12 +344,14 @@ private final class ComedyModel: ArcadeModel {
         let wait = max(0, soundUntil.timeIntervalSinceNow)
         if right {
             performer = p.ask; shows += 1
-            Sfx.play(.sparkle, volume: 0.6)
+            applaud(at: slotAnchor[i])
             hit()
+            bravo = praise(round)
             later(max(1.8, wait + 0.5)) { [weak self] in self?.next() }
         } else {
             performer = p.ask
             lesson = "Number \(ans + 1) was \(p.ask.word) \(p.ask.emoji) — \(p.ask.quality.word). Listen again!"
+            boo()
             let lastHeart = miss(delay: wait + 3.2)
             later(wait + 0.6) { [weak self] in
                 guard let self else { return }
@@ -324,6 +362,25 @@ private final class ComedyModel: ArcadeModel {
                 }
             }
         }
+    }
+
+    /// A right pick: flowers thrown on stage, a pleased crowd, the weather turns to the mood.
+    private func applaud(at p: CGPoint?) {
+        tossSeq += 1
+        withAnimation(.easeOut(duration: 0.2)) { toss = (true, tossSeq) }
+        withAnimation(.easeInOut(duration: 0.6)) { weather = performer }
+        Sfx.play(.sparkle, volume: 0.5)
+        Sfx.play(.cheer, volume: 0.4)
+        if let p { burst(at: p) }
+    }
+
+    /// A wrong pick: one soft tomato lands on the boards (never at a mask) and the crowd goes "aww";
+    /// the weather still shows what the piece really was.
+    private func boo() {
+        tossSeq += 1
+        withAnimation(.easeOut(duration: 0.2)) { toss = (false, tossSeq) }
+        withAnimation(.easeInOut(duration: 0.6)) { weather = performer }
+        Sfx.play(.groan, volume: 0.35)
     }
 
     override func botAct(correct: Bool) {
@@ -342,12 +399,15 @@ struct ComedyTragedyView: View {
 
     var body: some View {
         ArcadeShell(model: model, spec: GameID.comedyTragedy.spec!, accent: Lu.gold, onClose: onClose,
-                    backdrop: { CTTheatre(lit: model.performer.map { Color(hex: $0.hex) }) }) {
+                    backdrop: { CTTheatre(lit: model.performer.map { Color(hex: $0.hex) }, beat: model.beat, weather: model.weather) }) {
             VStack(spacing: 8) {
                 HUDSpace(58)
                 caption.frame(height: 50)
                 Spacer(minLength: 0)
                 CTMasks(model: model)
+                    .overlay {
+                        if let t = model.toss { CTToss(hit: t.hit).id(t.seq) }
+                    }
                 ZStack {
                     if let l = model.lesson {
                         Text(l).font(luFont(18, .heavy)).foregroundStyle(Color(hex: 0xffe6a0))
@@ -369,6 +429,7 @@ struct ComedyTragedyView: View {
                 .padding(.bottom, 14)
             }
             .padding(.horizontal, 14)
+            .overlay { CTCurtain(closed: model.curtain).ludusBleed() }
         }
         .theatreSound(playing: model.phase == .playing)
         #if DEBUG
@@ -390,7 +451,7 @@ struct ComedyTragedyView: View {
                 HStack(spacing: 8) {
                     if model.listening || (!model.heard && !model.revealed) { CTNotes() }
                     Text(model.listening || !model.heard ? (model.item.pair != nil ? "Listen to both…" : "Listen…")
-                         : model.revealed ? (model.chosen == model.item.mood && (model.item.pair == nil || model.chosenSlot == model.item.pairAnswer) ? "Bravo! 🎉" : "Listen again…")
+                         : model.revealed ? ((model.item.pair == nil ? model.chosen == model.item.mood : model.chosenSlot == model.item.pairAnswer) ? "\(model.bravo) 🎉" : "Listen again…")
                          : model.item.pair.map { "Which one was \($0.ask.word)? \($0.ask.emoji)" }
                          ?? (model.item.kind == .cadence ? "How does it end?" : model.item.options.count > 2 ? "Which mood?" : "Happy or sad?"))
                         .font(luFont(22, .heavy)).foregroundStyle(Color(hex: Lu.ink))
@@ -419,6 +480,9 @@ private struct CTNotes: View {
 /// semicircle of stone seats, and oil lamps along the stage edge that flare when a mask performs.
 private struct CTTheatre: View {
     var lit: Color?
+    var beat = 0
+    var weather: CTMood?
+    @State private var flare = false
     var body: some View {
         GeometryReader { g in
             let w = g.size.width, h = g.size.height
@@ -475,13 +539,20 @@ private struct CTTheatre: View {
                         c.fill(p, with: .color(Color(hex: i % 2 == 0 ? 0x8f7356 : 0x7a6048)))
                     }
                 }
-                // Lamps along the stage edge
+                // The weather over the stage once a piece is revealed: its mood.
+                if let m = weather {
+                    CTWeather(mood: m).frame(width: w, height: h * 0.6).position(x: w / 2, y: h * 0.3)
+                        .transition(.opacity)
+                }
+                // Lamps along the stage edge (flaring on every note while the music plays)
                 HStack {
                     ForEach(0..<5, id: \.self) { _ in
                         VStack(spacing: 0) {
                             Ellipse().fill(RadialGradient(colors: [Color(hex: 0xfff2b0), (lit ?? Color(hex: 0xffa040)).opacity(0.6), .clear],
                                                           center: .center, startRadius: 0, endRadius: lit == nil ? 14 : 26))
                                 .frame(width: 52, height: 52)
+                                .scaleEffect(flare ? 1.6 : 1)
+                                .brightness(flare ? 0.15 : 0)
                             Capsule().fill(Color(hex: 0x3a2414)).frame(width: 18, height: 7).offset(y: -18)
                         }
                         .frame(maxWidth: .infinity)
@@ -489,6 +560,147 @@ private struct CTTheatre: View {
                 }
                 .position(x: w / 2, y: h * 0.77)
                 .animation(.easeInOut(duration: 0.4), value: lit == nil)
+            }
+        }
+        .onChange(of: beat) { _ in
+            var t = Transaction(); t.disablesAnimations = true
+            withTransaction(t) { flare = true }
+            withAnimation(.easeOut(duration: 0.32)) { flare = false }
+        }
+    }
+}
+
+/// The sky's answer to the mood once a piece is revealed: sunbeams (happy), rain (sad), a creeping
+/// mist (spooky), drifting sparkles (dreamy). Repeating Core Animation, drawn only after the reveal.
+private struct CTWeather: View {
+    let mood: CTMood
+    @State private var go = false
+    var body: some View {
+        GeometryReader { g in
+            let w = g.size.width, h = g.size.height
+            ZStack {
+                switch mood {
+                case .happy:
+                    RadialGradient(colors: [Color(hex: 0xfff0a0).opacity(0.55), .clear], center: .init(x: 0.5, y: 0.05), startRadius: 0, endRadius: w * 0.8)
+                    ForEach(0..<9, id: \.self) { i in
+                        Capsule().fill(Color(hex: 0xfff4b8).opacity(0.22))
+                            .frame(width: 26, height: h * 1.1)
+                            .rotationEffect(.degrees(Double(i - 4) * 14 + (go ? 4 : -4)), anchor: .top)
+                            .position(x: w / 2, y: h * 0.55)
+                    }
+                    Text("☀️").font(.system(size: 64)).rotationEffect(.degrees(go ? 12 : -12)).position(x: w / 2, y: 34)
+                case .sad:
+                    Color(hex: 0x2a3550).opacity(0.35)
+                    ForEach(0..<26, id: \.self) { i in
+                        let x = w * libHash(i, 5), y0 = h * libHash(i, 9)
+                        Capsule().fill(Color(hex: 0xbcd8ff).opacity(0.7))
+                            .frame(width: 2.5, height: 16)
+                            .rotationEffect(.degrees(12))
+                            .position(x: x + (go ? -26 : 0), y: go ? y0 + h * 0.5 : y0 - h * 0.5)
+                    }
+                    Text("🌧️").font(.system(size: 54)).position(x: w * 0.2, y: 34)
+                    Text("☁️").font(.system(size: 60)).position(x: w * 0.78, y: 40)
+                case .spooky:
+                    Color(hex: 0x241238).opacity(0.4)
+                    ForEach(0..<5, id: \.self) { i in
+                        Ellipse().fill(Color(hex: 0xd8c8ff).opacity(0.22))
+                            .frame(width: w * 0.7, height: 60).blur(radius: 14)
+                            .position(x: w * (go ? 0.7 : 0.3) + CGFloat(i % 2) * 40, y: h * (0.35 + 0.14 * Double(i)))
+                    }
+                    Text("🌕").font(.system(size: 50)).position(x: w * 0.8, y: 36)
+                case .dreamy:
+                    ForEach(0..<16, id: \.self) { i in
+                        Text(i % 3 == 0 ? "✨" : "⭐️").font(.system(size: 14 + 10 * libHash(i, 3)))
+                            .position(x: w * libHash(i, 11), y: h * libHash(i, 13) * 0.8 + (go ? -16 : 16))
+                            .opacity(go ? 0.95 : 0.35)
+                    }
+                }
+            }
+            .frame(width: w, height: h)
+            .clipped()
+            .mask(LinearGradient(colors: [.black, .black.opacity(0.8), .clear], startPoint: .top, endPoint: .bottom))
+        }
+        .allowsHitTesting(false)
+        .onAppear {
+            let dur: Double = mood == .sad ? 0.8 : 1.6
+            withAnimation(.linear(duration: dur).repeatForever(autoreverses: mood != .sad)) { go = true }
+        }
+    }
+}
+
+/// The theatre's red curtain: two halves that swish shut between pieces and open on the next.
+private struct CTCurtain: View {
+    let closed: Bool
+    var body: some View {
+        GeometryReader { g in
+            let half = g.size.width / 2 + 6
+            ZStack {
+                drape.frame(width: half).offset(x: closed ? -half / 2 + 6 : -half * 1.5 - 10)
+                drape.frame(width: half).offset(x: closed ? half / 2 - 6 : half * 1.5 + 10)
+            }
+            .frame(width: g.size.width, height: g.size.height)
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(closed)
+        .accessibilityHidden(true)
+    }
+    private var drape: some View {
+        LinearGradient(stops: (0..<8).flatMap { i -> [Gradient.Stop] in
+            let a = Double(i) / 8, b = a + 1 / 16
+            return [.init(color: Color(hex: 0x8e1a22), location: a), .init(color: Color(hex: 0xc8323a), location: b)]
+        }, startPoint: .leading, endPoint: .trailing)
+        .overlay(alignment: .bottom) { Rectangle().fill(Color(hex: Lu.gold)).frame(height: 10) }
+        .shadow(color: .black.opacity(0.5), radius: 8)
+    }
+}
+
+/// The audience throws: a right pick → three flowers arc up onto the stage; a wrong pick → one soft
+/// tomato lands on the boards in front of the masks (never on a face) and goes splat.
+private struct CTToss: View {
+    let hit: Bool
+    @State private var up = false
+    @State private var down = false
+    @State private var fade = false
+    var body: some View {
+        GeometryReader { g in
+            let w = g.size.width, h = g.size.height
+            let items = hit ? ["💐", "🌹", "🌸"] : ["🍅"]
+            ZStack {
+                ForEach(0..<items.count, id: \.self) { i in
+                    let x0 = w * (hit ? [0.2, 0.5, 0.8][i] : 0.62)
+                    let x1 = w * (hit ? [0.3, 0.52, 0.72][i] : 0.5)
+                    let apex = h * (hit ? 0.15 : 0.35)
+                    let land = h + (hit ? 46 : 104)     // the tomato lands below the lesson line, on the boards
+                    if !hit && down {
+                        // the splat: a squashed red blot with a few drops
+                        ZStack {
+                            Ellipse().fill(Color(hex: 0xd8392b)).frame(width: 56, height: 18)
+                            ForEach(0..<5, id: \.self) { k in
+                                Circle().fill(Color(hex: 0xe8513f)).frame(width: 7, height: 7)
+                                    .offset(x: CGFloat(k - 2) * 15, y: CGFloat(-6 - (k % 2) * 6))
+                            }
+                        }
+                        .position(x: x1, y: land)
+                        .opacity(fade ? 0 : 0.9)
+                    } else {
+                        Text(items[i]).font(.system(size: hit ? 40 : 38))
+                            .rotationEffect(.degrees(up ? (down ? 200 : 90) * (i % 2 == 0 ? 1 : -1) : 0))
+                            .position(x: up ? x1 : x0, y: down ? land : (up ? apex : h + 140))
+                            .opacity(fade ? 0 : 1)
+                    }
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .onAppear {
+            withAnimation(.easeOut(duration: 0.32)) { up = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.32) {
+                withAnimation(.easeIn(duration: 0.28)) { down = true }
+                if !hit { Sfx.play(.thud, volume: 0.35) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.7) {
+                withAnimation(.easeIn(duration: 0.4)) { fade = true }
             }
         }
     }
@@ -528,6 +740,7 @@ private struct CTMasks: View {
                             .frame(width: 12, height: 12)
                         CTMaskFace(mood: mood, performing: model.revealed && model.performer == mood && isAns, blank: !model.revealed)
                             .frame(width: 150, height: 176)
+                            .feelAnchor { model.slotAnchor[i] = $0 }
                             .brightness(on ? 0.08 : 0)
                             .shadow(color: on ? Color(hex: 0xffd860) : .black.opacity(0.5), radius: on ? 26 : 6)
                             .overlay(alignment: .top) {
@@ -582,6 +795,8 @@ private struct CTMasks: View {
                     .frame(width: 12, height: 12).shadow(color: .black.opacity(0.5), radius: 1, y: 1)
                 CTMaskFace(mood: m, performing: model.performer == m, dim: model.revealed && !right && !wrong)
                     .frame(width: small ? 112 : 176, height: small ? 128 : 204)
+                    .feelAnchor { model.moodAnchor[m] = $0 }
+                    .feelHop(model.beat, height: model.listening ? 5 : 0)
                     .shadow(color: right ? Color(hex: m.hex) : .black.opacity(0.5), radius: right ? 16 : 6)
                     .overlay(alignment: .topTrailing) {
                         if wrong { Text("✗").font(luFont(30, .black)).foregroundStyle(Color(hex: Lu.coral)) }
@@ -599,8 +814,8 @@ private struct CTMasks: View {
             .frame(maxWidth: .infinity, minHeight: height)
             .contentShape(Rectangle())
             // Asleep (greyed, still solid) until the piece has been heard to the end.
-            .saturation(model.heard || model.revealed ? 1 : 0.35)
-            .brightness(model.heard || model.revealed ? 0 : -0.12)
+            .saturation(model.heard || model.revealed ? 1 : 0.6)
+            .brightness(model.heard || model.revealed ? 0 : -0.06)
             .animation(.easeOut(duration: 0.3), value: model.heard)
             .scaleEffect(right ? 1.06 : 1)
             .animation(.spring(response: 0.3, dampingFraction: 0.55), value: model.revealed)
