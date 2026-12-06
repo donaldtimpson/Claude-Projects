@@ -128,7 +128,7 @@ private val glyphMetrics = Paint.FontMetrics()
 internal fun DrawScope.glyph(s: String, size: Float, at: Offset, opacity: Float = 1f) {
     if (opacity <= 0f) return
     val c = drawContext.canvas.nativeCanvas
-    glyphPaint.textSize = size
+    glyphPaint.textSize = size * com.timpson.sounditout.ui.theme.EMOJI_SCALE  // Noto draws a size up
     glyphPaint.alpha = (opacity.coerceIn(0f, 1f) * 255).toInt()
     glyphPaint.getFontMetrics(glyphMetrics)
     c.drawText(s, at.x, at.y - (glyphMetrics.ascent + glyphMetrics.descent) / 2f, glyphPaint)

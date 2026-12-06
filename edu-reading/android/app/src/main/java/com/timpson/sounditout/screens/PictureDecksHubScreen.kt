@@ -1,6 +1,9 @@
 package com.timpson.sounditout.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -84,67 +87,52 @@ fun PictureDecksHubScreen() {
     val style = settings.pictureStyle
     val counts = remember(style) { c.pictureCategories.associateWith { cardCount(c, it, style) } }
 
-    Box(Modifier.fillMaxSize()) {
-        AppGround()
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-            // The iOS inline navigation bar: back on the left, the title centred.
-            Box(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 6.dp)) {
-                BackChevron(Modifier.align(Alignment.CenterStart))
-                Text(
-                    "Look and Say",
-                    style = andika(17, bold = true), color = Skin.live.onSky,
-                    modifier = Modifier.align(Alignment.Center),
-                )
-            }
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(150.dp),
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+    // The iOS inline navigation bar (system 17 semibold title in the world's onSky
+    // ink), then a ScrollView: Mix, and a LazyVGrid whose cells centre in their row.
+    TitledPage("Look and Say", ground = { AppGround() }, titleColor = Skin.live.onSky) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            // Mix: a short session from every deck, freshest words first. One
+            // endless deck of all ~300 words could never be finished; twenty
+            // cards can, and it is never the same twenty twice.
+            val tint = Skin.live.accent
+            Row(
+                Modifier
+                    .padding(start = 16.dp, end = 16.dp, top = 16.dp)
+                    .fillMaxWidth()
+                    .plainButton("Mix") { nav.go(Route.PictureWords(mix = true)) }
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Skin.current.tileFill.mixed(tint, 0.12))
+                    .border(1.5.dp, tint.mixed(Skin.live.card, 0.45), RoundedCornerShape(18.dp))
+                    .padding(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Mix: a short session from every deck, freshest words first. One
-                // endless deck of all ~300 words could never be finished; twenty
-                // cards can, and it is never the same twenty twice.
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    val tint = Skin.live.accent
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 4.dp)
-                            .plainButton("Mix") { nav.go(Route.PictureWords(mix = true)) }
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(Skin.current.tileFill.mixed(tint, 0.12))
-                            .border(1.5.dp, tint.mixed(Skin.live.card, 0.45), RoundedCornerShape(18.dp))
-                            .padding(14.dp),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("🎲", style = systemSize(40f))
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("Mix", style = andika(19, bold = true), color = Skin.live.cardInk)
-                            Text("A little of everything", style = andika(12), color = Skin.live.cardInkSoft)
-                        }
-                        Spacer(Modifier.weight(1f))
-                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                            for (e in listOf("🐄", "🍎", "🚒", "😀")) Text(e, style = systemSize(24f))
-                        }
-                    }
+                Text("🎲", style = systemSize(40f))
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Mix", style = andika(19, bold = true), color = Skin.live.cardInk)
+                    Text("A little of everything", style = andika(12), color = Skin.live.cardInkSoft)
                 }
-                items(c.pictureCategories) { deck ->
-                    val tint = DeckStyle.accent(deck)
+                Spacer(Modifier.weight(1f))
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    for (e in listOf("🐄", "🍎", "🚒", "😀")) Text(e, style = systemSize(24f))
+                }
+            }
+            Box(Modifier.padding(16.dp)) {
+                AdaptiveCells(c.pictureCategories, min = 150.dp, spacing = 12.dp, rowSpacing = 12.dp) { deck ->
+                    val dt = DeckStyle.accent(deck)
                     Column(
                         Modifier
                             .fillMaxWidth()
                             .plainButton(deck) { nav.go(Route.PictureWords(deck = deck)) }
                             .clip(RoundedCornerShape(18.dp))
-                            .background(Skin.current.tileFill.mixed(tint, 0.10))
-                            .border(1.5.dp, tint.mixed(Skin.live.card, 0.45), RoundedCornerShape(18.dp))
+                            .background(Skin.current.tileFill.mixed(dt, 0.10))
+                            .border(1.5.dp, dt.mixed(Skin.live.card, 0.45), RoundedCornerShape(18.dp))
                             .padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Text(DeckStyle.icon[deck] ?: "🔹", style = systemSize(40f))
-                        Text(deck, style = andika(17, bold = true), color = Skin.live.cardInk)
+                        // iOS won't strand one word on a last line ("Bugs & / Little Ones").
+                        Text(deck, style = andika(17, bold = true).copy(lineBreak = LineBreak.Heading), color = Skin.live.cardInk)
                         Text("${counts[deck] ?: 0} cards", style = andika(12), color = Skin.live.cardInkSoft)
                     }
                 }

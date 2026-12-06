@@ -144,15 +144,7 @@ fun WordsScreen(level: String? = null, allowed: List<String>? = null) {
                             Text(img, style = systemSize(160f * k))
                         } else {
                             // speaker.wave.2.circle.fill
-                            Box(
-                                Modifier.size((96 * k).dp).background(accent, CircleShape),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null,
-                                    tint = Color.White, modifier = Modifier.size((52 * k).dp),
-                                )
-                            }
+                            com.timpson.sounditout.ui.SpeakerCircleFill((96 * k).dp, accent)
                         }
                         Phonics(w.word, 52f * k)
                         Spacer(Modifier.weight(1f))

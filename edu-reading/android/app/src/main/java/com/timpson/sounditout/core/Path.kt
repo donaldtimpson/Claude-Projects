@@ -254,7 +254,9 @@ object LearningPath {
  *  calls it on reaching its last card. Absent (null) everywhere else, so every game
  *  behaves exactly as before when opened from home. Read it with LocalSession.current. */
 class SessionStep(val rounds: Int, private val onFinish: () -> Unit) {
-    private var finished = false
+    /** Set once the step has reached its target (its hand-over to the next is queued). */
+    var finished = false
+        private set
     private var count = 0
 
     fun finish() {

@@ -67,17 +67,9 @@ internal fun bookTint(b: ReadingContent.Book): Color = hex(BookTints[Math.floorM
 fun BooksScreen() {
     val nav = LocalNav.current
     val books = ReadingContent.shared.books ?: emptyList()
-    Box(Modifier.fillMaxSize()) {
-        AppGround()
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-            // The inline navigation bar: back, and the title in the middle.
-            Box(Modifier.fillMaxWidth().height(54.dp)) {
-                BackChevron(Modifier.align(Alignment.CenterStart).padding(start = 10.dp))
-                Text(
-                    "Little Books", style = andika(17, bold = true), color = Skin.live.onSky,
-                    modifier = Modifier.align(Alignment.Center),
-                )
-            }
+    // The inline navigation bar (system title in the world's onSky ink), then the grid.
+    TitledPage("Little Books", ground = { AppGround() }, titleColor = Skin.live.onSky) {
+        run {
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(150.dp),
                 contentPadding = PaddingValues(16.dp),

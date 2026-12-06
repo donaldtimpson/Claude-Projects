@@ -198,7 +198,8 @@ fun QuizScreen() {
                                 .background(Skin.live.card),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(Icons.AutoMirrored.Rounded.VolumeUp, null, tint = accent, modifier = Modifier.size(46.dp))
+                            // SF speaker.wave.3.fill at 40pt stands 38pt tall; VolumeUp's glyph is 0.7 of its box.
+                            Icon(Icons.AutoMirrored.Rounded.VolumeUp, null, tint = accent, modifier = Modifier.size(54.dp))
                         }
                     }
                 }
@@ -237,7 +238,10 @@ private fun QuizChoice(m: QuizModel, w: String, height: Dp, modifier: Modifier) 
         if (isRight) 1.05f else if (out) 0.94f else 1f, swiftSpring(0.3f, 0.6f), label = "scale",
     )
     val alpha by animateFloatAsState(
-        if (out && !isWrong) 0.35f else (if (m.armed) 1f else 0.55f), swiftSpring(0.3f, 0.7f), label = "alpha",
+        // …times SwiftUI's own dimming of the `.disabled(!armed || out || right != nil)` button.
+        (if (out && !isWrong) 0.35f else (if (m.armed) 1f else 0.55f)) *
+            (if (!m.armed || out || m.right != null) DISABLED_ALPHA else 1f),
+        swiftSpring(0.3f, 0.7f), label = "alpha",
     )
     val shake = wrongShake(isWrong)
     val shape = RoundedCornerShape(18.dp)

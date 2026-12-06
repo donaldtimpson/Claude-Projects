@@ -111,6 +111,10 @@ fun TraceScreen(only: List<String>? = null) {
     var index by remember { mutableIntStateOf(0) }
     var mode by remember { mutableStateOf(TraceMode.LOWER) }   // lowercase first: it's most of what's read
     var advanceToken by remember { mutableIntStateOf(0) }
+    // Off once the step starts sliding out or the screen is gone: the letter still
+    // queued after a finish must not sound over the session's "up next".
+    val alive = remember { booleanArrayOf(true) }
+    fun later(s: Double, block: () -> Unit) = Main.after(s) { if (alive[0]) block() }
 
     fun keys(): List<String> = only ?: when (mode) {
         TraceMode.LOWER -> c.letters.map { it.lower }.sorted()
@@ -137,13 +141,16 @@ fun TraceScreen(only: List<String>? = null) {
         StudioFx.yes()
         StudioFx.celebrate()
         progress.wroteLetter(itemKey)
-        Main.after(0.6) { announce() }
         session?.scored()
+        // The letter again — unless that was the session's last: "up next" follows.
+        if (session?.finished != true) later(0.6) { announce() }
         val token = advanceToken
-        Main.after(2.8) { if (token == advanceToken) step(1) }
+        later(2.8) { if (token == advanceToken) step(1) }
     }
 
     LaunchedEffect(Unit) { announce() }
+    StopWhenExiting { alive[0] = false }
+    DisposableEffect(Unit) { onDispose { alive[0] = false } }
 
     // The edge-swipe exclusion goes on the tracing card: Android honours only 200dp per edge.
     Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {

@@ -20,6 +20,7 @@ import com.timpson.sounditout.ui.LocalProfiles
 import com.timpson.sounditout.ui.LocalProgress
 import com.timpson.sounditout.ui.LocalSettings
 import com.timpson.sounditout.ui.SystemBarsInk
+import com.timpson.sounditout.ui.WorldCrossfade
 import com.timpson.sounditout.ui.theme.Skin
 
 // Port of SoundItOutApp.swift's RootView + onAppear.
@@ -68,8 +69,11 @@ class MainActivity : ComponentActivity() {
                 SystemBarsInk()
                 // Anything earned surfaces here, over whatever the child is doing, so
                 // the moment is attached to the action that caused it.
-                AwardToastHost {
-                    AppNavHost(start = start, onExit = { finish() })
+                // A world switch crossfades the whole app, as iOS animates Skin.live.set.
+                WorldCrossfade {
+                    AwardToastHost {
+                        AppNavHost(start = start, onExit = { finish() })
+                    }
                 }
             }
         }

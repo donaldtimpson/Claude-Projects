@@ -161,7 +161,7 @@ fun SoundGameScreen(mode: SoundGameMode, only: List<String>? = null) {
                         if (mode == SoundGameMode.BLEND) Icons.Rounded.Hearing else Icons.Rounded.GraphicEq,
                         accent, m.lit,
                         diameter = if (compact) 96.dp else 150.dp,
-                        iconSize = if (compact) 44.dp else 70.dp,
+                        iconSize = if (compact) 51.dp else 81.dp,  // SF ear.fill / waveform at 64pt semibold stand ~68pt tall
                         label = "Hear it again",
                     ) { if (m.armed) m.play(round, m.generation) }
                     Spacer(Modifier.weight(1f))

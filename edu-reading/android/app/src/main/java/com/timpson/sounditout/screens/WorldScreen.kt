@@ -81,7 +81,7 @@ fun WorldScreen() {
                         Modifier.fillMaxWidth()
                             .plainButton(w.name) {
                                 if (!open) return@plainButton
-                                Skin.live.set(w)
+                                Skin.live.set(w, animated = true)
                                 // This world is now this child's — it comes back with
                                 // their card next time they play.
                                 profiles.setWorld(w.id)

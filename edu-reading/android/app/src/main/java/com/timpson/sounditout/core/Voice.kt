@@ -83,8 +83,12 @@ object Voice {
      *  exactly as on iOS (its completion never runs) — traced as a cancel. */
     private fun own(source: Any?, label: String, done: (() -> Unit)?) {
         if (owner != null) trace { "cancel $ownerLabel (interrupted by $label)" }
-        owner = source; ownerLabel = label; onDone = done
+        owner = source; ownerLabel = label; onDone = done; ownerReplay = null
     }
+
+    /** How to say what `owner` is saying again from the start — for coming back from
+     *  the background ([background], [foreground]). */
+    private var ownerReplay: (() -> Unit)? = null
 
     /** The bundled .m4a names (without extension) under assets/sounds/. Tests may set it. */
     @Volatile internal var clips: Set<String> = emptySet()
@@ -137,11 +141,12 @@ object Voice {
 
     fun say(text: String, then: (() -> Unit)? = null) {
         val key = text.lowercase().trim { it in ".!?, " }
+        if (backgrounded) { hold("say \"$text\"", then) { say(text, then) }; return }
         if (key in clips) {
-            if (backgrounded) { hold("say \"$text\" (recording)", then); return }
             val p = makePlayer(key)
             replacePlayer(p)
             own(p, "say \"$text\" (recording)", then)
+            ownerReplay = { say(text, then) }
             trace { "start $ownerLabel" }
             if (p == null) { finish(null); return }
             p.setOnCompletionListener { finish(it) }
@@ -152,8 +157,8 @@ object Voice {
         stopTts()
         val id = "u${++utteranceSeq}"
         own(id, "say \"$text\" ($id)", then)
+        ownerReplay = { say(text, then) }
         when {
-            backgrounded -> trace { "held $ownerLabel (app in background)" }
             t == null || ttsFailed -> { trace { "start $ownerLabel: no engine, finishing" }; finish(id) }
             !ttsReady -> { trace { "queued $ownerLabel (engine starting)" }; queued = text to id }
             else -> { trace { "start $ownerLabel" }; speakNow(text, id) }
@@ -178,18 +183,24 @@ object Voice {
         trace { "tts $how $id" }
     }
 
-    /** While backgrounded: take the completion slot without playing anything. The
-     *  prompt completes when the app comes back ([foreground]). */
-    private fun hold(label: String, done: (() -> Unit)?) {
-        own(Any(), label, done)
+    /** While backgrounded: take the completion slot without playing anything, and
+     *  play it when the app comes back ([foreground]). iOS suspends the app, so its
+     *  timers wait and the next prompt in a chain is heard on return, not skipped. */
+    private fun hold(label: String, done: (() -> Unit)?, replay: () -> Unit) {
+        val token = Any()
+        own(token, label, done)
+        held = token to replay
         trace { "held $ownerLabel (app in background)" }
     }
+
+    /** The prompt asked for while in the background, to play on return. */
+    private var held: Pair<Any, () -> Unit>? = null
 
     private fun finish(source: Any?) {
         if (source != null && source != owner) { trace { "ignored stale callback" }; return }
         val d = onDone
         trace { "finish ${ownerLabel ?: "(nothing)"}" }
-        onDone = null; owner = null; ownerLabel = null
+        onDone = null; owner = null; ownerLabel = null; ownerReplay = null
         Main.async { d?.invoke() }
     }
 
@@ -197,28 +208,39 @@ object Voice {
 
     /** The app left the screen. iOS (no background audio mode) goes silent here;
      *  Android would keep talking from the pocket, so stop everything. Whatever was
-     *  being said keeps its completion pending, so the screen is not left waiting
-     *  forever: it runs when the app comes back. */
+     *  being said is said again from the start when the app comes back (a word cut
+     *  in half is no prompt), and its completion then carries the chain on. */
     fun background() {
         if (backgrounded) return
         backgrounded = true
         trace { "interrupted: app in background${ownerLabel?.let { ", holding $it" } ?: ""}" }
         // Detach the completion from the player/utterance first, so the stop below
         // can't complete it now (and start the chain's next prompt in the background).
-        if (owner != null) owner = Any()
+        if (owner != null) {
+            val token = Any()
+            owner = token
+            ownerReplay?.let { held = token to it }
+        }
         stopTts()
         queued = null
         replacePlayer(null)
         runCatching { fx?.stop() }
+        stopSystemSounds()
     }
 
-    /** Back on screen: complete whatever was cut off (or held) so the prompt chain
-     *  carries on from its next step, as iOS does when its interrupted audio ends. */
+    /** Back on screen: say again whatever was cut off, or play what was asked for
+     *  meanwhile, so the prompt chain carries on (as iOS, suspended, carries on). */
     fun foreground() {
         if (!backgrounded) return
         backgrounded = false
-        trace { "resumed: app in foreground${ownerLabel?.let { ", completing $it" } ?: ""}" }
-        if (owner != null) finish(owner)
+        trace { "resumed: app in foreground${ownerLabel?.let { ", resuming $it" } ?: ""}" }
+        val h = held
+        held = null
+        if (h != null && h.first === owner) {
+            trace { "replaying held $ownerLabel" }
+            owner = null; ownerLabel = null; onDone = null
+            h.second()
+        } else if (owner != null) finish(owner)
     }
 
     private fun makePlayer(name: String): MediaPlayer? {
@@ -250,25 +272,52 @@ object Voice {
     /** A short rising tone for "you read it". Deliberately not a voice saying
      *  "well done" — that gets old by the fifth card, and it talks over the child.
      *  (iOS plays system sound 1104; Android has no equivalent, so it is synthesised.) */
-    fun chime() { trace { "effect chime" }; chimePcm?.let { playEffect(it) } }
+    fun chime() { trace { "effect chime" }; chimePcm?.let { playSystemSound(it) } }
 
     /** The "YOU READ IT!" reward, for the one moment that earns it: a child saying a
      *  word aloud. iOS uses system sound 1322 (chosen by ear in SoundLab); Android
      *  can't ship that, so it plays the synthesised harp gliss from the same audition.
      *  A beginning reader often has their mouth at the speaker with eyes off the
      *  screen, so the reward has to be heard, not only seen. */
-    fun celebrate() { trace { "effect celebrate" }; celebratePcm?.let { playEffect(it) } }
+    fun celebrate() { trace { "effect celebrate" }; celebratePcm?.let { playSystemSound(it) } }
 
     private val chimePcm: ShortArray? by lazy {
         render(listOf(Tone(880.0, 0.0, 0.22, 0.7), Tone(1318.51, 0.07, 0.3, 0.8)), decay = 9.0)
     }
     private val celebratePcm: ShortArray? by lazy { harpGliss() }
 
-    /** Play rendered 16-bit mono 44.1kHz audio. Used by the sound audition (SoundLab). */
+    /** Effects in flight from [chime]/[celebrate]. iOS plays those as system sounds
+     *  (AudioServicesPlaySystemSound), which never cut each other off — a Match board's
+     *  celebrate and the award toast's chime 70 ms later both ring out — so each gets
+     *  its own track, released once it has played. */
+    private val systemSounds = mutableListOf<AudioTrack>()
+
+    private fun playSystemSound(pcm: ShortArray) {
+        if (backgrounded) { trace { "effect skipped (app in background)" }; return }
+        val track = makeTrack(pcm) ?: return
+        systemSounds += track
+        runCatching { track.play() }
+        Main.after(pcm.size.toDouble() / SAMPLE_RATE + 0.2) {
+            if (systemSounds.remove(track)) runCatching { track.release() }
+        }
+    }
+
+    private fun stopSystemSounds() {
+        systemSounds.forEach { runCatching { it.stop(); it.release() } }
+        systemSounds.clear()
+    }
+
+    /** Play rendered 16-bit mono 44.1kHz audio, replacing the last one (iOS keeps one
+     *  `fx` player). Used by the sound audition (SoundLab). */
     fun playEffect(pcm: ShortArray) {
         if (backgrounded) { trace { "effect skipped (app in background)" }; return }
+        runCatching { fx?.release() }
+        fx = makeTrack(pcm)
+        runCatching { fx?.play() }
+    }
+
+    private fun makeTrack(pcm: ShortArray): AudioTrack? =
         runCatching {
-            fx?.release()
             val track = AudioTrack.Builder()
                 .setAudioAttributes(
                     AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME)
@@ -282,10 +331,8 @@ object Voice {
                 .setBufferSizeInBytes(pcm.size * 2)
                 .build()
             track.write(pcm, 0, pcm.size)
-            track.play()
-            fx = track
-        }
-    }
+            track
+        }.getOrNull()
 
     /** One note struck at a time. */
     data class Tone(val f: Double, val start: Double, val dur: Double, val amp: Double)
@@ -356,6 +403,17 @@ object Voice {
      *  is. Callers use it to stop accepting taps while a word is being said.
      *  (As on iOS, `done` can run twice: once on finish and once from the safety net.) */
     fun whenIdle(done: () -> Unit) {
+        // A sound-out is a chain of clips with gaps between them; waiting on the clip
+        // playing now would re-arm a deck after its first sound, and the next tap would
+        // throw the card away mid-word. Wait for the whole word instead. (iOS waits on
+        // the first clip only — a bug there; its own comment says "until the word has
+        // finished".)
+        if (sequence != 0) {
+            trace { "whenIdle: waiting for sequence $sequence" }
+            sequenceWaiters += done
+            Main.after(SEQUENCE_NET, done)
+            return
+        }
         val speaking = ttsSpeaking != null || tts?.isSpeaking == true || (queued != null)
         if (speaking || isPlayerPlaying) {
             trace { "whenIdle: busy with ${ownerLabel ?: "audio"}" }
@@ -396,10 +454,11 @@ object Voice {
         stopTts()
         queued = null
         val next: () -> Unit = { Main.after(gap) { playClips(list.drop(1), gap, done, label) } }
-        if (backgrounded) { hold("phoneme ph_$first", next); return }
+        if (backgrounded) { hold("phoneme ph_$first", done) { playClips(list, gap, done, label) }; return }
         val p = makePlayer("ph_$first")
         replacePlayer(p)
         own(p, "phoneme ph_$first", next)
+        ownerReplay = { playClips(list, gap, done, label) }
         trace { "start $ownerLabel" }
         if (p == null) { finish(null); return }
         p.setOnCompletionListener { finish(it) }
@@ -407,6 +466,32 @@ object Voice {
     }
 
     private var soundOutRun = 0
+    /** A prompt made of several clips with gaps between them (a sound-out, a blend)
+     *  that is playing now (0 = none), and whoever is waiting for it ([whenIdle]). */
+    private var sequence = 0
+    private var sequenceCount = 0
+    private val sequenceWaiters = mutableListOf<() -> Unit>()
+    /** Safety net while waiting on a sequence: longer than any word's clips. */
+    private const val SEQUENCE_NET = 8.0
+
+    /** Start a multi-clip prompt, so [whenIdle] waits for all of it rather than the
+     *  clip playing now. Ends any sequence before it. */
+    fun beginSequence(): Int {
+        endSequence(sequence)
+        sequenceCount += 1
+        sequence = sequenceCount
+        return sequence
+    }
+
+    /** The multi-clip part is over (its last clip or word is starting, or it was cut
+     *  short): waiters now wait on what is playing, as [whenIdle] always has. */
+    fun endSequence(id: Int) {
+        if (id == 0 || id != sequence) return
+        sequence = 0
+        val w = sequenceWaiters.toList()
+        sequenceWaiters.clear()
+        w.forEach { whenIdle(it) }
+    }
 
     /** Sound a word out: each grapheme's phoneme in turn (onStep lights it up),
      *  a breath, then the whole word. Silent letters light up with their partner
@@ -414,6 +499,7 @@ object Voice {
     fun soundOut(sounds: List<Sound>, word: String, onStep: (Int?) -> Unit, then: (() -> Unit)? = null) {
         soundOutRun += 1
         val run = soundOutRun
+        endSequence(sequence)
         trace { "soundOut \"$word\" run $run: ${sounds.joinToString(" ") { "${it.grapheme}/${it.phoneme}" }}" }
         // Only sound a word out when every sound in it has a real recording. A word
         // with a sound we have no clip for (sh, ee …) is simply said whole: better
@@ -424,6 +510,7 @@ object Voice {
             say(word, then)
             return
         }
+        val seq = beginSequence()
         fun step(i: Int) {
             if (run != soundOutRun) { trace { "soundOut \"$word\" run $run stopped at step $i" }; return }
             if (i >= sounds.size) {
@@ -431,6 +518,7 @@ object Voice {
                     if (run != soundOutRun) return@after
                     onStep(null)
                     say(word, then)
+                    endSequence(seq)
                 }
                 return
             }
@@ -443,7 +531,11 @@ object Voice {
     }
 
     /** Stop any sounding-out in progress (leaving a card, starting another). */
-    fun cancelSoundOut() { soundOutRun += 1; trace { "soundOut cancel (run ${soundOutRun - 1})" } }
+    fun cancelSoundOut() {
+        soundOutRun += 1
+        trace { "soundOut cancel (run ${soundOutRun - 1})" }
+        endSequence(sequence)
+    }
 }
 
 /** A small physical yes and no. Feedback a child feels is more definite than

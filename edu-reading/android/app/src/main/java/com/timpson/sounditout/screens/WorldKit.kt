@@ -1,5 +1,17 @@
 package com.timpson.sounditout.screens
 
+import androidx.compose.runtime.remember
+
+import androidx.compose.runtime.getValue
+
+import androidx.compose.foundation.layout.offset
+
+import androidx.compose.ui.semantics.Role
+
+import androidx.compose.foundation.interaction.MutableInteractionSource
+
+import androidx.compose.foundation.selection.toggleable
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -75,31 +87,45 @@ internal fun TitledPage(
     Box(Modifier.fillMaxSize()) {
         ground()
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+            // The bar's items centre 22pt below the safe area (a 44pt row); the content
+            // starts 54pt down. The back button is iOS 26's 44pt glass disc, 16pt in.
             Box(Modifier.fillMaxWidth().height(54.dp)) {
-                Text(
-                    title, style = navTitleStyle, color = titleColor, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-                    modifier = Modifier.align(Alignment.Center).padding(horizontal = 90.dp),
-                )
-                Box(Modifier.align(Alignment.CenterStart).padding(start = 10.dp)) {
-                    if (leading != null) leading() else BackChevron()
+                Box(Modifier.fillMaxWidth().height(44.dp)) {
+                    Text(
+                        title, style = navTitleStyle, color = titleColor, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                        modifier = Modifier.align(Alignment.Center).padding(horizontal = 90.dp),
+                    )
+                    Box(Modifier.align(Alignment.CenterStart).padding(start = 16.dp)) {
+                        if (leading != null) leading() else BackChevron(diameter = 44.dp, glyph = 24.dp)
+                    }
+                    if (trailing != null) Box(Modifier.align(Alignment.CenterEnd).padding(end = 16.dp)) { trailing() }
                 }
-                if (trailing != null) Box(Modifier.align(Alignment.CenterEnd).padding(end = 16.dp)) { trailing() }
             }
             content()
         }
     }
 }
 
-/** A toolbar text button (a sheet's Cancel / Done), in the system tint. */
+/** A toolbar text button (a sheet's Cancel / Done). iOS 26 draws each in its own
+ *  42pt glass capsule, the label regular 17pt in a soft ink (measured #5E6B73). */
 @Composable
 internal fun BarButton(label: String, bold: Boolean = false, onClick: () -> Unit) {
-    Text(
-        label,
-        style = TextStyle(fontSize = 17.sp, fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal),
-        color = barTint,
-        modifier = Modifier.plainButton(label, onClick).padding(vertical = 8.dp),
-    )
+    Box(
+        Modifier
+            .height(42.dp)
+            .softShadow(Color.Black.copy(alpha = 0.08f), 10.dp, 3.dp, cornerRadius = 100.dp)
+            .background(Color.White.copy(alpha = 0.7f), RoundedCornerShape(50))
+            .plainButton(label, onClick)
+            .padding(horizontal = 18.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            style = TextStyle(fontSize = 17.sp, fontWeight = if (bold) FontWeight.Medium else FontWeight.Normal),
+            color = Color(0xFF5E6B73),
+        )
+    }
 }
 
 // HomeView sets .tint(Theme.go) on the NavigationStack, so bar buttons, cursors and
@@ -120,7 +146,8 @@ internal fun <T> AdaptiveCells(
         val w = (maxWidth - spacing * (n - 1)) / n
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(rowSpacing)) {
             items.chunked(n).forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing)) {
+                // LazyVGrid centres each cell in its row.
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing), verticalAlignment = Alignment.CenterVertically) {
                     row.forEach { Box(Modifier.width(w), contentAlignment = Alignment.Center) { cell(it) } }
                 }
             }
@@ -152,32 +179,24 @@ internal fun Modifier.roundStroke(color: Color, width: Dp, radius: Dp, dash: Lis
         )
     }
 
-/** The iOS segmented Picker: a grey track, the chosen segment a raised white pill. */
+/** The iOS 26 segmented Picker: a grey capsule track, the chosen segment a white
+ *  capsule inset 2pt, no dividers, the chosen label medium and the rest regular. */
 @Composable
 internal fun <T> Segmented(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
     val track = Color(0xFF767680).copy(alpha = 0.12f)
     Row(
         Modifier.fillMaxWidth().height(32.dp)
-            .background(track, RoundedCornerShape(9.dp))
+            .background(track, RoundedCornerShape(50))
             .padding(2.dp),
     ) {
-        options.forEachIndexed { i, o ->
+        options.forEach { o ->
             val on = o == selected
-            val prevOn = i > 0 && options[i - 1] == selected
-            if (i > 0) {
-                // The hairline divider between two unselected segments.
-                Box(
-                    Modifier.width(1.dp).fillMaxHeight().padding(vertical = 7.dp)
-                        .then(if (!on && !prevOn) Modifier.background(Color(0xFF8E8E93).copy(alpha = 0.3f)) else Modifier)
-                )
-            }
             Box(
                 Modifier.weight(1f).fillMaxSize()
                     .then(
                         if (on) Modifier
-                            .softShadow(Color.Black.copy(alpha = 0.12f), 4.dp, 3.dp, 7.dp)
-                            .background(Color.White, RoundedCornerShape(7.dp))
-                            .border(0.5.dp, Color.Black.copy(alpha = 0.04f), RoundedCornerShape(7.dp))
+                            .softShadow(Color.Black.copy(alpha = 0.06f), 3.dp, 1.dp, 100.dp)
+                            .background(Color.White, RoundedCornerShape(50))
                         else Modifier
                     )
                     .plainButton(label(o)) { if (!on) onSelect(o) },
@@ -185,7 +204,7 @@ internal fun <T> Segmented(options: List<T>, selected: T, label: (T) -> String, 
             ) {
                 Text(
                     label(o),
-                    style = TextStyle(fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
+                    style = TextStyle(fontSize = 14.sp, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal),
                     color = Color.Black, maxLines = 1,
                 )
             }
@@ -193,22 +212,38 @@ internal fun <T> Segmented(options: List<T>, selected: T, label: (T) -> String, 
     }
 }
 
-/** `Toggle(isOn:) { label }.tint(Theme.go)`: the label on the left, the switch on the right. */
+/** `Toggle(isOn:) { label }.tint(Theme.go)`: the label on the left, the switch on the
+ *  right. The switch is iOS 26's: a 63 x 28pt capsule with a 37 x 24pt capsule thumb. */
 @Composable
 internal fun TintedToggle(checked: Boolean, onChange: (Boolean) -> Unit, label: @Composable ColumnScope.() -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp), content = label)
         Spacer(Modifier.width(12.dp))
-        Switch(
-            checked = checked, onCheckedChange = onChange,
-            // A thumb content keeps the thumb full-size when off, as the iOS switch.
-            thumbContent = { Spacer(Modifier.size(1.dp)) },
-            colors = SwitchDefaults.colors(
-                checkedTrackColor = Theme.go, checkedThumbColor = Color.White, checkedBorderColor = Theme.go,
-                uncheckedTrackColor = Color(0xFF787880).copy(alpha = 0.2f), uncheckedThumbColor = Color.White,
-                uncheckedBorderColor = Color.Transparent,
-            ),
+        val t by androidx.compose.animation.core.animateFloatAsState(
+            if (checked) 1f else 0f, swiftSpring(0.3f, 0.8f), label = "toggle",
         )
+        val off = Color(0xFF787880).copy(alpha = 0.2f)
+        Box(
+            Modifier
+                .size(63.dp, 28.dp)
+                .background(androidx.compose.ui.graphics.lerp(off, Theme.go, t), RoundedCornerShape(50))
+                .toggleable(
+                    value = checked,
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    role = Role.Switch,
+                    onValueChange = onChange,
+                )
+                .padding(2.dp),
+        ) {
+            Box(
+                Modifier
+                    .offset(x = (22 * t).dp)
+                    .size(37.dp, 24.dp)
+                    .softShadow(Color.Black.copy(alpha = 0.12f), 2.dp, 1.dp, 100.dp)
+                    .background(Color.White, RoundedCornerShape(50)),
+            )
+        }
     }
 }
 
