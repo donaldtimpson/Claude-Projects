@@ -966,26 +966,33 @@ private struct CTPlay: View {
             .shadow(color: .black.opacity(0.2), radius: 4, y: 3)
         }
         .buttonStyle(.plain)
-        .disabled(model.stage != .setting)
+        .allowsHitTesting(model.stage == .setting)   // (not .disabled: that faded it see-through)
     }
 
     private var bell: some View {
         Button(action: { model.ring() }) {
-            HStack(spacing: 10) {
+            // In the narrow side rail (sideways iPad) the bell stands over its words, so "RING THE
+            // BELL" fits whole instead of shrinking to "RING THE B…".
+            let stack = sideAnswers ? AnyLayout(VStackLayout(spacing: 2)) : AnyLayout(HStackLayout(spacing: 10))
+            stack {
                 Text("🔔").font(.system(size: 30))
                     .modifier(CTSwing(strikes: model.strike))
                 Text("Ring the bell").font(luSerif(model.task.minuteLocked ? 22 : 18, .black)).textCase(.uppercase).tracking(1)
                     .foregroundStyle(Color(hex: 0x3a2708))
                     .lineLimit(1).minimumScaleFactor(0.6)
             }
+            .padding(.horizontal, 6).padding(.vertical, sideAnswers ? 6 : 0)
             .frame(maxWidth: .infinity, minHeight: 60)
             .background(RoundedRectangle(cornerRadius: 16).fill(LinearGradient(colors: [Color(hex: Lu.gold), Color(hex: Lu.tangerine)], startPoint: .top, endPoint: .bottom)))
             .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(hex: 0xb96b1e), lineWidth: 3))
             .shadow(color: .black.opacity(0.25), radius: 6, y: 4)
         }
         .buttonStyle(.plain)
-        .disabled(model.stage != .setting)
-        .opacity(model.stage == .setting ? 1 : 0.6)
+        .allowsHitTesting(model.stage == .setting)   // (not .disabled: that faded it see-through)
+        // Resting between rounds: greyed but still opaque (at 0.6 opacity the sky's sun showed
+        // through the button, a faded "RING THE BELL" over the sun disc).
+        .saturation(model.stage == .setting ? 1 : 0.25)
+        .brightness(model.stage == .setting ? 0 : 0.08)
     }
 
     /// The a.m./p.m. switch, with picture cues: breakfast is a.m., bedtime is p.m.
@@ -1009,7 +1016,7 @@ private struct CTPlay: View {
                     .scaleEffect(on ? 1 : 0.96)
                 }
                 .buttonStyle(.plain)
-                .disabled(model.stage != .setting)
+                .allowsHitTesting(model.stage == .setting)   // (not .disabled: that faded it see-through)
             }
         }
         .animation(.spring(response: 0.25, dampingFraction: 0.7), value: model.chosenHalf)

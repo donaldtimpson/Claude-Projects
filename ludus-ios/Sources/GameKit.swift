@@ -247,6 +247,7 @@ class ArcadeModel: ObservableObject {
         score = 0; den = 0; hearts = maxHearts; combo = 0; ease = 0; bestStreak = 0; burstPoint = nil
         sinceHeart = 0; streakPaid = 0
         level = lv; progress = 0; result = nil; celebration = nil
+        runID += 1
         medalAtStart = LudusProgress.medal(key, goal: goal)
         medalSoFar = medalAtStart
         bestAtStart = LudusProgress.maxLevel(key)
@@ -418,13 +419,20 @@ class ArcadeModel: ObservableObject {
         Haptics.error()
         if hearts <= 0 {
             hearts = 0
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.finish(reason) }
+            // Only THIS run: a run restarted within the delay must not be ended by the old one's timer.
+            let run = runID
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                guard let self, self.runID == run else { return }
+                self.finish(reason)
+            }
             return true
         }
         return false
     }
 
     var dying: Bool { hearts <= 0 }
+    /// Bumped by every `begin`: delayed work of an old run checks it before touching this one.
+    private(set) var runID = 0
 
     /// Right answers that win back a missing heart even mid-level (a level-up also gives one back).
     /// Five: a child answering ~85% right holds steady over a long level (a heart back per 5 hits ≈
@@ -572,7 +580,6 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
     @State private var purseFrame: CGRect = .zero
     @State private var pursePulse = 0
     @State private var levelPulse = 0
-    @State private var heartsNotice = false
     /// Idle nudge (first-timers at level I): when the run last moved (an answer, a miss, the start),
     /// how many nudges this run has had, and the hand currently shown.
     @State private var lastAct = Date()
@@ -583,10 +590,10 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
     @State private var praises: [ShellPraise] = []
     @State private var missGlow = 0.0
     @State private var shakeT: CGFloat = 0
-    @State private var ribbonLevel: Int?
-    @State private var ribbonSeq = 0
-    @State private var streakCheer: String?
-    @State private var streakSeq = 0
+    /// HUD notices ("Level 4!", "Now hearts count!", "On fire!"): shown one at a time over the
+    /// laurel path, never over the play area. `notice` is the one showing; the rest wait their turn.
+    @State private var notice: HUDNotice?
+    @State private var noticeQueue: [HUDNotice] = []
     /// The shell's frame on the screen (turns a touch's screen point into shell coordinates).
     @State private var shellOnScreen: CGRect = .zero
     @Environment(\.scenePhase) private var scenePhase
@@ -686,7 +693,7 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
             levelPulse += 1
             // A laurel's level-up has its own moment (phase is .celebrating by now); a plain one
             // gets the ribbon, and play goes on.
-            if model.phase == .playing { showRibbon(model.level) }
+            if model.phase == .playing { post(.level(model.level)) }
         }
         .onChange(of: model.hits) { _ in
             // Next turn of the run loop: a game that reports its point right AFTER `hit()` is heard.
@@ -703,13 +710,13 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
         .onChange(of: model.level) { lv in
             // Level 1 was practice; from 2 a miss costs a heart — say so, once per run.
             guard lv == 2, model.startLevel == 1, showHearts, model.phase == .playing else { return }
-            withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { heartsNotice = true }
-            // (Not spoken: it would cut off the game's own spoken prompt for the next question.)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
-                withAnimation(.easeIn(duration: 0.3)) { heartsNotice = false }
-            }
+            // After the "Level 2!" ribbon, in the same slot (not spoken: it would cut off the game's
+            // own spoken prompt for the next question).
+            DispatchQueue.main.async { post(.hearts) }
         }
         .onChange(of: model.phase) { p in
+            // A notice belongs to the moment of play it marked: a pause, a laurel or the end clears them.
+            if p != .playing { clearNotices() }
             if p == .intro && count == nil { prepareIntro() }
             if p == .playing { leaving = false }
             #if DEBUG
@@ -917,20 +924,15 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.3 * ArcadeFX.hold) { praises.removeAll { $0.id == item.id } }
     }
 
-    /// ×5, ×10 …: a big burst at the purse (where the flame is) and the cheer written into the flame
-    /// for a moment (so it never lands on the HUD's notices). The sting and the bonus coin follow
+    /// ×5, ×10 …: a big burst at the purse (where the flame is) and the cheer in the HUD's notice
+    /// slot over the laurel path (never on the play area). The sting and the bonus coin follow
     /// from the model a beat later.
     private func streakMoment(size: CGSize) {
         let n = model.combo
         let purse = purseFrame == .zero ? CGPoint(x: size.width - 50, y: 40) : CGPoint(x: purseFrame.midX, y: purseFrame.midY)
-        fireBurst(at: purse, big: true)
-        streakSeq += 1
-        let seq = streakSeq
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { streakCheer = ArcadePraise.streak(n) }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6 * ArcadeFX.hold) {
-            guard seq == streakSeq else { return }
-            withAnimation(.easeOut(duration: 0.25)) { streakCheer = nil }
-        }
+        // A small burst (the big one spilled over the game's prompt card); the cheer carries the moment.
+        fireBurst(at: purse, big: false)
+        post(.cheer(ArcadePraise.streak(n), n))
         Haptics.success()
     }
 
@@ -949,14 +951,35 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
         withAnimation(.linear(duration: 0.32 * ArcadeFX.hold)) { shakeT = 1 }
     }
 
-    private func showRibbon(_ level: Int) {
-        ribbonSeq += 1
-        let seq = ribbonSeq
-        withAnimation(.easeOut(duration: 0.15)) { ribbonLevel = level }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5 * ArcadeFX.hold) {
-            guard seq == ribbonSeq else { return }
-            withAnimation(.easeIn(duration: 0.3)) { ribbonLevel = nil }
+    /// Queue a HUD notice: shown now if the slot is free, else after the ones before it. A newer
+    /// level or cheer replaces a waiting one of the same kind (no stale "Level 3!" after level 4).
+    private func post(_ n: HUDNotice) {
+        guard model.phase == .playing else { return }
+        if notice == nil { show(n); return }
+        noticeQueue.removeAll { $0.kind == n.kind }
+        if notice?.kind == n.kind && n.kind != .hearts {
+            // Same kind showing: swap it in place (the timer restarts).
+            show(n); return
         }
+        noticeQueue.append(n)
+    }
+
+    private func show(_ n: HUDNotice) {
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { notice = n }
+        DispatchQueue.main.asyncAfter(deadline: .now() + n.duration * ArcadeFX.hold) {
+            guard notice?.id == n.id else { return }
+            if noticeQueue.isEmpty || model.phase != .playing {
+                withAnimation(.easeIn(duration: 0.25)) { notice = nil }
+                noticeQueue.removeAll()
+            } else {
+                show(noticeQueue.removeFirst())
+            }
+        }
+    }
+
+    private func clearNotices() {
+        noticeQueue.removeAll()
+        if notice != nil { withAnimation(.easeOut(duration: 0.15)) { notice = nil } }
     }
 
     // MARK: HUD
@@ -980,44 +1003,25 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
                    style: .hud, pulse: levelPulse)
             .padding(.horizontal, 6)
             .background(luGlass(14))
-            // A plain level-up: "Level 4!" hangs under the path for a moment (play goes on).
-            .overlay(alignment: .bottom) {
-                if let lv = ribbonLevel {
-                    LevelRibbon(level: lv, feel: feel)
-                        .id(ribbonSeq)
-                        .offset(y: 40)
-                        .transition(.opacity)
+            // The HUD's notices ("Level 4!", "Now hearts count!", "On fire!") take the path's place
+            // for a moment, one at a time — inside the HUD row, never over the play area. The path
+            // stays in the layout underneath (faded), so nothing shifts.
+            .opacity(notice == nil ? 1 : 0.25)
+            .overlay {
+                if let n = notice {
+                    HUDNoticeView(notice: n, feel: feel)
+                        .id(n.id)
+                        .transition(.scale(scale: 0.6).combined(with: .opacity))
                 }
             }
     }
 
     private var status: some View {
+        // The streak flame rides inside the purse (beside the coins) from ×3.
         StatusPill(hearts: model.hearts, maxHearts: model.maxHearts, showHearts: showHearts,
-                   practice: model.level == 1, den: model.den, pulse: pursePulse)
-            // The streak flame hangs off the purse from ×3.
-            // (Trailing-aligned: a milestone cheer widens it leftwards, onto the screen.)
-            .overlay(alignment: .bottomTrailing) {
-                if model.combo >= 3 && model.phase == .playing {
-                    StreakFlame(streak: model.combo, cheer: streakCheer)
-                        .offset(y: 22)
-                        .transition(.scale(scale: 0.3, anchor: .top).combined(with: .opacity))
-                }
-            }
-            .animation(.spring(response: 0.3, dampingFraction: 0.55), value: model.combo >= 3)
-            .overlay(alignment: .topTrailing) {
-                if heartsNotice {
-                    Text("Now hearts count!")
-                        .font(luFont(15, .heavy)).foregroundStyle(.white)
-                        .fixedSize()
-                        .padding(.horizontal, 12).padding(.vertical, 7)
-                        .background(Capsule().fill(Color(hex: Lu.coral)))
-                        .shadow(color: .black.opacity(0.3), radius: 4, y: 2)
-                        // Below the level ribbon (level 2 brings both at once) and the streak flame.
-                        .offset(y: ribbonLevel != nil ? 108 : (model.combo >= 3 ? 72 : 54))
-                        .transition(.scale(scale: 0.5, anchor: .top).combined(with: .opacity))
-                        .allowsHitTesting(false)
-                }
-            }
+                   practice: model.level == 1, den: model.den, pulse: pursePulse,
+                   streak: model.phase == .playing ? model.combo : 0)
+            .animation(.spring(response: 0.3, dampingFraction: 0.6), value: model.combo >= 3)
     }
 
     private var hud: some View {

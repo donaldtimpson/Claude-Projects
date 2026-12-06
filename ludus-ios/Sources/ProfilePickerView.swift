@@ -512,24 +512,39 @@ private struct PlayerEditor: View {
                 .onTapGesture { nameFocused = false }
             VStack(spacing: 0) {
                 header
+                ScrollViewReader { proxy in
                 ScrollView(showsIndicators: false) {
                     Group {
                         if wide {
                             HStack(alignment: .top, spacing: 26) {
                                 VStack(spacing: 14) { preview; nameField }.frame(width: 300)
-                                VStack(spacing: 14) { emblemPicker; waxPicker; actions }
+                                VStack(spacing: 14) { emblemPicker; waxPicker; eraseRow }
                             }
                         } else {
-                            VStack(spacing: 14) { preview; nameField; emblemPicker; waxPicker; actions }
+                            VStack(spacing: 14) { preview; nameField; emblemPicker; waxPicker; eraseRow }
                         }
                     }
-                    .padding(.horizontal, 20).padding(.top, 4).padding(.bottom, 20)
+                    .padding(.horizontal, 20).padding(.top, 4).padding(.bottom, 8)
                     .background(GeometryReader { Color.clear.preference(key: ContentHeight.self, value: $0.size.height) })
                 }
                 // The card hugs its content, and scrolls only when the screen is shorter than that.
                 .frame(maxHeight: contentH > 0 ? contentH : nil)
                 .onPreferenceChange(ContentHeight.self) { contentH = $0 }
                 .scrollDismissesKeyboard(.interactively)
+                // With the keyboard up the scroll is short (sideways, very short): keep the name
+                // field whole in view while it's being typed into.
+                .onChange(of: nameFocused) { f in
+                    guard f else { return }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                        withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo("name-field", anchor: .bottom) }
+                    }
+                }
+                }
+                // Docked under the scroll (as onboarding does): with the keyboard up the card
+                // shrinks above it and the scroll gives way, so the button is never cut off.
+                saveButton
+                    .frame(maxWidth: wide ? 420 : .infinity)
+                    .padding(.horizontal, 20).padding(.top, 6).padding(.bottom, 18)
             }
             .frame(maxWidth: wide ? 820 : 460)
             .background(
@@ -625,6 +640,8 @@ private struct PlayerEditor: View {
                                                                        lineWidth: nameFocused ? 2 : 1)))
                 .accessibilityIdentifier("name-field")
         }
+        .padding(.bottom, 4)
+        .id("name-field")
     }
 
     private var emblemPicker: some View {
@@ -677,13 +694,17 @@ private struct PlayerEditor: View {
         }
     }
 
-    private var actions: some View {
-        VStack(spacing: 14) {
-            LudusButton(title: saveTitle, fullWidth: true, action: commit)
-                .opacity(clean.isEmpty ? 0.45 : 1)
-                .disabled(clean.isEmpty)
-                .accessibilityIdentifier("save-player")
-            if let p = editingProfile {
+    private var saveButton: some View {
+        LudusButton(title: saveTitle, fullWidth: true, action: commit)
+            .opacity(clean.isEmpty ? 0.45 : 1)
+            .disabled(clean.isEmpty)
+            .accessibilityIdentifier("save-player")
+    }
+
+    /// Editing only: erase the player (inside the scroll; the save button is docked below it).
+    @ViewBuilder private var eraseRow: some View {
+        if let p = editingProfile {
+            Group {
                 if profiles.all.count > 1 {
                     Button {
                         Haptics.error(); confirmErase = true
@@ -698,8 +719,8 @@ private struct PlayerEditor: View {
                     Text("The only player can’t be erased.").font(luGaramond(14)).foregroundStyle(Pk.ink.opacity(0.55))
                 }
             }
+            .padding(.top, 4)
         }
-        .padding(.top, 4)
     }
 
     private var saveTitle: String {

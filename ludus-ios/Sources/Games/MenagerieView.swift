@@ -65,15 +65,34 @@ final class MenagerieModel: ArcadeModel {
         let a = EM.byID["kangaroo"] ?? EM.deck.first ?? EMAnimal(id: "x", look: .emoji("🦘"), name: "Kangaroo", fame: 1, cont: true, homes: ["Oceania"], biome: nil, star: nil, twins: [], fact: "", parts: [])
         round = EMRound(kind: .pair, animal: a, tray: [a], pair: ["Africa", "Oceania"], camera: LH.world, fill: false, line: "", spoken: "")
         super.init(key: GameID.zooFerry.rawValue)
+        #if DEBUG
+        if Self.probing { return }    // the self-check's own probe model (below)
+        #endif
         EM.warmUp()
         #if DEBUG
+        // The checks are main-actor work (the atlas, the deck's caches), so they can't simply move to
+        // a background queue: they run after the game is up, a slice at a time, on a separate probe
+        // model (its rounds are never shown), so the splash and the first rounds aren't held up.
         if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil {
-            LH.selfCheckContinents()
-            emSelfCheck()
-            selfCheckRounds()
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                let t0 = Date()
+                LH.selfCheckContinents()
+                try? await Task.sleep(nanoseconds: 50_000_000)
+                await emSelfCheck()
+                try? await Task.sleep(nanoseconds: 50_000_000)
+                Self.probing = true
+                let probe = MenagerieModel()
+                Self.probing = false
+                await probe.selfCheckRounds()
+                print(String(format: "SELFCHECK menagerie took %.1f s (in slices, after launch)", Date().timeIntervalSince(t0)))
+            }
         }
         #endif
     }
+    #if DEBUG
+    private static var probing = false
+    #endif
 
     // Aids that fade as the child grows.
     var tintAlpha: Double { ramp(1, 0, from: 2.5, to: 5) }
@@ -495,11 +514,12 @@ final class MenagerieModel: ArcadeModel {
     #if DEBUG
     /// Every round kind, many times: the answer's own pin judges right, a plainly wrong drop judges
     /// wrong, and a reverse tray holds exactly one animal that lives in the place.
-    private func selfCheckRounds() {
+    private func selfCheckRounds() async {
         var fails = 0, n = 0
         func fail(_ s: String) { fails += 1; if fails < 30 { print("SELFCHECK FAIL menagerie round: \(s)") } }
         let saved = round
         for a in EM.deck {
+            try? await Task.sleep(nanoseconds: 2_000_000)   // a slice per animal: the game keeps running
             var makers: [() -> EMRound?] = []
             if a.cont && a.fame == 1 { makers.append { self.pairRound(a) } }
             if a.cont { makers.append { self.continentRound(a) } }
@@ -523,7 +543,8 @@ final class MenagerieModel: ArcadeModel {
                 }
             }
         }
-        for _ in 0..<400 {
+        for i in 0..<400 {
+            if i % 20 == 0 { try? await Task.sleep(nanoseconds: 2_000_000) }
             let r = reverseRound()
             round = r; n += 1
             guard let place = r.place else { continue }
@@ -707,7 +728,7 @@ struct MenagerieView: View {
             }
         }
         .id(m.roundID)
-        .transition(.asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .opacity))
+        .transition(.asymmetric(insertion: .scale(scale: 0.9, anchor: .top).combined(with: .opacity), removal: .opacity))
         .animation(.spring(response: 0.4, dampingFraction: 0.75), value: m.roundID)
     }
 

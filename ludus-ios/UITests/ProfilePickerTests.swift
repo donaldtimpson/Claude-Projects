@@ -61,12 +61,38 @@ final class ProfilePickerTests: XCTestCase {
         XCTAssertFalse(app.buttons["erase-player"].exists, "the last player can't be erased")
     }
 
+    /// The add-player card with the keyboard up, upright and sideways: the save button stays on
+    /// screen and tappable (it is docked under the card's scroll, as onboarding's is).
+    func testAddPlayerButtonAboveKeyboard() {
+        for o in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            let app = launch(["LUDUS_DEMO_PLAYERS": "2", "LUDUS_SCREEN": "players"], orientation: o)
+            XCTAssertTrue(app.buttons["add-player"].waitForExistence(timeout: 8))
+            app.buttons["add-player"].tap()
+            XCTAssertTrue(app.staticTexts["A new player"].waitForExistence(timeout: 4))
+            let field = app.textFields["name-field"]
+            field.tap(); field.typeText("Livia")
+            sleep(1)
+            let tag = o == .portrait ? "portrait" : "landscape"
+            shot("08-add-keyboard-\(tag)")
+            let save = app.buttons["save-player"]
+            XCTAssertTrue(save.isHittable, "save hidden by the keyboard (\(tag))")
+            let kb = app.keyboards.firstMatch
+            if kb.exists {
+                XCTAssertLessThanOrEqual(save.frame.maxY, kb.frame.minY + 1, "save under the keyboard (\(tag))")
+            }
+            save.tap()
+            XCTAssertTrue(app.buttons["seal-Livia"].waitForExistence(timeout: 4))
+            app.terminate()
+        }
+        XCUIDevice.shared.orientation = .portrait
+    }
+
     // MARK: -
 
-    private func launch(_ env: [String: String]) -> XCUIApplication {
+    private func launch(_ env: [String: String], orientation: UIDeviceOrientation = .portrait) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment = env.merging(["LUDUS_MUTE": "1", "LUDUS_NO_ONBOARD": "1"]) { a, _ in a }
-        XCUIDevice.shared.orientation = .portrait
+        XCUIDevice.shared.orientation = orientation
         app.launch()
         return app
     }

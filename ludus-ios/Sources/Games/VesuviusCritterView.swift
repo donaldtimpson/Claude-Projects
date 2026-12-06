@@ -374,6 +374,8 @@ private struct CritterPlay: View {
     @State private var drag: CGSize = .zero
     /// The animal + name tag's unscaled height (measured), so at home it can sit above the sign.
     @State private var critterH: CGFloat = 140
+    /// The question bar's measured height (one line ≈ 46, two ≈ 60).
+    @State private var promptH: CGFloat = 46
     /// Sideways tablet: the HUD is in the rails, so the question can sit higher and run a little
     /// past the column's edges (between the rails' buttons).
     @Environment(\.ludusColumnBleed) private var bleed
@@ -383,8 +385,10 @@ private struct CritterPlay: View {
             let W = g.size.width, H = g.size.height
             let center = CGPoint(x: W / 2, y: H * 0.66)
             let size = houseSize
-            // Sideways iPad: keep the top houses' roofs clear of the question bar (y ≈ 96).
-            let minY: CGFloat = bleed > 0 ? 96 + 30 + size.height / 2 : 0
+            // The question bar hangs from just under the HUD (it grows downward when it wraps to two
+            // lines, never up into the HUD); the top houses' roofs stay clear of it.
+            let promptTop: CGFloat = bleed > 0 ? 72 : 56
+            let minY: CGFloat = promptTop + promptH + 10 + size.height / 2
             let spots = houseSpots(W: W, H: H, center: center).map { CGPoint(x: $0.x, y: max($0.y, minY)) }
             ZStack {
                 // houses
@@ -429,8 +433,12 @@ private struct CritterPlay: View {
                 .padding(.leading, 6).padding(.trailing, 14).padding(.vertical, 5)
                 .background(Capsule().fill(Color(hex: 0xfff6e0).opacity(0.95))
                     .overlay(Capsule().stroke(Color(hex: 0x9c7b33), lineWidth: 2)))
+                .background(GeometryReader { p in
+                    Color.clear.onAppear { promptH = p.size.height }
+                        .onChange(of: p.size.height) { promptH = $0 }
+                })
                 .frame(maxWidth: W - 24 + 2 * min(bleed, 48))
-                .position(x: W / 2, y: bleed > 0 ? 96 : 84)
+                .position(x: W / 2, y: promptTop + promptH / 2)
                 .opacity(model.stage == .waiting ? 1 : 0.8)
                 // patience (full while the question is being asked)
                 if model.patience > 0, model.deadline != nil || model.stage == .waiting {

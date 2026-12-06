@@ -452,8 +452,9 @@ enum EM {
 ///  • a star country is really in the range; look-alike twins live apart (so a trap round is fair);
 ///  • every animal judged at its own home pin is right, and far away is wrong;
 ///  • biome regions (boolean-op paths) agree with the precedence classifier.
+/// Async, a slice per animal and per grid row, so it can run while the game plays.
 @MainActor
-func emSelfCheck() {
+func emSelfCheck() async {
     var fails = 0
     func fail(_ s: String) { fails += 1; print("SELFCHECK FAIL menagerie: \(s)") }
     let deck = EM.deck
@@ -461,6 +462,7 @@ func emSelfCheck() {
     if Set(deck.map(\.id)).count != deck.count { fail("duplicate ids") }
     let continents = Set(LH.continents)
     for a in deck {
+        try? await Task.sleep(nanoseconds: 2_000_000)
         for case .country(let n, _, _) in a.parts where GeoAtlas.named(n) == nil { fail("\(a.id): no atlas country \(n)") }
         for (i, part) in a.parts.enumerated() {
             let r = EM.rect(of: part)
@@ -498,6 +500,7 @@ func emSelfCheck() {
     var agree = 0, total = 0
     var y: CGFloat = 60
     while y < LH.iceTop - 4 {
+        try? await Task.sleep(nanoseconds: 2_000_000)
         var x: CGFloat = 3
         while x < 1000 {
             let p = CGPoint(x: x, y: y)

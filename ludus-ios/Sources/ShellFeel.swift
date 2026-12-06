@@ -7,12 +7,13 @@ import SwiftUI
 //     at a point the game reports (`model.burst(at:)`), or else the middle of the play area. Games
 //     with their own burst kit (VesBurst, MarketSparks, LibraryBurst, …) are listed in
 //     `ArcadeFeel.selfBursting` so the two never double up;
-//   • a streak → a flame on the HUD purse from ×3 that grows with it; at ×5, ×10, ×15 … a sting
-//     (`Sfx.streak`), a big burst at the purse, a praise line and a small bonus coin;
+//   • a streak → a flame inside the HUD purse from ×3; at ×5, ×10, ×15 … a sting (`Sfx.streak`),
+//     a big burst at the purse, a cheer in the HUD's notice slot and a small bonus coin;
 //   • a miss → a quick coral glow at the screen's edges and a small shake (no shake under Reduce
 //     Motion);
-//   • a plain level-up → a "Level 4!" ribbon under the laurel path with a confetti puff, while play
-//     carries on;
+//   • a plain level-up → a "Level 4!" ribbon over the laurel path with a confetti puff, while play
+//     carries on. HUD notices (level, "Now hearts count!", streak cheers) queue and show one at a
+//     time in the path's slot — never over the play area;
 //   • the right-answer ding plays on the world's own instrument (`Sfx.timbre`).
 // Everything here is one-shot Core Animation (a state flip inside `withAnimation`), never per-frame work.
 
@@ -183,12 +184,14 @@ struct ConfettiPuff: View {
     let colors: [UInt]
     var count = 18
     var spread: CGFloat = 150
+    /// Thrown up and out only (from the HUD: the slips never fall onto the play area).
+    var rise = false
     @State private var go = false
     var body: some View {
         ZStack {
             ForEach(0..<count, id: \.self) { i in
                 let x = (libHash(i, 41) - 0.5) * 2 * spread
-                let y = -40 + libHash(i, 43) * 130
+                let y = rise ? -10 - libHash(i, 43) * 50 : -40 + libHash(i, 43) * 130
                 RoundedRectangle(cornerRadius: 1.5)
                     .fill(Color(hex: colors[i % colors.count]))
                     .frame(width: 7, height: 11)
@@ -206,31 +209,24 @@ struct ConfettiPuff: View {
 
 // MARK: HUD streak flame
 
-/// On the purse from ×3: a flame and the streak, growing (a little) with it.
+/// Inside the purse, beside the coins, from ×3: a flame and the streak, glowing a little more as it
+/// grows. Never hangs below the HUD (it used to, and sat on prompts and speaker buttons).
 struct StreakFlame: View {
     let streak: Int
-    /// A milestone's cheer ("On fire!"), written into the flame for a moment.
-    var cheer: String? = nil
     @State private var flick = false
     var body: some View {
-        let k = 1 + CGFloat(min(streak - 3, 7)) * 0.03
-        HStack(spacing: 1) {
-            if let cheer {
-                Text(cheer).font(luFont(14, .black)).foregroundStyle(Color(hex: 0xfff3c4))
-                    .padding(.trailing, 4)
-                    .transition(.scale(scale: 0.4, anchor: .trailing).combined(with: .opacity))
-            }
-            Text("🔥").font(.system(size: 15))
-                .scaleEffect(flick ? 1.14 : 0.94, anchor: .bottom)
-            Text("×\(streak)").font(luFont(14, .black)).monospacedDigit().foregroundStyle(.white)
+        HStack(spacing: 0) {
+            Text("🔥").font(.system(size: 12))
+                .scaleEffect(flick ? 1.14 : 0.92, anchor: .bottom)
+            Text("\(streak)").font(luFont(13, .black)).monospacedDigit().foregroundStyle(.white)
                 .contentTransition(.numericText())
+                .lineLimit(1).fixedSize()
         }
-        .padding(.horizontal, 7).padding(.vertical, 2)
+        .padding(.leading, 3).padding(.trailing, 5).padding(.vertical, 1)
         .background(Capsule().fill(LinearGradient(colors: [Color(hex: Lu.tangerine), Color(hex: Lu.coral)],
                                                   startPoint: .top, endPoint: .bottom)))
         .overlay(Capsule().stroke(Color(hex: Lu.gold).opacity(0.8), lineWidth: 1))
-        .shadow(color: Color(hex: Lu.tangerine).opacity(0.55), radius: 3 + CGFloat(min(streak, 12)) * 0.4)
-        .scaleEffect(cheer == nil ? k : k * 1.08, anchor: .trailing)
+        .shadow(color: Color(hex: Lu.tangerine).opacity(0.6), radius: 2 + CGFloat(min(streak, 12)) * 0.3)
         .fixedSize()
         .onAppear { withAnimation(.easeInOut(duration: 0.32).repeatForever(autoreverses: true)) { flick = true } }
         .allowsHitTesting(false)
@@ -238,24 +234,71 @@ struct StreakFlame: View {
     }
 }
 
+// MARK: HUD notices
+
+/// A moment the HUD announces without stopping play. Shown one at a time in the laurel path's slot.
+struct HUDNotice: Equatable, Identifiable {
+    enum Kind { case level, hearts, cheer }
+    let id = UUID()
+    let kind: Kind
+    let text: String
+    let level: Int
+    static func level(_ n: Int) -> HUDNotice { HUDNotice(kind: .level, text: "Level \(n)!", level: n) }
+    static var hearts: HUDNotice { HUDNotice(kind: .hearts, text: "Now hearts count!", level: 0) }
+    static func cheer(_ text: String, _ streak: Int) -> HUDNotice { HUDNotice(kind: .cheer, text: "\(text) ×\(streak)", level: streak) }
+    var duration: Double {
+        switch kind { case .level: return 1.5; case .hearts: return 2.4; case .cheer: return 1.6 }
+    }
+}
+
+/// A notice, drawn to fit over the laurel path (it scales its text down rather than spill).
+struct HUDNoticeView: View {
+    let notice: HUDNotice
+    let feel: ArcadeFeel
+    var body: some View {
+        switch notice.kind {
+        case .level:
+            LevelRibbon(level: notice.level, feel: feel)
+        case .hearts:
+            label("❤️", fill: [Lu.coral, 0xd9534a])
+        case .cheer:
+            label("🔥", fill: [Lu.tangerine, Lu.coral])
+        }
+    }
+
+    private func label(_ icon: String, fill: [UInt]) -> some View {
+        Text("\(icon) \(notice.text)")
+            .font(luFont(15, .heavy)).foregroundStyle(.white)
+            .lineLimit(1).minimumScaleFactor(0.55)
+            .padding(.horizontal, 12).padding(.vertical, 7)
+            .background(Capsule().fill(LinearGradient(colors: fill.map { Color(hex: $0) }, startPoint: .top, endPoint: .bottom)))
+            .overlay(Capsule().stroke(Color(hex: Lu.gold).opacity(0.7), lineWidth: 1))
+            .shadow(color: .black.opacity(0.3), radius: 3, y: 2)
+            .padding(.horizontal, 2)
+            .allowsHitTesting(false)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(notice.text)
+    }
+}
+
 // MARK: Level ribbon
 
-/// A plain level-up, said without stopping play: a ribbon under the laurel path and a confetti puff.
+/// A plain level-up, said without stopping play: a ribbon over the laurel path and a small confetti puff.
 struct LevelRibbon: View {
     let level: Int
     let feel: ArcadeFeel
     @State private var shown = false
     var body: some View {
         ZStack {
-            ConfettiPuff(colors: feel.colors + [Lu.gold], count: 20, spread: 120)
+            ConfettiPuff(colors: feel.colors + [Lu.gold], count: 16, spread: 90, rise: true)
             Text("Level \(level)!")
                 .font(luSerif(22, .black)).foregroundStyle(Color(hex: Lu.inkDark))
-                .padding(.horizontal, 22).padding(.vertical, 6)
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .padding(.horizontal, 22).padding(.vertical, 5)
                 .background(RibbonShape().fill(LinearGradient(colors: [Color(hex: 0xffe58a), Color(hex: Lu.gold), Color(hex: 0xd9a52c)],
                                                               startPoint: .top, endPoint: .bottom)))
                 .overlay(RibbonShape().stroke(Color(hex: 0x8a6420), lineWidth: 1.5))
                 .shadow(color: .black.opacity(0.35), radius: 4, y: 3)
-                .fixedSize()
                 .scaleEffect(shown ? 1 : 0.4)
                 .rotationEffect(.degrees(shown ? 0 : -8))
         }
