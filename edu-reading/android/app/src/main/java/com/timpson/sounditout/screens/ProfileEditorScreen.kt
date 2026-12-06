@@ -119,7 +119,7 @@ fun ProfileEditorScreen(editing: Profile? = null) {
                 }
             }
 
-            EditorSection("COLOR") {
+            EditorSection("COLOUR") {
                 AdaptiveCells(Profiles.colours, min = 46.dp, spacing = 10.dp, rowSpacing = 10.dp) { k ->
                     val on = colour == k
                     val kc = hex(k)
