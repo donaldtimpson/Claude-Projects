@@ -432,7 +432,7 @@ enum Sfx {
         case .flap:
             // Three quick feathery beats.
             for i in 0..<3 {
-                noise(&o, at: Double(i) * 0.085, dur: 0.07, gain: 0.32 - Float(i) * 0.06, decay: 45, lowpass: 0.22, attack: 0.012)
+                noise(&o, at: Double(i) * 0.085, dur: 0.07, gain: 0.8 - Float(i) * 0.15, decay: 45, lowpass: 0.22, attack: 0.012)
             }
         case .sizzle:
             // A hiss that fades, with a few crackles.

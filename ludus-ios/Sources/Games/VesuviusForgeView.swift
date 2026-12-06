@@ -731,14 +731,19 @@ private struct ForgePlay: View {
                             Crucible(model: model)
                             VesBurst(trigger: model.cheers, emojis: ["✨", "⭐️", "🔥", "💛"], radius: 120, size: 28)
                             // A ruined pot coughs soot; snow on a hot one steams.
-                            if model.oops > 0 && model.stage == .failed {
-                                FeelDust(color: Color(hex: 0x3a3330).opacity(0.9), count: 10, spread: 70, rise: 90, blob: 40, seed: model.oops)
-                                    .id("soot\(model.oops)")
+                            // (From the pot's mouth, where the metal sits.)
+                            GeometryReader { pg in
+                                let mouth = CGPoint(x: pg.size.width / 2, y: pg.size.height * 0.33)
+                                if model.oops > 0 && model.stage == .failed {
+                                    FeelDust(color: Color(hex: 0x3a3330).opacity(0.9), count: 10, spread: 70, rise: 90, blob: 40, seed: model.oops)
+                                        .id("soot\(model.oops)").position(mouth)
+                                }
+                                if model.steams > 0 && Date().timeIntervalSince(model.sizzleAt) < 0.8 {
+                                    FeelDust(color: Color.white.opacity(0.75), count: 7, spread: 50, rise: 80, blob: 32, seed: model.steams + 99)
+                                        .id("steam\(model.steams)").position(mouth)
+                                }
                             }
-                            if model.steams > 0 && Date().timeIntervalSince(model.sizzleAt) < 0.8 {
-                                FeelDust(color: Color.white.opacity(0.75), count: 7, spread: 50, rise: 80, blob: 32, seed: model.steams + 99)
-                                    .id("steam\(model.steams)")
-                            }
+                            .allowsHitTesting(false)
                         }
                         .frame(maxWidth: .infinity)
                     }

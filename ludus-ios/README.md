@@ -168,7 +168,10 @@ The shell is built for a 7-year-old who can barely read:
   coin — at most 2 a level, so quick-answer games don't out-earn slow ones), a coral edge glow + small shake on a miss (no shake under Reduce Motion), a "Level 4!"
   ribbon on plain level-ups (play goes on), "best streak" on the game-over card and "Beat ×N" on
   the next 3-2-1. The right-answer ding plays on the world's instrument (`Sfx.timbre`), and
-  `Sfx` has scene sounds (`.bell .splash .cheer .groan .gallop .creak .squeak .coo .bray .crow`).
+  `Sfx` has scene sounds (`.bell .splash .cheer .groan .gallop .creak .squeak .coo .bray .crow
+  .hum .horn .ooh .clang .flap .sizzle`). `GameFeelKit.swift` has one-shot effects for games
+  (`FeelRipple`, `FeelDust`, `FeelBump`) and `.shellFrame { … }` to turn a local point into the
+  `model.burst(at:)` point.
   `model.praise(roundID)` returns (and floats) a rotating praise line.
 
 ### Debug hooks (DEBUG builds, via env / `SIMCTL_CHILD_…`)
