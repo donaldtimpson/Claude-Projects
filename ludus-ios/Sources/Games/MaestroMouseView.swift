@@ -489,6 +489,8 @@ private final class MaestroModel: ArcadeModel {
     @Published var lessonMark: MMMark?
     @Published var mood = MMMood.idle
     @Published var ovation = 0
+    @Published var roses = 0                 // a great stretch: roses thrown onto the bandstand
+    var bandAnchor: CGPoint?                 // the band's middle (shell coordinates)
     @Published var nowMarks: [MMMark] = []    // the marking(s) the band is playing now
     @Published var nowHelp = false
     @Published var height = 0.5               // the baton (0 = bottom … 1 = top)
@@ -761,8 +763,18 @@ private final class MaestroModel: ArcadeModel {
         DispatchQueue.main.asyncAfter(deadline: .now() + max(0, t - CACurrentMediaTime())) { [weak self] in
             guard let self, self.phase == .playing, self.token == tok else { return }
             if v.pass {
+                if let p = self.bandAnchor { self.burst(at: p) }
                 self.hit(points: v.quality >= 0.9 ? 2 : 1)
                 self.ovation += 1
+                self.praise(self.ovation)
+                // The lawn cheers a well-played stretch (and throws roses at a great one); a
+                // merely good one gets a smaller hand.
+                if v.quality >= 0.9 {
+                    Sfx.play(.cheer, volume: 0.45)
+                    self.roses += 1
+                } else {
+                    Sfx.play(.cheer, volume: 0.22)
+                }
             } else {
                 let r = v.failing!
                 var text = r.mark.lesson
@@ -955,6 +967,13 @@ private struct MMStage: View {
                             .position(x: w * (0.1 + 0.2 * Double(i)), y: h * 0.86)
                     }
                     if model.ovation > 0 { MMOvation(trigger: model.ovation).position(x: w / 2, y: h * 0.3) }
+                    // a great stretch: roses thrown from the lawn onto the bandstand
+                    if model.roses > 0 {
+                        MMRoses().id(model.roses).frame(width: w, height: h).position(x: w / 2, y: h / 2)
+                    }
+                    // where a well-played stretch bursts: the middle of the band
+                    Color.clear.frame(width: 2, height: 2).position(x: w * 0.45, y: h * 0.5)
+                        .feelAnchor { model.bandAnchor = $0 }
                 }
             }
         }
@@ -1138,6 +1157,37 @@ private struct MMGarden: View {
 }
 
 /// Roses and applause that rise from the stage on every stretch played right.
+/// Three roses arc up from the audience and land on the bandstand with a soft thump. One-shot.
+private struct MMRoses: View {
+    @State private var up = false
+    @State private var down = false
+    @State private var fade = false
+    var body: some View {
+        GeometryReader { g in
+            let w = g.size.width, h = g.size.height
+            ZStack {
+                ForEach(0..<3, id: \.self) { i in
+                    let x0 = w * [0.15, 0.5, 0.85][i], x1 = w * [0.3, 0.48, 0.66][i]
+                    Text("🌹").font(.system(size: 30))
+                        .rotationEffect(.degrees(up ? (down ? 100 : 40) * (i == 1 ? -1 : 1) : -30))
+                        .position(x: up ? x1 : x0, y: down ? h * 0.66 : (up ? h * 0.3 : h * 0.95))
+                        .opacity(fade ? 0 : 1)
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .onAppear {
+            withAnimation(.easeOut(duration: 0.35)) { up = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                withAnimation(.easeIn(duration: 0.25)) { down = true }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { Sfx.play(.thud, volume: 0.25) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { withAnimation(.easeIn(duration: 0.4)) { fade = true } }
+        }
+    }
+}
+
 private struct MMOvation: View {
     let trigger: Int
     @State private var up = false

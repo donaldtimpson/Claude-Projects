@@ -270,6 +270,12 @@ private final class OmnibusModel: ArcadeModel {
     @Published var busBadge: String?
     @Published var chosen: Int?
     @Published var routeNo = 0
+    /// Bumps on a right answer: the riders hop, the donkey brays and hops, ✓s pop over the faces.
+    @Published var cheer = 0
+    /// A right answer on a misted leg wipes the windows: the riders show through for a moment.
+    @Published var lifted = false
+    /// The bus's middle, in shell coordinates (where a right answer bursts).
+    var busAnchor: CGPoint?
 
     /// Riders actually aboard (carries from leg to leg).
     private var riders = 0
@@ -290,7 +296,11 @@ private final class OmnibusModel: ArcadeModel {
     func stop() { task?.cancel() }
 
     private func newLeg() {
-        route = obLeg(self, riders: riders, forceShow: mustShow); routeNo += 1
+        if lifted { still { lifted = false; busBadge = nil } }
+        let next = obLeg(self, riders: riders, forceShow: mustShow)
+        // the faces shown through a wiped window go before a misted leg drives on
+        if next.fog { still { tokens.removeAll { if case .seat = $0.loc { return true }; return false } } }
+        route = next; routeNo += 1
         #if DEBUG
         assert(route.options.filter { $0 == route.answer }.count == 1 && Set(route.options).count == route.options.count)
         #endif
@@ -337,11 +347,14 @@ private final class OmnibusModel: ArcadeModel {
 
     /// Drives off to the right and pulls up at the next stop from the left.
     private func driveOn() async -> Bool {
+        Sfx.play(.gallop, volume: 0.55)
         withAnimation(.easeIn(duration: 0.45)) { busX = 1.4 }
         guard await wait(0.47) else { return false }
         still { busX = -1.4; tokens.removeAll { if case .seat = $0.loc { return false }; return true } }
         withAnimation(.easeOut(duration: 0.6)) { busX = 0 }
-        return await wait(0.62)
+        guard await wait(0.62) else { return false }
+        Sfx.play(.bell, volume: 0.32)    // the stop's bell as the bus pulls up
+        return true
     }
 
     /// Plays one leg: (drive on) → the count → riders on and off → the question.
@@ -369,8 +382,10 @@ private final class OmnibusModel: ArcadeModel {
             seatAll(rt.before)
             still { busX = -1.4 }
             say("Here comes the bus!")
+            Sfx.play(.gallop, volume: 0.55)
             withAnimation(.easeOut(duration: 0.8)) { busX = 0 }
             guard await wait(0.82) else { return }
+            Sfx.play(.bell, volume: 0.32)
             atStop = true
         }
         if rt.terminus && wasAtStop {
@@ -414,6 +429,7 @@ private final class OmnibusModel: ArcadeModel {
                             guard let self else { return }
                             self.move(id, to: .door, walk)
                             guard await self.wait(walk + 0.02) else { return }
+                            Sfx.play(.pop, volume: 0.45)
                             self.move(id, to: seat.map { .seat($0) } ?? .inside, 0.25)
                             guard await self.wait(0.27) else { return }
                             if seat == nil { self.still { self.tokens.removeAll { $0.id == id } } }
@@ -443,6 +459,7 @@ private final class OmnibusModel: ArcadeModel {
                             guard let self else { return }
                             self.move(id, to: .door, walk * 0.8)
                             guard await self.wait(walk * 0.8 + 0.02) else { return }
+                            Sfx.play(.pop, volume: 0.4)
                             self.move(id, to: .curb(k), walk)
                         }
                         guard await wait(stagger) else { return }
@@ -468,6 +485,24 @@ private final class OmnibusModel: ArcadeModel {
                                              .replacingOccurrences(of: "ON", with: "on"), rate: 0.46) }
     }
 
+    /// A right answer: misted windows wipe clear to show who's riding now, the riders hop with a ✓
+    /// each, the donkey brays and hops, and the sparks burst from the bus.
+    private func celebrate() {
+        if route.fog {
+            let n = route.final
+            let faces = (0..<min(n, 10)).map { token(1, badge: nil, at: .seat($0)) }
+            withAnimation(.easeOut(duration: 0.35)) {
+                lifted = true
+                tokens.removeAll { if case .seat = $0.loc { return true }; return false }
+                tokens += faces
+                busBadge = "\(n)"
+            }
+        }
+        cheer += 1
+        Sfx.play(.bray, volume: 0.75)
+        if let p = busAnchor { burst(at: p) }
+    }
+
     /// Distinct free seats for a group boarding together (the i-th walker's seat).
     private func freeSeatAfter(reserving i: Int, of group: [OBToken]) -> Int {
         let used = Set(tokens.compactMap { if case .seat(let s) = $0.loc { return s } else { return nil } })
@@ -480,7 +515,11 @@ private final class OmnibusModel: ArcadeModel {
         chosen = i
         let right = route.options[i] == route.answer
         withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { stage = .revealed }
-        if right { hit() } else { miss(reason: "Out of hearts!", delay: 2.6) }
+        if right {
+            celebrate()
+            hit()
+            praise(routeNo)
+        } else { miss(reason: "Out of hearts!", delay: 2.6) }
         let no = routeNo
         DispatchQueue.main.asyncAfter(deadline: .now() + (right ? 1.2 : 3.0)) { [weak self] in
             guard let self, self.routeNo == no, self.phase == .playing, !self.dying else { return }
@@ -734,6 +773,7 @@ private struct OBScene: View {
     var body: some View {
         let g = OBGeo(w: size.width, h: size.height, busX: model.busX)
         let fog = model.route.fog
+        let misted = fog && !model.lifted
         let seated = model.tokens.filter { if case .seat = $0.loc { return true }; return false }
             .sorted { a, b in if case .seat(let i) = a.loc, case .seat(let j) = b.loc { return i < j }; return false }
         ZStack(alignment: .topLeading) {
@@ -759,11 +799,16 @@ private struct OBScene: View {
             .background(RoundedRectangle(cornerRadius: 6).fill(Color(hex: Lu.gold)).overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(hex: 0x6b4423), lineWidth: 2)))
             .position(x: size.width - 30, y: g.curbTop + 8)
 
-            OBBus(g: g, fog: fog, badge: model.busBadge)
+            OBBus(g: g, fog: misted, badge: model.busBadge, cheer: model.cheer)
+            // where a right answer bursts: the middle of the bus
+            Color.clear.frame(width: 2, height: 2)
+                .position(x: g.busCX, y: g.busTop + g.busH * 0.4)
+                .feelAnchor { model.busAnchor = $0 }
 
             ForEach(model.tokens) { t in
                 let num = model.stage == .revealed && !fog ? seated.firstIndex(where: { $0.id == t.id }).map { $0 + 1 } : nil
-                OBTokenView(token: t, count: num)
+                let seat = seated.firstIndex(where: { $0.id == t.id })
+                OBTokenView(token: t, count: num, cheer: model.cheer, hopDelay: Double(seat ?? 0) * 0.035)
                     .position(g.point(t))
                     .opacity(t.loc == .inside || { if case .away = t.loc { return true }; return false }() ? 0 : 1)
                     .scaleEffect(t.loc == .inside ? 0.6 : 1)
@@ -777,6 +822,9 @@ private struct OBScene: View {
 private struct OBTokenView: View {
     let token: OBToken
     let count: Int?
+    var cheer = 0
+    var hopDelay: Double = 0
+    @State private var check = false
     var body: some View {
         HStack(spacing: token.faces.count > 3 ? -14 : -10) {
             ForEach(Array(token.faces.enumerated()), id: \.offset) { k, f in
@@ -805,6 +853,26 @@ private struct OBTokenView: View {
                     .transition(.scale.combined(with: .opacity))
             }
         }
+        // a right answer: each rider hops and a ✓ pops over the face
+        .overlay(alignment: .bottomTrailing) {
+            if check {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 17, weight: .black))
+                    .foregroundStyle(.white, Color(hex: 0x3f9e4a))
+                    .offset(x: 6, y: 4)
+                    .transition(.scale(scale: 0.2).combined(with: .opacity))
+            }
+        }
+        .feelHop(cheer, height: 10, delay: hopDelay)
+        .onChange(of: cheer) { _ in
+            guard cheer > 0 else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + hopDelay) {
+                withAnimation(.spring(response: 0.25, dampingFraction: 0.5)) { check = true }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.1 + hopDelay) {
+                withAnimation(.easeIn(duration: 0.25)) { check = false }
+            }
+        }
     }
 }
 
@@ -813,6 +881,7 @@ private struct OBBus: View {
     let g: OBGeo
     let fog: Bool
     let badge: String?
+    var cheer = 0
 
     var body: some View {
         let wheelR: CGFloat = 19
@@ -822,6 +891,7 @@ private struct OBBus: View {
             Path { p in p.move(to: CGPoint(x: g.busRight - 4, y: g.busBottom - 34)); p.addLine(to: CGPoint(x: g.busRight + 34, y: g.busBottom - 26)) }
                 .stroke(Color(hex: 0x6b4423), lineWidth: 5)
             Text("🫏").font(.system(size: 54)).scaleEffect(x: -1, y: 1)
+                .feelHop(cheer, height: 16)
                 .position(x: g.busRight + 42, y: g.busBottom - 22)
             // body
             RoundedRectangle(cornerRadius: 14)

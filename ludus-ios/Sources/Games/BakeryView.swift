@@ -374,6 +374,7 @@ private final class BakeryModel: ArcadeModel {
     @Published var scoopBump = 0
     private var holdStart: Date?
     private var lastTick: Date?
+    private var lastTrickle = Date.distantPast
     private var timer: Timer?
 
     init() { super.init(key: GameID.bakery.rawValue) }
@@ -491,6 +492,11 @@ private final class BakeryModel: ArcadeModel {
         let held = now.timeIntervalSince(h), dt = now.timeIntervalSince(l)
         lastTick = now
         pour(pourSpeed * min(1, 0.4 + held * 1.5) * dt)
+        // a soft trickle while it pours, a little louder as the stream speeds up
+        if now.timeIntervalSince(lastTrickle) > 0.3 {
+            lastTrickle = now
+            Sfx.play(.splash, volume: Float(0.1 + 0.08 * min(1, held)))
+        }
     }
 
     /// Adds (or with a negative amount, pours back) teaspoons. Over the brim, it spills.
@@ -521,6 +527,7 @@ private final class BakeryModel: ArcadeModel {
             mood = .happy
             Sfx.play(.sparkle, volume: 0.5)
             hit()
+            praise(serial)
         } else {
             mood = .oops
             miss(delay: 2.8)
@@ -557,7 +564,8 @@ private final class BakeryModel: ArcadeModel {
             guard let self, self.serial == s, self.phase == .playing else { return }
             self.bakeStep = 1; self.mood = .delight
             self.bakes.append(self.recipe.emoji)
-            Sfx.play(.sparkle, volume: 0.7); Haptics.success()
+            Sfx.play(.bell, volume: 0.55)          // the oven's "ding!"
+            Sfx.play(.sparkle, volume: 0.5); Haptics.success()
             LibraryVoice.say("\(self.recipe.name)! Yum!")
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 3.4) { [weak self] in

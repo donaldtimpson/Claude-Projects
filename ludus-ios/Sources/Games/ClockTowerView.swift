@@ -330,6 +330,8 @@ private final class ClockModel: ArcadeModel {
     @Published var picked: Int?          // read rounds: the choice tapped
     @Published var serial = 0
     @Published var crows = 0
+    @Published var strike = 0            // bumps on every stroke of the bell
+    var faceAnchor: CGPoint?             // the clock face's middle (shell coordinates)
     @Published var deadline: Date?
     @Published var patience: Double = 0
     @Published var setBy = 0             // what the child had set (shown on a miss)
@@ -510,9 +512,21 @@ private final class ClockModel: ArcadeModel {
         setBy = time
         let ok = time == ((task.target % 720) + 720) % 720 && (!task.askHalf || chosenHalf == task.half)
         right = ok
-        Sfx.play(.thud, volume: 0.7)
+        // The bell strikes the hour the child set (1 … 12 strokes, at most 5 so the next errand
+        // isn't kept waiting): each stroke swings the bell and shakes the face.
+        let hour = (time / 60) % 12 == 0 ? 12 : (time / 60) % 12
+        let s = serial
+        for k in 0..<min(hour, 5) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Double(k) * 0.42) { [weak self] in
+                guard let self, self.serial == s, self.phase == .playing else { return }
+                Sfx.play(.bell, volume: k == 0 ? 0.6 : 0.45)
+                self.strike += 1
+            }
+        }
         if ok {
             crows += 1
+            crow()
+            if let p = faceAnchor { burst(at: p) }
             hit()
         } else {
             miss(delay: 2.8)
@@ -531,8 +545,22 @@ private final class ClockModel: ArcadeModel {
         picked = i
         let ok = i == task.answer
         right = ok
-        if ok { crows += 1; hit() } else { miss(delay: 2.8) }
+        if ok {
+            crows += 1
+            crow()
+            if let p = faceAnchor { burst(at: p) }
+            hit()
+        } else { miss(delay: 2.8) }
         after(ok)
+    }
+
+    /// Gallus crows a beat after a right answer (over the first stroke of the bell).
+    private func crow() {
+        let s = serial
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+            guard let self, self.serial == s, self.phase == .playing else { return }
+            Sfx.play(.crow, volume: 0.8)
+        }
     }
 
     private func after(_ ok: Bool) {
@@ -652,6 +680,38 @@ struct ClockTowerView: View {
             CTPlay(model: model)
         }
         .onDisappear { LibraryVoice.stop() }
+    }
+}
+
+/// A bell's stroke ringing out: two bronze rings spreading off the clock face. One-shot.
+private struct CTDong: View {
+    @State private var go = false
+    var body: some View {
+        ZStack {
+            ForEach(0..<2, id: \.self) { i in
+                Circle().stroke(Color(hex: Lu.gold).opacity(0.8), lineWidth: 5 - CGFloat(i) * 2)
+                    .scaleEffect(go ? 1.25 + CGFloat(i) * 0.15 : 1)
+                    .opacity(go ? 0 : 0.9)
+            }
+        }
+        .allowsHitTesting(false)
+        .onAppear { withAnimation(.easeOut(duration: 0.6)) { go = true } }
+    }
+}
+
+/// The bell swings on every stroke: out one way, back past the middle, settling.
+private struct CTSwing: ViewModifier {
+    let strikes: Int
+    @State private var angle: Double = 0
+    func body(content: Content) -> some View {
+        content
+            .rotationEffect(.degrees(angle), anchor: .top)
+            .onChange(of: strikes) { n in
+                withAnimation(.easeOut(duration: 0.12)) { angle = n % 2 == 0 ? 28 : -28 }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.35)) { angle = 0 }
+                }
+            }
     }
 }
 
@@ -826,6 +886,14 @@ private struct CTPlay: View {
                             Circle().stroke(Color(hex: r ? Lu.mint : Lu.coral), lineWidth: 8).frame(width: face + 6, height: face + 6)
                         }
                     }
+                    // each stroke of the bell: a "dong" ring spreading off the face, which shudders
+                    .overlay {
+                        if model.strike > 0 {
+                            CTDong().id(model.strike).frame(width: face, height: face)
+                        }
+                    }
+                    .feelShake(model.strike, amount: 2, degrees: 2.5)
+                    .feelAnchor { model.faceAnchor = $0 }
                     .contentShape(Circle())
                     .gesture(dragGesture(face: face), including: model.task.read ? .none : .all)
                     .padding(.top, 88)
@@ -904,6 +972,7 @@ private struct CTPlay: View {
         Button(action: { model.ring() }) {
             HStack(spacing: 10) {
                 Text("🔔").font(.system(size: 30))
+                    .modifier(CTSwing(strikes: model.strike))
                 Text("Ring the bell").font(luSerif(model.task.minuteLocked ? 22 : 18, .black)).textCase(.uppercase).tracking(1)
                     .foregroundStyle(Color(hex: 0x3a2708))
                     .lineLimit(1).minimumScaleFactor(0.6)

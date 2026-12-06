@@ -39,6 +39,8 @@ struct VesDragToken<Content: View>: View {
     var enabled = true
     let onRelease: (CGPoint) -> Bool
     var onTap: (() -> Void)? = nil
+    /// Called once as the token is picked up (a sound, a haptic).
+    var onLift: (() -> Void)? = nil
     @ViewBuilder let content: () -> Content
 
     @State private var offset: CGSize = .zero
@@ -54,6 +56,7 @@ struct VesDragToken<Content: View>: View {
                     .onChanged { v in
                         guard enabled else { return }
                         if !lifted {
+                            onLift?()
                             withAnimation(.spring(response: 0.2, dampingFraction: 0.6)) { lifted = true }
                         }
                         offset = v.translation
