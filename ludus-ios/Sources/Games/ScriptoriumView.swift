@@ -852,7 +852,7 @@ private final class ScriptModel: ArcadeModel {
         stepSparks(dt)
         guard phase == .playing else { return }
 
-        var fall = ramp(8.0, 4.0, from: 1, to: 10.5)
+        var fall = paced(ramp(8.0, 4.0, from: 1, to: 10.5))   // relaxed timing: slower falls
         if missRun >= 2 { fall *= 1.35 }
         var rightFell = false
         for i in tiles.indices {
@@ -972,7 +972,15 @@ private final class ScriptModel: ArcadeModel {
     }
 
     private func burst(at p: CGPoint, glyph: String, n: Int) {
-        for _ in 0..<n {
+        // Reduce Motion: the sparks sit in a small ring where they start and only fade.
+        let still = LudusMotion.reduced
+        for k in 0..<n {
+            if still {
+                let a = Double(k) / Double(n) * 2 * .pi
+                sparks.append(SCSpark(x: p.x + CGFloat(cos(a)) * 26, y: p.y + CGFloat(sin(a)) * 26, vx: 0, vy: 0, life: 1,
+                                      glyph: glyph, size: 18))
+                continue
+            }
             let a = Double.random(in: 0..<(2 * .pi)), v = Double.random(in: 80...200)
             sparks.append(SCSpark(x: p.x, y: p.y, vx: CGFloat(cos(a) * v), vy: CGFloat(sin(a) * v - 110), life: 1,
                                   glyph: glyph, size: CGFloat.random(in: 16...24)))
@@ -982,11 +990,22 @@ private final class ScriptModel: ArcadeModel {
     private func stepSparks(_ dt: Double) {
         for i in sparks.indices {
             sparks[i].life -= CGFloat(dt) * 1.3
-            sparks[i].vy += CGFloat(300 * dt)
+            if sparks[i].vx != 0 || sparks[i].vy != 0 { sparks[i].vy += CGFloat(300 * dt) }
             sparks[i].x += sparks[i].vx * CGFloat(dt)
             sparks[i].y += sparks[i].vy * CGFloat(dt)
         }
         sparks.removeAll { $0.life <= 0 }
+    }
+
+    /// The tiles a child could tap right now (VoiceOver offers each as an action).
+    var liveTileTexts: [String] {
+        var seen = Set<String>()
+        return tiles.filter { $0.state == .falling && $0.delay <= 0 }.map(\.text).filter { seen.insert($0).inserted }
+    }
+    /// VoiceOver's "Catch …": the same tap a finger makes, on that tile.
+    func catchTile(_ text: String) {
+        guard let t = tiles.first(where: { $0.state == .falling && $0.delay <= 0 && $0.text == text }) else { return }
+        tap(at: drawPos(t))
     }
 
     /// One decision per wave, like a child: tap the right tile, or a wrong one.
@@ -1041,8 +1060,14 @@ private final class ScriptModel: ArcadeModel {
         ctx.draw(Text(t.text).font(.system(size: tileFont * k, weight: .bold, design: .serif))
                     .foregroundColor(Color(hex: wrong ? 0x4a1208 : 0x2a1608)),
                  at: CGPoint(x: p.x, y: p.y - 1))
-        if wrong {
-            ctx.draw(Text("✗").font(luFont(22)).foregroundColor(.white), at: CGPoint(x: r.maxX - 6, y: r.minY + 4))
+        // Right / wrong as a ✓ / ✗ badge, not by colour alone (the shown answer after a miss gets ✓).
+        if wrong || lit {
+            let c = CGPoint(x: r.maxX - 6, y: r.minY + 4)
+            let disc = CGRect(x: c.x - 13, y: c.y - 13, width: 26, height: 26)
+            ctx.fill(Path(ellipseIn: disc), with: .color(.white))
+            ctx.fill(Path(ellipseIn: disc.insetBy(dx: 2.5, dy: 2.5)),
+                     with: .color(Color(hex: (wrong ? AnswerVerdict.wrong : .right).fill)))
+            ctx.draw(Text(wrong ? "✗" : "✓").font(luFont(16)).foregroundColor(.white), at: c)
         }
         ctx.opacity = 1
     }
@@ -1073,6 +1098,15 @@ struct ScriptoriumView: View {
                     Canvas { ctx, size in
                         model.step(tl.date, size: size)
                         model.render(&ctx)
+                    }
+                    // VoiceOver: the falling tiles are drawn, so offer each as a "catch" action.
+                    .accessibilityElement()
+                    .accessibilityLabel(model.liveTileTexts.isEmpty ? "Letter tiles" : "Falling tiles: " + model.liveTileTexts.joined(separator: ", "))
+                    .accessibilityHint("Swipe up or down for the actions to catch a tile")
+                    .accessibilityActions {
+                        ForEach(model.liveTileTexts, id: \.self) { t in
+                            Button("Catch \(t)") { model.catchTile(t) }
+                        }
                     }
                 }
                 .contentShape(Rectangle())
@@ -1127,6 +1161,8 @@ private struct ScriptPage: View {
                     .multilineTextAlignment(.center)
                     .lineLimit(2).minimumScaleFactor(0.7)
                     .onTapGesture { model.sayWord() }
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityHint("Double-tap to hear the word")
             }
         }
         .padding(.horizontal, 14).padding(.top, 12).padding(.bottom, 12)
@@ -1152,7 +1188,7 @@ private struct ScriptPage: View {
                 Text(wd.emoji).font(.system(size: 42)).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             Image(systemName: "speaker.wave.2.fill")
-                .font(.system(size: 11, weight: .bold)).foregroundStyle(Color(hex: Lu.inkDark))
+                .font(.system(size: 12, weight: .bold)).foregroundStyle(Color(hex: Lu.inkDark))
                 .frame(width: 24, height: 24).background(Circle().fill(Color(hex: Lu.gold)))
                 .overlay(Circle().stroke(Color(hex: Lu.goldLine), lineWidth: 1.5))
                 .offset(x: 3, y: 3)
@@ -1296,6 +1332,10 @@ private struct SoundBoxes: View {
                             Color.clear.preference(key: SCBoxKey.self, value: [i: b.frame(in: .named("scrip"))])
                         })
                         .onTapGesture { model.saySound(i) }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(i < model.filled ? "Sound \(i + 1), spelled \(segs[i].spell)" : "Sound \(i + 1)")
+                        .accessibilityHint("Double-tap to hear it")
+                        .accessibilityAddTraits(.isButton)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -1314,7 +1354,7 @@ private struct SoundBoxes: View {
             if showLabel {
                 Text(label).font(.system(size: min(15, w * 0.3), weight: .bold, design: .rounded))
                     .foregroundStyle(Color(hex: isFilled ? 0x7a4a20 : 0x5a3412))
-                    .lineLimit(1).minimumScaleFactor(0.5)
+                    .lineLimit(1).minimumScaleFactor(0.7).allowsTightening(true)
             } else {
                 Image(systemName: "ear").font(.system(size: min(16, w * 0.32), weight: .bold))
                     .foregroundStyle(Color(hex: 0x5a3412))
@@ -1322,7 +1362,7 @@ private struct SoundBoxes: View {
             Text(isFilled ? s.spell : " ")
                 .font(.system(size: min(19, w * 0.42), weight: .bold, design: .serif))
                 .foregroundStyle(Color(hex: 0x2a1608))
-                .lineLimit(1).minimumScaleFactor(0.45)
+                .lineLimit(1).minimumScaleFactor(0.7).allowsTightening(true)
         }
         .padding(.horizontal, 2)
         .frame(width: w, height: 50)
@@ -1332,7 +1372,7 @@ private struct SoundBoxes: View {
             .opacity(isNow ? (pulse ? 1 : 0.4) : 1))
         .overlay(alignment: .topTrailing) {
             if isNow && model.hush {
-                Image(systemName: "speaker.wave.1.fill").font(.system(size: 9, weight: .bold))
+                Image(systemName: "speaker.wave.1.fill").font(.system(size: 11, weight: .bold))
                     .foregroundStyle(Color(hex: 0xb2442e)).padding(3)
             }
         }

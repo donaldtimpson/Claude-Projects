@@ -92,7 +92,8 @@ struct FeelBump: GeometryEffect {
         set { t = newValue }
     }
     func effectValue(size: CGSize) -> ProjectionTransform {
-        let k = sin(.pi * (t - floor(t)))
+        // Reduce Motion: a hop/lurch stands still.
+        let k = LudusMotion.reduced ? 0 : sin(.pi * (t - floor(t)))
         let s = 1 + grow * k
         let move = CGAffineTransform(translationX: dx * k, y: dy * k)
         // Scale about the middle.

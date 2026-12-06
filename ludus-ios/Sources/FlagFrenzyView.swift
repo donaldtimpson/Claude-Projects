@@ -209,8 +209,9 @@ private final class FlagFrenzyModel: ArcadeModel {
     init() { super.init(key: GameID.flagFrenzy.rawValue) }
 
     // Pace, all smooth in `d`: rise speed (pt/s), seconds between spawns, most balloons at once, radius.
-    private var speed: CGFloat { CGFloat(ramp(55, 115, to: 9.5)) }
-    private var spawnEvery: Double { ramp(1.9, 0.85, to: 9) }
+    // Relaxed timing: balloons rise `timeScale`× slower and come `timeScale`× less often.
+    private var speed: CGFloat { CGFloat(ramp(55, 115, to: 9.5) / timeScale) }
+    private var spawnEvery: Double { paced(ramp(1.9, 0.85, to: 9)) }
     private var maxBubbles: Int { rampInt(3, 9, to: 8) }
     private var radius: CGFloat { CGFloat(ramp(58, 44, to: 6)) }
 
@@ -330,21 +331,21 @@ private final class FlagFrenzyModel: ArcadeModel {
         let b = bubbles[i]
         if target.isRight(b.country) {
             bubbles[i].pop = 0.001
-            for k in 0..<14 {
+            for k in 0..<(LudusMotion.reduced ? 0 : 14) {   // Reduce Motion: the pop fades, no confetti
                 let a = Double(k) / 14 * 2 * .pi + Double.random(in: 0...0.3)
                 let v = Double.random(in: 120...220)
                 sparks.append(FFSpark(x: b.x, y: b.y, vx: CGFloat(cos(a) * v), vy: CGFloat(sin(a) * v - 80),
                                       life: 1, glyph: ""))
             }
             let label = target.mode == .capital ? "\(target.capital) → \(b.country.name)" : b.country.name
-            floaters.append(FFFloater(x: b.x, y: b.y - b.r - 8, text: label, life: 1.2, hex: 0xffffff))
+            floaters.append(FFFloater(x: b.x, y: b.y - b.r - 8, text: "✓ " + label, life: 1.2, hex: 0xffffff))
             hit()
             Sfx.play(.pop)
             target = nextTarget(avoid: b.country.name)
             retireAmbiguous()
         } else {
             bubbles[i].burst = 0.001
-            floaters.append(FFFloater(x: b.x, y: b.y - b.r - 10, text: "\(b.country.flag) \(b.country.name)", life: 1.6, hex: Lu.coral))
+            floaters.append(FFFloater(x: b.x, y: b.y - b.r - 10, text: "✗ \(b.country.flag) \(b.country.name)", life: 1.6, hex: Lu.coral))
             glowUntil = Date().addingTimeInterval(1.8)
             let why: String
             switch target.mode {
@@ -406,7 +407,7 @@ private final class FlagFrenzyModel: ArcadeModel {
             var dx: CGFloat = 0
             var squash: CGFloat = 1
             if b.pop > 0 { r *= 1 + b.pop * 0.6; alpha = Double(1 - b.pop) }
-            if b.burst > 0 { dx = sin(b.burst * 40) * 8 * (1 - b.burst); alpha = Double(1 - b.burst * b.burst); squash = 1 - b.burst * 0.35 }
+            if b.burst > 0 { dx = LudusMotion.shake(sin(b.burst * 40) * 8 * (1 - b.burst)); alpha = Double(1 - b.burst * b.burst); squash = 1 - b.burst * 0.35 }
             alpha *= Double(min(1, max(0, (b.y - 190) / 130)))      // fade out under the banner
             let cx = b.x + dx, cy = b.y
             let w = r * 1.84 * squash, h = r * 2.16 * squash
@@ -446,6 +447,14 @@ private final class FlagFrenzyModel: ArcadeModel {
             ctx.draw(ctx.resolve(Text(b.country.flag).font(.system(size: r * 1.05))), at: CGPoint(x: cx, y: cy - h * 0.04))
             // shine
             ctx.fill(Path(ellipseIn: CGRect(x: cx - w * 0.36, y: cy - h * 0.38, width: w * 0.16, height: h * 0.22)), with: .color(.white.opacity(0.55)))
+            // After a miss the right balloon glows AND wears a ✓ (not colour alone).
+            if glow && b.pop == 0 && b.burst == 0 && target.isRight(b.country) {
+                let m = max(22, r * 0.62), c = CGPoint(x: cx + w * 0.42, y: cy - h * 0.36)
+                let disc = CGRect(x: c.x - m / 2, y: c.y - m / 2, width: m, height: m)
+                ctx.fill(Path(ellipseIn: disc), with: .color(.white))
+                ctx.fill(Path(ellipseIn: disc.insetBy(dx: m * 0.09, dy: m * 0.09)), with: .color(Color(hex: AnswerVerdict.right.fill)))
+                ctx.draw(ctx.resolve(Text(Image(systemName: "checkmark")).font(.system(size: m * 0.5, weight: .black)).foregroundColor(.white)), at: c)
+            }
         }
         for s in sparks {
             ctx.opacity = Double(max(0, s.life))
@@ -514,6 +523,8 @@ struct FlagFrenzyView: View {
                 }
                 .contentShape(Rectangle())
                 .gesture(SpatialTapGesture().onEnded { model.tap($0.location) })
+                .accessibilityElement()
+                .accessibilityLabel("Flag balloons rising. Tap the balloon the banner calls.")
                 .ignoresSafeArea(edges: .bottom)
 
                 VStack(spacing: 0) {
@@ -548,14 +559,14 @@ private struct FFBanner: View {
                         Text(target.country!.flag).font(.system(size: 54))
                         VStack(alignment: .leading, spacing: 2) {
                             Text(target.country!.name).font(luSerif(22, .black)).foregroundStyle(Color(hex: lhInk))
-                                .lineLimit(1).minimumScaleFactor(0.6)
+                                .lineLimit(1).minimumScaleFactor(0.7)
                             chip(target.country!.cont)
                         }
                     }
                 case .name:
                     caption("FIND THE FLAG OF")
                     Text(target.country!.name).font(luSerif(30, .black)).foregroundStyle(Color(hex: lhInk))
-                        .lineLimit(1).minimumScaleFactor(0.6)
+                        .lineLimit(1).minimumScaleFactor(0.7)
                     if target.rings { chip(target.country!.cont) }
                 case .continent:
                     caption("POP A FLAG FROM")
@@ -563,7 +574,7 @@ private struct FFBanner: View {
                     HStack(spacing: 10) {
                         Text(k.icon).font(.system(size: 38))
                         Text(k.name).font(luSerif(28, .black)).foregroundStyle(Color(hex: lhInk))
-                            .lineLimit(1).minimumScaleFactor(0.6)
+                            .lineLimit(1).minimumScaleFactor(0.7)
                         if target.rings { Circle().fill(Color(hex: k.tint)).frame(width: 18, height: 18) }
                     }
                 case .capital:
@@ -571,7 +582,7 @@ private struct FFBanner: View {
                     HStack(spacing: 8) {
                         Text("🏛️").font(.system(size: 30))
                         Text(target.capital).font(luSerif(28, .black)).foregroundStyle(Color(hex: lhInk))
-                            .lineLimit(1).minimumScaleFactor(0.6)
+                            .lineLimit(1).minimumScaleFactor(0.7)
                     }
                 }
             }
@@ -582,13 +593,14 @@ private struct FFBanner: View {
                 .shadow(color: .black.opacity(0.35), radius: 6, y: 3))
             // A new call swaps in at once (the old one is gone the same frame, never cross-faded
             // over it) and pops up from slightly small.
+            .accessibilityElement(children: .combine)
             .id(target)
-            .transition(.asymmetric(insertion: .scale(scale: 0.85), removal: .identity))
+            .transition(.asymmetric(insertion: LudusMotion.reduced ? .opacity : .scale(scale: 0.85), removal: .identity))
 
             ZStack {
                 if let note {
                     Text(note).font(luFont(17, .heavy)).foregroundStyle(Color(hex: Lu.inkDark))
-                        .multilineTextAlignment(.center).minimumScaleFactor(0.6)
+                        .multilineTextAlignment(.center).minimumScaleFactor(0.7)
                         .padding(.horizontal, 14).padding(.vertical, 8)
                         .background(Capsule().fill(Color(hex: Lu.gold)))
                         .id(note)
@@ -607,7 +619,7 @@ private struct FFBanner: View {
     }
 
     private func caption(_ s: String) -> some View {
-        Text(s).font(luFont(11, .heavy)).tracking(2).foregroundStyle(Color(hex: lhInkSoft))
+        Text(s).font(luFont(13, .heavy)).tracking(2).foregroundStyle(Color(hex: lhInkSoft))
     }
 
     @ViewBuilder private func chip(_ cont: String?) -> some View {

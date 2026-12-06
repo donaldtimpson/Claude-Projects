@@ -211,7 +211,8 @@ private final class SynonymSnakeModel: ArcadeModel {
     }
 
     /// 0.8 s a square at Level I (a 7-year-old can steer that), quickening to 0.32 s by d 9.
-    var stepTime: Double { ramp(0.8, 0.32, to: 9) }
+    /// Relaxed timing (Tabularium) stretches every step.
+    var stepTime: Double { paced(ramp(0.8, 0.32, to: 9)) }
     private var goodOnBoard: Int { round.mode == .shades ? round.good.count : rampInt(2, 3, from: 3, to: 5) }
     private var badOnBoard: Int { rampInt(1, 4, from: 1, to: 7) }
     var pictures: Bool { round.mode == .pictures }
@@ -662,6 +663,8 @@ private struct SSPlayArea: View {
                                     .opacity(model.asking?.id == f.id ? 1 : 0)
                             )
                             .scaleEffect(model.asking?.id == f.id ? 1.12 : 1)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(model.spoken(f.word))
                             .position(x: min(max(p.x, ox + half), ox + w - half), y: p.y)
                             .transition(.scale.combined(with: .opacity))
                     }
@@ -684,6 +687,20 @@ private struct SSPlayArea: View {
                             .transition(.opacity)
                             .allowsHitTesting(false)
                     }
+                    // VoiceOver: Vipera is steered by swipes; offer the four turns as actions.
+                    Color.clear
+                        .frame(width: cell, height: cell)
+                        .position(model.snake.first.map { center($0) } ?? CGPoint(x: ox + w / 2, y: h / 2))
+                        .allowsHitTesting(false)
+                        .accessibilityElement()
+                        .accessibilityLabel("Vipera the snake")
+                        .accessibilityHint("Use the actions to turn her up, down, left or right")
+                        .accessibilityActions {
+                            Button("Turn up") { model.steer(.up) }
+                            Button("Turn down") { model.steer(.down) }
+                            Button("Turn left") { model.steer(.left) }
+                            Button("Turn right") { model.steer(.right) }
+                        }
                     ForEach(model.pops) { p in
                         LibraryBurst(glyphs: p.good ? ["✨", "⭐️", "✨", "🌟", "✨"] : ["💥", "🤢", "💥"]).position(center(p.cell))
                     }
@@ -809,15 +826,15 @@ private struct SSBanner: View {
         ZStack {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(heading).font(luFont(11, .heavy)).tracking(1.6).foregroundStyle(Color(hex: 0x6a4a22))
+                    Text(heading).font(luFont(13, .heavy)).tracking(1.6).foregroundStyle(Color(hex: 0x6a4a22))
                     HStack(spacing: 8) {
                         if model.round.mode != .root { Text(set.hint).font(.system(size: 30)) }
                         Text(set.target).font(luSerif(28, .black))
                             .foregroundStyle(Color(hex: model.round.mode == .opposite ? 0xb0371c : 0x2a5a1c))
-                            .lineLimit(1).minimumScaleFactor(0.5)
+                            .lineLimit(1).minimumScaleFactor(0.7)
                         if model.round.mode == .root {
                             Text("= " + set.hint).font(luFont(18, .heavy)).foregroundStyle(Color(hex: 0x2a1d10))
-                                .lineLimit(1).minimumScaleFactor(0.6)
+                                .lineLimit(1).minimumScaleFactor(0.75)
                         }
                         if model.round.mode == .shades {
                             // The scale so far: eaten steps, then a slot for each still to come.
@@ -826,7 +843,7 @@ private struct SSBanner: View {
                                     if k > 0 { Text("<").font(luFont(14, .heavy)).foregroundStyle(Color(hex: 0x6a4a22)) }
                                     Text(k < model.shadeStep ? set.good[k] : "?")
                                         .font(luFont(13, .heavy)).foregroundStyle(Color(hex: k < model.shadeStep ? 0xfff3c4 : 0x6a4a22))
-                                        .lineLimit(1).minimumScaleFactor(0.6)
+                                        .lineLimit(1).minimumScaleFactor(0.8).allowsTightening(true)
                                         .padding(.horizontal, 6).padding(.vertical, 2)
                                         .background(Capsule().fill(Color(hex: k < model.shadeStep ? 0x2f6b2a : 0xe9d6b0)))
                                 }
@@ -848,7 +865,7 @@ private struct SSBanner: View {
             .transaction { $0.animation = nil }     // steps aside at once for the lesson
             if let lesson = model.lesson {
                 libMarked(lesson, base: 0x2a1d10, mark: 0xb0371c)
-                    .font(luFont(17, .heavy)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6)
+                    .font(luFont(17, .heavy)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.75)
                     .transition(.asymmetric(insertion: .scale(scale: 0.8).combined(with: .opacity), removal: .identity))
             }
         }
@@ -873,8 +890,8 @@ private struct SSFoodView: View {
                     .frame(width: cell * 0.96, height: cell * 0.96)
                     .background(Circle().fill(Color(hex: 0xfdf6e3)).shadow(color: .black.opacity(0.25), radius: 2, y: 2))
             } else {
-                Text(food.word).font(luFont(min(18, cell * 0.3), .black)).foregroundStyle(Color(hex: 0x2a1d10))
-                    .lineLimit(1).minimumScaleFactor(0.45)
+                Text(food.word).font(luFont(max(14, min(18, cell * 0.3)), .black)).foregroundStyle(Color(hex: 0x2a1d10))
+                    .lineLimit(1).minimumScaleFactor(0.7).allowsTightening(true)
                     .padding(.horizontal, 8)
                     .frame(width: cell * 1.6, height: cell * 0.68)
                     .background(Capsule().fill(LinearGradient(colors: [Color(hex: 0xfffaf0), Color(hex: 0xf0e2c0)], startPoint: .top, endPoint: .bottom))
@@ -884,7 +901,7 @@ private struct SSFoodView: View {
         }
         .scaleEffect(bob ? 1.04 : 0.96)
         .animation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: bob)
-        .onAppear { bob = true }
+        .onAppear { bob = !LudusMotion.reduced }   // Reduce Motion: the food sits still
     }
 }
 
@@ -902,7 +919,7 @@ private struct SSAskCard: View {
                     (Text("Eat ").font(luFont(20, .heavy)).foregroundColor(Color(hex: 0x2a1d10))
                      + Text(food.word).font(model.pictures ? .system(size: 30) : luFont(22, .black)).foregroundColor(Color(hex: 0x2a5a1c))
                      + Text("?").font(luFont(20, .heavy)).foregroundColor(Color(hex: 0x2a1d10)))
-                        .lineLimit(1).minimumScaleFactor(0.5)
+                        .lineLimit(1).minimumScaleFactor(0.7)
                     Image(systemName: "speaker.wave.2.fill").font(.system(size: 14, weight: .bold)).foregroundStyle(Color(hex: 0x6a4a22))
                 }
             }

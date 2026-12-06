@@ -760,6 +760,7 @@ struct ZookeeperView: View {
                         ChainCard(emoji: filled ? (right?.emoji ?? "❓") : "❓", name: filled ? (right?.label ?? "") : "?",
                                   hex: filled ? (model.outcome == .yum ? Lu.mint : Lu.gold) : Lu.coral, dashed: !filled,
                                   count: r.chain.count)
+                            .answerMark(filled ? .right : nil, size: 24)   // the gap's answer: a ✓, not only the colour
                             .modifier(VesShake(amount: 8, shakes: 3, beats: CGFloat(model.outcome == .yuck ? model.beat : 0)))
                             .vesDropZone(0, in: space)
                     } else {
@@ -880,8 +881,13 @@ struct ZookeeperView: View {
                     PenView(zone: z, count: r.zones.count,
                             state: (placed || model.revealing) && isAnswer ? .right : (model.wrongZone == z.id ? .wrong : .plain),
                             resident: (placed || model.revealing) && isAnswer ? item.emoji : nil)
+                        .answerMark((placed || model.revealing) && isAnswer ? .right : (model.wrongZone == z.id ? .wrong : nil), size: 28)
                         .vesDropZone(z.id, in: space)
                         .onTapGesture { model.drop(item.id, on: z.id) }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("\(z.title). \(z.sub)")
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityHint("Double-tap to put the \(item.label) here")
                 }
             }
             .overlay(VesBurst(trigger: model.cheers, emojis: ["✨", "⭐️", "💛"], radius: 120))
@@ -921,16 +927,19 @@ private struct FoodWebView: View {
                     let isWrong = n.name == wrongName
                     VStack(spacing: 0) {
                         Text(n.emoji).font(.system(size: 34))
-                        Text(n.name).font(luFont(11, .heavy)).foregroundStyle(Color(hex: Lu.ink))
-                            .lineLimit(1).minimumScaleFactor(0.6).frame(width: 60)
+                        Text(n.name).font(luFont(13, .heavy)).foregroundStyle(Color(hex: Lu.ink))
+                            .lineLimit(1).minimumScaleFactor(0.75).allowsTightening(true).frame(width: 60)
                     }
                     .frame(width: 62, height: 60)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Color(hex: Lu.panel)))
                     .overlay(RoundedRectangle(cornerRadius: 12)
                         .stroke(Color(hex: isAnswer ? Lu.mint : isWrong ? Lu.coral : isSubject ? Lu.gold : Lu.line),
                                 lineWidth: isSubject || isAnswer || isWrong ? 3.5 : 1.5))
+                    .answerMark(isAnswer ? .right : (isWrong ? .wrong : nil), size: 22)
                     .scaleEffect(isAnswer ? 1.12 : 1)
                     .animation(.spring(response: 0.35, dampingFraction: 0.55), value: lit)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(n.name)
                     .position(pt(n))
                 }
             }
@@ -962,10 +971,12 @@ private struct WebArrow: Shape {
 private struct SpatFood: View {
     let emoji: String
     @State private var out = false
+    /// Reduce Motion: it doesn't tumble away — it just fades where it was spat.
+    private let still = LudusMotion.reduced
     var body: some View {
         Text(emoji).font(.system(size: 50))
-            .rotationEffect(.degrees(out ? -260 : 0))
-            .offset(x: out ? -130 : -30, y: out ? 70 : 0)
+            .rotationEffect(.degrees(out && !still ? -260 : 0))
+            .offset(x: out && !still ? -130 : -30, y: out && !still ? 70 : 0)
             .opacity(out ? 0.0 : 1)
             .onAppear { withAnimation(.easeOut(duration: 1.1)) { out = true } }
             .allowsHitTesting(false)
@@ -993,7 +1004,7 @@ private struct AnimalActor: View {
             .onChange(of: beat) { _ in
                 if outcome == .yuck {
                     withAnimation(.linear(duration: 0.55)) { shake += 1 }
-                } else {
+                } else if !LudusMotion.reduced {   // Reduce Motion: no munching bounce
                     // three quick munches
                     for i in 0..<3 {
                         DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.22) {
@@ -1074,7 +1085,7 @@ private struct ZKCard: View {
             Text(item.emoji).font(.system(size: big ? 66 : 46))
             if words {
                 Text(item.label).font(luFont(13, .heavy)).foregroundStyle(Color(hex: 0x3a2410))
-                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .lineLimit(1).minimumScaleFactor(0.8).allowsTightening(true)
             }
         }
         .frame(maxWidth: .infinity, minHeight: big ? 124 : 90)
@@ -1087,8 +1098,12 @@ private struct ZKCard: View {
                     .stroke(Color(hex: state == .right ? Lu.mint : state == .wrong ? Lu.coral : 0x8a5a2e),
                             lineWidth: state == .plain ? 3 : 4))
         )
+        // Right / wrong as ✓ / ✗ too, not by colour alone.
+        .answerMark(state == .right ? .right : (state == .wrong ? .wrong : nil), size: 24)
         .scaleEffect(state == .right ? 1.06 : 1)
         .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(item.label)
     }
 }
 
@@ -1102,8 +1117,8 @@ private struct ChainCard: View {
         let w: CGFloat = count >= 4 ? 70 : 92
         VStack(spacing: 2) {
             Text(emoji).font(.system(size: count >= 4 ? 38 : 48))
-            Text(name).font(luFont(12, .heavy)).foregroundStyle(Color(hex: Lu.ink))
-                .lineLimit(1).minimumScaleFactor(0.5)
+            Text(name).font(luFont(13, .heavy)).foregroundStyle(Color(hex: Lu.ink))
+                .lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.center)
         }
         .frame(width: w, height: w + 16)
         .background(
@@ -1123,8 +1138,8 @@ private struct PenView: View {
         VStack(spacing: 4) {
             Text(zone.emoji).font(.system(size: zone.emoji.count > 1 ? 26 : 34))
             Text(zone.title).font(luFont(count >= 3 ? 13 : 16, .black)).foregroundStyle(Color(hex: Lu.ink))
-                .lineLimit(1).minimumScaleFactor(0.6)
-            Text(zone.sub).font(luFont(12, .bold)).foregroundStyle(Color(hex: Lu.inkDim))
+                .lineLimit(1).minimumScaleFactor(0.8).allowsTightening(true)
+            Text(zone.sub).font(luFont(13, .bold)).foregroundStyle(Color(hex: Lu.inkDim))
                 .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
             ZStack {
                 if let r = resident { Text(r).font(.system(size: 40)).transition(.scale.combined(with: .opacity)) }

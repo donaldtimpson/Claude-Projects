@@ -199,7 +199,7 @@ private final class FigStallModel: ArcadeModel {
         given = []; stage = .giving; mood = .waiting; reveal = false; note = ""
         serial += 1
         // Patience only from d 5.8, and never on a kind of sale that is still new.
-        patience = d < 5.8 || sale.age < 1 ? 0 : ramp(45, 20, from: 5.8, to: 10)
+        patience = d < 5.8 || sale.age < 1 ? 0 : paced(ramp(45, 20, from: 5.8, to: 10))   // relaxed timing: 1.5×
         deadline = nil
         let s = serial
         countPending = nil        // a stale count from the last sale is never said over this one
@@ -741,7 +741,7 @@ private struct FSPlay: View {
             counter
             track
             Color.clear.frame(height: 10)
-            Text("THE TILL — tap to give change").font(luFont(12, .heavy)).tracking(1)
+            Text("THE TILL — tap to give change").font(luFont(13, .heavy)).tracking(1)
                 .foregroundStyle(Color(hex: 0x4e2e15).opacity(0.8))
             till
             if model.needsDone {
@@ -781,14 +781,21 @@ private struct FSPlay: View {
             FSCustomerView(c: model.customer, mood: model.mood)
                 .id(model.serial)
                 .transition(.asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .opacity))
-                .overlay(MarketSparks(trigger: model.sparks, glyphs: ["✨", "⭐️", "🪙"]))
+                .overlay(MarketSparks(trigger: model.sparks, glyphs: ["✨", "⭐️", "🪙"]))   // (a fade in place under Reduce Motion)
             MarketBubble(fill: 0xfdf6e3) {
                 VStack(alignment: .leading, spacing: 6) {
                     if model.mood == .happy {
-                        Text(model.customer.yay).font(luFont(20, .heavy)).foregroundStyle(Color(hex: Lu.inkDark))
+                        HStack(spacing: 6) {
+                            AnswerMark(verdict: .right, size: 22)
+                            Text(model.customer.yay).font(luFont(20, .heavy)).foregroundStyle(Color(hex: Lu.inkDark))
+                        }
                     } else if model.reveal {
-                        Text(model.note).font(luFont(18, .heavy)).foregroundStyle(Color(hex: 0xa33a24))
-                            .fixedSize(horizontal: false, vertical: true)
+                        // A miss: ✗ by shape as well as the red words.
+                        HStack(alignment: .top, spacing: 6) {
+                            AnswerMark(verdict: .wrong, size: 22)
+                            Text(model.note).font(luFont(18, .heavy)).foregroundStyle(Color(hex: 0xa33a24))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     } else {
                         Text(model.order)
                             .font(luFont(17, .heavy)).foregroundStyle(Color(hex: Lu.inkDark))
@@ -827,6 +834,8 @@ private struct FSPlay: View {
                 FSPurse(given: model.given, showValues: s.showValues)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Their purse: change given so far" + (s.showValues ? ", \(usMoney(model.given.reduce(0) { $0 + $1.cents }))" : ""))
+            .accessibilityHint("Tap to take the last coin back")
             .frame(maxWidth: .infinity)
             VStack(spacing: 2) {
                 Text("PAID").font(luFont(11, .heavy)).tracking(1.5).foregroundStyle(Color(hex: 0xfdf3d7))
@@ -867,6 +876,8 @@ private struct FSPlay: View {
                             ForEach(Array(steps.enumerated()), id: \.offset) { i, v in
                                 arrow
                                 chip(usMoney(v), v > s.paidSum ? Lu.coral : (v == s.paidSum ? Lu.mint : (cps.contains(v) ? Lu.gold : 0xfdf3d7)), Lu.inkDark)
+                                    // Too far (✗) / just right (✓) by shape as well as colour.
+                                    .answerMark(v > s.paidSum ? .wrong : (v == s.paidSum ? .right : nil), size: 18, inset: 4)
                                     .id(i)
                             }
                             ForEach(ahead, id: \.self) { v in
@@ -883,7 +894,7 @@ private struct FSPlay: View {
             } else {
                 Text(s.items.count > 1 ? "Add it up, then count up to \(usMoney(s.paidSum))!" : "Count up from \(usMoney(s.total)) to \(usMoney(s.paidSum))!")
                     .font(luFont(16, .heavy)).foregroundStyle(Color(hex: Lu.inkDark)).opacity(0.75)
-                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .lineLimit(1).minimumScaleFactor(0.7)
             }
         }
         .padding(8)
@@ -922,7 +933,7 @@ private struct FSPlay: View {
                 HStack(spacing: 1) {
                     Text("+").font(luFont(big ? 14 : 12, .heavy)).foregroundStyle(Color(hex: Lu.inkDark).opacity(0.6))
                     USMoneyView(kind: g.0, size: g.0.isBill ? (big ? 22 : 18) : (big ? 30 : 24), showValue: true)
-                    if g.1 > 1 { Text("×\(g.1)").font(luFont(big ? 14 : 12, .heavy)).foregroundStyle(Color(hex: Lu.inkDark)) }
+                    if g.1 > 1 { Text("×\(g.1)").font(luFont(big ? 14 : 13, .heavy)).foregroundStyle(Color(hex: Lu.inkDark)) }
                 }
                 Text("→").font(luFont(big ? 13 : 11)).foregroundStyle(Color(hex: Lu.inkDark).opacity(0.6))
                 smallChip(usMoney(cps[i]), i == cps.count - 1 ? Lu.mint : Lu.gold, big)
@@ -989,6 +1000,9 @@ private struct FSPlay: View {
         }
         .buttonStyle(FSPressStyle())
         .disabled(model.stage != .giving)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Give a \(k.spokenValue)")
+        .accessibilityAddTraits(.isButton)
     }
 }
 

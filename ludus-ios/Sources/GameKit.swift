@@ -229,6 +229,13 @@ class ArcadeModel: ObservableObject {
         #endif
     }
     private var debugStart: Int?
+
+    /// Relaxed timing (the Tabularium's per-player switch, `LudusPace`): `timeScale` is 1.5 when it's on, else 1.
+    /// Timed games multiply every spawn gap, fall/walk duration and clock by it (`paced(_:)`) and
+    /// divide speeds by it. Read once per run in `begin`, so it never changes mid-run.
+    private(set) var timeScale: Double = LudusPace.factor
+    /// A duration (seconds) stretched by relaxed timing.
+    func paced(_ seconds: Double) -> Double { seconds * timeScale }
     #if DEBUG
     /// LUDUS_PACE=1: every begin / right answer / level-up / game over on the console with a
     /// timestamp and the purse, for measuring seconds per level and coins per minute.
@@ -252,6 +259,7 @@ class ArcadeModel: ObservableObject {
         medalSoFar = medalAtStart
         bestAtStart = LudusProgress.maxLevel(key)
         Self.live = self
+        timeScale = LudusPace.factor
         LudusPlays.bump(key)
         phase = .playing
         Haptics.prime()
@@ -965,7 +973,7 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
     }
 
     private func show(_ n: HUDNotice) {
-        withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { notice = n }
+        withAnimation(LudusMotion.anim(.spring(response: 0.35, dampingFraction: 0.7))) { notice = n }   // Reduce Motion: a plain fade
         DispatchQueue.main.asyncAfter(deadline: .now() + n.duration * ArcadeFX.hold) {
             guard notice?.id == n.id else { return }
             if noticeQueue.isEmpty || model.phase != .playing {
@@ -1011,7 +1019,7 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
                 if let n = notice {
                     HUDNoticeView(notice: n, feel: feel)
                         .id(n.id)
-                        .transition(.scale(scale: 0.6).combined(with: .opacity))
+                        .motionSafeTransition(.scale(scale: 0.6).combined(with: .opacity))
                 }
             }
     }

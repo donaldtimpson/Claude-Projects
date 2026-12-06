@@ -29,6 +29,11 @@ struct Spelled: Hashable {
         let sym = [-2: "𝄫", -1: "♭", 0: "", 1: "♯", 2: "𝄪"][acc] ?? "?"
         return Spelled.letters[letter] + sym
     }
+    /// The name as VoiceOver should say it ("D flat", "F sharp").
+    var spokenName: String {
+        let word = [-2: " double flat", -1: " flat", 0: "", 1: " sharp", 2: " double sharp"][acc] ?? ""
+        return Spelled.letters[letter] + word
+    }
 }
 
 func pitchClass(_ midi: Int) -> Int { ((midi % 12) + 12) % 12 }
@@ -94,6 +99,8 @@ struct NoteName: View {
             + Text(sym).font(.system(size: size * 0.74, weight: .bold)).baselineOffset(size * (note.acc < 0 ? 0.08 : 0.2)))
             .foregroundStyle(color)
             .fixedSize()
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(note.spokenName)
     }
 }
 
@@ -163,7 +170,8 @@ struct SoundHint: View {
                 .font(luFont(15, .heavy)).foregroundStyle(Color(hex: Lu.inkDark))
                 .padding(.horizontal, 14).padding(.vertical, 7)
                 .background(Capsule().fill(Color(hex: Lu.gold)))
-                .transition(.scale.combined(with: .opacity))
+                .motionSafeTransition(.scale.combined(with: .opacity))
+                .accessibilityLabel("Turn the sound on — this game is played by ear")
         }
     }
 }
@@ -185,6 +193,9 @@ struct ReplayButton: View {
         .buttonStyle(.plain)
         .disabled(!enabled)
         .opacity(enabled ? 1 : 0.45)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Hear it again")
+        .accessibilityAddTraits(.isButton)
     }
 }
 

@@ -234,6 +234,7 @@ private final class MasonModel: ArcadeModel {
         var t = Transaction(); t.disablesAnimations = true
         withTransaction(t) {
             order = makeOrder()
+            order.limit *= timeScale        // Relaxed timing: the traveller walks 1.5× slower
             carved = order.kind == .fix ? order.faulty : (order.kind == .read ? Array(order.answer) : [])
             stage = .carving
             picked = nil; oldWay = false
@@ -507,7 +508,7 @@ private struct MMOrderBubble: View {
     }
 
     private func label(_ s: String) -> some View {
-        Text(s).font(luFont(11, .heavy)).tracking(1.4).foregroundStyle(Color(hex: 0x8a6a3a))
+        Text(s).font(luFont(12, .heavy)).tracking(1.4).foregroundStyle(Color(hex: 0x8a6a3a))
     }
 
     @ViewBuilder private func content(_ o: MMOrder) -> some View {
@@ -535,7 +536,7 @@ private struct MMOrderBubble: View {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     if let s = o.sum {
                         Text(verbatim: "\(romanStandard(s.0)) + \(romanStandard(s.1))").font(luSerif(30, .black))
-                            .foregroundStyle(Color(hex: Lu.inkDark)).lineLimit(1).minimumScaleFactor(0.5)
+                            .foregroundStyle(Color(hex: Lu.inkDark)).lineLimit(1).minimumScaleFactor(0.7)
                     }
                     Text("miles").font(luFont(16, .heavy)).foregroundStyle(Color(hex: 0x5a4a3a))
                 }
@@ -666,7 +667,7 @@ private struct MMYard: View {
                 .position(x: x, y: y)
                 .opacity(model.phase == .playing ? 1 : 0)
         }
-        .offset(y: model.stage == .right ? -10 : 0)
+        .offset(y: model.stage == .right && !LudusMotion.reduced ? -10 : 0)
         .animation(.spring(response: 0.3, dampingFraction: 0.4), value: model.stage)
     }
 }
@@ -750,16 +751,16 @@ private struct MMStone: View {
                 }
             }
             .font(luFont(width * 0.085, .heavy)).foregroundStyle(Color(hex: 0x8a2a1a))
-            .lineLimit(1).minimumScaleFactor(0.4).padding(.horizontal, 6)
+            .lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 6)
         case .hint:
             Text("That makes \(o.n) — but we carve it \(o.answer)").font(luFont(width * 0.085, .heavy))
                 .foregroundStyle(Color(hex: 0x8a2a1a)).multilineTextAlignment(.center)
-                .lineLimit(2).minimumScaleFactor(0.5).padding(.horizontal, 8)
+                .lineLimit(2).minimumScaleFactor(0.7).padding(.horizontal, 8)
         case .right:
             if model.oldWay {
                 Text("✓ Romans often wrote \(String(model.carved)) — today: \(o.answer)").font(luFont(width * 0.08, .heavy))
                     .foregroundStyle(Color(hex: 0x3f7a3a)).multilineTextAlignment(.center)
-                    .lineLimit(2).minimumScaleFactor(0.5).padding(.horizontal, 8)
+                    .lineLimit(2).minimumScaleFactor(0.7).padding(.horizontal, 8)
             } else {
                 Text(verbatim: "✓ \(o.n)").font(luFont(width * 0.14, .heavy)).foregroundStyle(Color(hex: 0x3f7a3a))
             }
@@ -805,8 +806,14 @@ private struct MMCarving: View {
                                     style: StrokeStyle(lineWidth: marked == i ? 3.5 : 1.2, dash: marked == i ? [] : [4, 3]))
                             .opacity(tappable || marked == i ? 1 : 0)
                     )
+                    // After a miss the mended letter (now shown right) is ringed: ✓ on it, not colour alone.
+                    .answerMark(marked == i && markGood ? .right : nil, size: 20)
                     .contentShape(Rectangle())
                     .onTapGesture { if tappable { onTap(i) } }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Letter \(String(c))")
+                    .accessibilityAddTraits(tappable ? .isButton : [])
+                    .accessibilityAction { if tappable { onTap(i) } }
             }
         }
         .lineLimit(1)
@@ -826,7 +833,7 @@ private struct MMLetter: View {
             Text(String(c)).font(luSerif(size, .black))
                 .foregroundStyle(Color(hex: painted ? 0xb3261e : 0x4a443a))
             // Chips flying off the chisel.
-            if cutIn {
+            if cutIn && !LudusMotion.reduced {
                 ForEach(0..<5, id: \.self) { k in
                     let a = Double(k) / 5 * 2 * .pi + 0.4
                     Circle().fill(Color(hex: 0xd8d0bf)).frame(width: 4, height: 4)
@@ -854,15 +861,18 @@ private struct MMChoices: View {
                 Button { model.pick(v) } label: {
                     VStack(spacing: 4) {
                         Text(verbatim: o.year != nil ? "AD \(v)" : "\(v)").font(luSerif(o.year != nil ? 22 : 32, .black))
-                            .foregroundStyle(Color(hex: 0x3a342a)).lineLimit(1).minimumScaleFactor(0.6)
+                            .foregroundStyle(Color(hex: 0x3a342a)).lineLimit(1).minimumScaleFactor(0.7)
                         if pics { MMCount(n: v, lit: 0, compact: true) }
                     }
                     .padding(.horizontal, 4)
                     .frame(maxWidth: .infinity, minHeight: pics ? 96 : 70)
                     .background(RoundedRectangle(cornerRadius: 14).fill(Color(hex: fill(v))))
                     .background(MMStoneTile())
+                    .answerMark(verdict(v), size: 24)
                 }
                 .buttonStyle(MMPress())
+                .accessibilityLabel(o.year != nil ? "A D \(v)" : "\(v)")
+                .accessibilityValue(verdict(v)?.spoken ?? "")
             }
         }
         .padding(10)
@@ -873,6 +883,14 @@ private struct MMChoices: View {
                 .shadow(color: .black.opacity(0.35), radius: 8, y: 4)
         )
         .disabled(model.stage != .carving)
+    }
+
+    private func verdict(_ v: Int) -> AnswerVerdict? {
+        switch model.stage {
+        case .right where v == model.order.n, .wrong where v == model.order.n: return .right
+        case .wrong where v == model.picked: return .wrong
+        default: return nil
+        }
     }
 
     private func fill(_ v: Int) -> UInt {
@@ -903,17 +921,18 @@ private struct MMBench: View {
                             Text(String(s.0)).font(luSerif(syms.count > 5 ? 28 : 34, .black))
                                 .foregroundStyle(Color(hex: 0x3a342a))
                             if model.hands && s.1 == 5 {
-                                Text("✋ 5").font(luFont(12, .heavy)).foregroundStyle(Color(hex: 0x6a6153))
+                                Text("✋ 5").font(luFont(13, .heavy)).foregroundStyle(Color(hex: 0x6a6153))
                             } else if model.hands && s.1 == 10 {
-                                Text("🙌 10").font(luFont(12, .heavy)).foregroundStyle(Color(hex: 0x6a6153))
+                                Text("🙌 10").font(luFont(13, .heavy)).foregroundStyle(Color(hex: 0x6a6153))
                             } else if model.order.live || model.d < 5 {
-                                Text(verbatim: "\(s.1)").font(luFont(11, .heavy)).foregroundStyle(Color(hex: 0x6a6153))
+                                Text(verbatim: "\(s.1)").font(luFont(13, .heavy)).foregroundStyle(Color(hex: 0x6a6153))
                             }
                         }
                         .frame(maxWidth: .infinity, minHeight: 64)
                         .background(MMStoneTile())
                     }
                     .buttonStyle(MMPress())
+                    .accessibilityLabel("Letter \(String(s.0)), \(s.1)")
                 }
             }
             .opacity(waiting ? 0.45 : 1)
@@ -931,6 +950,7 @@ private struct MMBench: View {
                                 .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(hex: 0x3a2a1a), lineWidth: 2)))
                     }
                     .buttonStyle(MMPress())
+                    .accessibilityLabel("Undo")
                     .opacity(model.carved.isEmpty ? 0.45 : 1)
                     Button { model.done() } label: {
                         HStack(spacing: 8) {

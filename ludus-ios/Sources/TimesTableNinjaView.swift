@@ -121,8 +121,10 @@ private final class TTNEngine: ArcadeModel {
     }
 
     // Continuous tuning: gravity (pt/s² on an 800-pt field), seconds between launches, fruit radius.
-    private var gravity: CGFloat { CGFloat(ramp(200, 520, to: 9.5)) }
-    private var interval: Double { ramp(1.7, 0.8, to: 9.5) }
+    // Relaxed timing stretches every flight by `timeScale` (same arcs: gravity ÷ scale²) and the
+    // gap between launches by `timeScale`.
+    private var gravity: CGFloat { CGFloat(ramp(200, 520, to: 9.5) / (timeScale * timeScale)) }
+    private var interval: Double { paced(ramp(1.7, 0.8, to: 9.5)) }
     private var radius: CGFloat { radius(for: size.width) }
     private func radius(for w: CGFloat) -> CGFloat { max(36, min(56, w * CGFloat(ramp(0.135, 0.108, to: 6)))) }
     var maxMul: Int { rampInt(5, 12, to: 8) }
@@ -358,9 +360,9 @@ private final class TTNEngine: ArcadeModel {
     }
 
     private func wrong(at f: TTNFruit, text: String, reason: String) {
-        shake = 0.3
+        shake = LudusMotion.reduced ? 0 : 0.3      // Reduce Motion: no screen shake (the shell's glow says it)
         floaters.append(TTNFloater(x: min(max(f.x, 120), size.width - 120), y: max(f.y - f.r - 10, 260),
-                                   text: text, life: 1.5, hex: Lu.coral, size: 26))
+                                   text: "✗ " + text, life: 1.5, hex: Lu.coral, size: 26))
         // Teach: ring the fruit that IS right.
         for j in fruit.indices where fruit[j].alive && !fruit[j].bomb && isRight(fruit[j]) { fruit[j].glow = 1.6 }
         miss(reason: reason, delay: 1.2)
@@ -387,6 +389,7 @@ private final class TTNEngine: ArcadeModel {
     }
 
     private func burst(_ x: CGFloat, _ y: CGFloat, _ hex: UInt, _ n: Int) {
+        guard !LudusMotion.reduced else { return }   // Reduce Motion: no flying juice (the splat fades in place)
         for _ in 0..<n {
             let a = Double.random(in: 0..<6.28), sp = Double.random(in: 70...280)
             particles.append(TTNParticle(x: x, y: y, vx: CGFloat(cos(a) * sp), vy: CGFloat(sin(a) * sp - 60),
@@ -397,7 +400,7 @@ private final class TTNEngine: ArcadeModel {
     // MARK: Drawing
 
     func render(context ctx: inout GraphicsContext, size: CGSize) {
-        if shake > 0 {
+        if shake > 0 && !LudusMotion.reduced {
             let m = shake / 0.3 * 12
             ctx.translateBy(x: CGFloat.random(in: -m...m), y: CGFloat.random(in: -m...m))
         }
@@ -582,6 +585,8 @@ struct TimesTableNinjaView: View {
                     .gesture(DragGesture(minimumDistance: 0)
                         .onChanged { v in game.bladeMove(v.location) }
                         .onEnded { _ in game.bladeEnd() })
+                    .accessibilityElement()
+                    .accessibilityLabel("Fruit flying up. Swipe through the fruit that fits the sign.")
                 }
                 .ignoresSafeArea()
 
@@ -685,8 +690,9 @@ private struct TTNBanner: View {
         .background(RoundedRectangle(cornerRadius: 14).fill(LinearGradient(colors: [Color(hex: 0xf6e7c4), Color(hex: 0xdcc394)], startPoint: .top, endPoint: .bottom))
             .shadow(color: .black.opacity(0.4), radius: 0, x: 0, y: 4))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(hex: 0x8a5a2b), lineWidth: 3))
+        .accessibilityElement(children: .combine)
         .id("\(target)\(division)")
-        .transition(.scale(scale: 0.8).combined(with: .opacity))
+        .motionSafeTransition(.scale(scale: 0.8).combined(with: .opacity))
         .animation(.spring(response: 0.35, dampingFraction: 0.6), value: target)
         .overlay(alignment: .bottom) {
             if combo >= 2 {

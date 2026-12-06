@@ -31,6 +31,8 @@ private enum Tb {
 struct TabulariumView: View {
     let onClose: () -> Void
     @State private var sound = LudusSettings.sound
+    /// Relaxed timing for the current player (more time in every timed game).
+    @State private var relaxed = LudusPace.relaxed
     @ObservedObject private var profiles = LudusProfiles.shared
     @State private var duel = false
 
@@ -69,6 +71,7 @@ struct TabulariumView: View {
                                     ladder()
                                     playerButton(wide: true)
                                     duelButton(wide: true)
+                                    relaxedButton(wide: true)
                                 }
                                 .padding(.bottom, 12)
                             }
@@ -87,6 +90,7 @@ struct TabulariumView: View {
                         VStack(spacing: 16) {
                             topBar(wide: wide)
                             ladder()
+                            relaxedButton(wide: wide)
                             wall(columns: wide ? 2 : 1, wide: wide, emblem: wide ? 44 : 54)
                             HStack(spacing: 10) {
                                 playerButton(wide: wide)
@@ -120,6 +124,44 @@ struct TabulariumView: View {
         }
         .buttonStyle(PlaqueButtonStyle())
         .accessibilityLabel("Duel a friend")
+    }
+
+    /// Relaxed timing, for this player: every timed game gives 1.5× the time (falls, walks, clocks).
+    private func relaxedButton(wide: Bool) -> some View {
+        Button {
+            relaxed.toggle(); LudusPace.relaxed = relaxed
+            Sfx.play(.tick)
+            ShellVoice.say(relaxed ? "Relaxed timing is on. Timed games go slower." : "Relaxed timing is off.")
+        } label: {
+            HStack(spacing: 12) {
+                Text(relaxed ? "🐢" : "🐇").font(.system(size: wide ? 26 : 23))
+                    .frame(width: wide ? 48 : 40, height: wide ? 48 : 40)
+                    .background(Circle().fill(Tb.red).overlay(Circle().strokeBorder(Tb.gold, lineWidth: 2)))
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Relaxed timing").font(luCinzel(wide ? 19 : 16)).foregroundStyle(Tb.parchment)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                    Text(relaxed ? "On — more time in timed games" : "Off — normal speed")
+                        .font(luGaramond(wide ? 17 : 15, semibold: true)).foregroundStyle(Tb.gold)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                }
+                Spacer(minLength: 6)
+                // A switch picture: the knob sits right and gilds when it's on.
+                ZStack(alignment: relaxed ? .trailing : .leading) {
+                    Capsule().fill(relaxed ? Tb.gold : Tb.red).frame(width: 46, height: 26)
+                        .overlay(Capsule().stroke(Tb.gold, lineWidth: 1.5))
+                    Circle().fill(Tb.parchment).frame(width: 20, height: 20).padding(.horizontal, 3)
+                }
+                .animation(.easeOut(duration: 0.15), value: relaxed)
+            }
+            .padding(.leading, 8).padding(.trailing, 14).padding(.vertical, 8)
+            .frame(maxWidth: wide ? 360 : 340, minHeight: wide ? 64 : 56)
+            .background(Capsule().fill(Tb.redDeep).overlay(Capsule().stroke(Tb.gold, lineWidth: 1.5)))
+            .shadow(color: .black.opacity(0.3), radius: 4, y: 2)
+        }
+        .buttonStyle(PlaqueButtonStyle())
+        .accessibilityLabel("Relaxed timing")
+        .accessibilityValue(relaxed ? "On" : "Off")
+        .accessibilityHint("Gives more time in timed games, for this player")
     }
 
     // MARK: Chrome

@@ -715,12 +715,14 @@ private struct DigPlay: View {
     private var caption: some View {
         ForumBubble(fill: 0xfdf6e3, tailX: 0.08) {
             HStack(spacing: 8) {
+                // A miss is said by shape too (✗), not only the red line.
+                if !model.good { AnswerMark(verdict: .wrong, size: 24) }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(model.line).font(luFont(17, .heavy))
                         .foregroundStyle(Color(hex: model.good ? Lu.inkDark : 0x9a3a1a))
-                        .lineLimit(2).minimumScaleFactor(0.6)
+                        .lineLimit(2).minimumScaleFactor(0.7)
                     if !model.sub.isEmpty {
-                        Text(model.sub).font(luFont(12, .bold)).foregroundStyle(Color(hex: 0x6a5a48))
+                        Text(model.sub).font(luFont(13, .bold)).foregroundStyle(Color(hex: 0x6a5a48))
                             .lineLimit(2).minimumScaleFactor(0.7)
                     }
                 }
@@ -763,6 +765,7 @@ private struct DigPlay: View {
                     )
                     .transition(.scale(scale: 0.3).combined(with: .opacity))
                     .id(f.id)
+                    .accessibilityLabel("The find: \(f.name). Tap a gap in the trench to put it there.")
             }
         }
         .frame(width: 84, height: 84)
@@ -771,7 +774,7 @@ private struct DigPlay: View {
 
     private func dateTag(_ s: String, big: Bool = false) -> some View {
         Text(s).font(luFont(big ? 17 : 14, .heavy)).foregroundStyle(Color(hex: 0x2a1a0c))
-            .lineLimit(1).minimumScaleFactor(0.6)
+            .lineLimit(1).minimumScaleFactor(0.7)
             .padding(.horizontal, big ? 12 : 7).padding(.vertical, big ? 6 : 3)
             .background(Capsule().fill(LinearGradient(colors: [Color(hex: 0xffe08a), Color(hex: 0xe0a93a)], startPoint: .top, endPoint: .bottom)))
             .overlay(Capsule().stroke(Color(hex: 0x7a5418), lineWidth: 1))
@@ -803,6 +806,9 @@ private struct DigPlay: View {
                             .frame(width: r.width - 56, height: max(0, r.height - 8))
                             .position(x: r.midX - 6, y: r.midY)
                             .onTapGesture { model.drop(.gap(k)) }
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(k == 0 ? "Put it here, at the bottom" : (k == L.gaps.count - 1 ? "Put it here, on top" : "Put it here, gap \(k + 1) from the bottom"))
+                            .accessibilityAddTraits(.isButton)
                     }
                 }
                 if let j = model.pitBeside, j < L.layers.count {
@@ -818,6 +824,8 @@ private struct DigPlay: View {
                         sameTimeTag(hover: hv == .layer(i))
                             .position(x: r.maxX - 74, y: r.midY + 2)
                             .onTapGesture { model.drop(.layer(i)) }
+                            .accessibilityLabel("Same time as layer \(i + 1)")
+                            .accessibilityAddTraits(.isButton)
                     }
                 }
                 DigSideMarks(height: L.floorY).allowsHitTesting(false).zIndex(3)
@@ -871,8 +879,13 @@ private struct DigPlay: View {
                                                 lineWidth: missed || hover ? 4 : 1.2))
         .shadow(color: missed ? Color(hex: 0xff7a50).opacity(0.8) : .clear, radius: 10)
         .brightness(hover ? 0.08 : 0)
+        // The misplaced layer: ✗ by shape as well as the orange glow.
+        .answerMark(missed ? .wrong : nil, size: 26, alignment: .leading, inset: -6)
         .contentShape(Rectangle())
         .onTapGesture { if model.tiesOn { model.drop(.layer(i)) } }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Layer \(i + 1) from the bottom: " + layer.finds.map(\.name).joined(separator: ", ") + (missed ? ". Wrong place" : ""))
+        .accessibilityAddTraits(model.tiesOn ? .isButton : [])
         .zIndex(missed ? 2 : 0)
     }
 

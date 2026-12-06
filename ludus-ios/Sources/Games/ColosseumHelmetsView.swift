@@ -32,9 +32,13 @@ import SwiftUI
 
 enum LCColour: Int, CaseIterable {
     case red, blue, green, yellow
-    var hex: UInt { [0xe8503a, 0x4a8fe6, 0x52bf5c, 0xf5cf3e][rawValue] }
-    var shade: UInt { [0xa52a1e, 0x1f4fa0, 0x237a32, 0xc08e12][rawValue] }
+    // Colour-blind safe (`CVDSafe`): the four crests differ in lightness too, and each wears its
+    // pattern (red stripes, blue dots, green chevrons, yellow plain) — see `HLHelmetView`.
+    var hex: UInt { [CVDSafe.red, CVDSafe.blue, CVDSafe.green, CVDSafe.yellow][rawValue] }
+    var shade: UInt { [0x8a1f10, 0x173d85, 0x2f8a68, 0xc0a010][rawValue] }
     var word: String { ["red", "blue", "green", "yellow"][rawValue] }
+    var pattern: SwatchPattern { [.stripes, .dots, .chevrons, .plain][rawValue] }
+    var patternInk: Color { pattern.ink }
 }
 
 enum LCEmblem: Int, CaseIterable {
@@ -948,11 +952,15 @@ private struct HLHelmetView: View {
     var body: some View {
         ZStack {
             // Crest
-            HLCrest().fill(LinearGradient(colors: [Color(hex: crest.hex), Color(hex: crest.shade)], startPoint: .top, endPoint: .bottom))
+            // Crest: colour + its pattern, so the crests part without seeing hue.
+            HLCrest().fill(LinearGradient(colors: [Color(hex: crest.hex), Color(hex: crest.shade)], startPoint: .top, endPoint: .bottom),
+                           pattern: crest.pattern, ink: crest.patternInk, unit: max(4, s * 0.1))
                 .frame(width: s * 0.74, height: s * 0.32).position(x: s * 0.5, y: s * 0.14)
-            ForEach(0..<6, id: \.self) { i in
-                Capsule().fill(Color(hex: crest.shade).opacity(0.6)).frame(width: s * 0.02, height: s * 0.14)
-                    .position(x: s * (0.24 + 0.1 * CGFloat(i)), y: s * 0.17)
+            if crest.pattern == .plain {
+                ForEach(0..<6, id: \.self) { i in
+                    Capsule().fill(Color(hex: crest.shade).opacity(0.6)).frame(width: s * 0.02, height: s * 0.14)
+                        .position(x: s * (0.24 + 0.1 * CGFloat(i)), y: s * 0.17)
+                }
             }
             // Dome
             HLDome().fill(LinearGradient(colors: [Color(hex: 0xf2d38a), Color(hex: 0xc9973e), Color(hex: 0x8a5e22)],
@@ -1075,8 +1083,11 @@ private struct LCClueLine: View {
     @ViewBuilder private func atom(_ a: LCAtom) -> some View {
         switch a {
         case .colour(let c):
-            // A little helmet with that crest: "NOT [red-crested helmet]" reads as "not the red one".
-            HLHelmetView(s: size * 1.35, crest: c)
+            // A little helmet with that crest and its colour's name: "NOT [red-crested helmet] red".
+            HStack(spacing: size * 0.1) {
+                HLHelmetView(s: size * 1.35, crest: c)
+                word(c.word)
+            }
         case .emblem(let e): emoji(e.emoji)
         case .next(let e): HStack(spacing: size * 0.14) { word("next to"); emoji(e.emoji) }
         case .left(let e): HStack(spacing: size * 0.14) { word("left of"); emoji(e.emoji) }
@@ -1328,6 +1339,9 @@ private struct LCStage: View {
                          hint: model.showHints ? c.hint : nil)
                     .contentShape(Rectangle())
                     .onTapGesture { model.tapClue(i) }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Tablet \(i + 1): \(c.spoken)")
+                    .accessibilityAddTraits(.isButton)
             }
         }
         .animation(.spring(response: 0.35, dampingFraction: 0.6), value: model.stage == .reveal)
@@ -1380,11 +1394,20 @@ private struct LCStage: View {
         .background(alignment: .bottom) {
             Ellipse().fill(.black.opacity(0.3)).frame(width: hs * 0.9, height: hs * 0.14).offset(y: hs * 0.05)
         }
+        // Right / wrong by shape too: ✓ on Leo's helmet at the reveal, ✗ on a wrong pick.
+        .answerMark(model.stage != .reveal || !up ? nil
+                        : (isLeo ? .right : (h.id == model.picked && !isMus ? .wrong : nil)),
+                    size: max(24, hs * 0.26), inset: 2)
         .offset(y: dropped ? 0 : -size.height * 0.6)
         .position(x: slotX(h.slot), y: floorY - hs / 2 + (model.hop[h.id] ?? 0))
         .zIndex((model.hop[h.id] ?? 0) < 0 ? 2 : 1)
         .contentShape(Rectangle())
         .onTapGesture { model.lift(h.id) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(model.bonus ? "Helmet \(h.slot + 1)"
+                            : "Helmet \(h.slot + 1): \(crest.word) crest" + (emblem.map { ", \($0.word) badge" } ?? "")
+                                + (out && !up ? ", crossed out" : ""))
+        .accessibilityAddTraits(.isButton)
     }
 
     /// The numerals of the tablets that crossed this helmet (one ✗ each in a lie puzzle).
@@ -1433,6 +1456,10 @@ private struct LCStage: View {
         .frame(width: size, height: size)
         .contentShape(Circle())
         .onTapGesture { if !auto { model.toggleChalk(c) } }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(c.who == .leo ? "Leo" : "Mus") not under helmet \(c.h + 1)")
+        .accessibilityValue(auto || mine ? "Crossed out" : "Open")
+        .accessibilityAddTraits(.isButton)
     }
 
     // MARK: Footer

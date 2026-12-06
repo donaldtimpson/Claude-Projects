@@ -188,6 +188,8 @@ private final class PigeonModel: ArcadeModel {
     @Published var tLeft: Double = 0
     @Published var perQ: Double = 0
     @Published var clockOn = false          // false while the letter is still arriving (bar sits full)
+    /// The letter is for a continent (VoiceOver can send it from a list of the seven).
+    var continentTask: Bool { if case .continent = task.target { return true }; return false }
     // Flight (map space) — the view animates Pippa along it.
     @Published var flight: (from: CGPoint?, to: CGPoint, start: Date, dur: Double)?
     private var recent: [String] = []
@@ -222,7 +224,7 @@ private final class PigeonModel: ArcadeModel {
         task = makeTask()
         stage = .waiting; said = nil; tapped = nil; wrongCountry = nil; reveal = false
         flight = nil
-        perQ = d < 8.8 ? 0 : ramp(24, 10, from: 8.8, to: 11); tLeft = perQ
+        perQ = d < 8.8 ? 0 : paced(ramp(24, 10, from: 8.8, to: 11)); tLeft = perQ   // relaxed timing stretches the clock
         clockOn = false
         taskID += 1
         let id = taskID
@@ -593,14 +595,15 @@ struct PigeonPostView: View {
             }
             .rotationEffect(.degrees(-4))
             VStack(alignment: .leading, spacing: 1) {
-                Text("PLEASE DELIVER TO").font(luFont(11, .heavy)).tracking(1.5).foregroundStyle(Color(hex: lhInkSoft))
+                Text("PLEASE DELIVER TO").font(luFont(13, .heavy)).tracking(1.5).foregroundStyle(Color(hex: lhInkSoft))
                 Text(t.title).font(luSerif(t.title.count > 16 ? 23 : 28, .black)).foregroundStyle(Color(hex: lhInk))
-                    .lineLimit(1).minimumScaleFactor(0.5)
+                    .lineLimit(t.title.count > 20 ? 2 : 1).minimumScaleFactor(0.7)
                 if m.hintShown && !t.hint.isEmpty {
                     Text(t.hint).font(luFont(13, .bold)).foregroundStyle(Color(hex: lhInkSoft))
                         .lineLimit(2).minimumScaleFactor(0.7)
                 }
             }
+            .accessibilityElement(children: .combine)
             Spacer(minLength: 0)
             LibrarySpeakerButton(size: 44) { LibraryVoice.say(t.spoken) }
         }
@@ -633,13 +636,24 @@ struct PigeonPostView: View {
                     .gesture(SpatialTapGesture().onEnded { v in
                         m.send(to: cam.map(v.location), tol: 12 / cam.scale)
                     })
+                    // VoiceOver: the map is one element; a continent letter can be sent from its actions.
+                    .accessibilityElement()
+                    .accessibilityLabel("World map")
+                    .accessibilityHint("Tap the map where the letter goes")
+                    .accessibilityActions {
+                        if m.continentTask {
+                            ForEach(LH.continents, id: \.self) { c in
+                                Button("Send to \(c)") { m.send(to: LH.anchor(c), tol: 12 / cam.scale) }
+                            }
+                        }
+                    }
                 badges(cam)
                 if let said = m.said, m.stage != .waiting, m.stage != .flying {
-                    Text(said).font(luFont(17, .heavy)).foregroundStyle(Color(hex: lhInk))
+                    Text((m.stage == .delivered ? "✓ " : "✗ ") + said).font(luFont(17, .heavy)).foregroundStyle(Color(hex: lhInk))
                         .padding(.horizontal, 14).padding(.vertical, 8)
                         .background(Capsule().fill(Color(hex: m.stage == .delivered ? 0xd6f0c8 : 0xfbe3d6))
                             .overlay(Capsule().stroke(Color(hex: m.stage == .delivered ? Lu.mint : Lu.coral), lineWidth: 2)))
-                        .lineLimit(1).minimumScaleFactor(0.6)
+                        .lineLimit(1).minimumScaleFactor(0.7)
                         .padding(.horizontal, 10)
                         .position(x: size.width / 2, y: size.height - 26)
                         .transition(.scale.combined(with: .opacity))
@@ -724,9 +738,8 @@ struct PigeonPostView: View {
         let landed = m.flight != nil && !flying
         let showLetter = !(landed && m.stage == .delivered)
         return ZStack {
-            if landed {      // a pin where she landed
-                Circle().fill(Color(hex: m.stage == .delivered || m.reveal ? Lu.mint : Lu.coral))
-                    .frame(width: 12, height: 12).overlay(Circle().stroke(.white, lineWidth: 2))
+            if landed {      // a pin where she landed: a check mark or a cross, not colour alone
+                AnswerMark(verdict: m.stage == .delivered || m.reveal ? .right : .wrong, size: 18)
                     .position(pos)
             }
             PPPigeon(flap: flap, facingLeft: facingLeft, letter: showLetter, mood: flying ? .flying : m.stage)
@@ -900,15 +913,15 @@ struct PigeonPostView: View {
             for lat in stride(from: -30.0, through: 60, by: 15) {
                 let p = cam.view(LH.point(lat: lat, lon: 0))
                 guard p.y > 8, p.y < cam.size.height - 8 else { continue }
-                ctx.draw(ctx.resolve(Text(ppLat(lat)).font(luFont(10, .heavy)).foregroundColor(Color(hex: lhInk))),
-                         at: CGPoint(x: 18, y: p.y))
+                ctx.draw(ctx.resolve(Text(ppLat(lat)).font(luFont(13, .heavy)).foregroundColor(Color(hex: lhInk))),
+                         at: CGPoint(x: 22, y: p.y))
             }
             // Longitudes on two staggered rows, so neighbours never run into each other.
             for (k, lon) in stride(from: -150.0, through: 150, by: 30).enumerated() {
                 let p = cam.view(LH.point(lat: 0, lon: lon))
-                let yy = min(cam.view(CGPoint(x: 0, y: LH.iceTop - 6)).y, cam.size.height - 21) + (k % 2 == 0 ? 0 : 13)
+                let yy = min(cam.view(CGPoint(x: 0, y: LH.iceTop - 6)).y, cam.size.height - 26) + (k % 2 == 0 ? 0 : 16)
                 guard p.x > 14, p.x < cam.size.width - 14 else { continue }
-                ctx.draw(ctx.resolve(Text(ppLon(lon)).font(luFont(10, .heavy)).foregroundColor(Color(hex: lhInk))),
+                ctx.draw(ctx.resolve(Text(ppLon(lon)).font(luFont(13, .heavy)).foregroundColor(Color(hex: lhInk))),
                          at: CGPoint(x: p.x, y: yy))
             }
         }

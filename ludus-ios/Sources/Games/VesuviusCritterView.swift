@@ -258,7 +258,7 @@ private final class CritterModel: ArcadeModel {
         // the bar shows full.
         timeout?.cancel()
         deadline = nil
-        patience = d >= 7.8 ? ramp(15, 7, from: 7.8, to: 10) : 0
+        patience = d >= 7.8 ? paced(ramp(15, 7, from: 7.8, to: 10)) : 0   // relaxed timing: more patience
         let id = roundID
         let lead = announced.map { "New house\($0.contains(" and ") ? "s" : ""): \($0)! " } ?? ""
         let spoken = mystery ? "Mystery animal! It " + pick.clues.map(clueSentence).joined(separator: ", it ") + ". Which house?" : prompt
@@ -398,6 +398,10 @@ private struct CritterPlay: View {
                         .frame(width: size.width, height: size.height)
                         .position(spots[i])
                         .onTapGesture { model.send(to: h.id) }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("\(h.title). \(h.feature)")
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityHint("Double-tap to send the animal here")
                         .transition(.scale(scale: 0.2).combined(with: .opacity))
                 }
                 // the cart + the animal
@@ -576,6 +580,8 @@ private struct CritterPlay: View {
         .rotationEffect(.degrees(model.stage == .waiting ? Double(drag.width) / 12 : 0))
         .modifier(VesShake(amount: 10, shakes: 3, beats: model.stage.isBounce ? 1 : 0))
         .contentShape(Rectangle().inset(by: -20))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(model.mystery ? "Mystery animal: " + model.critter.clues.joined(separator: ", ") : model.critter.name)
     }
 }
 
@@ -656,9 +662,9 @@ private struct HouseView: View {
             }
             VStack(spacing: 0) {
                 Text(house.title).font(luFont(compact ? 13 : 16, .black)).foregroundStyle(.white)
-                    .lineLimit(1).minimumScaleFactor(0.55)
-                Text(house.feature).font(luFont(compact ? 11 : 13, .bold)).foregroundStyle(.white.opacity(0.92))
-                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .lineLimit(1).minimumScaleFactor(0.75).allowsTightening(true)
+                Text(house.feature).font(luFont(13, .bold)).foregroundStyle(.white.opacity(0.92))
+                    .lineLimit(1).minimumScaleFactor(compact ? 0.75 : 0.8).allowsTightening(true)
             }
             .padding(.horizontal, 3).padding(.vertical, 3)
             .frame(maxWidth: .infinity)
@@ -668,6 +674,8 @@ private struct HouseView: View {
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(hex: state == .right ? Lu.mint : state == .wrong ? Lu.coral : 0x7a5a2a),
                                                           lineWidth: state == .plain ? 2 : 5))
         .shadow(color: state == .right ? Color(hex: Lu.mint).opacity(0.9) : .black.opacity(0.25), radius: state == .right ? 14 : 3, y: 3)
+        // Right / wrong as ✓ / ✗ too, not by the border's colour alone.
+        .answerMark(state == .right ? .right : (state == .wrong ? .wrong : nil), size: compact ? 24 : 28)
         .scaleEffect(state == .right ? 1.08 : 1)
         .animation(.spring(response: 0.3, dampingFraction: 0.5), value: state)
         .animation(.spring(response: 0.4, dampingFraction: 0.6), value: resident?.name)

@@ -31,7 +31,8 @@ struct MarketShake: GeometryEffect {
         set { shakes = newValue }
     }
     func effectValue(size: CGSize) -> ProjectionTransform {
-        ProjectionTransform(CGAffineTransform(translationX: amount * sin(shakes * .pi * 6), y: 0))
+        guard !LudusMotion.reduced else { return ProjectionTransform(.identity) }   // Reduce Motion: no shake
+        return ProjectionTransform(CGAffineTransform(translationX: amount * sin(shakes * .pi * 6), y: 0))
     }
 }
 
@@ -51,17 +52,22 @@ struct MarketSparks: View {
 private struct SparkBurst: View {
     let glyphs: [String]
     let radius: CGFloat
+    private let still = LudusMotion.reduced
     @State private var go = false
     var body: some View {
         ZStack {
             ForEach(0..<8, id: \.self) { i in
                 let a = Double(i) / 8 * 2 * .pi + 0.3
+                // Reduce Motion: the sparks appear in a ring and fade, without flying.
+                let r = still ? radius * 0.55 : radius
+                let out = go || still
                 Text(glyphs[i % glyphs.count]).font(.system(size: 24))
-                    .offset(x: go ? cos(a) * radius : 0, y: go ? sin(a) * radius : 0)
-                    .scaleEffect(go ? 1.15 : 0.3)
+                    .offset(x: out ? cos(a) * r : 0, y: out ? sin(a) * r : 0)
+                    .scaleEffect(out ? 1.15 : 0.3)
                     .opacity(go ? 0 : 1)
             }
         }
+        .accessibilityHidden(true)
         .onAppear { withAnimation(.easeOut(duration: 0.8)) { go = true } }
     }
 }
@@ -105,6 +111,7 @@ struct MarketChoiceButton: View {
     var state: MarketChoiceState = .open
     var height: CGFloat = 72
     let action: () -> Void
+    private var verdict: AnswerVerdict? { state == .right ? .right : (state == .wrong ? .wrong : nil) }
     private var fill: UInt {
         switch state {
         case .open, .faded: return Lu.panel2
@@ -117,17 +124,22 @@ struct MarketChoiceButton: View {
             Text(text)
                 .font(luFont(text.count <= 6 ? 30 : 22))
                 .foregroundStyle(Color(hex: state == .right || state == .wrong ? Lu.inkDark : Lu.ink))
-                .lineLimit(2).minimumScaleFactor(0.5).multilineTextAlignment(.center)
+                .lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, minHeight: height)
                 .padding(.horizontal, 8)
                 .background(RoundedRectangle(cornerRadius: 18).fill(Color(hex: fill))
-                    .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color(hex: state == .open ? Lu.goldLine : Lu.line), lineWidth: 2)))
+                    .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color(hex: state == .open ? Lu.goldLine : Lu.line),
+                                                                       style: answerStroke(verdict, width: 2))))
+                // Right / wrong by shape too (✓ / ✗), never colour alone.
+                .answerMark(verdict, size: 26)
                 .opacity(state == .faded ? 0.4 : 1)
-                .scaleEffect(state == .right ? 1.04 : 1)
-                .animation(.spring(response: 0.3, dampingFraction: 0.55), value: state)
+                .scaleEffect(state == .right && !LudusMotion.reduced ? 1.04 : 1)
+                .animation(LudusMotion.anim(.spring(response: 0.3, dampingFraction: 0.55)), value: state)
         }
         .buttonStyle(.plain)
         .disabled(state != .open)
+        .accessibilityLabel(text)
+        .accessibilityValue(verdict?.spoken ?? "")
     }
 }
 
@@ -157,6 +169,8 @@ enum USMoney: Int, CaseIterable, Hashable, Comparable {
         }
     }
     var plural: String { self == .penny ? "pennies" : name + "s" }
+    /// For VoiceOver: "quarter, 25 cents", "five-dollar bill".
+    var spokenValue: String { isBill ? name : "\(name), \(rawValue) cent\(rawValue == 1 ? "" : "s")" }
     /// The face value as written: 1¢, 25¢, $1, $20.
     var label: String { isBill ? "$\(rawValue / 100)" : "\(rawValue)¢" }
     /// Diameter relative to the quarter (real proportions).
@@ -196,7 +210,9 @@ struct USMoneyView: View {
     var size: CGFloat = 60
     var showValue = true
     var body: some View {
-        if kind.isBill { bill } else { coin }
+        Group { if kind.isBill { bill } else { coin } }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(kind.spokenValue)
     }
 
     private var coin: some View {
@@ -331,9 +347,11 @@ struct MarketDraggable<Content: View>: View {
                     onDrag(nil)
                     lifted = false
                     if enabled && drop(v.location) { drag = .zero }
-                    else { withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { drag = .zero } }
+                    else { withAnimation(LudusMotion.anim(.spring(response: 0.35, dampingFraction: 0.6))) { drag = .zero } }
                 })
             .simultaneousGesture(TapGesture().onEnded { if enabled { tap() } })
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { if enabled { tap() } }
     }
 }
 

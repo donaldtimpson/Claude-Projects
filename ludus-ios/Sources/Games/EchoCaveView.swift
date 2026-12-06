@@ -330,14 +330,14 @@ struct EchoCaveView: View {
                     ZStack {
                         if let c = model.cheer {
                             Text("🎶 " + c).font(luSerif(22, .black)).foregroundStyle(Color(hex: Lu.inkDark))
-                                .multilineTextAlignment(.center).minimumScaleFactor(0.6).lineLimit(2)
+                                .multilineTextAlignment(.center).minimumScaleFactor(0.7).lineLimit(2)
                                 .padding(.horizontal, 18).padding(.vertical, 8)
                                 .background(Capsule().fill(LinearGradient(colors: [Color(hex: 0xffe9a0), Color(hex: Lu.gold)], startPoint: .top, endPoint: .bottom)))
                                 .shadow(color: Color(hex: Lu.gold).opacity(0.7), radius: 12)
-                                .transition(.scale.combined(with: .opacity))
+                                .motionSafeTransition(.scale.combined(with: .opacity))
                         } else if let l = model.lesson {
                             Text(l).font(luFont(17, .heavy)).foregroundStyle(Color(hex: 0xd8f0ff))
-                                .multilineTextAlignment(.center).minimumScaleFactor(0.6).lineLimit(2)
+                                .multilineTextAlignment(.center).minimumScaleFactor(0.7).lineLimit(2)
                                 .padding(.horizontal, 14).padding(.vertical, 6)
                                 .background(Capsule().fill(Color.black.opacity(0.45)))
                         } else if model.kind == .oddNote && model.stage == .yours && model.replaysLeft > 0 {
@@ -345,7 +345,7 @@ struct EchoCaveView: View {
                         } else { SoundHint() }
                     }
                     .frame(height: 60).padding(.bottom, 8)
-                    .animation(.spring(response: 0.35, dampingFraction: 0.6), value: model.cheer)
+                    .animation(LudusMotion.anim(.spring(response: 0.35, dampingFraction: 0.6)), value: model.cheer)
                 }
             }
             .padding(.horizontal, 4)
@@ -363,7 +363,7 @@ private struct ECStatus: View {
     var body: some View {
         HStack(spacing: 10) {
             Text(text).font(luFont(20, .black)).foregroundStyle(Color(hex: Lu.ink))
-                .lineLimit(1).minimumScaleFactor(0.6)
+                .lineLimit(1).minimumScaleFactor(0.7)
             if model.kind != .oddNote {
                 HStack(spacing: 5) {
                     ForEach(0..<model.tune.count, id: \.self) { i in
@@ -406,11 +406,17 @@ private struct ECBeads: View {
                         .frame(width: size, height: size)
                         .background(Circle().fill(Color(hex: fill)))
                         .overlay(Circle().stroke(Color.white.opacity(0.6), lineWidth: 1.5))
+                        // Not by colour alone: ✓ on the wrong-sung note, ✗ on a wrong pick.
+                        .answerMark(isOdd ? .right : (picked ? .wrong : nil), size: max(16, size * 0.45), inset: 4)
                         .scaleEffect(on ? 1.15 : 1)
                         .animation(.spring(response: 0.18, dampingFraction: 0.55), value: on)
                         .frame(width: size + 4, height: 60)
                         .contentShape(Rectangle())
                         .onTapGesture { model.pickBead(i) }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Note \(i + 1)")
+                        .accessibilityValue(isOdd ? "The wrong note" : (picked ? "Not this one" : ""))
+                        .accessibilityAddTraits(.isButton)
                 }
             }
             .frame(width: g.size.width)
@@ -479,7 +485,9 @@ private struct ECCrystals: View {
                                                  startPoint: .top, endPoint: .bottom))
                             .overlay(ECGem().stroke(Color.white.opacity(on ? 0.95 : 0.45), lineWidth: on ? 3 : 1.5))
                             .overlay(ECFacets().stroke(Color.white.opacity(0.3), lineWidth: 1))
-                            .overlay(isWrong ? Text("✗").font(luFont(28, .black)).foregroundStyle(Color(hex: Lu.coral)) : nil)
+                            // ✗ on a wrong crystal; ✓ on the right one while it lights after the miss.
+                            .overlay(isWrong ? AnswerMark(verdict: .wrong, size: 34) : nil)
+                            .overlay(!isWrong && model.wrong != nil && model.lit == i ? AnswerMark(verdict: .right, size: 34) : nil)
                             .frame(width: min(cw * 0.86, 96), height: ch)
                             .shadow(color: Color(hex: hue).opacity(on ? 1 : 0), radius: on ? 22 : 0)
                             .scaleEffect(on ? 1.07 : 1, anchor: .bottom)
@@ -491,6 +499,10 @@ private struct ECCrystals: View {
                     .frame(maxHeight: .infinity, alignment: .bottom)
                     .contentShape(Rectangle())
                     .onTapGesture { model.tap(i) }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(model.showNames ? "Crystal \(whiteKeyName(midi).name)" : "Crystal \(i + 1) of \(n)")
+                    .accessibilityHint(i == 0 ? "Biggest, lowest note" : (i == n - 1 ? "Smallest, highest note" : ""))
+                    .accessibilityAddTraits(.isButton)
                 }
             }
             .opacity(model.kind == .oddNote && model.stage != .done ? 0.75 : 1)
@@ -627,6 +639,7 @@ private struct ECSpirit: View {
         }
         .allowsHitTesting(false)
         .onChange(of: model.twirl) { _ in
+            guard !LudusMotion.reduced else { return }   // Reduce Motion: no twirl
             withAnimation(.easeInOut(duration: 0.7)) { spin += 360 }
         }
     }

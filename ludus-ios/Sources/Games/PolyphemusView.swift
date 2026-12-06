@@ -629,7 +629,8 @@ private final class PolyModel: ArcadeModel {
         // The top kinds (beats & stress from d 8, silent letters & homographs from 8.8) get NO clock
         // until they've fully faded in (1.5 levels later): new content never meets a timer.
         let freshUntil: [PKind: Double] = [.syllables: 9.5, .stress: 9.5, .silent: 10.3, .homograph: 10.3]
-        let patience = d < (freshUntil[round.kind] ?? 0) ? 0 : self.patience
+        // Relaxed timing (Tabularium) stretches his patience.
+        let patience = d < (freshUntil[round.kind] ?? 0) ? 0 : paced(self.patience)
         roundPatience = patience
         deadline = nil
         // The patience clock starts once he has finished asking — a child should listen, not race
@@ -815,7 +816,7 @@ private struct PolyPlay: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(r.heading)
-                        .font(luFont(12, .heavy)).tracking(1.2).foregroundStyle(Color(hex: 0x7a5a32))
+                        .font(luFont(13, .heavy)).tracking(1.2).foregroundStyle(Color(hex: 0x7a5a32))
                         .lineLimit(1).minimumScaleFactor(0.7)
                     HStack(alignment: .center, spacing: 12) {
                         cueText
@@ -845,7 +846,7 @@ private struct PolyPlay: View {
             if showWhy {
                 libMarked(model.tooSlow ? "Too slow! " + r.why : r.why, base: 0x2f7a2f, mark: 0xc0501c)
                     .font(luFont(20, .heavy)).foregroundStyle(Color(hex: 0x2f7a2f))
-                    .multilineTextAlignment(.center).minimumScaleFactor(0.6).lineLimit(2)
+                    .multilineTextAlignment(.center).minimumScaleFactor(0.7).lineLimit(2)
                     .padding(.horizontal, 12)
                     .transition(.scale(scale: 0.8).combined(with: .opacity))
             }
@@ -977,6 +978,8 @@ private struct PolyPlay: View {
         let glow = (model.stage == .reveal || model.stage == .gulp) && isRight
         return PlateView(food: food, pictures: r.pictures, labels: r.labels, height: height, glow: glow,
                          wrong: model.fed == i && !isRight)
+            // Right / wrong as a ✓ / ✗ too, not by the glow's colour alone.
+            .answerMark(right: glow, wrong: model.fed == i && !isRight, size: 28, inset: 2)
             .overlay(Ellipse().stroke(Color(hex: Lu.gold), lineWidth: 4).opacity(picked == i && model.stage == .waiting ? 1 : 0))
             .overlay(alignment: .top) {
                 if picked == i && model.stage == .waiting && dragIndex == nil {
@@ -991,7 +994,7 @@ private struct PolyPlay: View {
                 }
             }
             .scaleEffect(plateScale(i))
-            .rotationEffect(.degrees(model.fed == i && !isRight && (model.stage == .spit || model.stage == .reveal || model.stage == .gulp) ? 540 : 0))
+            .rotationEffect(.degrees(!LudusMotion.reduced && model.fed == i && !isRight && (model.stage == .spit || model.stage == .reveal || model.stage == .gulp) ? 540 : 0))
             .offset(plateOffset(i))
             .opacity(plateOpacity(i))
             .animation(model.stage == .spit ? .easeIn(duration: 0.55) : .spring(response: 0.42, dampingFraction: 0.78), value: model.stage)
@@ -1030,6 +1033,10 @@ private struct PolyPlay: View {
                     }
             )
             .allowsHitTesting(model.stage == .waiting)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(food.word)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint(picked == i ? "Double-tap again to feed him" : "Double-tap to hear it, again to feed him")
             // Measured on an untransformed wrapper, so the fly-to-mouth offset can't feed back into it.
             .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
             .background(GeometryReader { g in
@@ -1095,7 +1102,7 @@ private struct PlateView: View {
             if labels {
                 Text(food.word)
                     .font(luFont(pictures ? 16 : 22, .heavy)).foregroundStyle(Color(hex: 0x2a1d10))
-                    .lineLimit(1).minimumScaleFactor(0.5)
+                    .lineLimit(1).minimumScaleFactor(0.75)
                     .padding(.horizontal, 12)       // clear of the painted rim
             }
         }
@@ -1111,7 +1118,8 @@ private struct PlateView: View {
                 Ellipse().stroke(Color(hex: 0x2b1a10).opacity(0.55), style: StrokeStyle(lineWidth: 2, dash: [5, 4])).padding(3.5)
             }
         )
-        .overlay(Ellipse().stroke(Color(hex: glow ? 0x7dff8a : (wrong ? Lu.coral : 0x00000000)), lineWidth: glow ? 5 : 4))
+        .overlay(Ellipse().stroke(Color(hex: glow ? 0x7dff8a : (wrong ? Lu.coral : 0x00000000)),
+                                  style: answerStroke(wrong ? .wrong : nil, width: glow ? 5 : 4)))
         .shadow(color: glow ? Color(hex: 0x7dff8a).opacity(0.8) : .clear, radius: 12)
         .contentShape(Rectangle())
     }
@@ -1232,7 +1240,7 @@ private struct CyclopsFace: View {
                 Text(bib)
                     .font(luFont(bib.count <= 3 ? 32 : (bib.count <= 6 ? 24 : 15), .black)).tracking(1)
                     .foregroundStyle(Color(hex: Lu.inkDark))
-                    .lineLimit(1).minimumScaleFactor(0.4)
+                    .lineLimit(bib.count <= 6 ? 1 : 2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
                     .padding(.horizontal, 6)
                     .frame(width: 104, height: 54)
                     .transaction { $0.animation = nil }      // a new bib snaps in, never cross-fades

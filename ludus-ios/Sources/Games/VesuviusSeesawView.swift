@@ -551,11 +551,17 @@ private struct SeesawPlay: View {
                 ZStack {
                     Capsule().fill(Color(hex: hovering || showFix ? Lu.gold : 0x4a2c12))
                         .frame(width: hovering ? 12 : 8, height: 14)
-                    Text("\(abs(p))").font(luFont(12, .heavy)).foregroundStyle(Color(hex: 0xfff4dc))
+                    Text("\(abs(p))").font(luFont(13, .heavy)).foregroundStyle(Color(hex: 0xfff4dc))
                         .offset(y: 22).opacity(model.showNumbers)
+                    // The right peg shown after a miss: a ✓, not only the gold.
+                    if showFix { AnswerMark(verdict: .right, size: 20).offset(y: -22) }
                 }
                 .position(x: x, y: beamY - 12)
                 .onTapGesture { if let s = model.selected { model.place(s, on: p) } }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Peg \(abs(p)) on the \(p < 0 ? "left" : "right")")
+                .accessibilityAddTraits(.isButton)
+                .accessibilityHint("Double-tap to put the weight here")
             }
             // Weights on the beam
             ForEach(model.round.fixed) { w in
@@ -567,6 +573,10 @@ private struct SeesawPlay: View {
                     .position(x: width / 2 + CGFloat(w.peg) * gap, y: beamY - 9 - stackH(w.w, blockW) / 2)
                     .transition(.scale.combined(with: .opacity))
                     .onTapGesture { model.unplace(w.id) }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(w.w) weight on peg \(abs(w.peg)) \(w.peg < 0 ? "left" : "right")")
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityHint("Double-tap to take it off")
             }
         }
     }
@@ -590,6 +600,12 @@ private struct SeesawPlay: View {
                         .frame(minWidth: 64, minHeight: 92, alignment: .bottom)
                         .contentShape(Rectangle())
                         .opacity(used || isDragging ? 0 : 1)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("\(w.w) weight")
+                        .accessibilityAddTraits(model.selected == w.id ? [.isButton, .isSelected] : .isButton)
+                        .accessibilityHint("Double-tap to pick it up, then choose a peg")
+                        .accessibilityAction { if model.stage == .waiting && !used { model.selected = w.id; Sfx.play(.tick) } }
+                        .accessibilityHidden(used)
                         .gesture(
                             DragGesture(minimumDistance: 0, coordinateSpace: .named(ssSpace))
                                 .onChanged { v in
@@ -677,6 +693,7 @@ private struct SeesawOwl: View {
         .animation(.spring(response: 0.3, dampingFraction: 0.5), value: mood)
         .animation(.easeOut(duration: 0.15), value: look)
         .onChange(of: beat) { _ in
+            guard !LudusMotion.reduced else { return }   // Reduce Motion: no hop
             let jumps = mood == .cheer ? 2 : 1
             for i in 0..<jumps {
                 DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.32) {
@@ -698,10 +715,11 @@ private struct TallyPill: View {
         let total = terms.reduce(0) { $0 + $1.w * $1.p }
         let text = terms.isEmpty ? "0"
             : terms.map { "\($0.w)×\($0.p)" }.joined(separator: " + ") + " = \(total)"
-        Text(text)
+        // Balanced: a ✓ too, not only the green.
+        Text(lit ? text + " ✓" : text)
             .font(luFont(15, .black)).monospacedDigit()
             .foregroundStyle(Color(hex: 0x3b2410))
-            .lineLimit(1).minimumScaleFactor(0.6)
+            .lineLimit(1).minimumScaleFactor(0.75)
             .padding(.horizontal, 10).padding(.vertical, 4)
             .background(Capsule().fill(Color(hex: lit ? 0xd6f5c8 : 0xf7ecd0).opacity(0.94))
                 .overlay(Capsule().stroke(Color(hex: lit ? Lu.mint : 0xb08a4a), lineWidth: 2)))

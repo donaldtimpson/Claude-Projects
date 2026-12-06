@@ -19,7 +19,10 @@ import SwiftUI
 //   Balkans, the Baltic, Central Asia, Indochina, Central America, West Africa… — less famous
 //   countries whose neighbours look alike, as names or on the blank map); old boards stay as review;
 //   pieces per board 2 → 5; the holes' dashed outlines fade (d 4.6 → 6.5), after the no-hole boards
-//   have arrived; snap tolerance 64 pt → 22 pt.
+//   have arrived; snap tolerance 64 pt → 40 pt (never under a fingertip and a half: the skill is
+//   knowing WHERE, not steady hands).
+// Two ways to move a piece: drag it, or tap it in the tray (it lifts, gold-ringed) and then tap its
+// place on the map — for small hands and anyone for whom dragging is hard.
 // The sheet fills the phone: a country board is a screen-shaped window of its continent around its
 // pieces (off-centre at random), so pieces are 2–3× the size they'd be on a whole-continent map.
 
@@ -204,7 +207,7 @@ private final class AgrippaModel: ArcadeModel {
     }
 
     var holeAlpha: Double { ramp(1, 0, from: 4.6, to: 6.5) }
-    var tolPt: CGFloat { CGFloat(ramp(64, 22, to: 9)) }
+    var tolPt: CGFloat { CGFloat(ramp(64, 40, to: 9)) }
     var remaining: [APPiece] { board.pieces.filter { !placed.contains($0.id) && flyer?.piece != $0.id } }
 
     override func onBegin() { newBoard() }
@@ -314,7 +317,13 @@ private final class AgrippaModel: ArcadeModel {
             landed = under?.name
             right = under?.name == piece.id || hypot(p.x - piece.home.x, p.y - piece.home.y) <= tol * 0.5
         } else {
-            right = hypot(p.x - piece.home.x, p.y - piece.home.y) <= tol
+            // Within the (generous, ≥ 40 pt) snap — and nearer its own home than any other piece's
+            // still-open home, so a wide snap never accepts a piece dropped on its neighbour's spot.
+            let mine = hypot(p.x - piece.home.x, p.y - piece.home.y)
+            let nearerOther = board.pieces.contains {
+                $0.id != id && !placed.contains($0.id) && hypot(p.x - $0.home.x, p.y - $0.home.y) < mine
+            }
+            right = mine <= tol && !nearerOther
         }
         if right {
             withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { _ = placed.insert(id) }
@@ -498,8 +507,8 @@ private struct APTag: View {
     var body: some View {
         HStack(spacing: 5) {
             Text(piece.badge).font(.system(size: 16))
-            Text(piece.name).font(luFont(13, .heavy)).foregroundStyle(Color(hex: lhInk))
-                .lineLimit(1).minimumScaleFactor(0.6)
+            Text(piece.name).font(luFont(14, .heavy)).foregroundStyle(Color(hex: lhInk))
+                .lineLimit(1).minimumScaleFactor(0.75)
         }
         .padding(.horizontal, 10).padding(.vertical, 7)
         .background(Capsule().fill(LinearGradient(colors: [Color(hex: 0xfbf0d6), Color(hex: 0xefdcb2)], startPoint: .top, endPoint: .bottom)))
@@ -514,6 +523,8 @@ struct AgrippaMapView: View {
     let onClose: () -> Void
     @StateObject private var m = AgrippaModel()
     @State private var dragging: String?
+    /// Tap-to-place: the piece (or tag) tapped in the tray, waiting for a tap on the map.
+    @State private var picked: String?
     @State private var dragAt: CGPoint = .zero          // finger, in the "ap" space
     @State private var boardFrame: CGRect = .zero
 
@@ -565,21 +576,21 @@ struct AgrippaMapView: View {
         let b = m.board
         let hint: String
         switch b.mode {
-        case .holes: hint = "Drag each piece home"
-        case .names: hint = "No holes! Drag each name onto its land"
-        case .blank: hint = "A blank map! Drop each land where it lies"
+        case .holes: hint = "Drag — or tap — each piece home"
+        case .names: hint = "No holes! Drag or tap each name onto its land"
+        case .blank: hint = "A blank map! Drag or tap each land where it lies"
         }
         return HStack(spacing: 10) {
             Text("🏛️").font(.system(size: 30))
             VStack(alignment: .leading, spacing: 0) {
-                Text("AGRIPPA'S MAP OF").font(luFont(11, .heavy)).tracking(1.5).foregroundStyle(Color(hex: lhInkSoft))
+                Text("AGRIPPA'S MAP OF").font(luFont(12, .heavy)).tracking(1.5).foregroundStyle(Color(hex: lhInkSoft))
                 Text(b.title.isEmpty ? " " : (b.continentBoard ? "The World" : b.title.prefix(1).uppercased() + b.title.dropFirst()))
-                    .font(luSerif(26, .black)).foregroundStyle(Color(hex: lhInk)).lineLimit(1).minimumScaleFactor(0.5)
+                    .font(luSerif(26, .black)).foregroundStyle(Color(hex: lhInk)).lineLimit(1).minimumScaleFactor(0.7)
             }
             Spacer(minLength: 0)
             Text(m.note ?? hint)
                 .font(luFont(13, .heavy)).foregroundStyle(Color(hex: lhInk))
-                .multilineTextAlignment(.trailing).lineLimit(2).minimumScaleFactor(0.6)
+                .multilineTextAlignment(.trailing).lineLimit(3).minimumScaleFactor(0.75)
                 .frame(maxWidth: 150, alignment: .trailing)
         }
         .padding(.horizontal, 14).padding(.vertical, 8)
@@ -591,6 +602,10 @@ struct AgrippaMapView: View {
             let now = tl.date
             ZStack {
                 Canvas { ctx, sz in drawBoard(&ctx, LH.Camera(m.board.region, sz), now) }
+                    // Tap-to-place: with a piece picked in the tray, a tap on the map puts it there.
+                    .contentShape(Rectangle())
+                    .gesture(SpatialTapGesture().onEnded { v in placePicked(at: v.location) })
+                    .accessibilityIdentifier("agrippa.map")
                     .clipShape(RoundedRectangle(cornerRadius: 10))
                     .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(hex: 0x6b4a1f), lineWidth: 4))
                     .shadow(color: .black.opacity(0.45), radius: 10, y: 6)
@@ -705,7 +720,7 @@ struct AgrippaMapView: View {
         if b.mode == .names {
             func label(_ p: APPiece, at mp: CGPoint, hex: UInt) {
                 let v = cam.view(mp)
-                let t = ctx.resolve(Text("\(p.badge) \(p.name)").font(luFont(12, .heavy)).foregroundColor(Color(hex: lhInk)))
+                let t = ctx.resolve(Text("\(p.badge) \(p.name)").font(luFont(13, .heavy)).foregroundColor(Color(hex: lhInk)))
                 let s = t.measure(in: CGSize(width: 300, height: 40))
                 let r = CGRect(x: v.x - s.width / 2 - 6, y: v.y - s.height / 2 - 3, width: s.width + 12, height: s.height + 6)
                 ctx.fill(Path(roundedRect: r, cornerRadius: r.height / 2), with: .color(Color(hex: 0xfbf0d6).opacity(0.95)))
@@ -750,6 +765,24 @@ struct AgrippaMapView: View {
                 .id(m.boardID)
             }
         }
+        .onChange(of: m.boardID) { _ in picked = nil }
+    }
+
+    /// Tap-to-place: put the picked piece where the map was tapped (board-local point).
+    private func placePicked(at local: CGPoint) {
+        guard let id = picked, m.phase == .playing else { return }
+        picked = nil
+        let camNow = cam
+        m.drop(id, at: camNow.map(local), tol: m.tolPt / camNow.scale)
+    }
+
+    /// A tap on a tray piece picks it up (again: puts it back).
+    private func pick(_ p: APPiece) {
+        guard m.phase == .playing, !gone(p) else { return }
+        Sfx.play(.tick); Haptics.light()
+        if picked == p.id { picked = nil; m.note = nil; return }
+        picked = p.id
+        m.note = m.board.mode == .names ? "Now tap the land called \(p.name)" : "Now tap where \(p.name) goes"
     }
 
     private func gone(_ p: APPiece) -> Bool { m.placed.contains(p.id) || dragging == p.id || m.flyer?.piece == p.id }
@@ -758,7 +791,7 @@ struct AgrippaMapView: View {
         DragGesture(minimumDistance: 2, coordinateSpace: .named("ap"))
             .onChanged { g in
                 guard !gone(p) || dragging == p.id, m.phase == .playing else { return }
-                if dragging == nil { dragging = p.id; Sfx.play(.tick); Haptics.light() }
+                if dragging == nil { dragging = p.id; picked = nil; Sfx.play(.tick); Haptics.light() }
                 dragAt = g.location
             }
             .onEnded { g in
@@ -780,19 +813,31 @@ struct AgrippaMapView: View {
         }
         .frame(maxWidth: big ? 112 : 80)
         .padding(.vertical, 4)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Color.black.opacity(0.18)))
+        .background(RoundedRectangle(cornerRadius: 10).fill(Color.black.opacity(picked == p.id ? 0.35 : 0.18)))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(hex: Lu.gold), lineWidth: picked == p.id ? 3 : 0))
         .opacity(gone(p) ? 0.15 : 1)
         .contentShape(Rectangle())
         .gesture(dragGesture(p))
+        .onTapGesture { pick(p) }
         .allowsHitTesting(!m.placed.contains(p.id) && m.flyer == nil)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(p.name), map piece")
+        .accessibilityValue(picked == p.id ? "Picked up — tap its place on the map" : "")
+        .accessibilityAddTraits(.isButton)
     }
 
     private func tagSlot(_ p: APPiece) -> some View {
-        APTag(piece: p)
+        APTag(piece: p, lifted: picked == p.id)
+            .overlay(Capsule().stroke(Color(hex: Lu.gold), lineWidth: picked == p.id ? 3 : 0))
             .opacity(gone(p) ? 0.15 : 1)
             .contentShape(Rectangle())
             .gesture(dragGesture(p))
+            .onTapGesture { pick(p) }
             .allowsHitTesting(!m.placed.contains(p.id) && m.flyer == nil)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Name tag: \(p.name)")
+            .accessibilityValue(picked == p.id ? "Picked up — tap its land on the map" : "")
+            .accessibilityAddTraits(.isButton)
     }
 
     /// Under the finger: a piece at true map scale (so it matches its place), or a name tag on a

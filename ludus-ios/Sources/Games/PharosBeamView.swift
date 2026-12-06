@@ -387,7 +387,7 @@ private final class PharosModel: ArcadeModel {
         round = r
         chosen = nil; outcome = .none; showAnswer = false; sailing = false; locked = false
         reach = r.nav ? 0.5 : 1
-        perQ = d < 9.4 ? 0 : ramp(25, 12, from: 9.4, to: 11); tLeft = perQ
+        perQ = d < 9.4 ? 0 : paced(ramp(25, 12, from: 9.4, to: 11)); tLeft = perQ   // relaxed timing stretches the clock
         clockOn = false
         roundID += 1
         let id = roundID
@@ -589,7 +589,7 @@ private struct PBRose: View {
                         guard k > 1 else { continue }       // the 100 ring hides behind the tower
                         // Labelled along true bearing 195°: inland Egypt, where no ship's spot can be.
                         let u = pbUnit(round.rose + 195)
-                        let t = ctx.resolve(Text("\(k * 100)\(k == 4 ? " mi" : "")").font(luFont(10, .heavy))
+                        let t = ctx.resolve(Text("\(k * 100)\(k == 4 ? " mi" : "")").font(luFont(13, .heavy))
                                     .foregroundColor(Color(hex: lhInk)))
                         let sz = t.measure(in: CGSize(width: 80, height: 20))
                         let at = CGPoint(x: c.x + u.x * rr, y: c.y + u.y * rr)
@@ -809,7 +809,8 @@ struct PharosBeamView: View {
             }
         }
         .onChange(of: m.phase) { p in
-            if p == .playing { withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) { bob = true } }
+            // Reduce Motion: the ships and the traveller sit still on the water.
+            if p == .playing && !LudusMotion.reduced { withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) { bob = true } }
             else { withAnimation(.linear(duration: 0.1)) { bob = false } }
         }
     }
@@ -821,7 +822,7 @@ struct PharosBeamView: View {
         return stack {
             HStack {
                 Text(r.traveller).font(.system(size: 42))
-                    .rotationEffect(.degrees(bob ? -6 : 6))
+                    .rotationEffect(.degrees(bob ? -6 : (LudusMotion.reduced ? 0 : 6)))
                     .frame(width: 54)
                 if side {
                     Spacer(minLength: 0)
@@ -829,12 +830,12 @@ struct PharosBeamView: View {
                 }
             }
             VStack(alignment: .leading, spacing: 1) {
-                Text(r.lead.uppercased()).font(luFont(side ? 12 : 11, .heavy)).tracking(1.4).foregroundStyle(Color(hex: lhInkSoft))
+                Text(r.lead.uppercased()).font(luFont(13, .heavy)).tracking(1.4).foregroundStyle(Color(hex: lhInkSoft))
                 Text(r.title).font(luSerif(30, .black)).foregroundStyle(Color(hex: lhInk))
-                    .lineLimit(side ? 2 : 1).minimumScaleFactor(0.5)
+                    .lineLimit(side ? 2 : 1).minimumScaleFactor(0.7)
                 if !r.sub.isEmpty {
                     Text(r.sub).font(luFont(side ? 14 : 13, .bold)).foregroundStyle(Color(hex: lhInkSoft))
-                        .lineLimit(side ? 3 : 1).minimumScaleFactor(0.6)
+                        .lineLimit(side ? 3 : 1).minimumScaleFactor(0.7)
                 }
             }
             if !side {
@@ -842,6 +843,7 @@ struct PharosBeamView: View {
                 LibrarySpeakerButton(size: 40) { LibraryVoice.say(r.spoken) }
             }
         }
+        .accessibilityElement(children: .contain)
         .padding(.bottom, side && m.perQ > 0 ? 10 : 0)
         .padding(.horizontal, 14).padding(.vertical, 10)
         .frame(maxWidth: .infinity, minHeight: 84)
@@ -861,14 +863,14 @@ struct PharosBeamView: View {
         let text: String, hex: UInt
         switch m.outcome {
         case .none: (text, hex) = (r.nav ? "👆 Drag out to her ring — let go to shine!" : "👆 Drag the beam — let go to shine!", Lu.ink)
-        case .lit: (text, hex) = (r.caravan ? "Safe in from the sand!" : "Safe past the rocks!", Lu.mint)
+        case .lit: (text, hex) = (r.caravan ? "✓ Safe in from the sand!" : "✓ Safe past the rocks!", Lu.mint)
         case .missed:
-            let lost = r.caravan ? "Lost in the sand!" : "Crunch — the rocks!"
+            let lost = r.caravan ? "✗ Lost in the sand!" : "✗ Crunch — the rocks!"
             (text, hex) = (r.degrees ? "\(lost) It was at \(r.answerName)" : "\(lost) It was in the \(r.answerName)", 0xffb3a3)
         }
         return HStack(spacing: 8) {
             Text(text).font(luFont(18, .heavy)).foregroundStyle(Color(hex: hex))
-                .multilineTextAlignment(.center).minimumScaleFactor(0.6).lineLimit(1)
+                .multilineTextAlignment(.center).minimumScaleFactor(0.7).lineLimit(1)
                 .padding(.horizontal, 16).padding(.vertical, 10)
                 .background(Capsule().fill(Color.black.opacity(0.35)))
                 .transaction { $0.animation = nil }
@@ -928,8 +930,24 @@ struct PharosBeamView: View {
                 withTransaction(t) { m.aim(atan2(dx, -dy) * 180 / .pi, out: Double(hypot(dx, dy) / R)) }
             }
             .onEnded { _ in m.release() })
+        // VoiceOver: one action per spot of sea ("Shine north", "Shine 45 degrees").
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("The lamp's beam")
+        .accessibilityHint("Choose an action to shine the beam on a spot of sea")
+        .accessibilityActions {
+            ForEach(r.bearings.indices, id: \.self) { i in
+                Button("Shine \(spotName(r, i))") { m.aim(r.screen(i), out: r.radius(i)); m.release() }
+            }
+        }
         .id(m.roundID)
         .transition(.opacity)
+    }
+
+    /// A spot's name for VoiceOver: its compass point, or its bearing in degrees.
+    private func spotName(_ r: PBRound, _ i: Int) -> String {
+        let b = r.bearings[i]
+        if r.nav || r.degrees || r.bearings.count > 8 || b.truncatingRemainder(dividingBy: 45) != 0 { return "\(Int(b)) degrees" }
+        return pbNames8[Int((b / 45).rounded()) % 8]
     }
 
     /// One candidate spot: a patch of dark water (or the open sea), the ship when it's there and
@@ -953,6 +971,7 @@ struct PharosBeamView: View {
             }
             if lit && !isShip {
                 Text("🌊").font(.system(size: small ? 28 : 34)).transition(.scale)
+                    .answerMark(.wrong, size: small ? 20 : 24, inset: 2)
             }
             if shipShown {
                 ZStack {
@@ -962,7 +981,9 @@ struct PharosBeamView: View {
                         Text("💥").font(.system(size: small ? 20 : 24)).offset(x: -14, y: -14)
                     }
                     Text(r.traveller).font(.system(size: small ? 36 : (r.fog ? 42 : 48)))
-                        .rotationEffect(.degrees(aground ? 32 : (bob ? -7 : 7)))
+                        .rotationEffect(.degrees(aground ? 32 : (bob ? -7 : (LudusMotion.reduced ? 0 : 7))))
+                        // The ship shown after a miss wears a check mark (where she really was).
+                        .answerMark(m.showAnswer ? .right : nil, size: small ? 20 : 24, inset: 2)
                     if m.outcome == .lit && !m.sailing {
                         Text("TOOT!").font(luFont(13, .black)).foregroundStyle(Color(hex: Lu.inkDark))
                             .padding(.horizontal, 6).padding(.vertical, 2)

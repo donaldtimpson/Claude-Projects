@@ -383,5 +383,8 @@ struct LHPatienceBar: View {
             }
         }
         .frame(height: 6)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Time left")
+        .accessibilityValue("\(Int(max(0, left).rounded(.up))) seconds")
     }
 }

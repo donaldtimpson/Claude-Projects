@@ -73,6 +73,10 @@ struct VesDragToken<Content: View>: View {
                         }
                     }
             )
+            // VoiceOver: the card is one element; a double-tap is the same as a tap (the easy way to play).
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { if enabled { onTap?() } }
     }
 }
 
@@ -86,7 +90,7 @@ struct VesBubble: View {
             .foregroundStyle(Color(hex: Lu.inkDark))
             .multilineTextAlignment(.center)
             .lineLimit(3)
-            .minimumScaleFactor(0.6)
+            .minimumScaleFactor(0.75)
             .padding(.horizontal, 12).padding(.vertical, 8)
             .background(
                 ZStack(alignment: .bottomLeading) {
@@ -120,7 +124,8 @@ struct VesShake: GeometryEffect {
         set { beats = newValue }
     }
     func effectValue(size: CGSize) -> ProjectionTransform {
-        ProjectionTransform(CGAffineTransform(translationX: amount * sin(beats * .pi * 2 * shakes), y: 0))
+        guard !LudusMotion.reduced else { return ProjectionTransform(.identity) }   // Reduce Motion: no shake
+        return ProjectionTransform(CGAffineTransform(translationX: amount * sin(beats * .pi * 2 * shakes), y: 0))
     }
 }
 
@@ -138,17 +143,21 @@ struct VesBurst: View {
         var out = false
     }
     @State private var bits: [Bit] = []
+    private let still = LudusMotion.reduced
 
     var body: some View {
         ZStack {
             ForEach(bits) { b in
+                // Reduce Motion: the puff appears in a small ring and only fades (nothing flies).
+                let r = still ? radius * 0.45 : (b.out ? radius : 0)
                 Text(b.glyph).font(.system(size: size))
-                    .scaleEffect(b.out ? 1.15 : 0.3)
-                    .offset(x: b.out ? cos(b.angle) * radius : 0, y: b.out ? sin(b.angle) * radius : 0)
+                    .scaleEffect(still ? 1 : (b.out ? 1.15 : 0.3))
+                    .offset(x: cos(b.angle) * r, y: sin(b.angle) * r)
                     .opacity(b.out ? 0 : 1)
             }
         }
         .allowsHitTesting(false)
+        .accessibilityHidden(true)
         .onChange(of: trigger) { _ in
             let n = 7
             bits = (0..<n).map { i in

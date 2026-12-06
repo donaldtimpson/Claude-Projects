@@ -35,7 +35,12 @@ private struct MTile: Hashable {
     var pips = 0            // dots (shape 6) or the number on a numeral (shape 8)
 }
 
-private let mColours: [UInt] = [0xc8553d, 0x3e6e9a, 0xe0a83a, 0x5d8a3a, 0x2f2a33]
+// Colour-blind safe (`CVDSafe`): red, blue, yellow, green, black step in lightness too, and each
+// colour wears its house pattern (red stripes, blue dots, green chevrons; yellow and black plain),
+// so a colour-only pattern can be solved without seeing hue.
+private let mColours: [UInt] = [CVDSafe.red, CVDSafe.blue, CVDSafe.yellow, CVDSafe.green, 0x2f2a33]
+private let mPatterns: [SwatchPattern] = [.stripes, .dots, .plain, .chevrons, .plain]
+private let mColourWords = ["red", "blue", "yellow", "green", "black"]
 private let mPlainShapes = [0, 1, 3, 5]        // never turned (a star stays upright)
 private let mTurnShapes = [2, 4, 7]            // lopsided: turning — and mirroring — shows
 
@@ -717,6 +722,19 @@ private struct MStar: Shape {
     }
 }
 
+/// A tile in words, for VoiceOver ("red triangle, pointing right").
+private func mSpoken(_ t: MTile) -> String {
+    let c = mColourWords[t.colour]
+    switch t.shape {
+    case 6: return "\(t.pips) \(c) dot\(t.pips == 1 ? "" : "s")"
+    case 8: return "numeral \(mRoman(t.pips)), \(t.pips)"
+    default:
+        let name = ["circle", "square", "triangle", "diamond", "half square", "star", "", "flag"][t.shape]
+        let turn = [2, 4, 7].contains(t.shape) ? ", turned \(t.rot) quarter\(t.rot == 1 ? "" : "s")" + (t.flip ? ", mirrored" : "") : ""
+        return "\(c) \(name)\(turn)"
+    }
+}
+
 private struct MTileView: View {
     let tile: MTile
     let s: CGFloat
@@ -724,18 +742,21 @@ private struct MTileView: View {
     var body: some View {
         let col = Color(hex: mColours[tile.colour])
         let ink = LinearGradient(colors: [luShade(mColours[tile.colour], 30), col], startPoint: .top, endPoint: .bottom)
+        let pat = mPatterns[tile.colour]
+        let pink = pat.ink
+        let u = max(4, s * 0.12)
         ZStack {
             RoundedRectangle(cornerRadius: s * 0.1).fill(Color(hex: 0xf3e6c8))
             RoundedRectangle(cornerRadius: s * 0.1).stroke(Color(hex: 0xd8c49a), lineWidth: 1)
             switch tile.shape {
-            case 0: Circle().fill(ink).padding(s * 0.16)
-            case 1: RoundedRectangle(cornerRadius: s * 0.06).fill(ink).padding(s * 0.2)
-            case 2: MTri().fill(ink).padding(s * 0.16).rotationEffect(.degrees(Double(tile.rot) * 90))
-            case 3: MDiamond().fill(ink).padding(s * 0.12)
-            case 4: MHalf().fill(ink).padding(s * 0.08).rotationEffect(.degrees(Double(tile.rot) * 90))
-            case 5: MStar().fill(ink).padding(s * 0.1)
+            case 0: Circle().fill(ink, pattern: pat, ink: pink, unit: u).padding(s * 0.16)
+            case 1: RoundedRectangle(cornerRadius: s * 0.06).fill(ink, pattern: pat, ink: pink, unit: u).padding(s * 0.2)
+            case 2: MTri().fill(ink, pattern: pat, ink: pink, unit: u).padding(s * 0.16).rotationEffect(.degrees(Double(tile.rot) * 90))
+            case 3: MDiamond().fill(ink, pattern: pat, ink: pink, unit: u).padding(s * 0.12)
+            case 4: MHalf().fill(ink, pattern: pat, ink: pink, unit: u).padding(s * 0.08).rotationEffect(.degrees(Double(tile.rot) * 90))
+            case 5: MStar().fill(ink, pattern: pat, ink: pink, unit: u).padding(s * 0.1)
             case 6: MPips(n: tile.pips, colour: col).padding(s * 0.12)
-            case 7: MFlag().fill(ink).padding(s * 0.12)
+            case 7: MFlag().fill(ink, pattern: pat, ink: pink, unit: u).padding(s * 0.12)
                     .scaleEffect(x: tile.flip ? -1 : 1, y: 1)
                     .rotationEffect(.degrees(Double(tile.rot) * 90))
             default:
@@ -914,6 +935,10 @@ struct MosaicMenderView: View {
                 }
                 .scaleEffect(model.sparkle ? 1.06 : 1)
                 .animation(.spring(response: 0.3, dampingFraction: 0.4).delay(Double(i) * 0.02), value: model.sparkle)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(p.gaps.contains(i) && model.holeOpen
+                                    ? (model.placed[i].map { "Gap, filled with " + mSpoken($0) } ?? "Missing tile")
+                                    : mSpoken(p.tiles[i]))
                 .position(x: x, y: y)
             }
             if p.mirror {
@@ -962,6 +987,8 @@ struct MosaicMenderView: View {
                     .scaleEffect(isDragging ? 1.15 : 1)
                     .offset(isDragging ? drag!.1 : .zero)
                     .opacity(inGap ? 0.25 : 1)
+                    // ✓ on the right tile when it's shown after a miss, ✗ on a tile that bounced out.
+                    .answerMark(model.glowRight && isAnswer ? .right : (model.bounced == t ? .wrong : nil), size: 24, inset: 6)
                     .rotationEffect(.degrees(model.bounced == t ? 10 : 0))
                     .zIndex(isDragging ? 2 : 1)
                     .gesture(DragGesture(minimumDistance: 0)
@@ -972,6 +999,11 @@ struct MosaicMenderView: View {
                             if moved < 12 || v.translation.height < -50 { model.place(t) }
                             withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { drag = nil }
                         })
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(mSpoken(t))
+                    .accessibilityHint("Puts this tile in the gap")
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction { model.place(t) }
             }
         }
         .padding(.horizontal, 16).padding(.vertical, 14)
@@ -986,7 +1018,7 @@ struct MosaicMenderView: View {
                 .overlay(RoundedRectangle(cornerRadius: 22).stroke(Color(hex: 0x5e3a1e), lineWidth: 3))
         )
         .overlay(alignment: .top) {
-            Text("BASKET").font(luFont(10, .heavy)).tracking(2).foregroundStyle(Color(hex: 0xfff4dc))
+            Text("BASKET").font(luFont(12, .heavy)).tracking(2).foregroundStyle(Color(hex: 0xfff4dc))
                 .padding(.horizontal, 8).padding(.vertical, 2)
                 .background(Capsule().fill(Color(hex: 0x5e3a1e))).offset(y: -9)
         }

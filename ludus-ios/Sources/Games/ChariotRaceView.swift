@@ -413,12 +413,14 @@ private func crSelfCheck() {
 }
 
 /// The four racing teams of the Circus.
-private struct CRTeam { let name: String; let latin: String; let hex: UInt; let ink: UInt }
+/// Colour-blind safe: the four colours step in lightness (≥ ΔE 32 apart under deutan / protan
+/// simulation) and each team card wears its house pattern (red stripes, blue dots, green chevrons).
+private struct CRTeam { let name: String; let latin: String; let hex: UInt; let ink: UInt; let pattern: SwatchPattern }
 private let crTeams: [CRTeam] = [
-    CRTeam(name: "Reds", latin: "RUSSATA", hex: 0xd8443a, ink: 0xffffff),
-    CRTeam(name: "Whites", latin: "ALBATA", hex: 0xf3eee2, ink: Lu.inkDark),
-    CRTeam(name: "Blues", latin: "VENETA", hex: 0x3f7fd0, ink: 0xffffff),
-    CRTeam(name: "Greens", latin: "PRASINA", hex: 0x3f9a4a, ink: 0xffffff),
+    CRTeam(name: "Reds", latin: "RUSSATA", hex: CVDSafe.red, ink: 0xffffff, pattern: .stripes),
+    CRTeam(name: "Whites", latin: "ALBATA", hex: 0xf3eee2, ink: Lu.inkDark, pattern: .plain),
+    CRTeam(name: "Blues", latin: "VENETA", hex: CVDSafe.blue, ink: 0xffffff, pattern: .dots),
+    CRTeam(name: "Greens", latin: "PRASINA", hex: 0x3fa87e, ink: 0xffffff, pattern: .chevrons),
 ]
 /// Gate colours (not team colours — the teams are the rivals).
 private let crGateHex: [UInt] = [0x7b4fa8, 0xc9782a, 0x23847f]
@@ -571,7 +573,7 @@ private final class CircusModel: ArcadeModel {
         gateFrom = Date()
         clockStart = .distantFuture
         timed = d >= 3.3
-        travel = ramp(14, 6, from: 3.3, to: 9) + (q.kind >= 2 ? ramp(3, 2, from: 4, to: 9) : 0)
+        travel = paced(ramp(14, 6, from: 3.3, to: 9) + (q.kind >= 2 ? ramp(3, 2, from: 4, to: 9) : 0))   // relaxed timing: 1.5×
         let n = roundNo
         LibraryVoice.say(q.say) { [weak self] in
             guard let self, self.roundNo == n, self.phase == .playing, self.stage == .asking, self.timed else { return }
@@ -788,9 +790,9 @@ private struct CROverview: View {
     private var lapBadge: some View {
         let shown = min(CircusModel.laps, model.lap + (model.stage == .podium ? 0 : 1))
         return HStack(spacing: 4) {
-            Text("LAP").font(luFont(10, .heavy)).tracking(1)
+            Text("LAP").font(luFont(12, .heavy)).tracking(1)
             Text("\(shown)").font(luFont(18, .black))
-            Text("/ 7").font(luFont(11, .heavy))
+            Text("/ 7").font(luFont(13, .heavy))
         }
         .foregroundStyle(Color(hex: Lu.ink))
         .padding(.horizontal, 9).padding(.vertical, 3)
@@ -989,7 +991,7 @@ private struct CRHerald: View {
         let after = model.stage == .result
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(headline).font(luFont(11, .heavy)).tracking(1.2)
+                Text(headline).font(luFont(13, .heavy)).tracking(1.2)
                     .foregroundStyle(Color(hex: after ? (model.lastRight ? 0x2e7d32 : 0xb3261e) : 0x8a6a3a))
                 if model.stage == .starting {
                     Text(model.off ? "And they're off!" : "Ready… steady…").font(luSerif(30, .black))
@@ -997,16 +999,16 @@ private struct CRHerald: View {
                 } else if after {
                     Text(q.why).font(luFont(q.why.count > 44 ? 15 : 18, .heavy))
                         .foregroundStyle(Color(hex: Lu.inkDark))
-                        .lineLimit(3).minimumScaleFactor(0.6)
+                        .lineLimit(3).minimumScaleFactor(0.7)
                 } else {
                     Text(q.cue)
                         .font(q.kind == 0 || (q.kind == 3 && !q.cue.hasPrefix("“")) || q.cue.count <= 14 ? luSerif(q.cue.count > 16 ? 24 : 32, .black)
                               : luFont(q.cue.count > 34 ? 17 : 20, .heavy))
                         .foregroundStyle(Color(hex: Lu.inkDark))
-                        .lineLimit(2).minimumScaleFactor(0.55)
+                        .lineLimit(2).minimumScaleFactor(0.7)
                     if let g = q.gloss {
                         Text(g).font(luFont(13, .heavy)).foregroundStyle(Color(hex: 0x6a4a8a))
-                            .lineLimit(1).minimumScaleFactor(0.6)
+                            .lineLimit(1).minimumScaleFactor(0.7)
                     }
                 }
             }
@@ -1069,21 +1071,25 @@ private struct CRBoards: View {
         )
         .overlay(RoundedRectangle(cornerRadius: 14)
             .stroke(isAnswer ? Color(hex: Lu.gold) : (wrongPick ? Color(hex: 0xb3261e) : gate.opacity(here ? 1 : 0.7)),
-                    lineWidth: isAnswer || wrongPick ? 5 : (here ? 4 : 2.5)))
+                    style: answerStroke(wrongPick ? .wrong : nil, width: isAnswer || wrongPick ? 5 : (here ? 4 : 2.5))))
+        .answerMark(right: isAnswer, wrong: wrongPick, size: 26, inset: 6)
         .shadow(color: isAnswer ? Color(hex: Lu.gold) : .black.opacity(0.25), radius: isAnswer ? 10 : 3, y: 2)
         .scaleEffect(isAnswer ? 1.06 : (wrongPick ? 0.94 : 1))
         .contentShape(Rectangle())
         .onTapGesture { model.choose(i) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(o.text + (isAnswer ? ", right answer" : (wrongPick ? ", wrong" : "")))
+        .accessibilityAddTraits(.isButton)
     }
 
     @ViewBuilder private func content(_ o: CROpt) -> some View {
             if let e = o.emoji {
                 Text(e).font(.system(size: 34))
-                if model.d >= 2 { Text(o.text).font(luFont(11, .heavy)).foregroundStyle(Color(hex: Lu.inkDark)) }
+                if model.d >= 2 { Text(o.text).font(luFont(13, .heavy)).foregroundStyle(Color(hex: Lu.inkDark)) }
             } else {
                 Text(o.text).font(luFont(o.text.count > 16 ? 14 : 17, .heavy))
                     .foregroundStyle(Color(hex: Lu.inkDark))
-                    .lineLimit(2).minimumScaleFactor(0.55).multilineTextAlignment(.center)
+                    .lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
             }
     }
 }
@@ -1554,11 +1560,12 @@ private struct CRTeamPick: View {
                         VStack(spacing: 4) {
                             CRMiniChariot(hex: t.hex).frame(width: 70, height: 44)
                             Text(t.name).font(luSerif(22, .black))
-                            Text(t.latin).font(luFont(11, .heavy)).tracking(1.5).opacity(0.8)
+                            Text(t.latin).font(luFont(12, .heavy)).tracking(1.5).opacity(0.8)
                         }
                         .foregroundStyle(Color(hex: t.ink))
                         .frame(maxWidth: .infinity).padding(.vertical, 12)
-                        .background(RoundedRectangle(cornerRadius: 16).fill(Color(hex: t.hex)))
+                        .background(RoundedRectangle(cornerRadius: 16)
+                            .fill(Color(hex: t.hex), pattern: t.pattern, ink: .white.opacity(0.22), unit: 14))
                         .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(hex: Lu.gold), lineWidth: 2.5))
                         .shadow(color: .black.opacity(0.35), radius: 4, y: 3)
                     }
@@ -1614,12 +1621,12 @@ private struct CRPodium: View {
                 step(2, height: 50)
             }
             .frame(height: 190)
-            Text("4th: \(crTeams[model.order[3]].name)").font(luFont(12, .heavy)).foregroundStyle(Color(hex: Lu.inkDim))
+            Text("4th: \(crTeams[model.order[3]].name)").font(luFont(13, .heavy)).foregroundStyle(Color(hex: Lu.inkDim))
             if model.bonus > 0 {
                 Text("+\(model.bonus) score for the finish").font(luFont(14, .heavy)).foregroundStyle(Color(hex: Lu.gold))
             }
             Text("Winning drivers got a palm branch, a crown — and prize money.")
-                .font(luFont(12, .semibold)).foregroundStyle(Color(hex: Lu.inkDim)).multilineTextAlignment(.center)
+                .font(luFont(13, .semibold)).foregroundStyle(Color(hex: Lu.inkDim)).multilineTextAlignment(.center)
             Button { model.nextRace() } label: {
                 Text("NEXT RACE ▶").font(luFont(18, .black)).foregroundStyle(Color(hex: Lu.inkDark))
                     .padding(.horizontal, 28).padding(.vertical, 12)
@@ -1642,7 +1649,7 @@ private struct CRPodium: View {
         return VStack(spacing: 4) {
             if rank == 0 { Text("🌿").font(.system(size: 24)) }
             CRMiniChariot(hex: t.hex).frame(width: 62, height: 40)
-            Text(mine ? "YOU" : t.name).font(luFont(12, .black)).foregroundStyle(Color(hex: mine ? Lu.gold : Lu.ink))
+            Text(mine ? "YOU" : t.name).font(luFont(13, .black)).foregroundStyle(Color(hex: mine ? Lu.gold : Lu.ink))
             ZStack {
                 RoundedRectangle(cornerRadius: 6).fill(Color(hex: 0xefe6d2))
                     .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(hex: mine ? Lu.gold : 0x9c8a6a), lineWidth: mine ? 3 : 1.5))

@@ -524,7 +524,7 @@ struct CaesarWheelView: View {
                     .overlay(alignment: .bottomTrailing) {
                         if model.sealed {
                             CWSeal().offset(x: 6, y: 14)
-                                .transition(.scale(scale: 2.6).combined(with: .opacity))
+                                .transition(LudusMotion.reduced ? .opacity : .scale(scale: 2.6).combined(with: .opacity))
                         }
                     }
                 GeometryReader { g in
@@ -565,19 +565,24 @@ private struct CWHeader: View {
         let p = model.puzzle
         HStack(spacing: 8) {
             ForumPerson(mood: model.salute ? .happy : face, hat: .helmet, tunic: 0xa82820, skin: 0xe8b88e, size: 70, salute: model.salute)
-                .scaleEffect(model.stage == .right ? 1.1 : 1)
+                .scaleEffect(model.stage == .right && !LudusMotion.reduced ? 1.1 : 1)
                 .animation(.spring(response: 0.3, dampingFraction: 0.4), value: model.stage)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(luFont(bigTitle ? 28 : 17, .heavy)).foregroundStyle(Color(hex: titleHex))
-                    .lineLimit(2).minimumScaleFactor(0.6)
-                Text(sub).font(luFont(12, .bold)).foregroundStyle(Color(hex: 0x6a5a48))
+                HStack(spacing: 6) {
+                    // Right / wrong by shape too (✓ / ✗), not only the green / red title.
+                    if model.stage == .right { AnswerMark(verdict: .right, size: 22) }
+                    if case .wrong = model.stage { AnswerMark(verdict: .wrong, size: 22) }
+                    Text(title).font(luFont(bigTitle ? 28 : 17, .heavy)).foregroundStyle(Color(hex: titleHex))
+                        .lineLimit(2).minimumScaleFactor(0.7)
+                }
+                Text(sub).font(luFont(13, .bold)).foregroundStyle(Color(hex: 0x6a5a48))
                     .lineLimit(2).minimumScaleFactor(0.7)
             }
             .transaction { $0.animation = nil }      // words swap outright, never overprint
             Spacer(minLength: 4)
             if p.told {
                 VStack(spacing: 1) {
-                    Text("KEY").font(luFont(9, .heavy)).tracking(1.4).foregroundStyle(Color(hex: 0xf3d9a8))
+                    Text("KEY").font(luFont(13, .heavy)).tracking(1.2).foregroundStyle(Color(hex: 0xf3d9a8))
                     Text("A→\(String(cwLetter(p.shift)))").font(luSerif(20, .black)).foregroundStyle(Color(hex: Lu.gold))
                     if p.turnHint {
                         Text("↻ \(p.shift)").font(luFont(13, .heavy)).foregroundStyle(Color(hex: Lu.mint))
@@ -587,6 +592,8 @@ private struct CWHeader: View {
                 .background(RoundedRectangle(cornerRadius: 12).fill(Color(hex: 0x7a2a1a))
                     .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(hex: Lu.goldLine), lineWidth: 2)))
                 .transaction { $0.animation = nil }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Key: A becomes \(String(cwLetter(p.shift)))")
             }
             LibrarySpeakerButton(size: 38) { model.sayJob() }
         }
@@ -733,11 +740,12 @@ private struct CWTiles: View {
                     .foregroundStyle(Color(hex: good ? Lu.mint : (showPartner ? Lu.gold : 0x8a6a44)))
                     .frame(width: w, height: w * 0.9)
                     .background(RoundedRectangle(cornerRadius: 8).stroke(Color(hex: good ? Lu.mint : 0x8a6a44), lineWidth: 1.5))
-                    .scaleEffect(pop ? 1.3 : (good ? 1.08 : 1))
+                    .scaleEffect(LudusMotion.reduced ? 1 : (pop ? 1.3 : (good ? 1.08 : 1)))
                     .opacity(scrambled ? 0.55 : 1)
             }
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("Code letter \(String(c))" + (showPartner && !scrambled ? ", reads \(String(partner))" : ""))
         .animation(.spring(response: 0.25, dampingFraction: 0.5), value: good)
     }
 }
@@ -766,7 +774,9 @@ private struct CWKeyboard: View {
                             Color.clear.frame(width: w * 0.5, height: 1)
                         } else {
                             let c: Character? = k < shownAnswer.count ? shownAnswer[k] : nil
+                            // After a miss the mended letters are underlined as well as green.
                             Text(c.map(String.init) ?? "")
+                                .underline(slotMended(k), color: Color(hex: 0x2f6a2a))
                                 .font(luSerif(w * 0.7, .black))
                                 .foregroundStyle(Color(hex: slotInk(k)))
                                 .frame(width: w, height: w * 1.15)
@@ -797,6 +807,7 @@ private struct CWKeyboard: View {
                                 .background(RoundedRectangle(cornerRadius: 8).fill(Color(hex: 0x7a4a26)))
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel("Delete")
                     }
                 }
                 .padding(.horizontal, r == 1 ? 14 : 0)
@@ -818,6 +829,11 @@ private struct CWKeyboard: View {
         return out
     }
 
+    private func slotMended(_ k: Int) -> Bool {
+        guard case .wrong = model.stage else { return false }
+        return !(k < model.typed.count && model.typed[k] == model.puzzle.spellLetters[k])
+    }
+
     private func slotInk(_ k: Int) -> UInt {
         switch model.stage {
         case .asking: return Lu.inkDark
@@ -837,7 +853,7 @@ private struct CWCrackPanel: View {
         let crack = model.puzzle.answerBy == .crack
         VStack(spacing: 8) {
             if crack { HStack(spacing: 8) {
-                Text("COUNT").font(luFont(10, .heavy)).tracking(1.2).foregroundStyle(Color(hex: 0xf3d9a8))
+                Text("COUNT").font(luFont(13, .heavy)).tracking(1).foregroundStyle(Color(hex: 0xf3d9a8))
                 ForEach(Array(tally.enumerated()), id: \.offset) { _, t in
                     HStack(spacing: 2) {
                         Text(String(t.0)).font(luSerif(18, .black)).foregroundStyle(Color(hex: Lu.ink))
@@ -927,6 +943,10 @@ private struct CWWheel: View {
         }
         .frame(width: size, height: size)
         .contentShape(Circle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Cipher wheel")
+        .accessibilityValue("A becomes \(String(cwLetter(model.rot)))" + (glowing ? ", glowing: the key is right" : ""))
+        .accessibilityAdjustableAction { dir in model.step(dir == .increment ? 1 : -1) }
         .gesture(DragGesture(minimumDistance: 2)
             .onChanged { v in
                 let a = atan2(v.location.y - r, v.location.x - r)
@@ -983,6 +1003,7 @@ private struct CWTurnButtons: View {
                 .shadow(color: .black.opacity(0.35), radius: 4, y: 3)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(d < 0 ? "Turn the wheel back" : "Turn the wheel on")
         .animation(.easeOut(duration: 0.2), value: hint)
     }
 }
@@ -998,7 +1019,17 @@ private struct CWChoices: View {
             ForEach(Array(p.choices.enumerated()), id: \.offset) { i, c in
                 Button { model.choose(i) } label: { label(i, c) }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(c.text)
+                    .accessibilityValue(verdict(i)?.spoken ?? "")
             }
+        }
+    }
+
+    private func verdict(_ i: Int) -> AnswerVerdict? {
+        switch model.stage {
+        case .asking: return nil
+        case .right: return i == model.puzzle.correct ? .right : nil
+        case .wrong(let w): return i == model.puzzle.correct ? .right : (i == w ? .wrong : nil)
         }
     }
 
@@ -1016,14 +1047,15 @@ private struct CWChoices: View {
             if let e = c.emoji { Text(e).font(.system(size: 44)) }
             Text(c.text).font(luSerif(c.emoji != nil ? 17 : 16, .black)).tracking(1)
                 .foregroundStyle(Color(hex: dark ? Lu.inkDark : Lu.ink))
-                .lineLimit(2).minimumScaleFactor(0.6).multilineTextAlignment(.center)
+                .lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
         }
         .padding(.horizontal, 6)
         .frame(maxWidth: .infinity, minHeight: c.emoji != nil ? 96 : 58)
         .background(RoundedRectangle(cornerRadius: 16).fill(Color(hex: fill))
             .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(hex: Lu.goldLine), lineWidth: 2)))
         .shadow(color: .black.opacity(0.3), radius: 4, y: 3)
-        .scaleEffect(model.stage != .asking && i == p.correct ? 1.05 : 1)
+        .answerMark(verdict(i), size: 26)
+        .scaleEffect(model.stage != .asking && i == p.correct && !LudusMotion.reduced ? 1.05 : 1)
         .animation(.spring(response: 0.3, dampingFraction: 0.5), value: model.stage)
     }
 }
@@ -1058,9 +1090,9 @@ private struct CWScroll: View {
                 .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(hex: 0x9c7b33), lineWidth: 2))
                 .overlay(
                     VStack(spacing: 4) {
-                        Text("AVE!").font(luFont(12, .heavy)).tracking(2).foregroundStyle(Color(hex: 0x9a3a1a))
+                        Text("AVE!").font(luFont(13, .heavy)).tracking(2).foregroundStyle(Color(hex: 0x9a3a1a))
                         Text(text).font(luSerif(28, .black)).foregroundStyle(Color(hex: Lu.inkDark))
-                            .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.4)
+                            .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.6)
                     }
                     .padding(.horizontal, 18)
                     .opacity(open ? 1 : 0)

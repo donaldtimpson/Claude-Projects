@@ -34,7 +34,10 @@ import SwiftUI
 
 private enum PCColour: Int, CaseIterable {
     case red, blue, green, yellow
-    var hex: UInt { [0xe0453a, 0x3b82e0, 0x46b450, 0xf2c12e][rawValue] }
+    // Colour-blind safe (`CVDSafe`): lightness steps plus the house patterns on every shield.
+    var hex: UInt { [CVDSafe.red, CVDSafe.blue, CVDSafe.green, CVDSafe.yellow][rawValue] }
+    var pattern: SwatchPattern { [.stripes, .dots, .chevrons, .plain][rawValue] }
+    var word: String { ["red", "blue", "green", "yellow"][rawValue] }
 }
 
 private enum PCPet: Int, CaseIterable {
@@ -112,6 +115,27 @@ private struct PCRule: Hashable {
         case .and: return terms.allSatisfy { $0.holds(g) }
         case .or: return terms.contains { $0.holds(g) }
         case .xor: return terms.filter { $0.holds(g) }.count == 1
+        }
+    }
+
+    /// The rule in words, for VoiceOver ("a red shield AND NOT a lion").
+    var spoken: String {
+        func atom(_ a: PCAtom) -> String {
+            switch a {
+            case .colour(let c): return "a \(c.word) shield"
+            case .pet(let p): return "a \(["lion", "wolf", "eagle", "bear"][p.rawValue]) friend"
+            case .weapon(let w): return "a \(["sword", "trident", "bow", "axe"][w.rawValue])"
+            case .even: return "an even number"
+            case .odd: return "an odd number"
+            case .over(let n): return "a number more than \(n)"
+            case .under(let n): return "a number less than \(n)"
+            }
+        }
+        let parts = terms.map { ($0.not ? "NOT " : "") + atom($0.atom) }
+        switch join {
+        case .and: return parts.joined(separator: " AND ")
+        case .or: return parts.joined(separator: " OR ")
+        case .xor: return "EITHER " + parts.joined(separator: " OR ")
         }
     }
 }
@@ -464,6 +488,8 @@ private final class PortaModel: ArcadeModel {
         walkDur = waits ? 3.5 : (hidden ? ramp(8, 5.5, from: 5.5, to: 11) : ramp(9, 4.5, from: 2.5, to: 11))
         // EITHER…OR is the newest idea: its gladiators march slower while it beds in.
         if !waits && !hidden && rule.join == .xor { walkDur += ramp(2.5, 1, from: 8.5, to: 10.5) }
+        // Relaxed timing (Tabularium): the timed march takes 1.5× as long.
+        if !waits { walkDur = paced(walkDur) }
         later(0.05) { [unowned self] in
             walkStart = Date()
             withAnimation(waits ? .easeOut(duration: walkDur) : .linear(duration: walkDur)) { x = waits ? 0.9 : 1 }
@@ -611,16 +637,24 @@ private struct PCShield: View {
     let hex: UInt
     var label: String?
     let size: CGFloat
+    /// The colour's pattern (red stripes, blue dots, green chevrons), so shields part without hue.
+    var pattern: SwatchPattern = .plain
     var body: some View {
         ZStack {
             Image(systemName: "shield.fill").resizable().scaledToFit()
                 .foregroundStyle(LinearGradient(colors: [luShade(hex, 50), Color(hex: hex), luShade(hex, -45)],
                                                 startPoint: .top, endPoint: .bottom))
+            if pattern != .plain {
+                SwatchPatternView(pattern: pattern, ink: pattern.ink.opacity(label == nil ? 1 : 0.7),
+                                  unit: max(5, size * 0.17))
+                    .mask(Image(systemName: "shield.fill").resizable().scaledToFit())
+            }
             Image(systemName: "shield").resizable().scaledToFit()
                 .foregroundStyle(Color.white.opacity(0.6))
             if let label {
                 Text(label).font(luFont(size * (label.count > 3 ? 0.24 : label.count > 2 ? 0.3 : 0.42)))
-                    .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.5)
+                    .foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.7), radius: 1.5).lineLimit(1).minimumScaleFactor(0.7)
                     .padding(.horizontal, size * 0.12).offset(y: -size * 0.04)
             }
         }
@@ -633,7 +667,13 @@ private struct PCAtomGlyph: View {
     let size: CGFloat
     var body: some View {
         switch atom {
-        case .colour(let c): PCShield(hex: c.hex, size: size)
+        case .colour(let c):
+            // The shield and its colour's name: never hue alone.
+            HStack(spacing: size * 0.08) {
+                PCShield(hex: c.hex, size: size, pattern: c.pattern)
+                Text(c.word).font(luFont(max(14, size * 0.3), .black)).foregroundStyle(Color(hex: 0x3a2410))
+                    .fixedSize()
+            }
         case .pet(let p): Text(p.emoji).font(.system(size: size * 0.82))
         case .weapon(let w): Text(w.emoji).font(.system(size: size * 0.82))
         // The concept by name: "2 4 6" read as "only 2, 4 or 6" (is 8 allowed?).
@@ -666,16 +706,18 @@ private struct PCChip: View {
     let size: CGFloat
     var mark: Bool?
     var body: some View {
+        // A colour term is wider: the shield and its colour's name side by side.
+        let wide: Bool = { if case .colour = term.atom { return true }; return false }()
         ZStack {
             RoundedRectangle(cornerRadius: size * 0.22).fill(Color(hex: Lu.ink))
             PCAtomGlyph(atom: term.atom, size: size * 0.68)
             if term.not { PCNoSign(size: size * 0.84) }
         }
-        .frame(width: size, height: size)
+        .frame(width: wide ? size * 1.6 : size, height: size)
         // Named in words too, like AND / OR (the logic words the course will use).
         .overlay(alignment: .bottom) {
             if term.not {
-                Text("NOT").font(luFont(max(8, size * 0.15), .heavy)).tracking(1)
+                Text("NOT").font(luFont(max(11, size * 0.15), .heavy)).tracking(1)
                     .foregroundStyle(.white)
                     .padding(.horizontal, size * 0.07).padding(.vertical, 1)
                     .background(Capsule().fill(Color(hex: 0xb02a22)))
@@ -757,7 +799,7 @@ private struct PCFigure: View {
             Capsule().fill(Color(hex: 0xc9973e)).frame(width: g.helmet == 2 ? s * 0.4 : s * 0.3, height: s * 0.035).position(x: s * 0.5, y: s * 0.28)
             helmetTop(s)
             // Shield in front
-            PCShield(hex: g.colour.hex, label: g.number.map(String.init), size: s * 0.46)
+            PCShield(hex: g.colour.hex, label: g.number.map(String.init), size: s * 0.46, pattern: g.colour.pattern)
                 .position(x: s * 0.4, y: s * 0.62)
             // Animal friend at his heels
             if let p = g.pet { Text(p.emoji).font(.system(size: s * 0.3)).position(x: s * 0.13, y: s * 0.86) }
@@ -942,7 +984,7 @@ private struct PCMini: View {
                 Text(g.weapon.emoji).font(.system(size: width * 0.36))
             }
             .padding(.horizontal, 3)
-            PCShield(hex: g.colour.hex, label: g.number.map(String.init), size: height * 0.56)
+            PCShield(hex: g.colour.hex, label: g.number.map(String.init), size: height * 0.56, pattern: g.colour.pattern)
         }
         .padding(.vertical, 3)
         .frame(width: width, height: height)
@@ -1065,6 +1107,8 @@ struct PortaCustosView: View {
                 }
                 .foregroundStyle(Color(hex: Lu.gold))
                 PCRuleRow(rule: model.rule, size: model.rule.terms.count == 1 ? 104 : (model.rule.join == .xor ? 76 : 84))
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Only let in gladiators with " + model.rule.spoken)
                     .id(model.ruleVersion)
                     .transition(.scale(scale: 0.4).combined(with: .opacity))
                 Spacer(minLength: 0)
@@ -1088,7 +1132,7 @@ struct PortaCustosView: View {
             .shadow(color: Color(hex: Lu.gold), radius: 8).opacity(model.studying ? 1 : 0))
         .overlay(alignment: .bottom) {
             if model.studying {
-                Text("NEW RULE").font(luFont(11, .heavy)).tracking(1.5).foregroundStyle(Color(hex: Lu.inkDark))
+                Text("NEW RULE").font(luFont(12, .heavy)).tracking(1.5).foregroundStyle(Color(hex: Lu.inkDark))
                     .padding(.horizontal, 8).padding(.vertical, 3)
                     .background(Capsule().fill(Color(hex: Lu.gold)))
                     .offset(y: 9)
@@ -1132,7 +1176,7 @@ struct PortaCustosView: View {
                 } else {
                     VStack(spacing: 2) {
                         if o.reveal {
-                            Text("THE RULE").font(luFont(10, .heavy)).tracking(1.5).foregroundStyle(Color(hex: 0x5a3414))
+                            Text("THE RULE").font(luFont(12, .heavy)).tracking(1.5).foregroundStyle(Color(hex: 0x5a3414))
                         }
                         PCRuleRow(rule: model.rule, size: o.reveal ? 42 : 48, marks: o.walker, joinHex: 0x8a5a1a)
                     }
@@ -1147,14 +1191,18 @@ struct PortaCustosView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 12).padding(.vertical, 8)
                     .background(Capsule().fill(Color(hex: o.right ? Lu.mint : Lu.coral)))
+                    .answerMark(o.timedOut ? nil : (o.right ? .right : .wrong), size: 24, inset: 8)
                     .scaleEffect(o.right ? 1 : 1.08)
             }
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(RoundedRectangle(cornerRadius: 16)
                 .fill(Color(hex: o.right ? Lu.mint : Lu.coral).opacity(0.16))
-                .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(hex: o.right ? Lu.mint : Lu.coral), lineWidth: 2)))
+                .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(hex: o.right ? Lu.mint : Lu.coral),
+                                                                   style: answerStroke(o.right ? .right : .wrong, width: 2))))
             .transition(.scale(scale: 0.8).combined(with: .opacity))
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel((o.timedOut ? "Too slow. " : (o.right ? "Right. " : "Wrong. ")) + (o.shouldEnter ? "He may come in." : "He must stay out."))
         } else {
             Color.clear
         }
@@ -1166,7 +1214,9 @@ struct PortaCustosView: View {
         let live = model.decision == nil && model.walker != nil && model.phase == .playing
         return HStack(spacing: 12) {
             PCBigButton(icon: "🚪", title: "OPEN", hex: Lu.mint, enabled: live) { model.decide(open: true) }
+                .accessibilityLabel("Open the gate")
             PCBigButton(icon: "✋", title: "SHUT", hex: Lu.coral, enabled: live) { model.decide(open: false) }
+                .accessibilityLabel("Keep the gate shut")
         }
     }
 }

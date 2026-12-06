@@ -135,25 +135,28 @@ struct ArcadeBurst: View {
     let feel: ArcadeFeel
     var big = false
     var seed = 0
+    private let still = LudusMotion.reduced
     @State private var go = false
     @State private var fade = false
 
     var body: some View {
         let n = big ? 14 : 9
         let radius: CGFloat = big ? 130 : 96
+        // Reduce Motion: nothing flies — the sparks appear in a ring where they'd land, and fade.
+        let fly = go || still
         ZStack {
             Circle()
                 .stroke(Color(hex: feel.colors[0]), lineWidth: big ? 5 : 3.5)
                 .frame(width: 44, height: 44)
-                .scaleEffect(go ? (big ? 3.4 : 2.5) : 0.3)
+                .scaleEffect(still ? (big ? 2.4 : 1.8) : (go ? (big ? 3.4 : 2.5) : 0.3))
                 .opacity(fade ? 0 : 0.9)
             ForEach(0..<n, id: \.self) { i in
                 let a = Double(i) / Double(n) * 2 * .pi + Double(libHash(i, seed)) * 0.6
-                let r = radius * (0.7 + 0.45 * libHash(i + 7, seed))
+                let r = radius * (still ? 0.5 : 0.7 + 0.45 * libHash(i + 7, seed))
                 particle(i)
-                    .rotationEffect(.degrees(go ? Double(libHash(i, seed + 3)) * 240 - 120 : 0))
-                    .scaleEffect(go ? 1 : 0.3)
-                    .offset(x: go ? cos(a) * r : 0, y: go ? sin(a) * r + 14 : 0)
+                    .rotationEffect(.degrees(go && !still ? Double(libHash(i, seed + 3)) * 240 - 120 : 0))
+                    .scaleEffect(fly ? 1 : 0.3)
+                    .offset(x: fly ? cos(a) * r : 0, y: fly ? sin(a) * r + 14 : 0)
                     .opacity(fade ? 0 : 1)
             }
         }
@@ -189,7 +192,8 @@ struct ConfettiPuff: View {
     @State private var go = false
     var body: some View {
         ZStack {
-            ForEach(0..<count, id: \.self) { i in
+            // Reduce Motion: no confetti at all (the ribbon / card says it).
+            if !LudusMotion.reduced { ForEach(0..<count, id: \.self) { i in
                 let x = (libHash(i, 41) - 0.5) * 2 * spread
                 let y = rise ? -10 - libHash(i, 43) * 50 : -40 + libHash(i, 43) * 130
                 RoundedRectangle(cornerRadius: 1.5)
@@ -198,7 +202,7 @@ struct ConfettiPuff: View {
                     .rotation3DEffect(.degrees(go ? 360 + Double(libHash(i, 47)) * 360 : 0), axis: (x: 1, y: 0.4, z: 0.2))
                     .offset(x: go ? x : 0, y: go ? y : 0)
                     .opacity(go ? 0 : 1)
-            }
+            } }
         }
         .frame(width: 10, height: 10)
         .allowsHitTesting(false)
@@ -228,7 +232,11 @@ struct StreakFlame: View {
         .overlay(Capsule().stroke(Color(hex: Lu.gold).opacity(0.8), lineWidth: 1))
         .shadow(color: Color(hex: Lu.tangerine).opacity(0.6), radius: 2 + CGFloat(min(streak, 12)) * 0.3)
         .fixedSize()
-        .onAppear { withAnimation(.easeInOut(duration: 0.32).repeatForever(autoreverses: true)) { flick = true } }
+        .onAppear {
+            // Reduce Motion: the flame stays still (no endless flicker).
+            guard !LudusMotion.reduced else { return }
+            withAnimation(.easeInOut(duration: 0.32).repeatForever(autoreverses: true)) { flick = true }
+        }
         .allowsHitTesting(false)
         .accessibilityLabel("Streak of \(streak)")
     }
@@ -287,6 +295,7 @@ struct HUDNoticeView: View {
 struct LevelRibbon: View {
     let level: Int
     let feel: ArcadeFeel
+    private let still = LudusMotion.reduced
     @State private var shown = false
     var body: some View {
         ZStack {
@@ -299,13 +308,15 @@ struct LevelRibbon: View {
                                                               startPoint: .top, endPoint: .bottom)))
                 .overlay(RibbonShape().stroke(Color(hex: 0x8a6420), lineWidth: 1.5))
                 .shadow(color: .black.opacity(0.35), radius: 4, y: 3)
-                .scaleEffect(shown ? 1 : 0.4)
-                .rotationEffect(.degrees(shown ? 0 : -8))
+                // Reduce Motion: no pop and tilt — the ribbon just fades in.
+                .scaleEffect(shown || still ? 1 : 0.4)
+                .rotationEffect(.degrees(shown || still ? 0 : -8))
+                .opacity(shown ? 1 : 0)
         }
         .allowsHitTesting(false)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Level \(level)")
-        .onAppear { withAnimation(.spring(response: 0.35, dampingFraction: 0.55)) { shown = true } }
+        .onAppear { withAnimation(still ? .easeOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.55)) { shown = true } }
     }
 }
 
@@ -353,7 +364,7 @@ struct ArcadeShake: GeometryEffect {
         set { t = newValue }
     }
     func effectValue(size: CGSize) -> ProjectionTransform {
-        guard t > 0, t < 1 else { return ProjectionTransform(.identity) }
+        guard t > 0, t < 1, !LudusMotion.reduced else { return ProjectionTransform(.identity) }
         return ProjectionTransform(CGAffineTransform(translationX: amount * sin(t * .pi * 6) * (1 - t), y: 0))
     }
 }

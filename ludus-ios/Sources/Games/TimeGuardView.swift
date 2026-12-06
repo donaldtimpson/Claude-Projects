@@ -280,7 +280,7 @@ private final class TimeGuardModel: ArcadeModel {
             roundNo += 1
         }
         let base = d >= 6.2 ? ramp(24, 9, from: 6.2, to: 10.5) : 0
-        perQ = round.kind == .two ? (d >= 8 ? base * 1.6 : 0) : base
+        perQ = (round.kind == .two ? (d >= 8 ? base * 1.6 : 0) : base) * timeScale   // relaxed timing: 1.5× the sand
         tLeft = perQ
         clockArmed = false
         let thisRound = roundNo
@@ -426,7 +426,7 @@ struct TimeGuardView: View {
         return HStack(alignment: .center, spacing: 10) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(hide ? "Where in time?" : r.scene.title).font(luSerif(22, .black)).foregroundStyle(Color(hex: 0x3a2412))
-                Text(hide ? "READ THE SCENE" : r.scene.when.uppercased()).font(luFont(11, .heavy)).tracking(1.5)
+                Text(hide ? "READ THE SCENE" : r.scene.when.uppercased()).font(luFont(13, .heavy)).tracking(1.5)
                     .foregroundStyle(Color(hex: 0x8a5a2a))
             }
             Spacer()
@@ -485,6 +485,7 @@ struct TimeGuardView: View {
                                 .shadow(color: .black.opacity(0.3), radius: 4, y: 2)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel(w)
                     }
                 }
             }
@@ -492,6 +493,9 @@ struct TimeGuardView: View {
                 ForumPerson(mood: mood, hat: .helmet, tunic: 0x6a3fa0, skin: 0xf0c49a, size: 84)
                 ForumBubble(fill: 0xfdf6e3, tailX: 0.06) {
                     HStack(spacing: 8) {
+                        // Right / wrong said by shape too, not only the green / red words.
+                        if model.stage == .zapped { AnswerMark(verdict: .right, size: 24) }
+                        if case .missed = model.stage { AnswerMark(verdict: .wrong, size: 24) }
                         if let e = shownEmoji { TGThingGlyph(key: e, size: 30) }
                         Text(text).font(luFont(16, .heavy)).foregroundStyle(Color(hex: hex))
                             .lineLimit(3).minimumScaleFactor(0.7)
@@ -627,16 +631,20 @@ private struct TGThingView: View {
                 }
                 if zapped {
                     TGPortal(size: size * 1.5)
-                    TGSparks(size: size)
+                    if !LudusMotion.reduced { TGSparks(size: size) }
                 }
                 if reveal {
                     Circle().stroke(Color(hex: Lu.gold), lineWidth: 5)
                         .frame(width: size * 1.5, height: size * 1.5)
                         .shadow(color: Color(hex: Lu.gold), radius: 8)
-                        .transition(.scale(scale: 1.8).combined(with: .opacity))
+                        .transition(LudusMotion.reduced ? .opacity : .scale(scale: 1.8).combined(with: .opacity))
+                    // The one that was from the wrong time: ✓ (the answer), not just a gold ring.
+                    AnswerMark(verdict: .right, size: 24)
+                        .offset(x: -size * 0.5, y: -size * 0.5)
+                        .transition(.opacity)
                 }
                 TGThingGlyph(key: item.key, size: size)
-                    .rotationEffect(.degrees(zapped ? 540 : 0))
+                    .rotationEffect(.degrees(zapped && !LudusMotion.reduced ? 540 : 0))
                     .scaleEffect(zapped ? 0.05 : (reveal ? 1.2 : 1))
                     .opacity(zapped ? 0 : 1)
                 if wrongTap {
@@ -652,6 +660,8 @@ private struct TGThingView: View {
         }
         .buttonStyle(.plain)
         .disabled(!active)
+        .accessibilityLabel(item.key.hasPrefix("#") ? String(item.key.dropFirst()) : item.key)
+        .accessibilityValue(zapped ? "Zapped" : (reveal ? "From the wrong time" : (wrongTap ? "Wrong" : "")))
         .animation(.easeIn(duration: 0.7), value: zapped)
         .animation(.spring(response: 0.35, dampingFraction: 0.5), value: reveal)
         .animation(.spring(response: 0.3, dampingFraction: 0.5), value: wrongTap)
@@ -666,7 +676,7 @@ private struct TGPortal: View {
     @State private var close = false
     var body: some View {
         Text("🌀").font(.system(size: size))
-            .rotationEffect(.degrees(t ? -540 : 0))
+            .rotationEffect(.degrees(t && !LudusMotion.reduced ? -540 : 0))
             .scaleEffect(close ? 0.01 : (t ? 1.1 : 0.1))
             .onAppear {
                 withAnimation(.easeOut(duration: 0.9)) { t = true }
@@ -696,6 +706,7 @@ private struct TGShake: GeometryEffect {
     var amount: CGFloat
     var animatableData: CGFloat { get { amount } set { amount = newValue } }
     func effectValue(size: CGSize) -> ProjectionTransform {
-        ProjectionTransform(CGAffineTransform(translationX: 9 * sin(amount * .pi * 6), y: 0))
+        guard !LudusMotion.reduced else { return ProjectionTransform(.identity) }   // Reduce Motion: no shake
+        return ProjectionTransform(CGAffineTransform(translationX: 9 * sin(amount * .pi * 6), y: 0))
     }
 }

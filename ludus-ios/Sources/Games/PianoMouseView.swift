@@ -442,14 +442,14 @@ struct PianoMouseView: View {
                 ZStack {
                     if let t = model.revealText {
                         Text(t).font(luFont(17, .heavy)).foregroundStyle(Color(hex: 0xffe6a0))
-                            .multilineTextAlignment(.center).minimumScaleFactor(0.6).lineLimit(2)
+                            .multilineTextAlignment(.center).minimumScaleFactor(0.7).lineLimit(2)
                             .padding(.horizontal, 12).padding(.vertical, 6)
                             .background(Capsule().fill(Color.black.opacity(0.45)))
-                            .transition(.scale.combined(with: .opacity))
+                            .motionSafeTransition(.scale.combined(with: .opacity))
                     }
                 }
                 .frame(height: 52)
-                .animation(.spring(response: 0.3, dampingFraction: 0.6), value: model.revealText)
+                .animation(LudusMotion.anim(.spring(response: 0.3, dampingFraction: 0.6)), value: model.revealText)
                 Spacer(minLength: 0)
                 PMKeyboard(model: model)
                     .frame(minHeight: 320, maxHeight: 440)
@@ -525,7 +525,7 @@ private struct PMMusicDesk: View {
                     main
                     if let s = sub {
                         Text(s).font(luFont(15, .bold)).foregroundStyle(ink.opacity(0.7))
-                            .minimumScaleFactor(0.6).lineLimit(2)
+                            .minimumScaleFactor(0.7).lineLimit(2)
                     }
                 }
             }
@@ -538,6 +538,7 @@ private struct PMMusicDesk: View {
                 }
                 .buttonStyle(.plain)
                 .opacity(model.listening ? 0.4 : 1)
+                .accessibilityLabel("Hear it again")
             }
         }
         .padding(.horizontal, 14).padding(.vertical, 10)
@@ -571,7 +572,7 @@ private struct PMMusicDesk: View {
         switch model.q.task {
         case .glow: Text("Tap the shiny key!").font(luFont(25)).foregroundStyle(ink)
         case .color(let b): Text(b ? "Tap a BLACK key" : "Tap a WHITE key").font(luFont(25)).foregroundStyle(ink)
-        case .end(let high): Text(high ? "Tap the HIGHEST key ➡️" : "⬅️ Tap the LOWEST key").font(luFont(23)).foregroundStyle(ink).minimumScaleFactor(0.6)
+        case .end(let high): Text(high ? "Tap the HIGHEST key ➡️" : "⬅️ Tap the LOWEST key").font(luFont(23)).foregroundStyle(ink).minimumScaleFactor(0.7)
         case .name(let s, _):
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text("Find").font(luSerif(38, .black)).foregroundStyle(ink)
@@ -579,10 +580,10 @@ private struct PMMusicDesk: View {
             }
         case .ear(_, let cands, let ref):
             Text(model.listening ? (model.mystery ? "…and the mystery note!" : (ref != nil ? "Here's C…" : "Here are the keys…")) : (ref != nil ? "C first… then which key?" : cands.count == 2 ? "Which key did you hear?" : "Which one did you hear?"))
-                .font(luFont(24)).foregroundStyle(ink).minimumScaleFactor(0.6).lineLimit(2)
-        case .tune: Text(model.listening ? "Listen…" : "Play the tune back!").font(luFont(24)).foregroundStyle(ink).minimumScaleFactor(0.6)
+                .font(luFont(24)).foregroundStyle(ink).minimumScaleFactor(0.7).lineLimit(2)
+        case .tune: Text(model.listening ? "Listen…" : "Play the tune back!").font(luFont(24)).foregroundStyle(ink).minimumScaleFactor(0.7)
         case .interval(let from, let n, let down):
-            Text("From \(whiteKeyName(from).name), \(down ? "down" : "up") \(intervalName(n))").font(luFont(25)).foregroundStyle(ink).minimumScaleFactor(0.6)
+            Text("From \(whiteKeyName(from).name), \(down ? "down" : "up") \(intervalName(n))").font(luFont(25)).foregroundStyle(ink).minimumScaleFactor(0.7)
         case .staff: EmptyView()
         }
     }
@@ -655,7 +656,7 @@ private struct PMKeyboard: View {
                     .fixedSize()
                     .position(x: min(max(centerX(k), 60), g.size.width - 60), y: laneH + bh + 26)
                     .zIndex(2)
-                    .transition(.scale)
+                    .motionSafeTransition(.scale)
                 }
                 // The mouse on the rail
                 StageMouse(mood: model.mouseMood, facingLeft: false)
@@ -683,6 +684,7 @@ private struct PMKeyboard: View {
                 .onEnded { _ in touching = false; pressed = nil })
         }
         .onChange(of: model.fright) { _ in
+            guard !LudusMotion.reduced else { return }   // Reduce Motion: no fright hop
             withAnimation(.spring(response: 0.2, dampingFraction: 0.4)) { hop = true }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { hop = false } }
         }
@@ -731,6 +733,32 @@ private struct PMKeyboard: View {
         (model.cheeseKey == k || model.reveal.contains(k)) && model.d >= 4.5
     }
 
+    /// Not by colour alone: ✓ on the cheese key / the answer shown after a miss, ✗ on a wrong tap.
+    private func verdict(_ k: Int) -> AnswerVerdict? {
+        if model.cheeseKey == k || model.reveal.contains(k) { return .right }
+        if model.wrongKey == k { return .wrong }
+        return nil
+    }
+
+    /// VoiceOver: keys are named by place (white key 3 of 8; the black key after white key 3) so a
+    /// "find the note" question isn't answered by the label; the name is read once the key shows it.
+    private func axLabel(_ k: Int) -> String {
+        let whites = model.q.keys.filter { !isBlackKey($0) }
+        if isBlackKey(k), let i = whites.firstIndex(of: k - 1) { return "Black key after white key \(i + 1)" }
+        if let i = whites.firstIndex(of: k) { return "White key \(i + 1) of \(whites.count)" }
+        return "Key"
+    }
+    private func axValue(_ k: Int) -> String {
+        var parts: [String] = []
+        if let lbl = label(k) { parts.append(Spelled(lbl).spokenName) }
+        if model.cheeseKey == k { parts.append("cheese, right") }
+        else if model.reveal.contains(k) { parts.append("the right key") }
+        else if model.wrongKey == k { parts.append("wrong") }
+        if isGlow(k) { parts.append("glowing") }
+        if isCandidate(k) { parts.append("one of the glowing keys") }
+        return parts.joined(separator: ", ")
+    }
+
     private func whiteKey(_ k: Int) -> some View {
         let lbl = label(k)
         return RoundedRectangle(cornerRadius: 9)
@@ -750,6 +778,14 @@ private struct PMKeyboard: View {
                 }
                 .padding(.bottom, 14)
             }
+            .overlay(alignment: .top) {
+                if let v = verdict(k) { AnswerMark(verdict: v, size: 26).padding(.top, 8) }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(axLabel(k))
+            .accessibilityValue(axValue(k))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { model.press(k) }
     }
 
     private func blackKey(_ k: Int) -> some View {
@@ -764,11 +800,19 @@ private struct PMKeyboard: View {
             .overlay(alignment: .bottom) {
                 VStack(spacing: 0) {
                     if model.cheeseKey == k { Text("🧀").font(.system(size: 20)) }
-                    if let lbl { Text(lbl).font(luFont(12, .black)).foregroundStyle(Color(hex: Lu.inkDark)).multilineTextAlignment(.center) }
+                    if let lbl { Text(lbl).font(luFont(13, .black)).foregroundStyle(Color(hex: Lu.inkDark)).multilineTextAlignment(.center) }
                 }
                 .padding(.bottom, 10)
             }
+            .overlay(alignment: .top) {
+                if let v = verdict(k) { AnswerMark(verdict: v, size: 20).padding(.top, 6) }
+            }
             .shadow(color: .black.opacity(0.4), radius: 2, x: 1, y: 2)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(axLabel(k))
+            .accessibilityValue(axValue(k))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { model.press(k) }
     }
 }
 
