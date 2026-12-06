@@ -177,12 +177,44 @@ struct PrizeBoard: View {
     @State private var wanting: String?        // a prize the child can't afford yet: "save for this?"
 
     var body: some View {
-        VStack(spacing: 0) {
-            AlbumHeader(title: "Prizes", subtitle: "Praemia", silver: album.denarii, gold: album.aurei, onBack: onClose)
-            ScrollView(.vertical, showsIndicators: false) {
-                VStack(spacing: 14) {
-                    if let when = GrownUpPIN.resetNotice { PINResetNotice(date: when) }
-                    hall.frame(height: 250).albumFrame()
+        GeometryReader { geo in
+            let wide = geo.size.width > geo.size.height && geo.size.width >= 900
+            VStack(spacing: 0) {
+                AlbumHeader(title: "Prizes", subtitle: "Praemia", silver: album.denarii, gold: album.aurei, onBack: onClose)
+                if wide {
+                    // A sideways iPad: the prize hall large on the left, the list beside it.
+                    HStack(alignment: .top, spacing: 24) {
+                        VStack(spacing: 14) {
+                            if let when = GrownUpPIN.resetNotice { PINResetNotice(date: when) }
+                            hall.frame(height: min(geo.size.height - 220, geo.size.width * 0.42 * 0.8)).albumFrame()
+                            GrownUpHold { manage = true }
+                        }
+                        .frame(width: geo.size.width * 0.42)
+                        ScrollView(.vertical, showsIndicators: false) {
+                            list.padding(.top, 4).padding(.bottom, 30)
+                        }
+                    }
+                    .padding(.horizontal, 24).padding(.top, 6)
+                } else {
+                    ScrollView(.vertical, showsIndicators: false) {
+                        VStack(spacing: 14) {
+                            if let when = GrownUpPIN.resetNotice { PINResetNotice(date: when) }
+                            hall.frame(height: 250).albumFrame()
+                            list
+                            GrownUpHold { manage = true }.padding(.top, 6).padding(.bottom, 30)
+                        }
+                        .padding(.horizontal, 16).padding(.top, 6)
+                        .frame(maxWidth: 640).frame(maxWidth: .infinity)
+                    }
+                }
+            }
+        }
+        .onAppear { book.reload() }
+        .sheet(isPresented: $manage, onDismiss: { book.reload(); album.refresh() }) { GrownUpGate { PrizeManager() } }
+    }
+
+    @ViewBuilder private var list: some View {
+        VStack(spacing: 14) {
                     if book.prizes.isEmpty {
                         VStack(spacing: 6) {
                             Text("🎁").font(.system(size: 40))
@@ -199,14 +231,7 @@ struct PrizeBoard: View {
                             .font(luGaramond(14, semibold: true)).foregroundStyle(Fr.parchment.opacity(0.75))
                             .multilineTextAlignment(.center)
                     }
-                    GrownUpHold { manage = true }.padding(.top, 6).padding(.bottom, 30)
-                }
-                .padding(.horizontal, 16).padding(.top, 6)
-                .frame(maxWidth: 640).frame(maxWidth: .infinity)
-            }
         }
-        .onAppear { book.reload() }
-        .sheet(isPresented: $manage, onDismiss: { book.reload(); album.refresh() }) { GrownUpGate { PrizeManager() } }
     }
 
     /// The prize hall: claims waiting on the board above the family strongbox.

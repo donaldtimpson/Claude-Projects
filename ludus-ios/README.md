@@ -51,16 +51,30 @@ speaks (Library, Market…) can take a few seconds in the simulator while speech
   - **The market stall**: three face-up cards, restocked after every game (`LudusStore.award`
     counts runs); no packs, no odds, no duplicates. A tap only says the name and price (spoken);
     **press and hold** buys. Can't afford it? No buzzer — "Save for this" makes it the goal.
-  - **Gilding**: a bought card is grey (a shadow) until the child answers its question — spoken,
-    with picture choices: 2 while the child is new, 3 from 4 laurels, 4 from 20 (`Album.choiceCount`).
-    Right = the card turns over gold. A miss shows and reads the answer, costs nothing, and the
-    card can be tried again after the next game.
+  - **Pages are named as the map names the world** (The Temple, The Lighthouse…), with its seal;
+    a page's tile shows its progress as a strip of 24 tiny cards (gold, silver, empty).
+  - **The reveal, then gilding**: a card that has just arrived (bought, or a laurel's gift) is first
+    SHOWN — a fanfare, the card face up, its name, rarity and fact read aloud — then "Make it gold!"
+    turns it over to its question. A bought card is grey (a shadow) until the child answers it —
+    spoken, with picture choices: 2 while the child is new, 3 from 4 laurels, 4 from 20
+    (`Album.choiceCount`). EVERY choice has a picture (emoji, coin, wing drawing, or one drawn in
+    `CardArt.swift`: `g:` world map, `b:` balance, `k:` clock, `y:` time line, `p:` pan-pipes);
+    the self-check holds every non-legendary card to at least two (`abstract` exempts a rare/legendary
+    name question). Right = the card turns over gold. A miss shows and reads the answer, costs
+    nothing, and the card can be tried again after the next game.
+  - **Rarity you can see**: an enamel rim and gems — common pearl, uncommon sapphire, rare ruby,
+    legendary violet with a laurel; every gilded card has a foil glint, rare and legendary are
+    holographic. Empty slots show the card's silhouette. Names are never smaller than 12 pt.
   - **Tarnish**: gilded cards dull after 7 days, then 14, 28, up to 60 (spaced review). One right
     answer polishes; "Polish 5 cards" pays 2 silver each. A dull card still counts.
   - **Covers**: each world page's cover is its drawn room (`Villa/Wing*.swift`, the old villa
     wings), furnishing itself as the page gilds; a finished page gets gold leaf. The Colosseum's
     room is now *The Game Court* (Logic). The Wonders cover is a skyline of the twelve.
-  - **Laurel gifts**: winning a game gives its *signature card* (one per game, `sig` in the JSON).
+  - **Laurel gifts**: winning a game gives its *signature card* (one per game, `sig` in the JSON;
+    if it was already bought, the cheapest missing card on the same page). It is granted when the
+    game-over card appears — "A new card for your album!" with its face — and the album opens on
+    its reveal (tap the card, or next time the album opens). The goal on the game-over card is a
+    button that opens the album (`EconomyGoalView`, presented over the game; no shell change).
   - **Prizes** (`Album/Prizes.swift`) — real rewards a grown-up writes and prices in silver
     (everyday) or gold (big). One list for the whole family; each claim carries the player who
     made it. Hold to claim; the claim waits on the board until a grown-up marks it given — or
@@ -131,7 +145,9 @@ The shell is built for a 7-year-old who can barely read:
 (+`LUDUS_BOT_EVERY`) autoplay · `LUDUS_START_LEVEL=n` · `LUDUS_WORLD=<subject>` ·
 `LUDUS_SCREEN=album|records` · `LUDUS_GRANT=n` denarii · `LUDUS_AUREI=n` spare gold ·
 `LUDUS_ALBUM=empty|starter|half|full|tarnish` album state · `LUDUS_ALBUM_PAGE=<page id>|prizes` ·
-`LUDUS_RECALL=<card id>` (+`LUDUS_RECALL_POLISH=1`) open a card's question · `LUDUS_MIGRATE_DEMO=1`
+`LUDUS_RECALL=<card id>` (+`LUDUS_RECALL_POLISH=1`, `LUDUS_RECALL_GIFT=1`, `LUDUS_RECALL_ASK=1` past
+the reveal, `LUDUS_RECALL_ANSWER=right|wrong`, `LUDUS_CHOICES=n`) open a card's reveal/question ·
+`LUDUS_GIFT=<game id>` (with `LUDUS_ALBUM`) leaves that game's laurel gift due · `LUDUS_MIGRATE_DEMO=1`
 (an old villa save, migrated at launch: shows the welcome card) · `LUDUS_PRIZES_DEMO=1` ·
 `LUDUS_MUTE=1` · `LUDUS_SELFCHECK=1` (per-game content checks + the Album's cards, stall, tarnish,
 pay and migration: "ALBUM SELFCHECK … PASS") · `LUDUS_TOUR` (map tour) ·

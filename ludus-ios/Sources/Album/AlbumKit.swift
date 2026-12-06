@@ -3,9 +3,25 @@ import SwiftUI
 // MARK: - Small pieces shared by the Album screens (and the game-over goal)
 
 /// Every economy message is spoken too, for pre-readers.
+@MainActor
 enum AlbumVoice {
-    @MainActor static func say(_ text: String) { LibraryVoice.say(text, rate: 0.45) }
-    @MainActor static func stop() { LibraryVoice.stop() }
+    /// The line now speaking that was said with a tag (nil once it's done or something else spoke).
+    private static var current: UUID?
+
+    static func say(_ text: String) { current = nil; LibraryVoice.say(text, rate: 0.45) }
+    static func stop() { current = nil; LibraryVoice.stop() }
+
+    /// Says `text` as the line of whoever holds `tag`, so they can cancel it — and only it — when
+    /// they go away (`stop(tag:)`): a card that disappears never talks over the next screen.
+    static func say(_ text: String, tag: UUID) {
+        current = tag
+        LibraryVoice.say(text, rate: 0.45) { if current == tag { current = nil } }
+    }
+    static func stop(tag: UUID) {
+        guard current == tag else { return }
+        current = nil
+        LibraryVoice.stop()
+    }
 }
 
 /// Press-and-hold to act (a gold ring fills, ~0.6 s); a quick tap only looks and speaks. When not
@@ -112,6 +128,7 @@ struct FillBar: View {
 struct AlbumHeader: View {
     let title: String
     var subtitle: String? = nil
+    var sealKey: String? = nil          // a world page: its seal from the map beside the name
     var silver: Int? = nil
     var gold: Int? = nil
     let onBack: () -> Void
@@ -125,6 +142,11 @@ struct AlbumHeader: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Back")
+            if let k = sealKey {
+                Image("Seal" + k).resizable().scaledToFit().frame(width: 46, height: 46)
+                    .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
+                    .accessibilityHidden(true)
+            }
             VStack(alignment: .leading, spacing: 0) {
                 Text(title.uppercased()).font(luCinzel(22, bold: true)).foregroundStyle(Fr.parchment).tracking(1.2)
                     .lineLimit(1).minimumScaleFactor(0.6)
@@ -179,10 +201,19 @@ struct AlbumBackdrop: View {
 
 /// What the child is saving for (a card or a prize), or — with no goal — the next card on the stall
 /// they can reach. Shown on the game-over card (`ArcadeShell.goalView`) and at the top of the Album.
+///
+/// On the game-over card it is also where a laurel's GIFT shows up: building it builds an AlbumBook,
+/// whose refresh grants any laurel gift due — so a game just won shows "A new card for your album!"
+/// with the card's face. Tapping it opens the Album over the game (on the gift's reveal, or at the
+/// stall when the goal is ready to buy).
 struct EconomyGoalView: View {
     var dark = true                 // on the game-over glass (light text) or on the album's parchment
     @StateObject private var book = AlbumBook()
     @State private var spoken = false
+    @State private var visible = false
+    @State private var showAlbum = false
+    @State private var voiceTag = UUID()
+    @State private var shine = false
 
     private struct Goal { let title: String; let card: AlbumCard?; let emoji: String?; let price: Int; let gold: Bool; let saving: Bool }
 
@@ -204,10 +235,70 @@ struct EconomyGoalView: View {
         return nil
     }
 
+    /// Cards a laurel brought just now (game-over only).
+    private var gifts: [AlbumCard] { dark ? book.justGiven : [] }
+
     var body: some View {
-        if let g = goal {
-            let have = g.gold ? book.aurei : book.denarii
-            let ready = have >= g.price
+        Group {
+            if let gift = gifts.first {
+                giftPanel(gift)
+            } else if let g = goal {
+                goalPanel(g)
+            }
+        }
+        .onAppear { visible = true; book.refresh(); speakOnce() }
+        .onDisappear {
+            visible = false
+            AlbumVoice.stop(tag: voiceTag)          // never talk over the next screen
+        }
+        .fullScreenCover(isPresented: $showAlbum, onDismiss: { book.refresh() }) {
+            LudusStage { AlbumView(onClose: { showAlbum = false }) }
+        }
+    }
+
+    // MARK: A laurel's gift
+
+    private func giftPanel(_ c: AlbumCard) -> some View {
+        Button(action: open) {
+            HStack(spacing: 14) {
+                AlbumCardView(card: c, look: .fresh, width: 60)
+                    .rotationEffect(.degrees(shine ? -4 : 4))
+                    .overlay { if shine { SparkleBurst().allowsHitTesting(false) } }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("A new card for your album!")
+                        .font(luFont(16, .heavy)).foregroundStyle(Color(hex: Lu.gold))
+                        .lineLimit(2).minimumScaleFactor(0.8)
+                    Text(c.name).font(luCinzel(15, bold: true)).foregroundStyle(Color(hex: Lu.ink)).lineLimit(1).minimumScaleFactor(0.7)
+                    HStack(spacing: 5) {
+                        Text(gifts.count > 1 ? "A gift for your laurels · tap to see them" : "A gift for your laurel · tap to see it")
+                            .font(luFont(12, .bold)).foregroundStyle(Color(hex: Lu.inkDim))
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                        Image(systemName: "chevron.right").font(.system(size: 11, weight: .heavy)).foregroundStyle(Color(hex: Lu.gold))
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            .frame(maxWidth: 360)
+            .background(RoundedRectangle(cornerRadius: 14).fill(Color.white.opacity(0.1))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(hex: Lu.gold).opacity(0.8), lineWidth: 1.5)))
+        }
+        .buttonStyle(AlbumPress())
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("A new card for your album: \(c.name). Open the album.")
+        .accessibilityIdentifier("over.albumGift")
+        .onAppear {
+            withAnimation(.spring(response: 0.5, dampingFraction: 0.5).delay(0.4)) { shine = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { Sfx.play(.sparkle) }
+        }
+    }
+
+    // MARK: The saving goal
+
+    private func goalPanel(_ g: Goal) -> some View {
+        let have = g.gold ? book.aurei : book.denarii
+        let ready = have >= g.price
+        return Button(action: open) {
             HStack(spacing: 12) {
                 Group {
                     if let c = g.card {
@@ -224,34 +315,60 @@ struct EconomyGoalView: View {
                             track: dark ? Color.white.opacity(0.15) : Color.black.opacity(0.15))
                     HStack(spacing: 4) {
                         Image(g.gold ? "CoinGold" : "CoinSilver").resizable().frame(width: 14, height: 14)
-                        Text(ready ? "You can buy it now — open your album!" : "\(min(have, g.price)) of \(g.price) · \(g.price - have) more")
+                        Text(ready ? "You can buy it now — tap to open your album!" : "\(min(have, g.price)) of \(g.price) · \(g.price - have) more")
                             .font(dark ? luFont(12, .bold) : luGaramond(13, semibold: true))
                             .foregroundStyle(dark ? Color(hex: ready ? Lu.gold : Lu.inkDim) : Fr.ink.opacity(0.75))
                             .lineLimit(1).minimumScaleFactor(0.7)
                     }
                 }
+                if dark {
+                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .heavy))
+                        .foregroundStyle(Color(hex: ready ? Lu.gold : Lu.inkDim))
+                }
             }
             .padding(.horizontal, 12).padding(.vertical, 8)
             .frame(maxWidth: 360)
-            .background(RoundedRectangle(cornerRadius: 14).fill(dark ? Color.white.opacity(0.08) : Fr.parchment))
-            .accessibilityElement(children: .combine)
-            .onAppear {
-                // after a game, say it once for pre-readers (a beat after the card appears)
-                guard dark, !spoken else { return }
-                spoken = true
-                let coin = g.gold ? LudusEconomy.gold(g.price - have) : LudusEconomy.silver(g.price - have)
-                let line = ready ? "You can buy \(g.title) now! Open your album."
-                    : (g.saving ? "Saving for \(g.title): \(coin) to go." : "\(g.title) is at the market stall: \(coin) to go.")
-                // wait for the shell's spoken summary to finish (up to ~12 s), then say ours
-                @MainActor func sayWhenQuiet(_ tries: Int) {
-                    if LibraryVoice.speaking && tries > 0 {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { sayWhenQuiet(tries - 1) }
-                    } else {
-                        AlbumVoice.say(line)
-                    }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { sayWhenQuiet(25) }
+            .background(RoundedRectangle(cornerRadius: 14).fill(dark ? Color.white.opacity(0.08) : Fr.parchment)
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(ready && dark ? Color(hex: Lu.gold).opacity(0.8) : .clear, lineWidth: 1.5)))
+        }
+        .buttonStyle(AlbumPress())
+        .disabled(!dark)                       // inside the album it's only a picture
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("over.albumGoal")
+    }
+
+    private func open() {
+        guard dark else { return }
+        Haptics.tap(); Sfx.play(.coin)
+        AlbumVoice.stop(tag: voiceTag)
+        Album.hintSeen()
+        showAlbum = true
+    }
+
+    /// After a game, say it once for pre-readers — after the shell's spoken summary, and only if this
+    /// card is still on screen (and the album hasn't been opened over it).
+    private func speakOnce() {
+        guard dark, !spoken else { return }
+        spoken = true
+        let line: String
+        if let c = gifts.first {
+            line = "You won a laurel, and a new card for your album: \(c.name)! Tap it to see it."
+        } else if let g = goal {
+            let have = g.gold ? book.aurei : book.denarii
+            let coin = g.gold ? LudusEconomy.gold(g.price - have) : LudusEconomy.silver(g.price - have)
+            line = have >= g.price ? "You can buy \(g.title) now! Tap here to open your album."
+                : (g.saving ? "Saving for \(g.title): \(coin) to go." : "\(g.title) is at the market stall: \(coin) to go.")
+        } else { return }
+        let tag = voiceTag
+        // wait for the shell's spoken summary to finish (up to ~12 s), then say ours — if still here
+        @MainActor func sayWhenQuiet(_ tries: Int) {
+            guard visible, !showAlbum else { return }
+            if LibraryVoice.speaking && tries > 0 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { sayWhenQuiet(tries - 1) }
+            } else {
+                AlbumVoice.say(line, tag: tag)
             }
         }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { sayWhenQuiet(25) }
     }
 }

@@ -41,8 +41,9 @@ struct AlbumCard: Decodable, Identifiable, Hashable {
     let w: [AlbumChoice]
     let sig: String?          // the game (GameID raw value) this card is the signature of
     let closed: Bool          // only two (or three) answers make sense: fewer wrong choices allowed
+    let abstract: Bool        // a rare/legendary question about names only: word-only choices allowed
 
-    enum K: String, CodingKey { case id, page, tier, name, art, fact, q, a, w, sig, closed }
+    enum K: String, CodingKey { case id, page, tier, name, art, fact, q, a, w, sig, closed, abstract }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: K.self)
         id = try c.decode(String.self, forKey: .id)
@@ -57,6 +58,7 @@ struct AlbumCard: Decodable, Identifiable, Hashable {
         w = try c.decode([[String]].self, forKey: .w).map(pair)
         sig = try c.decodeIfPresent(String.self, forKey: .sig)
         closed = try c.decodeIfPresent(Bool.self, forKey: .closed) ?? false
+        abstract = try c.decodeIfPresent(Bool.self, forKey: .abstract) ?? false
     }
 
     var gold: Bool { tier == .l }
@@ -72,6 +74,8 @@ struct AlbumPage: Decodable, Identifiable, Hashable {
     let cover: String         // the wing whose room is the cover ("wonders" = the gold hall)
     var gold: Bool { id == "wonders" }
     var wing: VillaWing? { villaWings.first { $0.id == cover } }
+    /// The world's place on the map (its seal art is `Seal<key>`); nil for the Wonders.
+    var place: WorldPlace? { worldPlaces[world] }
 }
 
 struct AlbumDeck: Decodable {
@@ -122,6 +126,8 @@ struct AlbumSave: Codable {
     var goal: String?                  // a card id, or "prize:<id>"
     var welcome: Bool?                 // show "Your villa became an album" once
     var introHeard: Bool?              // the album has explained itself (spoken, first visit)
+    var giftFor: [String: String]?     // game id → the card its laurel brought (nil = not set up yet)
+    var giftsNew: [String]?            // laurel gifts not yet revealed (the album opens on them)
 }
 
 enum Album {
@@ -180,9 +186,13 @@ final class AlbumBook: ObservableObject {
         refresh()
     }
 
+    /// Cards a laurel brought during this book's life (the game-over card shows them).
+    @Published private(set) var justGiven: [AlbumCard] = []
+
     func refresh() {
         save = Album.load()
-        grantLaurelGifts()
+        let given = grantLaurelGifts()
+        if !given.isEmpty { justGiven = given }
         stock()
         denarii = LudusStore.denarii
         aurei = LudusEconomy.aurei
@@ -305,16 +315,52 @@ final class AlbumBook: ObservableObject {
 
     // MARK: Laurel gifts — winning a game brings its signature card (grey, ready to gild)
 
-    private func grantLaurelGifts() {
-        var changed = false
-        for w in ludusWorlds {
-            for g in w.games where g.won {
-                guard let id = g.game?.rawValue, let c = AlbumData.signature(of: id), save.cards[c.id] == nil else { continue }
-                save.cards[c.id] = CardState(got: Date(), gift: true)
-                changed = true
+    //
+    // Granted when the game-over card appears (the shell's goal hook builds an AlbumBook, whose
+    // refresh runs this), so the gift is shown right there; the album opens on it next time
+    // (`giftsNew`). If the child already bought that game's card, the laurel brings the cheapest card
+    // still missing from the same page instead.
+
+    /// Grants any laurel gifts due. Returns the newly given cards.
+    @discardableResult
+    func grantLaurelGifts() -> [AlbumCard] {
+        let wonGames = ludusWorlds.flatMap(\.games).filter(\.won).compactMap { $0.game?.rawValue }
+        var given: [String: String]
+        if let g = save.giftFor {
+            given = g
+        } else {
+            // First time this bookkeeping runs: games already won whose card is owned have had their
+            // gift (or the migration's gilded card); a won game whose card is missing gets it below.
+            given = [:]
+            for id in wonGames { if let c = AlbumData.signature(of: id), save.cards[c.id] != nil { given[id] = c.id } }
+        }
+        var new: [AlbumCard] = []
+        for id in wonGames where given[id] == nil {
+            guard let sig = AlbumData.signature(of: id) else { continue }
+            var card: AlbumCard? = sig
+            if owns(sig.id) {
+                card = AlbumData.cards(on: sig.page).filter { !owns($0.id) && !new.contains($0) }
+                    .min { ($0.price, $0.id) < ($1.price, $1.id) }
             }
+            given[id] = card?.id ?? sig.id
+            guard let c = card else { continue }
+            save.cards[c.id] = CardState(got: Date(), gift: true)
+            new.append(c)
+        }
+        let changed = save.giftFor != given || !new.isEmpty
+        save.giftFor = given
+        if !new.isEmpty {
+            save.giftsNew = (save.giftsNew ?? []) + new.map(\.id)
         }
         if changed { Album.store(save) }
+        return new
+    }
+
+    /// Laurel gifts the child hasn't been shown yet.
+    var pendingGifts: [AlbumCard] { (save.giftsNew ?? []).compactMap(AlbumData.card) }
+    func giftsShown() {
+        guard save.giftsNew != nil else { return }
+        save.giftsNew = nil; Album.store(save)
     }
 
     // MARK: The one-time "your villa became an album" card
