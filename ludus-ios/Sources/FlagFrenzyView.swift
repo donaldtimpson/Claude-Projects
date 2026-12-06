@@ -387,6 +387,10 @@ private final class FlagFrenzyModel: ArcadeModel {
 
     override func botAct(correct: Bool) {
         let tappable = bubbles.filter { $0.pop == 0 && $0.burst == 0 && $0.y > size.height * 0.3 && $0.y < size.height - 30 }
+        // Like a child, it only slips when there's a choice to make: with no right balloon up, a
+        // "wrong" tick used to pop a wrong one anyway (a right tick had nothing to do), so a stretch
+        // without the called flag cost the bot three hearts in a few seconds.
+        guard tappable.contains(where: { target.isRight($0.country) }) else { return }
         let choice = tappable.filter { target.isRight($0.country) == correct }.randomElement()
         if let b = choice { tap(CGPoint(x: b.x, y: b.y)) }
     }
