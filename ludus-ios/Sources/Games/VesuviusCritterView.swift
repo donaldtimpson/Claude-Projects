@@ -369,6 +369,8 @@ struct CritterSwipeView: View {
 private struct CritterPlay: View {
     @ObservedObject var model: CritterModel
     @State private var drag: CGSize = .zero
+    /// The animal + name tag's unscaled height (measured), so at home it can sit above the sign.
+    @State private var critterH: CGFloat = 140
     /// Sideways tablet: the HUD is in the rails, so the question can sit higher and run a little
     /// past the column's edges (between the rails' buttons).
     @Environment(\.ludusColumnBleed) private var bleed
@@ -515,19 +517,28 @@ private struct CritterPlay: View {
             // A mystery crate (with its clue chips) sits higher, clear of the cart.
             let lift: CGFloat = model.mystery ? 52 : 0
             return CGPoint(x: center.x + drag.width * 0.6, y: center.y - lift + drag.height * 0.6)
-        case .flying(let id): return spot(id)
-        case .home: return spot(model.critter.cls)
+        case .flying(let id): return atHome(spot(id))     // lands in the doorway, already small
+        case .home, .walking: return atHome(spot(model.critter.cls))
         case .bounced(let id):
             guard !id.isEmpty else { return center }
             let s = spot(id)
             return CGPoint(x: (s.x * 2 + center.x) / 3, y: (s.y * 2 + center.y) / 3 + 20)
-        case .walking: return spot(model.critter.cls)
         }
+    }
+
+    /// Home, the animal (shrunk to 0.45) stands in the doorway with its name tag ending just above
+    /// the house's sign (title + feature band), so the tag never covers what the house is called.
+    private func atHome(_ s: CGPoint) -> CGPoint {
+        let compact = model.houses.count >= 4
+        let sign: CGFloat = compact ? 36 : 42          // the coloured band at the house's foot
+        let bottom = s.y + houseSize.height / 2 - sign - 3
+        return CGPoint(x: s.x, y: bottom - critterH * 0.45 / 2)
     }
 
     private var critterView: some View {
         let cr = model.critter
-        let inHouse = model.stage == .home || model.stage == .walking
+        let inHouse: Bool
+        switch model.stage { case .home, .walking, .flying: inHouse = true; default: inHouse = false }
         let hidden = model.mystery && model.stage != .home && model.stage != .walking
         return VStack(spacing: 2) {
             if hidden {
@@ -544,6 +555,10 @@ private struct CritterPlay: View {
                     .opacity(model.mystery ? 1 : model.namesAlpha)
             }
         }
+        .background(GeometryReader { g in
+            Color.clear.onAppear { critterH = g.size.height }
+                .onChange(of: g.size.height) { critterH = $0 }
+        })
         .scaleEffect(inHouse ? 0.45 : (model.stage == .waiting ? 1 : 0.8))
         .rotationEffect(.degrees(model.stage == .waiting ? Double(drag.width) / 12 : 0))
         .modifier(VesShake(amount: 10, shakes: 3, beats: model.stage.isBounce ? 1 : 0))
