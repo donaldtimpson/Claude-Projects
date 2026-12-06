@@ -599,8 +599,10 @@ private final class ZooModel: ArcadeModel {
             release(item, at: CGPoint(x: f.midX, y: f.midY))
         }
         if correct { fling(round.answerItem, round.answerZone); return }
-        if let w = round.tray.first(where: { $0.id != round.answerItem }) { fling(w.id, round.answerZone) }
-        else if let z = round.zones.first(where: { $0.id != round.answerZone }) { fling(round.answerItem, z.id) }
+        // A random slip: a wrong item where the right one goes, or the right item in a wrong zone.
+        let wrongItems = round.tray.filter { $0.id != round.answerItem }.map { ($0.id, round.answerZone) }
+        let wrongZones = round.zones.filter { $0.id != round.answerZone }.map { (round.answerItem, $0.id) }
+        if let (item, zone) = (wrongItems + wrongZones).randomElement() { fling(item, zone) }
     }
 }
 

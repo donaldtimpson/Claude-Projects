@@ -150,7 +150,10 @@ The shell is built for a 7-year-old who can barely read:
 - **Sound.** `Sfx.play(.pop/.coin/.whoosh/.chomp/…)` — asset-free synthesized effects;
   right/wrong/level-up/laurel play automatically. Music games use `ToneSynth`; speech uses
   `LibraryVoice`.
-- **Every miss shows the right answer.** Every game implements `botAct(correct:)`.
+- **Every miss shows the right answer.** Every game implements `botAct(correct:)` as an honest
+  bot: one right/wrong decision per round (`botRoll`), a slip only when there's a real choice, a
+  random wrong option, nothing the child can't see, and nothing before the prompt has been said or
+  the clock armed (override `botReady`; the shell skips `botAct` until it's true).
 - **Access** (`LudusAccess.swift`) — one place for it all:
   - `LudusMotion.reduced` (iOS Reduce Motion, or DEBUG `LUDUS_REDUCE_MOTION=1`): every shake stands
     still (the shell's coral glow is the cue), bursts and confetti fade in place, the map's zoom

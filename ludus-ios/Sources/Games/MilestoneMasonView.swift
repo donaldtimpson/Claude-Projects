@@ -424,29 +424,46 @@ private final class MasonModel: ArcadeModel {
         if !last { forumAfter(self, 3.4, round: { $0.roundNo }) { $0.next() } }
     }
 
+    /// One decision per stone (not per tap): a wrong stone makes exactly ONE slip — a wrong number,
+    /// a wrong letter tapped or carved in its place, or a wrong letter carved at a random point of
+    /// the stone and struck DONE — and every other tap is right.
+    private var botFor = -1, botGood = true, botSlipAt = 0, botSlipTap = false
     override func botAct(correct: Bool) {
         guard accepting else { return }
         let ans = Array(order.answer)
         let letters = benchLetters.map(\.0)
+        if botFor != roundNo {
+            botFor = roundNo; botGood = correct
+            botSlipAt = Int.random(in: 0...ans.count)      // carve: where the wrong letter goes (count = an extra one)
+            botSlipTap = Bool.random()                       // fix: the wrong letter tapped, or the wrong one carved
+        }
         switch order.kind {
         case .read:
-            pick(correct ? order.n : order.choices.filter { $0 != order.n }.randomElement()!)
+            pick(botGood ? order.n : order.choices.filter { $0 != order.n }.randomElement()!)
         case .fix:
             if let p = picked {
-                carve(correct ? ans[p] : (letters.filter { $0 != ans[p] && $0 != order.faulty[p] }.randomElement() ?? "I"))
+                carve(botGood ? ans[p] : (letters.filter { $0 != ans[p] && $0 != order.faulty[p] }.randomElement() ?? "I"))
             } else {
-                tapLetter(correct ? order.wrongAt : (order.faulty.indices.filter { $0 != order.wrongAt }.randomElement() ?? order.wrongAt))
+                let others = order.faulty.indices.filter { $0 != order.wrongAt }
+                tapLetter(botGood || !botSlipTap || others.isEmpty ? order.wrongAt : others.randomElement()!)
             }
         case .carve, .sum:
-            // One tap per act, like a child: a slip is a wrong letter (fixed with undo next time) or,
-            // once the stone is wrong, striking DONE anyway.
-            let onTrack = carved.count <= ans.count && Array(ans.prefix(carved.count)) == carved
-            if onTrack && carved.count < ans.count {
-                carve(correct ? ans[carved.count] : (letters.filter { $0 != ans[carved.count] }.randomElement() ?? "I"))
+            // One tap per act, like a child. A wrong stone carves one wrong letter (never one that
+            // still makes the number — that's a hint, not a miss) and strikes DONE on it.
+            let onTrack = Array(ans.prefix(carved.count)) == carved
+            if onTrack && carved.count < ans.count && (botGood || carved.count < botSlipAt) {
+                carve(ans[carved.count])
+            } else if onTrack && botGood {
+                done()
             } else if onTrack {
-                if correct { done() } else { carve(letters.randomElement() ?? "I"); done() }
+                let n = order.n, ok = romanAccepted(n)
+                let slips = letters.filter { c in
+                    let s = carved + [c]
+                    return (carved.count >= ans.count || c != ans[carved.count]) && romanValue(s) != n && !ok.contains(String(s))
+                }
+                carve(slips.randomElement() ?? "I")
             } else {
-                if correct { undo() } else { done() }
+                if botGood { undo() } else { done() }
             }
         }
     }

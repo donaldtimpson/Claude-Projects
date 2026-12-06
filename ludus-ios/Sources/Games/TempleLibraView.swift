@@ -791,12 +791,21 @@ private final class LibraModel: ArcadeModel {
 
     // MARK: Autoplayer
 
-    override func botAct(correct ok: Bool) {
+    /// One decision per puzzle (not per step): a wrong puzzle slips at ONE step — writing the
+    /// equation, a move on the pans, or naming the sack — chosen at random; every other step is right.
+    private var botFor = -1, botSlip: Stage?
+    override func botAct(correct: Bool) {
+        if botFor != roundID {
+            botFor = roundID
+            let steps: [Stage] = r.free ? [.solve] : [.solve, .name] + (r.write ? [.write] : [])
+            botSlip = correct ? nil : steps.randomElement()
+        }
+        let ok = botSlip != stage
         switch stage {
         case .write:
-            write(ok ? eqRight : (eqRight + 1) % max(1, eqChoices.count))
+            write(ok ? eqRight : eqChoices.indices.filter { $0 != eqRight }.randomElement() ?? eqRight)
         case .name:
-            name(ok ? r.x : (numChoices.first { $0 != r.x } ?? r.x + 1))
+            name(ok ? r.x : (numChoices.filter { $0 != r.x }.randomElement() ?? r.x + 1))
         case .solve:
             guard canTouch else { return }
             if leader != nil { undoPending(); return }
@@ -804,6 +813,7 @@ private final class LibraModel: ArcadeModel {
                 let lw = panState(L).c, rw = panState(R).c
                 let light = lw < rw ? 0 : 1
                 if ok {
+                    // One apple at a time, like a child, onto the lighter pan.
                     pickTray(.apple); drop(onto: light, at: geo.anchor[light])
                 } else {
                     // Too many in one handful.

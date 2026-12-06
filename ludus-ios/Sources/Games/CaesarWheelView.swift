@@ -465,33 +465,40 @@ private final class CaesarWheelModel: ArcadeModel {
         return Double(base + d)
     }
 
+    /// One decision per message, spent on ONE slip: a wrong key (then an answer read off it), a
+    /// wrong choice, or a wrong letter typed at a random place. A told key is turned to in one go;
+    /// an untold one is hunted for a click a tick (the bot can't see the shift any more than a child).
+    private var botFor = -1, botGood = true, botKey = 0, botSlipAt = 0
     override func botAct(correct: Bool) {
         guard stage == .asking else { return }
-        // Turn first (a slip turns to the wrong key — no harm done), then answer (a slip there is a miss).
-        if !keyed && (puzzle.answerBy != .spell || typed.isEmpty) {
-            let k = correct ? puzzle.shift : (1...25).filter { $0 != puzzle.shift }.randomElement()!
-            withAnimation(.spring(response: 0.6, dampingFraction: 0.8)) { drag(to: nearestTurn(to: k)) }
-            release()
-            guard !correct else { return }
-            // A slip: a wrong turn AND an answer on it, so the round always moves on.
-            switch puzzle.answerBy {
-            case .pick: choose(puzzle.choices.indices.filter { $0 != puzzle.correct }.randomElement()!)
-            case .crack, .setKey: crack()
-            case .spell: type(cwAlphabet.randomElement()!)
+        let p = puzzle
+        if botFor != puzzleNo {
+            botFor = puzzleNo; botGood = correct
+            // A wrong key is the slip on wheel rounds; on pick rounds half the time; never on spelling.
+            let wrongKey = !correct && (p.byWheel || (p.answerBy == .pick && Bool.random()))
+            botKey = wrongKey ? (1...25).filter { $0 != p.shift }.randomElement()! : p.shift
+            botSlipAt = Int.random(in: 0..<max(1, p.spellLetters.count))
+        }
+        if rot != botKey && (p.answerBy != .spell || typed.isEmpty) {
+            if p.told {
+                withAnimation(.spring(response: 0.6, dampingFraction: 0.8)) { drag(to: nearestTurn(to: botKey)) }
+                release()
+            } else {
+                let gap = ((botKey - rot) % 26 + 39) % 26 - 13
+                step(gap > 0 ? 1 : -1)
             }
             return
         }
-        switch puzzle.answerBy {
+        switch p.answerBy {
         case .pick:
-            choose(correct ? puzzle.correct : puzzle.choices.indices.filter { $0 != puzzle.correct }.randomElement()!)
+            choose(botGood ? p.correct : p.choices.indices.filter { $0 != p.correct }.randomElement()!)
         case .crack, .setKey:
             crack()
         case .spell:
-            let want = puzzle.spellLetters
-            let onTrack = Array(want.prefix(typed.count)) == typed
-            if !onTrack { backspace(); return }
-            let right = want[typed.count]
-            type(correct ? right : cwAlphabet.filter { $0 != right }.randomElement()!)
+            let want = p.spellLetters
+            let k = typed.count
+            guard k < want.count else { return }
+            type(botGood || k != botSlipAt ? want[k] : cwAlphabet.filter { $0 != want[k] }.randomElement()!)
         }
     }
 

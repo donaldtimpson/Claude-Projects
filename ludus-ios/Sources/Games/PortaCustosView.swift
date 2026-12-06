@@ -408,6 +408,7 @@ private final class PortaModel: ArcadeModel {
 
     private var gen = 0
     private var walkStart = Date()
+    private var marchedAt = Date.distantPast
     private var walkDur = 7.0
     private var waits = false               // this gladiator stops at the bars (no clock)
     private var sinceRule = 0
@@ -484,6 +485,7 @@ private final class PortaModel: ArcadeModel {
         let w = pcWalker(rule, pool)
         var t = Transaction(); t.disablesAnimations = true
         withTransaction(t) { walker = w; x = 0 }
+        marchedAt = Date()
         waits = d < 2.5
         walkDur = waits ? 3.5 : (hidden ? ramp(8, 5.5, from: 5.5, to: 11) : ramp(9, 4.5, from: 2.5, to: 11))
         // EITHER…OR is the newest idea: its gladiators march slower while it beds in.
@@ -570,7 +572,8 @@ private final class PortaModel: ArcadeModel {
     }
 
     override func botAct(correct: Bool) {
-        guard decision == nil, let w = walker, Date().timeIntervalSince(walkStart) > 0.8 else { return }
+        // (The walker is set a beat before his walk clock restarts: wait for the new walk.)
+        guard decision == nil, let w = walker, walkStart >= marchedAt, Date().timeIntervalSince(walkStart) > 0.8 else { return }
         let should = rule.admits(w)
         decide(open: correct ? should : !should)
     }

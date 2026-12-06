@@ -335,7 +335,26 @@ class ArcadeModel: ObservableObject {
     /// way a child's tap/drag would (go through the same code path as the gesture). Called by the
     /// shell every `LUDUS_BOT_EVERY` s while playing when `LUDUS_BOT=<accuracy 0…1>` is set, so a
     /// game can be checked end to end (levels climb, laurels land, the run ends) without touching.
+    ///
+    /// An honest bot plays like a child at that accuracy: it decides right or wrong ONCE per round
+    /// (`botRoll`), slips only when there is a real choice, picks its wrong answer at random, never
+    /// reads what the child can't see, and waits for the prompt (`botReady`).
     func botAct(correct: Bool) {}
+
+    /// DEBUG autoplayer: false while a child couldn't act yet — the prompt is still being spoken or
+    /// shown, or the round's clock isn't armed. The shell skips `botAct` until it's true, so a bot
+    /// run measures real seconds per level and can run out of time. Games override it.
+    var botReady: Bool { true }
+
+    private var botRound: AnyHashable?
+    private var botRoundGood = true
+    /// One right/wrong decision per round for the autoplayer: the first `correct` it is given for
+    /// `round` is kept (later ticks of the same round get the same answer), so a round of many
+    /// taps is right with the bot's accuracy, not that accuracy to the power of the taps.
+    func botRoll(_ round: AnyHashable, _ correct: Bool) -> Bool {
+        if botRound != round { botRound = round; botRoundGood = correct }
+        return botRoundGood
+    }
 
     /// THE payout rates, in denarii. Every game pays the same (fair across the arcade); change the
     /// rates in `LudusEconomy` and nowhere else. The HUD flies `lastPay` coins into the purse on each
@@ -764,7 +783,7 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
             let every = Double(env["LUDUS_BOT_EVERY"] ?? "") ?? 1.2
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: UInt64(every * 1e9))
-                if model.phase == .playing { model.botAct(correct: Double.random(in: 0..<1) < acc) }
+                if model.phase == .playing && model.botReady { model.botAct(correct: Double.random(in: 0..<1) < acc) }
             }
         }
         #endif

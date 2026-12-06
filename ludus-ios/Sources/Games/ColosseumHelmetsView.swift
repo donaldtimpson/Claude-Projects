@@ -622,15 +622,19 @@ private final class LeoCluesModel: ArcadeModel {
             }
         }
         // Pre-readers hear every tablet; later on a tap reads one.
+        let id = roundID
+        let heard: () -> Void = { [weak self] in if self?.roundID == id { self?.spokenFor = id } }
         if p.two {
-            later(0.5) { LibraryVoice.say("Leo and Mus are hiding under different helmets!") }
+            later(0.5) { LibraryVoice.say("Leo and Mus are hiding under different helmets!", then: heard) }
         } else if d < 3.5 {
             let lines = p.clues.enumerated().map { i, c in
                 (p.clues.count > 1 ? "Tablet \(lcSpokenNumber[i]). " : "") + say(c)
             }
-            later(0.5) { LibraryVoice.say("Where's Leo? " + lines.joined(separator: " ")) }
+            later(0.5) { LibraryVoice.say("Where's Leo? " + lines.joined(separator: " "), then: heard) }
         } else if p.kind == .lie && d < 9.5 {
-            later(0.5) { LibraryVoice.say("One tablet is a lie!") }
+            later(0.5) { LibraryVoice.say("One tablet is a lie!", then: heard) }
+        } else {
+            later(0.5, heard)
         }
     }
 
@@ -832,14 +836,24 @@ private final class LeoCluesModel: ArcadeModel {
         }
     }
 
+    /// One decision per hider: right or wrong, the bot first taps every tablet that still helps
+    /// (one a tick, like a child reading them), then lifts — Leo, or on a wrong round a helmet the
+    /// tablets have NOT crossed out (a crossed-out one is no real choice). It waits for the tablets
+    /// to be read aloud first (`botReady`).
     override func botAct(correct: Bool) {
         guard stage == .guess else { return }
-        if !bonus, correct, let t = helps.indices.first(where: { helps[$0] && !applied.contains($0) }) {
+        let good = botRoll(roundID, correct)
+        if !bonus, let t = helps.indices.first(where: { helps[$0] && !applied.contains($0) }) {
             tapClue(t); return
         }
-        if correct { lift(leoID) }
-        else { lift(helmets.filter { $0.id != leoID }.randomElement()?.id ?? leoID) }
+        if good { lift(leoID); return }
+        let open = helmets.filter { $0.id != leoID && (bonus || !cellOut(LCCell(who: .leo, h: $0.id))) }
+        lift(open.randomElement()?.id ?? leoID)
     }
+
+    /// The tablets (and any spoken help) have been said: a child could choose now.
+    private var spokenFor = -1
+    override var botReady: Bool { stage != .guess || bonus || spokenFor == roundID }
 }
 
 // MARK: - Leo

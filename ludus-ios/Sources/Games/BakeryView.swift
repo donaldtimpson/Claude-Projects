@@ -577,35 +577,39 @@ private final class BakeryModel: ArcadeModel {
 
     // MARK: Bot
 
-    private var botSerial = -1, botGood = true, botPlan: [BKTool] = []
+    private var botSerial = -1, botGood = true, botPlan: [BKTool] = [], botOver = true
     override func botAct(correct: Bool) {
         guard stage == .working else { return }
         if botSerial != serial {
             botSerial = serial; botGood = correct
+            // A jug slip over- or under-pours at random (under only when there's room below).
+            botOver = Bool.random() || Double(task.target) - (band * 2 + 4) < 2
             botPlan = task.kind != .scoop ? [] : correct ? task.solution : botWrongPlan()
         }
         switch task.kind {
         case .choice:
             let a = task.answer
-            choose(botGood ? a : (task.choices.first(where: { $0 != a }) ?? a + 1))
+            choose(botGood ? a : (task.choices.filter { $0 != a }.randomElement() ?? a + 1))
         case .jug:
-            let goal = Double(task.target) + (botGood ? 0 : band * 2 + 4)
+            let goal = Double(task.target) + (botGood ? 0 : (botOver ? 1 : -1) * (band * 2 + 4))
             if abs(goal - jug) < 0.5 { done() } else { pour(goal - jug) }
         case .scoop:
             if let next = botPlan.first { botPlan.removeFirst(); scoop(next) } else { done() }
         }
     }
 
-    /// A plausible wrong set of scoops: too much (auto rounds), or one short (Done rounds).
+    /// A plausible wrong set of scoops, picked at random: Done rounds stop one scoop short or add
+    /// one too many; auto rounds scoop random cups past the amount (or, with a scoop budget, may run
+    /// out of scoops first).
     private func botWrongPlan() -> [BKTool] {
         guard !task.tools.isEmpty else { return [] }
         if task.mode == .done {
             let sol = task.solution
-            return sol.count > 1 ? Array(sol.dropLast()) : sol + [task.tools.last!]
+            return sol.count > 1 && Bool.random() ? Array(sol.dropLast()) : sol + [task.tools.randomElement()!]
         }
         var plan: [BKTool] = [], s = 0
         while s <= task.target && plan.count < 12 {
-            let t = task.tools.first { s + $0.tsp != task.target } ?? task.tools[0]
+            let t = task.tools.filter { s + $0.tsp != task.target }.randomElement() ?? task.tools[0]
             plan.append(t); s += t.tsp
             if let b = task.budget, plan.count >= b { break }
         }

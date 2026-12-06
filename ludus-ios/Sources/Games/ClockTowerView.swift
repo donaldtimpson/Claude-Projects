@@ -463,7 +463,9 @@ private final class ClockModel: ArcadeModel {
 
     /// Starts the patience bar for round `s` (it sits full until now).
     private func startClock(_ s: Int) {
-        guard serial == s, stage == .setting, phase == .playing, patience > 0 else { return }
+        guard serial == s, stage == .setting, phase == .playing else { return }
+        toldFor = s
+        guard patience > 0 else { return }
         deadline = Date().addingTimeInterval(patience)
         DispatchQueue.main.asyncAfter(deadline: .now() + patience) { [weak self] in
             guard let self, self.serial == s, self.stage == .setting, self.phase == .playing else { return }
@@ -573,11 +575,14 @@ private final class ClockModel: ArcadeModel {
     }
 
     private var botSerial = -1, botGood = true
+    /// The round whose request has been said (or had its reading time): the autoplayer waits for it.
+    private var toldFor = -1
+    override var botReady: Bool { stage != .setting || toldFor == serial }
     override func botAct(correct: Bool) {
         guard stage == .setting else { return }
         if botSerial != serial { botSerial = serial; botGood = correct }
         if task.read {
-            pick(botGood ? task.answer : (task.answer + 1) % task.choices.count)
+            pick(botGood ? task.answer : (task.choices.indices.filter { $0 != task.answer }.randomElement() ?? task.answer))
             return
         }
         let goal = ((task.target + (botGood ? 0 : (task.minuteLocked ? 60 : task.snap * [1, -1, 2].randomElement()!))) % 720 + 720) % 720

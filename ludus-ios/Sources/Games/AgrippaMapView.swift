@@ -390,6 +390,10 @@ private final class AgrippaModel: ArcadeModel {
             func wrong(_ q: CGPoint) -> Bool {
                 LH.country(at: q)?.name != p.id && hypot(q.x - p.home.x, q.y - p.home.y) > max(8, r.width * 0.12)
             }
+            // Most slips are the classic mix-up — onto another open piece's home (so "That's where X
+            // goes!" and the neighbour's land are tested); the rest go somewhere plainly wrong.
+            let mixUps = remaining.filter { $0.id != p.id && wrong($0.home) }
+            if let o = mixUps.randomElement(), Double.random(in: 0..<1) < 0.7 { drop(p.id, at: o.home, tol: 4); return }
             var far = CGPoint(x: p.home.x > r.midX ? r.minX + r.width * 0.15 : r.maxX - r.width * 0.15,
                               y: p.home.y > r.midY ? r.minY + r.height * 0.15 : r.maxY - r.height * 0.15)
             if !wrong(far) {

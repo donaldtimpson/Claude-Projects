@@ -412,12 +412,23 @@ private final class PianoMouseModel: ArcadeModel {
         }
     }
 
+    /// One decision per question (not per note): a wrong tune misses ONE note, at a random place;
+    /// an ear slip picks one of the other glowing keys (the child's real choice), not any key.
+    private var botFor = -1, botSlipAt: Int?
     override func botAct(correct: Bool) {
         guard phase == .playing, !locked else { return }
+        if botFor != token {
+            botFor = token
+            var n = 1
+            if case .tune(let notes, _, _) = q.task { n = notes.count }
+            botSlipAt = correct ? nil : Int.random(in: 0..<n)
+        }
         var right = Array(q.answers)
-        if case .tune(let notes, _, _) = q.task { right = [notes[tunePos]] }
-        let wrong = q.keys.filter { !right.contains($0) && (q.task.isTune || !q.answers.contains($0)) }
-        if let k = (correct || wrong.isEmpty ? right : wrong).randomElement() { press(k) }
+        var good = botSlipAt == nil
+        if case .tune(let notes, _, _) = q.task { right = [notes[tunePos]]; good = botSlipAt != tunePos }
+        var wrong = q.keys.filter { !right.contains($0) && (q.task.isTune || !q.answers.contains($0)) }
+        if case .ear(_, let cands, _) = q.task, cands.count > 1 { wrong = cands.filter { !right.contains($0) } }
+        if let k = (good || wrong.isEmpty ? right : wrong).randomElement() { press(k) }
     }
 }
 

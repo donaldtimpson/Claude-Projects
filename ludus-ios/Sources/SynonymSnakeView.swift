@@ -195,6 +195,7 @@ private final class SynonymSnakeModel: ArcadeModel {
     private var usedThisSet: Set<String> = []
     private var loop: Task<Void, Never>?
     private var botGoal: UUID?
+    private var botGoalGood = true
     private var lessonToken = UUID()
     /// A new sign is being read out: Vipera holds still until the voice is done.
     @Published private(set) var listening = false
@@ -510,13 +511,18 @@ private final class SynonymSnakeModel: ArcadeModel {
 
     // MARK: Bot — picks a food, steers toward it each step through `steer` (a swipe), then answers.
 
+    /// One decision per food: the roll that chose the goal also answers for it on arrival (a right
+    /// goal is eaten, a wrong one — a trap, or a scale step too soon — is bitten). A food the snake
+    /// noses into on the way is a fresh decision.
     override func botAct(correct: Bool) {
         if let a = asking {
-            answer(eat: correct ? shouldEat(a) : !shouldEat(a))
+            let good = a.id == botGoal ? botGoalGood : correct
+            answer(eat: good ? shouldEat(a) : !shouldEat(a))
             return
         }
         if let g = botGoal, foods.contains(where: { $0.id == g }) { return }
         botGoal = foods.filter { shouldEat($0) == correct }.randomElement()?.id
+        botGoalGood = correct
     }
 
     private func botSteer(_ head: SSCell) {

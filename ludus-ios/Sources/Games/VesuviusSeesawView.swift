@@ -374,9 +374,13 @@ private final class SeesawModel: ArcadeModel {
             return
         }
         if correct { place(round.answerID, on: round.answerPeg); return }
-        // A wrong move: the answer weight on a wrong free peg (or a wrong weight).
-        let wrongPegs = (-round.pegs...round.pegs).filter { isFree($0) && $0 != round.answerPeg }
-        if let p = wrongPegs.randomElement() { place(round.answerID, on: p) }
+        // A wrong move: about half the time the answer weight on a wrong free peg, else a wrong
+        // weight (on any free peg) — never a placement that happens to balance.
+        let free = (-round.pegs...round.pegs).filter(isFree)
+        let moves = round.bench.flatMap { b in free.map { (b, $0) } }.filter { round.torque + $0.0.w * $0.1 != 0 }
+        let rightWeight = moves.filter { $0.0.id == round.answerID }, wrongWeight = moves.filter { $0.0.id != round.answerID }
+        let pool = wrongWeight.isEmpty || (!rightWeight.isEmpty && Bool.random()) ? rightWeight : wrongWeight
+        if let (b, p) = pool.randomElement() { place(b.id, on: p) }
     }
 }
 
