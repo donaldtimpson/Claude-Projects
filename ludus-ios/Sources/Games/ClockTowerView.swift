@@ -336,7 +336,8 @@ private final class ClockModel: ArcadeModel {
     private var lastRead = false, runOfKind = 0
 
     init() { super.init(key: GameID.clockTower.rawValue) }
-    override func perLevel(_ level: Int) -> Int { level == 1 ? 4 : 5 }
+    /// About 75 s a level for a child: ~6.5 s a time at I → 13 s by VI: 8, then 6 from IV (50–80 s).
+    override func perLevel(_ level: Int) -> Int { level <= 3 ? 8 : 6 }
 
     override func onBegin() {
         #if DEBUG

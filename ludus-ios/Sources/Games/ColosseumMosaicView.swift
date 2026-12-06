@@ -500,7 +500,8 @@ private final class MosaicModel: ArcadeModel {
         #endif
     }
 
-    override func perLevel(_ level: Int) -> Int { 5 }
+    /// About 75 s a level for a child: ~4.5 s a tile at I → 10 s by VI: 12, then 8 from IV (55–80 s).
+    override func perLevel(_ level: Int) -> Int { level <= 3 ? 12 : 8 }
     override func onBegin() { newRound() }
 
     private func later(_ s: Double, _ f: @escaping () -> Void) {

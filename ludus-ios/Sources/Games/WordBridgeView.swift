@@ -81,8 +81,8 @@ private final class BridgeModel: ArcadeModel {
         #endif
     }
 
-    /// One right decision (a stone laid, a mistake found, a swap) is one step; ten climb a Gradus.
-    override func perLevel(_ level: Int) -> Int { 10 }
+    /// About 75 s a level for a child: ~3 s a word at I → 4 s by VI: 15 at I (45 s), then 20 (~70–80 s).
+    override func perLevel(_ level: Int) -> Int { level == 1 ? 15 : 20 }
 
     var isFix: Bool { item.kind == .fix }
     var markGiven: Bool { item.kind == .hear }

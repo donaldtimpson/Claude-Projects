@@ -241,7 +241,8 @@ private final class TimeGuardModel: ArcadeModel {
     private var clockArmed = false
     private var lastKind: TGKind?
 
-    override func perLevel(_ level: Int) -> Int { 5 }
+    /// About 75 s a level for a child: ~7 s a scene at I → 9 s by VI: 10, then 8 from V (70 s).
+    override func perLevel(_ level: Int) -> Int { level <= 4 ? 10 : 8 }
     override func onBegin() { lastKind = nil; next() }
 
     var job: String {

@@ -194,6 +194,9 @@ private final class PigeonModel: ArcadeModel {
     /// The map view's shape (height ÷ width), reported by the view, so each letter's view fills it.
     var mapAspect: CGFloat = 1.3
 
+    /// About 75 s a level for a child: ~6.5 s a letter at I → 8.5 s by VI: 10 a level (65–85 s).
+    override func perLevel(_ level: Int) -> Int { 10 }
+
     init() {
         task = PPTask(target: .continent("Africa"), title: "Africa", icon: "🦁", hint: "", camera: LH.world)
         super.init(key: GameID.pigeonPost.rawValue)

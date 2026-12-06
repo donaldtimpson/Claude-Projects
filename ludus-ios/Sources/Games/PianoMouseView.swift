@@ -87,6 +87,9 @@ private final class PianoMouseModel: ArcadeModel {
     @Published var mystery = false          // the mystery note itself is sounding
     private var token = 0
 
+    /// About 75 s a level for a child: ~4 s a key at I → 7 s by VI: 12, then 10 from V (50–75 s).
+    override func perLevel(_ level: Int) -> Int { level <= 4 ? 12 : 10 }
+
     init() { super.init(key: GameID.pianoMouse.rawValue) }
     override func onBegin() { mouseMood = .calm; next() }
 

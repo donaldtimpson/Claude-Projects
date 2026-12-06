@@ -515,7 +515,9 @@ private func mdTenderName(_ t: Int) -> (text: String, said: String) {
     let real = treat ? decisions - 1 : decisions
     for _ in 0..<max(1, real) {
         var s: MDStop?
-        switch m.tier([1, 3.4, 4.4, 6.6, 7.6], keep: 0.25) {
+        // Superseded stall kinds stay as light review (keep 0.08, was 0.25): the bakery's change is
+        // already a fixed easier stop on every trip, so the top trips are mostly the newest deals.
+        switch m.tier([1, 3.4, 4.4, 6.6, 7.6], keep: 0.08) {
         case 1: s = mdDecimal(m, pick(mdProduce))
         case 2: s = mdDeal(m, pick(mdCountable))
         case 3: s = mdPercent(m, pick(mdPricey))
@@ -567,6 +569,9 @@ final class MarketDayModel: ArcadeModel {
     @Published var travelStart: Date?
     let travelDur = 1.9
     @Published var tripBase: Double = 0
+
+    /// About 75 s a level for a child: ~13 s a stop at I → 15 s by VI: 5 a level (65–75 s).
+    override func perLevel(_ level: Int) -> Int { 5 }
 
     init() { super.init(key: GameID.donkeyDeal.rawValue) }
 

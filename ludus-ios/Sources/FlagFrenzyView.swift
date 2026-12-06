@@ -203,6 +203,9 @@ private final class FlagFrenzyModel: ArcadeModel {
     private var glowUntil = Date.distantPast
     private var noteToken = UUID()
 
+    /// About 75 s a level for a child: ~4 s an answer at I → 3.5 s by VI: 15 at I (60 s), then 20 (~70–80 s).
+    override func perLevel(_ level: Int) -> Int { level == 1 ? 15 : 20 }
+
     init() { super.init(key: GameID.flagFrenzy.rawValue) }
 
     // Pace, all smooth in `d`: rise speed (pt/s), seconds between spawns, most balloons at once, radius.

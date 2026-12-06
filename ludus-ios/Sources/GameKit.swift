@@ -12,7 +12,8 @@ import UIKit
 //     ring segment gilds); `silver` and `gold` levels earn the higher laurels;
 //   • once a laurel level is reached, later runs may START there (so a 12-year-old isn't stuck
 //     re-counting dots every time).
-// Hearts: 3, and every level-up that finds one missing gives it back (kind to young players). Level I is practice — a
+// Hearts: 3, and every level-up — or every `heartEvery` right answers, whichever comes first — that finds one
+// missing gives it back (kind to young players; levels are ~75 s, so a long one still refills). Level I is practice — a
 // miss there costs no heart. A miss shows the right answer — games must never just say "wrong".
 //
 // A game = an `ArcadeModel` subclass (calls `hit()` / `miss()` / `finish(_:)`, reads `level`)
@@ -137,7 +138,9 @@ class ArcadeModel: ObservableObject {
     let key: String
     let goal: GameGoal
     let maxHearts = 3
-    /// Correct answers needed to climb a level. Games may vary it with `level`.
+    /// Correct answers needed to climb a level. Games may vary it with `level`. Each game sets it so
+    /// a level takes a child about 75 s (≈ 75 s ÷ the child's seconds per answer), shorter at
+    /// Level I; `d` moves 1/perLevel per answer, so content still ramps by the level.
     func perLevel(_ level: Int) -> Int { 6 }
     /// Turning the iPad mid-run keeps play going: games lay out from their geometry each frame.
     /// A game whose live objects were placed in absolute points of the OLD play area (fruit
@@ -158,6 +161,11 @@ class ArcadeModel: ObservableObject {
         #endif
     }
     private var debugStart: Int?
+    #if DEBUG
+    /// LUDUS_PACE=1: every begin / right answer / level-up / game over on the console with a
+    /// timestamp and the purse, for measuring seconds per level and coins per minute.
+    static let paceLog = ProcessInfo.processInfo.environment["LUDUS_PACE"] != nil
+    #endif
 
     /// Levels a run may start from: I, plus every laurel level already reached.
     var startChoices: [Int] {
@@ -168,7 +176,7 @@ class ArcadeModel: ObservableObject {
     func begin(level start: Int? = nil) {
         let lv = max(1, debugStart ?? start ?? startLevel)
         startLevel = lv
-        score = 0; den = 0; hearts = maxHearts; combo = 0; ease = 0
+        score = 0; den = 0; hearts = maxHearts; combo = 0; ease = 0; sinceHeart = 0
         level = lv; progress = 0; result = nil; celebration = nil
         medalAtStart = LudusProgress.medal(key, goal: goal)
         medalSoFar = medalAtStart
@@ -177,6 +185,9 @@ class ArcadeModel: ObservableObject {
         LudusPlays.bump(key)
         phase = .playing
         Haptics.prime()
+        #if DEBUG
+        if Self.paceLog { NSLog("PACE begin %@ t=%.3f lv=%d", key, Date().timeIntervalSince1970, lv) }
+        #endif
         onBegin()
     }
 
@@ -249,20 +260,22 @@ class ArcadeModel: ObservableObject {
     func botAct(correct: Bool) {}
 
     /// THE payout rates, in denarii. Every game pays the same (fair across the arcade); change the
-    /// rates here and nowhere else. The HUD flies `lastPay` coins into the purse on each payout.
-    /// Frontier pay (`LudusEconomy.pay`): 2 a right answer at or above the child's own best Gradus in
-    /// this game, else 1; +10 for climbing to a new best level, else +5. Called before the new level
-    /// is recorded, so `maxLevel` is still the best from before this answer.
+    /// rates in `LudusEconomy` and nowhere else. The HUD flies `lastPay` coins into the purse on each
+    /// payout. Pay is by the LEVEL, not the answer (`LudusEconomy.pay(answer:of:level:best:)`): each
+    /// level holds a purse — 12 when the child plays at or above their own best Gradus in this game,
+    /// else 6 — shared out over its `perLevel` right answers with the fractions carried (so a game
+    /// with many quick answers pays the same per level as one with a few long ones); climbing pays
+    /// +10 for a new best level, else +5. Called before the new level is recorded, so `maxLevel` is
+    /// still the best from before this answer.
     func payout(_ event: PayoutEvent) -> Int {
         let best = LudusProgress.maxLevel(key)
         switch event {
-        case .rightAnswer: return LudusEconomy.pay(level: level, best: best)
-        case .levelUp: return LudusEconomy.pay(level: level, best: best, climbed: true)
+        case .rightAnswer: return LudusEconomy.pay(answer: progress, of: perLevel(level), level: level, best: best)
+        case .levelUp: return LudusEconomy.climbBonus(level: level, best: best)
         }
     }
 
-    private func pay(_ events: PayoutEvent...) {
-        let n = events.reduce(0) { $0 + payout($1) }
+    private func pay(_ n: Int) {
         guard n > 0 else { return }
         den += n; lastPay = n; pays += 1
     }
@@ -277,11 +290,20 @@ class ArcadeModel: ObservableObject {
         let pts = points * min(combo, 5)
         score += pts
         progress += 1
+        sinceHeart = hearts < maxHearts ? sinceHeart + 1 : 0   // counts only while a heart is missing
+        #if DEBUG
+        if Self.paceLog { NSLog("PACE hit %@ t=%.3f lv=%d prog=%d den=%d", key, Date().timeIntervalSince1970, level, progress, den) }
+        #endif
         if progress >= perLevel(level) {
+            let share = payout(.rightAnswer)          // the level's last share, at the level it finishes
             progress = 0; level += 1; levelUps += 1
-            pay(.rightAnswer, .levelUp)
+            pay(share + payout(.levelUp))
+            #if DEBUG
+            if Self.paceLog { NSLog("PACE up %@ t=%.3f lv=%d den=%d", key, Date().timeIntervalSince1970, level, den) }
+            #endif
             heartBack = hearts < maxHearts
             hearts = min(maxHearts, hearts + 1)
+            sinceHeart = 0
             LudusProgress.record(level: level, for: key)
             Haptics.success()
             onLevelUp()
@@ -297,7 +319,10 @@ class ArcadeModel: ObservableObject {
             }
             return true
         }
-        pay(.rightAnswer)
+        pay(payout(.rightAnswer))
+        if hearts < maxHearts && sinceHeart >= Self.heartEvery {
+            hearts += 1; sinceHeart = 0
+        }
         Haptics.tap(0.5 + Double(min(combo, 6)) * 0.06)
         Sfx.play(.correct(combo: combo))
         return false
@@ -325,6 +350,12 @@ class ArcadeModel: ObservableObject {
     }
 
     var dying: Bool { hearts <= 0 }
+
+    /// Right answers that win back a missing heart even mid-level (a level-up also gives one back).
+    /// Six = the old level length, so a long level is as forgiving as a short one was.
+    static let heartEvery = 6
+    /// Right answers while a heart has been missing, since one was last given back.
+    private var sinceHeart = 0
 
     /// Stops the run where it stands (the pause card shows). Not once the last heart is gone:
     /// that run is already ending.
@@ -367,6 +398,9 @@ class ArcadeModel: ObservableObject {
                               bestBefore: bestAtStart, bestAfter: LudusProgress.maxLevel(key),
                               outOfHearts: hearts <= 0, medalCelebrated: medalSoFar)
         phase = .over
+        #if DEBUG
+        if Self.paceLog { NSLog("PACE over %@ t=%.3f lv=%d den=%d", key, Date().timeIntervalSince1970, level, den) }
+        #endif
         if Self.live === self { Self.live = nil }
         // (A laurel won mid-run already had its fanfare.)
         if after > medalSoFar { Haptics.success(); Sfx.play(.win) }

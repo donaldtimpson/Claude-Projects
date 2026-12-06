@@ -493,6 +493,9 @@ private final class ZooModel: ArcadeModel {
     }()
     #endif
 
+    /// About 75 s a level for a child: ~7 s a meal at I → 10 s by VI: 8 a level (55–80 s).
+    override func perLevel(_ level: Int) -> Int { 8 }
+
     init() {
         super.init(key: GameID.zookeeper.rawValue)
         #if DEBUG
@@ -562,14 +565,16 @@ private final class ZooModel: ArcadeModel {
     /// Everything about the next round, read off the continuous difficulty `d`.
     private func knobs() -> ZKKnobs {
         var k = ZKKnobs()
-        k.kind = tier([1, 2.6, 4.0, 5.0, 6.2])
+        // The last kind (ripples) arrives at 6.2; earlier kinds then stay only as light review
+        // (keep 0.08), and two-step ripples keep growing past VIII, so the top isn't flat.
+        k.kind = tier([1, 2.6, 4.0, 5.0, 6.2], keep: 0.08)
         k.easy = !chance(1, from: 1.3, to: 2.3)
         k.choices = rampInt(2, 4, from: 1.4, to: 4.5)
         k.same = ramp(0, 0.9, from: 2, to: 4)
         k.specialists = ramp(0, 0.6, from: 2.2, to: 4)
         k.links = chance(0.6, from: 3.4, to: 5.5) ? 4 : 3
         k.chainChoices = rampInt(3, 4, from: 3.6, to: 5.5)
-        k.twoSteps = chance(0.5, from: 7.2, to: 8.5)
+        k.twoSteps = Double.random(in: 0..<1) < ramp(0, 0.5, from: 7.2, to: 8.5) + ramp(0, 0.3, from: 8.5, to: 9.5)
         return k
     }
 

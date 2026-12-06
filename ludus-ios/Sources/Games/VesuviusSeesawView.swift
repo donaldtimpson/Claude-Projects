@@ -225,7 +225,8 @@ private final class SeesawModel: ArcadeModel {
         #endif
     }
 
-    override func perLevel(_ level: Int) -> Int { 5 }
+    /// About 75 s a level for a child: ~6 s a balance at I → 11–15 s by VI (two weights): 10, then 7 from IV (60–100 s).
+    override func perLevel(_ level: Int) -> Int { level <= 3 ? 10 : 7 }
 
     /// How strongly the beam leans while a weight hovers (full until d≈3 → 0 by d≈5).
     var hint: Double { ramp(1, 0, from: 3, to: 5) }

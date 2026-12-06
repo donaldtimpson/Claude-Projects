@@ -392,6 +392,9 @@ private final class LibraModel: ArcadeModel {
     private var uid = 0
     private static var checked = false
 
+    /// About 75 s a level for a child: ~10 s a puzzle at I → 35 s by VI: 4, then 3 from IV, 2 from VI (40–90 s).
+    override func perLevel(_ level: Int) -> Int { level <= 3 ? 4 : (level <= 5 ? 3 : 2) }
+
     init() {
         super.init(key: GameID.libra.rawValue)
         #if DEBUG
