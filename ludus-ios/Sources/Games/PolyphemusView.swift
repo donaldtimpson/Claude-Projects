@@ -803,6 +803,7 @@ private struct PolyPlay: View {
             }
         }
         .frame(height: 8)
+        .drawingGroup()        // its own small layer: the 10 Hz tick redraws only the bar
         .opacity(per > 0 ? 1 : 0)
     }
 
@@ -1108,8 +1109,10 @@ private struct PlateView: View {
         }
         .padding(.horizontal, 6)
         .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
-        .background(
-            // A clay plate with a painted rim (Greek-style), seen a little from above.
+        .background(GeometryReader { g in
+            // A clay plate with a painted rim (Greek-style), seen a little from above. One GPU
+            // layer (with a margin for its drop shadow), so a plate flying or spinning moves a
+            // picture instead of re-shading its gradients every frame.
             ZStack {
                 Ellipse().fill(Color.black.opacity(0.28)).offset(y: 6)
                 Ellipse().fill(LinearGradient(colors: [Color(hex: 0xd9824a), Color(hex: 0xa9542a)], startPoint: .top, endPoint: .bottom))
@@ -1117,10 +1120,12 @@ private struct PlateView: View {
                     .padding(7)
                 Ellipse().stroke(Color(hex: 0x2b1a10).opacity(0.55), style: StrokeStyle(lineWidth: 2, dash: [5, 4])).padding(3.5)
             }
-        )
+            .frame(width: g.size.width, height: g.size.height)
+            .padding(8).drawingGroup().padding(-8)
+        })
         .overlay(Ellipse().stroke(Color(hex: glow ? 0x7dff8a : (wrong ? Lu.coral : 0x00000000)),
                                   style: answerStroke(wrong ? .wrong : nil, width: glow ? 5 : 4)))
-        .shadow(color: glow ? Color(hex: 0x7dff8a).opacity(0.8) : .clear, radius: 12)
+        .shadow(color: glow ? Color(hex: 0x7dff8a).opacity(0.8) : .clear, radius: glow ? 12 : 0)   // no invisible shadow pass
         .contentShape(Rectangle())
     }
 }
@@ -1135,6 +1140,7 @@ private struct PolyTable: View {
             RoundedRectangle(cornerRadius: 14).fill(Color(hex: 0xb07a48)).frame(height: 8)
         }
         .clipShape(RoundedRectangle(cornerRadius: 14))
+        .drawingGroup()       // still: one cached layer under the moving plates
         .shadow(color: .black.opacity(0.5), radius: 10, y: 6)
     }
 }
@@ -1190,6 +1196,9 @@ private struct PolyCave: View {
                 LinearGradient(colors: [.clear, Color(hex: 0x1d1511).opacity(0.85)], startPoint: .top, endPoint: .bottom)
                     .frame(height: h * 0.35).frame(maxHeight: .infinity, alignment: .bottom)
             }
+            // Flattened into one cached layer: the cave never changes, so the masked sky, the
+            // gradients and the glyphs are rasterized once instead of whenever the play above redraws.
+            .drawingGroup()
         }
     }
 }

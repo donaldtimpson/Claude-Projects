@@ -776,15 +776,26 @@ private struct CRPlay: View {
 private struct CROverview: View {
     @ObservedObject var model: CircusModel
 
+    @State private var crowd = CRCrowd()
+
     var body: some View {
-        TimelineView(.animation(paused: model.phase != .playing)) { tl in
-            Canvas { ctx, size in draw(ctx, size, tl.date) }
+        // The stands, the sand, the gates and the spina are drawn once (again only when a lap
+        // turns an egg and a dolphin); a 30 Hz layer on top moves the chariots and the few fans
+        // jumping up at that moment.
+        ZStack {
+            CRCircusGround(lap: model.lap, crowd: crowd).equatable()
+            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: model.phase != .playing)) { tl in
+                Canvas { ctx, size in drawLive(ctx, size, tl.date) }
+            }
         }
         .overlay(alignment: .topLeading) { lapBadge.padding(8) }
         .overlay(alignment: .topTrailing) { placeBadge.padding(8) }
         .clipShape(RoundedRectangle(cornerRadius: 18))
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color(hex: Lu.goldLine), lineWidth: 2.5))
-        .shadow(color: .black.opacity(0.35), radius: 6, y: 3)
+        // The drop shadow hangs off a static backing card, so the moving picture above never
+        // makes the render server recompute it.
+        .background(RoundedRectangle(cornerRadius: 18).fill(Color(hex: 0xb49468))
+            .shadow(color: .black.opacity(0.35), radius: 6, y: 3))
     }
 
     private var lapBadge: some View {
@@ -815,7 +826,7 @@ private struct CROverview: View {
     }
 
     /// The loop the chariots run: straights along top and bottom, a turn round each meta.
-    private struct Loop {
+    struct Loop {
         let cx: CGFloat, cy: CGFloat, a: CGFloat, r: CGFloat
         /// Point and heading at distance `s` (laps; 0 = the bottom straight's left end) and `off` outward.
         func point(_ s: Double, off: CGFloat) -> (CGPoint, Double) {
@@ -836,25 +847,21 @@ private struct CROverview: View {
         }
     }
 
-    private func draw(_ ctx: GraphicsContext, _ size: CGSize, _ now: Date) {
+    /// The track's geometry for a frame of this size (shared by the still ground and the live layer).
+    static func geometry(_ size: CGSize) -> (pad: CGFloat, r: CGFloat, loop: Loop) {
+        let w = size.width, h = size.height
+        let pad: CGFloat = 16
+        let r = (h - 2 * pad) / 2 - 2
+        return (pad, r, Loop(cx: w / 2 + 8, cy: h / 2 + 2, a: w - 2 * pad - 2 * r - 40, r: r * 0.62))
+    }
+
+    /// Everything that stays still: the stands with the crowd at rest, the arena, ruts, gates,
+    /// finish line and the spina (its eggs and dolphins showing `done` laps).
+    static func drawGround(_ ctx: GraphicsContext, _ size: CGSize, done: Int, crowd: CRCrowd) {
         let w = size.width, h = size.height
         // The stands, packed with a crowd in the four colours.
         ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: 0xb49468)))
-        let t = now.timeIntervalSinceReferenceDate
-        var k = 0
-        for row in stride(from: CGFloat(4), to: h, by: 7) {
-            for col in stride(from: CGFloat(row.truncatingRemainder(dividingBy: 14) == 4 ? 2 : 5.5), to: w, by: 7) {
-                k += 1
-                let hue = [0xd8443a, 0x3f7fd0, 0x3f9a4a, 0xf1ece0, 0x8a5a3a, 0xe2b48a][(k * 7) % 6]
-                let bob = sin(t * 5 + Double(k)) > 0.92 ? -1.5 : 0
-                ctx.fill(Path(ellipseIn: CGRect(x: col - 2.2, y: row - 2.2 + bob, width: 4.4, height: 4.4)),
-                         with: .color(Color(hex: UInt(hue)).opacity(0.8)))
-            }
-        }
-        // The arena floor: flat at the starting-gate end (left), round at the far end (right).
-        let pad: CGFloat = 16
-        let r = (h - 2 * pad) / 2 - 2
-        let loop = Loop(cx: w / 2 + 8, cy: h / 2 + 2, a: w - 2 * pad - 2 * r - 40, r: r * 0.62)
+        let (pad, r, loop) = geometry(size)
         let arena = Path { p in
             let left = pad + 14, right = w - pad
             p.move(to: CGPoint(x: left, y: loop.cy - r))
@@ -863,6 +870,10 @@ private struct CROverview: View {
             p.addLine(to: CGPoint(x: left, y: loop.cy + r))
             p.closeSubpath()
         }
+        let cTop = loop.cy - r, cH = 2 * r
+        crowd.prepare(size, arena: arena, gates: CGRect(x: pad, y: cTop, width: 14, height: cH))
+        for (c, path) in crowd.restPaths { ctx.fill(path, with: .color(c)) }
+        // The arena floor: flat at the starting-gate end (left), round at the far end (right).
         ctx.fill(arena, with: .linearGradient(Gradient(colors: [Color(hex: 0xead09a), Color(hex: 0xd7b475)]),
                                               startPoint: CGPoint(x: 0, y: 0), endPoint: CGPoint(x: 0, y: h)))
         ctx.stroke(arena, with: .color(Color(hex: 0xf6eedc)), lineWidth: 3)
@@ -876,7 +887,6 @@ private struct CROverview: View {
             ctx.stroke(rut, with: .color(Color(hex: 0xb8925a).opacity(0.35)), lineWidth: 1)
         }
         // The starting gates (carceres): twelve arches across the flat end.
-        let cTop = loop.cy - r, cH = 2 * r
         ctx.fill(Path(CGRect(x: pad, y: cTop, width: 14, height: cH)), with: .color(Color(hex: 0xe9dfca)))
         for i in 0..<12 {
             let y = cTop + 2 + CGFloat(i) * (cH - 4) / 12
@@ -886,7 +896,22 @@ private struct CROverview: View {
         // The finish line, chalked across the bottom straight.
         let (fp, _) = loop.point(0.14, off: 0)
         ctx.fill(Path(CGRect(x: fp.x - 1.5, y: loop.cy + loop.r - 16, width: 3, height: r - loop.r + 14)), with: .color(.white.opacity(0.9)))
-        drawSpina(ctx, loop: loop, now: now)
+        drawSpina(ctx, loop: loop, done: done)
+    }
+
+    /// The moving part, 30 times a second: the fans jumping up right now, and the chariots.
+    private func drawLive(_ ctx: GraphicsContext, _ size: CGSize, _ now: Date) {
+        let t = now.timeIntervalSinceReferenceDate
+        // A jumping fan: cover the seat with the stands' colour, draw the fan 1.5 pt higher (the
+        // same dot the ground drew, lifted, as the all-in-one frame used to draw it).
+        if crowd.size == size {
+            let stand = Color(hex: 0xb49468)
+            for d in crowd.open where sin(t * 5 + Double(d.k)) > 0.92 {
+                ctx.fill(Path(ellipseIn: d.rect.insetBy(dx: -0.6, dy: -0.6)), with: .color(stand))
+                ctx.fill(Path(ellipseIn: d.rect.offsetBy(dx: 0, dy: -1.5)), with: .color(crowd.colors[d.c]))
+            }
+        }
+        let (pad, _, loop) = Self.geometry(size)
         // The chariots, back to front so the nearer don't hide under the farther.
         let teams = model.order.sorted { (model.track[$0]?.at(now) ?? 0) < (model.track[$1]?.at(now) ?? 0) }
         for tm in teams {
@@ -905,7 +930,7 @@ private struct CROverview: View {
 
     /// The spina: obelisk in the middle, seven eggs (left) and seven dolphins (right) — one egg
     /// comes down and one dolphin turns each lap — and three gilded cones (the metae) at each end.
-    private func drawSpina(_ ctx: GraphicsContext, loop: Loop, now: Date) {
+    private static func drawSpina(_ ctx: GraphicsContext, loop: Loop, done: Int) {
         let x0 = loop.cx - loop.a / 2 - 6, x1 = loop.cx + loop.a / 2 + 6
         let sp = CGRect(x: x0, y: loop.cy - 8, width: x1 - x0, height: 16)
         ctx.fill(Path(roundedRect: sp.offsetBy(dx: 0, dy: 2), cornerRadius: 4), with: .color(.black.opacity(0.25)))
@@ -913,7 +938,6 @@ private struct CROverview: View {
         ctx.stroke(Path(roundedRect: sp, cornerRadius: 4), with: .color(Color(hex: 0x9c8a6a)), lineWidth: 1)
         // Water channel down the middle (the euripus).
         ctx.fill(Path(CGRect(x: x0 + 18, y: loop.cy - 1.5, width: x1 - x0 - 36, height: 3)), with: .color(Color(hex: 0x6fb3d6).opacity(0.8)))
-        let done = model.lap
         let span = (x1 - x0) / 2 - 34
         // Eggs (left half).
         for i in 0..<7 {
@@ -924,6 +948,7 @@ private struct CROverview: View {
             if !down { ctx.stroke(Path(ellipseIn: egg), with: .color(Color(hex: 0x8a6a1a)), lineWidth: 0.8) }
         }
         // Dolphins (right half) — the ones already turned face the other way.
+        let dolphin = ctx.resolve(Text("🐬").font(.system(size: 9)))
         for i in 0..<7 {
             let x = x1 - 22 - span + CGFloat(i) * span / 7 + span / 14
             let turned = i < done
@@ -931,7 +956,7 @@ private struct CROverview: View {
             c.translateBy(x: x, y: loop.cy - 1)
             c.scaleBy(x: turned ? -1 : 1, y: 1)
             if turned { c.opacity = 0.55 }
-            c.draw(Text("🐬").font(.system(size: 9)), at: .zero)
+            c.draw(dolphin, at: .zero)
         }
         // The obelisk Augustus brought from Egypt, in the middle.
         let ob = Path { p in
@@ -978,6 +1003,55 @@ private struct CROverview: View {
         let car = CGRect(x: -7, y: -4.5, width: 8, height: 9)
         c.fill(Path(roundedRect: car, cornerRadius: 2.5), with: .color(Color(hex: crTeams[team].hex)))
         c.stroke(Path(roundedRect: car, cornerRadius: 2.5), with: .color(me ? Color(hex: Lu.gold) : .black.opacity(0.6)), lineWidth: me ? 1.6 : 0.8)
+    }
+}
+
+/// The still Circus, drawn once per lap (Equatable: a 30 Hz tick never touches it).
+private struct CRCircusGround: View, Equatable {
+    let lap: Int
+    let crowd: CRCrowd
+    static func == (a: Self, b: Self) -> Bool { a.lap == b.lap && a.crowd === b.crowd }
+    var body: some View {
+        Canvas { ctx, size in CROverview.drawGround(ctx, size, done: lap, crowd: crowd) }
+    }
+}
+
+/// The crowd's seats for one frame size: built once, then the ground fills each colour as one
+/// path, and the live layer looks only at the seats the arena doesn't cover.
+private final class CRCrowd {
+    struct Seat { let rect: CGRect; let k: Int; let c: Int }
+    let colors: [Color] = [0xd8443a, 0x3f7fd0, 0x3f9a4a, 0xf1ece0, 0x8a5a3a, 0xe2b48a].map { Color(hex: UInt($0)).opacity(0.8) }
+    private(set) var size: CGSize = .zero
+    private(set) var open: [Seat] = []
+    private(set) var restPaths: [(Color, Path)] = []
+
+    func prepare(_ size: CGSize, arena: Path, gates: CGRect) {
+        guard size != self.size else { return }
+        self.size = size
+        var paths = Array(repeating: Path(), count: colors.count)
+        var open: [Seat] = []
+        var k = 0
+        let w = size.width, h = size.height
+        // The same seats, in the same order, as the crowd has always been drawn.
+        for row in stride(from: CGFloat(4), to: h, by: 7) {
+            for col in stride(from: CGFloat(row.truncatingRemainder(dividingBy: 14) == 4 ? 2 : 5.5), to: w, by: 7) {
+                k += 1
+                let c = (k * 7) % 6
+                let rect = CGRect(x: col - 2.2, y: row - 2.2, width: 4.4, height: 4.4)
+                paths[c].addEllipse(in: rect)
+                // Can a jump be seen here? Not if the arena (with its rim) or the gates cover it.
+                let reach = rect.insetBy(dx: -3, dy: -4.5)
+                let pts = [CGPoint(x: reach.midX, y: reach.midY), CGPoint(x: reach.minX, y: reach.minY), CGPoint(x: reach.maxX, y: reach.minY),
+                           CGPoint(x: reach.minX, y: reach.maxY), CGPoint(x: reach.maxX, y: reach.maxY),
+                           CGPoint(x: reach.midX, y: reach.minY), CGPoint(x: reach.midX, y: reach.maxY),
+                           CGPoint(x: reach.minX, y: reach.midY), CGPoint(x: reach.maxX, y: reach.midY)]
+                if !reach.intersects(gates) && !pts.contains(where: { arena.contains($0) }) {
+                    open.append(Seat(rect: rect, k: k, c: c))
+                }
+            }
+        }
+        self.open = open
+        restPaths = zip(colors, paths).map { ($0, $1) }
     }
 }
 
@@ -1109,7 +1183,7 @@ private struct CRTrack: View {
     var body: some View {
         let w = size.width, h = size.height
         let near = h - 92
-        TimelineView(.animation(paused: model.phase != .playing)) { tl in
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: model.phase != .playing)) { tl in
             let now = tl.date
             let t = now.timeIntervalSinceReferenceDate
             let moving = model.stage == .asking || model.stage == .charging || model.stage == .result
@@ -1122,10 +1196,14 @@ private struct CRTrack: View {
                 .map { ($0, model.depth[$0]?.at(now) ?? -1) }
                 .sorted { $0.1 > $1.1 }
             ZStack {
+                // The sand, barrier, ruts and spina never move: drawn once, outside the clock.
+                CRTrackStill(size: size, top: false).equatable()
                 Canvas { ctx, _ in
                     let roll = moving ? t * (fast ? 1.5 : 0.8) : 0
-                    drawTrack(ctx, w: w, h: h, near: near, roll: roll)
-                    drawSpina(ctx, w: w, h: h, near: near)
+                    drawStones(ctx, w: w, h: h, roll: roll)
+                }
+                CRTrackStill(size: size, top: true).equatable()
+                Canvas { ctx, _ in
                     for (tm, D) in rivals where D > gD { drawRival(ctx, team: tm, D: D, w: w, near: near, t: t) }
                     if showGates { drawGates(ctx, w: w, near: near, D: gD) }
                     for (tm, D) in rivals where D <= gD && D > -0.45 { drawRival(ctx, team: tm, D: D, w: w, near: near, t: t) }
@@ -1193,21 +1271,26 @@ private struct CRTrack: View {
         let off = (x - w / 2 - 14) / laneWidth(w) + CGFloat(model.lanes - 1) / 2
         return Double(max(0, min(CGFloat(model.lanes - 1), off)))
     }
-    private func scale(_ D: Double) -> CGFloat { farScale + (1 - farScale) * CGFloat(1 - D) }
+    private func scale(_ D: Double) -> CGFloat { Self.sScale(D) }
+    private func y(_ depth: Double, near: CGFloat) -> CGFloat { Self.sY(depth, near: near) }
+    private func edges(_ yy: CGFloat, w: CGFloat, h: CGFloat) -> (CGFloat, CGFloat) { Self.sEdges(yy, w: w, h: h) }
+    private static let farK: CGFloat = 0.3
+    fileprivate static func sScale(_ D: Double) -> CGFloat { farK + (1 - farK) * CGFloat(1 - D) }
     /// Screen y for a depth (1 far … 0 near; negative = beside / behind us).
-    private func y(_ depth: Double, near: CGFloat) -> CGFloat {
+    fileprivate static func sY(_ depth: Double, near: CGFloat) -> CGFloat {
         let p = pow(max(0, 1 - depth), 1.6)
         return 8 + (near - 8) * CGFloat(p)
     }
-    private func edges(_ yy: CGFloat, w: CGFloat, h: CGFloat) -> (CGFloat, CGFloat) {
+    fileprivate static func sEdges(_ yy: CGFloat, w: CGFloat, h: CGFloat) -> (CGFloat, CGFloat) {
         let f = yy / h
-        let farHalf = w * 0.46 * farScale, nearHalf = w * 0.56
+        let farHalf = w * 0.46 * farK, nearHalf = w * 0.56
         let half = farHalf + (nearHalf - farHalf) * f
         return (w / 2 + 14 - half, w / 2 + 14 + half)
     }
 
-    private func drawTrack(_ ctx: GraphicsContext, w: CGFloat, h: CGFloat, near: CGFloat, roll: Double) {
-        let (l0, r0) = edges(0, w: w, h: h), (l1, r1) = edges(h, w: w, h: h)
+    /// The still ground under the stones: the sand and the white outer barrier.
+    fileprivate static func drawSand(_ ctx: GraphicsContext, w: CGFloat, h: CGFloat) {
+        let (l0, r0) = sEdges(0, w: w, h: h), (l1, r1) = sEdges(h, w: w, h: h)
         var sand = Path()
         sand.move(to: CGPoint(x: l0, y: 0)); sand.addLine(to: CGPoint(x: r0, y: 0))
         sand.addLine(to: CGPoint(x: r1, y: h)); sand.addLine(to: CGPoint(x: l1, y: h)); sand.closeSubpath()
@@ -1217,7 +1300,11 @@ private struct CRTrack: View {
         var rail = Path()
         rail.move(to: CGPoint(x: r0, y: 0)); rail.addLine(to: CGPoint(x: r1, y: h))
         ctx.stroke(rail, with: .color(Color(hex: 0xf4ecda)), lineWidth: 6)
-        // Ruts and stones streaming past.
+    }
+
+    /// Ruts and stones streaming past (the moving part of the ground).
+    private func drawStones(_ ctx: GraphicsContext, w: CGFloat, h: CGFloat, roll: Double) {
+        let stone = Color(hex: 0xa98552).opacity(0.55)
         for j in 0..<18 {
             let f = (Double(j) / 18 + roll + Double(j % 3) * 0.13).truncatingRemainder(dividingBy: 1)
             let d = 1 - f
@@ -1225,13 +1312,15 @@ private struct CRTrack: View {
             let s = scale(d)
             let p = CGPoint(x: w / 2 + 14 + CGFloat(lx) * w * 0.4 * s, y: y(d, near: h))
             let r = 1.5 + 3.5 * CGFloat(1 - d)
-            ctx.fill(Path(ellipseIn: CGRect(x: p.x - r * 1.6, y: p.y - r / 2, width: r * 3.2, height: r)),
-                     with: .color(Color(hex: 0xa98552).opacity(0.55)))
+            ctx.fill(Path(ellipseIn: CGRect(x: p.x - r * 1.6, y: p.y - r / 2, width: r * 3.2, height: r)), with: .color(stone))
         }
-        // Wheel ruts (long faint lines).
+    }
+
+    /// The still ground over the stones: the long faint wheel ruts.
+    fileprivate static func drawRuts(_ ctx: GraphicsContext, w: CGFloat, h: CGFloat) {
         for k in [-0.55, -0.18, 0.18, 0.55] {
             var rut = Path()
-            rut.move(to: CGPoint(x: w / 2 + 14 + CGFloat(k) * w * 0.4 * farScale, y: 8))
+            rut.move(to: CGPoint(x: w / 2 + 14 + CGFloat(k) * w * 0.4 * farK, y: 8))
             rut.addLine(to: CGPoint(x: w / 2 + 14 + CGFloat(k) * w * 0.4, y: h))
             ctx.stroke(rut, with: .color(Color(hex: 0xb38a50).opacity(0.25)), lineWidth: 2)
         }
@@ -1239,8 +1328,8 @@ private struct CRTrack: View {
 
     /// The spina runs along our left: a marble wall with statues, Augustus's obelisk, and the
     /// three gilded cones of the meta where the track turns at the far end.
-    private func drawSpina(_ ctx: GraphicsContext, w: CGFloat, h: CGFloat, near: CGFloat) {
-        let (l0, _) = edges(0, w: w, h: h), (l1, _) = edges(h, w: w, h: h)
+    fileprivate static func drawSpina(_ ctx: GraphicsContext, w: CGFloat, h: CGFloat, near: CGFloat) {
+        let (l0, _) = sEdges(0, w: w, h: h), (l1, _) = sEdges(h, w: w, h: h)
         let topH0: CGFloat = 5, topH1: CGFloat = 60
         // Side face of the wall.
         var face = Path()
@@ -1252,8 +1341,8 @@ private struct CRTrack: View {
         // Panels on the wall.
         for k in 1..<8 {
             let d = Double(k) / 8
-            let yy = y(1 - d, near: h)
-            let (lx, _) = edges(yy, w: w, h: h)
+            let yy = sY(1 - d, near: h)
+            let (lx, _) = sEdges(yy, w: w, h: h)
             let hh = topH0 + (topH1 - topH0) * yy / h
             var seam = Path()
             seam.move(to: CGPoint(x: lx, y: yy)); seam.addLine(to: CGPoint(x: lx - hh * 0.55, y: yy - hh))
@@ -1261,9 +1350,9 @@ private struct CRTrack: View {
         }
         // A statue and the obelisk standing on the spina.
         for (D, tall, isObelisk) in [(0.78, 110.0, true), (0.5, 46.0, false), (0.28, 52.0, false)] {
-            let yy = y(D, near: h)
-            let (lx, _) = edges(yy, w: w, h: h)
-            let s = scale(D)
+            let yy = sY(D, near: h)
+            let (lx, _) = sEdges(yy, w: w, h: h)
+            let s = sScale(D)
             let hh = topH0 + (topH1 - topH0) * yy / h
             let base = CGPoint(x: lx - hh * 0.3, y: yy - hh * 0.55)
             if isObelisk {
@@ -1413,6 +1502,24 @@ private struct CRTrack: View {
     }
 }
 
+/// The driver's view's still ground: the sand and barrier (under the stones), or the long ruts
+/// and the spina (over them). Equatable on its size, so the track's 30 Hz tick never redraws it.
+private struct CRTrackStill: View, Equatable {
+    let size: CGSize
+    let top: Bool
+    var body: some View {
+        Canvas { ctx, _ in
+            let w = size.width, h = size.height
+            if top {
+                CRTrack.drawRuts(ctx, w: w, h: h)
+                CRTrack.drawSpina(ctx, w: w, h: h, near: h - 92)
+            } else {
+                CRTrack.drawSand(ctx, w: w, h: h)
+            }
+        }
+    }
+}
+
 /// Our own chariot from behind: two horses, the car and the driver in our team's colours.
 private struct CRChariot: View {
     let team: Int
@@ -1522,7 +1629,7 @@ private struct CRCheer: View {
 private struct CRMappa: View {
     let goAt: Date
     var body: some View {
-        TimelineView(.animation) { tl in
+        TimelineView(.animation(minimumInterval: 1.0 / 30)) { tl in
             let f = max(0, min(1, 1 - goAt.timeIntervalSince(tl.date) / 1.4))
             let after = tl.date >= goAt
             ZStack {

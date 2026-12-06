@@ -598,33 +598,53 @@ struct AgrippaMapView: View {
     }
 
     private func boardView(_ size: CGSize) -> some View {
-        TimelineView(.animation(paused: m.phase != .playing)) { tl in
-            let now = tl.date
+        // The sheet is still almost all the time: it's an Equatable layer drawn only when a piece
+        // lands or the board changes. Only a stamp, a flash or a wrong piece sliding home moves,
+        // on a 30 Hz layer that runs while one of them is playing and then stops.
+        let until = m.phase == .playing ? liveUntil : .distantPast
+        return ZStack {
             ZStack {
-                Canvas { ctx, sz in drawBoard(&ctx, LH.Camera(m.board.region, sz), now) }
-                    // Tap-to-place: with a piece picked in the tray, a tap on the map puts it there.
-                    .contentShape(Rectangle())
-                    .gesture(SpatialTapGesture().onEnded { v in placePicked(at: v.location) })
-                    .accessibilityIdentifier("agrippa.map")
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(hex: 0x6b4a1f), lineWidth: 4))
-                    .shadow(color: .black.opacity(0.45), radius: 10, y: 6)
-                if m.sealed {
-                    ZStack {
-                        Circle().fill(RadialGradient(colors: [Color(hex: 0xd8473a), Color(hex: 0x8e1f17)], center: .center, startRadius: 2, endRadius: 46))
-                            .frame(width: 92, height: 92)
-                        Circle().stroke(Color(hex: 0x6e140e), lineWidth: 3).frame(width: 70, height: 70)
-                        Text("SPQR").font(luSerif(18, .black)).foregroundStyle(Color(hex: 0xffd9c9))
-                    }
-                    .rotationEffect(.degrees(-12))
-                    .position(x: size.width - 64, y: size.height - 64)
-                    .transition(.scale(scale: 2.4).combined(with: .opacity))
+                APSheet(board: m.board, boardID: m.boardID, placed: m.placed, wrongLand: m.wrongLand,
+                        holeAlpha: m.holeAlpha, size: size).equatable()
+                TimelineView(APFrames(until: until)) { tl in
+                    Canvas { ctx, sz in drawLive(&ctx, LH.Camera(m.board.region, sz), tl.date) }
                 }
+                .id(until)
+            }
+                // Tap-to-place: with a piece picked in the tray, a tap on the map puts it there.
+                .contentShape(Rectangle())
+                .gesture(SpatialTapGesture().onEnded { v in placePicked(at: v.location) })
+                .accessibilityIdentifier("agrippa.map")
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(hex: 0x6b4a1f), lineWidth: 4))
+                // The shadow hangs off a still backing card, never off the moving layer.
+                .background(RoundedRectangle(cornerRadius: 10).fill(Color(hex: 0xb9d3cf))
+                    .shadow(color: .black.opacity(0.45), radius: 10, y: 6))
+            if m.sealed {
+                ZStack {
+                    Circle().fill(RadialGradient(colors: [Color(hex: 0xd8473a), Color(hex: 0x8e1f17)], center: .center, startRadius: 2, endRadius: 46))
+                        .frame(width: 92, height: 92)
+                    Circle().stroke(Color(hex: 0x6e140e), lineWidth: 3).frame(width: 70, height: 70)
+                    Text("SPQR").font(luSerif(18, .black)).foregroundStyle(Color(hex: 0xffd9c9))
+                }
+                .rotationEffect(.degrees(-12))
+                .position(x: size.width - 64, y: size.height - 64)
+                .transition(.scale(scale: 2.4).combined(with: .opacity))
             }
         }
     }
 
-    private func drawBoard(_ ctx: inout GraphicsContext, _ cam: LH.Camera, _ now: Date) {
+    /// When the last thing moving on the sheet (a flash, a stamp, a sliding piece) is done.
+    private var liveUntil: Date {
+        var t = Date.distantPast
+        if let f = m.flash { t = max(t, f.at.addingTimeInterval(f.wrong ? 1.6 : 0.6)) }
+        if let fl = m.flyer { t = max(t, fl.start.addingTimeInterval(0.8)) }
+        return t
+    }
+
+    /// The still sheet: sea, grid, lands, holes and placed pieces, the names written on them, the rose.
+    fileprivate static func drawSheet(_ ctx: inout GraphicsContext, _ cam: LH.Camera, board b: APBoard, placed: Set<String>,
+                                      wrongLand: String?, holeA: Double) {
         let full = CGRect(origin: .zero, size: cam.size)
         // Sea: a sepia-blue wash on parchment.
         ctx.fill(Path(full), with: .linearGradient(Gradient(colors: [Color(hex: 0xb9d3cf), Color(hex: 0x9fc1c0)]),
@@ -632,11 +652,10 @@ struct AgrippaMapView: View {
         var c = ctx
         cam.apply(&c)
         let line = 0.8 / cam.scale
-        let b = m.board
         let landHex: UInt = 0xe8d7ae
         let border = Color(hex: 0x7a5a36).opacity(0.6)
         LH.drawGrid(c, step: b.continentBoard ? 30 : 10, alpha: 0.18, line: line, color: Color(hex: 0x3b5a66))
-        let unplaced = b.pieces.filter { !m.placed.contains($0.id) }.flatMap(\.parts)
+        let unplaced = b.pieces.filter { !placed.contains($0.id) }.flatMap(\.parts)
         switch b.mode {
         case .blank:
             // Coastlines only: stroke every land first, then fill them all over it — the shared
@@ -657,15 +676,12 @@ struct AgrippaMapView: View {
             c.fill(LH.antarctica, with: .color(Color(hex: 0xeef4f2)))
         }
         // NAMES: the land a wrong tag landed on blushes.
-        if let w = m.wrongLand, let land = GeoAtlas.countries.first(where: { $0.name == w }) {
+        if let w = wrongLand, let land = GeoAtlas.countries.first(where: { $0.name == w }) {
             c.fill(land.path, with: .color(Color(hex: Lu.coral).opacity(0.55)))
         }
         // Holes and placed pieces.
-        let holeA = m.holeAlpha
-        let pulse = 0.5 + 0.5 * sin(now.timeIntervalSinceReferenceDate * 6)
         for p in b.pieces {
-            let isPlaced = m.placed.contains(p.id)
-            if isPlaced {
+            if placed.contains(p.id) {
                 apFill(c, p.parts, .color(Color(hex: apPieceHex(p, b))))
                 apStroke(c, p.parts, Color(hex: 0x4a2f12), StrokeStyle(lineWidth: line * 1.3, lineJoin: .round))
             } else if b.mode == .holes {
@@ -674,13 +690,40 @@ struct AgrippaMapView: View {
                 apFill(c, p.parts, .color(Color(hex: 0x5b4127).opacity(0.55 * holeA)))
                 apStroke(c, p.parts, Color(hex: 0x3b2410).opacity(holeA), StrokeStyle(lineWidth: line * 1.8, dash: [4 / cam.scale, 3 / cam.scale]))
             }
-            if let f = m.flash, f.id == p.id {
-                let age = now.timeIntervalSince(f.at)
-                if age < (f.wrong ? 1.6 : 0.6) {
-                    let a = f.wrong ? (0.4 + 0.5 * pulse) : (1 - age / 0.6)
-                    apFill(c, p.parts, .color(Color(hex: f.wrong ? Lu.mint : 0xffffff).opacity(a * 0.75)))
-                    apStroke(c, p.parts, Color(hex: f.wrong ? 0x2e7d32 : 0xfff3c4).opacity(a), StrokeStyle(lineWidth: line * 3))
-                }
+        }
+        // NAMES: the placed names, written on their lands (view space, so they stay readable).
+        if b.mode == .names {
+            for p in b.pieces where placed.contains(p.id) { apLabel(ctx, cam, p, at: p.home, hex: 0x9c7b33) }
+        }
+        // Compass rose in the corner (decoration).
+        let rc = CGPoint(x: 34, y: cam.size.height - 34)
+        for k in 0..<4 {
+            let a = Double(k) * .pi / 2
+            var p = Path()
+            p.move(to: CGPoint(x: rc.x + CGFloat(sin(a)) * 24, y: rc.y - CGFloat(cos(a)) * 24))
+            p.addLine(to: CGPoint(x: rc.x + CGFloat(sin(a + .pi / 2)) * 5, y: rc.y - CGFloat(cos(a + .pi / 2)) * 5))
+            p.addLine(to: CGPoint(x: rc.x + CGFloat(sin(a - .pi / 2)) * 5, y: rc.y - CGFloat(cos(a - .pi / 2)) * 5))
+            p.closeSubpath()
+            ctx.fill(p, with: .color(Color(hex: k == 0 ? 0xa8321f : 0x5b4127).opacity(0.75)))
+        }
+        ctx.draw(ctx.resolve(Text("N").font(luFont(11, .black)).foregroundColor(Color(hex: 0xa8321f))), at: CGPoint(x: rc.x, y: rc.y - 32))
+    }
+
+    /// What moves over the still sheet: a piece's flash, the stamp's ink ring, a wrong piece (or tag) sliding home.
+    private func drawLive(_ ctx: inout GraphicsContext, _ cam: LH.Camera, _ now: Date) {
+        var c = ctx
+        cam.apply(&c)
+        let line = 0.8 / cam.scale
+        let b = m.board
+        let pulse = 0.5 + 0.5 * sin(now.timeIntervalSinceReferenceDate * 6)
+        if let f = m.flash, let p = b.pieces.first(where: { $0.id == f.id }) {
+            let age = now.timeIntervalSince(f.at)
+            if age < (f.wrong ? 1.6 : 0.6) {
+                let a = f.wrong ? (0.4 + 0.5 * pulse) : (1 - age / 0.6)
+                apFill(c, p.parts, .color(Color(hex: f.wrong ? Lu.mint : 0xffffff).opacity(a * 0.75)))
+                apStroke(c, p.parts, Color(hex: f.wrong ? 0x2e7d32 : 0xfff3c4).opacity(a), StrokeStyle(lineWidth: line * 3))
+                // Its name stays written over the flash, as on the sheet.
+                if b.mode == .names && m.placed.contains(p.id) { Self.apLabel(ctx, cam, p, at: p.home, hex: 0x9c7b33) }
             }
         }
         // A piece stamped home: an ink ring slams out from it, with a ring of short ink strokes.
@@ -703,12 +746,11 @@ struct AgrippaMapView: View {
             }
         }
         // A wrong piece (or tag) sliding to its home.
-        var flying: (APPiece, CGPoint)?
         if let fl = m.flyer, let p = b.pieces.first(where: { $0.id == fl.piece }) {
             let t = LH.smooth(now.timeIntervalSince(fl.start) / 0.8)
             let dx = (fl.from.x - p.home.x) * (1 - t), dy = (fl.from.y - p.home.y) * (1 - t)
             if b.mode == .names {
-                flying = (p, CGPoint(x: p.home.x + dx, y: p.home.y + dy))
+                Self.apLabel(ctx, cam, p, at: CGPoint(x: p.home.x + dx, y: p.home.y + dy), hex: Lu.coral)
             } else {
                 var mc = c
                 mc.translateBy(x: dx, y: dy)
@@ -716,32 +758,17 @@ struct AgrippaMapView: View {
                 apStroke(mc, p.parts, Color(hex: Lu.coral), StrokeStyle(lineWidth: line * 2.5))
             }
         }
-        // NAMES: the placed names, written on their lands (view space, so they stay readable).
-        if b.mode == .names {
-            func label(_ p: APPiece, at mp: CGPoint, hex: UInt) {
-                let v = cam.view(mp)
-                let t = ctx.resolve(Text("\(p.badge) \(p.name)").font(luFont(13, .heavy)).foregroundColor(Color(hex: lhInk)))
-                let s = t.measure(in: CGSize(width: 300, height: 40))
-                let r = CGRect(x: v.x - s.width / 2 - 6, y: v.y - s.height / 2 - 3, width: s.width + 12, height: s.height + 6)
-                ctx.fill(Path(roundedRect: r, cornerRadius: r.height / 2), with: .color(Color(hex: 0xfbf0d6).opacity(0.95)))
-                ctx.stroke(Path(roundedRect: r, cornerRadius: r.height / 2), with: .color(Color(hex: hex)), lineWidth: 1.5)
-                ctx.draw(t, at: v)
-            }
-            for p in b.pieces where m.placed.contains(p.id) { label(p, at: p.home, hex: 0x9c7b33) }
-            if let (p, at) = flying { label(p, at: at, hex: Lu.coral) }
-        }
-        // Compass rose in the corner (decoration).
-        let rc = CGPoint(x: 34, y: cam.size.height - 34)
-        for k in 0..<4 {
-            let a = Double(k) * .pi / 2
-            var p = Path()
-            p.move(to: CGPoint(x: rc.x + CGFloat(sin(a)) * 24, y: rc.y - CGFloat(cos(a)) * 24))
-            p.addLine(to: CGPoint(x: rc.x + CGFloat(sin(a + .pi / 2)) * 5, y: rc.y - CGFloat(cos(a + .pi / 2)) * 5))
-            p.addLine(to: CGPoint(x: rc.x + CGFloat(sin(a - .pi / 2)) * 5, y: rc.y - CGFloat(cos(a - .pi / 2)) * 5))
-            p.closeSubpath()
-            ctx.fill(p, with: .color(Color(hex: k == 0 ? 0xa8321f : 0x5b4127).opacity(0.75)))
-        }
-        ctx.draw(ctx.resolve(Text("N").font(luFont(11, .black)).foregroundColor(Color(hex: 0xa8321f))), at: CGPoint(x: rc.x, y: rc.y - 32))
+    }
+
+    /// A name written on its land (NAMES boards), in view space.
+    fileprivate static func apLabel(_ ctx: GraphicsContext, _ cam: LH.Camera, _ p: APPiece, at mp: CGPoint, hex: UInt) {
+        let v = cam.view(mp)
+        let t = ctx.resolve(Text("\(p.badge) \(p.name)").font(luFont(13, .heavy)).foregroundColor(Color(hex: lhInk)))
+        let s = t.measure(in: CGSize(width: 300, height: 40))
+        let r = CGRect(x: v.x - s.width / 2 - 6, y: v.y - s.height / 2 - 3, width: s.width + 12, height: s.height + 6)
+        ctx.fill(Path(roundedRect: r, cornerRadius: r.height / 2), with: .color(Color(hex: 0xfbf0d6).opacity(0.95)))
+        ctx.stroke(Path(roundedRect: r, cornerRadius: r.height / 2), with: .color(Color(hex: hex)), lineWidth: 1.5)
+        ctx.draw(t, at: v)
     }
 
     // MARK: Tray
@@ -866,6 +893,42 @@ struct AgrippaMapView: View {
                 .position(x: dragAt.x, y: dragAt.y - lift)
                 .allowsHitTesting(false)
             }
+        }
+    }
+}
+
+/// The still map sheet (Equatable: redrawn only when a piece lands or the board changes).
+private struct APSheet: View, Equatable {
+    let board: APBoard
+    let boardID: Int
+    let placed: Set<String>
+    let wrongLand: String?
+    let holeAlpha: Double
+    let size: CGSize
+    static func == (a: Self, b: Self) -> Bool {
+        a.boardID == b.boardID && a.placed == b.placed && a.wrongLand == b.wrongLand && a.holeAlpha == b.holeAlpha && a.size == b.size
+            && a.board.mode == b.board.mode && a.board.region == b.board.region
+    }
+    var body: some View {
+        Canvas { ctx, sz in
+            AgrippaMapView.drawSheet(&ctx, LH.Camera(board.region, sz), board: board, placed: placed, wrongLand: wrongLand, holeA: holeAlpha)
+        }
+    }
+}
+
+/// 30 frames a second until `until`, then one last frame and stop: a layer that animates only
+/// while something on it is moving.
+private struct APFrames: TimelineSchedule {
+    let until: Date
+    func entries(from start: Date, mode: TimelineScheduleMode) -> AnyIterator<Date> {
+        var next = start
+        var done = false
+        return AnyIterator {
+            guard !done else { return nil }
+            let d = next
+            if d >= until { done = true }
+            next = d.addingTimeInterval(1.0 / 30)
+            return d
         }
     }
 }

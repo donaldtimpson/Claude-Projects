@@ -624,14 +624,27 @@ struct PigeonPostView: View {
 
     // MARK: The map
     private func mapArea(_ size: CGSize) -> some View {
-        TimelineView(.animation(paused: m.phase != .playing)) { tl in
+        // 30 Hz, and only the moving things are redrawn on a tick: the chart itself (land, grid,
+        // compass, labels) is an Equatable layer that redraws only when the camera or the letter
+        // changes; the wave marks are a still pattern slid sideways; the ship and Pippa are views.
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: m.phase != .playing)) { tl in
             let now = tl.date
             let cam = LH.Camera(mapCam(currentCam(now), size), size)
             ZStack {
-                Canvas { ctx, sz in draw(&ctx, LH.Camera(cam.rect, sz), now) }
+                ZStack {
+                    LinearGradient(colors: [Color(hex: 0x6fb6d6), Color(hex: 0x3f87b3)], startPoint: .top, endPoint: .bottom)
+                    PPWaves(rect: cam.rect, size: size).equatable()
+                        .offset(x: PPWaves.drift(now) * cam.scale - PPWaves.step * cam.scale)
+                    PPChart(rect: cam.rect, size: size, task: m.task, taskID: m.taskID, reveal: m.reveal,
+                            tint: m.tintAlpha, wrong: m.wrongCountry).equatable()
+                    ppShip(cam, now)
+                }
+                    .frame(width: size.width, height: size.height)
                     .clipShape(RoundedRectangle(cornerRadius: 18))
                     .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color(hex: 0x9c7b33), lineWidth: 3))
-                    .shadow(color: .black.opacity(0.35), radius: 8, y: 4)
+                    // The shadow hangs off a still backing card, not the moving chart.
+                    .background(RoundedRectangle(cornerRadius: 18).fill(Color(hex: 0x3f87b3))
+                        .shadow(color: .black.opacity(0.35), radius: 8, y: 4))
                     .contentShape(Rectangle())
                     .gesture(SpatialTapGesture().onEnded { v in
                         m.send(to: cam.map(v.location), tol: 12 / cam.scale)
@@ -753,7 +766,7 @@ struct PigeonPostView: View {
     // MARK: Drawing the map
     /// When the whole world sits in a tall frame, the open sea above the Arctic gets an old chart's
     /// furniture: a compass rose (north up) on the left and a little ship on the right.
-    private func drawNorthSea(_ c: GraphicsContext, vis: CGRect, now: Date) {
+    fileprivate static func drawNorthSea(_ c: GraphicsContext, vis: CGRect) {
         let room = LH.world.minY - vis.minY           // map units of sea above the drawn world
         guard room > 70 else { return }
         // A tall frame (a phone) has room for the chart's title scroll as well.
@@ -782,17 +795,32 @@ struct PigeonPostView: View {
         rc.fill(Path(ellipseIn: CGRect(x: -r * 0.07, y: -r * 0.07, width: r * 0.14, height: r * 0.14)), with: .color(Color(hex: 0x9c7b33)))
         rc.draw(Text("N").font(.system(size: r * 0.34, weight: .black, design: .serif)).foregroundColor(ink),
                 at: CGPoint(x: 0, y: -r * 1.18))
-        // A ship bobbing along the top of the chart.
-        let bob = CGFloat(sin(now.timeIntervalSinceReferenceDate * 1.3)) * 3
-        var sc = c
-        sc.translateBy(x: LH.world.maxX - 190, y: cy + bob)
-        sc.rotate(by: .degrees(sin(now.timeIntervalSinceReferenceDate * 1.1) * 3))
-        sc.draw(Text("⛵").font(.system(size: r * 0.9)), at: .zero)
+    }
+
+    /// The north sea's geometry (nil when there's no room for it): where the rose and ship sit, and their size.
+    fileprivate static func northSea(_ vis: CGRect) -> (cy: CGFloat, r: CGFloat)? {
+        let room = LH.world.minY - vis.minY
+        guard room > 70 else { return nil }
+        let titled = room > 260
+        return (vis.minY + room * (titled ? 0.64 : 0.55), min(150, room * (titled ? 0.2 : 0.36)))
+    }
+
+    /// A ship bobbing along the top of the chart (a view over the still chart, so only it moves).
+    @ViewBuilder private func ppShip(_ cam: LH.Camera, _ now: Date) -> some View {
+        if let (cy, r) = Self.northSea(cam.visible) {
+            let t = now.timeIntervalSinceReferenceDate
+            let bob = CGFloat(sin(t * 1.3)) * 3
+            Text("⛵").font(.system(size: r * 0.9 * cam.scale))
+                .fixedSize()
+                .rotationEffect(.degrees(sin(t * 1.1) * 3))
+                .position(cam.view(CGPoint(x: LH.world.maxX - 190, y: cy + bob)))
+                .allowsHitTesting(false)
+        }
     }
 
     /// A parchment scroll across the top of the chart: ORBIS TERRARUM ("the circle of the lands",
     /// the Romans' name for the whole world).
-    private func drawCartouche(_ c: GraphicsContext, at p: CGPoint, size fs: CGFloat) {
+    private static func drawCartouche(_ c: GraphicsContext, at p: CGPoint, size fs: CGFloat) {
         let text = c.resolve(Text("ORBIS TERRARUM").font(.system(size: fs, weight: .bold, design: .serif))
             .foregroundColor(Color(hex: lhInk)))
         let tw = text.measure(in: CGSize(width: 2000, height: 400)).width
@@ -815,39 +843,18 @@ struct PigeonPostView: View {
         c.draw(text, at: CGPoint(x: p.x, y: p.y + fs * 0.04))
     }
 
-    private func draw(_ ctx: inout GraphicsContext, _ cam: LH.Camera, _ now: Date) {
-        let full = CGRect(origin: .zero, size: cam.size)
-        ctx.fill(Path(full), with: .linearGradient(Gradient(colors: [Color(hex: 0x6fb6d6), Color(hex: 0x3f87b3)]),
-                                                   startPoint: .zero, endPoint: CGPoint(x: 0, y: cam.size.height)))
+    /// The still chart over the sea and its waves: grid, compass rose, lands, the reveal, labels.
+    fileprivate static func drawChart(_ ctx: inout GraphicsContext, _ cam: LH.Camera, task: PPTask, reveal: Bool, tint: Double, wrong: String?) {
         var c = ctx
         cam.apply(&c)
         let line = 0.7 / cam.scale
-        let task = m.task
-        let reveal = m.reveal
-        let tint = m.tintAlpha
         let vis = cam.visible
-
-        // Gentle wave marks on open water (old-map charm).
-        let wave = Color.white.opacity(0.18)
-        let step: CGFloat = 60
-        var y = floor(vis.minY / step) * step
-        let drift = CGFloat(now.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 8) / 8) * step
-        while y < vis.maxY {
-            var x = floor(vis.minX / step) * step - step + drift
-            while x < vis.maxX {
-                var p = Path()
-                p.move(to: CGPoint(x: x, y: y + 6)); p.addQuadCurve(to: CGPoint(x: x + 14, y: y + 6), control: CGPoint(x: x + 7, y: y))
-                c.stroke(p, with: .color(wave), lineWidth: 1.4 / cam.scale)
-                x += step
-            }
-            y += step / 2
-        }
 
         // Lat/long grid: always faint, clearer on lat/long letters.
         var isLatLon = false
         if case .latlon = task.target { isLatLon = true }
         LH.drawGrid(c, step: isLatLon ? 15 : 30, alpha: isLatLon ? 0.35 : 0.12, line: line * (isLatLon ? 1.4 : 1), color: .white)
-        drawNorthSea(c, vis: vis, now: now)
+        drawNorthSea(c, vis: vis)
 
         // Land.
         let land = Color(hex: 0xe9dcb8)
@@ -859,7 +866,6 @@ struct PigeonPostView: View {
         // On the reveal the other lands go plain, so the green answer can't be mistaken for a tint
         // (North America's own colour is a green too).
         for k in LH.continents { tints[k] = tint > 0.2 && !reveal ? land.mix(Color(hex: LH.hex(k)), tint * 0.85) : land }
-        let wrong = m.wrongCountry
         LH.drawLand(c, visible: vis, line: line) { country, cont in
             if reveal, let answerCountry, country.name == answerCountry { return Color(hex: Lu.mint) }
             if reveal, let answerContinent, cont == answerContinent { return Color(hex: Lu.mint) }
@@ -924,6 +930,60 @@ struct PigeonPostView: View {
                 ctx.draw(ctx.resolve(Text(ppLon(lon)).font(luFont(13, .heavy)).foregroundColor(Color(hex: lhInk))),
                          at: CGPoint(x: p.x, y: yy))
             }
+        }
+    }
+}
+
+/// The wave marks on open water, drawn once for a camera and slid sideways by `drift` (they
+/// repeat every `step`, so the slide is seamless). One spare column on the left covers the slide.
+private struct PPWaves: View, Equatable {
+    let rect: CGRect
+    let size: CGSize
+    static let step: CGFloat = 60
+    /// How far the marks have drifted (map units), on an 8 s loop.
+    static func drift(_ now: Date) -> CGFloat { CGFloat(now.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 8) / 8) * step }
+    var body: some View {
+        let cam = LH.Camera(rect, size)
+        let spare = Self.step * cam.scale
+        Canvas { ctx, _ in
+            var c = ctx
+            c.translateBy(x: spare, y: 0)
+            cam.apply(&c)
+            let vis = cam.visible
+            let wave = Color.white.opacity(0.18)
+            let step = Self.step
+            var y = floor(vis.minY / step) * step
+            var marks = Path()
+            while y < vis.maxY {
+                var x = floor(vis.minX / step) * step - step
+                while x < vis.maxX {
+                    marks.move(to: CGPoint(x: x, y: y + 6)); marks.addQuadCurve(to: CGPoint(x: x + 14, y: y + 6), control: CGPoint(x: x + 7, y: y))
+                    x += step
+                }
+                y += step / 2
+            }
+            c.stroke(marks, with: .color(wave), lineWidth: 1.4 / cam.scale)
+        }
+        .frame(width: size.width + spare, height: size.height)
+        .frame(width: size.width, height: size.height, alignment: .leading)
+    }
+}
+
+/// The chart: redrawn only when the camera or what it shows changes (never on a plain tick).
+private struct PPChart: View, Equatable {
+    let rect: CGRect
+    let size: CGSize
+    let task: PPTask
+    let taskID: Int
+    let reveal: Bool
+    let tint: Double
+    let wrong: String?
+    static func == (a: Self, b: Self) -> Bool {
+        a.rect == b.rect && a.size == b.size && a.taskID == b.taskID && a.reveal == b.reveal && a.tint == b.tint && a.wrong == b.wrong
+    }
+    var body: some View {
+        Canvas { ctx, sz in
+            PigeonPostView.drawChart(&ctx, LH.Camera(rect, sz), task: task, reveal: reveal, tint: tint, wrong: wrong)
         }
     }
 }
