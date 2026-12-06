@@ -502,6 +502,15 @@ private struct FountainPlay: View {
                             model.setLevel((dragFrom ?? 0) - Double(v.translation.height / jugRect.height))
                         }
                         .onEnded { _ in dragFrom = nil })
+                    // VoiceOver: the jug is adjustable — swipe up to pour, down to drain.
+                    .accessibilityElement()
+                    .accessibilityLabel("Water jug")
+                    .accessibilityValue("\(Int((model.water * 100).rounded())) percent full")
+                    .accessibilityHint("Swipe up to pour, down to drain, then press Serve")
+                    .accessibilityAdjustableAction { dir in
+                        guard model.stage == .ready else { return }
+                        model.setLevel(model.water + (dir == .increment ? 0.05 : -0.05))
+                    }
 
                 // The order card sits just under the HUD row (not under the pills).
                 VStack(spacing: 0) {
@@ -571,20 +580,22 @@ private struct FountainPlay: View {
         case .txt(let s):
             let op = ["+", "=", "or", "of", "1 −"].contains(s)
             Text(s).font(op ? luFont(size * 0.8, .heavy) : luSerif(size * 1.15, .black)).foregroundStyle(Color(hex: 0x14283a))
-                .lineLimit(1).minimumScaleFactor(0.5).fixedSize()
+                .lineLimit(1).minimumScaleFactor(0.7).fixedSize()
         }
     }
 
     private var orderCard: some View {
         HStack(spacing: 12) {
             VStack(spacing: 2) {
-                Text(model.order.header).font(luFont(12, .heavy)).tracking(2).foregroundStyle(Color(hex: 0x2c4a63))
+                Text(model.order.header).font(luFont(13, .heavy)).tracking(2).foregroundStyle(Color(hex: 0x2c4a63))
                 HStack(spacing: 10) {
                     ForEach(Array(model.order.parts.enumerated()), id: \.offset) { _, part in partView(part, size: 34) }
                     if model.order.picture { MiniJug(fill: model.order.target).frame(width: 30, height: 46) }
                 }
             }
             .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(model.order.say)
             LibrarySpeakerButton(size: 46) { model.sayOrder() }
         }
         .padding(.horizontal, 16).padding(.vertical, 10)
@@ -592,18 +603,18 @@ private struct FountainPlay: View {
             .shadow(color: .black.opacity(0.25), radius: 0, x: 0, y: 4))
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(hex: 0x2f6f99), lineWidth: 3))
         .id(model.roundID)
-        .transition(.scale(scale: 0.9).combined(with: .opacity))
+        .motionSafeTransition(.scale(scale: 0.9).combined(with: .opacity))
         .animation(.spring(response: 0.35, dampingFraction: 0.7), value: model.roundID)
     }
 
     @ViewBuilder private var verdict: some View {
         if model.stage == .done {
-            Text(model.verdict)
+            Text((model.good ? "✓ " : "✗ ") + model.verdict)
                 .font(luFont(28)).foregroundStyle(Color(hex: model.good ? Lu.gold : 0xffffff))
                 .shadow(color: .black.opacity(0.5), radius: 0, x: 2, y: 2)
                 .padding(.horizontal, 14).padding(.vertical, 4)
                 .background(Capsule().fill(Color.black.opacity(model.good ? 0 : 0.35)))
-                .transition(.scale(scale: 0.4).combined(with: .opacity))
+                .motionSafeTransition(.scale(scale: 0.4).combined(with: .opacity))
         }
     }
 

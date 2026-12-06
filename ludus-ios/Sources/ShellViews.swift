@@ -400,7 +400,8 @@ struct StatusPill: View {
                 if practice {
                     HStack(spacing: 3) {
                         Image(systemName: "leaf.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(Color(hex: Lu.mint))
-                        Text("PRACTICE").font(luFont(9, .heavy)).tracking(0.6).foregroundStyle(Color(hex: Lu.ink))
+                        Text("PRACTICE").font(luFont(11, .heavy)).tracking(0.3).foregroundStyle(Color(hex: Lu.ink))
+                            .lineLimit(1).minimumScaleFactor(0.9)
                     }
                     .frame(height: 17)
                     .accessibilityElement(children: .ignore)
@@ -505,7 +506,7 @@ struct PracticeBadge: View {
         VStack(spacing: 1) {
             Image(systemName: "leaf.fill").font(.system(size: 15, weight: .bold))
                 .foregroundStyle(Color(hex: Lu.mint))
-            Text("PRACTICE").font(luFont(9, .heavy)).tracking(1).foregroundStyle(Color(hex: Lu.ink))
+            Text("PRACTICE").font(luFont(11, .heavy)).tracking(0.6).foregroundStyle(Color(hex: Lu.ink))
         }
         .padding(.horizontal, 9)
         .frame(height: 46)
@@ -724,7 +725,7 @@ struct ArcadeIntroView: View {
                             StartStone(level: lv, goal: model.goal, size: 74, selected: false) {
                                 model.startLevel = lv; onStart(lv)
                             }
-                            Text(lv == 1 ? "From the start" : "Skip ahead").font(luFont(12, .heavy))
+                            Text(lv == 1 ? "From the start" : "Skip ahead").font(luFont(13, .heavy))
                                 .foregroundStyle(Color(hex: Lu.inkDim)).fixedSize()
                         }
                     }
@@ -1079,7 +1080,7 @@ struct ArcadeOverView: View {
                 VStack(spacing: 0) {
                     Text("🔥 ×\(result.bestStreak)").font(luFont(big ? 22 : 18, .black)).monospacedDigit()
                         .foregroundStyle(.white)
-                    Text("best streak").font(luFont(10, .heavy)).tracking(0.5)
+                    Text("best streak").font(luFont(12, .heavy)).tracking(0.3)
                         .foregroundStyle(.white.opacity(0.9))
                 }
                 .padding(.horizontal, 10).padding(.vertical, 4)

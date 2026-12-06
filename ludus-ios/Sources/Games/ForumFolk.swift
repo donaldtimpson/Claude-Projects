@@ -46,6 +46,7 @@ struct ForumPerson: View {
         .frame(width: 80 * s, height: 100 * s)
         .animation(.spring(response: 0.3, dampingFraction: 0.55), value: mood)
         .animation(.spring(response: 0.3, dampingFraction: 0.5), value: salute)
+        .accessibilityHidden(true)      // a drawn character: scenery for VoiceOver
     }
 
     private var armAngle: Double {
@@ -240,7 +241,8 @@ struct ForumShake: GeometryEffect {
     var shakes: CGFloat
     var animatableData: CGFloat { get { shakes } set { shakes = newValue } }
     func effectValue(size: CGSize) -> ProjectionTransform {
-        ProjectionTransform(CGAffineTransform(translationX: amount * sin(shakes * .pi * 4), y: 0))
+        guard !LudusMotion.reduced else { return ProjectionTransform(.identity) }   // Reduce Motion: no shake
+        return ProjectionTransform(CGAffineTransform(translationX: amount * sin(shakes * .pi * 4), y: 0))
     }
 }
 

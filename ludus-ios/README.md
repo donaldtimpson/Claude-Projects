@@ -148,6 +148,21 @@ The shell is built for a 7-year-old who can barely read:
   right/wrong/level-up/laurel play automatically. Music games use `ToneSynth`; speech uses
   `LibraryVoice`.
 - **Every miss shows the right answer.** Every game implements `botAct(correct:)`.
+- **Access** (`LudusAccess.swift`) — one place for it all:
+  - `LudusMotion.reduced` (iOS Reduce Motion, or DEBUG `LUDUS_REDUCE_MOTION=1`): every shake stands
+    still (the shell's coral glow is the cue), bursts and confetti fade in place, the map's zoom
+    into a world is a crossfade. Gate any new juice on it.
+  - Right/wrong is never colour alone: `.answerMark(_:)` pins a ✓/✗ badge on whatever turns
+    mint/coral, `answerStroke` dashes a wrong outline.
+  - Colour puzzles use `CVDSafe` (lightness-stepped, ≥ ΔE 38 apart under deutan/protan) and the
+    house `SwatchPattern`s (red stripes, blue dots, green chevrons, yellow plain); colour clues
+    name the colour in words.
+  - "Relaxed timing" (Tabularium, per player; DEBUG `LUDUS_RELAXED=1`): `model.timeScale` is 1.5,
+    and every timed game multiplies its clocks / spawn gaps / walks by it (`model.paced(_:)`).
+  - Text floor: in-play text ≥ 13 pt (decorative labels ≥ 11), `minimumScaleFactor` ≥ ~0.7.
+  - VoiceOver: answer tiles carry labels and the button trait; Canvas-drawn choices are
+    `accessibilityElement`s. Agrippa's Map also takes tap-a-piece-then-tap-its-place; Comedy &
+    Tragedy shows "See the music" (a keyboard of the notes) when the sound is off.
 - **iPad = the phone layout, scaled.** `LudusStage` (GameKit.swift) lays every screen out at
   phone height (900 pt), as wide as the screen's shape allows, and scales it to fill a tablet
   (≈1.3× on iPad, 1.5× on a 13" Pro). Games are staged by `ArcadeShell`; the map, world pages,

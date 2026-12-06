@@ -1033,7 +1033,7 @@ struct ChariotCodeView: View {
                         .lineLimit(1).minimumScaleFactor(0.7)
                     if model.triedOnce && !model.showing {
                         Button { model.giveUp() } label: {
-                            Text("Show me").font(luFont(12, .heavy)).foregroundStyle(.white)
+                            Text("Show me").font(luFont(14, .heavy)).foregroundStyle(.white)
                                 .padding(.horizontal, 9).padding(.vertical, 4)
                                 .background(Capsule().fill(Color(hex: 0x6a4a3a)))
                         }
@@ -1048,7 +1048,7 @@ struct ChariotCodeView: View {
             .overlay(CCScrollShape().stroke(Color(hex: 0xa77a44), lineWidth: 2)))
         .overlay(alignment: .topTrailing) {
             if model.showing {
-                Text("ONE WAY THAT WORKS").font(luFont(10, .heavy)).tracking(1.2)
+                Text("ONE WAY THAT WORKS").font(luFont(11, .heavy)).tracking(1.2)
                     .foregroundStyle(.white).padding(.horizontal, 8).padding(.vertical, 3)
                     .background(Capsule().fill(Color(hex: 0x4e8a3a))).offset(x: -10, y: -9)
             }
@@ -1111,10 +1111,17 @@ struct ChariotCodeView: View {
                 }
             }
             .frame(width: side, height: side)
+            // The step to fix: a dashed white ring and a ✗ badge, not red alone.
+            .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color.white, style: answerStroke(.wrong, width: 2.5)).opacity(wrong ? 1 : 0))
+            .answerMark(wrong ? .wrong : nil, size: 18, alignment: .topLeading, inset: 5)
             .scaleEffect(active ? 1.12 : 1)
         }
         .buttonStyle(.plain)
         .disabled(cmd == nil)
+        .accessibilityLabel(cmd.map { c in
+            "Step \(i + 1): " + (c.proc ? "P, the mini-plan" : ["up", "right", "down", "left"][c.dir.rawValue])
+                + (c.times > 1 ? " times \(c.times)" : "") + (wrong ? ", fix this step" : "")
+        } ?? "Step \(i + 1): empty")
         // With repeats on, a tap cycles ×1 → ×2 → ×3 — so every step also wears a ✕ to delete it.
         .overlay(alignment: .bottomLeading) {
             if cmd != nil && model.puzzle.loops && !model.running && !model.showing {
@@ -1156,6 +1163,7 @@ struct ChariotCodeView: View {
                 .buttonStyle(.plain)
                 .disabled(!editable || (model.full && model.program.last?.proc != true))
                 .opacity(editable ? 1 : 0.5)
+                .accessibilityLabel("Add P, the mini-plan")
             }
             Button { model.undo() } label: {
                 Image(systemName: "delete.left.fill").font(.system(size: 22, weight: .bold))
@@ -1166,6 +1174,7 @@ struct ChariotCodeView: View {
             .buttonStyle(.plain)
             .disabled(!editable || (model.editingProc ? model.procProgram.isEmpty : model.program.isEmpty))
             .opacity(!editable || (model.editingProc ? model.procProgram.isEmpty : model.program.isEmpty) ? 0.45 : 1)
+            .accessibilityLabel("Delete the last step")
             Button { model.go() } label: {
                 VStack(spacing: 0) {
                     Text("🏇").font(.system(size: 26))
@@ -1188,7 +1197,7 @@ private struct CCCoach: View {
     @State private var bob = false
     var body: some View {
         VStack(spacing: -2) {
-            Text("Tap: ×2!").font(luFont(12, .heavy)).foregroundStyle(Color(hex: Lu.inkDark))
+            Text("Tap: ×2!").font(luFont(14, .heavy)).foregroundStyle(Color(hex: Lu.inkDark))
                 .padding(.horizontal, 7).padding(.vertical, 3)
                 .background(Capsule().fill(.white).shadow(color: .black.opacity(0.25), radius: 2, y: 1))
                 .fixedSize()
@@ -1209,6 +1218,7 @@ private struct CCArrowKey: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: dir.arrow).font(.system(size: 26, weight: .black))
+                .accessibilityLabel("Add a step: " + ["up", "right", "down", "left"][dir.rawValue])
                 .foregroundStyle(Color(hex: 0xfff4dc))
                 .frame(width: width, height: 64)
                 .background(RoundedRectangle(cornerRadius: 14)

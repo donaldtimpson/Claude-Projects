@@ -396,6 +396,13 @@ private final class ComedyModel: ArcadeModel {
 struct ComedyTragedyView: View {
     let onClose: () -> Void
     @StateObject private var model = ComedyModel()
+    @StateObject private var sound = SoundCheck()
+    /// "See the music" — the keyboard strip of the piece's notes. On by itself whenever the music
+    /// can't be heard (sound switched off, or the volume all the way down); a child who can't hear
+    /// well can turn it on for good with the 👀 button (kept per player).
+    @State private var seeOn = LudusStore.defaults.bool(forKey: ComedyTragedyView.seeKey)
+    static let seeKey = "ludus_ct_see"
+    private var showSee: Bool { seeOn || sound.silent || Sfx.muted }
 
     var body: some View {
         ArcadeShell(model: model, spec: GameID.comedyTragedy.spec!, accent: Lu.gold, onClose: onClose,
@@ -403,6 +410,10 @@ struct ComedyTragedyView: View {
             VStack(spacing: 8) {
                 HUDSpace(58)
                 caption.frame(height: 50)
+                if showSee {
+                    CTSeeStrip(item: model.item, revealed: model.revealed)
+                        .transition(.opacity)
+                }
                 Spacer(minLength: 0)
                 CTMasks(model: model)
                     .overlay {
@@ -411,7 +422,7 @@ struct ComedyTragedyView: View {
                 ZStack {
                     if let l = model.lesson {
                         Text(l).font(luFont(18, .heavy)).foregroundStyle(Color(hex: 0xffe6a0))
-                            .multilineTextAlignment(.center).minimumScaleFactor(0.6).lineLimit(2)
+                            .multilineTextAlignment(.center).minimumScaleFactor(0.75).lineLimit(3)
                             .padding(.horizontal, 14).padding(.vertical, 6)
                             .background(Capsule().fill(Color.black.opacity(0.5)))
                             .transition(.scale.combined(with: .opacity))
@@ -424,6 +435,20 @@ struct ComedyTragedyView: View {
                 HStack(spacing: 10) {
                     ReplayButton(enabled: !model.listening && !model.revealed && model.heard) { model.replay() }
                     SoundHint()
+                    Button {
+                        seeOn.toggle()
+                        LudusStore.defaults.set(seeOn, forKey: Self.seeKey)
+                        Sfx.play(.tick)
+                    } label: {
+                        Text("👀").font(.system(size: 26))
+                            .frame(width: 54, height: 54)
+                            .background(Circle().fill(Color.black.opacity(seeOn ? 0.55 : 0.3)))
+                            .overlay(Circle().stroke(Color(hex: Lu.gold), lineWidth: seeOn ? 3 : 1))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("See the music")
+                    .accessibilityValue(seeOn ? "On" : "Off")
+                    .accessibilityHint("Shows the notes on a keyboard, for playing without sound")
                 }
                 .frame(height: 58)
                 .padding(.bottom, 14)
@@ -460,6 +485,84 @@ struct ComedyTragedyView: View {
         }
         .padding(.horizontal, 18).padding(.vertical, 6)
         .background(Capsule().fill(Color.black.opacity(0.35)))
+    }
+}
+
+/// "See the music": the piece's notes lit on a little keyboard, so the game can be played with the
+/// sound off (or by a child who can't hear it). A chord's shape is the clue: count the keys from the
+/// bottom note — HAPPY (major) is 4 then 3, SAD (minor) 3 then 4 (spooky 3+3, dreamy 4+4). Pair
+/// rounds show the two pieces side by side, numbered like the masks.
+private struct CTSeeStrip: View {
+    let item: CTItem
+    let revealed: Bool
+
+    var body: some View {
+        let groups: [[ToneEvent]] = {
+            guard let p = item.pair else { return [item.events] }
+            return [item.events.filter { $0.at < p.split - 0.01 }, item.events.filter { $0.at >= p.split - 0.01 }]
+        }()
+        VStack(spacing: 4) {
+            HStack(spacing: 10) {
+                ForEach(Array(groups.enumerated()), id: \.offset) { i, g in
+                    VStack(spacing: 2) {
+                        if groups.count > 1 { Text("\(i + 1)").font(luFont(14, .black)).foregroundStyle(Color(hex: Lu.ink)) }
+                        CTKeys(notes: chordShape(g), bass: g.map(\.midi).min())
+                            .frame(height: 54)
+                    }
+                }
+            }
+            if (item.kind == .block || item.kind == .arpeggio) && item.inversion == 0 && !item.seventh {
+                Text("Count the keys up from the ★ note:  😀 4 + 3   ·   😢 3 + 4")
+                    .font(luFont(13, .heavy)).foregroundStyle(Color(hex: Lu.ink))
+                    .lineLimit(1).minimumScaleFactor(0.75)
+            }
+        }
+        .padding(.horizontal, 10).padding(.vertical, 6)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Color.black.opacity(0.4)))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("The notes: " + item.events.map(\.midi).sorted().map { whiteOrBlackName($0) }.joined(separator: ", "))
+    }
+
+    /// Chords are shown CLOSE, one octave up from the bass (a spread voicing lit across two octaves
+    /// can't be counted); tunes and cadences show every note they play.
+    private func chordShape(_ g: [ToneEvent]) -> Set<Int> {
+        guard item.kind == .block || item.kind == .arpeggio, let bass = g.map(\.midi).min() else { return Set(g.map(\.midi)) }
+        return Set(g.map { bass + ((($0.midi - bass) % 12) + 12) % 12 })
+    }
+
+    private func whiteOrBlackName(_ m: Int) -> String {
+        ["C", "C sharp", "D", "E flat", "E", "F", "F sharp", "G", "A flat", "A", "B flat", "B"][pitchClass(m)]
+    }
+}
+
+/// A little keyboard from the C at or below the lowest note to the top note, notes lit gold, the
+/// lowest (bass) note starred.
+private struct CTKeys: View {
+    let notes: Set<Int>
+    let bass: Int?
+    var body: some View {
+        Canvas { ctx, size in
+            guard let lo = notes.min(), let hi = notes.max() else { return }
+            let start = lo - pitchClass(lo)
+            let end = max(hi, start + 11)
+            let whites = (start...end).filter { !isBlackKey($0) }
+            let ww = size.width / CGFloat(whites.count)
+            func whiteX(_ m: Int) -> CGFloat { CGFloat(whites.firstIndex(of: m) ?? 0) * ww }
+            let lit = Color(hex: Lu.gold)
+            for m in whites {
+                let r = CGRect(x: whiteX(m) + 0.5, y: 0, width: ww - 1, height: size.height)
+                ctx.fill(Path(roundedRect: r, cornerRadius: 3), with: .color(notes.contains(m) ? lit : Color(hex: 0xf6ecd4)))
+                ctx.stroke(Path(roundedRect: r, cornerRadius: 3), with: .color(.black.opacity(0.5)), lineWidth: 1)
+                if m == bass { ctx.draw(Text("★").font(.system(size: 12, weight: .black)).foregroundColor(Color(hex: 0x6a3a00)), at: CGPoint(x: r.midX, y: r.maxY - 9)) }
+            }
+            for m in start...end where isBlackKey(m) {
+                let x = whiteX(m - 1) + ww * 0.68
+                let r = CGRect(x: x, y: 0, width: ww * 0.64, height: size.height * 0.6)
+                ctx.fill(Path(roundedRect: r, cornerRadius: 2), with: .color(notes.contains(m) ? Color(hex: 0xe0a020) : Color(hex: 0x241533)))
+                if m == bass { ctx.draw(Text("★").font(.system(size: 10, weight: .black)).foregroundColor(.white), at: CGPoint(x: r.midX, y: r.maxY - 7)) }
+            }
+        }
+        .frame(minWidth: 150)
     }
 }
 

@@ -713,7 +713,7 @@ private struct EurekaPlay: View {
                     Text(r.ask).font(luSerif(21, .black)).foregroundStyle(Color(hex: 0x3b2410))
                 }
             }
-            .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.6)
+            .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.7)
         }
         .transaction { $0.animation = nil }          // swap the words at once, never cross-fade
         .padding(.horizontal, 16).padding(.vertical, 8)
@@ -766,7 +766,7 @@ private struct ChoiceFace: View {
             Text(isBig ? choice.label.uppercased() : choice.label)
                 .font(isBig ? luFont(22, .black) : luFont(16, .heavy))
                 .foregroundStyle(.white)
-                .lineLimit(2).minimumScaleFactor(0.6)
+                .lineLimit(2).minimumScaleFactor(0.7)
                 .multilineTextAlignment(.center)
         }
         .padding(.horizontal, 10)
@@ -775,6 +775,8 @@ private struct ChoiceFace: View {
             .fill(LinearGradient(colors: [luShade(fill, 30), Color(hex: fill)], startPoint: .top, endPoint: .bottom))
             .overlay(RoundedRectangle(cornerRadius: 20).stroke(luShade(fill, -60), lineWidth: 2.5)))
         .shadow(color: .black.opacity(0.3), radius: 0, y: 4)
+        // Right / wrong as ✓ / ✗ too, not by the fill colour alone.
+        .answerMark(state == .right ? .right : (state == .wrong ? .wrong : nil), size: 26)
         .scaleEffect(state == .picked ? 0.96 : 1)
         .opacity(state == .dim ? 0.45 : 1)
         .animation(.spring(response: 0.3, dampingFraction: 0.6), value: state)
@@ -920,8 +922,13 @@ private struct BathScene: View {
             ItemArt(item: it).frame(width: it.box.width, height: it.box.height)
         }
         .rotationEffect(.degrees(p.rot))
+        // Right / wrong as ✓ / ✗ too, not by the glow's colour alone.
+        .answerMark(mark == nil ? nil : (i == model.round.answer ? .right : .wrong), size: 26, inset: -2)
         .contentShape(Rectangle())
         .onTapGesture { if tappable { model.choose(i) } }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(it.name)
+        .accessibilityAddTraits(tappable ? .isButton : [])
         .position(x: x, y: p.y)
         .overlay(
             Text(it.name).font(luFont(13, .heavy)).foregroundStyle(Color(hex: 0x3b2410))
@@ -998,7 +1005,7 @@ private struct BathScene: View {
                 Text(r.liquid == .salty ? "🧂 VERY SALTY WATER"
                      : r.liquid == .mercury ? "☠️ MERCURY · a liquid metal, poisonous! · 13.5 g/cm³"
                      : "\(r.liquid.name.uppercased()) · \(ebFmt(r.liquid.rho)) g/cm³")
-                    .font(luFont(12, .black)).foregroundStyle(Color(hex: 0x3b2410))
+                    .font(luFont(13, .black)).foregroundStyle(Color(hex: 0x3b2410))
                     .padding(.horizontal, 8).padding(.vertical, 3)
                     .background(Capsule().fill(Color(hex: 0xf7ecd0)).overlay(Capsule().stroke(Color(hex: 0xb08a4a), lineWidth: 1.5)))
                     .position(x: W * 0.66, y: bottom - 14)
@@ -1032,7 +1039,7 @@ private struct BathScene: View {
             ForEach(Array(lines.enumerated()), id: \.offset) { i, l in
                 Text(l).font(i == 2 && l.hasPrefix("density") ? luFont(13, .bold).italic() : luFont(16, .heavy))
                     .foregroundStyle(Color(hex: i == 2 && l.hasPrefix("density") ? 0x6b4a1e : 0x2a1606))
-                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .lineLimit(1).minimumScaleFactor(0.75)
             }
         }
         .padding(.horizontal, 12).padding(.vertical, 8)

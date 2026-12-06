@@ -23,17 +23,21 @@ struct LibraryBurst: View {
     var glyphs = ["✨", "⭐️", "✨", "🌟", "✨", "⭐️"]
     var radius: CGFloat = 60
     @State private var go = false
+    /// Reduce Motion: the glyphs appear in a small ring and only fade (nothing flies).
+    private let still = LudusMotion.reduced
     var body: some View {
         ZStack {
             ForEach(glyphs.indices, id: \.self) { i in
                 let a = Double(i) / Double(glyphs.count) * 2 * .pi - .pi / 2
+                let r = still ? radius * 0.45 : (go ? radius : 0)
                 Text(glyphs[i]).font(.system(size: 22))
-                    .offset(x: go ? cos(a) * radius : 0, y: go ? sin(a) * radius * 0.85 - 16 : 0)
-                    .scaleEffect(go ? 1.1 : 0.4)
+                    .offset(x: cos(a) * r, y: still || go ? sin(a) * r * 0.85 - 16 : 0)
+                    .scaleEffect(still ? 1 : (go ? 1.1 : 0.4))
                     .opacity(go ? 0 : 1)
             }
         }
         .allowsHitTesting(false)
+        .accessibilityHidden(true)
         .onAppear { withAnimation(.easeOut(duration: 0.75)) { go = true } }
     }
 }

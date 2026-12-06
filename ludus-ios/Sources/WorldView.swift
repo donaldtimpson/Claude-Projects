@@ -334,6 +334,14 @@ private struct GameTablet: View {
                     VStack(alignment: .leading, spacing: compact ? 1 : 3) {
                         Text(spec.title.uppercased()).font(luCinzel(wide ? 18 : compact ? 15 : 16)).foregroundStyle(Prov.ink)
                             .lineLimit(1).minimumScaleFactor(0.7)
+                        // Games played by ear say so up front (a child with the sound off, or who
+                        // can't hear well, knows before starting; Comedy & Tragedy also has 👀).
+                        if let g = spec.game, let note = WorldSoundNote.note(g) {
+                            Text(note.text).font(luFont(13, .heavy)).foregroundStyle(Color(hex: 0xfff3d6))
+                                .padding(.horizontal, 8).padding(.vertical, 2)
+                                .background(Capsule().fill(Prov.red.opacity(0.85)))
+                                .accessibilityLabel(note.spoken)
+                        }
                         Text(spec.premise).font(luGaramond(wide ? 17 : compact ? 14 : 15)).foregroundStyle(Prov.ink.opacity(0.75))
                             .lineLimit(compact ? 2 : 3).minimumScaleFactor(compact ? 0.8 : 1)
                             .fixedSize(horizontal: false, vertical: true)
@@ -441,5 +449,16 @@ private struct DuelInvite: View {
         }
         .buttonStyle(PlaqueButtonStyle())
         .accessibilityLabel("Duel for two")
+    }
+}
+
+/// Games that can't be played without hearing them: their world-page tablet says so.
+enum WorldSoundNote {
+    static func note(_ g: GameID) -> (text: String, spoken: String)? {
+        switch g {
+        case .echoCave: return ("🔊 Needs sound", "Needs sound")
+        case .comedyTragedy: return ("🔊 Needs sound — or 👀 see it", "Needs sound, or turn on See the music")
+        default: return nil
+        }
     }
 }

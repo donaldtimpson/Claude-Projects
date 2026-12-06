@@ -601,12 +601,12 @@ struct OmnibusView: View {
                 Text(model.caption)
                     .font(luFont(model.stage == .watching ? 26 : 22))
                     .foregroundStyle(Color(hex: 0x2b1708))
-                    .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6)
+                    .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
                     .frame(maxWidth: .infinity, minHeight: 64)
                     .padding(.horizontal, 12)
                     .background(OBSign())
                     .id(model.caption)
-                    .transition(.scale(scale: 0.9).combined(with: .opacity))
+                    .motionSafeTransition(.scale(scale: 0.9).combined(with: .opacity))
 
                 // The street runs edge to edge (past the column too, when sideways).
                 GeometryReader { geo in
@@ -648,14 +648,15 @@ struct OmnibusView: View {
                     }
                 }
                 if model.stage == .revealed {
-                    Text(model.route.sum)
+                    let gotIt = model.chosen.map { model.route.options[$0] == model.route.answer } == true
+                    Text((gotIt ? "✓ " : "✗ ") + model.route.sum)
                         .font(luFont(19, .heavy)).foregroundStyle(Color(hex: 0x2b1708))
-                        .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.5)
+                        .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.7)
                         .padding(.vertical, 10).padding(.horizontal, 12)
                         .frame(maxWidth: .infinity)
                         .background(RoundedRectangle(cornerRadius: 16).fill(Color(hex: 0xf6ecd4))
                             .overlay(RoundedRectangle(cornerRadius: 16)
-                                .stroke(Color(hex: model.chosen.map { model.route.options[$0] == model.route.answer } == true ? Lu.mint : Lu.coral), lineWidth: 3)))
+                                .stroke(Color(hex: gotIt ? Lu.mint : Lu.coral), style: answerStroke(gotIt ? .right : .wrong, width: 3))))
                         .transition(.scale(scale: 0.9).combined(with: .opacity))
                 }
             }
@@ -724,18 +725,22 @@ private struct OBChoice: View {
         Button(action: action) {
             Text("\(value)").font(luFont(46)).monospacedDigit()
                 .foregroundStyle(Color(hex: 0x2b1708))
-                .lineLimit(1).minimumScaleFactor(0.5)
+                .lineLimit(1).minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity, minHeight: 96)
                 .background(RoundedRectangle(cornerRadius: 20).fill(Color(hex: fill))
                     .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color(hex: 0x9a6634), lineWidth: 4))
                     .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(hex: 0x9a6634).opacity(0.35), style: StrokeStyle(lineWidth: 2, dash: [5, 4])).padding(7))
                     .shadow(color: .black.opacity(0.3), radius: 0, x: 0, y: 4))
                 .scaleEffect(revealed && isAnswer ? 1.06 : 1)
+                // Right and wrong are marked, not only coloured.
+                .answerMark(right: revealed && isAnswer, wrong: revealed && chosen && !isAnswer, size: 28)
                 .opacity(revealed && !isAnswer && !chosen ? 0.45 : 1)
                 .animation(.spring(response: 0.3, dampingFraction: 0.5), value: revealed)
         }
         .buttonStyle(.plain)
         .disabled(revealed)
+        .accessibilityLabel("\(value)")
+        .accessibilityValue(revealed ? (isAnswer ? "Right answer" : (chosen ? "Wrong" : "")) : "")
     }
 }
 
@@ -796,7 +801,7 @@ private struct OBScene: View {
             // the stop: a post with a sign
             Capsule().fill(Color(hex: 0x6b4423)).frame(width: 6, height: 60).position(x: size.width - 30, y: g.curbTop + 40)
             VStack(spacing: 0) {
-                Text("STATIO").font(luSerif(10, .black)).foregroundStyle(Color(hex: 0x2b1708))
+                Text("STATIO").font(luSerif(11, .black)).foregroundStyle(Color(hex: 0x2b1708))
                 Image(systemName: "bus.fill").font(.system(size: 14, weight: .bold)).foregroundStyle(Color(hex: 0x8a2a1c))
             }
             .frame(width: 52, height: 36)

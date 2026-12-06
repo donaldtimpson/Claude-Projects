@@ -243,7 +243,7 @@ private final class OwlModel: ArcadeModel {
         // after it arrives): new content never meets a timer.
         let kindStart = oTierStarts[oTiers.firstIndex { $0.contains(want) } ?? 0]
         let fresh = oAdvancedTags.contains(want) && d < kindStart + 1.5
-        let p = d < 6.4 || fresh ? 0 : ramp(20, 8, from: 6.4, to: 10)
+        let p = d < 6.4 || fresh ? 0 : paced(ramp(20, 8, from: 6.4, to: 10))   // relaxed timing: a slower dawn
         roundPatience = p
         deadline = nil
         dawnWaiting = p > 0
@@ -751,6 +751,21 @@ private struct OwlPlay: View {
         let flutter = CGFloat(abs(sin(t * 9 + Double(i))))
         MothView(word: tok.text, flutter: flutter, glow: model.glow == i || aimed || picked == i,
                  wrong: model.spat == i, tint: [0xf7c6e0, 0xc6e3f7, 0xf7e7a8, 0xd6f0c2, 0xe3d0f7][i % 5])
+            // Right / wrong as ✓ / ✗ (the shown answer after a miss gets ✓), not by colour alone.
+            .answerMark(right: model.glow == i, wrong: model.spat == i, size: 26, inset: 0)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(tok.bare)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint("Double-tap to send the owl for this word")
+            .accessibilityAction {
+                guard model.phase == .playing, !model.busy, !model.caught.contains(i) else { return }
+                let base = layout(in: CGSize(width: perch.x * 2, height: perch.y + 150))
+                let now = Date().timeIntervalSinceReferenceDate
+                let live = base.indices.map { moving(base[$0], $0, now) }
+                model.centers = live
+                model.launch(moth: i, toward: live[i])
+            }
+            .accessibilityHidden(gone)
             .scaleEffect(carried ? 0.6 : (gone ? 0.2 : 1))
             .opacity(gone ? 0 : 1)
             .position(carried ? CGPoint(x: owlPos(perch).x, y: owlPos(perch).y + 46) : p)
@@ -770,22 +785,22 @@ private struct OwlPlay: View {
             ZStack(alignment: .leading) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text((model.need > 1 ? "CATCH EVERY" : "CATCH THE") + "  ·  " + part.kid.uppercased())
-                        .font(luFont(11, .heavy)).tracking(1.5)
+                        .font(luFont(13, .heavy)).tracking(1.5)
                         .foregroundStyle(Color(hex: 0xb9c7ef))
                         .lineLimit(1).minimumScaleFactor(0.7)
                     HStack(spacing: 6) {
                         Text(part.name + (model.need > 1 ? "  ×\(model.need)" : ""))
                             .font(luSerif(24, .black)).foregroundStyle(Color(hex: 0xfff3c4))
-                            .lineLimit(1).minimumScaleFactor(0.55)
+                            .lineLimit(1).minimumScaleFactor(0.7)
                     }
                     libMarked(model.hintLine, base: 0xd8e0f7, mark: 0xfff3c4, quoted: true).font(luFont(13, .bold))
-                        .lineLimit(1).minimumScaleFactor(0.65)
+                        .lineLimit(1).minimumScaleFactor(0.7)
                 }
                 .opacity(model.lesson == nil ? 1 : 0)
                 .transaction { $0.animation = nil }     // steps aside at once: no two lines on top of each other
                 if let lesson = model.lesson {
                     libMarked(lesson, base: 0xfff3c4, mark: 0xffb37a, quoted: true)
-                        .font(luFont(17, .heavy)).lineLimit(3).minimumScaleFactor(0.6)
+                        .font(luFont(17, .heavy)).lineLimit(3).minimumScaleFactor(0.75)
                         .transition(.asymmetric(insertion: .opacity, removal: .identity))
                 }
             }

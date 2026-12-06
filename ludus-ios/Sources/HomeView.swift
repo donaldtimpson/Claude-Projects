@@ -293,7 +293,7 @@ struct HomeView: View {
                         mapLayer(w: mf.w, h: mf.h)
                             .offset(y: off)
                             .frame(width: mf.w, height: mf.vh, alignment: .top)
-                            .scaleEffect(1 + zoom * 1.6, anchor: zoomAnchor)
+                            .scaleEffect(1 + (LudusMotion.reduced ? 0 : zoom * 1.6), anchor: zoomAnchor)   // Reduce Motion: a crossfade
                             .clipped()
                             .contentShape(Rectangle())
                             .gesture(panGesture(mf))

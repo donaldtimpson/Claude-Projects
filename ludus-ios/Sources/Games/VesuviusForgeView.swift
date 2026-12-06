@@ -524,7 +524,7 @@ private final class ForgeModel: ArcadeModel {
         dwell = ramp(1.4, 2.6, to: 9)
         lag = ramp(0.15, 0.9, to: 9)
         pace = ramp(0.6, 1, to: 6)
-        fuel = d < 3 ? nil : ramp(45, 13, from: 3, to: 9.5)
+        fuel = d < 3 ? nil : paced(ramp(45, 13, from: 3, to: 9.5))   // relaxed timing: more fuel
         fuelLit = false
         let id = roundID
         LibraryVoice.say(o.say) { [weak self] in
@@ -794,7 +794,7 @@ private struct ForgePlay: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(q == nil ? o.title : "PREDICT!").font(luFont(13, .heavy)).tracking(1.5).foregroundStyle(Color(hex: Lu.gold))
                 Text(q?.say ?? o.say).font(luSerif(q == nil ? 21 : 18, .black)).foregroundStyle(Color(hex: 0xfff1d6))
-                    .lineLimit(3).minimumScaleFactor(0.6)
+                    .lineLimit(3).minimumScaleFactor(0.7)
             }
             Spacer(minLength: 0)
             LibrarySpeakerButton(size: 38) { model.sayAgain() }
@@ -819,7 +819,7 @@ private struct ForgePlay: View {
             if let l = text {
                 Text(l).font(luFont(17, .heavy))
                     .foregroundStyle(Color(hex: model.stage == .failed ? 0xffd27a : (model.line == nil ? 0xfff1d6 : Lu.mint)))
-                    .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.6)
+                    .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.75)
                     .padding(.horizontal, 12).padding(.vertical, 6)
                     .background(Capsule().fill(Color.black.opacity(0.55)))
                     .transition(.scale(scale: 0.8).combined(with: .opacity))
@@ -855,16 +855,20 @@ private struct ForgePlay: View {
                 Button { model.pick(i) } label: {
                     VStack(spacing: 2) {
                         Text(o.0).font(.system(size: 34))
-                        Text(o.1).font(luSerif(20, .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.5)
+                        Text(o.1).font(luSerif(20, .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(RoundedRectangle(cornerRadius: 22)
                         .fill(LinearGradient(colors: [luShade(0x8a5a2e, 10), luShade(0x8a5a2e, -50)], startPoint: .top, endPoint: .bottom))
                         .overlay(RoundedRectangle(cornerRadius: 22)
                             .stroke(Color(hex: reveal && isAnswer ? Lu.mint : (reveal && model.picked == i ? Lu.coral : 0xffffff)).opacity(reveal ? 1 : 0.35),
-                                    lineWidth: reveal && (isAnswer || model.picked == i) ? 4 : 2)))
+                                    style: answerStroke(reveal && !isAnswer && model.picked == i ? .wrong : nil,
+                                                        width: reveal && (isAnswer || model.picked == i) ? 4 : 2))))
+                    // Right / wrong as ✓ / ✗ too, not by the border's colour alone.
+                    .answerMark(reveal && isAnswer ? .right : (reveal && model.picked == i ? .wrong : nil), size: 28)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(o.1.capitalized)
                 .disabled(model.picked != nil)
             }
         }
@@ -902,8 +906,13 @@ private struct PredictStage: View {
                             MiniPot(mat: m, melted: melted, sublime: q.kind == .sublime && m.key == "dryice", time: time,
                                     ring: reveal && q.kind != .sublime && i == q.answer)
                                 .frame(width: potW, height: potW * 0.95)
+                                .answerMark(reveal && q.kind != .sublime ? (i == q.answer ? .right : (model.picked == i ? .wrong : nil)) : nil,
+                                            size: 30, inset: -4)
                                 .position(x: x, y: H * 0.5)
                                 .onTapGesture { if q.kind != .sublime { model.pick(i) } }
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel(q.kind == .sublime ? m.name : q.labels[i].capitalized)
+                                .accessibilityAddTraits(q.kind == .sublime ? [] : .isButton)
                             if q.kind != .sublime {
                                 Text(q.labels[i].capitalized).font(luFont(16, .heavy)).foregroundStyle(Color(hex: 0xfff1d6))
                                     .padding(.horizontal, 10).padding(.vertical, 3)
@@ -994,8 +1003,8 @@ private struct HoldButton: View {
     var body: some View {
         VStack(spacing: 2) {
             art.frame(width: 64, height: 52)
-            Text(label).font(luSerif(22, .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
-            Text(sub).font(luFont(11, .bold)).foregroundStyle(.white.opacity(0.8)).lineLimit(1).minimumScaleFactor(0.6)
+            Text(label).font(luSerif(22, .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+            Text(sub).font(luFont(13, .bold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.8)
         }
         .padding(.horizontal, 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -1009,6 +1018,10 @@ private struct HoldButton: View {
             .onChanged { _ in if !down { down = true; Haptics.tap(0.5); onPress(true) } }
             .onEnded { _ in down = false; onPress(false) })
         .animation(.easeOut(duration: 0.1), value: down)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(label.capitalized) \(sub)")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint("Double-tap and hold to keep it going; let go to stop")
     }
 }
 
@@ -1056,13 +1069,13 @@ private struct ForgeThermometer: View {
                 ForEach(marks, id: \.self) { v in
                     HStack(spacing: 2) {
                         Rectangle().fill(Color.white.opacity(0.8)).frame(width: 8, height: 2)
-                        Text(v == v.rounded() ? "\(Int(v))°" : String(format: "%.1f°", v)).font(luFont(11, .heavy)).foregroundStyle(Color.white.opacity(0.85))
+                        Text(v == v.rounded() ? "\(Int(v))°" : String(format: "%.1f°", v)).font(luFont(13, .heavy)).foregroundStyle(Color.white.opacity(0.85))
                             .fixedSize()
                     }
                     .position(x: 52, y: y(v))
                 }
                 Text("\(Int(t.rounded()))°C").font(luFont(15)).monospacedDigit().foregroundStyle(Color(hex: 0xfff1d6))
-                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .lineLimit(1).minimumScaleFactor(0.75)
                     .frame(width: 74)
                     .position(x: 37, y: H - 6)
             }

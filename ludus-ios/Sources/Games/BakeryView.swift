@@ -857,12 +857,15 @@ private struct BKPlay: View {
             if model.stage == .baking {
                 Text(model.bakeStep == 0 ? "Into the oven…" : "\(model.recipe.name)! Yum!")
                     .font(luFont(22, .heavy)).foregroundStyle(Color(hex: 0x2f7a3a))
-                    .lineLimit(2).minimumScaleFactor(0.6)
+                    .lineLimit(2).minimumScaleFactor(0.7)
             } else if let r = model.right {
-                Text(r ? "Mmm! Just right!" : (model.note.isEmpty ? "Oh crumbs!" : model.note))
-                    .font(luFont(19, .heavy)).foregroundStyle(Color(hex: r ? 0x2f7a3a : 0xa33a24))
+                HStack(alignment: .top, spacing: 6) {
+                    AnswerMark(verdict: r ? .right : .wrong, size: 22)      // shape, not only the colour
+                    Text(r ? "Mmm! Just right!" : (model.note.isEmpty ? "Oh crumbs!" : model.note))
+                        .font(luFont(19, .heavy)).foregroundStyle(Color(hex: r ? 0x2f7a3a : 0xa33a24))
+                }
                 Text(t.why).font(luFont(17, .heavy)).foregroundStyle(Color(hex: Lu.inkDark))
-                    .lineLimit(3).minimumScaleFactor(0.6)
+                    .lineLimit(3).minimumScaleFactor(0.7)
             } else {
                 Text(t.line).font(luFont(t.line.count > 44 ? 17 : (t.line.count > 26 ? 19 : 23), .heavy))
                     .foregroundStyle(Color(hex: Lu.inkDark))
@@ -989,7 +992,7 @@ private struct BKPlay: View {
         Text(text)
             .font(luFont(model.scoops.isEmpty ? 17 : 22, .heavy))
             .foregroundStyle(Color(hex: model.revealed ? 0x2f7a3a : 0x3a2510))
-            .lineLimit(1).minimumScaleFactor(0.5)
+            .lineLimit(1).minimumScaleFactor(0.6)
             .padding(.horizontal, 14).padding(.vertical, 6)
             .background(Capsule().fill(Color(hex: 0xfffaf0).opacity(0.92)))
             .overlay(Capsule().stroke(Color(hex: model.revealed ? Lu.mint : 0xc9a46a), lineWidth: 2))
@@ -1066,6 +1069,8 @@ private struct BKPlay: View {
                             .gesture(DragGesture(minimumDistance: 0)
                                 .onChanged { _ in model.startPour() }
                                 .onEnded { _ in model.stopPour() })
+                            .accessibilityLabel(model.holding ? "Pouring" : "Hold to pour")
+                            .accessibilityAddTraits(.isButton)
                             .opacity(open ? 1 : 0.5)
                         Button(action: { model.done() }) {
                             VStack(spacing: 0) {
@@ -1150,7 +1155,7 @@ private struct BKRackButton: View {
                     .frame(height: 66, alignment: .bottom)
                 Text(tool.name)
                     .font(luFont(tool.isSpoon ? 13 : 16, .heavy)).foregroundStyle(Color(hex: 0x2a1a10))
-                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity, minHeight: 100)
             .background(RoundedRectangle(cornerRadius: 16).fill(Color(hex: 0xfff6e4)))
@@ -1158,6 +1163,7 @@ private struct BKRackButton: View {
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
+        .accessibilityLabel("Scoop: \(tool.name)")
         .opacity(enabled ? 1 : 0.5)
         .onChange(of: bump) { b in
             guard b > 0 else { return }
@@ -1418,7 +1424,7 @@ private struct BKHolder: View {
                 RoundedRectangle(cornerRadius: 12).fill(Color(hex: ing.color).opacity(0.95))
                     .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(hex: 0x3a4658), lineWidth: 2.5))
                     .frame(width: 52, height: 80)
-                    .overlay(Text(ing.name.uppercased()).font(luFont(9, .heavy)).foregroundStyle(Color(hex: 0x2f3e5a))
+                    .overlay(Text(ing.name.uppercased()).font(luFont(11, .heavy)).foregroundStyle(Color(hex: 0x2f3e5a))
                         .lineLimit(1).fixedSize().rotationEffect(.degrees(-90)))
                 RoundedRectangle(cornerRadius: 4).fill(Color(hex: ing.color))
                     .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color(hex: 0x3a4658), lineWidth: 2.5))
@@ -1477,6 +1483,7 @@ private struct BKJug: View {
                 HStack(spacing: 2) {
                     Rectangle().fill(Color(hex: Lu.mint)).frame(height: 6)
                     Text("◀︎").font(luFont(22)).foregroundStyle(Color(hex: Lu.mint))
+                    AnswerMark(verdict: .right, size: 22)     // the right level, by shape too
                 }
                 .frame(width: width + 30)
                 .frame(height: 0)

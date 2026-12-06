@@ -510,6 +510,8 @@ private struct BridgePlay: View {
             if model.isFix {
                 Button { model.tapRiver(i) } label: { stone }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(wbSpoken(s.text))
+                    .accessibilityHint("Double-tap to pick this stone to swap")
                     .position(p)
                     .transition(.scale(scale: 1.5).combined(with: .opacity))
             } else {
@@ -548,7 +550,7 @@ private struct BridgePlay: View {
             Spacer()
             if model.isFix && !model.home {
                 Text(model.selected == nil ? "SWAP-IN STONES" : "TAP THE STONE TO SWAP IN")
-                    .font(luFont(11, .heavy)).tracking(1.4)
+                    .font(luFont(13, .heavy)).tracking(1.4)
                     .foregroundStyle(Color(hex: model.selected == nil ? 0x5a4426 : 0x2a1d10).opacity(model.selected == nil ? 0.7 : 1))
                     .padding(.horizontal, 10).padding(.vertical, 4)
                     .background(Capsule().fill(Color(hex: 0xf3e2b8).opacity(model.selected == nil ? 0.55 : 0.95)))
@@ -564,6 +566,7 @@ private struct BridgePlay: View {
                         .frame(minHeight: 48)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(wbSpoken(s.text))
                 .transition(.scale(scale: 0.4).combined(with: .opacity))
             }
             .frame(width: size.width - 24)
@@ -624,13 +627,13 @@ private struct BridgePlay: View {
             }
             ZStack(alignment: .leading) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(heading).font(luFont(11, .heavy)).tracking(1.4)
+                    Text(heading).font(luFont(13, .heavy)).tracking(1.4)
                         .foregroundStyle(Color(hex: 0x6a4a22))
                     libMarked(prompt, base: 0x2a1d10, mark: 0x1f6f5c)
                         .font(luFont(model.home ? 18 : 16, .heavy))
-                        .lineLimit(2).minimumScaleFactor(0.6)
+                        .lineLimit(2).minimumScaleFactor(0.7)
                     if model.home, let r = model.lessonRule {
-                        libMarked(r, base: 0x5a4426, mark: 0x1f6f5c).font(luFont(13, .bold)).lineLimit(2).minimumScaleFactor(0.6)
+                        libMarked(r, base: 0x5a4426, mark: 0x1f6f5c).font(luFont(13, .bold)).lineLimit(2).minimumScaleFactor(0.85)
                     }
                 }
                 .opacity(model.lesson == nil ? 1 : 0)
@@ -638,10 +641,10 @@ private struct BridgePlay: View {
                 if let l = model.lesson {
                     VStack(alignment: .leading, spacing: 3) {
                         libMarked(l, base: 0x2a1d10, mark: 0xb0371c).font(luFont(17, .heavy))
-                            .lineLimit(2).minimumScaleFactor(0.55)
+                            .lineLimit(2).minimumScaleFactor(0.7)
                         if let r = model.lessonRule {
                             libMarked(r, base: 0x5a4426, mark: 0xb0371c).font(luFont(13, .bold))
-                                .lineLimit(2).minimumScaleFactor(0.6)
+                                .lineLimit(2).minimumScaleFactor(0.85)
                         }
                     }
                     .transition(.asymmetric(insertion: .opacity, removal: .identity))
@@ -694,7 +697,9 @@ private struct StoneView: View {
             .scaleEffect(glow ? 1.1 : (picked ? 1.08 : 1))
             .offset(y: picked ? -6 : 0)
             .opacity(sunk ? 0.55 : 1)
-            .animation(.easeInOut(duration: 0.4).repeatForever(autoreverses: true), value: glow)
+            // Right / wrong as ✓ / ✗ too (the right stone shown after a miss, a mended slot), not by colour alone.
+            .answerMark(glow || mended ? .right : (wrong ? .wrong : nil), size: small ? 18 : 20, inset: 4)
+            .animation(LudusMotion.reduced ? .easeInOut(duration: 0.3) : .easeInOut(duration: 0.4).repeatForever(autoreverses: true), value: glow)
             .animation(.spring(response: 0.3, dampingFraction: 0.6), value: picked)
     }
 }

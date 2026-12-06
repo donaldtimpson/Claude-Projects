@@ -86,7 +86,7 @@ final class MenagerieModel: ArcadeModel {
         round = makeRound()
         stage = .waiting; dropped = nil; dropAt = nil; hop = nil; reveal = false; said = nil; soft = nil
         cam = (round.camera, round.fill, cam.id + 1)
-        perQ = d < 9.6 ? 0 : ramp(30, 14, from: 9.6, to: 12); tLeft = perQ
+        perQ = d < 9.6 ? 0 : paced(ramp(30, 14, from: 9.6, to: 12)); tLeft = perQ   // relaxed timing stretches the clock
         clockOn = false
         roundID += 1
         let id = roundID
@@ -636,7 +636,7 @@ struct MenagerieView: View {
         .onChange(of: m.roundID) { _ in resetTouch() }
         .onChange(of: m.phase) { p in
             resetTouch()      // a drag cut short by a pause must not stay "held"
-            if p == .playing { withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { bob = true } }
+            if p == .playing && !LudusMotion.reduced { withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { bob = true } }
             else { withAnimation(.linear(duration: 0.1)) { bob = false } }
         }
     }
@@ -672,21 +672,22 @@ struct MenagerieView: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(r.kind == .reverse ? "WHO LIVES HERE?" : "ESCAPED!")
-                        .font(luFont(11, .black)).tracking(1.5).foregroundStyle(.white)
+                        .font(luFont(13, .black)).tracking(1.5).foregroundStyle(.white)
                         .padding(.horizontal, 6).padding(.vertical, 2)
                         .background(Capsule().fill(Color(hex: r.kind == .reverse ? 0x3d7a4a : 0xb23a26)))
                     if r.kind == .biome, m.biomeHint, let b = r.animal.biome {
-                        Text("\(b.icon) \(b.label)").font(luFont(12, .heavy)).foregroundStyle(Color(hex: lhInk))
+                        Text("\(b.icon) \(b.label)").font(luFont(13, .heavy)).foregroundStyle(Color(hex: lhInk))
                             .padding(.horizontal, 6).padding(.vertical, 2)
                             .background(Capsule().fill(Color(hex: b.hex).opacity(0.55)))
                     }
                 }
                 Text(r.kind == .reverse ? EM.place(r.place?.name ?? "") : r.animal.name)
                     .font(luSerif(r.animal.name.count > 15 ? 22 : 26, .black)).foregroundStyle(Color(hex: lhInk))
-                    .lineLimit(1).minimumScaleFactor(0.55)
+                    .lineLimit(1).minimumScaleFactor(0.7)
                 Text(r.line).font(luFont(14, .bold)).foregroundStyle(Color(hex: lhInkSoft))
                     .lineLimit(2).minimumScaleFactor(0.7)
             }
+            .accessibilityElement(children: .combine)
             Spacer(minLength: 0)
             if let t = r.twin {
                 ZStack {
@@ -949,9 +950,15 @@ struct MenagerieView: View {
                     Image(systemName: "xmark.circle.fill").font(.system(size: 18, weight: .bold))
                         .foregroundStyle(.white, Color(hex: Lu.coral)).position(c.view(c.near(at)))
                 }
-                Circle().fill(Color(hex: m.stage == .right || m.hop != nil ? Lu.mint : (wrongSpot ? Lu.coral : 0xffffff)))
-                    .frame(width: 10, height: 10).overlay(Circle().stroke(.white, lineWidth: 2))
-                    .position(pos).opacity(airborne ? 0 : 1)
+                // The pin: a check mark where it really lives, a cross on a wrong drop (not colour alone).
+                if m.stage == .right || m.hop != nil || wrongSpot {
+                    AnswerMark(verdict: wrongSpot ? .wrong : .right, size: 18)
+                        .position(pos).opacity(airborne ? 0 : 1)
+                } else {
+                    Circle().fill(Color.white)
+                        .frame(width: 10, height: 10).overlay(Circle().stroke(.white, lineWidth: 2))
+                        .position(pos).opacity(airborne ? 0 : 1)
+                }
                 EMAnimalPic(look: a.look, size: 46)
                     .scaleEffect(m.stage == .right ? 1.15 : 1)
                     .rotationEffect(.degrees(wrongSpot ? -8 : 0))
@@ -967,17 +974,23 @@ struct MenagerieView: View {
     }
 
     private var legend: some View {
-        HStack(spacing: 4) {
-            ForEach(EMBiome.allCases, id: \.self) { b in
-                HStack(spacing: 2) {
-                    RoundedRectangle(cornerRadius: 3).fill(Color(hex: b.hex)).frame(width: 10, height: 10)
-                        .overlay(RoundedRectangle(cornerRadius: 3).stroke(.black.opacity(0.25), lineWidth: 0.5))
-                    Text(b.label).font(luFont(9, .heavy)).foregroundStyle(Color(hex: lhInk)).lineLimit(1).fixedSize()
+        // Two rows of three, so every label is readable (13 pt) on a phone.
+        let all = EMBiome.allCases
+        return VStack(alignment: .leading, spacing: 2) {
+            ForEach([Array(all.prefix(3)), Array(all.dropFirst(3))], id: \.self) { row in
+                HStack(spacing: 8) {
+                    ForEach(row, id: \.self) { b in
+                        HStack(spacing: 3) {
+                            RoundedRectangle(cornerRadius: 3).fill(Color(hex: b.hex)).frame(width: 12, height: 12)
+                                .overlay(RoundedRectangle(cornerRadius: 3).stroke(.black.opacity(0.25), lineWidth: 0.5))
+                            Text(b.label).font(luFont(13, .heavy)).foregroundStyle(Color(hex: lhInk)).lineLimit(1).fixedSize()
+                        }
+                    }
                 }
             }
         }
-        .padding(.horizontal, 6).padding(.vertical, 4)
-        .background(Capsule().fill(Color.white.opacity(0.85)))
+        .padding(.horizontal, 10).padding(.vertical, 4)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Color.white.opacity(0.85)))
         .minimumScaleFactor(0.7)
         .padding(.horizontal, 6)
         .allowsHitTesting(false)
@@ -1008,11 +1021,13 @@ struct MenagerieView: View {
     @ViewBuilder private var bubble: some View {
         let good = m.stage == .right
         if let s = m.soft ?? ((m.stage == .right || m.stage == .wrong) ? m.said : nil) {
-            Text(s).font(luFont(15, .heavy)).foregroundStyle(Color(hex: lhInk))
+            let mark = m.soft != nil ? "" : (good || m.hop != nil ? "✓ " : "✗ ")
+            Text(mark + s).font(luFont(15, .heavy)).foregroundStyle(Color(hex: lhInk))
                 .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.7)
                 .padding(.horizontal, 14).padding(.vertical, 8)
                 .background(RoundedRectangle(cornerRadius: 14).fill(Color(hex: m.soft != nil ? 0xfff7e0 : (good || m.hop != nil ? 0xdff2d4 : 0xfbe3d6)))
-                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(hex: m.soft != nil ? Lu.gold : (good || m.hop != nil ? Lu.mint : Lu.coral)), lineWidth: 2)))
+                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(hex: m.soft != nil ? Lu.gold : (good || m.hop != nil ? Lu.mint : Lu.coral)),
+                                                                        style: answerStroke(m.soft != nil || good || m.hop != nil ? nil : .wrong, width: 2))))
                 .padding(.horizontal, 12).padding(.bottom, 10)
                 .frame(maxHeight: .infinity, alignment: .bottom)
                 .transition(.scale.combined(with: .opacity))
@@ -1050,9 +1065,9 @@ struct MenagerieView: View {
         let gone = (dragging == a) || (m.dropped == a && m.stage != .waiting && m.hop == nil) || (m.hop != nil && m.round.animal == a)
         return VStack(spacing: 0) {
             EMAnimalPic(look: a.look, size: big ? 78 : 56)
-                .rotationEffect(.degrees(m.stage == .waiting ? (bob ? -4 : 4) : 0), anchor: .bottom)
+                .rotationEffect(.degrees(m.stage == .waiting && !LudusMotion.reduced ? (bob ? -4 : 4) : 0), anchor: .bottom)
             if !big {
-                Text(a.name).font(luFont(11, .heavy)).foregroundStyle(Color(hex: lhInk))
+                Text(a.name).font(luFont(13, .heavy)).foregroundStyle(Color(hex: lhInk))
                     .lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.7)
                     .padding(.horizontal, 4).padding(.vertical, 1)
                     .background(RoundedRectangle(cornerRadius: 5).fill(Color(hex: 0xfbf0d6)))
@@ -1062,6 +1077,20 @@ struct MenagerieView: View {
         .frame(maxWidth: big ? 120 : 88)
         .opacity(gone ? 0.15 : 1)
         .contentShape(Rectangle())
+        // VoiceOver: the animal, with an action for each place it can be sent (where that's a short list).
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(a.name)
+        .accessibilityHint("Drag onto the map")
+        .accessibilityActions {
+            ForEach(voPlaces, id: \.self) { c in
+                Button("Send to \(c)") {
+                    guard m.stage == .waiting, m.phase == .playing else { return }
+                    let r = m.round
+                    if r.kind == .reverse, let place = r.place { m.drop(a, at: m.placePin(place, for: r.animal), tol: 3) }
+                    else { m.drop(a, at: m.placePin(.continent(c), for: a), tol: 3) }
+                }
+            }
+        }
         .gesture(DragGesture(minimumDistance: 2, coordinateSpace: .named("em"))
             .onChanged { g in
                 guard m.stage == .waiting, m.phase == .playing else { return }
@@ -1076,6 +1105,18 @@ struct MenagerieView: View {
                 let local = CGPoint(x: g.location.x - mapFrame.minX, y: g.location.y - mapFrame.minY)
                 m.drop(a, at: c.map(local), tol: 14 / c.scale)
             })
+    }
+
+    /// The places VoiceOver offers as actions: the round's two continents, all seven, or the place
+    /// a "who lives here?" tray goes to. (Country and habitat rounds are map-only.)
+    private var voPlaces: [String] {
+        let r = m.round
+        switch r.kind {
+        case .pair: return r.pair
+        case .continent: return LH.continents
+        case .reverse: return [EM.place(r.place?.name ?? "")]
+        default: return []
+        }
     }
 
     private func updateHover(_ loc: CGPoint) {

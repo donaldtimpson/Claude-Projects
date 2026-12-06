@@ -772,7 +772,8 @@ private struct ASShake: GeometryEffect {
     var t: CGFloat
     var animatableData: CGFloat { get { t } set { t = newValue } }
     func effectValue(size: CGSize) -> ProjectionTransform {
-        ProjectionTransform(CGAffineTransform(translationX: sin(t * .pi * 6) * 7 * (1 - t), y: 0))
+        guard !LudusMotion.reduced else { return ProjectionTransform(.identity) }   // Reduce Motion: no shake
+        return ProjectionTransform(CGAffineTransform(translationX: sin(t * .pi * 6) * 7 * (1 - t), y: 0))
     }
 }
 
@@ -825,7 +826,8 @@ private struct ASSeat: View {
         .frame(width: s, height: s)
         .overlay(RoundedRectangle(cornerRadius: r)
             .stroke(Color(hex: selected ? Lu.gold : 0x6e4c2a), lineWidth: selected ? 3.5 : 1))
-        .overlay(RoundedRectangle(cornerRadius: r).stroke(Color(hex: Lu.coral), lineWidth: 4).opacity(clash ? 1 : 0))
+        // The clashing seat: a dashed coral ring (shape, not just colour, marks it).
+        .overlay(RoundedRectangle(cornerRadius: r).stroke(Color(hex: Lu.coral), style: answerStroke(.wrong, width: 4)).opacity(clash ? 1 : 0))
         .overlay { if point { ASPulse(s: s, r: r) } }
         .shadow(color: selected ? Color(hex: Lu.gold).opacity(0.8) : .clear, radius: 6)
     }
@@ -967,6 +969,11 @@ private struct ASBoard: View {
                     .modifier(ASShake(t: model.wrongCell == i ? model.shakeT : 0))
                     .position(x: r.midX, y: r.midY)
                     .onTapGesture { model.tapSeat(i) }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Seat row \(i / p.n + 1), column \(i % p.n + 1)")
+                    .accessibilityValue(v >= 0 ? (model.look(v).emoji ?? model.look(v).number.map(String.init) ?? "a fan")
+                                            + (model.wrongCell == i ? ", wrong" : "") : "empty")
+                    .accessibilityAddTraits(.isButton)
             }
             if p.boxed { boxWalls(p, g).allowsHitTesting(false) }
             if !p.cages.isEmpty { cageFences(p, g, lit: hint?.cage).allowsHitTesting(false) }
@@ -975,7 +982,8 @@ private struct ASBoard: View {
                     .position(g.cluePoint(k))
                     .allowsHitTesting(false)
             }
-            if wave != nil { ASConfetti(start: model.cheerStart ?? Date()).allowsHitTesting(false) }
+            // (Reduce Motion: no falling confetti — the cheering stands say it.)
+            if wave != nil && !LudusMotion.reduced { ASConfetti(start: model.cheerStart ?? Date()).allowsHitTesting(false) }
         }
         .frame(width: size.width, height: size.height)
     }
@@ -1274,7 +1282,7 @@ struct ArenaSeatingView: View {
     private func chip(_ icon: String, _ text: String) -> some View {
         HStack(spacing: 4) {
             Text(icon).font(.system(size: 14, weight: .bold)).foregroundStyle(Color(hex: Lu.gold))
-            Text(text).font(luFont(12, .heavy)).foregroundStyle(Color(hex: Lu.ink))
+            Text(text).font(luFont(13, .heavy)).foregroundStyle(Color(hex: Lu.ink))
         }
         .padding(.horizontal, 8).padding(.vertical, 6)
         .background(luGlass(10))
@@ -1349,8 +1357,8 @@ struct ArenaSeatingView: View {
             ASFan(look: model.look(v), size: size * 0.92)
                 .frame(width: size, height: size)
             Text("\(left)")
-                .font(luFont(12, .heavy)).foregroundStyle(Color(hex: Lu.inkDark))
-                .frame(minWidth: 20, minHeight: 20)
+                .font(luFont(13, .heavy)).foregroundStyle(Color(hex: Lu.inkDark))
+                .frame(minWidth: 22, minHeight: 22)
                 .background(Circle().fill(Color(hex: left > 0 ? Lu.gold : 0x8a8070)))
                 .offset(x: 6, y: -6)
         }

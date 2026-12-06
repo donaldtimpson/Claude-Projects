@@ -90,7 +90,7 @@ private struct DuelHalf: View {
                                                     startPoint: .top, endPoint: .bottom))
                     .shadow(color: .black.opacity(0.45), radius: 0, x: 0, y: 4)
                     .id(n)
-                    .transition(.scale(scale: 1.8).combined(with: .opacity))
+                    .motionSafeTransition(.scale(scale: 1.8).combined(with: .opacity))
                 Text("\(me.level.icon) \(me.level.label)").font(luFont(18, .heavy)).foregroundStyle(Color(hex: 0x4a2a12))
                 Spacer(minLength: 0)
             }
@@ -113,7 +113,7 @@ private struct DuelBadge: View {
                                                          center: UnitPoint(x: 0.35, y: 0.3), startRadius: 1, endRadius: 24)))
                 .overlay(Circle().stroke(luShade(player.wax, -50), lineWidth: 2))
             Text(player.name).font(luSerif(20, .black)).foregroundStyle(Color(hex: Lu.ink))
-                .lineLimit(1).minimumScaleFactor(0.6)
+                .lineLimit(1).minimumScaleFactor(0.7)
             if let trailing {
                 Text(trailing).font(luFont(13, .heavy)).foregroundStyle(Color(hex: Lu.inkDim))
                     .lineLimit(1).minimumScaleFactor(0.7)
@@ -151,7 +151,7 @@ private struct DuelSetup: View {
             } else {
                 DuelBadge(player: me)
             }
-            Text("CHOOSE YOUR CHALLENGE").font(luFont(12, .heavy)).tracking(2)
+            Text("CHOOSE YOUR CHALLENGE").font(luFont(13, .heavy)).tracking(2)
                 .foregroundStyle(Color(hex: 0x4a2a12))
             let cols = Array(repeating: GridItem(.flexible(), spacing: 10), count: wide ? 4 : 2)
             LazyVGrid(columns: cols, spacing: 10) {
@@ -164,7 +164,7 @@ private struct DuelSetup: View {
                     HStack(spacing: 8) {
                         Image(systemName: "checkmark.seal.fill").foregroundStyle(Color(hex: Lu.mint))
                         Text(model[side.other].ready ? "Here we go!" : "Ready! Waiting for \(model[side.other].name)…")
-                            .lineLimit(1).minimumScaleFactor(0.6)
+                            .lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .font(luFont(19, .heavy)).foregroundStyle(Color(hex: Lu.ink))
                     .padding(.horizontal, 22).frame(height: 58)
@@ -188,7 +188,7 @@ private struct DuelSetup: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(lv.label).font(luFont(wide ? 20 : 17, .heavy))
                         .foregroundStyle(Color(hex: on ? Lu.inkDark : Lu.ink))
-                        .lineLimit(1).minimumScaleFactor(0.6)
+                        .lineLimit(1).minimumScaleFactor(0.7)
                     Text("like \(lv.sample)").font(luFont(wide ? 14 : 12, .bold))
                         .foregroundStyle(Color(hex: on ? 0x5a3a08 : Lu.inkDim))
                         .lineLimit(1).minimumScaleFactor(0.7)
@@ -280,7 +280,7 @@ private struct DuelPlay: View {
                     .lineLimit(1).minimumScaleFactor(0.5)
                     .padding(.horizontal, 24)
                     .id(model.round)
-                    .transition(.asymmetric(insertion: .scale(scale: 0.6).combined(with: .opacity), removal: .opacity))
+                    .motionSafeTransition(.asymmetric(insertion: .scale(scale: 0.6).combined(with: .opacity), removal: .opacity))
                 }
                 feedback(fs: fs)
             }
@@ -305,7 +305,7 @@ private struct DuelPlay: View {
             .shadow(color: .black.opacity(0.3), radius: 4, y: 2)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .offset(y: -16)
-            .transition(.scale(scale: 0.4).combined(with: .opacity))
+            .motionSafeTransition(.scale(scale: 0.4).combined(with: .opacity))
             .accessibilityIdentifier("duel.\(side.rawValue).\(mine ? "point" : "slow")")
         } else if me.locked {
             HStack(spacing: 8) {
@@ -318,7 +318,7 @@ private struct DuelPlay: View {
             .shadow(color: .black.opacity(0.3), radius: 4, y: 2)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .offset(y: -16)
-            .transition(.scale(scale: 0.6).combined(with: .opacity))
+            .motionSafeTransition(.scale(scale: 0.6).combined(with: .opacity))
         }
     }
 
@@ -410,6 +410,9 @@ private struct DuelStone: View {
                         .foregroundStyle(Color(hex: 0x5a1e12).opacity(0.45))
                 }
             }
+            // Not by colour alone: ✗ on a wrong stone, ✓ on the right one when the round ends.
+            .answerMark(look == .crossed ? .wrong : (look == .won || look == .shown ? .right : nil),
+                        size: min(30, max(22, height * 0.28)))
             .padding(.bottom, ledge)
             .offset(y: down && look == .normal ? ledge : 0)
         }
@@ -430,14 +433,15 @@ private struct DuelStone: View {
             }
             .onEnded { _ in down = false })
         .onChange(of: look) { l in
-            if l == .crossed {
+            if l == .crossed && !LudusMotion.reduced {   // Reduce Motion: the ✗ and colour say it, no shake
                 withAnimation(.linear(duration: 0.05).repeatCount(5, autoreverses: true)) { shake = 8 }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { shake = 0 }
             }
         }
-        .animation(.spring(response: 0.25, dampingFraction: 0.55), value: look)
+        .animation(LudusMotion.anim(.spring(response: 0.25, dampingFraction: 0.55)), value: look)
         .accessibilityElement()
         .accessibilityLabel("\(value)")
+        .accessibilityValue(look == .crossed ? "Wrong" : (look == .won ? "Right — your point" : (look == .shown ? "The right answer" : "")))
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier(id)
         .accessibilityAction { action() }
@@ -472,26 +476,26 @@ private struct DuelResult: View {
             Spacer(minLength: 0)
             if won {
                 Text("⚔️").font(.system(size: 64))
-                    .scaleEffect(pop ? 1 : 0.3).rotationEffect(.degrees(pop ? 0 : -25))
+                    .scaleEffect(pop || LudusMotion.reduced ? 1 : 0.3).rotationEffect(.degrees(pop || LudusMotion.reduced ? 0 : -25))
                 Text("Victor!").font(luSerif(46, .black)).textCase(.uppercase).tracking(2)
                     .foregroundStyle(LinearGradient(colors: [.white, Color(hex: Lu.gold), Color(hex: Lu.tangerine)],
                                                     startPoint: .top, endPoint: .bottom))
                     .shadow(color: .black.opacity(0.5), radius: 0, x: 0, y: 3)
                 Text("\(me.emblem) \(me.name) wins \(me.score)–\(them.score)")
                     .font(luFont(20, .heavy)).foregroundStyle(Color(hex: Lu.ink))
-                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .lineLimit(1).minimumScaleFactor(0.7)
             } else {
                 Text(me.emblem).font(.system(size: 40))
                     .frame(width: 70, height: 70)
                     .background(Circle().fill(Color(hex: me.wax)))
                     .overlay(Circle().stroke(luShade(me.wax, -50), lineWidth: 3))
-                    .scaleEffect(pop ? 1 : 0.5)
+                    .scaleEffect(pop || LudusMotion.reduced ? 1 : 0.5)
                 Text("Well fought!").font(luSerif(36, .black))
                     .foregroundStyle(Color(hex: Lu.ink))
                     .shadow(color: .black.opacity(0.5), radius: 0, x: 0, y: 3)
                 Text("\(them.name) wins \(them.score)–\(me.score) — rematch?")
                     .font(luFont(18, .heavy)).foregroundStyle(Color(hex: Lu.inkDim))
-                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .lineLimit(1).minimumScaleFactor(0.7)
             }
             Spacer(minLength: 0)
             HStack(spacing: 22) {
@@ -572,7 +576,7 @@ private struct DuelSpina: View {
                 Image(systemName: "shield.righthalf.filled")
             }
             .font(luSerif(19, .black)).foregroundStyle(Color(hex: 0x6a4a1c))
-            .lineLimit(1).minimumScaleFactor(0.6)
+            .lineLimit(1).minimumScaleFactor(0.7)
             .padding(.horizontal, 60)
         } else {
             let p = model[side]

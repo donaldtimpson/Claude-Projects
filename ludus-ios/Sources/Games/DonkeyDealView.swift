@@ -657,7 +657,7 @@ final class MarketDayModel: ArcadeModel {
         }
         stage = .choosing
         Sfx.play(.tick, volume: 0.5)
-        patience = mdPatience(cur.kind, d: d)
+        patience = paced(mdPatience(cur.kind, d: d))   // relaxed timing: 1.5×
         if d < 5 {
             LibraryVoice.say(cur.say) { [weak self] in self?.startClock(s) }
         } else {
@@ -1196,17 +1196,17 @@ private struct MDStall: View {
                     goods
                     Text(o.title)
                         .font(luFont(width < 100 ? 19 : 24, .black)).foregroundStyle(Color(hex: Lu.inkDark))
-                        .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.5)
+                        .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.65)
                     if !o.ribbon.isEmpty {
-                        Text(o.ribbon).font(luFont(width < 100 ? 10 : 12, .black)).foregroundStyle(.white)
-                            .lineLimit(2).minimumScaleFactor(0.6).multilineTextAlignment(.center)
+                        Text(o.ribbon).font(luFont(13, .black)).foregroundStyle(.white)
+                            .lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.center)
                             .padding(.horizontal, 6).padding(.vertical, 3)
                             .background(RoundedRectangle(cornerRadius: 5).fill(Color(hex: 0xc0392b)))
                             .rotationEffect(.degrees(-4))
                     }
                     if !o.sub.isEmpty {
                         Text(o.sub).font(luFont(13, .heavy)).foregroundStyle(Color(hex: 0x6e4524))
-                            .lineLimit(1).minimumScaleFactor(0.6)
+                            .lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center)
                     }
                     if o.pennies > 0 { MDPennies(n: o.pennies, width: width - 14) }
                 }
@@ -1221,7 +1221,7 @@ private struct MDStall: View {
             // Asellus' ears.
             if showWork && !o.work.isEmpty {
                 Text(o.work).font(luFont(width < 100 ? 13 : 15, .black)).foregroundStyle(Color(hex: 0xfff4d6))
-                    .lineLimit(1).minimumScaleFactor(0.5)
+                    .lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.center)
                     .padding(.horizontal, 6).padding(.vertical, 4)
                     .background(Capsule().fill(Color(hex: 0x4e2e15)).overlay(Capsule().stroke(Color(hex: 0xc9a46a), lineWidth: 1.5)))
                     .padding(.horizontal, 3).padding(.top, 3)
@@ -1390,11 +1390,14 @@ private struct MDPlay: View {
                         MDStall(o: st.options[k], index: (k + i) % 4, width: bw,
                                 height: st.kind == .treat && k == 1 ? bh * 0.8 : bh,
                                 lit: lit, showWork: done, keeper: mdKeepers[(k + i * 2) % mdKeepers.count])
-                            .scaleEffect(lit == Lu.mint ? 1.03 : 1)
+                            .scaleEffect(lit == Lu.mint && !LudusMotion.reduced ? 1.03 : 1)
                             .opacity(done && lit == nil ? 0.6 : 1)
+                            // Right / wrong stall by shape too (✓ / ✗), not only the glow colour.
+                            .answerMark(done ? (k == st.correct ? .right : (k == model.chosen ? .wrong : nil)) : nil, size: 28, inset: 2)
                     }
                     .buttonStyle(.plain)
                     .allowsHitTesting(current && model.stage == .choosing)
+                    .accessibilityLabel([st.options[k].title, st.options[k].ribbon, st.options[k].sub].filter { !$0.isEmpty }.joined(separator: ", "))
                 }
             }
             .frame(maxHeight: .infinity, alignment: .bottom)
@@ -1486,16 +1489,16 @@ private struct MDBakery: View {
                         VStack(spacing: 2) {
                             Text("🍞🥖🍞").font(.system(size: 26))
                             Text("Bread \(usMoney(st.bread))").font(luFont(22, .black)).foregroundStyle(Color(hex: Lu.inkDark))
-                                .lineLimit(1).minimumScaleFactor(0.6)
+                                .lineLimit(1).minimumScaleFactor(0.7)
                         }
                         if current && st.tender > 0 && !st.noMoney, let kind = USMoney(rawValue: st.tender) {
                             VStack(spacing: 2) {
-                                Text("YOU PAY").font(luFont(10, .heavy)).tracking(1).foregroundStyle(Color(hex: 0x6e4524))
+                                Text("YOU PAY").font(luFont(12, .heavy)).tracking(1).foregroundStyle(Color(hex: 0x6e4524))
                                 USMoneyView(kind: kind, size: kind.isBill ? 30 : 46)
                             }
                         } else if !st.noMoney && st.purseAt > 0 && current {
                             VStack(spacing: 2) {
-                                Text("YOU HAVE").font(luFont(10, .heavy)).tracking(1).foregroundStyle(Color(hex: 0x6e4524))
+                                Text("YOU HAVE").font(luFont(12, .heavy)).tracking(1).foregroundStyle(Color(hex: 0x6e4524))
                                 Text("👛 " + usMoney(st.purseAt)).font(luFont(18, .black)).foregroundStyle(Color(hex: Lu.inkDark))
                             }
                         }
@@ -1527,7 +1530,7 @@ private struct MDBakery: View {
         return Button { model.choose(k) } label: {
             VStack(spacing: 4) {
                 Text(o.title).font(luFont(o.title.count > 6 ? 17 : 22, .black)).foregroundStyle(Color(hex: Lu.inkDark))
-                    .lineLimit(1).minimumScaleFactor(0.5)
+                    .lineLimit(1).minimumScaleFactor(0.75)
                 if o.pennies > 0 {
                     MDPennies(n: o.pennies, width: 110)
                 } else if !o.coins.isEmpty {
@@ -1547,9 +1550,11 @@ private struct MDBakery: View {
             .background(RoundedRectangle(cornerRadius: 14).fill(Color(hex: lit ?? 0xf3e2bd))
                 .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(hex: 0x7a4b25), lineWidth: 3)))
             .opacity(done && lit == nil ? 0.55 : 1)
-            .scaleEffect(lit == Lu.mint ? 1.05 : 1)
+            .answerMark(done ? (k == st.correct ? .right : (k == model.chosen ? .wrong : nil)) : nil, size: 24)
+            .scaleEffect(lit == Lu.mint && !LudusMotion.reduced ? 1.05 : 1)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(o.title)
         .allowsHitTesting(model.stage == .choosing)
         .animation(.spring(response: 0.3, dampingFraction: 0.6), value: model.stage)
     }
@@ -1567,7 +1572,7 @@ private struct MDListBar: View {
                     HStack(spacing: 1) {
                         Text(item.pic).font(.system(size: 20))
                         if !item.label.isEmpty {
-                            Text(item.label).font(luFont(12, .black)).foregroundStyle(Color(hex: 0x4e2e15))
+                            Text(item.label).font(luFont(13, .black)).foregroundStyle(Color(hex: 0x4e2e15))
                                 .lineLimit(1).fixedSize()
                         }
                     }
@@ -1590,7 +1595,7 @@ private struct MDListBar: View {
             HStack(spacing: 4) {
                 Text("👛").font(.system(size: 22))
                 Text(usMoney(model.purse)).font(luFont(20, .black)).foregroundStyle(Color(hex: 0x4e2e15))
-                    .monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
+                    .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
             }
             .padding(.horizontal, 10).padding(.vertical, 4)
             .background(Capsule().fill(Color(hex: 0xffe9a8)).overlay(Capsule().stroke(Color(hex: 0xc9a46a), lineWidth: 2)))
@@ -1619,9 +1624,13 @@ private struct MDSign: View {
                 if choosing { LibrarySpeakerButton(size: 38) { model.sayAgain() } }
             }
             .frame(height: 56)
-            Text(line).font(luFont(15, .heavy)).foregroundStyle(Color(hex: lineHex))
-                .lineLimit(2).minimumScaleFactor(0.55)
-                .frame(maxWidth: .infinity, minHeight: 38, maxHeight: 38, alignment: .leading)
+            HStack(spacing: 6) {
+                // Answered: ✓ / ✗ by shape too, not only the line's colour.
+                if model.stage == .done, let r = model.right { AnswerMark(verdict: r ? .right : .wrong, size: 22) }
+                Text(line).font(luFont(15, .heavy)).foregroundStyle(Color(hex: lineHex))
+                    .lineLimit(3).minimumScaleFactor(0.7)
+            }
+            .frame(maxWidth: .infinity, minHeight: 38, maxHeight: 56, alignment: .leading)
             bell.opacity(model.patience > 0 && choosing && st != nil ? 1 : 0)
         }
         .padding(.horizontal, 12).padding(.vertical, 8)

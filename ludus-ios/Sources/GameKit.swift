@@ -229,6 +229,13 @@ class ArcadeModel: ObservableObject {
         #endif
     }
     private var debugStart: Int?
+
+    /// Relaxed timing (the Tabularium's per-player switch, `LudusPace`): `timeScale` is 1.5 when it's on, else 1.
+    /// Timed games multiply every spawn gap, fall/walk duration and clock by it (`paced(_:)`) and
+    /// divide speeds by it. Read once per run in `begin`, so it never changes mid-run.
+    private(set) var timeScale: Double = LudusPace.factor
+    /// A duration (seconds) stretched by relaxed timing.
+    func paced(_ seconds: Double) -> Double { seconds * timeScale }
     #if DEBUG
     /// LUDUS_PACE=1: every begin / right answer / level-up / game over on the console with a
     /// timestamp and the purse, for measuring seconds per level and coins per minute.
@@ -251,6 +258,7 @@ class ArcadeModel: ObservableObject {
         medalSoFar = medalAtStart
         bestAtStart = LudusProgress.maxLevel(key)
         Self.live = self
+        timeScale = LudusPace.factor
         LudusPlays.bump(key)
         phase = .playing
         Haptics.prime()

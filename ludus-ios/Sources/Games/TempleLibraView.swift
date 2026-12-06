@@ -1251,7 +1251,7 @@ private struct LibraPlay: View {
                         LbOne().frame(width: 30, height: 30)
                         LbTen().frame(width: 20, height: 58)
                     }
-                    Text("add").font(luFont(12, .heavy)).foregroundStyle(Color(hex: 0xf3e2c0).opacity(0.75))
+                    Text("add").font(luFont(13, .heavy)).foregroundStyle(Color(hex: 0xf3e2c0).opacity(0.75))
                         .offset(x: 82, y: 22)
                 }
             }
@@ -1525,12 +1525,14 @@ private struct LibraPlay: View {
                     let hex: UInt = shown && i == model.eqRight ? Lu.mint : (model.picked == i ? Lu.coral : 0xf6edd8)
                     Button { model.write(i) } label: {
                         Text(eq).font(luSerif(26, .black)).foregroundStyle(Color(hex: 0x2b1606))
-                            .lineLimit(1).minimumScaleFactor(0.6)
+                            .lineLimit(1).minimumScaleFactor(0.7)
                             .frame(maxWidth: .infinity).frame(height: 54)
                             .background(RoundedRectangle(cornerRadius: 12).fill(Color(hex: hex)).shadow(color: .black.opacity(0.35), radius: 0, x: 0, y: 4))
                             .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(hex: 0x9c7b33), lineWidth: 2.5))
+                            .answerMark(right: shown && i == model.eqRight, wrong: model.picked == i && i != model.eqRight)
                     }
                     .buttonStyle(PressScale())
+                    .accessibilityLabel(eq)
                 }
             }
             .frame(width: min(G.w - 48, 360))
@@ -1545,7 +1547,9 @@ private struct LibraPlay: View {
                             .frame(width: 76, height: 64)
                             .background(RoundedRectangle(cornerRadius: 14).fill(Color(hex: hex)).shadow(color: .black.opacity(0.35), radius: 0, x: 0, y: 4))
                             .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(hex: 0x9c7b33), lineWidth: 2.5))
+                            .answerMark(right: model.stage != .name && v == r.x, wrong: model.picked == v && v != r.x)
                     }
+                    .accessibilityLabel("\(r.letter) equals \(v)")
                     .buttonStyle(PressScale())
                     .disabled(model.stage != .name)
                 }
@@ -1554,8 +1558,8 @@ private struct LibraPlay: View {
         case .split:
             HStack(spacing: 8) {
                 VStack(alignment: .trailing, spacing: -2) {
-                    Text("SPLIT BOTH").font(luFont(12, .heavy))
-                    Text("into groups").font(luFont(12, .bold))
+                    Text("SPLIT BOTH").font(luFont(13, .heavy))
+                    Text("into groups").font(luFont(13, .bold))
                 }
                 .foregroundStyle(Color(hex: 0xf3e2c0))
                 ForEach(2...5, id: \.self) { k in
@@ -1567,6 +1571,7 @@ private struct LibraPlay: View {
                             .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(hex: 0x7a5a12), lineWidth: 2.5))
                     }
                     .buttonStyle(PressScale())
+                    .accessibilityLabel("Split both pans into \(k) groups")
                     .disabled(model.leader != nil || model.split != nil)
                     .opacity(model.leader != nil || model.split != nil ? 0.5 : 1)
                 }
@@ -1638,7 +1643,7 @@ private struct LbBalloon: View {
                 .offset(y: -3)
             LbTriangle().fill(Color(hex: 0xb82a20)).frame(width: 9, height: 7).offset(y: 27)
             VStack(spacing: -3) {
-                Text("lifts").font(luFont(10, .heavy))
+                Text("lifts").font(luFont(13, .heavy))
                 Text("\(n)").font(luFont(22))
             }
             .foregroundStyle(.white)
@@ -1674,7 +1679,7 @@ private struct SackIcon: View {
                 }
             }
             .foregroundStyle(Color(hex: 0x2b1606))
-            .lineLimit(1).minimumScaleFactor(0.5).frame(width: size * 0.8)
+            .lineLimit(1).minimumScaleFactor(0.7).frame(width: size * 0.8)
             .offset(y: size * 0.12)
         }
         .frame(width: size, height: size)

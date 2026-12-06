@@ -31,6 +31,7 @@ struct FeelHop: ViewModifier {
         content
             .offset(y: up ? -height : 0)
             .onChange(of: trigger) { _ in
+                guard !LudusMotion.reduced else { return }   // Reduce Motion: no hop
                 DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
                     withAnimation(.easeOut(duration: 0.14)) { up = true }
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.14) {
@@ -50,6 +51,8 @@ struct FeelShake: ViewModifier {
     func body(content: Content) -> some View {
         content
             .modifier(FeelWobble(t: t, amount: amount, degrees: degrees))
+            // Under Reduce Motion the wobble stands still and the view dims for a moment instead.
+            .modifier(ReducedShakeFade(t: LudusMotion.reduced ? t : 1))
             .onChange(of: trigger) { _ in
                 t = 0
                 withAnimation(.linear(duration: 0.55)) { t = 1 }
@@ -66,6 +69,7 @@ private struct FeelWobble: GeometryEffect {
         set { t = newValue }
     }
     func effectValue(size: CGSize) -> ProjectionTransform {
+        guard !LudusMotion.reduced else { return ProjectionTransform(.identity) }   // Reduce Motion: no shake
         guard t > 0, t < 1 else { return ProjectionTransform(.identity) }
         let s = sin(t * .pi * 6) * (1 - t)
         var a = CGAffineTransform(translationX: size.width / 2, y: size.height / 2)

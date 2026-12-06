@@ -564,10 +564,10 @@ private struct PorcusPlay: View {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(model.say).font(luFont(t.line.count > 60 ? 17 : 20, .heavy)).foregroundStyle(Color(hex: Lu.inkDark))
-                        .lineLimit(3).minimumScaleFactor(0.6)
+                        .lineLimit(3).minimumScaleFactor(0.7)
                     if model.reveal {
                         Text(t.explain).font(luFont(16, .heavy)).foregroundStyle(Color(hex: 0x2f7a3a))
-                            .lineLimit(2).minimumScaleFactor(0.6)
+                            .lineLimit(2).minimumScaleFactor(0.7)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -603,8 +603,12 @@ private struct PorcusPlay: View {
                 .animation(.spring(response: 0.25, dampingFraction: 0.6), value: hover)
                 .animation(.linear(duration: 0.5), value: model.lastMiss)
                 .onTapGesture { model.shakeOut() }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Porcus the piggy bank")
+                .accessibilityHint("Tap to get the last coin back out")
+                .accessibilityAddTraits(.isButton)
             // Coins coughed back out
-            if model.mood == .cough {
+            if model.mood == .cough && !LudusMotion.reduced {
                 MarketSparks(trigger: model.lastMiss, glyphs: ["🪙"], radius: 120)
             }
             MarketSparks(trigger: model.sparks, glyphs: ["💕", "✨", "🪙"], radius: 110)
@@ -644,8 +648,11 @@ private struct PorcusPlay: View {
             if model.reveal {
                 // A set of coins that works.
                 VStack(spacing: 4) {
-                    Text(t.kind == .fewest ? "FEWEST COINS" : "THIS WORKS").font(luFont(12, .heavy)).tracking(2)
-                        .foregroundStyle(Color(hex: Lu.ink).opacity(0.8))
+                    HStack(spacing: 6) {
+                        AnswerMark(verdict: .right, size: 18)      // the answer, by shape as well as the green
+                        Text(t.kind == .fewest ? "FEWEST COINS" : "THIS WORKS").font(luFont(13, .heavy)).tracking(2)
+                            .foregroundStyle(Color(hex: Lu.ink).opacity(0.8))
+                    }
                     // One piece per kind with its count ("× 3"), so even $5 in bills fits the width.
                     let f = usFewest(t.target, from: t.tray)
                     HStack(spacing: 10) {
@@ -745,9 +752,11 @@ private struct PorcusPlay: View {
                         if !k.isBill {
                             ForEach(0..<3, id: \.self) { i in
                                 USMoneyView(kind: k, size: 58, showValue: false).offset(y: CGFloat(3 - i) * 3).opacity(0.9)
+                                    .accessibilityHidden(true)
                             }
                         } else {
                             USMoneyView(kind: k, size: 50, showValue: false).offset(x: 3, y: 4).opacity(0.9)
+                                .accessibilityHidden(true)
                         }
                         MarketDraggable(space: "porcus", enabled: model.stage == .feeding,
                                         onDrag: { p in hover = p.map { frames["pig"]?.insetBy(dx: -20, dy: -20).contains($0) ?? false } ?? false },

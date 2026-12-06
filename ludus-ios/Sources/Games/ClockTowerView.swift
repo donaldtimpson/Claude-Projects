@@ -447,7 +447,7 @@ private final class ClockModel: ArcadeModel {
         serial += 1
         // Patience from d 5.8 only, and never on a kind of round less than a level old; it starts
         // running once the request has been said (or had time to be read).
-        patience = d < 5.8 || task.age < 1 ? 0 : ramp(50, 18, from: 5.8, to: 10)
+        patience = d < 5.8 || task.age < 1 ? 0 : paced(ramp(50, 18, from: 5.8, to: 10))   // relaxed timing: 1.5×
         deadline = nil
         let s = serial
         if d < 6.5 {
@@ -798,9 +798,12 @@ private struct CTPlay: View {
                     VStack(alignment: .leading, spacing: 2) {
                         if model.stage == .done, let r = model.right {
                             let fb = ctFeedback(t, right: r, setBy: model.setBy)
-                            Text(fb.0)
-                                .font(luFont(19, .heavy)).foregroundStyle(Color(hex: r ? 0x2f7a3a : 0xa33a24))
-                                .lineLimit(sideAnswers ? 4 : 2).minimumScaleFactor(0.7)
+                            HStack(alignment: .top, spacing: 6) {
+                                AnswerMark(verdict: r ? .right : .wrong, size: 22)   // shape, not only the colour
+                                Text(fb.0)
+                                    .font(luFont(19, .heavy)).foregroundStyle(Color(hex: r ? 0x2f7a3a : 0xa33a24))
+                                    .lineLimit(sideAnswers ? 4 : 2).minimumScaleFactor(0.7)
+                            }
                             if !fb.1.isEmpty {
                                 Text(fb.1)
                                     .font(luFont(14, .bold)).foregroundStyle(Color(hex: Lu.inkDark).opacity(0.75))
@@ -811,7 +814,7 @@ private struct CTPlay: View {
                                 Text(t.picture).font(.system(size: 30))
                                 if !t.big.isEmpty {
                                     Text(t.big).font(luFont(40)).foregroundStyle(Color(hex: Lu.inkDark)).monospacedDigit()
-                                        .lineLimit(1).minimumScaleFactor(0.6)     // "10:30" stays one line in the side rail
+                                        .lineLimit(1).minimumScaleFactor(0.7)     // "10:30" stays one line in the side rail
                                 }
                             }
                             Text(t.line).font(luFont(t.line.count > 70 ? 15 : 18, .heavy)).foregroundStyle(Color(hex: Lu.inkDark))
@@ -884,8 +887,18 @@ private struct CTPlay: View {
                        grabbing: grabbing, labelsHours: model.d < 3.5, fiveMarks: model.d < 7)
                     .overlay(alignment: .center) {
                         if let r = model.right {
-                            Circle().stroke(Color(hex: r ? Lu.mint : Lu.coral), lineWidth: 8).frame(width: face + 6, height: face + 6)
+                            Circle().stroke(Color(hex: r ? Lu.mint : Lu.coral), style: answerStroke(r ? .right : .wrong, width: 8))
+                                .frame(width: face + 6, height: face + 6)
                         }
+                    }
+                    .answerMark(model.right.map { $0 ? .right : .wrong }, size: 34, inset: 0)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Clock")
+                    .accessibilityValue(ctWords(model.time))
+                    .accessibilityAdjustableAction { dir in
+                        guard !model.task.read, model.phase == .playing else { return }
+                        let k = dir == .increment ? 1 : -1
+                        if model.task.minuteLocked { model.setHour(model.time / 60 + k) } else { model.nudge(k) }
                     }
                     // each stroke of the bell: a "dong" ring spreading off the face, which shudders
                     .overlay {
@@ -957,7 +970,7 @@ private struct CTPlay: View {
         Button(action: { model.nudge(dir) }) {
             VStack(spacing: 0) {
                 Text(dir < 0 ? "−" : "+").font(luFont(26, .black))
-                Text("\(model.task.snap) min").font(luFont(11, .heavy))
+                Text("\(model.task.snap) min").font(luFont(13, .heavy))
             }
             .foregroundStyle(Color(hex: 0x3a2708))
             .frame(width: 62, height: 60)
@@ -967,6 +980,7 @@ private struct CTPlay: View {
         }
         .buttonStyle(.plain)
         .disabled(model.stage != .setting)
+        .accessibilityLabel(dir < 0 ? "Back \(model.task.snap) minutes" : "On \(model.task.snap) minutes")
     }
 
     private var bell: some View {
@@ -976,7 +990,7 @@ private struct CTPlay: View {
                     .modifier(CTSwing(strikes: model.strike))
                 Text("Ring the bell").font(luSerif(model.task.minuteLocked ? 22 : 18, .black)).textCase(.uppercase).tracking(1)
                     .foregroundStyle(Color(hex: 0x3a2708))
-                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity, minHeight: 60)
             .background(RoundedRectangle(cornerRadius: 16).fill(LinearGradient(colors: [Color(hex: Lu.gold), Color(hex: Lu.tangerine)], startPoint: .top, endPoint: .bottom)))
@@ -999,7 +1013,7 @@ private struct CTPlay: View {
                         Text(h == 0 ? "🥣" : "🛏️").font(.system(size: 24))
                         VStack(alignment: .leading, spacing: 0) {
                             Text(h == 0 ? "a.m." : "p.m.").font(luFont(20, .black))
-                            Text(h == 0 ? "before noon" : "after noon").font(luFont(11, .heavy)).opacity(0.75)
+                            Text(h == 0 ? "before noon" : "after noon").font(luFont(13, .heavy)).opacity(0.75)
                         }
                     }
                     .foregroundStyle(Color(hex: on ? Lu.inkDark : 0x5a4a3a))

@@ -508,6 +508,21 @@ private struct BallistaPlay: View {
                             dragging = false
                             if let a = model.aim { model.fire(at: a) }
                         })
+                    .accessibilityElement()
+                    .accessibilityLabel("Number line from \(bFmt(q.lo)) to \(bFmt(q.hi))")
+                    .accessibilityValue(model.aim.map { "Aiming at \(bFmt($0))" } ?? "Not aimed")
+                    .accessibilityHint("Swipe up or down to move the aim, double-tap to fire")
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAdjustableAction { dir in
+                        guard model.stage == .aiming, model.phase == .playing else { return }
+                        let step = q.snap ?? q.span / 20
+                        let cur = model.aim ?? (q.lo + q.hi) / 2
+                        model.aim = model.settle(cur + (dir == .increment ? step : -step))
+                    }
+                    .accessibilityAction {
+                        guard model.stage == .aiming, model.phase == .playing, let a = model.aim else { return }
+                        model.fire(at: a)
+                    }
 
                 NumberLine(q: q, x0: x0, x1: x1, y: lineY)
                     .allowsHitTesting(false)
@@ -573,7 +588,7 @@ private struct BallistaPlay: View {
     private var callSign: some View {
         HStack(spacing: 12) {
             VStack(spacing: 2) {
-                Text(model.q.sub == nil ? "HIT" : "AIM FOR").font(luFont(12, .heavy)).tracking(2)
+                Text(model.q.sub == nil ? "HIT" : "AIM FOR").font(luFont(13, .heavy)).tracking(2)
                     .foregroundStyle(Color(hex: 0x5b3a1c))
                 if let f = q.frac {
                     HStack(spacing: 8) {
@@ -587,21 +602,23 @@ private struct BallistaPlay: View {
                     .foregroundStyle(Color(hex: 0x2b1708))
                 } else {
                     Text(q.call).font(luSerif(q.call.count > 7 ? 34 : 46, .black)).foregroundStyle(Color(hex: 0x2b1708))
-                        .lineLimit(1).minimumScaleFactor(0.5)
+                        .lineLimit(1).minimumScaleFactor(0.7)
                 }
                 if let s = q.sub {
                     Text(s).font(luFont(16, .heavy)).foregroundStyle(Color(hex: 0x5b3a1c))
-                        .lineLimit(1).minimumScaleFactor(0.6)
+                        .lineLimit(1).minimumScaleFactor(0.7)
                 }
                 if q.dots > 0 { CountDots(n: q.dots) }
             }
             .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(model.q.sub == nil ? "Hit" : "Aim for") \(q.say)")
             LibrarySpeakerButton(size: 46) { model.sayCall() }
         }
         .padding(.horizontal, 16).padding(.vertical, 10)
         .background(WoodSign())
         .id(model.roundID)
-        .transition(.scale(scale: 0.9).combined(with: .opacity))
+        .motionSafeTransition(.scale(scale: 0.9).combined(with: .opacity))
         .animation(.spring(response: 0.35, dampingFraction: 0.7), value: model.roundID)
     }
 
@@ -651,7 +668,7 @@ private struct BallistaPlay: View {
             ZStack(alignment: .topLeading) {
                 if model.wasHit {
                     GoldBurst().position(x: tx, y: lineY - 34)
-                    Text(model.bullseye ? "BULLSEYE!" : (model.roundID % 2 == 0 ? "SMASH!" : "CRACK!"))
+                    Text("✓ " + (model.bullseye ? "BULLSEYE!" : (model.roundID % 2 == 0 ? "SMASH!" : "CRACK!")))
                         .font(luFont(30)).foregroundStyle(Color(hex: Lu.gold))
                         .shadow(color: .black.opacity(0.5), radius: 0, x: 2, y: 2)
                         .position(x: min(max(tx, 90), xOf(q.hi) - 60), y: lineY - 92)
@@ -666,6 +683,7 @@ private struct BallistaPlay: View {
                         .stroke(Color(hex: Lu.coral), style: StrokeStyle(lineWidth: 3, lineCap: .round))
                     }
                     PotOnPost(label: q.sub == nil ? q.call : bFmt(q.target))
+                        .answerMark(.right, size: 26, alignment: .topLeading, inset: 4)   // where it really was
                         .scaleEffect(0.9)
                         .position(x: tx, y: lineY - 44)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -792,11 +810,13 @@ private struct FieldDressing: View {
 /// A gold pot bursting: gold shards, coins and a flash.
 private struct GoldBurst: View {
     @State private var go = false
+    /// Reduce Motion: only the flash fades; no shards or coins fly.
+    private let still = LudusMotion.reduced
     var body: some View {
         ZStack {
             Circle().fill(RadialGradient(colors: [Color(hex: 0xfff3b0), Color(hex: Lu.gold).opacity(0)], center: .center, startRadius: 2, endRadius: 60))
                 .frame(width: 120, height: 120).scaleEffect(go ? 1.4 : 0.3).opacity(go ? 0 : 1)
-            ForEach(0..<10) { i in
+            ForEach(0..<(still ? 0 : 10), id: \.self) { i in
                 let a = Double(i) / 10 * 2 * .pi - .pi / 2
                 ShardShape().fill(Color(hex: i % 2 == 0 ? Lu.gold : 0xc0643a))
                     .frame(width: 16, height: 13)
@@ -804,7 +824,7 @@ private struct GoldBurst: View {
                     .offset(x: go ? CGFloat(cos(a)) * 80 : 0, y: go ? CGFloat(sin(a)) * 56 + 26 : 0)
                     .opacity(go ? 0 : 1)
             }
-            ForEach(0..<5) { i in
+            ForEach(0..<(still ? 0 : 5), id: \.self) { i in
                 Text("🪙").font(.system(size: 20))
                     .offset(x: go ? CGFloat(i - 2) * 26 : 0, y: go ? -70 - CGFloat(i % 2) * 18 : 0)
                     .opacity(go ? 0 : 1)

@@ -968,8 +968,8 @@ private struct MMStage: View {
                             .position(x: w * (0.1 + 0.2 * Double(i)), y: h * 0.86)
                     }
                     if model.ovation > 0 { MMOvation(trigger: model.ovation).position(x: w / 2, y: h * 0.3) }
-                    // a great stretch: roses thrown from the lawn onto the bandstand
-                    if model.roses > 0 {
+                    // a great stretch: roses thrown from the lawn onto the bandstand (not under Reduce Motion)
+                    if model.roses > 0 && !LudusMotion.reduced {
                         MMRoses().id(model.roses).frame(width: w, height: h).position(x: w / 2, y: h / 2)
                     }
                     // where a well-played stretch bursts: the middle of the band
@@ -1194,7 +1194,7 @@ private struct MMOvation: View {
     @State private var up = false
     var body: some View {
         HStack(spacing: 18) { ForEach(0..<4, id: \.self) { i in Text(["👏", "🌹", "👏", "⭐️"][(i + trigger) % 4]).font(.system(size: 26)) } }
-            .offset(y: up ? -40 : 20).opacity(up ? 0 : 1)
+            .offset(y: LudusMotion.reduced ? 0 : (up ? -40 : 20)).opacity(up ? 0 : 1)   // Reduce Motion: fades in place
             .onChange(of: trigger) { _ in
                 up = false
                 withAnimation(.easeOut(duration: 1.1)) { up = true }
@@ -1237,8 +1237,12 @@ private struct MMScore: View {
         for sec in model.sections where sec.end >= first && sec.start <= last {
             let r = CGRect(x: x(Double(sec.start)), y: 0, width: CGFloat(sec.beats) * ppb, height: h)
             switch sec.result {
-            case .great?, .good?: c.fill(Path(r), with: .color(Color(hex: Lu.mint).opacity(0.2)))
-            case .missed?: c.fill(Path(r), with: .color(Color(hex: Lu.coral).opacity(0.2)))
+            case .great?, .good?:
+                c.fill(Path(r), with: .color(Color(hex: Lu.mint).opacity(0.2)))
+                mark(c, .right, at: CGPoint(x: r.maxX - 12, y: 11))
+            case .missed?:
+                c.fill(Path(r), with: .color(Color(hex: Lu.coral).opacity(0.2)))
+                mark(c, .wrong, at: CGPoint(x: r.maxX - 12, y: 11))
             case nil: if Double(sec.start) <= pos && pos < Double(sec.end) && !sec.marks.isEmpty {
                 c.fill(Path(r), with: .color(Color(hex: Lu.gold).opacity(0.12)))
             }
@@ -1314,6 +1318,14 @@ private struct MMScore: View {
         }
     }
 
+    /// Not by colour alone: a stretch played right wears ✓ in its corner, a missed one ✗.
+    private func mark(_ c: GraphicsContext, _ v: AnswerVerdict, at p: CGPoint) {
+        let disc = Path(ellipseIn: CGRect(x: p.x - 9, y: p.y - 9, width: 18, height: 18))
+        c.fill(disc, with: .color(Color(hex: v.fill)))
+        c.stroke(disc, with: .color(.white), lineWidth: 1.5)
+        c.draw(Text(Image(systemName: v.symbol)).font(.system(size: 10, weight: .black)).foregroundColor(.white), at: p)
+    }
+
     private func drawMarks(_ c: GraphicsContext, _ s: MMSection, x0: CGFloat, x1: CGFloat, top: CGFloat, bottom: CGFloat, h: CGFloat) {
         let markInk = Color(hex: 0x3a1c0c)
         let glossInk = Color(hex: 0x8a5a30)
@@ -1328,11 +1340,11 @@ private struct MMScore: View {
                     c.draw(t, at: CGPoint(x: x0 + 4, y: ty), anchor: .leading)
                     let gx = x0 + (m.isChange ? 50 : 74)
                     if help {
-                        c.draw(Text(m.gloss).font(.system(size: 10, weight: .semibold)).foregroundColor(glossInk),
+                        c.draw(Text(m.gloss).font(.system(size: 13, weight: .semibold)).foregroundColor(glossInk),
                                at: CGPoint(x: gx, y: ty), anchor: .leading)
                     }
                     if m.isChange {                         // rit. / accel. - - - - over the stretch
-                        let dx = help ? gx + CGFloat(m.gloss.count) * 5.6 + 6 : gx
+                        let dx = help ? gx + CGFloat(m.gloss.count) * 7.3 + 6 : gx
                         var p = Path(); p.move(to: CGPoint(x: dx, y: ty)); p.addLine(to: CGPoint(x: x1 - 8, y: ty))
                         c.stroke(p, with: .color(markInk.opacity(0.7)), style: StrokeStyle(lineWidth: 1.4, dash: [5, 5]))
                     }
@@ -1343,7 +1355,7 @@ private struct MMScore: View {
                 arc.addArc(center: CGPoint(x: fx, y: fy + 6), radius: 10, startAngle: .degrees(180), endAngle: .degrees(0), clockwise: false)
                 c.stroke(arc, with: .color(markInk), lineWidth: 2.6)
                 c.fill(Path(ellipseIn: CGRect(x: fx - 2.5, y: fy + 1, width: 5, height: 5)), with: .color(markInk))
-                if help { c.draw(Text("hold").font(.system(size: 10, weight: .semibold)).foregroundColor(glossInk), at: CGPoint(x: fx + 14, y: fy - 2), anchor: .leading) }
+                if help { c.draw(Text("hold").font(.system(size: 13, weight: .semibold)).foregroundColor(glossInk), at: CGPoint(x: fx + 14, y: fy - 2), anchor: .leading) }
             } else {
                 let dy = bottom + 20
                 switch m {
@@ -1362,13 +1374,13 @@ private struct MMScore: View {
                     } else {
                         c.draw(Text(m.label).font(.system(size: 13, weight: .semibold, design: .serif).italic()).foregroundColor(markInk),
                                at: CGPoint(x: x0 + 8, y: dy + 16), anchor: .leading)
-                        if help { c.draw(Text(m.gloss).font(.system(size: 10, weight: .semibold)).foregroundColor(glossInk), at: CGPoint(x: x0 + 50, y: dy + 16), anchor: .leading) }
+                        if help { c.draw(Text(m.gloss).font(.system(size: 13, weight: .semibold)).foregroundColor(glossInk), at: CGPoint(x: x0 + 50, y: dy + 16), anchor: .leading) }
                     }
                 default:
                     c.draw(Text(m.label).font(.system(size: 25, weight: .heavy, design: .serif).italic()).foregroundColor(markInk),
                            at: CGPoint(x: x0 + 6, y: dy), anchor: .leading)
                     if help {
-                        c.draw(Text(m.gloss).font(.system(size: 10, weight: .semibold)).foregroundColor(glossInk),
+                        c.draw(Text(m.gloss).font(.system(size: 13, weight: .semibold)).foregroundColor(glossInk),
                                at: CGPoint(x: x0 + 8 + CGFloat(m.label.count) * 14, y: dy + 2), anchor: .leading)
                     }
                 }
@@ -1403,9 +1415,9 @@ private struct MMMessage: View {
                 SoundHint()
             }
         }
-        .animation(.spring(response: 0.3, dampingFraction: 0.65), value: model.lesson)
+        .animation(LudusMotion.anim(.spring(response: 0.3, dampingFraction: 0.65)), value: model.lesson)
         .animation(.easeOut(duration: 0.2), value: model.mood)
-        .animation(.spring(response: 0.3, dampingFraction: 0.7), value: model.nowMarks)
+        .animation(LudusMotion.anim(.spring(response: 0.3, dampingFraction: 0.7)), value: model.nowMarks)
     }
 
     /// The marking the band is playing now, big, for pre-readers (and its meaning while it's new).
@@ -1416,14 +1428,14 @@ private struct MMMessage: View {
                     markIcon(m)
                     if m.isPicture || model.nowHelp {
                         Text(m.isPicture ? m.gloss.uppercased() : m.gloss).font(luFont(m.isPicture ? 17 : 13, .heavy))
-                            .foregroundStyle(Color(hex: Lu.ink)).lineLimit(1).minimumScaleFactor(0.6)
+                            .foregroundStyle(Color(hex: Lu.ink)).lineLimit(1).minimumScaleFactor(0.7)
                     }
                 }
             }
         }
         .padding(.horizontal, 18).padding(.vertical, 4)
         .background(Capsule().fill(Color.black.opacity(0.4)))
-        .transition(.scale(scale: 0.8).combined(with: .opacity))
+        .motionSafeTransition(.scale(scale: 0.8).combined(with: .opacity))
     }
 
     @ViewBuilder private func markIcon(_ m: MMMark) -> some View {
@@ -1449,10 +1461,10 @@ private struct MMMessage: View {
 
     private func chip(_ s: String, fg: UInt, bg: Double) -> some View {
         Text(s).font(luFont(16, .heavy)).foregroundStyle(Color(hex: fg))
-            .multilineTextAlignment(.center).minimumScaleFactor(0.55).lineLimit(2)
+            .multilineTextAlignment(.center).minimumScaleFactor(0.7).lineLimit(2)
             .padding(.horizontal, 14).padding(.vertical, 5)
             .background(Capsule().fill(Color.black.opacity(bg)))
-            .transition(.scale(scale: 0.8).combined(with: .opacity))
+            .motionSafeTransition(.scale(scale: 0.8).combined(with: .opacity))
     }
 }
 
@@ -1482,7 +1494,7 @@ private struct MMTempoBar: View {
                     c.stroke(r, with: .color(Color(hex: 0xc8ffc8)), style: StrokeStyle(lineWidth: 2, dash: [5, 3]))
                 }
                 if let faster = glow.change {
-                    let arrow = Text(faster ? "faster ▶︎▶︎" : "◀︎◀︎ slower").font(.system(size: 11, weight: .heavy)).foregroundColor(Color(hex: 0xc8ffc8))
+                    let arrow = Text(faster ? "faster ▶︎▶︎" : "◀︎◀︎ slower").font(.system(size: 13, weight: .heavy)).foregroundColor(Color(hex: 0xc8ffc8))
                     c.draw(arrow, at: CGPoint(x: X(model.bpm) + (faster ? 46 : -46), y: cy - 17))
                 }
                 // Word ticks (Italian) once they're in play.
@@ -1492,7 +1504,7 @@ private struct MMTempoBar: View {
                     if model.schemeTempo != .coarse { ticks.append(("Andante", 96)) }
                     if model.schemeTempo == .fine { ticks.append(("Presto", 190)) }
                     for (wd, b) in ticks {
-                        c.draw(Text(wd).font(.system(size: 10, weight: .bold, design: .serif).italic()).foregroundColor(Color(hex: Lu.ink).opacity(0.85 * op)),
+                        c.draw(Text(wd).font(.system(size: 12, weight: .bold, design: .serif).italic()).foregroundColor(Color(hex: Lu.ink).opacity(0.85 * op)),
                                at: CGPoint(x: X(b), y: cy + 17))
                     }
                 }
@@ -1551,6 +1563,10 @@ private struct MMPodium: View {
                     }
                 }
                 .onEnded { _ in down = false })
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Podium")
+            .accessibilityHint("Tap the beat to set the band's speed. Tap high for loud, low for soft.")
+            .accessibilityAddTraits(.allowsDirectInteraction)
         }
     }
 
@@ -1639,7 +1655,7 @@ private struct TapCue: View {
     @State private var bob = false
     var body: some View {
         VStack(spacing: 6) {
-            Text("👆").font(.system(size: 64)).offset(y: bob ? -10 : 8)
+            Text("👆").font(.system(size: 64)).offset(y: LudusMotion.reduced ? 0 : (bob ? -10 : 8))
             Text("tap · tap · tap").font(luFont(20, .heavy)).foregroundStyle(Color(hex: Lu.ink))
         }
         .allowsHitTesting(false)

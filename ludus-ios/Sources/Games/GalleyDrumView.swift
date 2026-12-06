@@ -137,6 +137,10 @@ private final class GalleyModel: ArcadeModel {
     /// Where your turn starts (in beats from t0): after the 4-click count-in, and after the captain's phrase when echoing.
     var yourStart: Double { 4 + (round.echo ? Double(round.beatsLong) : 0) }
 
+    /// Relaxed timing: the climb above the starting 76 bpm is stretched by `timeScale` (top tempo
+    /// 132 → ~113, the tika cap 116 → ~103). One tempo per round, so every bar stays steady.
+    private func relaxed(_ bpm: Double) -> Double { 76 + max(0, bpm - 76) / timeScale }
+
     func makeRound() -> GDRound {
         var bpm = ramp(76, 112, to: 8.5) + ramp(0, 20, from: 8.5, to: 10.5)
         // The plain steady-beat bars stay as review, fading to a rare one (~4%) by Gradus VII — at
@@ -144,7 +148,7 @@ private final class GalleyModel: ArcadeModel {
         let kind = tier([1, 2.6], fadeIn: 1.2, keep: ramp(0.25, 0.04, from: 5, to: 7))
         if kind == 0 {
             let n = d >= 3.2 ? 8 : 4
-            return GDRound(echo: false, cells: Array(repeating: .ta, count: n), bpm: bpm,
+            return GDRound(echo: false, cells: Array(repeating: .ta, count: n), bpm: relaxed(bpm),
                            guide: Double.random(in: 0..<1) < ramp(1, 0, from: 1.5, to: 2.5), showCards: true)
         }
         // Echo: fill 4 (or 8) beats with cells whose kinds fade in with d.
@@ -172,6 +176,7 @@ private final class GalleyModel: ArcadeModel {
             break
         }
         if cells.contains(.tika) { bpm = min(bpm, 116) }
+        bpm = relaxed(bpm)
         return GDRound(echo: true, cells: cells, bpm: bpm, guide: false,
                        showCards: Double.random(in: 0..<1) >= ramp(0, 0.8, from: 6, to: 9))
     }
@@ -204,7 +209,8 @@ private final class GalleyModel: ArcadeModel {
         for i in 0..<round.beatsLong { ev.append(ToneEvent(at: Double(ys + i) * b, midi: i % 4 == 0 ? 88 : 81, vel: 0.45, dur: 0.08, voice: .block)) }
         // Window: from ±0.27 s to ±0.09 s, and never so wide that two onsets share it.
         let gaps = zip(round.onsets.dropFirst(), round.onsets).map { ($0 - $1) * b }
-        window = min(ramp(0.27, 0.09, to: 9), (gaps.min() ?? 1) * 0.45)
+        // (Relaxed timing widens it by `timeScale`, still inside the same 45% cap.)
+        window = min(ramp(0.27, 0.09, to: 9) * timeScale, (gaps.min() ?? 1) * 0.45)
         // A short "Ready…" before the first click, so the count-in never takes anyone by surprise.
         t0 = ToneSynth.shared.playTimed(ev, lead: 0.7)
         expected = round.onsets.map { t0 + (yourStart + $0) * b }
@@ -335,7 +341,7 @@ struct GalleyDrumView: View {
                 ZStack {
                     if let l = model.lesson {
                         Text(l).font(luFont(16, .heavy)).foregroundStyle(Color(hex: 0xffe6a0))
-                            .multilineTextAlignment(.center).minimumScaleFactor(0.6).lineLimit(2)
+                            .multilineTextAlignment(.center).minimumScaleFactor(0.7).lineLimit(2)
                             .padding(.horizontal, 12).padding(.vertical, 5)
                             .background(Capsule().fill(Color.black.opacity(0.5)))
                     } else {
@@ -468,6 +474,7 @@ private struct GDShip: View {
             withAnimation(.easeOut(duration: 0.12)) { oar.toggle() }
         }
         .onChange(of: model.surge) { _ in
+            guard !LudusMotion.reduced else { return }   // Reduce Motion: no lunge, no spray
             spray += 1
             withAnimation(.easeOut(duration: 0.2)) { lunge = true }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) {
@@ -658,6 +665,13 @@ private struct GDCards: View {
                             let good = off.map { abs($0) <= model.timingTolerance * 0.4 } ?? true
                             Circle()
                                 .fill(Color(hex: missed ? Lu.coral : (got ? (good ? Lu.mint : 0xe0a030) : 0x5a3216)))
+                                // Not by colour alone: a missed beat wears ✗, a beat drummed ✓.
+                                .overlay {
+                                    if missed || got {
+                                        Image(systemName: missed ? "xmark" : "checkmark")
+                                            .font(.system(size: max(7, dot(c) * 0.6), weight: .black)).foregroundStyle(.white)
+                                    }
+                                }
                                 .frame(width: dot(c), height: dot(c))
                                 .position(x: x, y: g.size.height / 2)
                             if let off {
@@ -669,7 +683,7 @@ private struct GDCards: View {
                 }
             }
             Text(hidden ? " " : c.label).font(luFont(small ? 14 : 19, .black)).foregroundStyle(Color(hex: 0x4a2a10))
-                .lineLimit(1).minimumScaleFactor(0.5)
+                .lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(.vertical, 6).padding(.horizontal, 2)
@@ -746,6 +760,11 @@ private struct GDDrum: View {
                         model.tap(at: CACurrentMediaTime())
                     }
                     .onEnded { _ in down = false })
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Drum")
+                .accessibilityHint("Tap in time with the beat")
+                .accessibilityAddTraits([.isButton, .allowsDirectInteraction])
+                .accessibilityAction { model.tap(at: CACurrentMediaTime()) }
             }
         }
         .onChange(of: model.skin) { _ in
@@ -860,7 +879,7 @@ private struct GDVoyage: View {
                     .padding(.horizontal, 10).padding(.vertical, 3)
                     .background(Capsule().fill(Color.black.opacity(0.35)))
                     .position(x: w * 0.47, y: h * 0.88)
-                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .lineLimit(1).minimumScaleFactor(0.7)
             }
         }
     }
