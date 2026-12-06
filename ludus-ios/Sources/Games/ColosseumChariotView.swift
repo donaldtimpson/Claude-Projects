@@ -247,7 +247,8 @@ private final class ChariotModel: ArcadeModel {
     static var checking = false
     #endif
 
-    override func perLevel(_ level: Int) -> Int { 4 }
+    /// About 75 s a level for a child: ~9 s a route at I → 42 s by VI: 4, then 3 from IV, 2 from VI (35–125 s).
+    override func perLevel(_ level: Int) -> Int { level <= 3 ? 4 : (level <= 5 ? 3 : 2) }
     override func onBegin() { newPuzzle() }
 
     private func later(_ s: Double, _ f: @escaping () -> Void) {

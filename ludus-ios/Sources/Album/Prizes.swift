@@ -52,12 +52,13 @@ final class PrizeBook: ObservableObject {
     /// Loaded at once, so the game-over goal can show a prize before the Album has been opened.
     private init() { reload() }
 
-    /// Ideas a grown-up can add with one tap. Silver prices assume ~150–200 silver a day of play.
+    /// Ideas a grown-up can add with one tap. Silver prices assume ~250–400 silver a day of play
+    /// (`LudusEconomy.silverPerDay`): the everyday ones cost about a day.
     static let suggestions: [FamilyPrize] = [
-        .init(name: "20 minutes extra play", emoji: "⏰", cost: 150, silver: true),
-        .init(name: "Pick tonight's dinner", emoji: "🍝", cost: 200, silver: true),
-        .init(name: "Stay up 15 minutes later", emoji: "🌙", cost: 200, silver: true),
-        .init(name: "A special treat", emoji: "🍦", cost: 250, silver: true),
+        .init(name: "20 minutes extra play", emoji: "⏰", cost: 250, silver: true),
+        .init(name: "Pick tonight's dinner", emoji: "🍝", cost: 350, silver: true),
+        .init(name: "Stay up 15 minutes later", emoji: "🌙", cost: 350, silver: true),
+        .init(name: "A special treat", emoji: "🍦", cost: 450, silver: true),
         .init(name: "Choose the family movie", emoji: "🎬", cost: 5),
         .init(name: "Skip one chore", emoji: "🧹", cost: 6),
         .init(name: "A trip to the park", emoji: "🛝", cost: 8),
@@ -408,7 +409,7 @@ private struct PrizeManager: View {
                     }
                 }
                 Section {
-                    Text("Silver: 1 for each right answer (2 when a child plays at their own best level), plus 5–10 for each level climbed — roughly 150–200 on a day of play, so silver suits everyday prizes. Gold comes only from laurels (1 for bronze, 2 more for silver, 3 more for gold: up to 6 a game, 240 in all), so gold suits big ones. Every player shares this list; each claim shows who made it.")
+                    Text("Silver: 12 for each level a child plays at their own best (6 for a level below it), paid out a coin at a time as they answer, plus 5–10 for each level climbed — roughly 250–400 on a day of play, so silver suits everyday prizes. Gold comes only from laurels (1 for bronze, 2 more for silver, 3 more for gold: up to 6 a game, 240 in all), so gold suits big ones. Every player shares this list; each claim shows who made it.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }

@@ -140,7 +140,8 @@ private final class PorcusModel: ArcadeModel {
     private var tookBack = false
 
     init() { super.init(key: GameID.porcus.rawValue) }
-    override func perLevel(_ level: Int) -> Int { level == 1 ? 4 : 5 }
+    /// About 75 s a level for a child: ~9 s a prize at I → 15 s by VI: 6, then 5 from IV (55–75 s).
+    override func perLevel(_ level: Int) -> Int { level <= 3 ? 6 : 5 }
 
     var sum: Int { fed.reduce(0) { $0 + $1.cents } }
     /// A PAY button is needed when the tag doesn't count for you, or the fewest-coins rule applies.

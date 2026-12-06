@@ -732,7 +732,8 @@ private final class ScriptModel: ArcadeModel {
         #endif
     }
 
-    override func perLevel(_ level: Int) -> Int { 6 }
+    /// About 75 s a level for a child: ~4.5 s a letter at I → 7 s by VI: 12, then 10 from IV (55–75 s).
+    override func perLevel(_ level: Int) -> Int { level <= 3 ? 12 : 10 }
 
     override func onBegin() {
         if score == 0 && progress == 0 { scrolls = 0 }

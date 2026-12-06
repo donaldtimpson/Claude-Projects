@@ -120,6 +120,9 @@ private final class FountainModel: ArcadeModel {
 
     private var gen = 0
 
+    /// About 75 s a level for a child: ~6 s a jug at I → 9.5 s by VI: 10, then 8 from IV (60–75 s).
+    override func perLevel(_ level: Int) -> Int { level <= 3 ? 10 : 8 }
+
     init() { super.init(key: GameID.fountain.rawValue) }
 
     override func onBegin() { next() }
@@ -358,7 +361,7 @@ private final class FountainModel: ArcadeModel {
         var kinds: [String: Int] = [:]
         for step in 0..<54 {                       // d = 1, 1⅙, 1⅓ … 9⅚: fractional difficulties too
             let lv = 1 + step / 6
-            m.startLevel = lv; m.level = lv; m.progress = step % 6
+            m.startLevel = lv; m.level = lv; m.progress = step % 6 * m.perLevel(lv) / 6
             for _ in 0..<100 {
                 let o = m.makeOrder(); count += 1
                 kinds[o.header, default: 0] += 1

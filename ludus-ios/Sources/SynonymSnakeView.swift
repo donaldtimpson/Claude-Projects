@@ -200,6 +200,9 @@ private final class SynonymSnakeModel: ArcadeModel {
     @Published private(set) var listening = false
     private var setGen = 0
 
+    /// About 75 s a level for a child: ~6.5 s an answer at I → 5 s by VI: 10 at I (65 s), then 12 (~60–75 s).
+    override func perLevel(_ level: Int) -> Int { level == 1 ? 10 : 12 }
+
     init() {
         super.init(key: GameID.synonymSnake.rawValue)
         #if DEBUG

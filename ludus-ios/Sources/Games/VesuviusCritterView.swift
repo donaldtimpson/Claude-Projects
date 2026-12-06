@@ -192,6 +192,9 @@ private final class CritterModel: ArcadeModel {
     }()
     #endif
 
+    /// About 75 s a level for a child: ~6 s a critter at I → 8 s by VI: 10 a level (60–80 s).
+    override func perLevel(_ level: Int) -> Int { 10 }
+
     init() {
         super.init(key: GameID.critterSort.rawValue)
         #if DEBUG

@@ -174,7 +174,8 @@ private final class FigStallModel: ArcadeModel {
     @Published var patience: Double = 0
 
     init() { super.init(key: GameID.figStall.rawValue) }
-    override func perLevel(_ level: Int) -> Int { level == 1 ? 4 : 5 }
+    /// About 75 s a level for a child: ~8 s a sale at I → 15–25 s by VI: 6, then 4 from IV (50–80 s).
+    override func perLevel(_ level: Int) -> Int { level <= 3 ? 6 : 4 }
 
     var givenSum: Int { given.reduce(0) { $0 + $1.cents } }
     var needsDone: Bool { !sale.showTrack || sale.fewest }

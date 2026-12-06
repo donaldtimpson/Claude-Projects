@@ -139,13 +139,22 @@ enum AlbumCheck {
         let silver = deck.cards.filter { !$0.gold }.reduce(0) { $0 + $1.price }
         let gold = deck.cards.filter(\.gold).reduce(0) { $0 + $1.price }
         let perPage = silver / max(1, AlbumData.silverPages.count)
-        print("ALBUM SELFCHECK pacing: \(silver) silver for the 8 pages (\(perPage) a page ≈ \(String(format: "%.1f", Double(perPage) / 175)) days at 175/day), \(gold) gold for the Wonders")
-        check((3.5...5.5).contains(Double(perPage) / 175), "a page takes about 4–5 days")
+        let day = Double(LudusEconomy.silverPerDay)
+        print("ALBUM SELFCHECK pacing: \(silver) silver for the 8 pages (\(perPage) a page ≈ \(String(format: "%.1f", Double(perPage) / day)) days at \(LudusEconomy.silverPerDay)/day), \(gold) gold for the Wonders")
+        check((3.5...5.5).contains(Double(perPage) / day), "a page takes about 4–5 days")
+        check(deck.cards.filter { $0.tier == .c }.allSatisfy { $0.price == 40 } && deck.cards.filter { $0.tier == .u }.allSatisfy { $0.price == 70 }
+              && deck.cards.filter { $0.tier == .r }.allSatisfy { $0.price == 120 }, "prices: common 40, uncommon 70, rare 120")
 
-        // Frontier pay
-        check(LudusEconomy.pay(level: 3, best: 3) == 2 && LudusEconomy.pay(level: 4, best: 3) == 2, "pay: 2 at/above best")
-        check(LudusEconomy.pay(level: 2, best: 5) == 1, "pay: 1 below best")
-        check(LudusEconomy.pay(level: 6, best: 5, climbed: true) == 10 && LudusEconomy.pay(level: 4, best: 5, climbed: true) == 5, "pay: +10 new best level, else +5")
+        // Frontier pay, by the level: every level pays exactly its purse, whatever perLevel is, in whole
+        // coins that never run ahead of the answers
+        for n in 1...40 {
+            for (lv, best, purse) in [(3, 3, 12), (4, 3, 12), (2, 5, 6)] {
+                let shares = (1...n).map { LudusEconomy.pay(answer: $0, of: n, level: lv, best: best) }
+                check(shares.reduce(0, +) == purse, "pay: \(n) answers at level \(lv) (best \(best)) pay \(purse)")
+                check(shares.allSatisfy { $0 >= 0 && $0 <= max(1, (purse + n - 1) / n) }, "pay: shares of \(purse) over \(n) are even")
+            }
+        }
+        check(LudusEconomy.climbBonus(level: 6, best: 5) == 10 && LudusEconomy.climbBonus(level: 4, best: 5) == 5, "pay: +10 new best level, else +5")
 
         // Tarnish schedule
         let now = Date()
