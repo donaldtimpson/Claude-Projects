@@ -17,10 +17,16 @@ import SwiftUI
 @MainActor
 final class Onboarding: ObservableObject {
     static let shared = Onboarding()
-    enum Stage { case none, naming, toTemple }
+    /// `toTemple`: the hand points at the Temple's seal on the map. `toPlay`: the traveler has
+    /// arrived and the hand points at PLAY on the arrival card.
+    enum Stage { case none, naming, toTemple, toPlay }
     @Published private(set) var stage: Stage = .none
 
     static let doneKey = "ludus_onboarded"
+    /// A grown-up skipped the naming card: don't ask for a name again on the next launch.
+    static let namingSkippedKey = "ludus_onboard_naming_skipped"
+    /// The tour's hand is up (on the Temple or on PLAY).
+    var touring: Bool { stage == .toTemple || stage == .toPlay }
 
     /// Has this save played anything at all?
     private static var hasProgress: Bool {
@@ -51,7 +57,7 @@ final class Onboarding: ObservableObject {
             return
         }
         let profiles = LudusProfiles.shared
-        if profiles.all.isEmpty {
+        if profiles.all.isEmpty && !d.bool(forKey: Self.namingSkippedKey) {
             stage = .naming
         } else if !profiles.showPicker {
             pointAtTemple()
@@ -62,10 +68,11 @@ final class Onboarding: ObservableObject {
 
     func named() { pointAtTemple() }
 
+    /// "Grown-up? Skip this": skips only the naming — the child still gets the hand to the Temple.
     func skip() {
-        LudusStore.defaults.set(true, forKey: Self.doneKey)
+        LudusStore.defaults.set(true, forKey: Self.namingSkippedKey)
         ShellVoice.stop()
-        withAnimation(.easeOut(duration: 0.3)) { stage = .none }
+        pointAtTemple()
     }
 
     private func pointAtTemple() {
@@ -77,28 +84,37 @@ final class Onboarding: ObservableObject {
         }
     }
 
-    /// The traveler reached a landmark.
+    /// The traveler reached a landmark: the hand moves onto PLAY on its arrival card.
     func arrived(_ subject: String) {
-        guard stage == .toTemple else { return }
+        guard touring else { return }
+        withAnimation(.easeOut(duration: 0.25)) { stage = .toPlay }
         ShellVoice.say(subject == "Math" ? "Now tap PLAY!" : "Tap PLAY to go in!")
+    }
+
+    /// The arrival card went away without PLAY (closed, scrolled off, another seal tapped): the
+    /// hand goes back to the Temple.
+    func cardGone() {
+        guard stage == .toPlay else { return }
+        withAnimation(.easeOut(duration: 0.25)) { stage = .toTemple }
     }
 
     /// The child went into a world: the tour is done.
     func entered() {
-        guard stage == .toTemple else { return }
+        guard touring else { return }
         LudusStore.defaults.set(true, forKey: Self.doneKey)
         stage = .none
     }
 }
 
-/// The hand that points at the Temple on the first visit.
+/// The hand that points at the Temple on the first visit (and then at PLAY).
 struct PointingHand: View {
+    var label = "TAP HERE"
     @State private var bob = false
     var body: some View {
         VStack(spacing: 2) {
             Text("👆").font(.system(size: 46))
                 .shadow(color: .black.opacity(0.4), radius: 3, y: 2)
-            Text("TAP HERE").font(luCinzel(12, bold: true)).tracking(1.2)
+            Text(label).font(luCinzel(12, bold: true)).tracking(1.2)
                 .foregroundStyle(Color(hex: 0xfff3d6))
                 .padding(.horizontal, 10).padding(.vertical, 4)
                 .background(Capsule().fill(Prov.red).overlay(Capsule().strokeBorder(Color(hex: 0xc99a3a), lineWidth: 1)))
@@ -108,11 +124,15 @@ struct PointingHand: View {
         .offset(y: bob ? 6 : -6)
         .onAppear { withAnimation(.easeInOut(duration: 0.6).repeatForever(autoreverses: true)) { bob = true } }
         .allowsHitTesting(false)
-        .accessibilityHidden(true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label.capitalized)
+        .accessibilityIdentifier("tour-hand")
     }
 }
 
 /// Step 1: make your seal. Spoken, big targets, a grown-up can type the name; a grown-up can skip.
+/// A child who can't type yet just picks an animal: it stands in as the name ("Fox"), so "That's
+/// me!" always works. The button stays docked above the keyboard; a tap outside the field closes it.
 struct OnboardingNameView: View {
     @ObservedObject private var profiles = LudusProfiles.shared
     @State private var name = ""
@@ -124,6 +144,9 @@ struct OnboardingNameView: View {
     private static let animalNames = ["lion", "eagle", "wolf", "dolphin", "owl", "horse",
                                       "elephant", "fox", "turtle", "bee", "octopus", "dragon"]
     private var clean: String { LudusProfiles.clean(name) }
+    /// The animal, as a name: what the seal is called until a name is typed.
+    private var standIn: String { Self.animalNames[emblem].capitalized }
+    private var finalName: String { clean.isEmpty ? standIn : clean }
 
     var body: some View {
         GeometryReader { g in
@@ -132,85 +155,20 @@ struct OnboardingNameView: View {
                 LinearGradient(colors: [Color(hex: 0x8f2a1e), Color(hex: 0x5e1812)], startPoint: .top, endPoint: .bottom)
                     .ignoresSafeArea()
                     .onTapGesture { focused = false }
-                ScrollView(showsIndicators: false) {
-                    VStack(spacing: 16) {
-                        HStack {
-                            Spacer()
-                            Button { speakWelcome() } label: {
-                                Image(systemName: "speaker.wave.2.fill").font(.system(size: 18, weight: .bold))
-                                    .foregroundStyle(Color(hex: Lu.inkDark)).frame(width: 48, height: 48)
-                                    .background(Circle().fill(Color(hex: 0xd9a944)))
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("Say it again")
-                        }
-                        Text("AVE!").font(luCinzel(15, bold: true)).tracking(3).foregroundStyle(Color(hex: 0xd9a944))
-                        Text("What’s your name?").font(luCinzel(wide ? 36 : 30)).foregroundStyle(Color(hex: 0xf4e7c9))
-                            .multilineTextAlignment(.center)
-                        PlayerSeal(emblem: LudusProfiles.emblems[emblem], wax: LudusProfiles.waxes[wax], size: wide ? 150 : 124)
-                            .scaleEffect(shown ? 1 : 0.4)
-                            .animation(.spring(response: 0.3, dampingFraction: 0.6), value: emblem)
-                        TextField("", text: $name, prompt: Text("Your name").foregroundColor(Prov.ink.opacity(0.35)))
-                            .font(luCinzel(26)).foregroundStyle(Prov.ink)
-                            .multilineTextAlignment(.center)
-                            .textInputAutocapitalization(.words).autocorrectionDisabled()
-                            .submitLabel(.done).focused($focused)
-                            .onSubmit { focused = false }
-                            .onChange(of: name) { v in
-                                if v.count > LudusProfiles.maxNameLength { name = String(v.prefix(LudusProfiles.maxNameLength)) }
-                            }
-                            .padding(.horizontal, 14).frame(height: 60)
-                            .background(RoundedRectangle(cornerRadius: 14).fill(Color(hex: 0xf4e7c9))
-                                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(hex: 0xd9a944), lineWidth: focused ? 3 : 1.5)))
-                            .frame(maxWidth: 420)
-                            .accessibilityIdentifier("onboard-name")
-                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 6), spacing: 8) {
-                            ForEach(LudusProfiles.emblems.indices, id: \.self) { i in
-                                Button {
-                                    Haptics.light(); emblem = i
-                                    ShellVoice.say("The \(Self.animalNames[i])!")
-                                } label: {
-                                    Text(LudusProfiles.emblems[i]).font(.system(size: 32))
-                                        .frame(maxWidth: .infinity).frame(height: 56)
-                                        .background(RoundedRectangle(cornerRadius: 14)
-                                            .fill(Color(hex: 0xf4e7c9).opacity(emblem == i ? 0.95 : 0.2))
-                                            .overlay(RoundedRectangle(cornerRadius: 14)
-                                                .stroke(Color(hex: 0xd9a944), lineWidth: emblem == i ? 3 : 0)))
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel(Self.animalNames[i])
-                            }
-                        }
-                        .frame(maxWidth: 480)
-                        HStack(spacing: 0) {
-                            ForEach(LudusProfiles.waxes.indices, id: \.self) { i in
-                                Button { Haptics.light(); wax = i } label: {
-                                    ZStack {
-                                        WaxBlob().fill(Color(hex: LudusProfiles.waxes[i])).frame(width: 36, height: 36)
-                                        if wax == i { Circle().stroke(Color(hex: 0xd9a944), lineWidth: 3).frame(width: 46, height: 46) }
-                                    }
-                                    .frame(maxWidth: .infinity).frame(height: 50)
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel("Wax color \(i + 1)")
-                            }
-                        }
-                        .frame(maxWidth: 480)
-                        LudusButton(title: "That’s me!", fullWidth: true) { commit() }
-                            .opacity(clean.isEmpty ? 0.45 : 1)
-                            .disabled(clean.isEmpty)
-                            .frame(maxWidth: 420)
-                            .accessibilityIdentifier("onboard-save")
-                        Button { Onboarding.shared.skip() } label: {
-                            Text("Grown-up? Skip this").font(luGaramond(16, semibold: true))
-                                .foregroundStyle(Color(hex: 0xf4e7c9).opacity(0.7))
-                                .frame(minHeight: 44)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("onboard-skip")
+                VStack(spacing: 0) {
+                    ScrollView(showsIndicators: false) {
+                        form(wide: wide)
+                            .padding(.horizontal, 20).padding(.vertical, 12)
+                            .frame(maxWidth: .infinity)
+                            // A tap anywhere but a button or the field closes the keyboard (theirs win).
+                            .contentShape(Rectangle()).onTapGesture { focused = false }
                     }
-                    .padding(.horizontal, 20).padding(.vertical, 12)
-                    .frame(maxWidth: .infinity)
+                    .scrollDismissesKeyboard(.interactively)
+                    footer
+                        .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, focused ? 8 : 4)
+                        .background(LinearGradient(colors: [Color(hex: 0x5e1812).opacity(0), Color(hex: 0x5e1812)],
+                                                   startPoint: .top, endPoint: .center)
+                            .ignoresSafeArea(edges: .bottom))
                 }
             }
         }
@@ -220,15 +178,108 @@ struct OnboardingNameView: View {
         }
     }
 
+    private func form(wide: Bool) -> some View {
+        VStack(spacing: 16) {
+            HStack {
+                Spacer()
+                Button { speakWelcome() } label: {
+                    Image(systemName: "speaker.wave.2.fill").font(.system(size: 18, weight: .bold))
+                        .foregroundStyle(Color(hex: Lu.inkDark)).frame(width: 48, height: 48)
+                        .background(Circle().fill(Color(hex: 0xd9a944)))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Say it again")
+            }
+            Text("AVE!").font(luCinzel(15, bold: true)).tracking(3).foregroundStyle(Color(hex: 0xd9a944))
+            Text("What’s your name?").font(luCinzel(wide ? 36 : 30)).foregroundStyle(Color(hex: 0xf4e7c9))
+                .multilineTextAlignment(.center)
+            VStack(spacing: -10) {
+                PlayerSeal(emblem: LudusProfiles.emblems[emblem], wax: LudusProfiles.waxes[wax], size: wide ? 150 : 124)
+                    .scaleEffect(shown ? 1 : 0.4)
+                    .animation(.spring(response: 0.3, dampingFraction: 0.6), value: emblem)
+                // The name the seal will carry — the animal's until one is typed.
+                Text(finalName.uppercased()).font(luCinzel(19)).tracking(1).foregroundStyle(Prov.ink)
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .padding(.horizontal, 16).padding(.vertical, 5)
+                    .background(Capsule().fill(Color(hex: 0xf4e7c9)).overlay(Capsule().stroke(Color(hex: 0xd9a944), lineWidth: 1.5)))
+                    .shadow(color: .black.opacity(0.3), radius: 3, y: 2)
+                    .accessibilityIdentifier("onboard-seal-name")
+            }
+            TextField("", text: $name, prompt: Text("Type your name").foregroundColor(Prov.ink.opacity(0.35)))
+                .font(luCinzel(26)).foregroundStyle(Prov.ink)
+                .multilineTextAlignment(.center)
+                .textInputAutocapitalization(.words).autocorrectionDisabled()
+                .submitLabel(.done).focused($focused)
+                .onSubmit { focused = false }
+                .onChange(of: name) { v in
+                    if v.count > LudusProfiles.maxNameLength { name = String(v.prefix(LudusProfiles.maxNameLength)) }
+                }
+                .padding(.horizontal, 14).frame(height: 60)
+                .background(RoundedRectangle(cornerRadius: 14).fill(Color(hex: 0xf4e7c9))
+                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(hex: 0xd9a944), lineWidth: focused ? 3 : 1.5)))
+                .frame(maxWidth: 420)
+                .accessibilityIdentifier("onboard-name")
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 6), spacing: 8) {
+                ForEach(LudusProfiles.emblems.indices, id: \.self) { i in
+                    Button {
+                        Haptics.light(); emblem = i; focused = false
+                        ShellVoice.say("The \(Self.animalNames[i])!")
+                    } label: {
+                        Text(LudusProfiles.emblems[i]).font(.system(size: 32))
+                            .frame(maxWidth: .infinity).frame(height: 56)
+                            .background(RoundedRectangle(cornerRadius: 14)
+                                .fill(Color(hex: 0xf4e7c9).opacity(emblem == i ? 0.95 : 0.2))
+                                .overlay(RoundedRectangle(cornerRadius: 14)
+                                    .stroke(Color(hex: 0xd9a944), lineWidth: emblem == i ? 3 : 0)))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Self.animalNames[i])
+                }
+            }
+            .frame(maxWidth: 480)
+            HStack(spacing: 0) {
+                ForEach(LudusProfiles.waxes.indices, id: \.self) { i in
+                    Button { Haptics.light(); wax = i; focused = false } label: {
+                        ZStack {
+                            WaxBlob().fill(Color(hex: LudusProfiles.waxes[i])).frame(width: 36, height: 36)
+                            if wax == i { Circle().stroke(Color(hex: 0xd9a944), lineWidth: 3).frame(width: 46, height: 46) }
+                        }
+                        .frame(maxWidth: .infinity).frame(height: 50)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Wax color \(i + 1)")
+                }
+            }
+            .frame(maxWidth: 480)
+        }
+    }
+
+    /// Always reachable: docked under the scroll, so the keyboard pushes it up instead of covering it.
+    private var footer: some View {
+        VStack(spacing: 2) {
+            LudusButton(title: "That’s me!", fullWidth: true) { commit() }
+                .frame(maxWidth: 420)
+                .accessibilityIdentifier("onboard-save")
+            if !focused {
+                Button { focused = false; Onboarding.shared.skip() } label: {
+                    Text("Grown-up? Skip this").font(luGaramond(16, semibold: true))
+                        .foregroundStyle(Color(hex: 0xf4e7c9).opacity(0.7))
+                        .frame(minHeight: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("onboard-skip")
+            }
+        }
+    }
+
     private func speakWelcome() {
-        ShellVoice.say("Ave! Welcome to Ludus! What's your name? Ask a grown-up to help you type it. Then pick your animal!")
+        ShellVoice.say("Ave! Welcome to Ludus! Pick your animal and your color. A grown-up can type your name. Then tap That's me!")
     }
 
     private func commit() {
-        guard !clean.isEmpty else { return }
         focused = false
         Sfx.play(.win); Haptics.success()
-        profiles.add(name: clean, emblem: emblem, wax: wax)
+        profiles.add(name: finalName, emblem: emblem, wax: wax)
         Onboarding.shared.named()
     }
 }

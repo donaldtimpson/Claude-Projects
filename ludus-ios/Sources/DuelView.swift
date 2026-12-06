@@ -68,7 +68,8 @@ private struct DuelHalf: View {
                 .padding(.horizontal, wide ? 28 : 14)
                 .padding(.top, 12)
                 .padding(.bottom, outer + 16)
-                .frame(maxWidth: wide ? 1000 : .infinity)
+                // Sideways iPad: each half is a long, low strip — play uses all of it.
+                .frame(maxWidth: wide && w < 900 ? 1000 : .infinity)
                 .frame(width: w, height: g.size.height)
         }
     }
@@ -95,7 +96,7 @@ private struct DuelHalf: View {
             }
             .animation(.spring(response: 0.3, dampingFraction: 0.6), value: n)
         case .playing, .roundOver:
-            DuelPlay(model: model, side: side, wide: wide)
+            DuelPlay(model: model, side: side, wide: wide, strip: width >= 900)
         }
     }
 }
@@ -235,6 +236,8 @@ private struct DuelPlay: View {
     @ObservedObject var model: DuelModel
     let side: DuelSide
     let wide: Bool
+    /// A long, low half (sideways iPad): the stones stretch the full width, the tablet widens.
+    var strip = false
 
     private var me: DuelPlayer { model[side] }
     private var roundWinner: DuelSide? { if case .roundOver(let s) = model.phase { return s } else { return nil } }
@@ -243,7 +246,7 @@ private struct DuelPlay: View {
         GeometryReader { g in
             let h = g.size.height
             let badgeH: CGFloat = 46
-            let stoneH = min(wide ? 140 : 108, max(80, h * 0.36))
+            let stoneH = strip ? min(160, max(80, h * 0.42)) : min(wide ? 140 : 108, max(80, h * 0.36))
             VStack(spacing: 0) {
                 DuelBadge(player: me, trailing: me.level.label)
                     .frame(height: badgeH)
@@ -281,7 +284,7 @@ private struct DuelPlay: View {
                 }
                 feedback(fs: fs)
             }
-            .frame(maxWidth: wide ? 640 : .infinity)
+            .frame(maxWidth: strip ? 900 : wide ? 640 : .infinity)
             .frame(width: g.size.width, height: g.size.height)
             .animation(.spring(response: 0.32, dampingFraction: 0.7), value: model.round)
         }
@@ -328,12 +331,13 @@ private struct DuelPlay: View {
                 DuelStone(value: v,
                           state: stoneState(i, right: right),
                           height: height,
-                          id: "duel.\(side.rawValue).answer.\(right ? "right" : "wrong\(i)")") {
+                          id: "duel.\(side.rawValue).answer.\(right ? "right" : "wrong\(i)")",
+                          maxWidth: strip ? .infinity : 220) {
                     model.tap(side, option: i, round: round)
                 }
             }
         }
-        .frame(maxWidth: wide ? 860 : .infinity)
+        .frame(maxWidth: wide && !strip ? 860 : .infinity)
         .id(model.round)
         // Stones swap at once, no fade: last round's never sit under a finger mid-change, and a new
         // round's are live from the first frame (a stone still fading in ignores touches).
@@ -355,11 +359,13 @@ private struct DuelStone: View {
     let value: Int
     let look: Look
     let height: CGFloat
+    /// How wide a stone may grow (a sideways iPad's long strip lets them fill it).
+    var maxWidth: CGFloat = 220
     let id: String
     let action: () -> Void
 
-    init(value: Int, state: Look, height: CGFloat, id: String, action: @escaping () -> Void) {
-        self.value = value; self.look = state; self.height = height; self.id = id; self.action = action
+    init(value: Int, state: Look, height: CGFloat, id: String, maxWidth: CGFloat = 220, action: @escaping () -> Void) {
+        self.value = value; self.look = state; self.height = height; self.id = id; self.maxWidth = maxWidth; self.action = action
     }
 
     @State private var down = false
@@ -395,7 +401,7 @@ private struct DuelStone: View {
                     .stroke(.white.opacity(0.7), lineWidth: 1.5)
                     .mask(LinearGradient(colors: [.white, .clear], startPoint: .top, endPoint: .center))
                 Text("\(value)")
-                    .font(.system(size: min(height * 0.48, 58), weight: .black, design: .rounded)).monospacedDigit()
+                    .font(.system(size: min(height * 0.48, maxWidth > 220 ? 72 : 58), weight: .black, design: .rounded)).monospacedDigit()
                     .foregroundStyle(Color(hex: look == .crossed ? 0x5a1e12 : Lu.inkDark))
                     .lineLimit(1).minimumScaleFactor(0.5)
                     .padding(.horizontal, 6)
@@ -408,7 +414,7 @@ private struct DuelStone: View {
             .offset(y: down && look == .normal ? ledge : 0)
         }
         .frame(height: height)
-        .frame(maxWidth: 220)
+        .frame(maxWidth: maxWidth)
         .opacity(look == .dim ? 0.45 : 1)
         .scaleEffect(look == .won ? 1.06 : 1)
         .shadow(color: look == .won ? Color(hex: Lu.mint).opacity(0.8) : .black.opacity(0.25),

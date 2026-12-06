@@ -277,6 +277,10 @@ struct HomeView: View {
                 ZStack(alignment: .top) {
                     if !lay.atlas {
                         plaque.padding(.top, -4)
+                        // Whose map this is: the player's seal beside the plaque (opens "Who's playing?").
+                        PlayerChip(compact: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.leading, 8).padding(.top, -2)
                         cardLayer(w: mf.w)
                     }
                 }
@@ -347,8 +351,8 @@ struct HomeView: View {
                         // change tied to `selected` gets animated by the tap's ambient transaction on
                         // its own timeline, making the selected seal slide ahead of the map pan.
                         SealStack(key: lm.key, progress: progress(world, index: i), halo: isSel)
-                            .frame(width: Chrome.sealBox * Chrome.mapSeal, height: Chrome.sealBox * Chrome.mapSeal)
-                            .frame(width: 48, height: 48)
+                            .frame(width: Chrome.sealBox * Chrome.mapSeal * sealScale, height: Chrome.sealBox * Chrome.mapSeal * sealScale)
+                            .frame(width: 48 * sealScale, height: 48 * sealScale)
                             .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
@@ -358,13 +362,13 @@ struct HomeView: View {
                     .overlay(alignment: .top) {
                         NamePlate(name: lm.name, subject: world.subject, wax: lm.wax,
                                   open: isSel ? plateOpen : 0)
-                            .offset(x: lm.labelDX, y: 47)
+                            .offset(x: lm.labelDX, y: 47 * sealScale)
                             .allowsHitTesting(false)
                     }
                     // First launch: a hand points at the Temple (Onboarding.swift).
                     .overlay(alignment: .top) {
                         if onboarding.stage == .toTemple && lm.subject == "Math" && !isSel {
-                            PointingHand().offset(y: 40)
+                            PointingHand().offset(y: 40 * sealScale)
                         }
                     }
                     // Seal on the building (blue mark); the traveler rests at the green mark (stop).
@@ -377,6 +381,10 @@ struct HomeView: View {
         }
         .frame(width: w, height: h, alignment: .top)
     }
+
+    /// Sideways iPads show the map column smaller than a phone's map: the seals grow back to a
+    /// finger's size there.
+    private var sealScale: CGFloat { layout.atlas ? 1.4 : 1 }
 
     private var rankIndex: Int {
         _ = denarii   // re-read on every bank change
@@ -452,6 +460,7 @@ struct HomeView: View {
 
     /// Reverse: roll the card back down onto its bottom rod, then sink it away.
     private func hideCard() {
+        onboarding.cardGone()        // the first-launch hand goes back to the Temple
         cardSeq += 1
         let seq = cardSeq
         withAnimation(.easeIn(duration: 0.2)) { cardOpen = 0 }
@@ -739,6 +748,15 @@ struct HomeView: View {
                             width: width, open: cardOpen,
                             onPlay: { enter(world, at: lm) },
                             onClose: { dismissCard() })
+                // First launch: once the traveler arrives, the hand moves onto PLAY (seen even with
+                // the sound off).
+                .overlay(alignment: .bottom) {
+                    if onboarding.stage == .toPlay && cardOpen > 0.9 {
+                        PointingHand(label: "TAP PLAY")
+                            .offset(x: width * 0.3, y: 30)
+                            .transition(.opacity)
+                    }
+                }
         }
     }
 
@@ -777,15 +795,22 @@ struct HomeView: View {
                 .background(cartouche)
                 Spacer(minLength: 12)
                 gildedRule(width: pw - 96)
-                rankButton.padding(.top, 10)
+                // The ledger, sized for the panel's room: who's playing, the rank, the coins.
+                PlayerChip(compact: false).padding(.top, 16)
+                rankButton
+                    .scaleEffect(1.35)
+                    .frame(height: Chrome.rank.height * 1.35)
+                    .padding(.top, 6)
                 HStack(spacing: 0) {
                     silverButton(pad: .trailing)
                     Rectangle().fill(Color(hex: 0xc99a3a).opacity(0.7)).frame(width: 5, height: 5)
                         .rotationEffect(.degrees(45))
                     goldButton(pad: .leading)
                 }
-                .padding(.top, -12)
-                .padding(.bottom, max(lay.insets.bottom, 12) + 6)
+                .scaleEffect(1.5)
+                .frame(height: 66)
+                .padding(.top, -14)
+                .padding(.bottom, max(lay.insets.bottom, 12) + 4)
             }
             .frame(width: pw, height: lay.stage.height)
             .offset(x: Chrome.panelShadow)
