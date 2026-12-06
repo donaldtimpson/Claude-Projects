@@ -369,6 +369,9 @@ struct CritterSwipeView: View {
 private struct CritterPlay: View {
     @ObservedObject var model: CritterModel
     @State private var drag: CGSize = .zero
+    /// Sideways tablet: the HUD is in the rails, so the question can sit higher and run a little
+    /// past the column's edges (between the rails' buttons).
+    @Environment(\.ludusColumnBleed) private var bleed
 
     var body: some View {
         GeometryReader { g in
@@ -412,12 +415,15 @@ private struct CritterPlay: View {
                     LibrarySpeakerButton(size: 36) { model.sayAgain() }
                     Text(model.prompt).font(luSerif(18, .black)).foregroundStyle(Color(hex: 0x2a1a08))
                         .multilineTextAlignment(.leading).lineLimit(2).minimumScaleFactor(0.7)
+                        // A new question replaces the old at once: a crossfade laid the two
+                        // sentences over each other in the pill.
+                        .transaction { $0.animation = nil }
                 }
                 .padding(.leading, 6).padding(.trailing, 14).padding(.vertical, 5)
                 .background(Capsule().fill(Color(hex: 0xfff6e0).opacity(0.95))
                     .overlay(Capsule().stroke(Color(hex: 0x9c7b33), lineWidth: 2)))
-                .frame(maxWidth: W - 24)
-                .position(x: W / 2, y: 84)
+                .frame(maxWidth: W - 24 + 2 * min(bleed, 48))
+                .position(x: W / 2, y: bleed > 0 ? 96 : 84)
                 .opacity(model.stage == .waiting ? 1 : 0.8)
                 // patience (full while the question is being asked)
                 if model.patience > 0, model.deadline != nil || model.stage == .waiting {
@@ -469,7 +475,8 @@ private struct CritterPlay: View {
             let m = houseSize.width / 2 + 4
             return s.map { CGPoint(x: min(W - m, max(m, W * $0.0)), y: H * $0.1) }
         }
-        let rx = W / 2 - houseSize.width / 2 - 8, ry = H * 0.44
+        // (On a wide screen the arc stops short of the edges instead of pinning houses to them.)
+        let rx = min(W / 2 - houseSize.width / 2 - 8, W * 0.32), ry = H * 0.44
         return (0..<n).map { i in
             let a = n <= 1 ? Double.pi / 2 : Double.pi - Double(i) * Double.pi / Double(n - 1)
             let lift: CGFloat = n == 2 ? H * 0.16 : 0    // two houses sit a little higher than the cart
@@ -620,9 +627,9 @@ private struct HouseView: View {
                 }
             }
             VStack(spacing: 0) {
-                Text(house.title).font(luFont(compact ? 11 : 14, .black)).foregroundStyle(.white)
+                Text(house.title).font(luFont(compact ? 13 : 16, .black)).foregroundStyle(.white)
                     .lineLimit(1).minimumScaleFactor(0.55)
-                Text(house.feature).font(luFont(compact ? 9 : 11, .bold)).foregroundStyle(.white.opacity(0.85))
+                Text(house.feature).font(luFont(compact ? 11 : 13, .bold)).foregroundStyle(.white.opacity(0.92))
                     .lineLimit(1).minimumScaleFactor(0.6)
             }
             .padding(.horizontal, 3).padding(.vertical, 3)

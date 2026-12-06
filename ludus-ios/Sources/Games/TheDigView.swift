@@ -606,6 +606,15 @@ private struct DigPlay: View {
             HUDSpace(56)
             surface.zIndex(2)
             trench.zIndex(1)
+                // Sideways tablet: undug ground runs on past the column, so the section reads as cut
+                // into the field instead of floating over the backdrop's sky.
+                .background(alignment: .top) {
+                    ZStack {
+                        LinearGradient(colors: [Color(hex: 0x6a4a34), Color(hex: 0x3e2a1e)], startPoint: .top, endPoint: .bottom)
+                        DigGrain(seed: 7).opacity(0.6)
+                    }
+                    .ludusBleed()
+                }
         }
         .coordinateSpace(name: "dig")
         .onChange(of: model.roundNo) { _ in drag = .zero; dragPoint = nil }
@@ -681,6 +690,7 @@ private struct DigPlay: View {
                 DigTufts().fill(Color(hex: 0x4f8a2e)).frame(height: 12).offset(y: -6)
             }
             .frame(height: 64)
+            .ludusBleed()
             HStack(alignment: .bottom, spacing: 6) {
                 ForumPerson(mood: mood, hat: .sunHat, tunic: 0x6b8f9e, skin: 0xc98d62, size: 108, lookX: 0.6)
                     .offset(y: 6)
@@ -760,7 +770,7 @@ private struct DigPlay: View {
     }
 
     private func dateTag(_ s: String, big: Bool = false) -> some View {
-        Text(s).font(luFont(big ? 17 : 12, .heavy)).foregroundStyle(Color(hex: 0x2a1a0c))
+        Text(s).font(luFont(big ? 17 : 14, .heavy)).foregroundStyle(Color(hex: 0x2a1a0c))
             .lineLimit(1).minimumScaleFactor(0.6)
             .padding(.horizontal, big ? 12 : 7).padding(.vertical, big ? 6 : 3)
             .background(Capsule().fill(LinearGradient(colors: [Color(hex: 0xffe08a), Color(hex: 0xe0a93a)], startPoint: .top, endPoint: .bottom)))
@@ -844,7 +854,7 @@ private struct DigPlay: View {
                                 .rotationEffect(.degrees(Double((f.id * 29) % 40) - 20))
                         }
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(f.name).font(luFont(layer.finds.count > 1 ? 11 : 13, .heavy))
+                            Text(f.name).font(luFont(layer.finds.count > 1 ? 13 : 16, .heavy))
                                 .foregroundStyle(Color(hex: Lu.ink))
                                 .lineLimit(2).minimumScaleFactor(0.7)
                                 .shadow(color: .black.opacity(0.6), radius: 1.5)
@@ -868,7 +878,7 @@ private struct DigPlay: View {
 
     private func sameTimeTag(hover: Bool) -> some View {
         Text("same time?")
-            .font(luFont(10, .heavy)).foregroundStyle(Color(hex: hover ? 0x2a1a0c : Lu.ink).opacity(0.9))
+            .font(luFont(13, .heavy)).foregroundStyle(Color(hex: hover ? 0x2a1a0c : Lu.ink).opacity(0.9))
             .padding(.horizontal, 7).padding(.vertical, 3)
             .background(Capsule().fill(hover ? Color(hex: Lu.gold) : Color(hex: 0x2a1a10).opacity(0.75)))
             .overlay(Capsule().stroke(Color(hex: Lu.ink).opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [3, 3])))

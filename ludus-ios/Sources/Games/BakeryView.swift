@@ -832,7 +832,7 @@ private struct BKPlay: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 Text("\(model.recipe.emoji) \(model.recipe.name.uppercased())")
-                    .font(luFont(11, .heavy)).tracking(1.2).foregroundStyle(Color(hex: 0x8a5a2e))
+                    .font(luFont(14, .heavy)).tracking(1.2).foregroundStyle(Color(hex: 0x8a5a2e))
                     .lineLimit(1).minimumScaleFactor(0.7)
                 Spacer(minLength: 2)
                 HStack(spacing: 4) {
@@ -840,8 +840,8 @@ private struct BKPlay: View {
                         let done = i < model.doneIngs.count
                         Circle().fill(done ? Color(hex: bkIngs[model.doneIngs[i]].color) : Color.clear)
                             .overlay(Circle().stroke(Color(hex: i == model.doneIngs.count ? 0xd9473a : 0xb99a6a), lineWidth: 2))
-                            .overlay(done ? Image(systemName: "checkmark").font(.system(size: 8, weight: .black)).foregroundStyle(Color(hex: 0x3a2510)) : nil)
-                            .frame(width: 15, height: 15)
+                            .overlay(done ? Image(systemName: "checkmark").font(.system(size: 11, weight: .black)).foregroundStyle(Color(hex: 0x3a2510)) : nil)
+                            .frame(width: 20, height: 20)
                     }
                 }
             }
@@ -864,9 +864,9 @@ private struct BKPlay: View {
             HStack {
                 if let b = t.budget, t.kind == .scoop, model.stage == .working {
                     HStack(spacing: 4) {
-                        Text("Scoops").font(luFont(12, .heavy)).foregroundStyle(Color(hex: 0x8a5a2e))
+                        Text("Scoops").font(luFont(15, .heavy)).foregroundStyle(Color(hex: 0x8a5a2e))
                         ForEach(0..<b, id: \.self) { i in
-                            Circle().fill(Color(hex: i < b - model.scoops.count ? 0xe8973a : 0xe4d6bc)).frame(width: 13, height: 13)
+                            Circle().fill(Color(hex: i < b - model.scoops.count ? 0xe8973a : 0xe4d6bc)).frame(width: 16, height: 16)
                                 .overlay(Circle().stroke(Color(hex: 0xb96b1e), lineWidth: 1.5))
                         }
                     }
@@ -1106,7 +1106,7 @@ private struct BKRack: View {
         VStack(spacing: 0) {
             HStack(spacing: 2) {
                 if bakes.isEmpty {
-                    Text("Ursa's cooling rack").font(luFont(13, .heavy)).foregroundStyle(Color(hex: 0x8a6a4a).opacity(0.8))
+                    Text("Ursa's cooling rack").font(luFont(16, .heavy)).foregroundStyle(Color(hex: 0x6a4a2a))
                 } else {
                     ForEach(Array(bakes.suffix(8).enumerated()), id: \.offset) { _, b in
                         Text(b).font(.system(size: 30)).transition(.scale.combined(with: .opacity))
