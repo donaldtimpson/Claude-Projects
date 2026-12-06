@@ -568,8 +568,8 @@ private struct OwlPlay: View {
             let size = g.size
             let perch = CGPoint(x: size.width / 2, y: size.height - 150)
             let base = layout(in: size)
-            TimelineView(.animation(paused: model.phase != .playing)) { tl in
-                let t = tl.date.timeIntervalSinceReferenceDate
+            GameClock(model.phase) { now in
+                let t = now.timeIntervalSinceReferenceDate
                 let live = base.indices.map { i in moving(base[i], i, t) }
                 let _ = model.track(live, perch: perch)
                 ZStack {

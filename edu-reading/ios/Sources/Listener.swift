@@ -32,6 +32,12 @@ final class Listener {
     private var target = ""
     private var onMatch: (() -> Void)?
 
+    /// Whether this device can listen without sending audio anywhere. Without an
+    /// on-device English model the feature isn't offered at all.
+    static var isSupported: Bool {
+        SFSpeechRecognizer(locale: Locale(identifier: "en-US"))?.supportsOnDeviceRecognition == true
+    }
+
     static var isAuthorized: Bool {
         SFSpeechRecognizer.authorizationStatus() == .authorized
             && AVAudioApplication.shared.recordPermission == .granted
@@ -48,7 +54,8 @@ final class Listener {
     }
 
     func listen(for word: String, onMatch: @escaping () -> Void) {
-        guard Self.isAuthorized, let recognizer, recognizer.isAvailable else { return }
+        guard Self.isAuthorized, let recognizer, recognizer.isAvailable,
+              recognizer.supportsOnDeviceRecognition else { return }
         stop()
         target = Self.normalize(word)
         self.onMatch = onMatch
@@ -70,7 +77,7 @@ final class Listener {
         req.shouldReportPartialResults = true
         // Constrain the recogniser toward the word we are hoping for.
         req.contextualStrings = [word]
-        if recognizer.supportsOnDeviceRecognition { req.requiresOnDeviceRecognition = true }
+        req.requiresOnDeviceRecognition = true   // never a server
         request = req
 
         let input = engine.inputNode

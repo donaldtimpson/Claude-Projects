@@ -367,6 +367,14 @@ private struct RiverScene: View {
 private struct RiverBand: View {
     let size: CGSize
     let top: CGFloat, bottom: CGFloat     // the river's edges
+    var paused = false
+    private static let ripple = AmbientArt(CGSize(width: 38, height: 10)) { ctx, size in
+        // a ripple: 34 wide, its crest 2.5 above the ends (whose line sits 1.5 below the art's centre)
+        let y = size.height / 2 + 1.5
+        var p = Path()
+        p.move(to: CGPoint(x: 2, y: y)); p.addQuadCurve(to: CGPoint(x: 36, y: y), control: CGPoint(x: 19, y: y - 5))
+        ctx.stroke(p, with: .color(.white.opacity(0.28)), lineWidth: 2)
+    }
     var body: some View {
         let w = size.width
         ZStack(alignment: .topLeading) {
@@ -378,16 +386,13 @@ private struct RiverBand: View {
             // the river
             Rectangle().fill(LinearGradient(colors: [Color(hex: 0x46a6cf), Color(hex: 0x2a7fb0), Color(hex: 0x2b6f9f)], startPoint: .top, endPoint: .bottom))
                 .frame(width: w, height: bottom - top).position(x: w / 2, y: (top + bottom) / 2)
-            TimelineView(.animation(minimumInterval: 1 / 20)) { tl in
-                let t = tl.date.timeIntervalSinceReferenceDate
-                Canvas { ctx, _ in
-                    for i in 0..<24 {
-                        let y = top + 12 + libHash(i, 7) * (bottom - top - 24)
-                        let x = (libHash(i, 8) * (w + 120) + CGFloat(t * 18 * (0.6 + Double(libHash(i, 9))))).truncatingRemainder(dividingBy: w + 120) - 60
-                        var p = Path()
-                        p.move(to: CGPoint(x: x, y: y)); p.addQuadCurve(to: CGPoint(x: x + 34, y: y), control: CGPoint(x: x + 17, y: y - 5))
-                        ctx.stroke(p, with: .color(.white.opacity(0.28)), lineWidth: 2)
-                    }
+            // ripples drifting downstream (Core Animation sprites: no per-frame work)
+            AmbientLayer(fps: 20, paused: paused) { _ in
+                (0..<24).map { i in
+                    let y = top + 12 + libHash(i, 7) * (bottom - top - 24)
+                    let span = Double(w) + 120, v = 18 * (0.6 + Double(libHash(i, 9))), x0 = Double(libHash(i, 8)) * span
+                    return AmbientSprite(art: Self.ripple, center: CGPoint(x: 0, y: y - 1.5), tracks: [
+                        AmbientTrack(keyPath: "position.x", period: span / v) { t in (x0 + t * v).truncatingRemainder(dividingBy: span) - 60 + 17 }])
                 }
             }
             .frame(width: w, height: size.height)
@@ -431,7 +436,7 @@ private struct BridgePlay: View {
             let homeP = CGPoint(x: size.width - 58, y: riverTop(size) - 30)
             ZStack {
                 // The river runs on past the column's edges when sideways.
-                RiverBand(size: CGSize(width: size.width + bleed * 2, height: size.height), top: riverTop(size), bottom: riverBottom(size))
+                RiverBand(size: CGSize(width: size.width + bleed * 2, height: size.height), top: riverTop(size), bottom: riverBottom(size), paused: model.phase != .playing)
                     .frame(width: size.width, height: size.height)
                 LilyPad(size: 70).position(homeP)
                 LilyPad(size: 56).position(start)

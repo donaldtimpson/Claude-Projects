@@ -1,4 +1,6 @@
 import groovy.json.JsonSlurper
+import java.io.File
+import java.util.Properties
 
 plugins {
     id("com.android.application")
@@ -99,11 +101,30 @@ android {
         versionName = "2.0.0"   // matches iOS MARKETING_VERSION
     }
 
+    // Play upload key. It lives OUTSIDE the repo (the repo is public):
+    // ~/.android-keys/sounditout-upload.properties points at the .jks and holds its
+    // password. With Play App Signing this key only signs uploads; Google holds the
+    // real app-signing key, and a lost upload key can be reset from the Play Console.
+    // Without the file, release builds come out unsigned (and Play would refuse them).
+    val uploadProps = File(System.getProperty("user.home"), ".android-keys/sounditout-upload.properties")
+    signingConfigs {
+        if (uploadProps.exists()) create("upload") {
+            val p = Properties().apply { uploadProps.inputStream().use { load(it) } }
+            storeFile = File(p.getProperty("storeFile"))
+            storePassword = p.getProperty("storePassword")
+            keyAlias = p.getProperty("keyAlias")
+            keyPassword = p.getProperty("keyPassword")
+        }
+    }
+
     buildTypes {
         debug {
             isMinifyEnabled = false
         }
         release {
+            if (uploadProps.exists()) signingConfig = signingConfigs.getByName("upload")
+            // Left unshrunk on purpose: the app is mostly photos, so R8 would save
+            // little, and it can't be checked on a real device before release.
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }

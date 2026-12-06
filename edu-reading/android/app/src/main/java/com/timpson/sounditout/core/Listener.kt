@@ -37,8 +37,11 @@ import androidx.core.content.ContextCompat
 // trust. That turns an unreliable technology into a safe one: false negatives are
 // invisible, and there is no such thing as a false accusation.
 //
-// Recognition prefers on-device (the on-device recogniser where the system has one,
-// EXTRA_PREFER_OFFLINE otherwise), so speech stays on the phone wherever it can.
+// Recognition is on-device only (createOnDeviceSpeechRecognizer, Android 12+), so
+// speech never leaves the phone and the privacy policy's promise holds. A phone
+// without an on-device English recogniser simply doesn't offer listening: the
+// grown-ups' toggle is hidden (isSupported) and listen() does nothing. The ordinary
+// SpeechRecognizer is never used — on most phones it streams audio to a server.
 //
 // Android's SpeechRecognizer ends a session after each pause, where iOS's task runs
 // until it is cancelled. To listen "the whole time the card is up" it is simply
@@ -82,21 +85,10 @@ class Listener(context: Context) {
         if (state != State.MATCHED) state = State.OFF
     }
 
-    /** Set once the on-device recogniser has said it has no English model: from then
-     *  on the ordinary one (which still prefers offline) is used, as iOS falls back
-     *  when `supportsOnDeviceRecognition` is false. Process-wide (in the companion),
-     *  so each new deck doesn't trip over it again. */
-    private var onDevice = false
-
-    private fun makeRecognizer(): SpeechRecognizer? = runCatching {
-        onDevice = !onDeviceFailed && Build.VERSION.SDK_INT >= 31 &&
-            SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
-        if (onDevice) {
-            SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
-        } else {
-            SpeechRecognizer.createSpeechRecognizer(context)
-        }
-    }.getOrNull()
+    private fun makeRecognizer(): SpeechRecognizer? {
+        if (!isSupported(context) || Build.VERSION.SDK_INT < 31) return null
+        return runCatching { SpeechRecognizer.createOnDeviceSpeechRecognizer(context) }.getOrNull()
+    }
 
     private fun intent(): Intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
         putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
@@ -125,19 +117,14 @@ class Listener(context: Context) {
             override fun onError(error: Int) {
                 if (myRun != run) return
                 if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) { stop(); return }
-                // No English model to listen with. These never clear by retrying, so
-                // a retry loop would just reopen the mic forever: fall back from the
-                // on-device recogniser once, otherwise stay off — as iOS does when its
-                // recogniser is unavailable. Nothing is ever reported to the child.
+                // No on-device English model. This never clears by retrying, so a
+                // retry loop would just reopen the mic forever: stay off for the rest
+                // of the process, as iOS does without on-device recognition. Nothing
+                // is ever reported to the child, and nothing falls back to a server.
                 if (Build.VERSION.SDK_INT >= 31 && (error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ||
                         error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE)) {
-                    if (onDevice) {
-                        onDeviceFailed = true
-                        val m = onMatch ?: return
-                        Main.async { if (myRun == run) listen(word, m) }
-                    } else {
-                        stop()
-                    }
+                    onDeviceFailed = true
+                    stop()
                     return
                 }
                 // A non-match is never reported; just listen again.
@@ -180,9 +167,14 @@ class Listener(context: Context) {
     companion object {
         private var onDeviceFailed = false
 
+        /** Whether this phone can listen without sending audio anywhere. */
+        fun isSupported(context: Context): Boolean =
+            !onDeviceFailed && Build.VERSION.SDK_INT >= 31 &&
+                runCatching { SpeechRecognizer.isOnDeviceRecognitionAvailable(context) }.getOrDefault(false)
+
         fun isAuthorized(context: Context): Boolean =
             ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-                PackageManager.PERMISSION_GRANTED && SpeechRecognizer.isRecognitionAvailable(context)
+                PackageManager.PERMISSION_GRANTED && isSupported(context)
 
         // MARK: matching — generous on purpose
 
@@ -232,7 +224,7 @@ fun rememberListenerAccess(): ((Boolean) -> Unit) -> Unit {
     val pending = remember { arrayOfNulls<(Boolean) -> Unit>(1) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val done = pending[0]; pending[0] = null
-        done?.invoke(granted && SpeechRecognizer.isRecognitionAvailable(context))
+        done?.invoke(granted && Listener.isSupported(context))
     }
     return remember(launcher) {
         { done ->

@@ -154,6 +154,24 @@ The shell is built for a 7-year-old who can barely read:
   bot: one right/wrong decision per round (`botRoll`), a slip only when there's a real choice, a
   random wrong option, nothing the child can't see, and nothing before the prompt has been said or
   the clock armed (override `botReady`; the shell skips `botAct` until it's true).
+- **Frame budget** (`GameClock.swift`; check with `tools/perfcheck.sh`). A bot-played game should
+  stay under ~20% app CPU and an idle screen (home, a world page, the album, a paused game) under 2%:
+  - No static scenery in a `TimelineView` or per-frame `Canvas` — draw it once, outside the clock.
+  - Ambience (drifting clouds, a flickering beacon, embers, smoke, foil glints) is Core Animation:
+    `AmbientLayer { size in [AmbientSprite] }` pre-draws each sprite once (`AmbientArt`) and the
+    render server moves it (`AmbientTrack`s, stepped on one shared 15/20/24 fps grid; still under
+    Reduce Motion; `paused:` freezes it — pass `phase != .playing`). The app does no per-frame work,
+    but each animated layer costs the render server ~0.3–0.6% CPU, so keep it to a few dozen
+    sprites; a field of many tiny twinklers (Pharos Beam's stars) is cheaper as one small Canvas
+    in a `GameClock(paused:, fps: 24)`.
+  - Per-frame play goes through `GameClock(model.phase, moving:) { now in … }`: ≤30 Hz, paused off
+    `.playing` and whenever nothing is moving. 60 Hz only for rhythm timing (`rhythm: true`).
+  - Never animate a shadow's or blur's radius/colour forever — pulse the opacity/scale of a
+    pre-drawn glow (a gradient) instead. A SwiftUI `repeatForever` animation also costs the app
+    every frame (it re-walks the screen's display list): an idle screen's pulse belongs in an
+    `AmbientLayer`.
+  - No per-frame `@Published` on `ArcadeModel` subclasses, and no `@State` written on a timer:
+    every change re-renders the whole game.
 - **Access** (`LudusAccess.swift`) — one place for it all:
   - `LudusMotion.reduced` (iOS Reduce Motion, or DEBUG `LUDUS_REDUCE_MOTION=1`): every shake stands
     still (the shell's coral glow is the cue), bursts and confetti fade in place, the map's zoom
@@ -306,6 +324,10 @@ effects last n× longer, for screenshots).
   rest byte-identical.
 - `tools/upscale_map.py` — run after `ambient_build.py`: AI-upscales the map plate (Upscayl
   UltraSharp, `brew install --cask upscayl`) to 1640px wide so it stays crisp on iPad.
+- `tools/perfcheck.sh <udid> [seconds] [game …]` — app + render-server CPU per screen on a booted
+  simulator (install a Release build with `SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG` first; the
+  script's header has the command). Bot-played games over 20% and idle screens over 2% are flagged;
+  `IDLE_ONLY=1` runs just the idle screens.
 - `UITests/` — screenshot probes, e.g. `OrientationTests` rotates the app (there's no Simulator
   window to rotate by hand). Pass `TEST_RUNNER_SCREENSHOT_DIR` and any `TEST_RUNNER_LUDUS_*` env.
 - Everything inside the games is drawn in code (SwiftUI shapes, Canvas, SF Symbols, emoji).

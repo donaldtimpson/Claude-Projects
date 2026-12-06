@@ -274,7 +274,7 @@ private final class AmbienceView: UIView {
         // One shared 15 fps clock: every animation starts at the same instant and every step lands
         // on the same 1/15 s grid, so the screen changes at most 15 times a second in total.
         // (Unaligned clocks made the effects' steps interleave into ~60 redraws/s — 8x the cost.)
-        let t0 = layer.convertTime(CACurrentMediaTime(), from: nil)
+        let t0 = ambientPhaseStart(layer, period: 1.0 / 15)   // on the shared grid (GameClock.swift)
         func start(_ a: CAAnimation, on l: CALayer, _ key: String) { a.beginTime = t0; l.add(forever(a), forKey: key) }
 
         for (l, f) in zip(flipLayers, flipbooks) {

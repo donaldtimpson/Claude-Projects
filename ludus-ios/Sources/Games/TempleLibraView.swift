@@ -1012,8 +1012,8 @@ private struct LibraPlay: View {
     // MARK: The live scene (beam, pans, everything you can touch)
 
     private func scene(_ G: LbGeo) -> some View {
-        TimelineView(.animation(minimumInterval: 1 / 60, paused: model.phase != .playing)) { tl in
-            let t = tl.date.timeIntervalSinceReferenceDate
+        GameClock(model.phase) { now in
+            let t = now.timeIntervalSinceReferenceDate
             let th = phys.step(model.targetAngle, t)
             let rad = th * .pi / 180
             let dx = G.arm * CGFloat(cos(rad)), dy = G.arm * CGFloat(sin(rad))

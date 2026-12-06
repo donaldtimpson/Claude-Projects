@@ -369,7 +369,7 @@ struct CritterSwipeView: View {
         ArcadeShell(model: model,
                     spec: GameID.critterSort.spec ?? GameSpec(title: "Critter Sort", mechanic: "", premise: "", game: .critterSort),
                     accent: Lu.mint, onClose: onClose,
-                    backdrop: { Courtyard() }) {
+                    backdrop: { Courtyard(paused: model.phase != .playing) }) {
             CritterPlay(model: model)
         }
     }
@@ -452,7 +452,7 @@ private struct CritterPlay: View {
                 .opacity(model.stage == .waiting ? 1 : 0.8)
                 // patience (full while the question is being asked)
                 if model.patience > 0, model.deadline != nil || model.stage == .waiting {
-                    TimelineView(.animation(minimumInterval: 0.1)) { tl in
+                    TimelineView(.animation(minimumInterval: 0.1, paused: model.deadline == nil || model.phase != .playing)) { tl in
                         let left = model.deadline.map { min(1, max(0, $0.timeIntervalSince(tl.date)) / max(0.1, model.patience)) } ?? 1
                         ZStack(alignment: .leading) {
                             Capsule().fill(Color.black.opacity(0.25))
@@ -910,12 +910,13 @@ private struct CartView: View {
 /// The menagerie courtyard: sand, a mosaic, a wall with Vesuvius peeking over and doves on it,
 /// potted palms and bay trees, a fountain basin, a hay pile, a keeper's bucket.
 private struct Courtyard: View {
+    var paused = false
     var body: some View {
         GeometryReader { g in
             let W = g.size.width, H = g.size.height
             ZStack {
                 LinearGradient(colors: [Color(hex: 0x9fd3ee), Color(hex: 0xd9eef5)], startPoint: .top, endPoint: .center)
-                VesMountain(smoke: true, tint: 0x8a7c88).frame(width: W * 0.7, height: H * 0.14).position(x: W * 0.62, y: H * 0.13)
+                VesMountain(smoke: true, tint: 0x8a7c88, paused: paused).frame(width: W * 0.7, height: H * 0.14).position(x: W * 0.62, y: H * 0.13)
                 // cypresses behind the wall
                 ForEach(0..<4, id: \.self) { i in
                     Capsule().fill(Color(hex: 0x3e6b3a)).frame(width: 14, height: 56 + CGFloat(i % 2) * 14)

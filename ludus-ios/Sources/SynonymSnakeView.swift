@@ -674,9 +674,9 @@ private struct SSPlayArea: View {
                             .position(x: min(max(p.x, ox + half), ox + w - half), y: p.y)
                             .transition(.scale.combined(with: .opacity))
                     }
-                    TimelineView(.animation(paused: model.phase != .playing)) { tl in
+                    GameClock(model.phase) { now in
                         Canvas { ctx, _ in
-                            drawSnake(&ctx, now: tl.date, cell: cell, center: center)
+                            drawSnake(&ctx, now: now, cell: cell, center: center)
                         }
                     }
                     .frame(width: geo.size.width, height: h)

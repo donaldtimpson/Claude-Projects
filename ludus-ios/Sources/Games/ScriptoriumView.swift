@@ -1097,9 +1097,9 @@ struct ScriptoriumView: View {
                     accent: Lu.mint, onClose: { LibraryVoice.stop(); onClose() },
                     backdrop: { ScriptoriumHall(model: model) }) {
             ZStack(alignment: .top) {
-                TimelineView(.animation(paused: model.phase != .playing)) { tl in
+                GameClock(model.phase) { now in
                     Canvas { ctx, size in
-                        model.step(tl.date, size: size)
+                        model.step(now, size: size)
                         model.render(&ctx)
                     }
                     // VoiceOver: the falling tiles are drawn, so offer each as a "catch" action.
@@ -1423,7 +1423,7 @@ private struct ScriptoriumHall: View {
             let deskTop = h * 0.86
             ZStack(alignment: .topLeading) {
                 Canvas { ctx, size in ScriptoriumHall.drawRoom(&ctx, size, deskTop: deskTop) }
-                TimelineView(.animation(minimumInterval: 1 / 24, paused: model.phase == .over)) { tl in
+                TimelineView(.animation(minimumInterval: 1 / 24, paused: model.phase != .playing)) { tl in
                     Canvas { ctx, size in
                         ScriptoriumHall.drawLiving(&ctx, size, deskTop: deskTop, t: tl.date.timeIntervalSinceReferenceDate)
                     }

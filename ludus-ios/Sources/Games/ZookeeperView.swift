@@ -616,7 +616,7 @@ struct ZookeeperView: View {
     var body: some View {
         ArcadeShell(model: model, spec: GameID.zookeeper.spec ?? GameSpec(title: "Zookeeper's Breakfast", mechanic: "", premise: "", game: .zookeeper),
                     accent: Lu.mint, onClose: onClose,
-                    backdrop: { Menagerie() }) {
+                    backdrop: { Menagerie(paused: model.phase != .playing) }) {
             VStack(spacing: 10) {
                 HUDSpace(54)
                 HStack(spacing: 8) {
@@ -1186,13 +1186,14 @@ private struct PenPicket: Shape {
 /// The Emperor's menagerie at breakfast time: a dawn sky, Vesuvius, cypresses, a stone wall and
 /// a meadow with a wooden fence, a water trough and a hay bale.
 private struct Menagerie: View {
+    var paused = false
     var body: some View {
         GeometryReader { g in
             let W = g.size.width, H = g.size.height
             ZStack {
                 LinearGradient(colors: [Color(hex: 0xf7b878), Color(hex: 0xfbe0b0), Color(hex: 0xcfe8d0)], startPoint: .top, endPoint: .center)
                 Circle().fill(Color(hex: 0xffe08a)).frame(width: 90).blur(radius: 2).position(x: W * 0.2, y: H * 0.16)
-                VesMountain(smoke: true, tint: 0x8a6f7c).frame(width: W * 0.8, height: H * 0.16).position(x: W * 0.6, y: H * 0.2)
+                VesMountain(smoke: true, tint: 0x8a6f7c, paused: paused).frame(width: W * 0.8, height: H * 0.16).position(x: W * 0.6, y: H * 0.2)
                 ForEach(0..<6, id: \.self) { i in
                     Capsule().fill(Color(hex: 0x40663a)).frame(width: 16, height: 60 + CGFloat(i % 3) * 10)
                         .position(x: W * (0.06 + CGFloat(i) * 0.18), y: H * 0.27 - CGFloat(i % 3) * 5)

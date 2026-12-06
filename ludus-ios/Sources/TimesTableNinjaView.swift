@@ -584,9 +584,9 @@ struct TimesTableNinjaView: View {
                     accent: Lu.coral, onClose: { LibraryVoice.stop(); onClose() },
                     backdrop: { MoonGarden() }) {
             ZStack(alignment: .top) {
-                TimelineView(.animation(minimumInterval: nil, paused: game.phase != .playing)) { tl in
+                GameClock(game.phase) { now in
                     Canvas { ctx, sz in
-                        game.advance(to: tl.date, size: sz)
+                        game.advance(to: now, size: sz)
                         game.render(context: &ctx, size: sz)
                     }
                     .gesture(DragGesture(minimumDistance: 0)

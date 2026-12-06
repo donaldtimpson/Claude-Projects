@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.timpson.sounditout.core.Listener
 import com.timpson.sounditout.core.Awards
 import com.timpson.sounditout.core.LearningPath
 import com.timpson.sounditout.core.PhotoCredit
@@ -161,7 +162,8 @@ private fun AdultView() {
         }
 
         AdultSection("SETTINGS") {
-            TintedToggle(settings.listenForVoice, { want ->
+            // Only offered where speech can be recognised on the phone itself.
+            if (Listener.isSupported(context)) TintedToggle(settings.listenForVoice, { want ->
                 if (want && !micGranted()) askMic.launch(Manifest.permission.RECORD_AUDIO)
                 else { settings.listenForVoice = want; settings.save() }
             }) {
