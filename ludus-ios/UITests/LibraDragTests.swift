@@ -3,6 +3,7 @@ import XCTest
 // Libra by hand: real drags (not the autoplayer) through the gesture path — pick up, drop to the
 // floor, the half-made move, the move committing — on an x + a = b round (LUDUS_LIBRA_KIND=2).
 // Pieces are found by their accessibility handles ("libra.pan0.piece"), not screen coordinates.
+// The round is random, sack on either pan: a pan holding only a 10 gets it broken first.
 // Saves screenshots to SCREENSHOT_DIR when set.
 final class LibraDragTests: XCTestCase {
     private var app: XCUIApplication!
@@ -18,8 +19,15 @@ final class LibraDragTests: XCTestCase {
         let slate = app.descendants(matching: .any)["libra.slate"]
         let left = app.descendants(matching: .any)["libra.pan0.piece"]
         let right = app.descendants(matching: .any)["libra.pan1.piece"]
-        XCTAssertTrue(left.waitForExistence(timeout: 10), "no loose weight on the left pan")
-        XCTAssertTrue(right.exists, "no loose weight on the right pan")
+        XCTAssertTrue(slate.waitForExistence(timeout: 10), "no slate")
+        // A pan that holds just a 10 (x + a = 10) has no loose 1 yet: tap the 10 to break it first.
+        for side in 0..<2 {
+            let piece = side == 0 ? left : right
+            let ten = app.descendants(matching: .any)["libra.pan\(side).ten"]
+            if !piece.waitForExistence(timeout: 2) && ten.exists { ten.tap() }
+        }
+        XCTAssertTrue(left.waitForExistence(timeout: 4), "no loose weight on the left pan")
+        XCTAssertTrue(right.waitForExistence(timeout: 4), "no loose weight on the right pan")
         let startEq = slate.label
         XCTAssertFalse(startEq.isEmpty, "the slate should show the starting equation")
         save("0-start")

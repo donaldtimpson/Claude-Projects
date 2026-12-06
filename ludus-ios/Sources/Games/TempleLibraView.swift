@@ -1102,16 +1102,24 @@ private struct LibraPlay: View {
 
     /// An accessibility handle on a loose piece (a 1 or an apple) on each pan — for VoiceOver and
     /// for UI tests, which find pieces by it instead of by screen coordinates.
+    /// A pan holding only tens (a lone 10) marks a ten instead ("libra.pan0.ten"): tap it to break it.
     @ViewBuilder private func pieceMarker(_ side: Int, anchor a: CGPoint) -> some View {
-        if let pl = panLayout(model.items(side), at: a).last(where: { $0.it.k == .one || $0.it.k == .apple }) {
-            Rectangle().fill(Color.white.opacity(0.001))
-                .frame(width: pl.rect.width, height: pl.rect.height)
-                .position(x: pl.rect.midX, y: pl.rect.midY)
-                .allowsHitTesting(false)
-                .accessibilityElement()
-                .accessibilityLabel(pl.it.k == .apple ? "An apple" : "A 1 weight")
-                .accessibilityIdentifier("libra.pan\(side).piece")
+        let placed = panLayout(model.items(side), at: a)
+        if let pl = placed.last(where: { $0.it.k == .one || $0.it.k == .apple }) {
+            marker(pl, label: pl.it.k == .apple ? "An apple" : "A 1 weight", id: "libra.pan\(side).piece")
+        } else if let pl = placed.first(where: { $0.it.k == .ten }) {
+            marker(pl, label: "A 10 weight", id: "libra.pan\(side).ten")
         }
+    }
+
+    private func marker(_ pl: LbPlaced, label: String, id: String) -> some View {
+        Rectangle().fill(Color.white.opacity(0.001))
+            .frame(width: pl.rect.width, height: pl.rect.height)
+            .position(x: pl.rect.midX, y: pl.rect.midY)
+            .allowsHitTesting(false)
+            .accessibilityElement()
+            .accessibilityLabel(label)
+            .accessibilityIdentifier(id)
     }
 
     private func panItems(_ side: Int, anchor a: CGPoint, t: Double) -> some View {
@@ -1360,8 +1368,11 @@ private struct LibraPlay: View {
                     }
                     tapTarget = nil
                 }
-                // Rake: sweeping across a pan gathers more of the same piece.
+                // Rake: sweeping ACROSS a pan gathers more of the same piece. Only a sideways sweep
+                // rakes — lifting a piece off the top row and dragging it down off the pan passes over
+                // the row beneath, and must not quietly take a second one with it.
                 if (model.heldFrom == 0 || model.heldFrom == 1), let first = model.held.first,
+                   abs(v.translation.width) > abs(v.translation.height),
                    zoneSide(v.location) == model.heldFrom,
                    v.location.y < model.geo.anchor[model.heldFrom].y - 2,
                    let pl = panLayout(model.items(model.heldFrom), at: model.geo.anchor[model.heldFrom])

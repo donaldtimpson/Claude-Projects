@@ -669,12 +669,24 @@ private struct CTPlay: View {
     var body: some View {
         VStack(spacing: 8) {
             HUDSpace(54)
-            request
-            patienceBar
+            if !sideAnswers {
+                request
+                patienceBar
+            }
             tower.frame(maxHeight: .infinity).padding(.top, sideAnswers ? 40 : 54)
             if !sideAnswers { answers }
         }
         .padding(.horizontal, 14).padding(.bottom, 6)
+        // Sideways tablet: the two rails balance — who's asking (and the patience bar) on the left
+        // under ✕ and ?, the answers on the right under the HUD — and the tower has the column.
+        .overlay(alignment: .leading) {
+            if sideAnswers {
+                let w = bleed - 32
+                VStack(spacing: 12) { request; patienceBar }
+                    .frame(width: w)
+                    .offset(x: -(14 + 10 + w), y: 40)
+            }
+        }
         .overlay(alignment: .trailing) {
             if sideAnswers {
                 let w = bleed - 32
@@ -697,43 +709,59 @@ private struct CTPlay: View {
         }
     }
 
+    /// Who's asking and what they want. In the side rail it stands: the bubble on top, its tail
+    /// pointing down at the asker, the read-aloud button beside them.
     private var request: some View {
-        let t = model.task
-        return HStack(alignment: .center, spacing: 8) {
-            Text(t.who).font(.system(size: 52))
-            MarketBubble(fill: 0xfdf6e3) {
-                HStack(spacing: 10) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        if model.stage == .done, let r = model.right {
-                            let fb = ctFeedback(t, right: r, setBy: model.setBy)
-                            Text(fb.0)
-                                .font(luFont(19, .heavy)).foregroundStyle(Color(hex: r ? 0x2f7a3a : 0xa33a24))
-                                .lineLimit(2).minimumScaleFactor(0.7)
-                            if !fb.1.isEmpty {
-                                Text(fb.1)
-                                    .font(luFont(14, .bold)).foregroundStyle(Color(hex: Lu.inkDark).opacity(0.75))
-                                    .lineLimit(2).minimumScaleFactor(0.7)
-                            }
-                        } else {
-                            HStack(spacing: 8) {
-                                Text(t.picture).font(.system(size: 30))
-                                if !t.big.isEmpty {
-                                    Text(t.big).font(luFont(40)).foregroundStyle(Color(hex: Lu.inkDark)).monospacedDigit()
-                                }
-                            }
-                            Text(t.line).font(luFont(t.line.count > 70 ? 15 : 18, .heavy)).foregroundStyle(Color(hex: Lu.inkDark))
-                                .fixedSize(horizontal: false, vertical: true)
-                                .lineLimit(4).minimumScaleFactor(0.7)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    LibrarySpeakerButton(size: 40) { model.sayAgain() }
+        let stack = sideAnswers ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
+                                : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
+        return stack {
+            if !sideAnswers { Text(model.task.who).font(.system(size: 52)) }
+            requestBubble
+            if sideAnswers {
+                HStack {
+                    Text(model.task.who).font(.system(size: 52))
+                    Spacer()
+                    LibrarySpeakerButton(size: 44) { model.sayAgain() }
                 }
             }
         }
         .frame(minHeight: 96)
         .id(model.serial)
         .transition(.opacity)
+    }
+
+    private var requestBubble: some View {
+        let t = model.task
+        return MarketBubble(fill: 0xfdf6e3) {
+                HStack(spacing: 10) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        if model.stage == .done, let r = model.right {
+                            let fb = ctFeedback(t, right: r, setBy: model.setBy)
+                            Text(fb.0)
+                                .font(luFont(19, .heavy)).foregroundStyle(Color(hex: r ? 0x2f7a3a : 0xa33a24))
+                                .lineLimit(sideAnswers ? 4 : 2).minimumScaleFactor(0.7)
+                            if !fb.1.isEmpty {
+                                Text(fb.1)
+                                    .font(luFont(14, .bold)).foregroundStyle(Color(hex: Lu.inkDark).opacity(0.75))
+                                    .lineLimit(sideAnswers ? 4 : 2).minimumScaleFactor(0.7)
+                            }
+                        } else {
+                            HStack(spacing: 8) {
+                                Text(t.picture).font(.system(size: 30))
+                                if !t.big.isEmpty {
+                                    Text(t.big).font(luFont(40)).foregroundStyle(Color(hex: Lu.inkDark)).monospacedDigit()
+                                        .lineLimit(1).minimumScaleFactor(0.6)     // "10:30" stays one line in the side rail
+                                }
+                            }
+                            Text(t.line).font(luFont(t.line.count > 70 ? 15 : 18, .heavy)).foregroundStyle(Color(hex: Lu.inkDark))
+                                .fixedSize(horizontal: false, vertical: true)
+                                .lineLimit(sideAnswers ? 8 : 4).minimumScaleFactor(0.7)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if !sideAnswers { LibrarySpeakerButton(size: 40) { model.sayAgain() } }
+                }
+            }
     }
 
     @ViewBuilder private var patienceBar: some View {
