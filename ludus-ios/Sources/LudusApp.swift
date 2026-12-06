@@ -36,7 +36,7 @@ struct LudusApp: App {
         // The game-over card's goal: what the child is saving for, as a picture and a fill bar.
         ArcadeHooks.goalView = { _ in AnyView(EconomyGoalView()) }
         #if DEBUG
-        if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { AlbumCheck.run() }
+        if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { AlbumCheck.run(); Sfx.selfCheck(); ArcadePraise.selfCheck() }
         #endif
     }
     @StateObject private var profiles = LudusProfiles.shared
