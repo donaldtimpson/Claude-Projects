@@ -9,56 +9,56 @@
  "pages": [
   {
    "id": "counting",
-   "title": "Numbers",
+   "title": "The Temple",
    "latin": "Numeri",
    "world": "Math",
    "cover": "counting"
   },
   {
    "id": "harbor",
-   "title": "Lands & Seas",
+   "title": "The Lighthouse",
    "latin": "Terrae",
    "world": "Geography",
    "cover": "harbor"
   },
   {
    "id": "library",
-   "title": "Words & Stories",
+   "title": "The Library",
    "latin": "Verba",
    "world": "Language Arts",
    "cover": "library"
   },
   {
    "id": "palaestra",
-   "title": "Games & Puzzles",
+   "title": "The Colosseum",
    "latin": "Ludi",
    "world": "Logic & Puzzles",
    "cover": "palaestra"
   },
   {
    "id": "workshop",
-   "title": "Nature & Science",
+   "title": "Mount Vesuvius",
    "latin": "Natura",
    "world": "Science",
    "cover": "workshop"
   },
   {
    "id": "tablinum",
-   "title": "Rome & History",
+   "title": "The Forum",
    "latin": "Historia",
    "world": "History",
    "cover": "tablinum"
   },
   {
    "id": "kitchen",
-   "title": "Market & Money",
+   "title": "The Market",
    "latin": "Forum",
    "world": "Money & Life Skills",
    "cover": "kitchen"
   },
   {
    "id": "odeum",
-   "title": "Music",
+   "title": "The Theatre",
    "latin": "Musica",
    "world": "Music",
    "cover": "odeum"
@@ -379,12 +379,12 @@
    "q": "Did the Romans have a numeral for zero?",
    "a": [
     "No",
-    ""
+    "e:❌"
    ],
    "w": [
     [
      "Yes",
-     ""
+     "e:✅"
     ]
    ],
    "closed": true
@@ -435,7 +435,7 @@
     ],
     [
      "Neither: they stay the same",
-     ""
+     "n:="
     ]
    ],
    "sig": "ballista",
@@ -535,20 +535,20 @@
    "q": "The pans balance. You take 2 weights off the left pan. What keeps them level?",
    "a": [
     "Take 2 off the right pan",
-    ""
+    "b:R-2"
    ],
    "w": [
     [
      "Add 2 to the right pan",
-     ""
+     "b:R+2"
     ],
     [
      "Nothing",
-     ""
+     "b:0"
     ],
     [
      "Take 2 more off the left pan",
-     ""
+     "b:L-2"
     ]
    ],
    "sig": "libra"
@@ -644,20 +644,20 @@
    "q": "How does a steelyard weigh things?",
    "a": [
     "A small weight slides along a long arm",
-    ""
+    "s:scalemass.fill"
    ],
    "w": [
     [
      "Two equal pans balance",
-     ""
+     "e:⚖️"
     ],
     [
      "A spring stretches",
-     ""
+     "e:🌀"
     ],
     [
      "Water rises in a jar",
-     ""
+     "e:🫙"
     ]
    ]
   },
@@ -671,20 +671,20 @@
    "q": "What did Roman surveyors use a groma to mark out?",
    "a": [
     "Straight lines and square corners",
-    ""
+    "e:📐"
    ],
    "w": [
     [
      "Ship routes",
-     ""
+     "e:⛵"
     ],
     [
      "Mosaic patterns",
-     ""
+     "s:square.grid.3x3.fill"
     ],
     [
      "Battle plans",
-     ""
+     "e:⚔️"
     ]
    ]
   },
@@ -698,20 +698,20 @@
    "q": "What did Archimedes shout, in the story?",
    "a": [
     "Eureka!",
-    ""
+    "e:💡"
    ],
    "w": [
     [
      "Bravo!",
-     ""
+     "e:👏"
     ],
     [
      "Hooray!",
-     ""
+     "e:🎉"
     ],
     [
      "Ave!",
-     ""
+     "e:👋"
     ]
    ]
   },
@@ -996,20 +996,20 @@
    "q": "Which is the biggest ocean?",
    "a": [
     "The Pacific",
-    ""
+    "g:o:Pacific"
    ],
    "w": [
     [
      "The Arctic",
-     ""
+     "g:o:Arctic"
     ],
     [
      "The Indian",
-     ""
+     "g:o:Indian"
     ],
     [
      "The Atlantic",
-     ""
+     "g:o:Atlantic"
     ]
    ]
   },
@@ -1077,20 +1077,20 @@
    "q": "Which continent is the Sahara Desert in?",
    "a": [
     "Africa",
-    ""
+    "g:c:Africa"
    ],
    "w": [
     [
      "Antarctica",
-     ""
+     "g:c:Antarctica"
     ],
     [
      "Europe",
-     ""
+     "g:c:Europe"
     ],
     [
      "South America",
-     ""
+     "g:c:South America"
     ]
    ]
   },
@@ -1131,20 +1131,20 @@
    "q": "Where is the equator?",
    "a": [
     "Around the middle of the Earth",
-    ""
+    "g:eq"
    ],
    "w": [
     [
      "At the North Pole",
-     ""
+     "g:np"
     ],
     [
      "At the South Pole",
-     ""
+     "g:sp"
     ],
     [
      "Along the coast of Italy",
-     ""
+     "g:x:Italy"
     ]
    ]
   },
@@ -1158,20 +1158,20 @@
    "q": "Who planned a great map of the Roman world?",
    "a": [
     "Agrippa",
-    ""
+    "e:⚓"
    ],
    "w": [
     [
      "Homer",
-     ""
+     "t:lib_homer"
     ],
     [
      "Hannibal",
-     ""
+     "e:🐘"
     ],
     [
      "Spartacus",
-     ""
+     "e:⚔️"
     ]
    ],
    "sig": "agrippaMap"
@@ -1199,7 +1199,7 @@
     ],
     [
      "By its height",
-     ""
+     "e:📏"
     ]
    ],
    "sig": "pharosBeam"
@@ -1214,20 +1214,20 @@
    "q": "What did Roman merchant ships carry across the Mediterranean?",
    "a": [
     "Grain, wine and olive oil",
-    ""
+    "e:🌾"
    ],
    "w": [
     [
      "Potatoes and tomatoes",
-     ""
+     "e:🥔"
     ],
     [
      "Tea and coffee",
-     ""
+     "e:☕"
     ],
     [
      "Coal and oil",
-     ""
+     "e:🛢️"
     ]
    ]
   },
@@ -1246,15 +1246,15 @@
    "w": [
     [
      "It breathes water through gills",
-     "e:💧"
+     "e:🐟"
     ],
     [
      "Through its skin",
-     ""
+     "e:🐸"
     ],
     [
      "It never needs to breathe",
-     ""
+     "e:🚫"
     ]
    ]
   },
@@ -1406,20 +1406,20 @@
    "q": "Which story did Homer tell?",
    "a": [
     "The Odyssey",
-    ""
+    "e:⛵"
    ],
    "w": [
     [
      "The Aeneid",
-     ""
+     "e:🏛️"
     ],
     [
      "Aesop's fables",
-     ""
+     "e:🦊"
     ],
     [
      "Peter Pan",
-     ""
+     "e:🧚"
     ]
    ]
   },
@@ -1433,20 +1433,20 @@
    "q": "Who wrote the Aeneid?",
    "a": [
     "Virgil",
-    ""
+    "e:🏛️"
    ],
    "w": [
     [
      "Homer",
-     ""
+     "t:lib_homer"
     ],
     [
      "Aesop",
-     ""
+     "e:🦊"
     ],
     [
      "Shakespeare",
-     ""
+     "e:🎭"
     ]
    ]
   },
@@ -1542,16 +1542,16 @@
    "q": "In “a tiny mouse”, which word is the adjective?",
    "a": [
     "tiny",
-    ""
+    "e:🤏"
    ],
    "w": [
     [
      "mouse",
-     ""
+     "e:🐭"
     ],
     [
      "a",
-     ""
+     "e:☝️"
     ]
    ],
    "closed": true
@@ -1566,20 +1566,20 @@
    "q": "Whose alphabet do our letters come from?",
    "a": [
     "The Romans'",
-    "e:🏛️"
+    "w:pantheon"
    ],
    "w": [
     [
      "The ancient Egyptians'",
-     ""
+     "w:pyramid"
     ],
     [
      "The Vikings'",
-     ""
+     "e:🪓"
     ],
     [
-     "The Chinese",
-     ""
+     "China's",
+     "w:wall"
     ]
    ]
   },
@@ -1647,7 +1647,7 @@
    "q": "What did Roman children write on at school?",
    "a": [
     "Wax tablets",
-    ""
+    "t:lib_tablet"
    ],
    "w": [
     [
@@ -1656,7 +1656,7 @@
     ],
     [
      "Chalk slates",
-     ""
+     "e:⬛"
     ],
     [
      "Clay bricks",
@@ -1674,20 +1674,20 @@
    "q": "Which word means the same as big?",
    "a": [
     "large",
-    ""
+    "e:🐘"
    ],
    "w": [
     [
      "small",
-     ""
+     "e:🐭"
     ],
     [
      "slow",
-     ""
+     "e:🐢"
     ],
     [
      "red",
-     ""
+     "e:🔴"
     ]
    ],
    "sig": "synonymSnake"
@@ -1784,12 +1784,12 @@
    "q": "What did Romans write with?",
    "a": [
     "Reed pens dipped in ink",
-    "e:🖋️"
+    "t:lib_desk"
    ],
    "w": [
     [
      "Ballpoint pens",
-     ""
+     "e:🖊️"
     ],
     [
      "Pencils",
@@ -1824,7 +1824,7 @@
     ],
     [
      "Gas",
-     ""
+     "e:⛽"
     ]
    ]
   },
@@ -1838,20 +1838,20 @@
    "q": "Which letters spell /f/ in phone?",
    "a": [
     "ph",
-    ""
+    "m:ph"
    ],
    "w": [
     [
      "f",
-     ""
+     "m:f"
     ],
     [
      "v",
-     ""
+     "m:v"
     ],
     [
      "th",
-     ""
+     "m:th"
     ]
    ],
    "sig": "scrollCatcher"
@@ -1875,11 +1875,11 @@
     ],
     [
      "Standing at a tall stand",
-     ""
+     "e:🧍"
     ],
     [
      "Walking in the garden",
-     ""
+     "e:🌳"
     ]
    ]
   },
@@ -1929,7 +1929,7 @@
     ],
     [
      "He had eight legs",
-     ""
+     "n:8"
     ],
     [
      "He could breathe fire",
@@ -1983,7 +1983,7 @@
     ],
     [
      "It was a tie",
-     ""
+     "e:🤝"
     ],
     [
      "The fox",
@@ -2055,20 +2055,20 @@
    "q": "How do experts think you captured a piece in latrunculi?",
    "a": [
     "Trap it between two of yours",
-    ""
+    "n:●○●"
    ],
    "w": [
     [
      "Jump over it",
-     ""
+     "n:↷"
     ],
     [
      "Reach the far side",
-     ""
+     "n:⇥"
     ],
     [
      "Roll a six",
-     ""
+     "e:🎲"
     ]
    ]
   },
@@ -2091,11 +2091,11 @@
     ],
     [
      "Little whistles",
-     ""
+     "e:🎶"
     ],
     [
      "Tiny cups",
-     ""
+     "e:🍵"
     ]
    ]
   },
@@ -2317,7 +2317,7 @@
    "tier": "u",
    "name": "Arena Seating",
    "art": "e:🏟️",
-   "fact": "In a no-repeats puzzle, each row and column uses each fan just once.",
+   "fact": "In a no-repeats puzzle, each animal gets exactly one seat in a row, so the last seat goes to the one not yet seated.",
    "q": "A row of 3 seats needs a lion, an eagle and a horse once each. The lion and eagle are seated. Who goes in the last seat?",
    "a": [
     "The horse",
@@ -2334,7 +2334,7 @@
     ],
     [
      "Anyone",
-     ""
+     "e:🤷"
     ]
    ]
   },
@@ -2518,7 +2518,7 @@
     ],
     [
      "Roll it like a hoop",
-     ""
+     "e:⭕"
     ],
     [
      "Wear it as a hat",
@@ -2541,11 +2541,11 @@
    "w": [
     [
      "A rope swing",
-     ""
+     "e:🪢"
     ],
     [
      "A rowing bench",
-     ""
+     "e:🚣"
     ],
     [
      "A trampoline",
@@ -2563,20 +2563,20 @@
    "q": "Why did long-jumpers hold weights?",
    "a": [
     "To jump farther",
-    ""
+    "e:🦘"
    ],
    "w": [
     [
      "To land softly",
-     ""
+     "e:🪶"
     ],
     [
      "To run slower",
-     ""
+     "e:🐢"
     ],
     [
      "To keep their hands warm",
-     ""
+     "e:🧤"
     ]
    ]
   },
@@ -2590,20 +2590,20 @@
    "q": "Why did wrestlers train on sand?",
    "a": [
     "So falls hurt less",
-    ""
+    "e:🩹"
    ],
    "w": [
     [
      "To run faster",
-     ""
+     "e:💨"
     ],
     [
      "To keep their feet warm",
-     ""
+     "e:🧦"
     ],
     [
      "To build sandcastles",
-     ""
+     "e:🏰"
     ]
    ]
   },
@@ -2793,7 +2793,7 @@
     ],
     [
      "Venus",
-     ""
+     "e:🟡"
     ]
    ]
   },
@@ -2820,7 +2820,7 @@
     ],
     [
      "Venus",
-     ""
+     "e:🟡"
     ]
    ]
   },
@@ -2943,7 +2943,7 @@
    "q": "What is a baby frog called?",
    "a": [
     "A tadpole",
-    ""
+    "e:🫧"
    ],
    "w": [
     [
@@ -3061,7 +3061,7 @@
     ],
     [
      "Stays still",
-     ""
+     "e:⏸️"
     ],
     [
      "Sideways",
@@ -3147,7 +3147,7 @@
     ],
     [
      "A glass marble",
-     ""
+     "e:🔮"
     ]
    ],
    "sig": "dressMarcus"
@@ -3162,7 +3162,7 @@
    "q": "What does a blacksmith hammer iron on?",
    "a": [
     "An anvil",
-    ""
+    "t:wrk_anvil"
    ],
    "w": [
     [
@@ -3171,11 +3171,11 @@
     ],
     [
      "A loom",
-     ""
+     "e:🧶"
     ],
     [
      "A grindstone",
-     ""
+     "e:⚙️"
     ]
    ]
   },
@@ -3216,20 +3216,20 @@
    "q": "How does an Archimedes' screw lift water?",
    "a": [
     "A screw turns inside a tube",
-    ""
+    "t:wrk_screw"
    ],
    "w": [
     [
      "Steam pushes it up",
-     ""
+     "e:♨️"
     ],
     [
      "Buckets go up on a rope",
-     ""
+     "e:🪣"
     ],
     [
      "Wind blows it uphill",
-     ""
+     "e:🌬️"
     ]
    ]
   },
@@ -3243,7 +3243,7 @@
    "q": "What made Hero's ball spin?",
    "a": [
     "Steam",
-    "e:💨"
+    "e:♨️"
    ],
    "w": [
     [
@@ -3256,7 +3256,7 @@
     ],
     [
      "A weight on a rope",
-     ""
+     "s:scalemass.fill"
     ]
    ]
   },
@@ -3283,7 +3283,7 @@
     ],
     [
      "A swinging weight",
-     ""
+     "e:🕰️"
     ]
    ]
   },
@@ -3302,7 +3302,7 @@
    "w": [
     [
      "Glass",
-     ""
+     "e:🥃"
     ],
     [
      "Iron",
@@ -3324,20 +3324,20 @@
    "q": "Who were the twins in the story of Rome?",
    "a": [
     "Romulus and Remus",
-    ""
+    "t:coin_wolf"
    ],
    "w": [
     [
      "Castor and Pollux",
-     ""
+     "e:⭐"
     ],
     [
      "Apollo and Artemis",
-     ""
+     "e:🏹"
     ],
     [
      "Jack and Jill",
-     ""
+     "e:🪣"
     ]
    ]
   },
@@ -3378,20 +3378,20 @@
    "q": "Which month is named after Julius Caesar?",
    "a": [
     "July",
-    ""
+    "e:☀️"
    ],
    "w": [
     [
      "December",
-     ""
+     "e:❄️"
     ],
     [
      "May",
-     ""
+     "e:🌷"
     ],
     [
      "March",
-     ""
+     "e:🌬️"
     ]
    ]
   },
@@ -3405,20 +3405,20 @@
    "q": "Who was the first Roman emperor?",
    "a": [
     "Augustus",
-    ""
+    "t:coin_augustus"
    ],
    "w": [
     [
      "Julius Caesar",
-     ""
+     "t:coin_caesar"
     ],
     [
      "Romulus",
-     ""
+     "t:coin_wolf"
     ],
     [
      "Nero",
-     ""
+     "t:coin_nero"
     ]
    ]
   },
@@ -3441,7 +3441,7 @@
     ],
     [
      "An earthquake",
-     ""
+     "e:🫨"
     ],
     [
      "A snowstorm",
@@ -3459,20 +3459,20 @@
    "q": "Under which emperor was the Roman Empire biggest?",
    "a": [
     "Trajan",
-    ""
+    "t:coin_trajan"
    ],
    "w": [
     [
      "Nero",
-     ""
+     "t:coin_nero"
     ],
     [
      "Romulus",
-     ""
+     "t:coin_wolf"
     ],
     [
      "Julius Caesar",
-     ""
+     "t:coin_caesar"
     ]
    ]
   },
@@ -3512,21 +3512,21 @@
    "fact": "Constantine rebuilt the Greek town of Byzantium as his new capital, Constantinople. Today it is Istanbul.",
    "q": "What is Constantinople called today?",
    "a": [
-    "Istanbul",
-    ""
+    "Istanbul (Turkey)",
+    "e:🇹🇷"
    ],
    "w": [
     [
-     "Athens",
-     ""
+     "Athens (Greece)",
+     "e:🇬🇷"
     ],
     [
-     "Alexandria",
-     ""
+     "Alexandria (Egypt)",
+     "e:🇪🇬"
     ],
     [
-     "Rome",
-     ""
+     "Rome (Italy)",
+     "e:🇮🇹"
     ]
    ]
   },
@@ -3607,7 +3607,7 @@
     ],
     [
      "Samurai",
-     ""
+     "e:🏯"
     ]
    ]
   },
@@ -3626,11 +3626,11 @@
    "w": [
     [
      "Lamp posts",
-     "e:🏮"
+     "e:💡"
     ],
     [
      "Wells",
-     ""
+     "e:🪣"
     ],
     [
      "Traffic lights",
@@ -3741,11 +3741,11 @@
     ],
     [
      "The middle ones",
-     ""
+     "e:↔️"
     ],
     [
      "They're all the same age",
-     ""
+     "n:="
     ]
    ],
    "sig": "dig"
@@ -3760,12 +3760,12 @@
    "q": "Which came first: 100 BC or AD 100?",
    "a": [
     "100 BC",
-    ""
+    "y:-100"
    ],
    "w": [
     [
      "AD 100",
-     ""
+     "y:100"
     ]
    ],
    "sig": "timeGuard",
@@ -3790,7 +3790,7 @@
     ],
     [
      "A senator",
-     ""
+     "e:📜"
     ],
     [
      "A baker",
@@ -3835,20 +3835,20 @@
    "q": "What does SPQR stand for?",
    "a": [
     "The Senate and People of Rome",
-    ""
+    "e:🏛️"
    ],
    "w": [
     [
      "Soldiers Protect Quiet Rome",
-     ""
+     "e:🛡️"
     ],
     [
      "Senators Pray Quietly in Rome",
-     ""
+     "e:🙏"
     ],
     [
      "Super Pizza Queen of Rome",
-     ""
+     "e:🍕"
     ]
    ]
   },
@@ -3862,7 +3862,7 @@
    "q": "What was a toga?",
    "a": [
     "A big cloth to wear",
-    ""
+    "e:🥻"
    ],
    "w": [
     [
@@ -3889,20 +3889,20 @@
    "q": "What language did the Romans speak?",
    "a": [
     "Latin",
-    ""
+    "e:🏛️"
    ],
    "w": [
     [
      "Greek",
-     ""
+     "e:🏺"
     ],
     [
      "English",
-     ""
+     "e:🫖"
     ],
     [
      "Japanese",
-     ""
+     "e:🏯"
     ]
    ]
   },
@@ -3943,7 +3943,7 @@
    "q": "What are mosaics made of?",
    "a": [
     "Tiny tiles",
-    ""
+    "s:square.grid.3x3.fill"
    ],
    "w": [
     [
@@ -3952,7 +3952,7 @@
     ],
     [
      "Paper cut-outs",
-     ""
+     "e:✂️"
     ],
     [
      "Woven threads",
@@ -4161,16 +4161,16 @@
    "q": "Which hand shows the hour?",
    "a": [
     "The short hand",
-    ""
+    "k:h"
    ],
    "w": [
     [
      "The long hand",
-     ""
+     "k:m"
     ],
     [
      "The thin second hand",
-     ""
+     "k:s"
     ]
    ],
    "sig": "clockTower",
@@ -4351,7 +4351,7 @@
     ],
     [
      "A bronze pot",
-     ""
+     "e:🍲"
     ],
     [
      "A scroll",
@@ -4373,8 +4373,8 @@
    ],
    "w": [
     [
-     "Wasps",
-     ""
+     "Flies",
+     "e:🪰"
     ],
     [
      "Ants",
@@ -4451,7 +4451,7 @@
    "q": "What does a quern turn grain into?",
    "a": [
     "Flour",
-    ""
+    "e:🍞"
    ],
    "w": [
     [
@@ -4478,7 +4478,7 @@
    "q": "What fire did Roman cooks use?",
    "a": [
     "Charcoal on a raised hearth",
-    "e:🔥"
+    "t:kit_hearth"
    ],
    "w": [
     [
@@ -4487,11 +4487,11 @@
     ],
     [
      "A gas burner",
-     ""
+     "s:flame.circle.fill"
     ],
     [
      "A microwave",
-     ""
+     "s:microwave.fill"
     ]
    ]
   },
@@ -4564,15 +4564,15 @@
    "w": [
     [
      "Gold",
-     ""
+     "i:CoinGold"
     ],
     [
      "Bronze",
-     ""
+     "e:🥉"
     ],
     [
      "Iron",
-     ""
+     "e:🔩"
     ]
    ]
   },
@@ -4595,11 +4595,11 @@
     ],
     [
      "The as (a bronze coin)",
-     ""
+     "e:🥉"
     ],
     [
      "The sestertius (a brass coin)",
-     ""
+     "n:HS"
     ]
    ]
   },
@@ -4618,15 +4618,15 @@
    "w": [
     [
      "Red and green",
-     ""
+     "e:🟥🟩"
     ],
     [
      "Blue and yellow",
-     ""
+     "e:🟦🟨"
     ],
     [
      "Brown and gold",
-     ""
+     "e:🟫🟨"
     ]
    ],
    "sig": "pianoMouse"
@@ -4750,20 +4750,20 @@
    "q": "How do you play a lyre?",
    "a": [
     "Pluck its strings",
-    ""
+    "t:ode_lyre"
    ],
    "w": [
     [
      "Blow into it",
-     ""
+     "e:💨"
     ],
     [
      "Bang it like a drum",
-     ""
+     "e:🥁"
     ],
     [
      "Press keys",
-     ""
+     "e:🎹"
     ]
    ]
   },
@@ -4777,16 +4777,16 @@
    "q": "Which pipe plays the higher note?",
    "a": [
     "The shorter one",
-    ""
+    "p:s"
    ],
    "w": [
     [
      "The longer one",
-     ""
+     "p:l"
     ],
     [
      "They all play the same note",
-     ""
+     "p:="
     ]
    ],
    "closed": true
@@ -4801,7 +4801,7 @@
    "q": "What was a hydraulis?",
    "a": [
     "A water organ",
-    "e:💧"
+    "t:ode_organ"
    ],
    "w": [
     [
@@ -4810,7 +4810,7 @@
     ],
     [
      "A water wheel",
-     ""
+     "e:🛞"
     ],
     [
      "A fountain",
@@ -4828,7 +4828,7 @@
    "q": "What did the army use the cornu for?",
    "a": [
     "Sending signals",
-    "e:📣"
+    "e:📯"
    ],
    "w": [
     [
@@ -4837,7 +4837,7 @@
     ],
     [
      "Keeping time for rowers",
-     ""
+     "e:🚣"
     ],
     [
      "Calling people to dinner",
@@ -4880,20 +4880,20 @@
    "q": "How do you play cymbals?",
    "a": [
     "Crash them together",
-    ""
+    "t:ode_cymbals"
    ],
    "w": [
     [
      "Blow into them",
-     ""
+     "e:💨"
     ],
     [
      "Pluck them",
-     ""
+     "e:🎸"
     ],
     [
      "Press their keys",
-     ""
+     "e:🎹"
     ]
    ]
   },
@@ -4989,20 +4989,20 @@
    "q": "What is tempo?",
    "a": [
     "How fast the music goes",
-    ""
+    "e:⏱️"
    ],
    "w": [
     [
      "How loud the music goes",
-     ""
+     "e:📢"
     ],
     [
      "How high the notes go",
-     ""
+     "e:⬆️"
     ],
     [
      "What color the music is",
-     ""
+     "e:🎨"
     ]
    ]
   },
@@ -5044,7 +5044,7 @@
    "q": "Which family is the drum in?",
    "a": [
     "Percussion",
-    "e:🥁"
+    "e:🪇"
    ],
    "w": [
     [
@@ -5057,7 +5057,7 @@
     ],
     [
      "Woodwinds",
-     ""
+     "e:🪈"
     ]
    ]
   },
@@ -5130,15 +5130,15 @@
    "w": [
     [
      "He became blind",
-     ""
+     "e:🕶️"
     ],
     [
      "He lost his voice",
-     ""
+     "e:🤐"
     ],
     [
      "It became super-strong",
-     ""
+     "e:💪"
     ]
    ]
   },
@@ -5152,20 +5152,20 @@
    "q": "Who invented the saxophone?",
    "a": [
     "Adolphe Sax",
-    ""
+    "e:🎷"
    ],
    "w": [
     [
      "Beethoven",
-     ""
+     "e:🎹"
     ],
     [
      "Mozart",
-     ""
+     "e:🎼"
     ],
     [
      "Stradivari",
-     ""
+     "e:🎻"
     ]
    ]
   },
@@ -5184,15 +5184,15 @@
    "w": [
     [
      "Something spinning",
-     ""
+     "e:🌀"
     ],
     [
      "Something heating up",
-     ""
+     "e:🌡️"
     ],
     [
      "Something melting",
-     ""
+     "e:🫠"
     ]
    ]
   },
@@ -5238,7 +5238,7 @@
    "w": [
     [
      "How high or low a note is",
-     "e:🎼"
+     "e:↕️"
     ],
     [
      "How loud the music is",
@@ -5246,7 +5246,7 @@
     ],
     [
      "What the words mean",
-     ""
+     "e:💬"
     ]
    ]
   },
@@ -5286,21 +5286,21 @@
    "fact": "The Hanging Gardens of Babylon were said to be terraces piled high with trees and flowers. No one is sure they really existed.",
    "q": "Which city were the Hanging Gardens said to be in?",
    "a": [
-    "Babylon",
-    ""
+    "Babylon (Iraq)",
+    "e:🇮🇶"
    ],
    "w": [
     [
-     "Athens",
-     ""
+     "Athens (Greece)",
+     "e:🇬🇷"
     ],
     [
-     "Rome",
-     ""
+     "Rome (Italy)",
+     "e:🇮🇹"
     ],
     [
-     "Alexandria",
-     ""
+     "Alexandria (Egypt)",
+     "e:🇪🇬"
     ]
    ]
   },
@@ -5319,15 +5319,15 @@
    "w": [
     [
      "Marble",
-     ""
+     "e:🪨"
     ],
     [
      "Bronze",
-     ""
+     "e:🥉"
     ],
     [
-     "Wood",
-     ""
+     "Silver",
+     "e:🥈"
     ]
    ]
   },
@@ -5341,20 +5341,20 @@
    "q": "Which goddess was the temple at Ephesus built for?",
    "a": [
     "Artemis",
-    ""
+    "e:🏹"
    ],
    "w": [
     [
      "Athena",
-     ""
+     "e:🦉"
     ],
     [
      "Hera",
-     ""
+     "e:🦚"
     ],
     [
      "Aphrodite",
-     ""
+     "e:🌹"
     ]
    ]
   },
@@ -5368,20 +5368,20 @@
    "q": "What is a mausoleum?",
    "a": [
     "A grand tomb",
-    ""
+    "e:⚰️"
    ],
    "w": [
     [
      "A temple",
-     ""
+     "w:temple"
     ],
     [
      "A palace",
-     ""
+     "e:🏰"
     ],
     [
      "A theater",
-     ""
+     "e:🎭"
     ]
    ]
   },
@@ -5395,20 +5395,20 @@
    "q": "What was the Colossus made of?",
    "a": [
     "Bronze",
-    ""
+    "e:🥉"
    ],
    "w": [
     [
      "Marble",
-     ""
+     "e:🪨"
     ],
     [
-     "Iron",
-     ""
+     "Gold",
+     "e:🥇"
     ],
     [
      "Wood",
-     ""
+     "e:🪵"
     ]
    ]
   },
@@ -5421,21 +5421,21 @@
    "fact": "The great lighthouse of Alexandria stood on the island of Pharos, which is why pharos came to mean lighthouse.",
    "q": "Which city had the great lighthouse?",
    "a": [
-    "Alexandria",
-    ""
+    "Alexandria (Egypt)",
+    "e:🇪🇬"
    ],
    "w": [
     [
-     "Athens",
-     ""
+     "Athens (Greece)",
+     "e:🇬🇷"
     ],
     [
-     "Rome",
-     ""
+     "Rome (Italy)",
+     "e:🇮🇹"
     ],
     [
-     "Carthage",
-     ""
+     "Carthage (Tunisia)",
+     "e:🇹🇳"
     ]
    ]
   },
@@ -5454,15 +5454,15 @@
    "w": [
     [
      "A bell tower",
-     ""
+     "e:🔔"
     ],
     [
      "A statue",
-     ""
+     "e:🗿"
     ],
     [
      "A golden ball",
-     ""
+     "e:🟡"
     ]
    ]
   },
@@ -5503,20 +5503,20 @@
    "q": "About how old is Stonehenge?",
    "a": [
     "More than 4,000 years",
-    ""
+    "n:4000+"
    ],
    "w": [
     [
      "About 400 years",
-     ""
+     "n:400"
     ],
     [
      "About 1,000 years",
-     ""
+     "n:1000"
     ],
     [
      "About 100 years",
-     ""
+     "n:100"
     ]
    ]
   },
@@ -5557,20 +5557,20 @@
    "q": "Which country is Petra in?",
    "a": [
     "Jordan",
-    ""
+    "e:🇯🇴"
    ],
    "w": [
     [
      "Egypt",
-     ""
+     "e:🇪🇬"
     ],
     [
      "Greece",
-     ""
+     "e:🇬🇷"
     ],
     [
      "Italy",
-     ""
+     "e:🇮🇹"
     ]
    ]
   }

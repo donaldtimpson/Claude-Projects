@@ -46,6 +46,7 @@ enum AlbumCheck {
         let wonders: Set<String> = ["pyramid", "gardens", "zeus", "temple", "mausoleum", "colossus", "lighthouse",
                                     "pantheon", "wall", "stonehenge", "machu", "petra"]
         func validArt(_ s: String) -> Bool {
+            if let ok = CardArt.drawable(s) { return ok }
             let v = String(s.dropFirst(2))
             switch s.prefix(2) {
             case "e:", "n:", "m:": return !v.isEmpty
@@ -72,6 +73,18 @@ enum AlbumCheck {
             check(!c.w.contains { $0.text == c.a.text || ($0.pic == c.a.pic && !$0.pic.isEmpty) }, "\(c.id): answer not among the wrong choices")
             check(Set(c.w.map(\.text)).count == c.w.count, "\(c.id): wrong choices are distinct")
             for ch in [c.a] + c.w where !ch.pic.isEmpty { check(validArt(ch.pic), "\(c.id): choice art \(ch.pic)") }
+            // Picture choices: a pre-reader answers from pictures. Every non-legendary card has at least
+            // two picture choices — and the two a young child is dealt (the answer and the first wrong
+            // one) are both pictures — unless it is marked abstract, which only a rare or legendary
+            // card may be. Pictures within a card are all different.
+            let pics = ([c.a] + c.w).map(\.pic).filter { !$0.isEmpty }
+            if !c.abstract {
+                check(c.tier == .l || pics.count >= 2, "\(c.id): at least two picture choices")
+                check(c.tier == .l || (!c.a.pic.isEmpty && !(c.w.first?.pic.isEmpty ?? true)), "\(c.id): the first two choices dealt are pictures")
+            } else {
+                check(c.tier == .r || c.tier == .l, "\(c.id): only rare or legendary cards may be abstract")
+            }
+            check(Set(pics).count == pics.count, "\(c.id): picture choices are all different")
             check(c.q.hasSuffix("?") || c.q.hasSuffix("…"), "\(c.id): question ends with ? or …")
             check(!c.fact.isEmpty && c.fact.count <= 210, "\(c.id): fact length")
             // the answer must not be given away by the question
@@ -176,6 +189,42 @@ enum AlbumCheck {
         LudusStore.award(0)
         check(Album.runs == runs, "a run with no coins doesn't restock the stall")
 
+        // Every page is named as its world's place on the map
+        for p in AlbumData.silverPages {
+            check(p.place?.name == p.title, "\(p.id): page title \(p.title) matches the map (\(p.place?.name ?? "?"))")
+        }
+        let pictured = deck.cards.filter { c in ([c.a] + c.w).allSatisfy { !$0.pic.isEmpty } }.count
+        print("ALBUM SELFCHECK \(pictured) of \(deck.cards.count) cards have a picture on every choice")
+
+        // Laurel gifts: a won game's signature card arrives (grey, flagged new); one already bought
+        // brings another card from the same page instead; each game gives once.
+        do {
+            let saved = Album.load()
+            let book = AlbumBook()
+            if let w = ludusWorlds.first(where: { !$0.games.isEmpty }), let g = w.games.first(where: { $0.game != nil }),
+               let id = g.game?.rawValue, let sig = AlbumData.signature(of: id) {
+                let lk = LudusProgress.levelKey(id)
+                let oldLevel = LudusStore.defaults.integer(forKey: lk)
+                // every other game counts as already given, so only this one's laurel is new
+                var others: [String: String] = [:]
+                for x in ludusWorlds.flatMap(\.games) { if let gid = x.game?.rawValue, gid != id { others[gid] = "given" } }
+                var s = AlbumSave(); s.giftFor = others
+                Album.store(s)
+                LudusStore.defaults.set(g.goal.won, forKey: lk)
+                book.refresh()
+                check(book.owns(sig.id) && book.pendingGifts.contains(sig) && book.justGiven.contains(sig), "gift: the laurel brings \(sig.id)")
+                book.refresh()
+                check(book.pendingGifts.filter { $0 == sig }.count == 1, "gift: given only once")
+                var s2 = AlbumSave(); s2.giftFor = others; s2.cards[sig.id] = CardState(got: Date())
+                Album.store(s2)
+                book.refresh()
+                check(book.pendingGifts.count == 1 && book.pendingGifts.first?.page == sig.page && book.pendingGifts.first != sig,
+                      "gift: a bought signature card → another card from its page")
+                LudusStore.defaults.set(oldLevel, forKey: lk)
+            }
+            Album.store(saved)
+        }
+
         // Whole-word naming
         check(!Album.names("In Caesar's code, what does A become?", "C") && Album.names("Which is the flag of Japan?", "Japan"),
               "whole-word naming")
@@ -217,6 +266,16 @@ enum AlbumCheck {
         default: break
         }
         s.introHeard = true
+        // laurels already won count as given (a seeded album doesn't open on gift reveals);
+        // LUDUS_GIFT=<game id> leaves that game's gift due, to show the game-over gift and its reveal
+        var given: [String: String] = [:]
+        for g in ludusWorlds.flatMap(\.games) { if let id = g.game?.rawValue { given[id] = "seeded" } }
+        if let g = ProcessInfo.processInfo.environment["LUDUS_GIFT"] {
+            given[g] = nil
+            let won = GameID(rawValue: g)?.spec?.goal.won ?? 3
+            LudusStore.defaults.set(max(LudusStore.defaults.integer(forKey: LudusProgress.levelKey(g)), won), forKey: LudusProgress.levelKey(g))
+        }
+        s.giftFor = given
         Album.store(s)
         LudusStore.defaults.set(Album.economyVersion, forKey: Album.versionKey)
     }

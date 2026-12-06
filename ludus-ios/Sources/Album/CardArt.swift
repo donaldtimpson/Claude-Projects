@@ -4,17 +4,24 @@ import SwiftUI
 //
 // A card's picture is an ART SPEC from cards.json:
 //   e:🦉   an emoji (flags are emoji too)          n:XII  big lettering (numerals, symbols)
-//   m:f    a music marking (lower-case italic)
+//   m:f    a music marking / letters (lower-case italic)
 //   s:name an SF Symbol shape                       i:Img  an asset image (the coin art)
 //   t:id   a wing's own drawing (Villa/Wing*.swift: the old villa furniture, drawn in code)
 //   w:id   a Wonder silhouette (WonderShape below)
+// Drawn for answer choices (so every choice can be a picture):
+//   g:c:<continent> g:o:<ocean> g:eq g:np g:sp g:x:<country>  a little world map with one part lit
+//   b:R-2 b:R+2 b:L-2 b:0   a balance scale: which pan, and what's done to it
+//   k:h|m|s  a clock with one hand lit     y:<year>  a BC/AD time line     p:s|l|=  pan-pipes
 //
-// The card: a metal frame (SILVER while grey, GOLD once gilded, a dull bronze patina when tarnished),
-// a page-coloured picture window, a name plate and tier pips. Rare and legendary gilded cards shimmer.
+// The card: a metal frame (SILVER while grey, GOLD once gilded, a dull bronze patina when tarnished)
+// with an enamel rim in its RARITY's colour (common plain, uncommon blue, rare ruby, legendary
+// violet), a page-coloured picture window, a name plate and tier gems. Every gilded card has a foil
+// glint; rare and legendary gilded cards are holographic.
 
 struct CardArt: View {
     let spec: String
     var tint: Color = .white
+    var onLight = false             // drawn on a parchment tile (an answer choice), not a card window
     var body: some View {
         GeometryReader { g in
             let s = min(g.size.width, g.size.height)
@@ -22,7 +29,7 @@ struct CardArt: View {
             Group {
                 switch kind {
                 case "e:":
-                    Text(v).font(.system(size: s * 0.66)).minimumScaleFactor(0.3).lineLimit(1)
+                    Text(v).font(.system(size: s * (v.count > 1 ? 0.42 : 0.66))).minimumScaleFactor(0.3).lineLimit(1)
                         .shadow(color: .black.opacity(0.25), radius: s * 0.02, y: s * 0.02)
                 case "n:":
                     Text(v).font(luCinzel(s * (v.count <= 2 ? 0.58 : (v.count <= 4 ? 0.36 : 0.26)), bold: true))
@@ -30,15 +37,19 @@ struct CardArt: View {
                         .minimumScaleFactor(0.3).lineLimit(1)
                         .shadow(color: .black.opacity(0.35), radius: 0, x: 0, y: max(1, s * 0.02))
                         .padding(.horizontal, s * 0.06)
-                case "m:":      // a music marking: lower-case bold italic serif (Cinzel has no lower case)
-                    Text(v).font(.system(size: s * 0.62, weight: .black, design: .serif).italic())
+                case "m:":      // a music marking / letters: lower-case bold italic serif (Cinzel has no lower case)
+                    Text(v).font(.system(size: s * (v.count <= 1 ? 0.62 : 0.5), weight: .black, design: .serif).italic())
                         .foregroundStyle(LinearGradient(colors: [.white, tint], startPoint: .top, endPoint: .bottom))
                         .shadow(color: .black.opacity(0.35), radius: 0, x: 0, y: max(1, s * 0.02))
                 case "s:":
-                    Image(systemName: v).resizable().scaledToFit()
-                        .foregroundStyle(LinearGradient(colors: [.white, tint], startPoint: .top, endPoint: .bottom))
-                        .frame(width: s * 0.58, height: s * 0.58)
-                        .shadow(color: .black.opacity(0.3), radius: 0, y: max(1, s * 0.02))
+                    if let n = ShapeArt.sides[v] {
+                        ShapeArt(sides: n).frame(width: s * 0.66, height: s * 0.66)
+                    } else {
+                        Image(systemName: v).resizable().scaledToFit()
+                            .foregroundStyle(LinearGradient(colors: [.white, tint], startPoint: .top, endPoint: .bottom))
+                            .frame(width: s * 0.58, height: s * 0.58)
+                            .shadow(color: .black.opacity(0.3), radius: 0, y: max(1, s * 0.02))
+                    }
                 case "i:":
                     Image(v).resizable().scaledToFit().frame(width: s * 0.7, height: s * 0.7)
                         .shadow(color: .black.opacity(0.3), radius: s * 0.03, y: s * 0.02)
@@ -46,11 +57,289 @@ struct CardArt: View {
                     wingThumb(id: v).frame(width: s * 0.94, height: s * 0.94)
                 case "w:":
                     WonderArt(kind: v).frame(width: s * 0.84, height: s * 0.84)
+                case "g:":
+                    MiniWorld(spec: v).frame(width: g.size.width * 0.96, height: g.size.height * 0.9)
+                case "b:":
+                    BalanceArt(spec: v, onLight: onLight).frame(width: s * 0.96, height: s * 0.9)
+                case "k:":
+                    ClockArt(hand: v).frame(width: s * 0.86, height: s * 0.86)
+                case "y:":
+                    TimelineArt(year: Int(v) ?? 0, onLight: onLight).frame(width: g.size.width * 0.96, height: s * 0.8)
+                case "p:":
+                    PipesArt(which: v, onLight: onLight).frame(width: s * 0.86, height: s * 0.86)
                 default:
                     Text(v)
                 }
             }
             .frame(width: g.size.width, height: g.size.height)
+        }
+    }
+
+    /// Specs the art can draw (the self-check validates every card and choice against this).
+    static func drawable(_ s: String) -> Bool? {
+        let v = String(s.dropFirst(2))
+        switch s.prefix(2) {
+        case "g:": return MiniWorld.valid(v)
+        case "b:": return ["R-2", "R+2", "L-2", "L+2", "0"].contains(v)
+        case "k:": return ["h", "m", "s"].contains(v)
+        case "y:": return Int(v).map { $0 != 0 } ?? false
+        case "p:": return ["s", "l", "="].contains(v)
+        default: return nil
+        }
+    }
+}
+
+// MARK: - Drawn choice pictures
+
+/// A flat shape with its corners dotted (a card for a shape counts its sides).
+struct ShapeArt: View {
+    static let sides: [String: Int] = ["circle.fill": 0, "triangle.fill": 3, "square.fill": 4, "pentagon.fill": 5,
+                                       "hexagon.fill": 6, "octagon.fill": 8]
+    let sides: Int
+    var body: some View {
+        GeometryReader { g in
+            let r = min(g.size.width, g.size.height) / 2
+            let c = CGPoint(x: g.size.width / 2, y: g.size.height / 2)
+            let pts: [CGPoint] = sides == 0 ? [] : (0..<sides).map { i in
+                let a = -Double.pi / 2 + Double(i) * 2 * .pi / Double(sides) + (sides == 4 ? .pi / 4 : 0)
+                let rr = sides == 4 ? r * 1.0 : r
+                return CGPoint(x: c.x + CGFloat(cos(a)) * rr, y: c.y + CGFloat(sin(a)) * rr * (sides == 3 ? 1.0 : 1.0) + (sides == 3 ? r * 0.12 : 0))
+            }
+            let shape: Path = sides == 0 ? Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
+                : Path { p in p.addLines(pts); p.closeSubpath() }
+            ZStack {
+                shape.fill(LinearGradient(colors: [Color(hex: 0xfff6d8), Color(hex: 0xf1c24c), Color(hex: 0xc98a2c)],
+                                          startPoint: .top, endPoint: .bottom))
+                shape.stroke(Color(hex: 0x7a4a10), style: StrokeStyle(lineWidth: max(1.5, r * 0.07), lineJoin: .round))
+                ForEach(Array(pts.enumerated()), id: \.offset) { _, p in
+                    Circle().fill(Color(hex: 0xc0392b)).frame(width: r * 0.2, height: r * 0.2)
+                        .overlay(Circle().stroke(Color.white, lineWidth: max(1, r * 0.04)))
+                        .position(p)
+                }
+            }
+            .shadow(color: .black.opacity(0.3), radius: 0, y: max(1, r * 0.04))
+        }
+    }
+}
+
+/// The world map, small, with one continent, ocean, country, line or pole lit up.
+/// Map space is world-countries.json's (x 0…1000, y ≈ 49…692, Mercator-like; the equator at y ≈ 500).
+struct MiniWorld: View {
+    let spec: String
+
+    private struct Land { let name: String; let continent: String; let path: Path }
+    private static let lands: [Land] = {
+        struct File: Decodable { let countries: [C]; struct C: Decodable { let name: String; let continent: String; let path: String } }
+        guard let url = Bundle.main.url(forResource: "world-countries", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let f = try? JSONDecoder().decode(File.self, from: data) else { return [] }
+        return f.countries.map { Land(name: $0.name, continent: $0.continent, path: parseSVGPath($0.path)) }
+    }()
+    /// Oceans as ellipses (centre x, y, width, height) in map space, checked against the outlines.
+    static let oceans: [String: [CGRect]] = [
+        "Pacific": [CGRect(x: 10, y: 340, width: 170, height: 260), CGRect(x: 945, y: 360, width: 60, height: 230)],
+        "Atlantic": [CGRect(x: 350, y: 295, width: 110, height: 190), CGRect(x: 405, y: 535, width: 100, height: 110)],
+        "Indian": [CGRect(x: 650, y: 510, width: 150, height: 110)],
+        "Arctic": [CGRect(x: 380, y: 40, width: 600, height: 80)],
+    ]
+    static let continents = ["Africa", "Asia", "Europe", "North America", "South America", "Oceania", "Antarctica"]
+    static func valid(_ v: String) -> Bool {
+        if ["eq", "np", "sp"].contains(v) { return true }
+        if v.hasPrefix("c:") { return continents.contains(String(v.dropFirst(2))) }
+        if v.hasPrefix("o:") { return oceans[String(v.dropFirst(2))] != nil }
+        if v.hasPrefix("x:") { let n = String(v.dropFirst(2)); return lands.contains { $0.name == n } }
+        return false
+    }
+
+    var body: some View {
+        Canvas { ctx, size in
+            let box = CGRect(x: -6, y: 40, width: 1012, height: 700)        // the map plus Antarctica's strip
+            let k = min(size.width / box.width, size.height / box.height)
+            let ox = (size.width - box.width * k) / 2, oy = (size.height - box.height * k) / 2
+            let frame = CGRect(x: ox, y: oy, width: box.width * k, height: box.height * k)
+            ctx.fill(Path(roundedRect: frame, cornerRadius: 6 * k * 10), with: .color(Color(hex: 0x2f6f9e)))
+            ctx.clip(to: Path(roundedRect: frame, cornerRadius: 6 * k * 10))
+            var m = ctx
+            m.translateBy(x: ox - box.minX * k, y: oy - box.minY * k)
+            m.scaleBy(x: k, y: k)
+            let lit = Color(hex: 0xf3b43a), land = Color(hex: 0xe8dcbc), edge = Color(hex: 0x7a5a2a)
+            let sub = String(spec.dropFirst(2))
+            for l in Self.lands {
+                let on = (spec.hasPrefix("c:") && l.continent == sub) || (spec.hasPrefix("x:") && l.name == sub)
+                m.fill(l.path, with: .color(on ? lit : land))
+                if on { m.stroke(l.path, with: .color(edge), lineWidth: 1.5 / k * 0.5) }
+                if on && spec.hasPrefix("x:") {
+                    // one small country: ring it so it can be seen at a glance
+                    let b = l.path.boundingRect
+                    let d = max(b.width, b.height) + 70
+                    m.stroke(Path(ellipseIn: CGRect(x: b.midX - d / 2, y: b.midY - d / 2, width: d, height: d)),
+                             with: .color(Color(hex: 0xd8323a)), lineWidth: max(2.5, 3 / k) * 2)
+                }
+            }
+            // Antarctica: a white strip along the bottom
+            var ant = Path()
+            ant.move(to: CGPoint(x: -6, y: 740))
+            for i in 0...20 { ant.addLine(to: CGPoint(x: -6 + Double(i) * 50.6, y: 712 + 6 * sin(Double(i) * 1.7))) }
+            ant.addLine(to: CGPoint(x: 1006, y: 740)); ant.closeSubpath()
+            m.fill(ant, with: .color(spec == "c:Antarctica" ? lit : Color(hex: 0xf4f7fb)))
+            let line = max(2.5, 3 / k)
+            if spec.hasPrefix("o:"), let es = Self.oceans[sub] {
+                for e in es {
+                    m.fill(Path(ellipseIn: e), with: .color(lit.opacity(0.85)))
+                    m.stroke(Path(ellipseIn: e), with: .color(Color(hex: 0xfff2b8)), style: StrokeStyle(lineWidth: line * 1.6, dash: [line * 3, line * 2]))
+                }
+            }
+            if spec == "eq" {
+                var p = Path(); p.move(to: CGPoint(x: -6, y: 500)); p.addLine(to: CGPoint(x: 1006, y: 500))
+                m.stroke(p, with: .color(Color(hex: 0xd8323a)), lineWidth: line * 2.2)
+            }
+            if spec == "np" || spec == "sp" {
+                let y: CGFloat = spec == "np" ? 95 : 700
+                let pin = Path(ellipseIn: CGRect(x: 500 - 60, y: y - 60, width: 120, height: 120))
+                m.fill(pin, with: .color(Color(hex: 0xd8323a)))
+                m.stroke(pin, with: .color(.white), lineWidth: line * 1.6)
+            }
+        }
+        .shadow(color: .black.opacity(0.25), radius: 1.5, y: 1)
+    }
+}
+
+/// A balance scale. "R-2": two weights lifted off the right pan; "R+2": two added; "0": left alone.
+struct BalanceArt: View {
+    let spec: String
+    var onLight = false
+    var body: some View {
+        Canvas { ctx, size in
+            let w = size.width, h = size.height
+            let wood = Color(hex: 0x8a5a2a), brass = Color(hex: 0xd9a944), ink = onLight ? Color(hex: 0x3a2412) : Color.white
+            // post and beam
+            ctx.fill(Path(CGRect(x: w * 0.485, y: h * 0.22, width: w * 0.03, height: h * 0.62)), with: .color(wood))
+            ctx.fill(Path(CGRect(x: w * 0.36, y: h * 0.84, width: w * 0.28, height: h * 0.06)), with: .color(wood))
+            ctx.fill(Path(roundedRect: CGRect(x: w * 0.08, y: h * 0.2, width: w * 0.84, height: h * 0.04), cornerRadius: 2), with: .color(brass))
+            let side = spec.first, n = Int(spec.dropFirst()) ?? 0
+            for (i, cx) in [w * 0.22, w * 0.78].enumerated() {
+                // strings and pan
+                var s = Path(); s.move(to: CGPoint(x: cx, y: h * 0.24)); s.addLine(to: CGPoint(x: cx - w * 0.12, y: h * 0.62))
+                s.move(to: CGPoint(x: cx, y: h * 0.24)); s.addLine(to: CGPoint(x: cx + w * 0.12, y: h * 0.62))
+                ctx.stroke(s, with: .color(wood.opacity(0.8)), lineWidth: 1.2)
+                var pan = Path()
+                pan.move(to: CGPoint(x: cx - w * 0.15, y: h * 0.62))
+                pan.addQuadCurve(to: CGPoint(x: cx + w * 0.15, y: h * 0.62), control: CGPoint(x: cx, y: h * 0.74))
+                pan.closeSubpath()
+                ctx.fill(pan, with: .color(brass))
+                // three weights on each pan
+                let mine = (side == "L" && i == 0) || (side == "R" && i == 1)
+                let bw = w * 0.07, by = h * 0.62 - bw
+                for j in 0..<3 {
+                    let x = cx - bw * 1.6 + CGFloat(j) * bw * 1.1
+                    let gone = mine && n < 0 && j >= 3 + n
+                    let r = CGRect(x: x, y: by, width: bw, height: bw)
+                    if gone {
+                        ctx.stroke(Path(roundedRect: r, cornerRadius: 2), with: .color(Color(hex: 0xd8323a)), style: StrokeStyle(lineWidth: 1.2, dash: [2, 2]))
+                    } else {
+                        ctx.fill(Path(roundedRect: r, cornerRadius: 2), with: .color(Color(hex: 0x5a5f68)))
+                    }
+                }
+                if mine && n > 0 {
+                    for j in 0..<n {
+                        let r = CGRect(x: cx - bw * 1.6 + CGFloat(j) * bw * 1.1 + bw * 0.5, y: by - bw * 1.05, width: bw, height: bw)
+                        ctx.fill(Path(roundedRect: r, cornerRadius: 2), with: .color(Color(hex: 0x3f9a4a)))
+                    }
+                }
+                if mine && n != 0 {
+                    let label = Text(n > 0 ? "+\(n)" : "−\(-n)").font(.system(size: h * 0.2, weight: .black, design: .rounded))
+                        .foregroundColor(n > 0 ? Color(hex: 0x2f8a3a) : Color(hex: 0xd8323a))
+                    ctx.draw(label, at: CGPoint(x: cx, y: h * 0.09))
+                }
+            }
+            if n == 0 {
+                ctx.draw(Text("=").font(.system(size: h * 0.22, weight: .black, design: .rounded)).foregroundColor(ink), at: CGPoint(x: w * 0.5, y: h * 0.09))
+            }
+        }
+    }
+}
+
+/// A clock face with one hand lit: "h" the short hour hand, "m" the long minute hand, "s" the thin second hand.
+struct ClockArt: View {
+    let hand: String
+    var body: some View {
+        Canvas { ctx, size in
+            let r = min(size.width, size.height) / 2, c = CGPoint(x: size.width / 2, y: size.height / 2)
+            ctx.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)), with: .color(Color(hex: 0xfffaf0)))
+            ctx.stroke(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r).insetBy(dx: r * 0.04, dy: r * 0.04)),
+                       with: .color(Color(hex: 0x6b4a2a)), lineWidth: r * 0.08)
+            for i in 0..<12 {
+                let a = Double(i) / 12 * 2 * .pi
+                var t = Path()
+                t.move(to: CGPoint(x: c.x + CGFloat(sin(a)) * r * 0.74, y: c.y - CGFloat(cos(a)) * r * 0.74))
+                t.addLine(to: CGPoint(x: c.x + CGFloat(sin(a)) * r * 0.84, y: c.y - CGFloat(cos(a)) * r * 0.84))
+                ctx.stroke(t, with: .color(Color(hex: 0x6b4a2a)), lineWidth: i % 3 == 0 ? r * 0.07 : r * 0.035)
+            }
+            func draw(_ id: String, _ angle: Double, _ len: CGFloat, _ width: CGFloat) {
+                let on = id == hand
+                var p = Path(); p.move(to: c)
+                p.addLine(to: CGPoint(x: c.x + CGFloat(sin(angle)) * r * len, y: c.y - CGFloat(cos(angle)) * r * len))
+                ctx.stroke(p, with: .color(on ? Color(hex: 0xd8323a) : Color(hex: 0x9a9088)),
+                           style: StrokeStyle(lineWidth: on ? width * 1.5 : width * 0.8, lineCap: .round))
+            }
+            draw("h", 10.0 / 12 * 2 * .pi, 0.45, r * 0.12)
+            draw("m", 2.0 / 12 * 2 * .pi, 0.74, r * 0.07)
+            draw("s", 7.0 / 12 * 2 * .pi, 0.8, r * 0.025)
+            ctx.fill(Path(ellipseIn: CGRect(x: c.x - r * 0.07, y: c.y - r * 0.07, width: r * 0.14, height: r * 0.14)), with: .color(Color(hex: 0x3a2412)))
+        }
+    }
+}
+
+/// A time line with the years BC to the left of the dividing point and AD to the right, one year marked.
+struct TimelineArt: View {
+    let year: Int                   // negative = BC
+    var onLight = false
+    var body: some View {
+        Canvas { ctx, size in
+            let w = size.width, h = size.height, y = h * 0.5
+            let ink = onLight ? Color(hex: 0x3a2412) : Color.white
+            var line = Path(); line.move(to: CGPoint(x: w * 0.06, y: y)); line.addLine(to: CGPoint(x: w * 0.94, y: y))
+            ctx.stroke(line, with: .color(ink), lineWidth: 2.5)
+            // arrow heads: time runs left to right
+            var head = Path()
+            head.move(to: CGPoint(x: w * 0.94, y: y)); head.addLine(to: CGPoint(x: w * 0.89, y: y - h * 0.07))
+            head.move(to: CGPoint(x: w * 0.94, y: y)); head.addLine(to: CGPoint(x: w * 0.89, y: y + h * 0.07))
+            ctx.stroke(head, with: .color(ink), lineWidth: 2.5)
+            var mid = Path(); mid.move(to: CGPoint(x: w * 0.5, y: y - h * 0.12)); mid.addLine(to: CGPoint(x: w * 0.5, y: y + h * 0.12))
+            ctx.stroke(mid, with: .color(ink), lineWidth: 2)
+            let f = Font.system(size: h * 0.16, weight: .heavy, design: .serif)
+            ctx.draw(Text("BC").font(f).foregroundColor(ink.opacity(0.7)), at: CGPoint(x: w * 0.27, y: y + h * 0.22))
+            ctx.draw(Text("AD").font(f).foregroundColor(ink.opacity(0.7)), at: CGPoint(x: w * 0.73, y: y + h * 0.22))
+            let x = w * 0.5 + CGFloat(year.signum()) * w * 0.24
+            ctx.fill(Path(ellipseIn: CGRect(x: x - h * 0.08, y: y - h * 0.08, width: h * 0.16, height: h * 0.16)), with: .color(Color(hex: 0xd8323a)))
+            let label = year < 0 ? "\(-year) BC" : "AD \(year)"
+            ctx.draw(Text(label).font(.system(size: h * 0.17, weight: .black, design: .serif)).foregroundColor(Color(hex: 0xd8323a)),
+                     at: CGPoint(x: x, y: y - h * 0.24))
+        }
+    }
+}
+
+/// Pan-pipes: three pipes, the shortest ("s") or the longest ("l") lit, or three the same length ("=").
+struct PipesArt: View {
+    let which: String
+    var onLight = false
+    var body: some View {
+        Canvas { ctx, size in
+            let w = size.width, h = size.height
+            let lens: [CGFloat] = which == "=" ? [0.62, 0.62, 0.62] : [0.86, 0.66, 0.46]
+            for (i, len) in lens.enumerated() {
+                let r = CGRect(x: w * (0.18 + CGFloat(i) * 0.23), y: h * 0.07, width: w * 0.18, height: h * len)
+                let on = (which == "s" && i == 2) || (which == "l" && i == 0) || which == "="
+                ctx.fill(Path(roundedRect: r, cornerRadius: w * 0.05),
+                         with: .linearGradient(Gradient(colors: on ? [Color(hex: 0xfff0b0), Color(hex: 0xe6a83a)] : [Color(hex: 0xd8c9a8), Color(hex: 0xa8957a)]),
+                                               startPoint: CGPoint(x: r.minX, y: 0), endPoint: CGPoint(x: r.maxX, y: 0)))
+                ctx.stroke(Path(roundedRect: r, cornerRadius: w * 0.05), with: .color(on ? Color(hex: 0xd8323a) : Color(hex: 0x6b5a40)),
+                           lineWidth: on ? 3 : 1.2)
+                ctx.fill(Path(ellipseIn: CGRect(x: r.midX - w * 0.05, y: r.minY + w * 0.02, width: w * 0.1, height: w * 0.05)),
+                         with: .color(Color(hex: 0x3a2412).opacity(0.7)))
+            }
+            // the binding band
+            ctx.fill(Path(CGRect(x: w * 0.14, y: h * 0.3, width: w * 0.72, height: h * 0.06)), with: .color(Color(hex: 0x8a5a2a)))
         }
     }
 }
@@ -89,6 +378,50 @@ enum PageTint {
     }
 }
 
+// MARK: - Rarity
+
+enum CardRarity {
+    /// The enamel rim inside the metal frame.
+    static func enamel(_ t: CardTier) -> [Color] {
+        switch t {
+        case .c: return [Color(hex: 0xf3ead2), Color(hex: 0xcbbf9f)]
+        case .u: return [Color(hex: 0x5fb4e6), Color(hex: 0x1f5f9a)]
+        case .r: return [Color(hex: 0xf06a7a), Color(hex: 0x9a1830)]
+        case .l: return [Color(hex: 0xb58aff), Color(hex: 0x4a2490)]
+        }
+    }
+    /// Text colour for the tier's name on a dark ground.
+    static func ink(_ t: CardTier) -> Color {
+        switch t {
+        case .c: return Color(hex: 0xf3ead2)
+        case .u: return Color(hex: 0x8fd0f5)
+        case .r: return Color(hex: 0xff9aa6)
+        case .l: return Color(hex: 0xd6bcff)
+        }
+    }
+}
+
+/// The tier's gems: one pearl (common), two sapphires (uncommon), three rubies (rare), a laurel (legendary).
+struct RarityGems: View {
+    let tier: CardTier
+    var size: CGFloat = 8
+    var body: some View {
+        HStack(spacing: size * 0.3) {
+            if tier == .l {
+                Image(systemName: "laurel.leading").font(.system(size: size * 1.6, weight: .bold))
+                    .foregroundStyle(Color(hex: 0xfff2b8))
+            } else {
+                ForEach(0..<(tier == .c ? 1 : tier == .u ? 2 : 3), id: \.self) { _ in
+                    Circle().fill(RadialGradient(colors: [.white, CardRarity.enamel(tier)[0], CardRarity.enamel(tier)[1]],
+                                                 center: .init(x: 0.35, y: 0.3), startRadius: 0, endRadius: size * 0.7))
+                        .frame(width: size, height: size)
+                        .overlay(Circle().stroke(Color.black.opacity(0.4), lineWidth: 0.6))
+                }
+            }
+        }
+    }
+}
+
 // MARK: - The card
 
 struct AlbumCardView: View {
@@ -100,24 +433,39 @@ struct AlbumCardView: View {
 
     private var h: CGFloat { width * 1.4 }
     private var r: CGFloat { width * 0.09 }
+    /// Small thumbnails (a goal chip, a fan of waiting cards) show only the picture.
+    private var showsName: Bool { width >= 64 }
+    /// Names are never set smaller than 12 pt.
+    private var nameSize: CGFloat { max(12, width * 0.115) }
+    private var rim: CGFloat { max(2, width * 0.028) }
 
     var body: some View {
         ZStack {
             // the metal frame
             RoundedRectangle(cornerRadius: r).fill(frameFill)
             RoundedRectangle(cornerRadius: r).strokeBorder(Color.black.opacity(0.35), lineWidth: max(0.6, width * 0.008))
-            RoundedRectangle(cornerRadius: r * 0.7).strokeBorder(Color.white.opacity(look == .grey ? 0.55 : 0.6), lineWidth: max(0.5, width * 0.006))
+            // the rarity's enamel rim
+            RoundedRectangle(cornerRadius: r * 0.75)
+                .strokeBorder(LinearGradient(colors: rimColors, startPoint: .top, endPoint: .bottom), lineWidth: rim)
                 .padding(width * 0.03)
-            VStack(spacing: width * 0.035) {
+            VStack(spacing: width * 0.03) {
                 window
-                namePlate
+                if showsName { namePlate }
             }
-            .padding(width * 0.06)
-            if (card.tier == .r || card.tier == .l) && look == .gold { Shimmer(radius: r) }
+            .padding(width * 0.03 + rim + width * 0.012)
+            if look == .gold { Foil(radius: r, holo: card.tier == .r || card.tier == .l) }
             if look == .tarnished { Patina(radius: r) }
+            if card.tier == .r || card.tier == .l { cornerGems }
         }
         .frame(width: width, height: h)
-        .overlay(alignment: .topLeading) { pips.padding(width * 0.085) }
+        .overlay(alignment: .top) {
+            if look != .empty && showsName {
+                RarityGems(tier: card.tier, size: max(5, width * 0.06))
+                    .padding(.horizontal, width * 0.04).padding(.vertical, width * 0.012)
+                    .background(Capsule().fill(Color.black.opacity(0.45)))
+                    .offset(y: width * 0.035)
+            }
+        }
         .overlay(alignment: .top) {
             if saving {
                 Text("SAVING").font(luCinzel(max(8, width * 0.085), bold: true)).tracking(0.6)
@@ -138,9 +486,15 @@ struct AlbumCardView: View {
                 }
             }
         }
-        .shadow(color: .black.opacity(0.35), radius: width * 0.04, y: width * 0.03)
+        .shadow(color: card.tier == .l && look == .gold ? Color(hex: 0xb58aff).opacity(0.6) : .black.opacity(0.35),
+                radius: width * 0.04, y: width * 0.03)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(card.name) card, \(lookWord)")
+        .accessibilityLabel("\(card.name), \(card.tier.name) card, \(lookWord)")
+    }
+
+    private var rimColors: [Color] {
+        let c = CardRarity.enamel(card.tier)
+        return look == .grey ? c.map { $0.opacity(0.55) } : c
     }
 
     private var lookWord: String {
@@ -162,15 +516,36 @@ struct AlbumCardView: View {
         }
     }
 
+    /// A gem in each corner of a rare or legendary card.
+    private var cornerGems: some View {
+        let g = max(4, width * 0.055), inset = width * 0.03 + rim / 2 - g / 2 + width * 0.005
+        return ZStack {
+            ForEach(0..<4, id: \.self) { i in
+                Circle().fill(RadialGradient(colors: [.white, CardRarity.enamel(card.tier)[0], CardRarity.enamel(card.tier)[1]],
+                                             center: .init(x: 0.35, y: 0.3), startRadius: 0, endRadius: g * 0.7))
+                    .frame(width: g, height: g)
+                    .overlay(Circle().stroke(Color.black.opacity(0.4), lineWidth: 0.5))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: [.topLeading, .topTrailing, .bottomLeading, .bottomTrailing][i])
+            }
+        }
+        .padding(inset + r * 0.2)
+        .opacity(look == .grey ? 0.6 : 1)
+        .allowsHitTesting(false)
+    }
+
     private var window: some View {
         let (a, b) = PageTint.colors(card.page)
+        let medal = card.art.hasPrefix("e:") || card.art.hasPrefix("s:")
         return ZStack {
             RoundedRectangle(cornerRadius: r * 0.6)
                 .fill(LinearGradient(colors: [a, b], startPoint: .top, endPoint: .bottom))
+            // a faint pattern on the ground (the page's own fresco), so no window is a flat square
+            WindowPattern(page: card.page).opacity(0.16)
             RadialGradient(colors: [Color.white.opacity(0.35), .clear], center: .init(x: 0.5, y: 0.4),
                            startRadius: 0, endRadius: width * 0.5)
+            if medal && look != .grey { Medallion().padding(width * 0.07) }
             // grey: the picture waits as a shadow (a "who's that?") until its question is answered
-            CardArt(spec: card.art, tint: Color(hex: 0xf7dc8a)).padding(width * 0.05)
+            CardArt(spec: card.art, tint: Color(hex: 0xf7dc8a)).padding(width * (medal ? 0.11 : 0.05))
                 .colorMultiply(look == .grey ? Color(hex: 0x1c2230) : .white)
                 .opacity(look == .grey ? 0.8 : 1)
             if look == .grey {
@@ -185,29 +560,64 @@ struct AlbumCardView: View {
 
     private var namePlate: some View {
         Text(card.name)
-            .font(luCinzel(max(7.5, width * 0.105), bold: true))
+            .font(luCinzel(nameSize, bold: true))
             .foregroundStyle(look == .grey ? Color(hex: 0x3a3f47) : Fr.ink)
-            .lineLimit(2).minimumScaleFactor(0.6).multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity).frame(height: width * 0.27)
+            .lineLimit(2).minimumScaleFactor(12 / nameSize).multilineTextAlignment(.center)
+            .padding(.horizontal, 2)
+            .frame(maxWidth: .infinity).frame(height: max(width * 0.26, nameSize * 2.8))
             .background(RoundedRectangle(cornerRadius: r * 0.5)
                 .fill(look == .grey ? Color(hex: 0xe9ebee) : Fr.parchment))
     }
+}
 
-    /// Tier pips: one, two or three gems; a laurel for the Wonders.
-    private var pips: some View {
-        HStack(spacing: width * 0.02) {
-            if card.tier == .l {
-                Image(systemName: "laurel.leading").font(.system(size: width * 0.11, weight: .bold))
-                    .foregroundStyle(Color(hex: 0xfff2b8))
-            } else {
-                ForEach(0..<(card.tier == .c ? 1 : card.tier == .u ? 2 : 3), id: \.self) { _ in
-                    Circle().fill(card.tier == .r ? Color(hex: 0xe0465a) : (card.tier == .u ? Color(hex: 0x4fa6cf) : Color(hex: 0xf6ecd4)))
-                        .frame(width: width * 0.065, height: width * 0.065)
-                        .overlay(Circle().stroke(Color.black.opacity(0.35), lineWidth: 0.6))
+/// A laurel-ringed disc behind an emoji or symbol picture, so a single glyph sits like a coin's device.
+private struct Medallion: View {
+    var body: some View {
+        GeometryReader { g in
+            let d = min(g.size.width, g.size.height)
+            ZStack {
+                Circle().fill(RadialGradient(colors: [Color.white.opacity(0.32), Color.white.opacity(0.08)], center: .center, startRadius: 0, endRadius: d / 2))
+                Circle().strokeBorder(Color(hex: 0xfff0b0).opacity(0.55), lineWidth: max(1, d * 0.02))
+                Circle().strokeBorder(Color(hex: 0xfff0b0).opacity(0.3), style: StrokeStyle(lineWidth: max(1, d * 0.012), dash: [d * 0.03, d * 0.03]))
+                    .padding(d * 0.05)
+                HStack(spacing: d * 0.36) {
+                    Image(systemName: "laurel.leading"); Image(systemName: "laurel.trailing")
+                }
+                .font(.system(size: d * 0.42, weight: .bold))
+                .foregroundStyle(Color(hex: 0xfff0b0).opacity(0.45))
+                .offset(y: d * 0.08)
+            }
+            .frame(width: d, height: d)
+            .frame(width: g.size.width, height: g.size.height)
+        }
+    }
+}
+
+/// The page's motif, repeated faintly across a picture window.
+private struct WindowPattern: View {
+    let page: String
+    var body: some View {
+        Canvas { ctx, size in
+            let step = max(10, size.width / 6)
+            var p = Path()
+            for i in -1...Int(size.width / step) + 1 {
+                for j in -1...Int(size.height / step) + 1 {
+                    let c = CGPoint(x: CGFloat(i) * step + (j % 2 == 0 ? 0 : step / 2), y: CGFloat(j) * step * 0.8)
+                    let s = step * 0.18
+                    switch page {
+                    case "harbor":
+                        p.move(to: CGPoint(x: c.x - s * 1.5, y: c.y)); p.addQuadCurve(to: CGPoint(x: c.x + s * 1.5, y: c.y), control: CGPoint(x: c.x, y: c.y - s * 1.4))
+                    case "odeum", "library":
+                        p.addEllipse(in: CGRect(x: c.x - s / 2, y: c.y - s / 2, width: s, height: s))
+                    default:
+                        p.move(to: CGPoint(x: c.x, y: c.y - s)); p.addLine(to: CGPoint(x: c.x + s, y: c.y))
+                        p.addLine(to: CGPoint(x: c.x, y: c.y + s)); p.addLine(to: CGPoint(x: c.x - s, y: c.y)); p.closeSubpath()
+                    }
                 }
             }
+            ctx.stroke(p, with: .color(.white), lineWidth: 1)
         }
-        .opacity(look == .empty ? 0 : 1)
+        .allowsHitTesting(false)
     }
 }
 
@@ -250,43 +660,58 @@ struct CardBack: View {
     }
 }
 
-/// An empty slot on a page: a dented outline that says which tier will fill it.
+/// An empty slot on a page: a dented outline in its tier's colour with the card's picture as a dark
+/// silhouette — so the child can see what's still to find.
 struct EmptySlotView: View {
     let card: AlbumCard
     var width: CGFloat = 84
-    var showArt = false          // the Wonders page shows what's to come as a dark silhouette
+    var showArt = true
     var body: some View {
         let r = width * 0.09
         ZStack {
-            RoundedRectangle(cornerRadius: r).fill(Color.black.opacity(0.22))
+            RoundedRectangle(cornerRadius: r).fill(Color.black.opacity(0.24))
             RoundedRectangle(cornerRadius: r)
-                .strokeBorder(Color(hex: card.gold ? 0xd9a944 : 0xe9d6ad).opacity(0.45),
+                .strokeBorder(CardRarity.enamel(card.tier)[0].opacity(card.tier == .c ? 0.35 : 0.55),
                               style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
             if showArt {
-                CardArt(spec: card.art).padding(width * 0.16).colorMultiply(.black).opacity(0.55)
-            } else {
-                Text("?").font(luCinzel(width * 0.38, bold: true)).foregroundStyle(Color.white.opacity(0.16))
+                CardArt(spec: card.art).padding(width * 0.16).padding(.bottom, width * 0.2)
+                    .colorMultiply(.black).opacity(0.5)
+            }
+            VStack {
+                Spacer()
+                RarityGems(tier: card.tier, size: max(5, width * 0.06)).opacity(0.5)
+                    .padding(.bottom, width * 0.09)
             }
         }
         .frame(width: width, height: width * 1.4)
-        .accessibilityLabel("Empty space for a card")
+        .accessibilityLabel("Empty space for a \(card.tier.name.lowercased()) card")
     }
 }
 
-/// A slow diagonal glint across a rare card.
-private struct Shimmer: View {
+/// Foil: a slow diagonal glint across every gilded card; rare and legendary ones are holographic too
+/// (a rainbow sheen that drifts).
+private struct Foil: View {
     let radius: CGFloat
+    var holo = false
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30)) { tl in
+        TimelineView(.animation(minimumInterval: 1 / 24)) { tl in
             let t = tl.date.timeIntervalSinceReferenceDate
-            let ph = CGFloat((t * 0.35).truncatingRemainder(dividingBy: 1.6)) - 0.3   // pause between sweeps
+            let ph = CGFloat((t * 0.3).truncatingRemainder(dividingBy: 1.8)) - 0.3   // pause between sweeps
             GeometryReader { g in
-                LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: Color.white.opacity(0.55), location: 0.5),
-                                       .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing)
-                    .frame(width: g.size.width * 0.35, height: g.size.height * 1.6)
-                    .rotationEffect(.degrees(20))
-                    .offset(x: g.size.width * ph * 1.3 - g.size.width * 0.2, y: -g.size.height * 0.3)
-                    .blendMode(.overlay)
+                ZStack {
+                    if holo {
+                        AngularGradient(colors: [.red, .yellow, .green, .cyan, .blue, .purple, .red],
+                                        center: .init(x: 0.5 + 0.3 * cos(t * 0.5), y: 0.5 + 0.3 * sin(t * 0.4)))
+                            .opacity(0.22)
+                            .blendMode(.overlay)
+                    }
+                    LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: Color.white.opacity(holo ? 0.7 : 0.55), location: 0.5),
+                                           .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: g.size.width * 0.35, height: g.size.height * 1.6)
+                        .rotationEffect(.degrees(20))
+                        .offset(x: g.size.width * ph * 1.3 - g.size.width * 0.2, y: -g.size.height * 0.3)
+                        .blendMode(.overlay)
+                }
             }
             .clipShape(RoundedRectangle(cornerRadius: radius))
             .allowsHitTesting(false)

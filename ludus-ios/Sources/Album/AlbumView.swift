@@ -24,7 +24,9 @@ struct AlbumView: View {
             _route = State(initialValue: p == "prizes" ? .prizes : (AlbumData.page(p) != nil ? .page(p) : .home))
         }
         if let id = env["LUDUS_RECALL"], let c = AlbumData.card(id) {
-            _recall = State(initialValue: RecallRequest(cards: [c], polish: env["LUDUS_RECALL_POLISH"] != nil, justBought: true))
+            let polish = env["LUDUS_RECALL_POLISH"] != nil
+            _recall = State(initialValue: RecallRequest(cards: [c], polish: polish, justBought: !polish,
+                                                        gift: env["LUDUS_RECALL_GIFT"] != nil))
         }
         #endif
     }
@@ -59,7 +61,17 @@ struct AlbumView: View {
             }
         }
         .statusBarHidden(true)
-        .onAppear { book.refresh() }
+        .onAppear {
+            book.refresh()
+            // a laurel's gift not yet seen: the album opens on its reveal
+            let gifts = book.pendingGifts
+            if !gifts.isEmpty, recall == nil {
+                book.giftsShown()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    withAnimation(.easeOut(duration: 0.25)) { recall = RecallRequest(cards: gifts, gift: true) }
+                }
+            }
+        }
         .onDisappear { AlbumVoice.stop() }
     }
 
@@ -76,6 +88,7 @@ struct RecallRequest: Identifiable {
     let cards: [AlbumCard]
     var polish = false
     var justBought = false
+    var gift = false              // a laurel's gift: shown with its own fanfare before the question
 }
 
 // MARK: - Home
@@ -93,24 +106,53 @@ private struct AlbumHome: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            AlbumHeader(title: title, subtitle: "Cards to collect and make gold", silver: book.denarii, onBack: onClose)
-            ScrollView(.vertical, showsIndicators: false) {
-                VStack(spacing: 18) {
-                    MarketStall(book: book, recall: recall)
-                    if book.goal != nil { EconomyGoalView(dark: false) }
-                    waiting
-                    polish
-                    pagesGrid
-                    HStack(spacing: 12) {
-                        wondersTile
-                        prizesTile
+        GeometryReader { geo in
+            let wide = geo.size.width > geo.size.height && geo.size.width >= 900
+            VStack(spacing: 0) {
+                AlbumHeader(title: title, subtitle: "Cards to collect and make gold", silver: book.denarii, onBack: onClose)
+                if wide {
+                    // A sideways iPad: the stall and what's waiting on the left, the pages on the right.
+                    HStack(alignment: .top, spacing: 22) {
+                        ScrollView(.vertical, showsIndicators: false) {
+                            VStack(spacing: 18) {
+                                MarketStall(book: book, recall: recall, cardWidth: min(150, (geo.size.width * 0.44 - 60) / 3))
+                                if book.goal != nil { EconomyGoalView(dark: false) }
+                                waiting
+                                polish
+                                Color.clear.frame(height: 20)
+                            }
+                            .padding(.top, 4)
+                        }
+                        .frame(width: geo.size.width * 0.44)
+                        ScrollView(.vertical, showsIndicators: false) {
+                            VStack(spacing: 18) {
+                                pagesGrid(columns: 3)
+                                HStack(spacing: 12) { wondersTile; prizesTile }.frame(height: 170)
+                                Color.clear.frame(height: 20)
+                            }
+                            .padding(.top, 4)
+                        }
                     }
-                    .frame(height: 150)
-                    Color.clear.frame(height: 24)
+                    .padding(.horizontal, 24)
+                } else {
+                    ScrollView(.vertical, showsIndicators: false) {
+                        VStack(spacing: 18) {
+                            MarketStall(book: book, recall: recall)
+                            if book.goal != nil { EconomyGoalView(dark: false) }
+                            waiting
+                            polish
+                            pagesGrid(columns: 2)
+                            HStack(spacing: 12) {
+                                wondersTile
+                                prizesTile
+                            }
+                            .frame(height: 150)
+                            Color.clear.frame(height: 24)
+                        }
+                        .padding(.horizontal, 16).padding(.top, 4)
+                        .frame(maxWidth: 680).frame(maxWidth: .infinity)
+                    }
                 }
-                .padding(.horizontal, 16).padding(.top, 4)
-                .frame(maxWidth: 680).frame(maxWidth: .infinity)
             }
         }
         .onAppear {
@@ -178,10 +220,10 @@ private struct AlbumHome: View {
         }
     }
 
-    private var pagesGrid: some View {
+    private func pagesGrid(columns: Int) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("PAGES").font(luCinzel(13, bold: true)).tracking(2).foregroundStyle(Fr.gold)
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: columns), spacing: 12) {
                 ForEach(AlbumData.silverPages) { p in
                     Button { open(.page(p.id)) } label: { PageTile(book: book, page: p) }
                         .buttonStyle(AlbumPress())
@@ -264,24 +306,78 @@ private struct PageTile: View {
             .frame(height: 150)
             .clipped()
                 .allowsHitTesting(false)
-            VStack(alignment: .leading, spacing: 5) {
-                HStack {
-                    Text(page.title).font(luCinzel(13, bold: true)).foregroundStyle(Fr.ink).lineLimit(1).minimumScaleFactor(0.7)
-                    Spacer(minLength: 2)
-                    if gilded == n {
-                        Image(systemName: "checkmark.seal.fill").foregroundStyle(Fr.gold)
-                    }
-                }
-                FillBar(fraction: Double(gilded) / Double(max(1, n)), height: 7, track: Color.black.opacity(0.12))
-                Text(owned > gilded ? "\(gilded) gold · \(owned - gilded) gray · \(n)" : "\(gilded) of \(n) gold")
-                    .font(luGaramond(12.5, semibold: true)).foregroundStyle(Fr.ink.opacity(0.65)).lineLimit(1)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(page.title).font(luCinzel(14, bold: true)).foregroundStyle(Fr.ink).lineLimit(1).minimumScaleFactor(0.7)
+                    .padding(.leading, 38)
+                CardStrip(book: book, page: page.id)
             }
-            .padding(.horizontal, 9).padding(.vertical, 7)
+            .padding(.horizontal, 9).padding(.top, 7).padding(.bottom, 9)
             .background(Fr.parchment)
+            .overlay(alignment: .topLeading) {
+                // the world's seal from the map, riding on the seam between room and parchment
+                if let key = page.place?.key {
+                    Image("Seal" + key).resizable().scaledToFit().frame(width: 42, height: 42)
+                        .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
+                        .offset(x: 2, y: -18)
+                }
+            }
         }
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Fr.gold.opacity(gilded == n ? 1 : 0.6), lineWidth: gilded == n ? 2.5 : 1.5))
+        .overlay(alignment: .topTrailing) {
+            if gilded == n {
+                Image(systemName: "checkmark.seal.fill").font(.system(size: 22)).foregroundStyle(Fr.gold)
+                    .background(Circle().fill(Fr.frameDeep).padding(3)).padding(6)
+            }
+        }
         .shadow(color: .black.opacity(0.3), radius: 5, y: 3)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(page.title): \(gilded) gold cards, \(owned - gilded) gray, of \(n)")
+    }
+}
+
+/// A page's progress as a picture: one tiny card per slot — gold, silver (bought, still to answer) or
+/// an empty outline — in two rows of twelve.
+struct CardStrip: View {
+    @ObservedObject var book: AlbumBook
+    let page: String
+    var body: some View {
+        let cards = AlbumData.cards(on: page)
+        let looks = cards.map { book.look($0.id) }
+        // gold first, then silver, then the empty slots: it reads as a filling bar
+        let order: [CardLook] = looks.filter { $0 == .gold || $0 == .tarnished } + looks.filter { $0 == .grey } + looks.filter { $0 == .empty }
+        let perRow = (order.count + 1) / 2
+        GeometryReader { g in
+            let gap: CGFloat = 2
+            let w = min((g.size.width - gap * CGFloat(perRow - 1)) / CGFloat(max(1, perRow)), (g.size.height - 3) / 2 / 1.35)
+            VStack(alignment: .leading, spacing: 3) {
+                ForEach(0..<2, id: \.self) { row in
+                    HStack(spacing: gap) {
+                        ForEach(0..<perRow, id: \.self) { i in
+                            let k = row * perRow + i
+                            if k < order.count { mini(order[k]).frame(width: w, height: w * 1.35) }
+                        }
+                    }
+                }
+            }
+        }
+        .frame(height: 34)
+    }
+
+    @ViewBuilder private func mini(_ l: CardLook) -> some View {
+        let r: CGFloat = 1.8
+        switch l {
+        case .gold, .tarnished:
+            RoundedRectangle(cornerRadius: r).fill(LinearGradient(colors: [Color(hex: 0xfff0b0), Color(hex: 0xe6b43c), Color(hex: 0xb07a1c)],
+                                                                  startPoint: .topLeading, endPoint: .bottomTrailing))
+                .overlay(RoundedRectangle(cornerRadius: r).stroke(Color(hex: 0x8a5a14), lineWidth: 0.6))
+        case .grey, .fresh:
+            RoundedRectangle(cornerRadius: r).fill(LinearGradient(colors: [Color(hex: 0xf4f5f7), Color(hex: 0x9aa0a8)],
+                                                                  startPoint: .topLeading, endPoint: .bottomTrailing))
+                .overlay(RoundedRectangle(cornerRadius: r).stroke(Color(hex: 0x5a6068), lineWidth: 0.6))
+        case .empty:
+            RoundedRectangle(cornerRadius: r).strokeBorder(Fr.ink.opacity(0.3), style: StrokeStyle(lineWidth: 0.8, dash: [2, 1.5]))
+        }
     }
 }
 
@@ -345,6 +441,7 @@ struct WondersHall: View {
 private struct MarketStall: View {
     @ObservedObject var book: AlbumBook
     let recall: (RecallRequest) -> Void
+    var cardWidth: CGFloat = 104
     @State private var wanting: String?
     @State private var popped: String?
 
@@ -394,7 +491,7 @@ private struct MarketStall: View {
         return VStack(spacing: 8) {
             HoldToAct(enabled: afford && !sold, onTap: { tap(c, sold: sold) }, onHold: { buy(c) }) { prog in
                 VStack(spacing: 8) {
-                    AlbumCardView(card: c, look: sold ? .grey : .fresh, width: 104, saving: saving && !sold, sold: sold)
+                    AlbumCardView(card: c, look: sold ? .grey : .fresh, width: cardWidth, saving: saving && !sold, sold: sold)
                         .scaleEffect(popped == c.id ? 1.12 : 1)
                         .overlay {
                             if popped == c.id { SparkleBurst().allowsHitTesting(false) }
@@ -499,26 +596,34 @@ private struct AlbumPageView: View {
     var body: some View {
         let cards = AlbumData.cards(on: page.id)
         let gilded = book.gildedCount(page.id)
-        VStack(spacing: 0) {
-            AlbumHeader(title: page.title, subtitle: page.gold ? "Miracula · bought with gold" : "\(page.latin) · \(page.wing?.name ?? "")",
-                        silver: page.gold ? nil : book.denarii, gold: page.gold ? book.aurei : nil, onBack: onBack)
-            ScrollView(.vertical, showsIndicators: false) {
-                VStack(spacing: 14) {
-                    cover(gilded: gilded, total: cards.count)
-                    let cols = gridW > 520 ? 6 : 4
-                    let gap: CGFloat = 10
-                    let cw = floor((gridW - gap * CGFloat(cols - 1)) / CGFloat(cols))
-                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(cw), spacing: gap), count: cols), spacing: 14) {
-                        ForEach(cards) { c in cell(c, width: cw) }
+        GeometryReader { geo in
+            let wide = geo.size.width > geo.size.height && geo.size.width >= 900
+            VStack(spacing: 0) {
+                AlbumHeader(title: page.title, subtitle: page.gold ? "Bought with gold" : "\(gilded) of \(cards.count) cards gold",
+                            sealKey: page.place?.key,
+                            silver: page.gold ? nil : book.denarii, gold: page.gold ? book.aurei : nil, onBack: onBack)
+                if wide {
+                    // A sideways iPad: the room large on the left, the cards beside it.
+                    HStack(alignment: .top, spacing: 24) {
+                        cover(gilded: gilded, total: cards.count, height: min(geo.size.height - 150, (geo.size.width * 0.42) * 450 / 400))
+                            .frame(width: geo.size.width * 0.42)
+                        ScrollView(.vertical, showsIndicators: false) {
+                            grid(cards, cols: 5).padding(.top, 4)
+                            Color.clear.frame(height: 30)
+                        }
                     }
-                    .frame(maxWidth: .infinity)
-                    .background(GeometryReader { g in
-                        Color.clear.onAppear { gridW = g.size.width }.onChange(of: g.size.width) { gridW = $0 }
-                    })
-                    Color.clear.frame(height: 30)
+                    .padding(.horizontal, 24)
+                } else {
+                    ScrollView(.vertical, showsIndicators: false) {
+                        VStack(spacing: 14) {
+                            cover(gilded: gilded, total: cards.count, height: 270)
+                            grid(cards, cols: gridW > 520 ? 5 : 3)
+                            Color.clear.frame(height: 30)
+                        }
+                        .padding(.horizontal, 16).padding(.top, 4)
+                        .frame(maxWidth: 680).frame(maxWidth: .infinity)
+                    }
                 }
-                .padding(.horizontal, 16).padding(.top, 4)
-                .frame(maxWidth: 680).frame(maxWidth: .infinity)
             }
         }
         .onAppear {
@@ -527,7 +632,19 @@ private struct AlbumPageView: View {
         }
     }
 
-    private func cover(gilded: Int, total: Int) -> some View {
+    private func grid(_ cards: [AlbumCard], cols: Int) -> some View {
+        let gap: CGFloat = 12
+        let cw = floor((gridW - gap * CGFloat(cols - 1)) / CGFloat(cols))
+        return LazyVGrid(columns: Array(repeating: GridItem(.fixed(max(40, cw)), spacing: gap), count: cols), spacing: 16) {
+            ForEach(cards) { c in cell(c, width: max(40, cw)) }
+        }
+        .frame(maxWidth: .infinity)
+        .background(GeometryReader { g in
+            Color.clear.onAppear { gridW = g.size.width }.onChange(of: g.size.width) { gridW = $0 }
+        })
+    }
+
+    private func cover(gilded: Int, total: Int, height: CGFloat) -> some View {
         let wing = page.wing
         let shown = wing.map { $0.furnished(Double(gilded) / Double(max(1, total))).count } ?? 0
         let all = wing?.furnishings.count ?? 0
@@ -540,7 +657,7 @@ private struct AlbumPageView: View {
                           DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { if poke == id { poke = nil } }
                           AlbumVoice.say("\(item.name). \(item.blurb)")
                       }))
-                .frame(height: 270)
+                .frame(height: height)
                 .albumFrame()
             if !page.gold {
                 Text(gilded >= total ? "Page complete — the room is gilded!"
