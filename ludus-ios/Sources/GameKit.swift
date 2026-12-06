@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // MARK: - GameKit — the shared arcade run + the advancement system
 //
@@ -87,7 +88,12 @@ struct ArcadeResult {
     var bestBefore: Int = 0, bestAfter: Int = 0
     /// The run ended because the hearts ran out (rather than the child leaving).
     var outOfHearts = false
+    /// The best laurel already celebrated mid-run (its own moment, `LaurelMoment`).
+    var medalCelebrated: Medal = .none
     var newMedal: Bool { medalAfter > medalBefore }
+    /// A laurel won this run that the game-over card still has to announce (one won mid-run had
+    /// its moment already: the card then leads with the coins instead of saying it again).
+    var freshMedal: Bool { medalAfter > max(medalBefore, medalCelebrated) }
     var newBestLevel: Bool { bestAfter > bestBefore && bestBefore > 0 }
 }
 
@@ -137,6 +143,11 @@ class ArcadeModel: ObservableObject {
     /// A game whose live objects were placed in absolute points of the OLD play area (fruit
     /// mid-flight, tiles mid-fall) returns true, and the shell pauses it on a change of shape.
     var pausesOnRelayout: Bool { false }
+    /// The shell's idle nudge (a first-timer at level I who hasn't touched for a while hears the
+    /// how-to again and sees a hand pulse over the play area) may fire right now. A game whose
+    /// level I has long stretches of watching or listening (a melody, a sequence being shown)
+    /// returns false while they play.
+    var idleNudgeOK: Bool { true }
 
     init(key: String, goal: GameGoal? = nil) {
         self.key = key
@@ -354,7 +365,7 @@ class ArcadeModel: ObservableObject {
                               level: level, startLevel: startLevel, newBest: isBest,
                               medalBefore: before, medalAfter: after,
                               bestBefore: bestAtStart, bestAfter: LudusProgress.maxLevel(key),
-                              outOfHearts: hearts <= 0)
+                              outOfHearts: hearts <= 0, medalCelebrated: medalSoFar)
         phase = .over
         if Self.live === self { Self.live = nil }
         // (A laurel won mid-run already had its fanfare.)
@@ -450,6 +461,11 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
     @State private var pursePulse = 0
     @State private var levelPulse = 0
     @State private var heartsNotice = false
+    /// Idle nudge (first-timers at level I): when the run last moved (an answer, a miss, the start),
+    /// how many nudges this run has had, and the hand currently shown.
+    @State private var lastAct = Date()
+    @State private var nudges = 0
+    @State private var nudgeHand = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -476,7 +492,9 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
             // (or drawn a second time) behind it.
             // One branch for both shapes (column or full screen), so a turn of the iPad keeps the
             // game's views — and their state — alive instead of rebuilding them.
-            if model.phase != .intro {
+            // Under a game-over card that celebrates a laurel, the scene alone: the run usually
+            // ended on a miss, and the game's frowning "wrong" state doesn't belong under a wreath.
+            if model.phase != .intro && !(model.phase == .over && model.result?.newMedal == true) {
                 content
                     .environment(\.ludusHUDOnTop, !layout.column)
                     .environment(\.ludusColumnBleed, layout.bleed)
@@ -489,6 +507,11 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
                 CoinSprite(coin: c, to: CGPoint(x: purseFrame.midX, y: purseFrame.midY))
             }
             .allowsHitTesting(false)
+            if nudgeHand && model.phase == .playing {
+                IdleNudgeHand()
+                    .position(x: size.width / 2, y: size.height * 0.66)
+                    .transition(.opacity)
+            }
             if model.phase == .intro { intro(layout) }
             if model.phase == .celebrating, let m = model.celebration {
                 LaurelMoment(spec: spec, medal: m, goal: model.goal, maxWidth: layout.cardWidth,
@@ -524,6 +547,10 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
         .onPreferenceChange(PurseFrameKey.self) { purseFrame = $0 }
         .onChange(of: model.pays) { _ in flyCoins(size: size) }
         .onChange(of: model.levelUps) { _ in levelPulse += 1 }
+        // Anything the run does counts as the child acting (see `idleNudges`).
+        .onChange(of: model.score) { _ in lastAct = Date() }
+        .onChange(of: model.lastMiss) { _ in lastAct = Date() }
+        .task { await idleNudges() }
         .onChange(of: model.level) { lv in
             // Level 1 was practice; from 2 a miss costs a heart — say so, once per run.
             guard lv == 2, model.startLevel == 1, showHearts, model.phase == .playing else { return }
@@ -572,6 +599,47 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
             }
         }
         #endif
+    }
+
+    // MARK: Idle nudge
+    //
+    // A first-timer at level I who sits still (no touch, no answer) for ~6 s hears the how-to again,
+    // one step per nudge, and sees a hand pulse over the middle of the play area. Purely a hint: it
+    // never taps, answers or scores, and stops after three nudges a run. Generic — no game code.
+
+    /// The nudge may fire: a first or second run, started at level I and still on it, playing.
+    private var nudgeEligible: Bool {
+        model.phase == .playing && model.level == 1 && model.startLevel == 1
+            && LudusPlays.count(model.key) <= 2 && LudusProgress.maxLevel(model.key) <= 1
+            && !spec.howTo.isEmpty && model.idleNudgeOK
+    }
+
+    private func idleNudges() async {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["LUDUS_BOT"] != nil { return }
+        #endif
+        // Only a first-timer's run can be nudged: nobody else gets the touch watcher at all.
+        guard LudusPlays.count(model.key) <= 2, LudusProgress.maxLevel(model.key) <= 1 else { return }
+        TouchClock.install()
+        var wasPlaying = false
+        while !Task.isCancelled {
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            let playing = model.phase == .playing
+            // Coming (back) into play — the start, a resume — restarts the quiet clock.
+            if playing && !wasPlaying { lastAct = Date() }
+            wasPlaying = playing
+            if model.phase == .intro { nudges = 0 }
+            guard nudgeEligible, nudges < 3, !LibraryVoice.speaking else { continue }
+            let quiet = Date().timeIntervalSince(max(lastAct, TouchClock.last))
+            guard quiet >= (nudges == 0 ? 6 : 12) else { continue }
+            let step = spec.howTo[nudges % spec.howTo.count]
+            nudges += 1
+            lastAct = Date()
+            ShellVoice.say(step.text)
+            withAnimation(.easeOut(duration: 0.25)) { nudgeHand = true }
+            try? await Task.sleep(nanoseconds: 2_600_000_000)
+            withAnimation(.easeIn(duration: 0.3)) { nudgeHand = false }
+        }
     }
 
     // MARK: Intro → 3-2-1 → play
@@ -867,6 +935,66 @@ extension ArcadeShell where Backdrop == LudusBackground {
     }
 }
 
+
+// MARK: - Idle nudge pieces
+
+/// When the screen was last touched, anywhere (for the shell's idle nudge). A watcher on the window
+/// sees every touch begin and move without ever recognizing, delaying or cancelling anything.
+@MainActor
+enum TouchClock {
+    private(set) static var last = Date.distantPast
+    static func touched() { last = Date() }
+
+    static func install() {
+        for scene in UIApplication.shared.connectedScenes {
+            guard let ws = scene as? UIWindowScene else { continue }
+            for w in ws.windows where !(w.gestureRecognizers ?? []).contains(where: { $0 is TouchWatcher }) {
+                w.addGestureRecognizer(TouchWatcher())
+            }
+        }
+    }
+
+    private final class TouchWatcher: UIGestureRecognizer, UIGestureRecognizerDelegate {
+        init() {
+            super.init(target: nil, action: nil)
+            cancelsTouchesInView = false
+            delaysTouchesBegan = false
+            delaysTouchesEnded = false
+            delegate = self
+        }
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) { TouchClock.touched() }
+        override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) { TouchClock.touched() }
+        override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) { state = .failed }
+        override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { state = .failed }
+        func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith o: UIGestureRecognizer) -> Bool { true }
+    }
+}
+
+/// The idle nudge's hint: a hand pressing over the play area with a ring rippling out under it.
+/// Only a picture — it can't be touched.
+struct IdleNudgeHand: View {
+    @State private var press = false
+    @State private var ripple = false
+    var body: some View {
+        ZStack {
+            Circle().stroke(Color(hex: Lu.gold), lineWidth: 4)
+                .frame(width: 90, height: 90)
+                .scaleEffect(ripple ? 1.6 : 0.5)
+                .opacity(ripple ? 0 : 0.9)
+            Text("👆").font(.system(size: 64))
+                .shadow(color: .black.opacity(0.45), radius: 4, y: 3)
+                .offset(y: press ? 34 : 50)
+                .scaleEffect(press ? 0.92 : 1)
+        }
+        .frame(width: 160, height: 160)
+        .onAppear {
+            withAnimation(.easeInOut(duration: 0.5).repeatForever(autoreverses: true)) { press = true }
+            withAnimation(.easeOut(duration: 1).repeatForever(autoreverses: false)) { ripple = true }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
 
 // MARK: - Game emblems
 

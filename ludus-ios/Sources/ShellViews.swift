@@ -14,23 +14,95 @@ import SwiftUI
 
 /// The shell's spoken voice (the same on-device voice the games use, `LibraryVoice`). Silent under
 /// the Tabularium's sound switch and `LUDUS_MUTE`, where `then` still runs after a reading pause.
+///
+/// Follow-up lines: `sayAfterCurrent(_:)` queues a line to be said once the shell's current line is
+/// done — but only while it is still relevant. Every new shell line (`say`, `sayLines`), `stop()`,
+/// and the game-over card going away (`cancelAfterCurrent()`) drops whatever is queued, so a
+/// follow-up can never land on the world page or between the how-to lines of the next run.
 @MainActor
 enum ShellVoice {
+    /// Bumps on every new shell line / stop: a line's completion only moves the queue on if its
+    /// token is still current.
     private static var token = 0
+    /// A shell line is being said (or, after `expectLine`, about to be).
+    private static var busy = false
+    private static var queue: [String] = []
 
     static func say(_ text: String, then done: (() -> Void)? = nil) {
         token += 1
-        LibraryVoice.say(clean(text), rate: 0.46, then: done)
+        queue.removeAll()
+        speak(text, token: token, then: done)
+    }
+
+    private static func speak(_ text: String, token t: Int, then done: (() -> Void)? = nil) {
+        #if DEBUG
+        // LUDUS_VOICE_LOG=1: every shell line on the console (checks the order with sound off).
+        if ProcessInfo.processInfo.environment["LUDUS_VOICE_LOG"] != nil { NSLog("[ShellVoice] %@", text) }
+        #endif
+        busy = true
+        LibraryVoice.say(clean(text), rate: 0.46) {
+            done?()
+            guard t == token else { return }
+            busy = false
+            flush()
+        }
+    }
+
+    private static func flush() {
+        guard !busy, !queue.isEmpty else { return }
+        speak(queue.removeFirst(), token: token)
+    }
+
+    /// Says `text` once the shell's current line (e.g. the game-over summary) is done, if nothing
+    /// has replaced it by then; at once if the shell is quiet. Dropped by any new shell line,
+    /// `stop()` or `cancelAfterCurrent()`. Safe to call from a child view's `onAppear` in the same
+    /// update that shows the card: it waits one turn of the run loop so the card can claim its line
+    /// first (`expectLine`).
+    static func sayAfterCurrent(_ text: String) {
+        let t = token
+        DispatchQueue.main.async {
+            // A new line/stop since the call: the moment has passed. (`expectLine` in that same
+            // update bumps the token too, but it is the line this follow-up is meant to follow.)
+            guard t == token || busy else { return }
+            queue.append(text)
+            flush()
+        }
+    }
+
+    /// Drops every queued follow-up (the card they belonged to has gone). Doesn't cut the line
+    /// being said.
+    static func cancelAfterCurrent() {
+        token += 1
+        queue.removeAll()
+        busy = false
+    }
+
+    /// A card that will speak a beat after it appears claims the voice now, so follow-ups queued
+    /// meanwhile wait for its line. Returns the ticket to say it with (`sayExpected`).
+    static func expectLine() -> Int {
+        token += 1
+        queue.removeAll()
+        busy = true
+        return token
+    }
+
+    /// Says the line claimed with `expectLine` — unless anything has spoken or stopped since (then
+    /// the moment has passed and it stays silent). Keeps the follow-ups queued behind it.
+    static func sayExpected(_ text: String, ticket: Int) {
+        guard ticket == token else { return }
+        speak(text, token: ticket)
     }
 
     /// Says `lines` one after another, calling `onLine(i)` as each starts (so a card can light the
     /// step being read) and `onLine(-1)` when done. A later `say`/`stop` cancels the rest.
     static func sayLines(_ lines: [String], onLine: @escaping (Int) -> Void) {
         token += 1
+        queue.removeAll()
+        busy = true
         let t = token
         func next(_ i: Int) {
             guard t == token else { return }
-            guard i < lines.count else { onLine(-1); return }
+            guard i < lines.count else { busy = false; onLine(-1); flush(); return }
             onLine(i)
             LibraryVoice.say(clean(lines[i]), rate: 0.46) {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { next(i + 1) }
@@ -41,6 +113,8 @@ enum ShellVoice {
 
     static func stop() {
         token += 1
+        queue.removeAll()
+        busy = false
         LibraryVoice.stop()
     }
 
@@ -895,8 +969,12 @@ struct ArcadeOverView: View {
     @State private var shownCoins = 0
     @State private var pop = false
 
+    /// A laurel won this run that already had its own moment mid-run: don't announce it again —
+    /// lead with the coins and what they're for.
+    private var celebrated: Bool { result.newMedal && !result.freshMedal }
+
     private var headline: String {
-        if result.newMedal {
+        if result.freshMedal {
             return result.medalAfter == .bronze ? "You won \(spec.title)!" : result.medalAfter.name + "!"
         }
         if result.newBestLevel { return "New best: level \(result.level)!" }
@@ -905,8 +983,12 @@ struct ArcadeOverView: View {
     }
 
     private var spoken: String {
+        if celebrated {
+            // The laurel was said when it was won; the album's goal line follows this one.
+            return result.den > 0 ? "You got \(result.den) coin\(result.den == 1 ? "" : "s")!" : "Well played!"
+        }
         var s: String
-        if result.newMedal {
+        if result.freshMedal {
             s = result.medalAfter == .bronze ? "Bronze laurel! You won \(spec.title)!" : "\(result.medalAfter.name)!"
         } else if result.newBestLevel {
             s = "New best! You reached level \(result.level)!"
@@ -921,39 +1003,33 @@ struct ArcadeOverView: View {
     var body: some View {
         ZStack {
             Color.black.opacity(0.42).ignoresSafeArea()
-            if result.newMedal { LeafFall(hex: result.medalAfter.hex) }
+            if result.freshMedal { LeafFall(hex: result.medalAfter.hex) }
             VStack(spacing: 14) {
-                if result.newMedal {
-                    LaurelMedal(medal: result.medalAfter, earned: true, size: 72)
-                        .scaleEffect(pop ? 1 : 0.3).rotationEffect(.degrees(pop ? 0 : -25))
-                } else if result.newBestLevel {
-                    Image(systemName: "star.fill").font(.system(size: 46, weight: .bold))
-                        .foregroundStyle(Color(hex: Lu.gold)).shadow(color: Color(hex: Lu.gold).opacity(0.6), radius: 10)
-                        .scaleEffect(pop ? 1 : 0.3)
+                if celebrated {
+                    // Coins first, then what they're for; the path still shows the laurel won.
+                    coinRow(big: true).padding(.top, 4)
+                    if let g = ArcadeHooks.goalView { g(result) }
+                    pathPanel
                 } else {
-                    GameEmblem(icon: spec.icon, size: 52).scaleEffect(pop ? 1 : 0.5)
+                    if result.freshMedal {
+                        LaurelMedal(medal: result.medalAfter, earned: true, size: 72)
+                            .scaleEffect(pop ? 1 : 0.3).rotationEffect(.degrees(pop ? 0 : -25))
+                    } else if result.newBestLevel {
+                        Image(systemName: "star.fill").font(.system(size: 46, weight: .bold))
+                            .foregroundStyle(Color(hex: Lu.gold)).shadow(color: Color(hex: Lu.gold).opacity(0.6), radius: 10)
+                            .scaleEffect(pop ? 1 : 0.3)
+                    } else {
+                        GameEmblem(icon: spec.icon, size: 52).scaleEffect(pop ? 1 : 0.5)
+                    }
+                    Text(headline).font(luSerif(30, .black)).foregroundStyle(Color(hex: Lu.ink))
+                        .multilineTextAlignment(.center).minimumScaleFactor(0.6).lineLimit(2)
+                    if !result.newMedal && result.outOfHearts {
+                        Text("Out of hearts — one more go?").font(luFont(14, .bold)).foregroundStyle(Color(hex: Lu.inkDim))
+                    }
+                    pathPanel
+                    coinRow(big: false)
+                    if let g = ArcadeHooks.goalView { g(result) }
                 }
-                Text(headline).font(luSerif(30, .black)).foregroundStyle(Color(hex: Lu.ink))
-                    .multilineTextAlignment(.center).minimumScaleFactor(0.6).lineLimit(2)
-                if !result.newMedal && result.outOfHearts {
-                    Text("Out of hearts — one more go?").font(luFont(14, .bold)).foregroundStyle(Color(hex: Lu.inkDim))
-                }
-                VStack(spacing: 6) {
-                    LaurelPath(goal: goal, level: max(1, shownLevel), best: result.bestAfter, style: .card)
-                    Text(nextGoalLine(best: result.bestAfter, goal: goal))
-                        .font(luFont(16, .heavy)).foregroundStyle(Color(hex: Lu.gold))
-                }
-                .padding(12)
-                .background(RoundedRectangle(cornerRadius: 18).fill(Color.black.opacity(0.25)))
-                HStack(spacing: 10) {
-                    Image("CoinSilver").resizable().frame(width: 36, height: 36)
-                        .scaleEffect(shownCoins > 0 && shownCoins == result.den ? 1.1 : 1)
-                    Text("+\(shownCoins)").font(luFont(34)).monospacedDigit().foregroundStyle(Color(hex: Lu.ink))
-                        .contentTransition(.numericText())
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(result.den) denarii")
-                if let g = ArcadeHooks.goalView { g(result) }
                 HStack(alignment: .top, spacing: 18) {
                     OverButton(system: "arrow.counterclockwise", label: "Again", primary: true, action: onAgain)
                         .accessibilityIdentifier("over.again")
@@ -972,10 +1048,36 @@ struct ArcadeOverView: View {
             .padding(.horizontal, 16)
         }
         .onAppear(perform: play)
+        // Gone ("Again", "Back"): a line queued to follow the summary (the album's goal) is moot.
+        .onDisappear { ShellVoice.cancelAfterCurrent() }
+    }
+
+    private func coinRow(big: Bool) -> some View {
+        HStack(spacing: 10) {
+            Image("CoinSilver").resizable().frame(width: big ? 52 : 36, height: big ? 52 : 36)
+                .scaleEffect(shownCoins > 0 && shownCoins == result.den ? 1.1 : 1)
+                .scaleEffect(big && !pop ? 0.4 : 1)
+            Text("+\(shownCoins)").font(luFont(big ? 50 : 34)).monospacedDigit().foregroundStyle(Color(hex: Lu.ink))
+                .contentTransition(.numericText())
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(result.den) denarii")
+    }
+
+    private var pathPanel: some View {
+        VStack(spacing: 6) {
+            LaurelPath(goal: goal, level: max(1, shownLevel), best: result.bestAfter, style: .card)
+            Text(nextGoalLine(best: result.bestAfter, goal: goal))
+                .font(luFont(16, .heavy)).foregroundStyle(Color(hex: Lu.gold))
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 18).fill(Color.black.opacity(0.25)))
     }
 
     /// The climb (one step a beat, each a note higher), then the coins, then the voice.
     private func play() {
+        // Claim the voice now, so a follow-up queued by the goal widget waits for the summary.
+        let ticket = ShellVoice.expectLine()
         withAnimation(.spring(response: 0.5, dampingFraction: 0.55).delay(0.15)) { pop = true }
         shownLevel = result.startLevel
         let steps = max(0, result.level - result.startLevel)
@@ -985,7 +1087,7 @@ struct ArcadeOverView: View {
                 Sfx.play(.correct(combo: i + 1), volume: 0.6)
             }
         }
-        let coinStart = 0.5 + Double(steps) * 0.3
+        let coinStart = celebrated ? 0.35 : 0.5 + Double(steps) * 0.3
         let ticks = min(result.den, 20)
         for k in 0..<ticks {
             DispatchQueue.main.asyncAfter(deadline: .now() + coinStart + Double(k) * 0.05) {
@@ -995,7 +1097,8 @@ struct ArcadeOverView: View {
                 if k % 4 == 0 { Sfx.play(.coin, volume: 0.35) }
             }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { ShellVoice.say(spoken) }
+        // (Silent if anything spoke or stopped meanwhile — e.g. "Again" tapped at once.)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { ShellVoice.sayExpected(spoken, ticket: ticket) }
     }
 }
 

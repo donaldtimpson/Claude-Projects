@@ -57,9 +57,14 @@ final class LudusProfiles: ObservableObject {
         LudusStore.defaults = Self.defaults(for: currentID)
         // More than one child on this device: ask who's playing at every launch.
         showPicker = all.count > 1
+        #if DEBUG
+        // A debug hook straight into a game / screen / world skips the launch question.
+        let env = ProcessInfo.processInfo.environment
+        if ["LUDUS_GAME", "LUDUS_SCREEN", "LUDUS_WORLD"].contains(where: { env[$0] != nil }) { showPicker = false }
+        #endif
         mustPick = showPicker
         #if DEBUG
-        if ProcessInfo.processInfo.environment["LUDUS_SCREEN"] == "players" { showPicker = true; mustPick = false }
+        if env["LUDUS_SCREEN"] == "players" { showPicker = true; mustPick = false }
         #endif
     }
 
@@ -133,8 +138,9 @@ final class LudusProfiles: ObservableObject {
         // a brand-new player starts on today's economy (nothing to migrate)
         if id != Self.firstID { Self.defaults(for: id).set(Album.economyVersion, forKey: Album.versionKey) }
         all.append(p); save()
-        // Player one IS whoever was playing: make it current (it already is, by save).
-        if all.count == 1 { setCurrent(id) }
+        // The child just added is the one about to play (player one IS whoever was playing — its
+        // save is already the current one). The picker shows them as "playing now".
+        setCurrent(id)
         return p
     }
 
