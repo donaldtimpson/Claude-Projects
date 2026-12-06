@@ -23,7 +23,8 @@ import UIKit
 // A laurel earned mid-run is a moment of its own: `phase = .celebrating` freezes play exactly the
 // way a pause does (every `phase == .playing` guard stops), the shell shows the wreath and says it,
 // and "Keep going" carries on through `continueRun()` — a fresh board via `onBegin()`, as on resume.
-// Plain level-ups don't stop play: the shell marks them in the HUD only (never over the play area).
+// Plain level-ups don't stop play: the shell marks them in the HUD, with a brief "Level 4!" ribbon
+// hanging under the laurel path (ShellFeel.swift — never a card over the play area).
 //
 // Pausing (✕ mid-run, or the app leaving the foreground) sets `phase = .paused`, so every
 // `phase == .playing` guard in a game stops it: timelines freeze, loops exit, pending timeouts
@@ -91,6 +92,8 @@ struct ArcadeResult {
     var outOfHearts = false
     /// The best laurel already celebrated mid-run (its own moment, `LaurelMoment`).
     var medalCelebrated: Medal = .none
+    /// The longest run of right answers in a row this run (the card shows it from ×3).
+    var bestStreak = 0
     var newMedal: Bool { medalAfter > medalBefore }
     /// A laurel won this run that the game-over card still has to announce (one won mid-run had
     /// its moment already: the card then leads with the coins instead of saying it again).
@@ -131,6 +134,71 @@ class ArcadeModel: ObservableObject {
     @Published private(set) var lastPay = 0
     /// The laurel being celebrated while `phase == .celebrating`.
     @Published private(set) var celebration: Medal?
+
+    // MARK: Feel (the shell reacts to these — see ShellFeel.swift)
+
+    /// Bumps on every right answer (the shell bursts the world's sparks).
+    @Published private(set) var hits = 0
+    /// The longest streak (`combo`) this run.
+    @Published private(set) var bestStreak = 0
+    /// Bumps at each streak milestone (×5, ×10, ×15 …): sting, big burst, praise, bonus coin.
+    @Published private(set) var streakMarks = 0
+    /// Bumps on every `praise(_:)` with a line to show (`praiseText`).
+    @Published private(set) var praiseSeq = 0
+    private(set) var praiseText = ""
+    /// Where the game says the last right answer happened (shell coordinates), and when.
+    private(set) var burstPoint: (at: CGPoint, when: Date)?
+
+    /// The shell bursts sparks on every right answer. False for games with their own burst kit
+    /// (`ArcadeFeel.selfBursting`); a game may override it.
+    var shellBurst: Bool { !(GameID(rawValue: key).map { ArcadeFeel.selfBursting.contains($0) } ?? false) }
+
+    /// Tells the shell WHERE the right answer just happened, in the shell's coordinate space
+    /// (`.named(ArcadeShellSpace.name)`), so its burst comes from there. Call it right before or
+    /// after `hit()`. Without it the burst comes from where the child last touched, else the middle.
+    func burst(at point: CGPoint) { burstPoint = (point, Date()) }
+
+    /// A rotating praise line for this round (the same round always gets the same line). The shell
+    /// floats it up from the last burst point; at level I (the youngest players) it may be spoken.
+    @discardableResult
+    func praise(_ roundID: Int, speak: Bool = false, show: Bool = true) -> String {
+        let s = ArcadePraise.line(roundID)
+        if show { praiseText = s; praiseSeq += 1 }
+        if speak && level == 1 && !LibraryVoice.speaking { ShellVoice.say(s) }
+        return s
+    }
+
+    /// The best streak of this game's last run (the 3-2-1 says "beat ×N").
+    static func lastStreak(_ game: String) -> Int { LudusStore.defaults.integer(forKey: "ludus_streak_\(game)") }
+
+    /// A streak milestone: ×5, then every 5 more.
+    static func isStreakMark(_ n: Int) -> Bool { n >= 5 && n % 5 == 0 }
+
+    private func streakMark() {
+        streakMarks += 1
+        // A small bonus on top of the answer's own pay (×10, ×20 … pay 2): a separate award, a beat
+        // after the answer's coins, with the sting.
+        // Capped at `streakCapPerLevel` coins a level: pay is by the level (`payout`), and an uncapped
+        // per-answer bonus would hand a game of 30 quick answers a level several times what a game
+        // of 3 long puzzles gets. The sting still plays when the cap is spent.
+        let bonus = min(combo % 10 == 0 ? 2 : 1, max(0, Self.streakCapPerLevel - streakPaid))
+        streakPaid += bonus
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+            guard let self, self.phase == .playing || self.phase == .celebrating else { return }
+            Sfx.play(.streak, volume: 0.85)
+            self.award(bonus: bonus)
+        }
+    }
+
+    /// Streak-bonus coins a level can pay at most (reset on every level-up and run).
+    static let streakCapPerLevel = 2
+    private var streakPaid = 0
+
+    /// Credits a bonus outside the pay rates (streak milestones); the HUD flies the coins as usual.
+    private func award(bonus n: Int) {
+        guard n > 0 else { return }
+        den += n; lastPay = n; pays += 1
+    }
 
     /// The run in progress, if any (so the app can close it — e.g. before asking "Who's playing?").
     static weak var live: ArcadeModel?
@@ -176,7 +244,8 @@ class ArcadeModel: ObservableObject {
     func begin(level start: Int? = nil) {
         let lv = max(1, debugStart ?? start ?? startLevel)
         startLevel = lv
-        score = 0; den = 0; hearts = maxHearts; combo = 0; ease = 0; sinceHeart = 0
+        score = 0; den = 0; hearts = maxHearts; combo = 0; ease = 0; bestStreak = 0; burstPoint = nil
+        sinceHeart = 0; streakPaid = 0
         level = lv; progress = 0; result = nil; celebration = nil
         medalAtStart = LudusProgress.medal(key, goal: goal)
         medalSoFar = medalAtStart
@@ -286,6 +355,9 @@ class ArcadeModel: ObservableObject {
     func hit(points: Int = 1) -> Bool {
         guard phase == .playing else { return false }
         combo += 1
+        hits += 1
+        bestStreak = max(bestStreak, combo)
+        if Self.isStreakMark(combo) { streakMark() }
         ease = max(0, ease - 0.15)
         let pts = points * min(combo, 5)
         score += pts
@@ -303,7 +375,7 @@ class ArcadeModel: ObservableObject {
             #endif
             heartBack = hearts < maxHearts
             hearts = min(maxHearts, hearts + 1)
-            sinceHeart = 0
+            sinceHeart = 0; streakPaid = 0
             LudusProgress.record(level: level, for: key)
             Haptics.success()
             onLevelUp()
@@ -401,7 +473,8 @@ class ArcadeModel: ObservableObject {
                               level: level, startLevel: startLevel, newBest: isBest,
                               medalBefore: before, medalAfter: after,
                               bestBefore: bestAtStart, bestAfter: LudusProgress.maxLevel(key),
-                              outOfHearts: hearts <= 0, medalCelebrated: medalSoFar)
+                              outOfHearts: hearts <= 0, medalCelebrated: medalSoFar, bestStreak: bestStreak)
+        LudusStore.defaults.set(bestStreak, forKey: "ludus_streak_\(key)")
         phase = .over
         #if DEBUG
         if Self.paceLog { NSLog("PACE over %@ t=%.3f lv=%d den=%d", key, Date().timeIntervalSince1970, level, den) }
@@ -505,7 +578,20 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
     @State private var lastAct = Date()
     @State private var nudges = 0
     @State private var nudgeHand = false
+    /// Feel (ShellFeel.swift): bursts and praise in flight, the miss glow and shake, the level ribbon.
+    @State private var bursts: [ShellBurst] = []
+    @State private var praises: [ShellPraise] = []
+    @State private var missGlow = 0.0
+    @State private var shakeT: CGFloat = 0
+    @State private var ribbonLevel: Int?
+    @State private var ribbonSeq = 0
+    @State private var streakCheer: String?
+    @State private var streakSeq = 0
+    /// The shell's frame on the screen (turns a touch's screen point into shell coordinates).
+    @State private var shellOnScreen: CGRect = .zero
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var feel: ArcadeFeel { ArcadeFeel.of(spec.game) }
 
     var body: some View {
         LudusStage(arcade: true) { stage }
@@ -539,8 +625,14 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
                     .environment(\.ludusColumnBleed, layout.bleed)
                     .frame(width: layout.column ? ArcadeLayout.columnWidth : nil)
                     .frame(maxWidth: .infinity)
+                    .modifier(ArcadeShake(t: shakeT))
             }
+            // Always in the tree (at 0 it isn't drawn), so the glow can fade out rather than vanish.
+            MissVignette().opacity(missGlow)
             if layout.column { rails(layout) } else if layout.landscape { cornerHUD } else { hud }
+            // Sparks of the world on right answers and streaks, and praise drifting up.
+            ForEach(bursts) { b in ArcadeBurst(feel: feel, big: b.big, seed: b.seed).position(b.at) }
+            ForEach(praises) { p in PraiseFloat(text: p.text).position(p.at) }
             // Coins flying from the play area into the purse.
             ForEach(coins) { c in
                 CoinSprite(coin: c, to: CGPoint(x: purseFrame.midX, y: purseFrame.midY))
@@ -573,7 +665,8 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
                     .transition(.opacity)
             }
             if let n = count {
-                CountdownView(n: n, onClose: { cancelCount(); onClose() },
+                CountdownView(n: n, beat: ArcadeModel.lastStreak(model.key),
+                              onClose: { cancelCount(); onClose() },
                               onHelp: {
                                   cancelCount()
                                   if model.phase == .over { model.phase = .intro }
@@ -583,12 +676,29 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
             }
         }
         .coordinateSpace(name: ArcadeShellSpace.name)
+        .background(GeometryReader { p in
+            Color.clear.preference(key: ShellScreenFrameKey.self, value: p.frame(in: .global))
+        })
+        .onPreferenceChange(ShellScreenFrameKey.self) { shellOnScreen = $0 }
         .onPreferenceChange(PurseFrameKey.self) { purseFrame = $0 }
         .onChange(of: model.pays) { _ in flyCoins(size: size) }
-        .onChange(of: model.levelUps) { _ in levelPulse += 1 }
+        .onChange(of: model.levelUps) { _ in
+            levelPulse += 1
+            // A laurel's level-up has its own moment (phase is .celebrating by now); a plain one
+            // gets the ribbon, and play goes on.
+            if model.phase == .playing { showRibbon(model.level) }
+        }
+        .onChange(of: model.hits) { _ in
+            // Next turn of the run loop: a game that reports its point right AFTER `hit()` is heard.
+            DispatchQueue.main.async { if model.shellBurst { fireBurst(at: hitPoint(size), big: false) } }
+        }
+        .onChange(of: model.streakMarks) { _ in streakMoment(size: size) }
+        .onChange(of: model.praiseSeq) { _ in
+            DispatchQueue.main.async { floatPraise(model.praiseText, at: hitPoint(size).applying(.init(translationX: 0, y: -50))) }
+        }
         // Anything the run does counts as the child acting (see `idleNudges`).
         .onChange(of: model.score) { _ in lastAct = Date() }
-        .onChange(of: model.lastMiss) { _ in lastAct = Date() }
+        .onChange(of: model.lastMiss) { _ in lastAct = Date(); missReaction() }
         .task { await idleNudges() }
         .onChange(of: model.level) { lv in
             // Level 1 was practice; from 2 a miss costs a heart — say so, once per run.
@@ -610,6 +720,11 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
             #endif
         }
         .onAppear {
+            // The world's instrument for the right-answer ding, synthesized before the first answer;
+            // the touch watcher, so a burst can come from where the child touched.
+            Sfx.timbre = feel.timbre
+            Sfx.warm(feel.timbre)
+            TouchClock.install()
             #if DEBUG
             let env = ProcessInfo.processInfo.environment
             if env["LUDUS_AUTOPLAY"] != nil || env["LUDUS_BOT"] != nil { model.begin(); return }
@@ -624,7 +739,7 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
             #endif
             prepareIntro()
         }
-        .onDisappear { ShellVoice.stop() }
+        .onDisappear { ShellVoice.stop(); Sfx.timbre = .bell }
         #if DEBUG
         // The autoplayer runs as a task (not a Timer stored on this struct, which restarted on every
         // redraw and starved fast-redrawing games).
@@ -769,6 +884,81 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
         }
     }
 
+    // MARK: Feel (ShellFeel.swift)
+
+    /// Where the last right answer happened: the point the game reported (`model.burst(at:)`), else
+    /// where the child last touched (a tap or a drop), else the middle of the play area.
+    private func hitPoint(_ size: CGSize) -> CGPoint {
+        let now = Date()
+        if let b = model.burstPoint, now.timeIntervalSince(b.when) < 0.6 { return b.at }
+        if now.timeIntervalSince(TouchClock.lastPointAt) < 0.9, shellOnScreen.width > 0, size.width > 0 {
+            let k = shellOnScreen.width / size.width        // >1 when the stage is scaled up (iPad)
+            let p = CGPoint(x: (TouchClock.lastPoint.x - shellOnScreen.minX) / k,
+                            y: (TouchClock.lastPoint.y - shellOnScreen.minY) / k)
+            // Below the HUD row and on the screen: a touch up in the HUD isn't where an answer is.
+            if p.x >= 0, p.x <= size.width, p.y >= 70, p.y <= size.height { return p }
+        }
+        return CGPoint(x: size.width / 2, y: size.height * 0.5)
+    }
+
+    private func fireBurst(at p: CGPoint, big: Bool) {
+        guard model.phase == .playing || model.phase == .celebrating else { return }
+        if bursts.count >= 4 { bursts.removeFirst() }
+        let b = ShellBurst(at: p, big: big, seed: Int.random(in: 0..<10_000))
+        bursts.append(b)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8 * ArcadeFX.hold) { bursts.removeAll { $0.id == b.id } }
+    }
+
+    private func floatPraise(_ text: String, at p: CGPoint) {
+        guard !text.isEmpty, model.phase == .playing || model.phase == .celebrating else { return }
+        if praises.count >= 2 { praises.removeFirst() }
+        let item = ShellPraise(text: text, at: p)
+        praises.append(item)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.3 * ArcadeFX.hold) { praises.removeAll { $0.id == item.id } }
+    }
+
+    /// ×5, ×10 …: a big burst at the purse (where the flame is) and the cheer written into the flame
+    /// for a moment (so it never lands on the HUD's notices). The sting and the bonus coin follow
+    /// from the model a beat later.
+    private func streakMoment(size: CGSize) {
+        let n = model.combo
+        let purse = purseFrame == .zero ? CGPoint(x: size.width - 50, y: 40) : CGPoint(x: purseFrame.midX, y: purseFrame.midY)
+        fireBurst(at: purse, big: true)
+        streakSeq += 1
+        let seq = streakSeq
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { streakCheer = ArcadePraise.streak(n) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6 * ArcadeFX.hold) {
+            guard seq == streakSeq else { return }
+            withAnimation(.easeOut(duration: 0.25)) { streakCheer = nil }
+        }
+        Haptics.success()
+    }
+
+    private func missReaction() {
+        // Level I is practice (no heart lost): a gentler glow.
+        let peak = model.level == 1 ? 0.55 : 1.0
+        #if DEBUG
+        if ArcadeFX.hold > 1 { NSLog("[Feel] miss glow %.2f shake %@", peak, reduceMotion ? "off" : "on") }
+        #endif
+        withAnimation(.easeOut(duration: 0.06)) { missGlow = peak }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
+            withAnimation(.easeIn(duration: 0.25 * ArcadeFX.hold)) { missGlow = 0 }
+        }
+        guard !reduceMotion else { return }
+        shakeT = 0
+        withAnimation(.linear(duration: 0.32 * ArcadeFX.hold)) { shakeT = 1 }
+    }
+
+    private func showRibbon(_ level: Int) {
+        ribbonSeq += 1
+        let seq = ribbonSeq
+        withAnimation(.easeOut(duration: 0.15)) { ribbonLevel = level }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5 * ArcadeFX.hold) {
+            guard seq == ribbonSeq else { return }
+            withAnimation(.easeIn(duration: 0.3)) { ribbonLevel = nil }
+        }
+    }
+
     // MARK: HUD
 
     private func openHelp() {
@@ -790,11 +980,30 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
                    style: .hud, pulse: levelPulse)
             .padding(.horizontal, 6)
             .background(luGlass(14))
+            // A plain level-up: "Level 4!" hangs under the path for a moment (play goes on).
+            .overlay(alignment: .bottom) {
+                if let lv = ribbonLevel {
+                    LevelRibbon(level: lv, feel: feel)
+                        .id(ribbonSeq)
+                        .offset(y: 40)
+                        .transition(.opacity)
+                }
+            }
     }
 
     private var status: some View {
         StatusPill(hearts: model.hearts, maxHearts: model.maxHearts, showHearts: showHearts,
                    practice: model.level == 1, den: model.den, pulse: pursePulse)
+            // The streak flame hangs off the purse from ×3.
+            // (Trailing-aligned: a milestone cheer widens it leftwards, onto the screen.)
+            .overlay(alignment: .bottomTrailing) {
+                if model.combo >= 3 && model.phase == .playing {
+                    StreakFlame(streak: model.combo, cheer: streakCheer)
+                        .offset(y: 22)
+                        .transition(.scale(scale: 0.3, anchor: .top).combined(with: .opacity))
+                }
+            }
+            .animation(.spring(response: 0.3, dampingFraction: 0.55), value: model.combo >= 3)
             .overlay(alignment: .topTrailing) {
                 if heartsNotice {
                     Text("Now hearts count!")
@@ -803,7 +1012,8 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
                         .padding(.horizontal, 12).padding(.vertical, 7)
                         .background(Capsule().fill(Color(hex: Lu.coral)))
                         .shadow(color: .black.opacity(0.3), radius: 4, y: 2)
-                        .offset(y: 54)
+                        // Below the level ribbon (level 2 brings both at once) and the streak flame.
+                        .offset(y: ribbonLevel != nil ? 108 : (model.combo >= 3 ? 72 : 54))
                         .transition(.scale(scale: 0.5, anchor: .top).combined(with: .opacity))
                         .allowsHitTesting(false)
                 }
@@ -1061,7 +1271,12 @@ extension ArcadeShell where Backdrop == LudusBackground {
 @MainActor
 enum TouchClock {
     private(set) static var last = Date.distantPast
+    /// Where the screen was last touched (window points) and when — the shell's burst comes from
+    /// there when a right answer follows a tap or a drop.
+    private(set) static var lastPoint = CGPoint.zero
+    private(set) static var lastPointAt = Date.distantPast
     static func touched() { last = Date() }
+    static func touched(at p: CGPoint) { last = Date(); lastPoint = p; lastPointAt = last }
 
     static func install() {
         for scene in UIApplication.shared.connectedScenes {
@@ -1080,9 +1295,12 @@ enum TouchClock {
             delaysTouchesEnded = false
             delegate = self
         }
-        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) { TouchClock.touched() }
-        override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) { TouchClock.touched() }
-        override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) { state = .failed }
+        private func note(_ touches: Set<UITouch>) {
+            if let t = touches.first { TouchClock.touched(at: t.location(in: nil)) } else { TouchClock.touched() }
+        }
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) { note(touches) }
+        override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) { note(touches) }
+        override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) { note(touches); state = .failed }
         override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { state = .failed }
         func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith o: UIGestureRecognizer) -> Bool { true }
     }
