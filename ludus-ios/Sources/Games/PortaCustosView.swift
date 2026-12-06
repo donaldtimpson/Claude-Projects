@@ -389,6 +389,9 @@ private final class PortaModel: ArcadeModel {
     private var sinceRule = 0
     private var ruleStale = true
 
+    /// About 75 s a level for a child: ~4.5 s a gladiator at I → 5.5 s by VI: 12 at I (55 s), then 14 (~75 s).
+    override func perLevel(_ level: Int) -> Int { level == 1 ? 12 : 14 }
+
     init() {
         super.init(key: GameID.portaCustos.rawValue)
         #if DEBUG

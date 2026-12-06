@@ -61,6 +61,9 @@ private final class EchoModel: ArcadeModel {
     private var bpm = 88.0
     private var token = 0
 
+    /// About 75 s a level for a child: ~5 s a tune at I → 16–20 s by VI (longer tunes): 8, then 6 from III, 4 from V (40–75 s).
+    override func perLevel(_ level: Int) -> Int { level <= 2 ? 8 : (level <= 4 ? 6 : 4) }
+
     init() { super.init(key: GameID.echoCave.rawValue) }
     override func onBegin() { showNames = d >= 4; next(after: 0.7) }
 

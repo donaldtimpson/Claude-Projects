@@ -547,7 +547,8 @@ private final class LeoCluesModel: ArcadeModel {
 
     init() { super.init(key: GameID.whereLeo.rawValue) }
 
-    override func perLevel(_ level: Int) -> Int { 5 }
+    /// About 75 s a level for a child: ~8 s a hider at I → 32 s by VI: 4, then 3 from IV, 2 from VI (30–75 s).
+    override func perLevel(_ level: Int) -> Int { level <= 3 ? 4 : (level <= 5 ? 3 : 2) }
     override func onBegin() { sinceBonus = 0; newRound() }
 
     private func later(_ s: Double, _ f: @escaping () -> Void) {

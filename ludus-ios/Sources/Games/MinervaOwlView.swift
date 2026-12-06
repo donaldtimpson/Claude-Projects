@@ -202,7 +202,8 @@ private final class OwlModel: ArcadeModel {
         #endif
     }
 
-    override func perLevel(_ level: Int) -> Int { 6 }
+    /// About 75 s a level for a child: ~8 s a moth at I → 6.5 s by VI: 8 at I (65 s), then 10 (65–75 s).
+    override func perLevel(_ level: Int) -> Int { level == 1 ? 8 : 10 }
 
     var part: OPart { oParts[target]! }
     var tapFlies: Bool { d < 3.2 }      // past adjectives (2.3), so the aim lesson isn't new at the same time

@@ -359,6 +359,9 @@ private final class PharosModel: ArcadeModel {
     private var humAt = Date.distantPast
     private var humAngle: Double = 0
 
+    /// About 75 s a level for a child: ~6 s a ship at I → 9 s by VI: 10, then 8 from IV (60–75 s).
+    override func perLevel(_ level: Int) -> Int { level <= 3 ? 10 : 8 }
+
     init() {
         super.init(key: GameID.pharosBeam.rawValue)
         #if DEBUG

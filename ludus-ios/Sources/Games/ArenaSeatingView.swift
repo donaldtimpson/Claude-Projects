@@ -92,8 +92,8 @@ private final class SeatModel: ArcadeModel {
         #endif
     }
 
-    /// One right seat = one answer; bigger grids need more of them to climb.
-    override func perLevel(_ level: Int) -> Int { max(6, min(36, 6 + (level - 1) * (level - 1))) }
+    /// One right seat = one answer, about 75 s a level for a child: a seat takes ~5.5 s at I → 10 s by VI (bigger grids, harder rules): 6 seats at I, one more a level, 10 from V on (35 s at I, ~100 s at the top) — the old 6 + (level−1)² took 5 minutes at VI.
+    override func perLevel(_ level: Int) -> Int { min(10, 5 + level) }
 
     private var resuming = false
 

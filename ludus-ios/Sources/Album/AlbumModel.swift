@@ -62,7 +62,7 @@ struct AlbumCard: Decodable, Identifiable, Hashable {
     }
 
     var gold: Bool { tier == .l }
-    var price: Int { AlbumData.deck.prices[tier.rawValue] ?? 20 }
+    var price: Int { AlbumData.deck.prices[tier.rawValue] ?? 40 }
     var pageInfo: AlbumPage? { AlbumData.page(page) }
 }
 
@@ -304,7 +304,7 @@ final class AlbumBook: ObservableObject {
         while keep.count + picks.count < 3, let c = pick(pool) { picks.append(c); pool.removeAll { $0 == c } }
         // If nothing on offer is affordable, swap the last pick for the cheapest card left (if any).
         let all = keep + picks.map(\.id)
-        if !all.compactMap(AlbumData.card).contains(where: { $0.price <= max(LudusStore.denarii, 20) }),
+        if !all.compactMap(AlbumData.card).contains(where: { $0.price <= max(LudusStore.denarii, AlbumData.deck.prices["c"] ?? 40) }),
            let cheap = pool.filter({ $0.tier == .c }).randomElement(), !picks.isEmpty {
             picks[picks.count - 1] = cheap
         }
@@ -378,7 +378,7 @@ final class AlbumBook: ObservableObject {
 // signature card, already gilded. Each player's prize list is merged into one family list.
 
 extension Album {
-    static let starterPurse = 200
+    static let starterPurse = 400
 
     @MainActor
     static func migrateAll() {

@@ -304,7 +304,8 @@ private final class CaesarWheelModel: ArcadeModel {
         #endif
     }
 
-    override func perLevel(_ level: Int) -> Int { 5 }
+    /// About 75 s a level for a child: ~10 s a message at I → 30–60 s by VI: 4, then 3 from IV, 2 from VI (40–100 s).
+    override func perLevel(_ level: Int) -> Int { level <= 3 ? 4 : (level <= 5 ? 3 : 2) }
     override func onBegin() { lastSaid = ""; next() }
 
     /// The key the wheel is set to now (0…25): the inner A sits under code letter `rot`.

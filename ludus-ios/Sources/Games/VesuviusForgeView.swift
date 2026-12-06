@@ -483,7 +483,8 @@ private final class ForgeModel: ArcadeModel {
     var showSnow: Bool { order.cooling || d >= 2.5 }
     var processGoal: Bool { order.goal == .evaporate }
 
-    override func perLevel(_ level: Int) -> Int { 5 }
+    /// About 75 s a level for a child: ~14 s an experiment at I → 20 s by VI: 5, then 4 from V (70–80 s).
+    override func perLevel(_ level: Int) -> Int { level <= 4 ? 5 : 4 }
 
     override func onBegin() {
         clock.reset()

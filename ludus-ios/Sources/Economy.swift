@@ -14,18 +14,36 @@ import SwiftUI
 enum LudusEconomy {
     static let spentAureiKey = "ludus_aurei_spent"
 
-    // MARK: Frontier pay — the one payout rule (GameKit's `hit()` calls it)
+    // MARK: Frontier pay, by the level — the one payout rule (GameKit's `hit()` calls it)
     //
-    // A right answer pays 2 when the child plays at or above their OWN best Gradus in that game, else
-    // 1; climbing a level pays 10 when it's a new best, else 5. Relative to the child, so a 7-year-old
-    // at the edge of what they can do earns as much as a 12-year-old at theirs, and farming the easy
-    // first levels of a game you've mastered pays half.
+    // Pay is by the LEVEL, not the answer, so every game earns at the same rate whatever its pace
+    // (a level is tuned to take a child about 75 s in every game: `ArcadeModel.perLevel`). Each level
+    // holds a purse — 12 when the child plays at or above their OWN best Gradus in that game, else 6 —
+    // shared out over the level's right answers, fractions carried, so the HUD flies whole coins as
+    // they accrue. Climbing a level pays 10 more when it's a new best, else 5. Relative to the child,
+    // so a 7-year-old at the edge of what they can do earns as much as a 12-year-old at theirs, and
+    // farming the easy first levels of a game you've mastered pays half.
     //
-    // `level` is the level being played (for a climb: the level just reached); `best` is the child's
-    // best level in this game BEFORE this answer was recorded.
-    static func pay(level: Int, best: Int, climbed: Bool = false) -> Int {
-        climbed ? (level > best ? 10 : 5) : (level >= best ? 2 : 1)
+    // About 22 silver a new level (~17 a minute at the frontier, ~9 replaying): 250–400 on a day of
+    // play (20–30 minutes).
+    static let frontierPurse = 12
+    static let replayPurse = 6
+    /// A typical day of play, in silver (the album's pacing and the prize suggestions assume it).
+    static let silverPerDay = 325
+
+    /// The silver a whole level pays over its right answers. `level` is the level being played;
+    /// `best` is the child's best level in this game BEFORE this answer was recorded.
+    static func levelPurse(level: Int, best: Int) -> Int { level >= best ? frontierPurse : replayPurse }
+
+    /// The `k`-th right answer (1…n) of a level that needs `n`: its share of the purse, fractions carried
+    /// (floor(k·P/n) − floor((k−1)·P/n)), so the n answers pay exactly the purse.
+    static func pay(answer k: Int, of n: Int, level: Int, best: Int) -> Int {
+        let p = levelPurse(level: level, best: best), n = max(1, n), k = min(max(1, k), n)
+        return k * p / n - (k - 1) * p / n
     }
+
+    /// Climbing to `level` (the level just reached): 10 for a new best, else 5.
+    static func climbBonus(level: Int, best: Int) -> Int { level > best ? 10 : 5 }
 
     // MARK: Aurei
 
