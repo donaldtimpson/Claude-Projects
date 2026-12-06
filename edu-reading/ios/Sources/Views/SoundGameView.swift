@@ -38,6 +38,13 @@ struct SoundGameView: View {
     @State private var lit = false
     @State private var generation = 0
     @State private var asked = false
+    /// Off once the game leaves the screen; with `session.over`, it stops anything
+    /// still queued (the next deal, its prompt chain) from talking over what comes next.
+    @State private var alive = true
+    private var live: Bool { alive && session?.over != true }
+    private func later(_ s: Double, _ run: @escaping () -> Void) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + s) { if live { run() } }
+    }
 
     /// Words with a picture, from the early levels — short enough to hold in the
     /// ear, and every one is a thing a child can point at.
@@ -84,8 +91,8 @@ struct SoundGameView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .noBackSwipe()
-        .onAppear { if round == nil { deal() } }
-        .onDisappear { generation += 1; Voice.shared.cancelSoundOut() }
+        .onAppear { alive = true; if round == nil { deal() } }
+        .onDisappear { alive = false; generation += 1; Voice.shared.cancelSoundOut() }
     }
 
     /// An ear, not a word: tap it to hear the prompt again.
@@ -140,15 +147,15 @@ struct SoundGameView: View {
             progress.answeredQuiz()
             if mode == .first { progress.heardFirstSound(first(w)) } else { progress.blended() }
             session?.scored()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { Voice.shared.say(w.word) }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+            later(0.3) { Voice.shared.say(w.word) }
+            later(1.8) {
                 withAnimation(.easeInOut(duration: 0.25)) { right = nil; deal() }
             }
         } else {
             Voice.shared.say(w.word)
             Buzz.no()
             withAnimation(.default.repeatCount(3, autoreverses: true).speed(6)) { flash = w.word }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+            later(0.45) {
                 withAnimation(.easeOut(duration: 0.25)) { flash = nil; _ = ruledOut.insert(w.word) }
             }
         }
@@ -182,7 +189,7 @@ struct SoundGameView: View {
         ruledOut = []; armed = false; flash = nil
         generation += 1
         let gen = generation
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { play(r, gen) }
+        later(0.4) { play(r, gen) }
     }
 
     /// The prompt: each sound with a clear gap (blend), or the first sound twice.
@@ -192,7 +199,7 @@ struct SoundGameView: View {
             ? c.sounds(of: r.answer).map(\.phoneme).filter { $0 != "_" }
             : [first(r.answer), first(r.answer)]
         func step(_ i: Int) {
-            guard gen == generation else { return }
+            guard gen == generation, live else { return }
             guard i < ids.count else {
                 lit = false
                 withAnimation { armed = true }

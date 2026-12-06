@@ -19,6 +19,12 @@ struct SessionView: View {
     /// One per activity, kept in state: a fresh one on every render would reset
     /// the count of right answers.
     @State private var current: SessionStep?
+    /// What the activity on screen is, fixed when it starts. While it slides out,
+    /// SwiftUI re-renders the outgoing view with the new `at` — built from
+    /// `plan[at]` it would turn into the NEXT activity mid-exit (a drawing step
+    /// saying "Let's draw…" over "Drawing time!"). As on Android, where the
+    /// exiting content keeps its own phase.
+    @State private var onScreen: (activity: Activity, step: SessionStep?)?
 
     var body: some View {
         ZStack {
@@ -30,9 +36,9 @@ struct SessionView: View {
                 if showingNext {
                     upNext(plan[at])
                         .transition(.opacity)
-                } else {
-                    activity(plan[at])
-                        .environment(\.session, current)
+                } else if let onScreen {
+                    activity(onScreen.activity)
+                        .environment(\.session, onScreen.step)
                         .id(stepToken)
                         .transition(.move(edge: .trailing).combined(with: .opacity))
                 }
@@ -60,6 +66,8 @@ struct SessionView: View {
             if plan.isEmpty { plan = LearningPath.session(progress) }
             introduce()
         }
+        // Left mid-step: nothing the step had pending may move a session that's gone.
+        .onDisappear { current?.end() }
     }
 
     /// Where we are in today's session — one dot per activity.
@@ -99,11 +107,13 @@ struct SessionView: View {
     private func start() {
         guard at < plan.count else { return }
         current = SessionStep(rounds: rounds(plan[at])) { advance() }
+        onScreen = (plan[at], current)
         stepToken += 1
         withAnimation(.easeInOut(duration: 0.3)) { showingNext = false }
     }
 
     private func advance() {
+        current?.end()
         if at + 1 >= plan.count {
             withAnimation(.spring(response: 0.5, dampingFraction: 0.75)) { finished = true }
         } else {
