@@ -152,6 +152,16 @@ The shell is built for a 7-year-old who can barely read:
 - **Pausing is free.** ✕ mid-run or leaving the app sets `phase = .paused`; resume re-deals via
   `onBegin()`. Keep every timer and callback behind `phase == .playing` (`.celebrating` relies
   on the same guards). Leaving from the pause card closes the game at once with a "+N kept" toast.
+- **Feel is free too** (`ShellFeel.swift`). The shell reacts to `hit()`/`miss()`/level-ups with no
+  game code: a burst of the world's sparks on every right answer (from `model.burst(at:)` if the
+  game reports a point in `ArcadeShellSpace` coordinates, else the last touch, else mid-screen;
+  games with their own burst kit are in `ArcadeFeel.selfBursting` or override `shellBurst`), a
+  streak flame on the purse from ×3 (×5, ×10 … add a sting, a big burst, a cheer and a small bonus
+  coin), a coral edge glow + small shake on a miss (no shake under Reduce Motion), a "Level 4!"
+  ribbon on plain level-ups (play goes on), "best streak" on the game-over card and "Beat ×N" on
+  the next 3-2-1. The right-answer ding plays on the world's instrument (`Sfx.timbre`), and
+  `Sfx` has scene sounds (`.bell .splash .cheer .groan .gallop .creak .squeak .coo .bray .crow`).
+  `model.praise(roundID)` returns (and floats) a rotating praise line.
 
 ### Debug hooks (DEBUG builds, via env / `SIMCTL_CHILD_…`)
 
@@ -168,7 +178,9 @@ pay and migration: "ALBUM SELFCHECK … PASS") · `LUDUS_TOUR` (map tour) ·
 `LUDUS_INTRO=full|quick|count` · `LUDUS_PAUSE=1` (open the ? card) · `LUDUS_ONBOARD=1|temple` /
 `LUDUS_NO_ONBOARD=1` (first-launch tour; UI tests turn it off) · `LUDUS_REASK_AFTER=s` (seconds away
 before "Who's playing?" is asked again; default 600; skipped at launch when LUDUS_GAME / SCREEN /
-WORLD is set) · `LUDUS_VOICE_LOG=1` (every shell line on the console — checks speech order muted).
+WORLD is set) · `LUDUS_VOICE_LOG=1` (every shell line on the console — checks speech order muted) ·
+`LUDUS_SFX_LOG=1` (every sound effect on the console, even muted) · `LUDUS_FX_HOLD=n` (shell
+effects last n× longer, for screenshots).
 
 ## The games
 

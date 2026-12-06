@@ -806,6 +806,8 @@ private struct PressDip: ButtonStyle {
 
 struct CountdownView: View {
     let n: Int
+    /// The last run's best streak: from ×3 the countdown dares the child to beat it.
+    var beat: Int = 0
     let onClose: () -> Void
     let onHelp: () -> Void
     var body: some View {
@@ -828,6 +830,19 @@ struct CountdownView: View {
                 .id(n)
                 .transition(.scale(scale: 1.8).combined(with: .opacity))
                 .accessibilityIdentifier("countdown")
+            if beat >= 3 {
+                HStack(spacing: 6) {
+                    Text("🔥").font(.system(size: 22))
+                    Text("Beat ×\(beat)").font(luFont(22, .black)).monospacedDigit().foregroundStyle(.white)
+                }
+                .padding(.horizontal, 16).padding(.vertical, 8)
+                .background(Capsule().fill(LinearGradient(colors: [Color(hex: Lu.tangerine), Color(hex: Lu.coral)],
+                                                          startPoint: .top, endPoint: .bottom)))
+                .overlay(Capsule().stroke(Color(hex: Lu.gold), lineWidth: 1.5))
+                .shadow(color: .black.opacity(0.4), radius: 6, y: 3)
+                .offset(y: 130)
+                .accessibilityLabel("Beat your streak of \(beat)")
+            }
         }
     }
 }
@@ -1059,9 +1074,25 @@ struct ArcadeOverView: View {
                 .scaleEffect(big && !pop ? 0.4 : 1)
             Text("+\(shownCoins)").font(luFont(big ? 50 : 34)).monospacedDigit().foregroundStyle(Color(hex: Lu.ink))
                 .contentTransition(.numericText())
+            if result.bestStreak >= 3 {
+                // The run's best streak, beside the coins (the next 3-2-1 dares the child to beat it).
+                VStack(spacing: 0) {
+                    Text("🔥 ×\(result.bestStreak)").font(luFont(big ? 22 : 18, .black)).monospacedDigit()
+                        .foregroundStyle(.white)
+                    Text("best streak").font(luFont(10, .heavy)).tracking(0.5)
+                        .foregroundStyle(.white.opacity(0.9))
+                }
+                .padding(.horizontal, 10).padding(.vertical, 4)
+                .background(Capsule().fill(LinearGradient(colors: [Color(hex: Lu.tangerine), Color(hex: Lu.coral)],
+                                                          startPoint: .top, endPoint: .bottom)))
+                .overlay(Capsule().stroke(Color(hex: Lu.gold).opacity(0.8), lineWidth: 1))
+                .padding(.leading, 6)
+                .scaleEffect(pop ? 1 : 0.5)
+            }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(result.den) denarii")
+        .accessibilityLabel(result.bestStreak >= 3 ? "\(result.den) denarii, best streak \(result.bestStreak)"
+                                                   : "\(result.den) denarii")
     }
 
     private var pathPanel: some View {
