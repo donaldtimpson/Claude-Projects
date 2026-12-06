@@ -88,7 +88,7 @@ private final class GalleyModel: ArcadeModel {
     @Published var leg = 1                        // which leg (= Gradus) is being sailed
     @Published var docked: String?               // "⚓ First into Neapolis!" when a leg ends
     var timingWord: String? = nil                 // "a bit late" after a good but dragging bar
-    var shipAnchor: CGPoint?                      // the galley's middle (shell coordinates): a good bar bursts there
+    var shipAnchor: CGPoint?                      // the galley's waterline (shell coordinates): a good bar bursts there
     private var legDone = false
     private var expected: [Double] = []     // media times of your onsets
     private var window = 0.2
@@ -336,7 +336,9 @@ struct GalleyDrumView: View {
             VStack(spacing: 6) {
                 HUDSpace(58)
                 GDShip(model: model).frame(height: short ? 172 : 230)
-                    .feelAnchor { model.shipAnchor = $0 }
+                    // The burst sprays at the waterline, so the praise (which floats up from ~50 pt
+                    // above it) reads gold on the dark hull, not on the cream sail.
+                    .feelAnchor { model.shipAnchor = CGPoint(x: $0.x, y: $0.y + (short ? 72 : 96)) }
                 GDCards(model: model).frame(height: 100)
                 ZStack {
                     if let l = model.lesson {

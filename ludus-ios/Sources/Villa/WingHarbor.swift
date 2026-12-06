@@ -29,16 +29,16 @@ private let harborSpots: [String: (x: CGFloat, y: CGFloat, size: CGFloat)] = [
 ]
 
 @ViewBuilder
-private func harborArt(_ id: String, t: Double, still: Bool = false) -> some View {
+private func harborArt(_ id: String) -> some View {
     switch id {
     case "har_nets": HbNets()
     case "har_anchor": HbAnchor()
     case "har_amphora": HbAmphorae()
-    case "har_boat": HbBoat(t: t)
-    case "har_dolphin": HbDolphins(t: t, still: still)
+    case "har_boat": HbBoat()
+    case "har_dolphin": HbDolphins()
     case "har_map": HbMapTable()
-    case "har_lighthouse": HbLighthouse(t: t)
-    case "har_ship": HbShip(t: t)
+    case "har_lighthouse": HbLighthouse()
+    case "har_ship": HbShip()
     default: EmptyView()
     }
 }
@@ -46,19 +46,24 @@ private func harborArt(_ id: String, t: Double, still: Bool = false) -> some Vie
 struct HarborRoom: View {
     let s: WingState
     var body: some View {
-        WingRoom(floor: Hb.quay, floorLine: HarborBackdrop.quayEdge, outdoor: true) { w, h, t in
+        WingRoom(floor: Hb.quay, floorLine: HarborBackdrop.quayEdge, outdoor: true) { w, h in
             ZStack(alignment: .topLeading) {
-                HarborBackdrop(w: w, h: h, t: t)
+                HarborBackdrop(w: w, h: h)
                 ForEach(harborItems.filter { s.has($0.id) }) { item in
                     if let p = harborSpots[item.id] {
                         // things on the water ride the swell
                         let afloat = ["har_ship", "har_boat"].contains(item.id)
-                        let bob = afloat ? CGFloat(sin(t * 1.1 + p.x * 5)) * h * 0.004 : 0
-                        let roll = afloat ? sin(t * 0.9 + p.x * 3) * 1.2 : 0
                         WingSpot(x: p.x, y: p.y, size: p.size, w: w, h: h, lift: s.lift(item.id)) {
-                            harborArt(item.id, t: t)
-                                .rotationEffect(.degrees(roll), anchor: .bottom)
-                                .offset(y: bob)
+                            if afloat {
+                                harborArt(item.id)
+                                    .wingMotion(anchor: .bottom, pad: 0.05) { _ in [
+                                        AmbientTrack(keyPath: "transform.rotation.z", period: 2 * .pi / 0.9) { sin($0 * 0.9 + Double(p.x) * 3) * 1.2 * .pi / 180 },
+                                        AmbientTrack(keyPath: "transform.translation.y", period: 2 * .pi / 1.1) { sin($0 * 1.1 + Double(p.x) * 5) * Double(h) * 0.004 },
+                                    ] }
+                                    .contentShape(Rectangle())
+                            } else {
+                                harborArt(item.id)
+                            }
                         }
                         .onTapGesture { s.onTap(item.id) }
                         .zIndex(Double(p.y))
@@ -80,7 +85,7 @@ struct HarborThumb: View {
                     RoundedRectangle(cornerRadius: 7).fill(LinearGradient(colors: [Hb.seaFar, Hb.sea], startPoint: .top, endPoint: .bottom))
                         .frame(height: h * 0.3)
                 }
-                harborArt(id, t: 1.2, still: true)
+                harborArt(id)
                     .frame(width: min(w, h) * 0.98, height: min(w, h) * 0.98)
                     .padding(.bottom, afloat ? h * 0.02 : h * 0.03)
             }

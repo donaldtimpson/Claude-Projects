@@ -164,6 +164,10 @@ The shell is built for a 7-year-old who can barely read:
     but each animated layer costs the render server ~0.3–0.6% CPU, so keep it to a few dozen
     sprites; a field of many tiny twinklers (Pharos Beam's stars) is cheaper as one small Canvas
     in a `GameClock(paused:, fps: 24)`.
+  - The Album's rooms (and the prize hall) are drawn once; their flames, sways, smoke and glints are
+    Core Animation through `view.wingMotion { size in [AmbientTrack] }` (one part, turned/scaled about
+    an anchor) and `WingSprites` (copies of a small picture on paths) in `VillaEstate.swift`. Both
+    rest outside a room (card pictures), on grid covers and under Reduce Motion.
   - Per-frame play goes through `GameClock(model.phase, moving:) { now in … }`: ≤30 Hz, paused off
     `.playing` and whenever nothing is moving. 60 Hz only for rhythm timing (`rhythm: true`).
   - Never animate a shadow's or blur's radius/colour forever — pulse the opacity/scale of a

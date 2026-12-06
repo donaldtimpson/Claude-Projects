@@ -46,15 +46,19 @@ struct OdeumRoom: View {
     let s: WingState
     @State private var synthOn = false
     var body: some View {
-        WingRoom(floor: Color(hex: 0xe8d8b4)) { w, h, t in
+        WingRoom(floor: Color(hex: 0xe8d8b4)) { w, h in
             ZStack(alignment: .topLeading) {
                 OdeumBackdrop(w: w, h: h).equatable()
-                OdeumCurtain(w: w, h: h, t: t)
+                OdeumCurtain(w: w, h: h)
                 OdeumEmblem().frame(width: w * 0.5, height: w * 0.5).position(x: w * 0.5, y: h * 0.905)
                 ForEach(odeumItems.filter { s.has($0.id) }.sorted { (odeumSpots[$0.id]?.y ?? 0) < (odeumSpots[$1.id]?.y ?? 0) }) { item in
                     if let p = odeumSpots[item.id] {
                         WingSpot(x: p.x, y: p.y, size: p.size, w: w, h: h, lift: s.lift(item.id)) {
-                            OdeumArt(id: item.id, t: t, playing: s.lift(item.id) > 1)
+                            let playing = s.lift(item.id) > 1
+                            // a tapped drum or lyre plays (a clock only while it does)
+                            WingTick(moving: playing && ["ode_drum", "ode_lyre"].contains(item.id)) { t in
+                                OdeumArt(id: item.id, t: t, playing: playing)
+                            }
                         }
                         .zIndex(Double(p.y))
                         .onTapGesture { s.onTap(item.id); sound(item.id) }
@@ -101,14 +105,14 @@ private struct OdeumArt: View {
     let playing: Bool
     var body: some View {
         switch id {
-        case "ode_cymbals": Cymbals(t: t, playing: playing)
+        case "ode_cymbals": Cymbals(playing: playing)
         case "ode_pipes": PanPipes()
         case "ode_drum": Tympanum(t: t, playing: playing)
         case "ode_aulos": AulosTable()
         case "ode_lyre": Lyre(t: t, playing: playing)
         case "ode_masks": TheatreMasks()
         case "ode_cornu": Cornu()
-        case "ode_organ": WaterOrgan(t: t)
+        case "ode_organ": WaterOrgan()
         default: EmptyView()
         }
     }
@@ -279,19 +283,18 @@ private struct OdeumBackdrop: View, Equatable {
     }
 }
 
-/// The red curtain in the royal door, tied back, stirring a little.
+/// The red curtain in the royal door, tied back.
 private struct OdeumCurtain: View {
-    let w: CGFloat, h: CGFloat, t: Double
+    let w: CGFloat, h: CGFloat
     var body: some View {
-        let sway = CGFloat(sin(t * 0.7)) * w * 0.006
         ZStack(alignment: .topLeading) {
             OCanvas { w, h, p in
                 let top = h * 0.3 - w * 0.12
                 for side in [-1.0, 1.0] as [CGFloat] {
-                    let edge = w * (0.5 + side * 0.12), tie = w * (0.5 + side * 0.075) + sway * side
+                    let edge = w * (0.5 + side * 0.12), tie = w * (0.5 + side * 0.075)
                     p.move(to: CGPoint(x: edge, y: top + w * 0.06))
                     p.addQuadCurve(to: CGPoint(x: w * 0.5 + side * w * 0.01, y: top + w * 0.01), control: CGPoint(x: w * (0.5 + side * 0.06), y: top - w * 0.005))
-                    p.addQuadCurve(to: CGPoint(x: tie, y: h * 0.45), control: CGPoint(x: w * (0.5 + side * 0.02) + sway, y: h * 0.36))
+                    p.addQuadCurve(to: CGPoint(x: tie, y: h * 0.45), control: CGPoint(x: w * (0.5 + side * 0.02), y: h * 0.36))
                     p.addQuadCurve(to: CGPoint(x: edge - side * w * 0.01, y: h * 0.62), control: CGPoint(x: tie - side * w * 0.01, y: h * 0.54))
                     p.addLine(to: CGPoint(x: edge, y: h * 0.62))
                     p.closeSubpath()
@@ -303,7 +306,7 @@ private struct OdeumCurtain: View {
                     for k in [0.035, 0.07] as [CGFloat] {
                         var q = Path()
                         q.move(to: CGPoint(x: w * (0.5 + side * (0.12 - k * 0.5)), y: h * 0.3 - w * 0.04))
-                        q.addQuadCurve(to: CGPoint(x: w * (0.5 + side * (0.12 - k * 0.4)), y: h * 0.6), control: CGPoint(x: w * (0.5 + side * (0.09 - k * 0.3)) + sway * side, y: h * 0.45))
+                        q.addQuadCurve(to: CGPoint(x: w * (0.5 + side * (0.12 - k * 0.4)), y: h * 0.6), control: CGPoint(x: w * (0.5 + side * (0.09 - k * 0.3)), y: h * 0.45))
                         p.addPath(q.strokedPath(StrokeStyle(lineWidth: max(0.8, w * 0.004))))
                     }
                 }
@@ -311,7 +314,7 @@ private struct OdeumCurtain: View {
             .fill(Color.black.opacity(0.22))
             OCanvas { w, h, p in       // gold tie-backs
                 for side in [-1.0, 1.0] as [CGFloat] {
-                    p.addEllipse(in: CGRect(x: w * (0.5 + side * 0.075) + sway * side - w * 0.022, y: h * 0.445, width: w * 0.044, height: w * 0.016))
+                    p.addEllipse(in: CGRect(x: w * (0.5 + side * 0.075) - w * 0.022, y: h * 0.445, width: w * 0.044, height: w * 0.016))
                 }
             }
             .fill(Fr.gold)
@@ -364,10 +367,8 @@ private struct OdeumEmblem: View {
 // MARK: - The instruments
 
 private struct Cymbals: View {
-    let t: Double
     let playing: Bool
     var body: some View {
-        let glint = playing ? 1 : pow(max(0, sin(t * 0.8)), 14)
         ZStack {
             COPath { $0.coOval(0.04, 0.89, 0.92, 0.09) }.fill(COC.shadow)
             // one lying flat …
@@ -380,9 +381,21 @@ private struct Cymbals: View {
             COPath { $0.coDot(0.65, 0.62, 0.075) }.fill(COC.bronzeFill(.bottomTrailing, .topLeading))
             COPath { $0.coDot(0.63, 0.6, 0.025) }.fill(Color.white.opacity(0.5))
             COPath { p in p.coQuad(coPt(0.31, 0.855), coPt(0.4, 0.6), coPt(0.6, 0.6), 0.022) }.fill(COC.red)
-            COGlint().fill(Color.white.opacity(0.95))
-                .frame(width: 26, height: 26).scaleEffect(0.2 + 0.8 * glint).opacity(glint)
-                .modifier(UnitPlace(x: 0.52, y: 0.47))
+            // a star of light: full while played, otherwise now and then (Core Animation)
+            if playing {
+                COGlint().fill(Color.white.opacity(0.95))
+                    .frame(width: 26, height: 26)
+                    .modifier(UnitPlace(x: 0.52, y: 0.47))
+            } else {
+                COGlint().fill(Color.white.opacity(0.95))
+                    .frame(width: 26, height: 26)
+                    .modifier(UnitPlace(x: 0.52, y: 0.47))
+                    .wingMotion(anchor: UnitPoint(x: 0.52, y: 0.47), showsAtRest: false) { _ in
+                        func g(_ t: Double) -> Double { pow(max(0, sin(t * 0.8)), 14) }
+                        return [AmbientTrack(keyPath: "transform.scale", period: 2 * .pi / 0.8) { 0.2 + 0.8 * g($0) },
+                                AmbientTrack(keyPath: "opacity", period: 2 * .pi / 0.8) { g($0) }]
+                    }
+            }
         }
     }
 }
@@ -770,16 +783,17 @@ private struct Cornu: View {
 }
 
 private struct WaterOrgan: View {
-    let t: Double
     var body: some View {
         ZStack {
             WaterOrganBody()
-            // a glint on the water in the cistern's window
-            COPath { p in
-                let k = CGFloat((t * 0.35).truncatingRemainder(dividingBy: 1))
-                p.coDot(0.44 + 0.12 * k, 0.775, 0.018, 0.006)
-            }
-            .fill(Color.white.opacity(0.7))
+            // a glint sliding over the water in the cistern's window
+            COPath { p in p.coDot(0.44, 0.775, 0.018, 0.006) }
+                .fill(Color.white.opacity(0.7))
+                .wingMotion { s in
+                    [AmbientTrack(keyPath: "transform.translation.x", period: 1 / 0.35) {
+                        Double(min(s.width, s.height)) * 0.12 * ($0 * 0.35).truncatingRemainder(dividingBy: 1)
+                    }]
+                }
         }
     }
 }

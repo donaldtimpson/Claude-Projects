@@ -70,7 +70,13 @@ extension EnvironmentValues {
         get { self[CoverStillKey.self] }
         set { self[CoverStillKey.self] = newValue }
     }
+    /// Inside a room (`WingRoom`): its parts move. The same drawings on a card hold still.
+    var wingLive: Bool {
+        get { self[WingLiveKey.self] }
+        set { self[WingLiveKey.self] = newValue }
+    }
 }
+private struct WingLiveKey: EnvironmentKey { static let defaultValue = false }
 
 struct VillaWing: Identifiable, Hashable {
     let id: String          // "library" — items in it carry `place == id`
@@ -110,6 +116,11 @@ let villaWings: [VillaWing] = [
 // a stretched room. `WingRoom` paints the shared fresco wall (a dado, red panels, a frieze) and a floor,
 // then lays the wing's content over the canvas. Content places things with `WingSpot` (feet at canvas
 // fractions), so a wing file only says WHAT stands WHERE.
+//
+// Frame budget: the room is drawn ONCE, outside any clock. What moves in it (a lamp's flame, a plumb
+// line, a coin's glint, smoke) is a part drawn once and moved by Core Animation (`wingMotion`), so an
+// open album page costs the app nothing per frame. A cover in the album's grid and Reduce Motion show
+// each part at rest. Only a thing being played with (a lyre strummed) runs a clock (`WingTick`).
 
 struct WingRoom<Content: View>: View {
     var wall: Color = Fr.frame
@@ -117,8 +128,7 @@ struct WingRoom<Content: View>: View {
     var floor: Color = Color(hex: 0xc9a46b)
     var floorLine: CGFloat = 0.62          // where the wall meets the floor (canvas fraction)
     var outdoor = false                    // harbor/yard: sky instead of wall
-    @ViewBuilder let content: (_ w: CGFloat, _ h: CGFloat, _ t: Double) -> Content
-    @Environment(\.coverStill) private var still
+    @ViewBuilder let content: (_ w: CGFloat, _ h: CGFloat) -> Content
 
     var body: some View {
         GeometryReader { g in
@@ -128,28 +138,157 @@ struct WingRoom<Content: View>: View {
             let w = c.width * k, h = c.height * k
             let ox = (fw - w) / 2, oy = (fh - h) * 0.55
             let fy = oy + h * floorLine
-            TimelineView(.animation(minimumInterval: 1 / 30, paused: still)) { tl in
-                let t = tl.date.timeIntervalSinceReferenceDate
-                ZStack(alignment: .topLeading) {
-                    if outdoor {
-                        LinearGradient(colors: [Color(hex: 0x9cc3cf), Color(hex: 0xf3dfb0)], startPoint: .top, endPoint: .bottom)
-                            .frame(width: fw, height: max(1, fy))
-                    } else {
-                        FrescoWall(wall: wall, panel: panel, w: w, ox: ox, height: max(1, fy))
-                    }
-                    Rectangle().fill(LinearGradient(colors: [floor, floor.opacity(0.82)], startPoint: .top, endPoint: .bottom))
-                        .frame(width: fw, height: max(0, fh - fy)).offset(y: fy)
-                    if !outdoor {
-                        Rectangle().fill(Color.black.opacity(0.18)).frame(width: fw, height: 3).offset(y: fy)
-                    }
-                    content(w, h, t)
-                        .frame(width: w, height: h)
-                        .offset(x: ox, y: oy)
+            ZStack(alignment: .topLeading) {
+                if outdoor {
+                    LinearGradient(colors: [Color(hex: 0x9cc3cf), Color(hex: 0xf3dfb0)], startPoint: .top, endPoint: .bottom)
+                        .frame(width: fw, height: max(1, fy))
+                } else {
+                    FrescoWall(wall: wall, panel: panel, w: w, ox: ox, height: max(1, fy))
                 }
-                .frame(width: fw, height: fh, alignment: .topLeading)
-                .clipped()
+                Rectangle().fill(LinearGradient(colors: [floor, floor.opacity(0.82)], startPoint: .top, endPoint: .bottom))
+                    .frame(width: fw, height: max(0, fh - fy)).offset(y: fy)
+                if !outdoor {
+                    Rectangle().fill(Color.black.opacity(0.18)).frame(width: fw, height: 3).offset(y: fy)
+                }
+                content(w, h)
+                    .environment(\.wingLive, true)
+                    .frame(width: w, height: h)
+                    .offset(x: ox, y: oy)
+            }
+            .frame(width: fw, height: fh, alignment: .topLeading)
+            .clipped()
+        }
+    }
+}
+
+/// A clock for a thing being played with (tapped), at 30 Hz while `moving`; otherwise `content` is
+/// drawn once at `wingStillTime`. (Idle ambience is never a clock: use `wingMotion`.)
+struct WingTick<Content: View>: View {
+    var moving = false
+    @ViewBuilder let content: (_ t: Double) -> Content
+    @Environment(\.coverStill) private var still
+    @Environment(\.wingLive) private var live
+
+    var body: some View {
+        if !moving || !live || still || LudusMotion.reduced {
+            content(wingStillTime)
+        } else {
+            GameClock(paused: false) { content($0.timeIntervalSinceReferenceDate) }
+        }
+    }
+}
+
+/// The moment a thing at rest is drawn at.
+let wingStillTime: Double = 0
+
+extension View {
+    /// Draws this view ONCE and lets Core Animation move it: `tracks` (given the view's size) rotate or
+    /// scale it about `anchor` (a unit point of its frame), slide it ("transform.translation.x/y", in
+    /// points) or fade it ("opacity"). `pad` (a fraction of the size) keeps what it draws outside its
+    /// frame. At rest — this view as drawn (or nothing, if not `showsAtRest`: a passing glint) — outside
+    /// a room (a card's picture), on a cover in the album's grid and under Reduce Motion. Not hit-testable.
+    func wingMotion(anchor: UnitPoint = .center, pad: CGFloat = 0, fps: Double = 15, showsAtRest: Bool = true,
+                    _ tracks: @escaping (CGSize) -> [AmbientTrack]) -> some View {
+        WingMotion(view: self, anchor: anchor, pad: pad, fps: fps, showsAtRest: showsAtRest, tracks: tracks)
+    }
+}
+
+private struct WingMotion<V: View>: View {
+    let view: V
+    let anchor: UnitPoint
+    let pad: CGFloat
+    let fps: Double
+    let showsAtRest: Bool
+    let tracks: (CGSize) -> [AmbientTrack]
+    @Environment(\.coverStill) private var still
+    @Environment(\.wingLive) private var live
+
+    var body: some View {
+        if !live || still || LudusMotion.reduced {
+            view.opacity(showsAtRest ? 1 : 0)
+        } else {
+            view.hidden().overlay(GeometryReader { g in
+                let s = g.size
+                let ax = anchor.x * s.width, ay = anchor.y * s.height
+                let px = pad * s.width, py = pad * s.height
+                // the picture's box is centred on the anchor, so rotation and scale turn about it
+                let bw = max(1, 2 * (max(ax, s.width - ax) + px)), bh = max(1, 2 * (max(ay, s.height - ay) + py))
+                let art = AmbientArt(CGSize(width: bw, height: bh),
+                                     view: view.frame(width: s.width, height: s.height)
+                                         .position(x: bw / 2 - ax + s.width / 2, y: bh / 2 - ay + s.height / 2))
+                let tr = tracks(s)
+                AmbientLayer(fps: fps) { _ in [AmbientSprite(art: art, center: CGPoint(x: ax, y: ay), tracks: tr)] }
+            })
+        }
+    }
+}
+
+/// A flame's flicker (≈ 1 ± 0.19), seamless over 2π seconds when `a` and `b` are whole numbers.
+func wingFlicker(_ t: Double, _ a: Double = 9, _ b: Double = 23, phase: Double = 1) -> Double {
+    1 + 0.12 * sin(t * a) + 0.07 * sin(t * b + phase)
+}
+
+/// Where a moving picture is at a moment: its centre (a unit point of the frame it moves in), its
+/// scale across and down (negative flips it), its turn (degrees) and its opacity.
+struct WingPose {
+    var x: Double, y: Double
+    var sx = 1.0, sy = 1.0
+    var angle = 0.0
+    var opacity = 1.0
+    init(_ x: Double, _ y: Double, scale: Double = 1, sx: Double? = nil, sy: Double? = nil, angle: Double = 0, opacity: Double = 1) {
+        self.x = x; self.y = y; self.sx = sx ?? scale; self.sy = sy ?? scale; self.angle = angle; self.opacity = opacity
+    }
+}
+
+/// `count` copies of one small picture (a puff of smoke, a bubble, a flame, a bee) moved about this
+/// frame by Core Animation: `pose(i, t)` says where copy i is at time t, looping every `period` s.
+/// `size` is the picture's frame in fractions of this frame. At rest (on a card, a grid cover, Reduce
+/// Motion) each copy is drawn as it is at t = 0. Not hit-testable.
+struct WingSprites<P: View>: View {
+    var count = 1
+    let period: Double
+    let size: CGSize
+    var fps: Double = 15
+    let pose: (_ i: Int, _ t: Double) -> WingPose
+    @ViewBuilder let picture: P
+    @Environment(\.coverStill) private var still
+    @Environment(\.wingLive) private var live
+
+    var body: some View {
+        GeometryReader { g in
+            let s = g.size
+            let pw = max(0.5, size.width * s.width), ph = max(0.5, size.height * s.height)
+            if !live || still || LudusMotion.reduced {
+                ZStack(alignment: .topLeading) {
+                    ForEach(0..<count, id: \.self) { i in
+                        let p = pose(i, 0)
+                        picture.frame(width: pw, height: ph)
+                            .scaleEffect(x: p.sx, y: p.sy)
+                            .rotationEffect(.degrees(p.angle))
+                            .opacity(p.opacity)
+                            .position(x: s.width * p.x, y: s.height * p.y)
+                    }
+                }
+                .frame(width: s.width, height: s.height, alignment: .topLeading)
+            } else {
+                let art = AmbientArt(CGSize(width: pw, height: ph), view: picture)
+                let (n, period, pose) = (count, period, pose)
+                AmbientLayer(fps: fps) { _ in
+                    (0..<n).map { i in
+                        let p0 = pose(i, 0)
+                        return AmbientSprite(art: art, center: CGPoint(x: s.width * p0.x, y: s.height * p0.y), tracks: [
+                            AmbientTrack(keyPath: "position.x", period: period) { Double(s.width) * pose(i, $0).x },
+                            AmbientTrack(keyPath: "position.y", period: period) { Double(s.height) * pose(i, $0).y },
+                            AmbientTrack(keyPath: "transform.scale.x", period: period) { pose(i, $0).sx },
+                            AmbientTrack(keyPath: "transform.scale.y", period: period) { pose(i, $0).sy },
+                            AmbientTrack(keyPath: "transform.rotation.z", period: period) { pose(i, $0).angle * .pi / 180 },
+                            AmbientTrack(keyPath: "opacity", period: period) { pose(i, $0).opacity },
+                        ])
+                    }
+                }
             }
         }
+        .allowsHitTesting(false)
     }
 }
 

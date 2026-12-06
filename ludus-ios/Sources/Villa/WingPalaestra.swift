@@ -29,7 +29,7 @@ private let palaestraSpots: [String: (x: CGFloat, y: CGFloat, size: CGFloat)] = 
 ]
 
 @ViewBuilder
-private func palaestraArt(_ id: String, t: Double = 0) -> some View {
+private func palaestraArt(_ id: String) -> some View {
     switch id {
     case "pal_tali": PlTali()
     case "pal_sand": PlSandPit()
@@ -38,7 +38,7 @@ private func palaestraArt(_ id: String, t: Double = 0) -> some View {
     case "pal_weights": PlWeights()
     case "pal_board": PlBoard()
     case "pal_maze": PlMaze()
-    case "pal_horse": PlHorse(t: t)
+    case "pal_horse": PlHorse()
     default: EmptyView()
     }
 }
@@ -46,13 +46,13 @@ private func palaestraArt(_ id: String, t: Double = 0) -> some View {
 struct PalaestraRoom: View {
     let s: WingState
     var body: some View {
-        WingRoom(floor: Pl.sand, floorLine: PalaestraBackdrop.floorLine, outdoor: true) { w, h, t in
+        WingRoom(floor: Pl.sand, floorLine: PalaestraBackdrop.floorLine, outdoor: true) { w, h in
             ZStack(alignment: .topLeading) {
-                PalaestraBackdrop(w: w, h: h, t: t)
+                PalaestraBackdrop(w: w, h: h)
                 ForEach(palaestraItems.filter { s.has($0.id) }) { item in
                     if let p = palaestraSpots[item.id] {
                         WingSpot(x: p.x, y: p.y, size: p.size, w: w, h: h, lift: s.lift(item.id)) {
-                            palaestraArt(item.id, t: t)
+                            palaestraArt(item.id)
                         }
                         .onTapGesture { s.onTap(item.id) }
                         // the mosaic lies flat on the ground: always under whatever stands near it

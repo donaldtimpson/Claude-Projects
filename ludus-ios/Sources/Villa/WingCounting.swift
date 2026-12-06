@@ -45,7 +45,7 @@ private let countingThumbBox: [String: CGRect] = [
 struct CountingRoom: View {
     let s: WingState
     var body: some View {
-        WingRoom(panel: Color(hex: 0xd2a04a), floor: Color(hex: 0xbf7650)) { w, h, t in
+        WingRoom(panel: Color(hex: 0xd2a04a), floor: Color(hex: 0xbf7650)) { w, h in
             ZStack(alignment: .topLeading) {
                 CountingFloor().fill(Fr.stucco.opacity(0.55)).frame(width: w, height: h)
                 CountingWallFigures().stroke(Fr.frameDeep.opacity(0.6), style: StrokeStyle(lineWidth: max(1, w * 0.004), lineJoin: .round))
@@ -53,12 +53,12 @@ struct CountingRoom: View {
                 // the hanging lamp, on a chain from the ceiling
                 Rectangle().fill(COC.iron).frame(width: max(1, w * 0.004), height: h)
                     .position(x: w * 0.57, y: h * 0.17 - h / 2)
-                CountingLamp(t: t).frame(width: w * 0.15, height: w * 0.15)
+                CountingLamp().frame(width: w * 0.15, height: w * 0.15)
                     .position(x: w * 0.57, y: h * 0.17 + w * 0.075)
                 ForEach(countingItems.filter { s.has($0.id) }.sorted { (countingSpots[$0.id]?.y ?? 0) < (countingSpots[$1.id]?.y ?? 0) }) { item in
                     if let p = countingSpots[item.id] {
                         WingSpot(x: p.x, y: p.y, size: p.size, w: w, h: h, lift: s.lift(item.id)) {
-                            CountingArt(id: item.id, t: t)
+                            CountingArt(id: item.id)
                         }
                         .zIndex(item.id == "cnt_mosaic" ? -1 : Double(p.y))
                         .onTapGesture { s.onTap(item.id) }
@@ -73,22 +73,21 @@ struct CountingThumb: View {
     let id: String
     var body: some View {
         COThumb(box: countingThumbBox[id] ?? CGRect(x: 0, y: 0, width: 1, height: 1)) {
-            if id == "cnt_mosaic" { NumeralMosaic(tilt: 38) } else { CountingArt(id: id, t: 0) }
+            if id == "cnt_mosaic" { NumeralMosaic(tilt: 38) } else { CountingArt(id: id) }
         }
     }
 }
 
 private struct CountingArt: View {
     let id: String
-    let t: Double
     var body: some View {
         switch id {
         case "cnt_pebbles": CountingPebbles()
         case "cnt_rods": MeasuringRods()
         case "cnt_abacus": AbacusTable()
-        case "cnt_scale": Steelyard(t: t)
+        case "cnt_scale": Steelyard()
         case "cnt_chest": Strongbox()
-        case "cnt_groma": Groma(t: t)
+        case "cnt_groma": Groma()
         case "cnt_mosaic": NumeralMosaic()
         case "cnt_archimedes": ArchimedesBust()
         default: EmptyView()
@@ -166,21 +165,28 @@ private struct CountingWallFigures: Shape {
 
 /// A bronze oil lamp with a flickering flame.
 private struct CountingLamp: View {
-    let t: Double
     var body: some View {
-        let f = 1 + 0.12 * sin(t * 9) + 0.07 * sin(t * 23 + 1)
         ZStack {
-            COPath { p in p.coDot(0.92, 0.5, 0.3 * f) }.fill(Color(hex: 0xffd77a).opacity(0.08))
-            COPath { p in p.coDot(0.92, 0.5, 0.16 * f) }.fill(Color(hex: 0xffd77a).opacity(0.14))
+            // the glow and the flame flicker (Core Animation scales them about the wick)
+            ZStack {
+                COPath { p in p.coDot(0.92, 0.5, 0.3) }.fill(Color(hex: 0xffd77a).opacity(0.08))
+                COPath { p in p.coDot(0.92, 0.5, 0.16) }.fill(Color(hex: 0xffd77a).opacity(0.14))
+            }
+            .wingMotion(anchor: UnitPoint(x: 0.92, y: 0.5)) { _ in
+                [AmbientTrack(keyPath: "transform.scale", period: 2 * .pi) { wingFlicker($0) }]
+            }
             LampBody()
             COPath { p in
-                let hgt = 0.26 * f
+                let hgt: CGFloat = 0.26
                 p.move(to: coPt(0.92, 0.6 - hgt))
                 p.addQuadCurve(to: coPt(0.96, 0.6), control: coPt(1.0, 0.6 - hgt * 0.4))
                 p.addQuadCurve(to: coPt(0.88, 0.6), control: coPt(0.92, 0.64))
                 p.addQuadCurve(to: coPt(0.92, 0.6 - hgt), control: coPt(0.86, 0.6 - hgt * 0.45))
             }
             .fill(LinearGradient(colors: [Color(hex: 0xfff2b0), Color(hex: 0xf39a2b)], startPoint: .top, endPoint: .bottom))
+            .wingMotion(anchor: UnitPoint(x: 0.92, y: 0.6)) { _ in
+                [AmbientTrack(keyPath: "transform.scale.y", period: 2 * .pi) { wingFlicker($0) }]
+            }
         }
     }
 }
@@ -355,12 +361,14 @@ private struct AbacusTable: View {
 }
 
 private struct Steelyard: View {
-    let t: Double
     var body: some View {
         ZStack {
             SteelyardStand()
+            // the beam rocks gently on its hook
             SteelyardBeam()
-                .rotationEffect(.degrees(1.6 * sin(t * 0.9)), anchor: UnitPoint(x: 0.58, y: 0.2))
+                .wingMotion(anchor: UnitPoint(x: 0.58, y: 0.2)) { _ in
+                    [AmbientTrack(keyPath: "transform.rotation.z", period: 2 * .pi / 0.9) { 1.6 * .pi / 180 * sin($0 * 0.9) }]
+                }
         }
     }
 }
@@ -483,21 +491,27 @@ private struct Strongbox: View {
 }
 
 private struct Groma: View {
-    let t: Double
     private static let ends: [(CGPoint, CGFloat)] = [(coPt(0.27, 0.145), 0.5), (coPt(0.93, 0.145), 0.52), (coPt(0.53, 0.095), 0.45), (coPt(0.67, 0.195), 0.57)]
     var body: some View {
         ZStack {
             GromaFrame()
+            // four plumb lines, each swinging on its own from the end of an arm
             ForEach(0..<4, id: \.self) { i in
                 let (e, len) = Self.ends[i]
-                let sway = CGFloat(sin(t * 1.1 + Double(i) * 1.7)) * 0.008
-                COPath { p in p.coLine([e, coPt(e.x + sway, len)], 0.006) }.fill(Color(hex: 0x3a2a1a))
-                COPath { p in
-                    let c = coPt(e.x + sway, len + 0.03)
-                    p.coDot(c.x, c.y, 0.022)
-                    p.coPoly([coPt(c.x - 0.019, c.y - 0.01), coPt(c.x, c.y - 0.045), coPt(c.x + 0.019, c.y - 0.01)])
+                ZStack {
+                    COPath { p in p.coLine([e, coPt(e.x, len)], 0.006) }.fill(Color(hex: 0x3a2a1a))
+                    COPath { p in
+                        let c = coPt(e.x, len + 0.03)
+                        p.coDot(c.x, c.y, 0.022)
+                        p.coPoly([coPt(c.x - 0.019, c.y - 0.01), coPt(c.x, c.y - 0.045), coPt(c.x + 0.019, c.y - 0.01)])
+                    }
+                    .fill(LinearGradient(colors: [Color(hex: 0x8a8d92), Color(hex: 0x4d5054)], startPoint: .top, endPoint: .bottom))
                 }
-                .fill(LinearGradient(colors: [Color(hex: 0x8a8d92), Color(hex: 0x4d5054)], startPoint: .top, endPoint: .bottom))
+                .wingMotion(anchor: UnitPoint(x: e.x, y: e.y)) { _ in
+                    // the bob drifts ±0.008 sideways: that much of a swing about the arm's end
+                    let swing = Double(atan(0.008 / (len - e.y)))
+                    return [AmbientTrack(keyPath: "transform.rotation.z", period: 2 * .pi / 1.1) { -swing * sin($0 * 1.1 + Double(i) * 1.7) }]
+                }
             }
         }
     }

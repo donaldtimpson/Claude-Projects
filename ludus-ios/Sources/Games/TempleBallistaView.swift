@@ -683,7 +683,7 @@ private struct BallistaPlay: View {
                         .stroke(Color(hex: Lu.coral), style: StrokeStyle(lineWidth: 3, lineCap: .round))
                     }
                     PotOnPost(label: q.sub == nil ? q.call : bFmt(q.target))
-                        .answerMark(.right, size: 26, alignment: .topLeading, inset: 4)   // where it really was
+                        .answerMark(.right, size: 26, alignment: tx < 80 ? .trailing : .leading, inset: 30)   // where it really was: beside the pot, clear of its number tag
                         .scaleEffect(0.9)
                         .position(x: tx, y: lineY - 44)
                         .transition(.move(edge: .bottom).combined(with: .opacity))

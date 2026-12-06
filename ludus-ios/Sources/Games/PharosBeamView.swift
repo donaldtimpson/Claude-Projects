@@ -992,13 +992,8 @@ struct PharosBeamView: View {
                         .rotationEffect(.degrees(aground ? 32 : (bob ? -7 : (LudusMotion.reduced ? 0 : 7))))
                         // The ship shown after a miss wears a check mark (where she really was).
                         .answerMark(m.showAnswer ? .right : nil, size: small ? 20 : 24, inset: 2)
-                    if m.outcome == .lit && !m.sailing {
-                        Text("TOOT!").font(luFont(13, .black)).foregroundStyle(Color(hex: Lu.inkDark))
-                            .padding(.horizontal, 6).padding(.vertical, 2)
-                            .background(Capsule().fill(Color(hex: Lu.ink)))
-                            .offset(x: 26, y: -30)
-                            .transition(.scale.combined(with: .opacity))
-                    }
+                    // (No "TOOT!" bubble here: the shell's praise line floats up from this very
+                    // spot, and the bubble sat half under it as a stray cream pill. The horn sounds.)
                 }
                 .scaleEffect(sail ? 0.35 : 1)
                 .opacity(sail ? 0 : 1)

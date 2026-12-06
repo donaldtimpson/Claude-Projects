@@ -435,7 +435,7 @@ private let tabVelvet = Color(hex: 0x1d2a4f)
 struct TablinumRoom: View {
     let s: WingState
     var body: some View {
-        WingRoom(floor: Color(hex: 0xd9c6a0), floorLine: 0.64) { w, h, t in
+        WingRoom(floor: Color(hex: 0xd9c6a0), floorLine: 0.64) { w, h in
             ZStack(alignment: .topLeading) {
                 TabFloor(w: w, h: h)
                 TabCurtains(w: w, h: h)
@@ -448,8 +448,8 @@ struct TablinumRoom: View {
                     if s.has(spec.id) {
                         WingSpot(x: p.x, y: p.y + size * w / 2 / h, size: size, w: w, h: h, lift: s.lift(spec.id)) {
                             TabCoin(spec: spec).equatable()
-                                .overlay(TabGlint(t: t, phase: Double(i) * 0.83, gold: spec.metal == .gold))
                                 .shadow(color: .black.opacity(0.45), radius: 1.5, x: 0.5, y: 1.5)
+                                .overlay(TabGlint(phase: Double(i) * 0.83, gold: spec.metal == .gold))
                         }
                         .onTapGesture { s.onTap(spec.id) }
                     }
@@ -465,20 +465,26 @@ struct TablinumRoom: View {
     }
 }
 
-/// Every few seconds a glint of light runs across a coin.
+/// Every few seconds a glint of light runs across a coin (Core Animation slides it; none at rest).
 private struct TabGlint: View {
-    let t: Double, phase: Double, gold: Bool
+    let phase: Double, gold: Bool
     var body: some View {
         GeometryReader { g in
             let d = g.size.width
-            let cyc = (t / 6.5 + phase).truncatingRemainder(dividingBy: 1)
-            let u = CGFloat(min(1, cyc / 0.14))       // runs during the first 14% of each cycle
             Capsule().fill(LinearGradient(colors: [.clear, Color.white.opacity(gold ? 0.6 : 0.45), .clear], startPoint: .leading, endPoint: .trailing))
                 .frame(width: d * 0.3, height: d * 1.4)
                 .rotationEffect(.degrees(28))
-                .offset(x: -d * 0.9 + u * d * 1.8)
                 .frame(width: d, height: d)
-                .opacity(cyc < 0.14 ? 1 : 0)
+                .wingMotion(showsAtRest: false) { s in
+                    func cyc(_ t: Double) -> Double { (t / 6.5 + phase).truncatingRemainder(dividingBy: 1) }
+                    return [
+                        // runs across during the first 14% of each cycle
+                        AmbientTrack(keyPath: "transform.translation.x", period: 6.5) { t in
+                            Double(s.width) * (-0.9 + 1.8 * min(1, cyc(t) / 0.14))
+                        },
+                        AmbientTrack(keyPath: "opacity", period: 6.5) { t in cyc(t) < 0.14 ? 1 : 0 },
+                    ]
+                }
                 .mask(Circle())
         }
         .allowsHitTesting(false)
