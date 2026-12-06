@@ -301,7 +301,7 @@ private fun StickerReward(done: () -> Unit) {
                     for (s in offer) {
                         Box(
                             Modifier
-                                .plainButton("Sticker") {
+                                .plainButton(s) {
                                     Buzz.yes()
                                     progress.keptSticker(s)
                                     chosen = s

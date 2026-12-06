@@ -2,13 +2,12 @@ package com.timpson.sounditout.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -159,7 +158,7 @@ fun BookReaderScreen(book: ReadingContent.Book) {
                                 Text(book.cover, style = emoji(150 * k))
                                 val (text, lines) = phonicsSentence(book.title, c.sightSet)
                                 InkText(text, andika(40 * k), Modifier.padding(horizontal = 24.dp), lines, textAlign = TextAlign.Center)
-                                Spacer(Modifier.weight(2f))
+                                Spacer(Modifier.weight(1f)); Spacer(Modifier.weight(1f))
                             }
                         }
                         i == last -> QuestionPage(
@@ -181,7 +180,7 @@ fun BookReaderScreen(book: ReadingContent.Book) {
                                             BookWord(token, k, tapped, active)
                                         }
                                     }
-                                    Spacer(Modifier.weight(2f))
+                                    Spacer(Modifier.weight(1f)); Spacer(Modifier.weight(1f))
                                 }
                             }
                         }
@@ -265,7 +264,9 @@ private fun BookWord(token: String, k: Float, tapped: String?, active: Int?) {
         }
     } else {
         val (text, lines) = phonicsSentence(token, c.sightSet)
-        val all = if (tapped == bare) listOf(Underline(0, text.length, Theme.go)) else lines
+        // `.underline(tapped == bare, color: Theme.go)` on the whole Text: a sight word's
+        // own amber underline is set on its piece, so it wins; any other word goes green.
+        val all = if (tapped == bare && lines.isEmpty()) listOf(Underline(0, text.length, Theme.go)) else lines
         InkText(text, andika(40 * k), underlines = all)
     }
 }
@@ -320,10 +321,16 @@ private fun QuestionPage(
                         }
                     }
                 }
-                AnimatedVisibility(picked != null, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
-                    Text("The End", style = andika(30 * k, bold = true), color = tint)
+                // `if picked != nil`: no child (and so no gap) until the answer is in.
+                if (picked != null) {
+                    AnimatedVisibility(
+                        visibleState = remember { MutableTransitionState(false).apply { targetState = true } },
+                        enter = scaleIn() + fadeIn(),
+                    ) {
+                        Text("The End", style = andika(30 * k, bold = true), color = tint)
+                    }
                 }
-                Spacer(Modifier.weight(2f))
+                Spacer(Modifier.weight(1f)); Spacer(Modifier.weight(1f))
             }
         }
         if (picked != null) GameCelebration(tint)

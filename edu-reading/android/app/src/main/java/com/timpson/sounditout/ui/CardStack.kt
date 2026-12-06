@@ -3,6 +3,7 @@ package com.timpson.sounditout.ui
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.SpringSpec
@@ -363,7 +364,6 @@ fun CardStack(
 private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.cardGestures(ctl: StackCtl) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
-        ctl.dragJob?.cancel()
         val start = down.position
         val slop = 14.dp.toPx()
         val holdSlop = 10.dp.toPx()   // LongPressGesture's maximumDistance
@@ -379,7 +379,11 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.cardGest
             if (!ch.pressed) break
             val delta = ch.position - start
             if (!dragging && delta.getDistance() > holdSlop) { holdJob?.cancel(); holdJob = null }
-            if (!dragging && !holdFired && delta.getDistance() > slop) dragging = true
+            // A touch that turns into a drag takes the card over from the opening
+            // hint or a spring-back (iOS: the drag simply overwrites `drag`); a plain
+            // tap leaves them to finish. A drag after a hold still swipes, as the
+            // LongPressGesture runs alongside the DragGesture on iOS.
+            if (!dragging && delta.getDistance() > slop) { dragging = true; ctl.dragJob?.cancel() }
             if (dragging) {
                 ctl.dragX = delta.x.toDp().value
                 ctl.dragY = delta.y.toDp().value
@@ -464,10 +468,13 @@ fun Dots(count: Int, index: MutableState<Int>, accent: Color, modifier: Modifier
                 for (i in 0 until shown) {
                     val active = if (count <= 14) i == pos else i == pos * shown / maxOf(count, 1)
                     val d by animateDpAsState(if (active) 8.dp else 6.dp, swiftUISpring(0.3), label = "dot")
+                    val fill by animateColorAsState(
+                        if (active) accent else accent.mixed(Theme.ground, 0.62), swiftUISpring(0.3), label = "dotFill",
+                    )
                     Box(
                         Modifier
                             .size(d)
-                            .background(if (active) accent else accent.mixed(Theme.ground, 0.62), CircleShape)
+                            .background(fill, CircleShape)
                     )
                 }
             }

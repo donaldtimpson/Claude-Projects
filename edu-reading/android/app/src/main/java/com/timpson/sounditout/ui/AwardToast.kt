@@ -1,12 +1,11 @@
 package com.timpson.sounditout.ui
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -97,9 +96,11 @@ fun AwardToastHost(content: @Composable () -> Unit) {
             visible = visible,
             modifier = Modifier.align(Alignment.TopCenter)
                 .windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 6.dp),
-            enter = slideInVertically(spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow)) { -it } +
-                fadeIn(spring(stiffness = Spring.StiffnessMediumLow)),
-            exit = fadeOut(tween(300)),
+            // .transition(.move(edge: .top).combined(with: .opacity)) both ways: in on
+            // .spring(response: 0.4, dampingFraction: 0.7), out on .easeOut(0.3).
+            enter = slideInVertically(swiftUISpring(0.4, 0.7)) { -it } + fadeIn(swiftUISpring(0.4, 0.7)),
+            exit = slideOutVertically(tween(300, easing = SwiftEaseOut)) { -it } +
+                fadeOut(tween(300, easing = SwiftEaseOut)),
         ) {
             showing?.let { AwardToast(it) }
         }
