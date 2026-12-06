@@ -1,5 +1,6 @@
 package com.timpson.sounditout.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
@@ -274,6 +275,9 @@ private fun StickerReward(done: () -> Unit) {
         (if (fresh.size >= 3) fresh else STICKER_POOL).shuffled().take(3)
     }
     LaunchedEffect(Unit) { Voice.celebrate() }
+    // iOS gives this screen no back chevron and no back-swipe: the only way on is to
+    // pick a sticker, then Home. System back mustn't drop the reward.
+    BackHandler { if (chosen != null) done() }
 
     Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         Column(

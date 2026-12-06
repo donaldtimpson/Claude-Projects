@@ -53,7 +53,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -219,7 +222,33 @@ private fun PageCard(content: @Composable () -> Unit) {
             .softShadow(Color.Black.copy(alpha = 0.08f), 8.dp, 4.dp, cornerRadius = 26.dp)
             .clip(shape)
             .background(Skin.live.card),
-    ) { content() }
+    ) { FitPage(content) }
+}
+
+/**
+ * The page at its natural height, a third of the spare room above it (what the
+ * pages' Spacer weights 1 : 2 do). If it's taller than the card, it shrinks to fit
+ * rather than being clipped: Android's landscape safe area also loses the status
+ * bar, so a phone in landscape has less room than an iPhone, where these sizes fit.
+ */
+@Composable
+private fun FitPage(content: @Composable () -> Unit) {
+    Layout(content, Modifier.fillMaxSize()) { measurables, c ->
+        val loose = c.copy(minHeight = 0, maxHeight = Constraints.Infinity)
+        val placeables = measurables.map { it.measure(loose) }
+        val h = placeables.maxOfOrNull { it.height } ?: 0
+        val s = if (h > c.maxHeight && h > 0) c.maxHeight.toFloat() / h else 1f
+        layout(c.maxWidth, c.maxHeight) {
+            placeables.forEach { p ->
+                val x = (c.maxWidth - p.width) / 2
+                if (s < 1f) {
+                    p.placeWithLayer(x, 0) { scaleX = s; scaleY = s; transformOrigin = TransformOrigin(0.5f, 0f) }
+                } else {
+                    p.place(x, (c.maxHeight - h) / 3)
+                }
+            }
+        }
+    }
 }
 
 @Composable
