@@ -74,7 +74,7 @@ const CONFIGS: Cfg[] = [
   {
     file: "practice-midterm.md",
     title: "Practice Midterm — Chapters 1–3",
-    isDraft: false,
+    isDraft: true, // Donald publishes it himself when ready,
     solutionsPublic: true,
     after: "3.3 Exercises",
     before: "4.1 Exercises",
