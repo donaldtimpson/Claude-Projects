@@ -6,13 +6,13 @@
 
 ### Part I — Chapters 2–3 (80 points)
 
-**1. Matrix Operations and Partitioned Matrices (7 points).** Let $A=\begin{bmatrix}1&2&-1\\0&3&1\end{bmatrix}$ and $B=\begin{bmatrix}2&1\\-1&0\\3&4\end{bmatrix}$.
+**1. Matrix Operations and Partitioned Matrices (8 points).** Let $A=\begin{bmatrix}1&2&-1\\0&3&1\end{bmatrix}$ and $B=\begin{bmatrix}2&1\\-1&0\\3&4\end{bmatrix}$.
 
 (a) (3 pts) Compute $AB$.
 
 [work]: # "2.0in"
 
-(b) (4 pts) Let $X$ be a $q\times p$ matrix, and let $M=\begin{bmatrix}I_p&0\\X&I_q\end{bmatrix}$. Use block multiplication to find $M^{-1}$, and verify your answer.
+(b) (5 pts) Let $X$ be a $q\times p$ matrix, and let $M=\begin{bmatrix}I_p&0\\X&I_q\end{bmatrix}$. Use block multiplication to find $M^{-1}$, and verify your answer.
 
 [work]: # "2.5in"
 
@@ -44,7 +44,7 @@
 
 [work]: # "2.5in"
 
-**6. Subspaces, Dimension, and Rank (13 points).** The matrix $A$ is row equivalent to the echelon form $B$:
+**6. Subspaces, Dimension, and Rank (14 points).** The matrix $A$ is row equivalent to the echelon form $B$:
 
 $$A=\begin{bmatrix}1&2&0&-1&0\\-2&-4&1&5&0\\3&6&-1&-6&1\\1&2&2&5&-1\end{bmatrix}\sim B=\begin{bmatrix}1&2&-1&-4&1\\0&0&1&3&-2\\0&0&0&0&3\\0&0&0&0&0\end{bmatrix}$$
 
@@ -52,7 +52,7 @@ $$A=\begin{bmatrix}1&2&0&-1&0\\-2&-4&1&5&0\\3&6&-1&-6&1\\1&2&2&5&-1\end{bmatrix}
 
 [work]: # "1.0in"
 
-(b) (5 pts) Find a basis for $\operatorname{Nul}A$.
+(b) (6 pts) Find a basis for $\operatorname{Nul}A$.
 
 [work]: # "2.1in"
 
@@ -64,17 +64,13 @@ $$A=\begin{bmatrix}1&2&0&-1&0\\-2&-4&1&5&0\\3&6&-1&-6&1\\1&2&2&5&-1\end{bmatrix}
 
 [work]: # "0.9in"
 
-**7. Determinants (12 points).**
+**7. Determinants (10 points).**
 
-(a) (5 pts) Compute $\det\begin{bmatrix}3&0&0&5\\2&1&0&-1\\4&-2&0&7\\1&3&2&0\end{bmatrix}$ by cofactor expansion. Choose the row or column that makes the work shortest.
+(a) (6 pts) Compute $\det\begin{bmatrix}3&0&0&5\\2&1&0&-1\\4&-2&0&7\\1&3&2&0\end{bmatrix}$ by cofactor expansion. Choose the row or column that makes the work shortest.
 
 [work]: # "2.2in"
 
-(b) (4 pts) Compute $\det\begin{bmatrix}1&3&-2\\2&5&-1\\-3&-7&6\end{bmatrix}$ by row reducing to echelon form.
-
-[work]: # "1.8in"
-
-(c) (3 pts) Let $A$ and $B$ be $3\times3$ matrices with $\det A=-2$ and $\det B=3$. Find $\det(2A)$, $\det(A^{-1}B^T)$, and $\det(A^3)$.
+(b) (4 pts) Let $A$ and $B$ be $3\times3$ matrices with $\det A=-2$ and $\det B=3$. Find $\det(2A)$, $\det(A^{-1}B^T)$, and $\det(A^3)$.
 
 [work]: # "1.3in"
 
@@ -194,13 +190,7 @@ $$\det=2\cdot(-1)^{4+3}\det\begin{bmatrix}3&0&5\\2&1&-1\\4&-2&7\end{bmatrix}=-2\
 
 Expand the $3\times3$ along row 1: $3\big(1\cdot7-(-1)(-2)\big)-0+5\big(2(-2)-1\cdot4\big)=3(5)+5(-8)=-25$. So $\det=-2(-25)=50$.
 
-(b) Row replacements do not change the determinant ($R_2-2R_1$, $R_3+3R_1$; then $R_3+2R_2$):
-
-$$\begin{bmatrix}1&3&-2\\2&5&-1\\-3&-7&6\end{bmatrix}\sim\begin{bmatrix}1&3&-2\\0&-1&3\\0&2&0\end{bmatrix}\sim\begin{bmatrix}1&3&-2\\0&-1&3\\0&0&6\end{bmatrix}.$$
-
-The determinant of a triangular matrix is the product of its diagonal entries: $1(-1)(6)=-6$.
-
-(c) $\det(2A)=2^3\det A=8(-2)=-16$.
+(b) $\det(2A)=2^3\det A=8(-2)=-16$.
 
 $\det(A^{-1}B^T)=\det(A^{-1})\det(B^T)=\dfrac{1}{\det A}\cdot\det B=\dfrac{3}{-2}=-\dfrac32$ (multiplicative property, and $\det B^T=\det B$).
 
