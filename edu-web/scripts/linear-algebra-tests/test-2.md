@@ -12,7 +12,7 @@
 
 [work]: # "2.0in"
 
-(b) (5 pts) Let $X$ be a $q\times p$ matrix, and let $M=\begin{bmatrix}I_p&0\\X&I_q\end{bmatrix}$. Use block multiplication to find $M^{-1}$, and verify your answer.
+(b) (5 pts) Let $X$ be a $q\times p$ matrix, and let $M=\begin{bmatrix}I_p&0\\X&I_q\end{bmatrix}$. Find $M^{-1}$, and verify your answer.
 
 [work]: # "2.5in"
 
