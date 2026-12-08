@@ -66,7 +66,7 @@ $$A=\begin{bmatrix}1&2&0&-1&0\\-2&-4&1&5&0\\3&6&-1&-6&1\\1&2&2&5&-1\end{bmatrix}
 
 **7. Determinants (10 points).**
 
-(a) (6 pts) Compute $\det\begin{bmatrix}3&0&0&5\\2&1&0&-1\\4&-2&0&7\\1&3&2&0\end{bmatrix}$ by cofactor expansion. Choose the row or column that makes the work shortest.
+(a) (6 pts) Compute $\det\begin{bmatrix}3&0&0&5\\2&1&0&-1\\4&-2&0&7\\1&3&2&0\end{bmatrix}$.
 
 [work]: # "2.2in"
 
@@ -184,7 +184,7 @@ $$\mathbf x=x_2\begin{bmatrix}-2\\1\\0\\0\\0\end{bmatrix}+x_4\begin{bmatrix}1\\0
 
 (d) No. $\operatorname{Col}A$ has dimension $3$, so it is a proper subspace of $\mathbb R^4$ (equivalently, $B$ has no pivot in row 4). $\operatorname{Nul}A$ is a subspace of $\mathbb R^5$, because the solutions of $A\mathbf x=\mathbf 0$ have $5$ entries, one for each column of $A$.
 
-**7.** (a) Column 3 has a single nonzero entry, $a_{43}=2$. Expand down column 3:
+**7.** (a) Any correct method earns full credit. The shortest: column 3 has a single nonzero entry, $a_{43}=2$, so expand down column 3:
 
 $$\det=2\cdot(-1)^{4+3}\det\begin{bmatrix}3&0&5\\2&1&-1\\4&-2&7\end{bmatrix}=-2\det\begin{bmatrix}3&0&5\\2&1&-1\\4&-2&7\end{bmatrix}.$$
 
