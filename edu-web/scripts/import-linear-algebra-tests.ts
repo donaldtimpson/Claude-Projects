@@ -83,7 +83,8 @@ async function main() {
   const dryRun = process.argv.includes("--dry-run");
   const update = process.argv.includes("--update");
   // --only test-2 limits the run to matching files, so an --update can't
-  // clobber admin edits made to earlier tests.
+  // clobber admin edits made to earlier tests. An exact filename wins over the
+  // substring match (test-2.md alone, not practice-test-2.md too).
   const onlyIdx = process.argv.indexOf("--only");
   const only = onlyIdx !== -1 ? process.argv[onlyIdx + 1] : null;
 
@@ -100,7 +101,8 @@ async function main() {
     select: { title: true, createdAt: true },
   });
 
-  for (const cfg of CONFIGS.filter((c) => !only || c.file.includes(only))) {
+  const exact = CONFIGS.some((c) => c.file === only);
+  for (const cfg of CONFIGS.filter((c) => !only || (exact ? c.file === only : c.file.includes(only)))) {
     const { body, solution } = parse(cfg.file);
     // Keep the slot strictly between the two sets (they may be only ~ms apart,
     // so do NOT floor the gap — a floor would overshoot past later sets).
