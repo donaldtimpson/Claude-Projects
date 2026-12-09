@@ -6,131 +6,530 @@
     {
       "type": "title",
       "title": "The Noun in Depth",
-      "subtitle": "Lesson 11 · Gender, Case & Parsing"
+      "subtitle": "Lesson 11 · Gender, Person, Number, Case & Parsing"
     },
     {
       "type": "concept",
       "heading": "Properties of the Noun",
       "bullets": [
-        "A noun has four Properties:  Gender, Person, Number, and Case.",
-        "Gender — whether it names a male, a female, both, or neither.",
-        "Person — whether it is the speaker, spoken to, or spoken of (usually third).",
-        "Number — one, or more than one.   ·   Case — its relation to the other words."
+        "To the noun belong Gender, Person, Number, and Case. These are called its **Properties**.",
+        "Gender — with regard to sex.",
+        "Person — the speaker, the one spoken to, or the one spoken of.",
+        "Number — one, or more than one.",
+        "Case — its relation to other words."
       ]
     },
     {
       "type": "concept",
       "heading": "Gender",
       "bullets": [
-        "Gender is a distinction of nouns with regard to sex.",
-        "Masculine — males:  boy, king, actor.   ·   Feminine — females:  girl, queen, actress.",
-        "Common — either:  parent, child, cousin.   ·   Neuter — neither:  house, book, stone.",
-        "Tell male from female three ways: different words (father/mother), endings (actor/actress), or a joined word (he-goat/she-goat)."
+        "Gender is a distinction of nouns or pronouns with regard to sex.",
+        "Objects are male (*boy*), female (*girl*), or neither (*apple*); their names are classified accordingly.",
+        "Sex belongs to the thing; gender, to its name."
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "The Four Genders",
+      "rows": [
+        {
+          "label": "Masculine",
+          "text": "Denotes males.",
+          "examples": "boy · king · drake"
+        },
+        {
+          "label": "Feminine",
+          "text": "Denotes females.",
+          "examples": "girl · queen · duck"
+        },
+        {
+          "label": "Common",
+          "text": "Denotes either males or females.",
+          "examples": "parent · children · cousin"
+        },
+        {
+          "label": "Neuter",
+          "text": "Denotes neither males nor females.",
+          "examples": "house · apple · stone"
+        }
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Distinguishing Masculine & Feminine",
+      "bullets": [
+        "There are three ways of distinguishing the masculine and feminine genders:",
+        "1. By using different words:  father, mother;  gentleman, lady;  Mr., Mrs.;  Charles, Caroline;  drake, duck;  hart, roe  (male and female deer).",
+        "2. By different terminations:  actor, actress;  executor, executrix;  hero, heroine.",
+        "3. By joining some distinguishing word:  man-servant, maid-servant;  he-bear, she-bear;  landlord, landlady;  merman, mermaid."
       ]
     },
     {
       "type": "practice",
-      "heading": "Practice — What Gender?",
+      "heading": "Practice — What Gender?  (Set 1)",
       "instruction": "Tell the gender of each noun: masculine, feminine, common, or neuter.",
+      "answerInline": true,
       "items": [
-        "boy",
-        "girl",
-        "parent",
-        "house",
-        "actress",
-        "king",
-        "child",
-        "table"
+        "Cart",
+        "Father",
+        "Countess",
+        "Joseph",
+        "Nephew",
+        "Susan",
+        "Milliner",
+        "Aunt"
       ],
       "answers": [
-        "masculine",
-        "feminine",
-        "common",
         "neuter",
+        "masculine",
         "feminine",
         "masculine",
-        "common",
-        "neuter"
-      ]
-    },
-    {
-      "type": "concept",
-      "heading": "Number & Forming Plurals",
-      "bullets": [
-        "Number tells one (singular) or more than one (plural).",
-        "Most add s or es:  book→books, box→boxes.   ·   y after a consonant → ies:  mercy→mercies.",
-        "f or fe → ves:  knife→knives.   ·   o after a consonant → oes:  hero→heroes.",
-        "Irregular:  man→men, ox→oxen, goose→geese, child→children.   ·   Same:  sheep, deer.",
-        "Compounds pluralize the main word:  brothers-in-law, courts-martial."
+        "masculine",
+        "feminine",
+        "common  (in Harvey’s day, usually a woman)",
+        "feminine"
       ]
     },
     {
       "type": "practice",
-      "heading": "Practice — Write the Plural",
-      "instruction": "Write the plural of each noun.",
+      "heading": "Practice — What Gender?  (Set 2)",
+      "instruction": "Tell the gender of each noun: masculine, feminine, common, or neuter.",
+      "answerInline": true,
       "items": [
-        "calf",
-        "hero",
-        "goose",
-        "ox",
-        "mouse",
-        "child",
-        "brother-in-law",
-        "sheep"
+        "Poet",
+        "Duke",
+        "Madam",
+        "Truth",
+        "President",
+        "Empress",
+        "Baker",
+        "Administratrix"
       ],
       "answers": [
-        "calves",
-        "heroes",
-        "geese",
-        "oxen",
-        "mice",
-        "children",
-        "brothers-in-law",
-        "sheep"
+        "masculine  (fem. *poetess*)",
+        "masculine",
+        "feminine",
+        "neuter",
+        "common",
+        "feminine",
+        "common",
+        "feminine  (a woman who settles an estate)"
       ]
     },
     {
-      "type": "definition",
-      "term": "Case",
-      "text": "Case is the relation of a noun or pronoun to the other words in a sentence.",
-      "examples": [
-        "Boys skate.  (subject)",
-        "John’s hat  (ownership)",
-        "Indians hunt buffaloes.  (object)",
-        "four cases: nominative, possessive, objective, absolute"
+      "type": "practice",
+      "heading": "Practice — The Other Gender  (Set 1)",
+      "instruction": "Give the corresponding masculine or feminine for each noun.",
+      "answerInline": true,
+      "items": [
+        "King",
+        "Niece",
+        "Uncle",
+        "Widow",
+        "Francis",
+        "Brother",
+        "Augusta",
+        "Grandfather"
+      ],
+      "answers": [
+        "queen",
+        "nephew",
+        "aunt",
+        "widower",
+        "Frances",
+        "sister",
+        "Augustus",
+        "grandmother"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — The Other Gender  (Set 2)",
+      "instruction": "Give the corresponding masculine or feminine for each noun.",
+      "answerInline": true,
+      "items": [
+        "Count",
+        "Sorcerer",
+        "Female",
+        "Prophet",
+        "Miss Jones",
+        "Mediator",
+        "Hen-sparrow"
+      ],
+      "answers": [
+        "countess",
+        "sorceress",
+        "male",
+        "prophetess",
+        "Mr. Jones  (or Master Jones)",
+        "mediatrix",
+        "cock-sparrow"
       ]
     },
     {
       "type": "concept",
-      "heading": "The Four Cases",
+      "heading": "Person",
       "bullets": [
-        "Nominative — used as the subject or predicate:  “Boys skate.”  “Horses are animals.”",
-        "Possessive — shows ownership:  “John’s hat,” “the sun’s rays.”",
-        "Objective — object of a verb or preposition:  “Indians hunt buffaloes,” “over the bridge.”",
-        "Absolute — used independently:  “James, bring a book.”  “Oh, my son!”"
+        "Person is that property of a noun or pronoun which distinguishes the speaker, the person spoken to, and the person or object spoken of.",
+        "There are three persons:  First (the speaker),  Second (spoken to),  Third (spoken of).",
+        "Most nouns are of the third person:  “The **river** is high.”",
+        "A noun in direct address is of the second:  “**Ellen**, tell your sister.”",
+        "A noun naming the speaker is of the first:  “I, **Paul**, have written it.”"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — What Person?",
+      "instruction": "Tell the person of every noun and pronoun in each sentence.",
+      "items": [
+        "My lesson is learned.",
+        "Have you seen our old friend lately?",
+        "Ellen, tell your sister to come home.",
+        "I saw him on the battle eve.",
+        "They left the plowshare in the mold.",
+        "Your horse is in our barn, Mr. Eckel.",
+        "He left home early in the morning."
+      ],
+      "answers": [
+        "My — first;  lesson — third",
+        "you — second;  our — first;  friend — third",
+        "Ellen, your — second;  sister — third",
+        "I — first;  him, eve — third",
+        "They, plowshare, mold — third",
+        "Your, Mr. Eckel — second;  our — first;  horse, barn — third",
+        "He, home, morning — third"
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Number",
+      "bullets": [
+        "Number is that property of a noun or pronoun which distinguishes one from more than one.",
+        "There are two numbers:  Singular and Plural.",
+        "Number belongs to the word, not to a count of things:  *army* is singular though it names many men."
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Formation of the Plural — Rules 1–5",
+      "rows": [
+        {
+          "label": "1.  Add s",
+          "text": "When the last sound will unite with *s*.",
+          "examples": "book, books · boy, boys · desk, desks"
+        },
+        {
+          "label": "2.  Add es",
+          "text": "When the last sound will not unite with *s*  (after s, sh, ch, x, z).",
+          "examples": "bush, bushes · box, boxes"
+        },
+        {
+          "label": "3.  y → ies",
+          "text": "*y* after a consonant:  change *y* into *i*, and add *es*.",
+          "examples": "mercy, mercies"
+        },
+        {
+          "label": "4.  f → ves",
+          "text": "Some nouns in *f* or *fe* change these endings into *ves*.",
+          "examples": "knife, knives"
+        },
+        {
+          "label": "5.  o → oes",
+          "text": "Most nouns in *o* after a consonant add *es*.",
+          "examples": "cargo, cargoes"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Formation of the Plural — Rules 6–9",
+      "rows": [
+        {
+          "label": "6.  o → os",
+          "text": "Nouns in *o* after a vowel add *s*.",
+          "examples": "folio, folios"
+        },
+        {
+          "label": "7.  Add ’s",
+          "text": "Letters, figures, marks, and signs add *’s*.",
+          "examples": "p’s and q’s · 9’s and 11’s"
+        },
+        {
+          "label": "8.  Proper",
+          "text": "Proper nouns usually add *s* only.  (*Maries*, *Neroes* are sometimes used.)",
+          "examples": "Mary, Marys · Nero, Neros"
+        },
+        {
+          "label": "9.  Foreign",
+          "text": "*us* → *i*;  *um*, *on* → *a*;  *is* → *es* or *ides*;  *a* → *æ* or *ata*;  *x* → *ces* or *ices*.",
+          "examples": "calculus, calculi · arcanum, arcana · thesis, theses · ephemeris, ephemerides"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Formation of the Plural — Rules 10–13",
+      "rows": [
+        {
+          "label": "10.  Irregular",
+          "text": "Some nouns form their plurals irregularly.",
+          "examples": "man, men · ox, oxen · mouse, mice"
+        },
+        {
+          "label": "11.  Alike",
+          "text": "A few nouns are alike in both numbers.",
+          "examples": "sheep · deer · trout · vermin"
+        },
+        {
+          "label": "12.  Compound",
+          "text": "The part described by the rest is generally pluralized.",
+          "examples": "sons-in-law · courts-martial · ox-carts"
+        },
+        {
+          "label": "13.  ful",
+          "text": "Nouns in *ful* add *s* to the singular.",
+          "examples": "handfuls · mouthfuls"
+        }
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Write the Plural  (Set 1)",
+      "instruction": "Write the plural of each noun or sign.",
+      "answerInline": true,
+      "items": [
+        "Tax",
+        "Calf",
+        "Folly",
+        "Chimney",
+        "Embargo",
+        "Studio",
+        "¶",
+        "Tariff"
+      ],
+      "answers": [
+        "taxes",
+        "calves",
+        "follies",
+        "chimneys",
+        "embargoes",
+        "studios",
+        "¶’s",
+        "tariffs"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Write the Plural  (Set 2)",
+      "instruction": "Write the plural of each noun.",
+      "answerInline": true,
+      "items": [
+        "Hoe",
+        "Glory",
+        "Cameo",
+        "Turf",
+        "Reply",
+        "Mischief",
+        "Incubus",
+        "John"
+      ],
+      "answers": [
+        "hoes",
+        "glories",
+        "cameos",
+        "turfs  (or turves)",
+        "replies",
+        "mischiefs",
+        "incubi  (a burden)",
+        "Johns"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Write the Plural  (Set 3)",
+      "instruction": "Write the plural of each word, letter, or sign.",
+      "answerInline": true,
+      "items": [
+        "Tooth",
+        "Woman",
+        "Salmon",
+        "Radix",
+        "Analysis",
+        "Momentum",
+        "Armful",
+        "Wagon-load",
+        "Charles",
+        "b"
+      ],
+      "answers": [
+        "teeth",
+        "women",
+        "salmon",
+        "radices  (or radixes)",
+        "analyses",
+        "momenta  (or momentums)",
+        "armfuls",
+        "wagon-loads",
+        "Charleses",
+        "b’s"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Write the Singular  (Set 1)",
+      "instruction": "Write the singular of each noun.",
+      "answerInline": true,
+      "items": [
+        "Feet",
+        "Oxen",
+        "Genii",
+        "Pence",
+        "Strata",
+        "Mice",
+        "Errata",
+        "Rubies",
+        "Folios",
+        "Geese"
+      ],
+      "answers": [
+        "foot",
+        "ox",
+        "genius  (a spirit)",
+        "penny",
+        "stratum",
+        "mouse",
+        "erratum",
+        "ruby",
+        "folio",
+        "goose"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Write the Singular  (Set 2)",
+      "instruction": "Write the singular of each noun.",
+      "answerInline": true,
+      "items": [
+        "Loaves",
+        "Heroes",
+        "Ellipses",
+        "Valleys",
+        "Badges",
+        "Beauties",
+        "Monkeys",
+        "Judges",
+        "Children",
+        "Horses"
+      ],
+      "answers": [
+        "loaf",
+        "hero",
+        "ellipsis  (or ellipse)",
+        "valley",
+        "badge",
+        "beauty",
+        "monkey",
+        "judge",
+        "child",
+        "horse"
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "One Word, Five Relations",
+      "bullets": [
+        "“The **sun** is shining.” — the subject of a proposition.",
+        "“Every star is a **sun**.” — the predicate.",
+        "“The **sun’s** rays are warm.” — an adjective element, modifying *rays*.",
+        "“We saw the **sun** at noon.” — an objective element, modifying *saw*.",
+        "“Dear is thy light, O **sun**!” — used absolutely: absolved from any grammatical connection.",
+        "These different relations are called **Cases**."
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Case",
+      "bullets": [
+        "Case is the relation of a noun or a pronoun to other words.",
+        "Rem. — The term *case* is also applied to the form of the noun used in that relation.",
+        "There are four cases:  Nominative, Possessive, Objective, and Absolute, or Nominative Absolute.",
+        "Case is told by use, not by look:  *sun* has one spelling in four of the five relations."
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "The Four Cases",
+      "rows": [
+        {
+          "label": "Nominative",
+          "text": "The subject or the predicate of a proposition.",
+          "examples": "**Boys** skate. · Horses are **animals**."
+        },
+        {
+          "label": "Possessive",
+          "text": "Ownership, authorship, origin, or kind.",
+          "examples": "**John’s** hat · **Ray’s** Algebra · the **sun’s** rays · **men’s** clothing"
+        },
+        {
+          "label": "Objective",
+          "text": "The object of a transitive verb in the active voice, or of a preposition.",
+          "examples": "Indians hunt **buffaloes**. · They ran over the **bridge**."
+        },
+        {
+          "label": "Absolute",
+          "text": "Independent of any governing word.",
+          "examples": "Oh, my **son**! · **Soldiers**, attention!"
+        }
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "The Absolute Case — Five Ways",
+      "bullets": [
+        "1. By direct address:  “**James**, bring me a book.”",
+        "2. By exclamation:  “Oh, my **daughter**!”",
+        "3. By pleonasm — named before a sentence that affirms something of it:  “Your **fathers**, where are they?”",
+        "4. With a participle:  “The **sun** being risen.”",
+        "5. By position — as a heading or the superscription of a letter:  “The **Noun**.”  “**M. F. Jones**.”"
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Apposition",
+      "bullets": [
+        "A noun limiting the meaning of another noun denoting the same person or thing, is, by apposition, in the same case.",
+        "“Washington the **general** became Washington the **statesman**.”",
+        "Same thing, same case:  “Henry’s uncle, the **sheriff**, was wounded” — *sheriff* is nominative, like *uncle*.",
+        "Different thing, possessive:  *Henry’s* limits *uncle*, but Henry is not the uncle.",
+        "With a possessive in apposition, the sign goes on the last noun only:  “at Smith the **baker’s**.”"
       ]
     },
     {
       "type": "practice",
       "heading": "Practice — Which Case?",
-      "instruction": "Tell the case of the noun in parentheses: nominative, possessive, objective, or absolute.",
+      "instruction": "Tell the case of the noun in bold: nominative, possessive, objective, or absolute.",
+      "answerInline": true,
       "items": [
-        "Boys skate.  (boys)",
-        "John’s hat is new.  (John’s)",
-        "Indians hunt buffaloes.  (buffaloes)",
-        "James, bring a book.  (James)",
-        "Horses are animals.  (Horses)",
-        "We ran over the bridge.  (bridge)",
-        "The sun’s rays are warm.  (sun’s)",
-        "Oh, my son!  (son)"
+        "The **ship** sank.",
+        "Paris is a **city**.",
+        "John threw a stone at the **dog**.",
+        "The **farmer’s** barn burned.",
+        "**Friends**, hear me.",
+        "The cat caught a **mouse**.",
+        "The **storm** being over, we set out.",
+        "Mr. Lamb the **baker** is ill.",
+        "**Mary’s** brother is my cousin.",
+        "The **prophets**, do they live for ever?"
       ],
       "answers": [
         "nominative",
+        "nominative",
+        "objective",
         "possessive",
+        "absolute",
         "objective",
         "absolute",
         "nominative",
-        "objective",
         "possessive",
         "absolute"
       ]
@@ -139,41 +538,451 @@
       "type": "concept",
       "heading": "Declension",
       "bullets": [
-        "Declension is naming a noun’s forms for number and case.",
-        "Boy — Nom.: boy, boys   ·   Poss.: boy’s, boys’   ·   Obj.: boy, boys.",
-        "Only the possessive changes its spelling; the nominative and objective look alike.",
-        "The nominative absolute has the same form as the nominative."
+        "The Declension of a noun is its variation to denote number and case.",
+        "*Fly* —  Nom. fly, flies  ·  Poss. fly’s, flies’  ·  Obj. fly, flies.",
+        "*Goodness* —  Nom. goodness  ·  Poss. goodness’  ·  Obj. goodness  (no plural).",
+        "Rem. — The nominative absolute case always has the same form as the nominative.",
+        "Of the cases, only the possessive changes the form; nominative and objective must be told by use."
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Decline",
+      "instruction": "Decline each noun:  nominative, possessive, objective — singular and plural.",
+      "items": [
+        "boy",
+        "girl",
+        "farmer",
+        "man",
+        "lady",
+        "child"
+      ],
+      "answers": [
+        "boy, boys · boy’s, boys’ · boy, boys",
+        "girl, girls · girl’s, girls’ · girl, girls",
+        "farmer, farmers · farmer’s, farmers’ · farmer, farmers",
+        "man, men · man’s, men’s · man, men",
+        "lady, ladies · lady’s, ladies’ · lady, ladies",
+        "child, children · child’s, children’s · child, children"
       ]
     },
     {
       "type": "concept",
-      "heading": "Parsing a Noun",
+      "heading": "Parsing",
       "bullets": [
-        "To parse a noun, tell everything about it: part of speech, class, gender, person, number, case, and the rule.",
-        "Order:  noun → common or proper → gender → person → number → case → rule.",
-        "Model — “Wheat is a vegetable.”  Wheat is a noun; common; neuter; third person; singular; nominative case (the subject).",
-        "Parsing simply puts together all the properties you have learned."
+        "Parsing consists",
+        "(1) in naming the part of speech;",
+        "(2) in telling its properties;",
+        "(3) in pointing out its relations to other words;",
+        "(4) in giving the rule for its construction."
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Order of Parsing a Noun",
+      "bullets": [
+        "1. A noun, and why?   2. Common or proper, and why?   3. Gender, and why?",
+        "4. Person, and why?   5. Number, and why?   6. Case, and why?",
+        "7. Rule for construction.",
+        "Every step answers *and why?* — no claim without its reason."
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Rules of Construction — I–IV",
+      "rows": [
+        {
+          "label": "Rule I",
+          "text": "A noun or pronoun used as the subject of a proposition, is in the nominative case."
+        },
+        {
+          "label": "Rule II",
+          "text": "A noun or pronoun used as the predicate of a proposition, is in the nominative case."
+        },
+        {
+          "label": "Rule III",
+          "text": "A noun or pronoun used to limit the meaning of a noun denoting a different person or thing, is in the possessive case."
+        },
+        {
+          "label": "Rule IV",
+          "text": "A noun or pronoun used to limit the meaning of a noun or pronoun by denoting the same person, place, or thing, is in the same case."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Rules of Construction — V–VII",
+      "rows": [
+        {
+          "label": "Rule V",
+          "text": "A noun or pronoun used independently is in the nominative absolute case."
+        },
+        {
+          "label": "Rule VI",
+          "text": "The object of a transitive verb in the active voice, or of its participles, is in the objective case."
+        },
+        {
+          "label": "Rule VII",
+          "text": "The object of a preposition is in the objective case."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Model I",
+      "rows": [
+        {
+          "sentence": "Wheat is a vegetable.",
+          "s": "Wheat",
+          "c": "is",
+          "p": "vegetable",
+          "pmod": "a",
+          "note": "*Wheat* is a noun; it is a name:  common; it can be applied to any one of a kind or class:  neuter gender; it denotes neither males nor females:  third person; it is spoken of:  singular number; it denotes but one:  nominative case; it is used as the subject of the proposition.  Rule I.\n*Vegetable* is a noun; common; neuter; third person; singular number; nominative case; it is used as the predicate of the proposition.  Rule II."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Model II",
+      "rows": [
+        {
+          "sentence": "Henry’s uncle, the sheriff, was wounded.",
+          "s": "uncle",
+          "smod": "Henry’s",
+          "sappo": {
+            "word": "sheriff",
+            "mod": "the"
+          },
+          "p": "was wounded",
+          "note": "*Henry’s* is a noun;  proper; it is the name of a particular person:  masculine gender; it denotes a male:  third person;  singular number;  possessive case; it denotes possession, and modifies *uncle*.  Rule III.\n*Sheriff* is a noun;  common;  masculine gender;  third person;  singular number;  nominative case, in apposition with *uncle*, which it modifies.  Rule IV."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Model III",
+      "rows": [
+        {
+          "sentence": "Samuel, study your lesson with care.",
+          "interj": "Samuel",
+          "s": "(you)",
+          "p": "study",
+          "o": "lesson",
+          "omod": "your",
+          "pmod": [
+            {
+              "prep": "with",
+              "obj": "care"
+            }
+          ],
+          "note": "*Samuel* is a noun;  proper;  masculine gender;  second person; it denotes the person addressed:  singular number;  nominative absolute case; it is used independently.  Rule V.\n*Lesson* is a noun;  common;  neuter;  third person;  singular;  objective case; it is the object of the verb *study*.  Rule VI.\n*Care* is a noun;  common;  neuter;  third person;  singular;  objective case; it is the object of the preposition *with*.  Rule VII."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Nouns — 1 & 2",
+      "rows": [
+        {
+          "sentence": "1.  Borneo is a large island.",
+          "s": "Borneo",
+          "c": "is",
+          "p": "island",
+          "pmod": [
+            "a",
+            "large"
+          ],
+          "note": "*Borneo* — proper, neuter, third, singular;  nominative, the subject:  Rule I.  *island* — common, neuter, third, singular;  nominative, the predicate:  Rule II."
+        },
+        {
+          "sentence": "2.  Our father lives in Washington.",
+          "s": "father",
+          "smod": "Our",
+          "p": "lives",
+          "pmod": [
+            {
+              "prep": "in",
+              "obj": "Washington"
+            }
+          ],
+          "note": "*father* — common, masculine, third, singular;  nominative, the subject:  Rule I.  *Washington* — proper, neuter, third, singular;  objective, the object of *in*:  Rule VII."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Nouns — 3 & 4",
+      "rows": [
+        {
+          "sentence": "3.  John’s dog bit Clarence.",
+          "s": "dog",
+          "smod": "John’s",
+          "p": "bit",
+          "o": "Clarence",
+          "note": "*John’s* — proper, masculine, third, singular;  possessive, modifying *dog*:  Rule III.  *dog* — common noun, common gender, third, singular;  nominative, the subject:  Rule I.  *Clarence* — proper, masculine, third, singular;  objective, the object of *bit*:  Rule VI."
+        },
+        {
+          "sentence": "4.  Johnson’s farm is mortgaged.",
+          "s": "farm",
+          "smod": "Johnson’s",
+          "p": "is mortgaged",
+          "note": "*Johnson’s* — proper, masculine, third, singular;  possessive, modifying *farm*:  Rule III.  *farm* — common, neuter, third, singular;  nominative, the subject:  Rule I."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Nouns — 5 & 6",
+      "rows": [
+        {
+          "sentence": "5.  Mr. Trowel the mason is unwell.",
+          "s": "Mr. Trowel",
+          "sappo": {
+            "word": "mason",
+            "mod": "the"
+          },
+          "c": "is",
+          "p": "unwell",
+          "note": "*Mr. Trowel* — proper, masculine, third, singular;  nominative, the subject:  Rule I.  *mason* — common, masculine, third, singular;  nominative, in apposition with *Mr. Trowel*:  Rule IV."
+        },
+        {
+          "sentence": "6.  O Helen! father is coming.",
+          "interj": "O Helen",
+          "s": "father",
+          "p": "is coming",
+          "note": "*Helen* — proper, feminine, second, singular;  nominative absolute, by direct address:  Rule V.  *father* — common, masculine, third, singular;  nominative, the subject:  Rule I.  *O* is an interjection."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Nouns — 7 & 8",
+      "rows": [
+        {
+          "sentence": "7.  The statue fell from its pedestal.",
+          "s": "statue",
+          "smod": "The",
+          "p": "fell",
+          "pmod": [
+            {
+              "prep": "from",
+              "obj": "pedestal",
+              "mod": "its"
+            }
+          ],
+          "note": "*statue* — common, neuter, third, singular;  nominative, the subject:  Rule I.  *pedestal* — common, neuter, third, singular;  objective, the object of *from*:  Rule VII."
+        },
+        {
+          "sentence": "8.  Gad, a troop shall overcome him.",
+          "interj": "Gad",
+          "s": "troop",
+          "smod": "a",
+          "p": "shall overcome",
+          "o": "him",
+          "note": "*Gad* — proper, masculine, third, singular;  nominative absolute, by pleonasm — named first, then spoken of as *him*:  Rule V.  *troop* — common, neuter, third, singular;  nominative, the subject:  Rule I.  (Genesis 49:19 — Gad, a son of Jacob, is spoken of, not addressed.)"
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Nouns — 9 & 10",
+      "rows": [
+        {
+          "sentence": "9.  Jocko has stolen my spectacles.",
+          "s": "Jocko",
+          "p": "has stolen",
+          "o": "spectacles",
+          "omod": "my",
+          "note": "*Jocko* — proper, masculine, third, singular;  nominative, the subject:  Rule I.  *spectacles* — common, neuter, third, plural;  objective, the object of *has stolen*:  Rule VI."
+        },
+        {
+          "sentence": "10.  Susan’s mother is my aunt.",
+          "s": "mother",
+          "smod": "Susan’s",
+          "c": "is",
+          "p": "aunt",
+          "pmod": "my",
+          "note": "*Susan’s* — proper, feminine, third, singular;  possessive, modifying *mother*:  Rule III.  *mother* — common, feminine, third, singular;  nominative, the subject:  Rule I.  *aunt* — common, feminine, third, singular;  nominative, the predicate:  Rule II."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Nouns — 11",
+      "rows": [
+        {
+          "sentence": "11.  Is the doctor’s office open?",
+          "s": "office",
+          "smod": [
+            {
+              "word": "doctor’s",
+              "mod": "the"
+            }
+          ],
+          "c": "is",
+          "p": "open",
+          "note": "Interrogative.  *office* is the subject;  *open*, the predicate;  *is*, the copula.  *the* modifies *doctor’s*, not *office*.\n*doctor’s* — common noun, common gender, third, singular;  possessive, modifying *office*:  Rule III.  *office* — common, neuter, third, singular;  nominative, the subject:  Rule I."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Nouns — 12 (i)",
+      "intro": "Next to sincerity, remember still / Thou must resolve upon integrity. / God will have all thou hast; thy mind, thy will, / Thy thoughts, thy words, thy works. — Herbert",
+      "rows": [
+        {
+          "sentence": "Next to sincerity, remember still thou must resolve upon integrity.",
+          "s": "(thou)",
+          "p": "remember",
+          "pmod": [
+            "still"
+          ],
+          "o": {
+            "clause": {
+              "s": "Thou",
+              "p": "must resolve",
+              "pmod": [
+                {
+                  "prep": "Next to",
+                  "obj": "sincerity"
+                },
+                {
+                  "prep": "upon",
+                  "obj": "integrity"
+                }
+              ]
+            }
+          },
+          "note": "*Next to sincerity* modifies *must resolve*:  integrity ranks next after sincerity.  *still* = always.\n*sincerity* — common, neuter, third, singular;  objective, the object of *next to*:  Rule VII.  *integrity* — the same;  the object of *upon*:  Rule VII."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Nouns — 12 (ii)",
+      "intro": "Next to sincerity, remember still / Thou must resolve upon integrity. / God will have all thou hast; thy mind, thy will, / Thy thoughts, thy words, thy works. — Herbert",
+      "rows": [
+        {
+          "sentence": "God will have all thou hast; thy mind, thy will, thy thoughts, thy words, thy works.",
+          "s": "God",
+          "p": "will have",
+          "o": "all",
+          "oappo": [
+            {
+              "word": "mind",
+              "mod": "thy"
+            },
+            {
+              "word": "will",
+              "mod": "thy"
+            },
+            {
+              "word": "thoughts",
+              "mod": "thy"
+            },
+            {
+              "word": "words",
+              "mod": "thy"
+            },
+            {
+              "word": "works",
+              "mod": "thy"
+            }
+          ],
+          "oclause": {
+            "s": "thou",
+            "p": "hast",
+            "o": "(that)",
+            "rel": "o"
+          },
+          "note": "*God* — proper, masculine, third, singular;  nominative, the subject:  Rule I.  *mind*, *will*, *thoughts*, *words*, *works* — common, neuter, third;  *thoughts*, *words*, *works* plural, the others singular;  objective, in apposition with *all*:  Rule IV.  *will have* = demands."
+        }
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Correct the Sentences  (Set 1)",
+      "instruction": "Correct each sentence.",
+      "items": [
+        "Jane has two brother-in-laws.",
+        "Storms are interesting phenomenons.",
+        "Three chimnies were on fire.",
+        "The Shaker’s are industrious.",
+        "Did you attend Mr. Chance’ lecture.",
+        "He has quartoes and folioes in his library."
+      ],
+      "answers": [
+        "Jane has two brothers-in-law.",
+        "Storms are interesting phenomena.",
+        "Three chimneys were on fire.",
+        "The Shakers are industrious.",
+        "Did you attend Mr. Chance’s lecture?",
+        "He has quartos and folios in his library.  (*quarto* is an exception to Rule 5.)"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Correct the Sentences  (Set 2)",
+      "instruction": "Correct each sentence.",
+      "items": [
+        "I called at Coleman’s the jeweler’s.",
+        "She is reading in her sister’s Mary’s book.",
+        "The boys coat is torn.",
+        "How many of the Johnson’s were there?",
+        "The mens’ wages should be paid to-day."
+      ],
+      "answers": [
+        "I called at Coleman the jeweler’s.",
+        "She is reading in her sister Mary’s book.",
+        "The boy’s coat is torn.",
+        "How many of the Johnsons were there?",
+        "The men’s wages should be paid to-day."
       ]
     },
     {
       "type": "questions",
+      "heading": "Questions — Gender, Person, Number",
       "items": [
-        "What are the four properties of a noun?",
-        "Name the four genders.",
-        "Name the four cases.",
-        "What case is a subject in?",
-        "What case is the object of a verb or preposition in?",
-        "What is declension?",
-        "What is parsing?"
+        "What belong to nouns?",
+        "What is gender?",
+        "How many genders are there? Define each.",
+        "Give the three ways of distinguishing the masculine and feminine genders.",
+        "What is person? How many persons are there?",
+        "What is number? How many numbers are there?",
+        "Repeat the rules for the formation of the plural."
       ],
       "answers": [
-        "Gender, person, number, and case.",
-        "Masculine, feminine, common, and neuter.",
-        "Nominative, possessive, objective, and absolute.",
-        "The nominative case.",
-        "The objective case.",
-        "Naming a noun’s forms for number and case.",
-        "Telling a word’s part of speech, properties, and use."
+        "Gender, person, number, and case — its properties.",
+        "A distinction of nouns or pronouns with regard to sex.",
+        "Four:  masculine (males), feminine (females), common (either), neuter (neither).",
+        "Different words;  different terminations;  joining a distinguishing word.",
+        "The property that distinguishes the speaker, the one spoken to, and the one spoken of.  Three:  first, second, third.",
+        "The property that distinguishes one from more than one.  Two:  singular (one), plural (more than one).",
+        "Rules 1–13:  s;  es;  y → ies;  f → ves;  o → oes;  vowel + o → os;  ’s;  proper + s;  foreign;  irregular;  alike;  compound;  ful."
+      ]
+    },
+    {
+      "type": "questions",
+      "heading": "Questions — Case, Declension, Parsing",
+      "items": [
+        "What is case? How many cases are there?",
+        "What is the nominative case? The possessive? The objective? The absolute?",
+        "In how many ways may a noun be in the absolute case?",
+        "When is a noun in apposition, and in what case?",
+        "What is declension?",
+        "How is the possessive case singular formed? The possessive plural?",
+        "In what does parsing consist?",
+        "Repeat the order of parsing a noun."
+      ],
+      "answers": [
+        "The relation of a noun or pronoun to other words.  Four:  nominative, possessive, objective, absolute.",
+        "Subject or predicate;  ownership, authorship, origin, or kind;  object of a transitive verb or preposition;  independent of any governing word.",
+        "Five:  direct address, exclamation, pleonasm, with a participle, by position.",
+        "When it limits another noun denoting the same person or thing;  in the same case.",
+        "The variation of a noun to denote number and case.",
+        "Singular: add ’s.  Plural in s: add ’ only;  plural not in s: add ’s.",
+        "Naming the part of speech, telling its properties, pointing out its relations, giving the rule.",
+        "Noun;  common or proper;  gender;  person;  number;  case;  rule — each with its reason."
       ]
     }
   ]

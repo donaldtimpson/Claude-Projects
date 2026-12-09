@@ -330,6 +330,14 @@ def _up(word):
     return _PED + 8 if _is_ncl(word) else _reach(word)
 
 
+def _stilt_x(cl):
+    """Where the pedestal's stilt leaves the clause, relative to its left: the middle,
+    unless phrases hang under the predicate or object there — then under a bare subject."""
+    if any(_is_phrase(m) for k in ("pmod", "omod") for m in _mlist(cl.get(k))) and not cl.get("smod"):
+        return _wslot(cl["s"], None) / 2
+    return _ncl_core_w(cl) / 2
+
+
 def _ncl_svg(left, width, base, x):
     cl = x["clause"]
     lk = _ncl_link(x)
@@ -337,7 +345,7 @@ def _ncl_svg(left, width, base, x):
     cbase = base - _PED
     l, t, m, *_ = _diag_parts(left + lw, cbase, cl["s"], cl.get("p", ""), cl.get("o"),
                               cl.get("c"), cl.get("smod"), cl.get("pmod"), cl.get("omod"))
-    sx = left + lw + _ncl_core_w(cl) / 2
+    sx = left + lw + _stilt_x(cl)
     l = l + m + [f'<line x1="{sx:.0f}" y1="{cbase}" x2="{sx:.0f}" y2="{base}"/>']
     if lk:
         t = t + [f'<text x="{left + lw/2:.0f}" y="{cbase - 7}" text-anchor="middle">{esc(lk)}</text>']
@@ -535,8 +543,15 @@ def _overhang(ws, smod, pmod):
     return max(0, _mods_right(ws / 2, sm) + _MOD_GAP - ws)
 
 
+def _appos(a):
+    """Normalize an object-appositive field (None | str | dict | list) to a list of dicts."""
+    if not a:
+        return []
+    return [_appo(x) for x in (a if isinstance(a, list) else [a])]
+
+
 def _diag_parts(x0, base, s, p, o=None, c=None, smod=None, pmod=None, omod=None,
-                sappo=None):
+                sappo=None, oappo=None):
     """One baseline's SVG fragments, drawn from x0 at baseline y `base`.
     Returns (lines, texts, mods, right edge, {slot: (left, width)}, depth of the
     modifiers below the baseline — 0 when there are none)."""
@@ -584,7 +599,9 @@ def _diag_parts(x0, base, s, p, o=None, c=None, smod=None, pmod=None, omod=None,
         pplan = _plan_pmods(o, pmod, omod)
         wp = _wslot(p, pmod, pplan)
         wo = _wslot(o, omod) if o else 0
-        total = sreg + wp + wo
+        oaps = _appos(oappo) if o else []
+        oap_w = [_w(f"({a['word']})") for a in oaps]
+        total = sreg + wp + wo + sum(oap_w)
         x1, x2 = x0 + sreg, x0 + sreg + wp
         lines += _baseline_svg(base, x0, x0 + total,
                                [(x0, ws, s), (x1, wp, p)] + ([(x2, wo, o)] if o else []))
@@ -601,20 +618,27 @@ def _diag_parts(x0, base, s, p, o=None, c=None, smod=None, pmod=None, omod=None,
             texts += tx
             add_mods(x2, wo, omod, o)
             slots["o"] = (x2, wo)
+            # Appositives of the object, each in parentheses after it, with its own modifier.
+            xa = x2 + wo
+            for a, wa in zip(oaps, oap_w):
+                texts.append(f'<text x="{xa + wa/2:.0f}" y="{texty}" text-anchor="middle">{esc("(" + a["word"] + ")")}</text>')
+                add_mods(xa, wa, a["mod"])
+                xa += wa
 
     right = max(right, x0 + total)
     return lines, texts, mods, right, slots, (low - base if mods else 0)
 
 
 def diagram_svg(s, p, o=None, c=None, smod=None, pmod=None, omod=None, sappo=None,
-                sclause=None, pclause=None, oclause=None, meta=False):
+                sclause=None, pclause=None, oclause=None, meta=False, oappo=None):
     """Reed-Kellogg baseline: subject | predicate | object, or Harvey's copular
     form subject | copula : predicate when `c` is given. `smod`/`pmod`/`omod`
     hang adjective-element modifiers (articles, adjectives, possessives,
     demonstratives) on slants beneath the subject, predicate-noun, or object —
     each a word or a list. `sappo` sets an appositive, drawn in parentheses on
     the baseline beside the subject (modern Reed-Kellogg), with its own modifier
-    on a slant. `sclause`/`pclause`/`oclause` hang a relative clause on its own
+    on a slant; `oappo` does the same after the object (a list sets several, as
+"all (mind) (will)"). `sclause`/`pclause`/`oclause` hang a relative clause on its own
     baseline beneath that slot, a dashed line running from the relative pronoun
     (the clause slot named by "rel") up to its antecedent. An adverbial clause
     names the slot it modifies as "rel" and may set `link`, the connective
@@ -633,11 +657,11 @@ def diagram_svg(s, p, o=None, c=None, smod=None, pmod=None, omod=None, sappo=Non
 
     # Shift the main line right so each clause's relative sits straight beneath
     # its antecedent's left end (the clause may reach left of the main line).
-    *_, slots0, _ = _diag_parts(0, base, s, p, o, c, smod, pmod, omod, sappo)
+    *_, slots0, _ = _diag_parts(0, base, s, p, o, c, smod, pmod, omod, sappo, oappo)
     shift = max([0] + [rel_cx(cl) - (slots0[k][0] + inset)
                        for k, cl in clauses.items() if cl and k in slots0])
     lines, texts, mods, right, slots, has_mods = _diag_parts(
-        shift, base, s, p, o, c, smod, pmod, omod, sappo)
+        shift, base, s, p, o, c, smod, pmod, omod, sappo, oappo)
     bottom = max(70, base + has_mods + 6) if has_mods else 46
     if reach:
         bottom = max(bottom, base + reach + 10)
@@ -688,7 +712,8 @@ def _row_svg(r, meta=False):
     d = diagram_svg(r["s"], r.get("p", ""), r.get("o"), r.get("c"),
                     smod=r.get("smod"), pmod=r.get("pmod"), omod=r.get("omod"),
                     sappo=r.get("sappo"), sclause=r.get("sclause"),
-                    pclause=r.get("pclause"), oclause=r.get("oclause"), meta=True)
+                    pclause=r.get("pclause"), oclause=r.get("oclause"), meta=True,
+                    oappo=r.get("oappo"))
     if r.get("interj"):
         # Harvey: placed "before and a little above the first words in a diagram."
         rise, wi = 24, _w(r["interj"])

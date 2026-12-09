@@ -180,6 +180,17 @@ def _appo(a):
     return {"word": a["word"], "mod": _mlist(a.get("mod"))}
 
 
+def _appos(a):
+    """Normalize an object-appositive field (None | str | dict | list) to a list of dicts."""
+    if not a:
+        return []
+    return [_appo(x) for x in (a if isinstance(a, list) else [a])]
+
+
+def _oappo_w(a):
+    return sum(_slot_w(f"({x['word']})") for x in _appos(a))
+
+
 def _draw_mods(slide, cx, base_y, words):
     """Hang one or more adjective-element modifiers — articles, adjectives,
     possessives, demonstratives — on down-right slants beneath a word centered
@@ -549,8 +560,12 @@ def _draw_ncl(slide, left, width, base, x):
                   omod=cl.get("omod"))
     if lk:
         _diag_word(slide, int(left), int(cbase), int(lw), lk)
-    # The stilt: from the middle of the clause's baseline down to the main line.
-    sx = int(cleft + _ncl_core_w(cl) / 2)
+    # The stilt: from the middle of the clause's baseline down to the main line —
+    # or, when phrases hang under its predicate or object, from under a bare subject.
+    if _has_phrase(cl.get("pmod"), cl.get("omod")) and not cl.get("smod"):
+        sx = int(cleft + _wslot(cl["s"], []) / 2)
+    else:
+        sx = int(cleft + _ncl_core_w(cl) / 2)
     _line(slide, sx, int(cbase), sx, int(base))
 
 
@@ -678,13 +693,14 @@ def _draw_clause(slide, left, base, ante, cl, drop=CLAUSE_DROP, ante_mods=False)
 
 def _draw_diagram(slide, left, top, s, p, o=None, c=None,
                   smod=None, pmod=None, omod=None, sappo=None,
-                  sclause=None, pclause=None, oclause=None):
+                  sclause=None, pclause=None, oclause=None, oappo=None):
     """Baseline subject | predicate | object, or Harvey's copular form
     subject | copula : predicate when `c` is given. `smod`/`pmod`/`omod` hang
     adjective-element modifiers on slants beneath the subject, predicate-noun,
     or object (each a word or a list). `sappo` sets an appositive, drawn in
     parentheses on the baseline beside the subject (modern Reed-Kellogg), with
-    its own modifier on a slant. `sclause`/`pclause`/`oclause` hang a relative
+    its own modifier on a slant; `oappo` does the same after the object (a list
+    sets several, as "all (mind) (will)"). `sclause`/`pclause`/`oclause` hang a relative
     clause beneath that slot (see _draw_clause); the main line shifts right to
     make room for it. Returns the right edge (EMU)."""
     left += _clause_shift(s, p, o, c, sappo, {"s": sclause, "p": pclause, "o": oclause},
@@ -728,7 +744,7 @@ def _draw_diagram(slide, left, top, s, p, o=None, c=None,
     wo = _wslot(o, om) if o else 0
     x1 = left + sreg
     x2 = x1 + wp
-    xend = x2 + wo
+    xend = x2 + wo + (_oappo_w(oappo) if o else 0)
     _baseline(slide, base, left, xend, [(left, ws, s), (x1, wp, p)] + ([(x2, wo, o)] if o else []))
     _line(slide, x1, top_line, x1, base + below)        # subject | predicate (crosses)
     if o:
@@ -740,6 +756,14 @@ def _draw_diagram(slide, left, top, s, p, o=None, c=None,
     _draw_slot_mods(slide, x1, wp, base, pm, p, pplan)
     if o:
         _draw_slot_mods(slide, x2, wo, base, om, o)
+        # Appositives of the object, each in parentheses after it, with its own modifier.
+        xa = x2 + wo
+        for a in _appos(oappo):
+            wa = _slot_w(f"({a['word']})")
+            _diag_word(slide, xa, base, wa, f"({a['word']})")
+            if a["mod"]:
+                _draw_mods(slide, xa + wa / 2, base, a["mod"])
+            xa += wa
     return _hang_clauses(slide, left, base, xend, s, p, o, c, sappo,
                          sclause, pclause, oclause, (sm, pm, om))
 
@@ -999,7 +1023,7 @@ def render_analysis(slide, s, source):
         slots = _slot_layout(r["s"], r.get("p", ""), r.get("o"), r.get("c"), r.get("sappo"), *mods)
         shift = _clause_shift(r["s"], r.get("p", ""), r.get("o"), r.get("c"), r.get("sappo"),
                               {k: r.get(k + "clause") for k in "spo"}, mods)
-        right = max(l + w for l, w in slots.values())
+        right = max(l + w for l, w in slots.values()) + (_oappo_w(r.get("oappo")) if r.get("o") else 0)
         # Word modifiers stepping right from under a slot can run past its end.
         for k, (l, w) in slots.items():
             ms = _mlist({"s": r.get("smod"), "p": r.get("pmod"), "o": r.get("omod")}.get(k))
@@ -1093,7 +1117,7 @@ def _draw_row(slide, left, top, r):
     _draw_diagram(slide, left, top, r["s"], r.get("p", ""), r.get("o"), r.get("c"),
                   smod=r.get("smod"), pmod=r.get("pmod"), omod=r.get("omod"),
                   sappo=r.get("sappo"), sclause=r.get("sclause"),
-                  pclause=r.get("pclause"), oclause=r.get("oclause"))
+                  pclause=r.get("pclause"), oclause=r.get("oclause"), oappo=r.get("oappo"))
 
 
 def _divider_x(r):
