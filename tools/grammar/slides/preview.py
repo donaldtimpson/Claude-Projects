@@ -754,7 +754,8 @@ def members_svg(r):
 
 def render(slide, source, show_answers=False):
     t = slide["type"]
-    foot = f'<div class="foot">{esc(source)}</div>'
+    # The source line sits on the title slide only; on every slide after, it is clutter.
+    foot = f'<div class="foot">{esc(source)}</div>' if t == "title" else ""
     if t == "title":
         st = f'<div class="st">{esc(slide["subtitle"])}</div>' if slide.get("subtitle") else ""
         motto = f'<div class="motto">{esc(_BRAND["motto"])}</div>' if _BRAND.get("motto") else ""

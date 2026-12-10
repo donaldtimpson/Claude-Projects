@@ -778,7 +778,10 @@ def _hang_clauses(slide, left, base, xend, s, p, o, c, sappo, sclause, pclause, 
     return xend
 
 
-def _footer(slide, source):
+def _footer(slide, source, title=False):
+    # The source line sits on the title slide only; on every slide after, it is clutter.
+    if not title:
+        return
     _, tf = _box(slide, MARGIN, SLIDE_H - Inches(0.6),
                  SLIDE_W - 2 * MARGIN, Inches(0.4))
     p = tf.paragraphs[0]
@@ -823,7 +826,7 @@ def render_title(slide, s, source):
         pm.alignment = PP_ALIGN.CENTER
         _run(pm, MOTTO, size=15, color=ACCENT, italic=True)
 
-    _footer(slide, source)
+    _footer(slide, source, title=True)
 
 
 def render_definition(slide, s, source):
