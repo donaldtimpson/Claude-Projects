@@ -941,48 +941,25 @@
     },
     {
       "type": "questions",
-      "heading": "Questions — Gender, Person, Number",
       "items": [
-        "What belong to nouns?",
-        "What is gender?",
-        "How many genders are there? Define each.",
-        "Give the three ways of distinguishing the masculine and feminine genders.",
-        "What is person? How many persons are there?",
-        "What is number? How many numbers are there?",
-        "Repeat the rules for the formation of the plural."
-      ],
-      "answers": [
-        "Gender, person, number, and case — its properties.",
-        "A distinction of nouns or pronouns with regard to sex.",
-        "Four:  masculine (males), feminine (females), common (either), neuter (neither).",
-        "Different words;  different terminations;  joining a distinguishing word.",
-        "The property that distinguishes the speaker, the one spoken to, and the one spoken of.  Three:  first, second, third.",
-        "The property that distinguishes one from more than one.  Two:  singular (one), plural (more than one).",
-        "*s*;  *es* (by sound);  *y* → *ies*;  *f* → *ves*;  *o* → *oes*;  vowel + *o* → *os*;  *’s*;  proper + *s*;  foreign;  irregular;  alike;  compound;  *ful* + *s*."
-      ]
-    },
-    {
-      "type": "questions",
-      "heading": "Questions — Case, Declension, Parsing",
-      "items": [
-        "What is case? How many cases are there?",
-        "What is the nominative case? The possessive? The objective? The absolute?",
+        "What are the properties of a noun?",
+        "What is gender? Name the four genders.",
+        "What is person? What is number?",
+        "What is case? Name the four cases.",
         "In how many ways may a noun be in the absolute case?",
         "When is a noun in apposition, and in what case?",
         "What is declension?",
-        "How is the possessive case singular formed? The possessive plural?",
-        "In what does parsing consist?",
-        "Repeat the order of parsing a noun."
+        "In what does parsing consist?"
       ],
       "answers": [
-        "The relation of a noun or pronoun to other words.  Four:  nominative, possessive, objective, absolute.",
-        "Subject or predicate;  ownership, authorship, origin, or kind;  object of a transitive verb or preposition;  independent of any governing word.",
+        "Gender, person, number, and case.",
+        "A distinction of nouns or pronouns with regard to sex:  masculine, feminine, common, neuter.",
+        "Person distinguishes the speaker, the one spoken to, and the one spoken of;  number, one from more than one.",
+        "The relation of a noun or pronoun to other words:  nominative, possessive, objective, absolute.",
         "Five:  direct address, exclamation, pleonasm, with a participle, by position.",
         "When it limits another noun denoting the same person or thing;  in the same case.",
         "The variation of a noun to denote number and case.",
-        "Singular: add ’s.  Plural in s: add ’ only;  plural not in s: add ’s.",
-        "Naming the part of speech, telling its properties, pointing out its relations, giving the rule.",
-        "Noun;  common or proper;  gender;  person;  number;  case;  rule — each with its reason."
+        "Naming the part of speech, telling its properties, pointing out its relations, giving the rule."
       ]
     }
   ]
