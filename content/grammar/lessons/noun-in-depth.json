@@ -697,19 +697,8 @@
     },
     {
       "type": "analysis",
-      "heading": "Analyze, and Parse the Nouns — 1 & 2",
+      "heading": "Analyze, and Parse the Nouns — 2",
       "rows": [
-        {
-          "sentence": "1.  Borneo is a large island.",
-          "s": "Borneo",
-          "c": "is",
-          "p": "island",
-          "pmod": [
-            "a",
-            "large"
-          ],
-          "note": "*Borneo* — proper, neuter, third, singular;  nominative, the subject:  Rule I.  *island* — common, neuter, third, singular;  nominative, the predicate:  Rule II."
-        },
         {
           "sentence": "2.  Our father lives in Washington.",
           "s": "father",
@@ -721,73 +710,33 @@
               "obj": "Washington"
             }
           ],
-          "note": "*father* — common, masculine, third, singular;  nominative, the subject:  Rule I.  *Washington* — proper, neuter, third, singular;  objective, the object of *in*:  Rule VII."
+          "parse": [
+            [
+              "father",
+              "common",
+              "masculine",
+              "third",
+              "singular",
+              "nominative — the subject",
+              "I"
+            ],
+            [
+              "Washington",
+              "proper",
+              "neuter",
+              "third",
+              "singular",
+              "objective — object of *in*",
+              "VII"
+            ]
+          ]
         }
       ]
     },
     {
       "type": "analysis",
-      "heading": "Analyze, and Parse the Nouns — 3 & 4",
+      "heading": "Analyze, and Parse the Nouns — 8",
       "rows": [
-        {
-          "sentence": "3.  John’s dog bit Clarence.",
-          "s": "dog",
-          "smod": "John’s",
-          "p": "bit",
-          "o": "Clarence",
-          "note": "*John’s* — proper, masculine, third, singular;  possessive, modifying *dog*:  Rule III.  *dog* — common noun, common gender, third, singular;  nominative, the subject:  Rule I.  *Clarence* — proper, masculine, third, singular;  objective, the object of *bit*:  Rule VI."
-        },
-        {
-          "sentence": "4.  Johnson’s farm is mortgaged.",
-          "s": "farm",
-          "smod": "Johnson’s",
-          "p": "is mortgaged",
-          "note": "*Johnson’s* — proper, masculine, third, singular;  possessive, modifying *farm*:  Rule III.  *farm* — common, neuter, third, singular;  nominative, the subject:  Rule I."
-        }
-      ]
-    },
-    {
-      "type": "analysis",
-      "heading": "Analyze, and Parse the Nouns — 5 & 6",
-      "rows": [
-        {
-          "sentence": "5.  Mr. Trowel the mason is unwell.",
-          "s": "Mr. Trowel",
-          "sappo": {
-            "word": "mason",
-            "mod": "the"
-          },
-          "c": "is",
-          "p": "unwell",
-          "note": "*Mr. Trowel* — proper, masculine, third, singular;  nominative, the subject:  Rule I.  *mason* — common, masculine, third, singular;  nominative, in apposition with *Mr. Trowel*:  Rule IV."
-        },
-        {
-          "sentence": "6.  O Helen! father is coming.",
-          "interj": "O Helen",
-          "s": "father",
-          "p": "is coming",
-          "note": "*Helen* — proper, feminine, second, singular;  nominative absolute, by direct address:  Rule V.  *father* — common, masculine, third, singular;  nominative, the subject:  Rule I.  *O* is an interjection."
-        }
-      ]
-    },
-    {
-      "type": "analysis",
-      "heading": "Analyze, and Parse the Nouns — 7 & 8",
-      "rows": [
-        {
-          "sentence": "7.  The statue fell from its pedestal.",
-          "s": "statue",
-          "smod": "The",
-          "p": "fell",
-          "pmod": [
-            {
-              "prep": "from",
-              "obj": "pedestal",
-              "mod": "its"
-            }
-          ],
-          "note": "*statue* — common, neuter, third, singular;  nominative, the subject:  Rule I.  *pedestal* — common, neuter, third, singular;  objective, the object of *from*:  Rule VII."
-        },
         {
           "sentence": "8.  Gad, a troop shall overcome him.",
           "interj": "Gad",
@@ -795,13 +744,33 @@
           "smod": "a",
           "p": "shall overcome",
           "o": "him",
-          "note": "*Gad* — proper, masculine, third, singular;  nominative absolute, by pleonasm — named first, then spoken of as *him*:  Rule V.  *troop* — common, neuter, third, singular;  nominative, the subject:  Rule I.  (Genesis 49:19 — Gad, a son of Jacob, is spoken of, not addressed.)"
+          "parse": [
+            [
+              "Gad",
+              "proper",
+              "masculine",
+              "third",
+              "singular",
+              "absolute — by pleonasm",
+              "V"
+            ],
+            [
+              "troop",
+              "common",
+              "neuter",
+              "third",
+              "singular",
+              "nominative — the subject",
+              "I"
+            ]
+          ],
+          "note": "*Gad* is named first, then spoken of as *him* (Genesis 49:19) — not addressed, so third person."
         }
       ]
     },
     {
       "type": "analysis",
-      "heading": "Analyze, and Parse the Nouns — 9 & 10",
+      "heading": "Analyze, and Parse the Nouns — 9",
       "rows": [
         {
           "sentence": "9.  Jocko has stolen my spectacles.",
@@ -809,8 +778,34 @@
           "p": "has stolen",
           "o": "spectacles",
           "omod": "my",
-          "note": "*Jocko* — proper, masculine, third, singular;  nominative, the subject:  Rule I.  *spectacles* — common, neuter, third, plural;  objective, the object of *has stolen*:  Rule VI."
-        },
+          "parse": [
+            [
+              "Jocko",
+              "proper",
+              "masculine",
+              "third",
+              "singular",
+              "nominative — the subject",
+              "I"
+            ],
+            [
+              "spectacles",
+              "common",
+              "neuter",
+              "third",
+              "plural",
+              "objective — object of *has stolen*",
+              "VI"
+            ]
+          ],
+          "note": "*spectacles* (eyeglasses) is plural, though it names one thing."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Nouns — 10",
+      "rows": [
         {
           "sentence": "10.  Susan’s mother is my aunt.",
           "s": "mother",
@@ -818,7 +813,35 @@
           "c": "is",
           "p": "aunt",
           "pmod": "my",
-          "note": "*Susan’s* — proper, feminine, third, singular;  possessive, modifying *mother*:  Rule III.  *mother* — common, feminine, third, singular;  nominative, the subject:  Rule I.  *aunt* — common, feminine, third, singular;  nominative, the predicate:  Rule II."
+          "parse": [
+            [
+              "Susan’s",
+              "proper",
+              "feminine",
+              "third",
+              "singular",
+              "possessive — modifies *mother*",
+              "III"
+            ],
+            [
+              "mother",
+              "common",
+              "feminine",
+              "third",
+              "singular",
+              "nominative — the subject",
+              "I"
+            ],
+            [
+              "aunt",
+              "common",
+              "feminine",
+              "third",
+              "singular",
+              "nominative — the predicate",
+              "II"
+            ]
+          ]
         }
       ]
     },
@@ -837,14 +860,33 @@
           ],
           "c": "is",
           "p": "open",
-          "note": "Interrogative.  *office* is the subject;  *open*, the predicate;  *is*, the copula.  *the* modifies *doctor’s*, not *office*.\n*doctor’s* — common noun, common gender, third, singular;  possessive, modifying *office*:  Rule III.  *office* — common, neuter, third, singular;  nominative, the subject:  Rule I."
+          "parse": [
+            [
+              "doctor’s",
+              "common",
+              "common",
+              "third",
+              "singular",
+              "possessive — modifies *office*",
+              "III"
+            ],
+            [
+              "office",
+              "common",
+              "neuter",
+              "third",
+              "singular",
+              "nominative — the subject",
+              "I"
+            ]
+          ],
+          "note": "*the* modifies *doctor’s*, not *office*."
         }
       ]
     },
     {
       "type": "analysis",
       "heading": "Analyze, and Parse the Nouns — 12 (i)",
-      "intro": "Next to sincerity, remember still / Thou must resolve upon integrity. / God will have all thou hast; thy mind, thy will, / Thy thoughts, thy words, thy works. — Herbert",
       "rows": [
         {
           "sentence": "Next to sincerity, remember still thou must resolve upon integrity.",
@@ -869,14 +911,33 @@
               ]
             }
           },
-          "note": "*Next to sincerity* modifies *must resolve*:  integrity ranks next after sincerity.  *still* = always.\n*sincerity* — common, neuter, third, singular;  objective, the object of *next to*:  Rule VII.  *integrity* — the same;  the object of *upon*:  Rule VII."
+          "parse": [
+            [
+              "sincerity",
+              "common",
+              "neuter",
+              "third",
+              "singular",
+              "objective — object of *next to*",
+              "VII"
+            ],
+            [
+              "integrity",
+              "common",
+              "neuter",
+              "third",
+              "singular",
+              "objective — object of *upon*",
+              "VII"
+            ]
+          ],
+          "note": "*still* = always.  *Next to sincerity* modifies *must resolve*."
         }
       ]
     },
     {
       "type": "analysis",
       "heading": "Analyze, and Parse the Nouns — 12 (ii)",
-      "intro": "Next to sincerity, remember still / Thou must resolve upon integrity. / God will have all thou hast; thy mind, thy will, / Thy thoughts, thy words, thy works. — Herbert",
       "rows": [
         {
           "sentence": "God will have all thou hast; thy mind, thy will, thy thoughts, thy words, thy works.",
@@ -911,7 +972,36 @@
             "o": "(that)",
             "rel": "o"
           },
-          "note": "*God* — proper, masculine, third, singular;  nominative, the subject:  Rule I.  *mind*, *will*, *thoughts*, *words*, *works* — common, neuter, third;  *thoughts*, *words*, *works* plural, the others singular;  objective, in apposition with *all*:  Rule IV.  *will have* = demands."
+          "parse": [
+            [
+              "God",
+              "proper",
+              "masculine",
+              "third",
+              "singular",
+              "nominative — the subject",
+              "I"
+            ],
+            [
+              "mind, will",
+              "common",
+              "neuter",
+              "third",
+              "singular",
+              "objective — in apposition with *all*",
+              "IV"
+            ],
+            [
+              "thoughts, words, works",
+              "common",
+              "neuter",
+              "third",
+              "plural",
+              "objective — in apposition with *all*",
+              "IV"
+            ]
+          ],
+          "note": "*will have* = demands."
         }
       ]
     },

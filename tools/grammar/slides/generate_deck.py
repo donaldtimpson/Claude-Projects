@@ -1043,7 +1043,10 @@ def render_analysis(slide, s, source):
         ny = y + _row_h(r0) - Inches(0.2)
         _, tfs = _box(slide, MARGIN, ny, SLIDE_W - 2 * MARGIN, Inches(0.5))
         _richrun(tfs.paragraphs[0], r0["sentence"], size=20, color=ACCENT, bold=True)
-        _parse_table(slide, ny + Inches(0.6), r0["parse"])
+        end = _parse_table(slide, ny + Inches(0.6), r0["parse"])
+        if r0.get("note"):
+            _, tfn = _box(slide, MARGIN, end + Inches(0.12), SLIDE_W - 2 * MARGIN, Inches(0.5))
+            _richrun(tfn.paragraphs[0], r0["note"], size=17, color=INK)
         return
     if len(rows) == 1 and note_w < Inches(5.0):
         # Too wide to share the row:  the note goes beneath the diagram, across the slide.
@@ -1096,18 +1099,25 @@ def _parse_table(slide, top, rows):
     xs = [MARGIN]
     for w in PARSE_W:
         xs.append(xs[-1] + Inches(w))
-    hh, rh = Inches(0.42), Inches(0.52)
+    hh, rh1, line = Inches(0.42), Inches(0.52), Inches(0.31)
+    chw = Inches(0.118)        # approx width per character at 19pt
+
+    def lines(cell, w):
+        return max(1, -(-len(re.sub(r"\*", "", cell)) * chw // int(Inches(w) - Inches(0.15))))
     for x, h in zip(xs, PARSE_COLS):
         _, tf = _box(slide, x, top, Inches(2), hh)
         _run(tf.paragraphs[0], h.upper(), size=13, color=ACCENT, bold=True)
     _rule(slide, top + hh, left=MARGIN, width=xs[-1] - MARGIN, thickness=Pt(1.25), color=MUTED)
-    for i, row in enumerate(rows):
-        y = top + hh + Inches(0.06) + rh * i
+    y = top + hh + Inches(0.06)
+    for row in rows:
+        rh = rh1 + line * (max(lines(c, w) for c, w in zip(row, PARSE_W)) - 1)
         for j, (x, cell) in enumerate(zip(xs, row)):
             _, tf = _box(slide, x, y, Inches(PARSE_W[j]), rh)
             tf.vertical_anchor = MSO_ANCHOR.MIDDLE
             _richrun(tf.paragraphs[0], cell, size=19, color=ACCENT if j == 0 else INK, bold=j == 0)
         _rule(slide, y + rh, left=MARGIN, width=xs[-1] - MARGIN, thickness=Pt(0.5), color=MUTED)
+        y += rh
+    return y
 
 
 def _row_h(r):

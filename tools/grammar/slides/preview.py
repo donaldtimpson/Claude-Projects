@@ -127,10 +127,12 @@ ol.q.tight li { font-size: 22px; line-height: 1.2; margin-bottom: 5px; }
 .arows.wide .adiag svg { max-width:100%; max-height:270px; height:auto; }
 .arows.wide .anote { font-size:15.5px; line-height:1.35; }
 .anote .asent.big { font-size:20px; }
+.pnote { font-size:17px; margin-top:10px; }
 .ptable { border-collapse:collapse; margin-top:10px; font-size:20px; width:100%; }
 .ptable th { color:var(--accent); font-weight:700; text-align:left; font-size:15px;
              letter-spacing:.08em; text-transform:uppercase; padding:4px 14px 6px 0;
              border-bottom:1.5px solid var(--muted); }
+.ptable.tight { font-size:18px; } .ptable.tight td { padding:4px 12px 4px 0; }
 .ptable td { padding:7px 14px 7px 0; border-bottom:1px solid color-mix(in srgb, var(--muted) 35%, transparent); }
 .ptable td:first-child { color:var(--accent); font-weight:700; }
 """
@@ -835,7 +837,10 @@ def render(slide, source, show_answers=False):
                 head = "".join(f"<th>{h}</th>" for h in PARSE_COLS)
                 body = "".join("<tr>" + "".join(f"<td>{fmt(c)}</td>" for c in row) + "</tr>"
                                for row in r["parse"])
-                note = f'<table class="ptable"><tr>{head}</tr>{body}</table>'
+                tight = " tight" if len(r["parse"]) > 2 and sh > 120 else ""
+                note = f'<table class="ptable{tight}"><tr>{head}</tr>{body}</table>'
+                if r.get("note"):
+                    note += f'<div class="pnote">{fmt(r["note"])}</div>'
             else:
                 note = f'<div>{fmt(r["note"])}</div>'
             rows += (f'<div class="arow"><div class="adiag">{svg}</div>'
