@@ -537,27 +537,27 @@
       "rows": [
         {
           "label": "Noun",
-          "text": "Is it a noun? Why?"
+          "text": "Is it a noun?"
         },
         {
           "label": "Class",
-          "text": "Common or proper? Why?"
+          "text": "Common or proper?"
         },
         {
           "label": "Gender",
-          "text": "Masculine, feminine, common, or neuter? Why?"
+          "text": "Masculine, feminine, common, or neuter?"
         },
         {
           "label": "Person",
-          "text": "First, second, or third? Why?"
+          "text": "First, second, or third?"
         },
         {
           "label": "Number",
-          "text": "Singular or plural? Why?"
+          "text": "Singular or plural?"
         },
         {
           "label": "Case",
-          "text": "Nominative, possessive, objective, or absolute? Why?"
+          "text": "Nominative, possessive, objective, or absolute?"
         },
         {
           "label": "Rule",
