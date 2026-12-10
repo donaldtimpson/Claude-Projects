@@ -896,6 +896,7 @@ def _practice_item_columns(slide, s, answers):
     good for long sentences with a one-word answer)."""
     items = s["items"]
     inline = s.get("answerInline", False)
+    dense = len(items) > 12          # a long list of single words: tighter rows, taller box
     mid = (len(items) + 1) // 2
     cols = [items[:mid], items[mid:]]
     gap = Inches(0.3)                         # tighter gap between columns
@@ -903,13 +904,13 @@ def _practice_item_columns(slide, s, answers):
     col_w = (usable - gap) / 2
     for ci, col in enumerate(cols):
         left = MARGIN + ci * (col_w + gap)
-        _, tf = _box(slide, left, Inches(3.1), col_w, Inches(3.5))
+        _, tf = _box(slide, left, Inches(3.1), col_w, Inches(3.9 if dense else 3.5))
         first = True
         for i, it in enumerate(col):
             n = ci * mid + i + 1
             p = tf.paragraphs[0] if first else tf.add_paragraph()
             first = False
-            p.space_after = Pt(10 if (not answers or inline) else 4)
+            p.space_after = Pt(4 if dense else 10 if (not answers or inline) else 4)
             _run(p, f"{n}.  ", size=22, color=ACCENT, bold=True)
             _richrun(p, it, size=22, color=INK)
             if answers and n - 1 < len(answers):

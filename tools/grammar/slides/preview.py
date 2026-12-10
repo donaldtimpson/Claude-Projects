@@ -85,6 +85,7 @@ ul.b li:before { content: "•"; color: var(--accent); font-weight: 700;
 /* practice items: numbered, no bullet; sizes match the .pptx (22pt items, 20pt answers) */
 ul.nb li { font-size: 22px; line-height: 1.3; margin-bottom: 10px; padding-left: 0; }
 ul.nb li:before { content: none; }
+ul.nb.dense li { margin-bottom: 4px; }   /* a long list of single words (> 12 items) */
 .instr { color: var(--muted); font-style: italic; font-size: 18px; margin: 0 0 20px; }
 .ansline { color: var(--answer); font-weight: 700; font-size: 20px; line-height: 1.25; margin-top: 2px; padding-left: 22px; }
 .qans { color: var(--answer); font-weight: 700; font-size: 20px; margin-left: 4px; }
@@ -803,8 +804,9 @@ def render(slide, source, show_answers=False):
                             ans = f'<div class="ansline">{fmt(answers[n-1])}</div>'
                     out += f'<li><b style="color:var(--accent)">{n}.</b> {fmt(it)}{ans}</li>'
                 return out
-            left = f'<ul class="b nb">{col(1, items[:mid])}</ul>'
-            right = f'<ul class="b nb">{col(mid+1, items[mid:])}</ul>'
+            nb = "b nb dense" if len(items) > 12 else "b nb"
+            left = f'<ul class="{nb}">{col(1, items[:mid])}</ul>'
+            right = f'<ul class="{nb}">{col(mid+1, items[mid:])}</ul>'
             body = f'<div class="cols">{left}{right}</div>'
         return f'<section class="slide">{tag}{head}{body}{foot}</section>'
     if t == "analysis":
