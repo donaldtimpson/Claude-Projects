@@ -210,52 +210,91 @@
       ]
     },
     {
-      "type": "concept",
-      "heading": "Plurals — Review from Lesson 2",
-      "bullets": [
-        "Add *s*;  or *es* when the last sound will not unite with *s*  (Rules 1–2):  books,  boxes.",
-        "*y* after a consonant → *ies*  (Rule 3):  mercies;  after a vowel, just *s*:  days.",
-        "*f* or *fe* → *ves* in some nouns  (Rule 4):  knives — but roofs,  chiefs.",
-        "Most nouns in *o* after a consonant → *oes*;  after a vowel, *os*  (Rules 5–6):  cargoes,  cuckoos.",
-        "Letters, figures, and signs add *’s*  (Rule 7):  p’s and q’s,  9’s.",
-        "Irregular, or alike in both numbers  (Rules 10–11):  men,  oxen;  sheep,  deer,  trout.",
-        "Compounds pluralize the chief word  (Rule 12):  sons-in-law,  passers-by."
+      "type": "table",
+      "heading": "Formation of the Plural — Rules 1–5",
+      "rows": [
+        {
+          "label": "1.  Add s",
+          "text": "When the last sound will unite with *s*.",
+          "examples": "book, books · boy, boys · day, days"
+        },
+        {
+          "label": "2.  Add es",
+          "text": "When the last sound will not unite with *s* — the sound, not the letter.",
+          "examples": "bush, bushes · box, boxes · but stomach, stomachs"
+        },
+        {
+          "label": "3.  y → ies",
+          "text": "*y* after a consonant:  change *y* into *i*, and add *es*.",
+          "examples": "mercy, mercies"
+        },
+        {
+          "label": "4.  f → ves",
+          "text": "Some nouns in *f* or *fe* change these endings into *ves*.",
+          "examples": "knife, knives · but roof, roofs"
+        },
+        {
+          "label": "5.  o → oes",
+          "text": "Most nouns in *o* after a consonant add *es*.",
+          "examples": "cargo, cargoes · but piano, pianos"
+        }
       ]
     },
     {
       "type": "table",
-      "heading": "Plurals — Going Further",
+      "heading": "Formation of the Plural — Rules 6–9",
       "rows": [
         {
-          "label": "By sound",
-          "text": "Rules 1–2 go by the last *sound*, not the last letter.",
-          "examples": "church, churches · but stomach (a *k* sound), stomachs"
+          "label": "6.  o → os",
+          "text": "Nouns in *o* after a vowel add *s*.",
+          "examples": "folio, folios"
         },
         {
-          "label": "Proper",
-          "text": "Proper nouns usually add *s* only  (Rule 8).",
-          "examples": "Mary, Marys · Nero, Neros  (*y*, *o* unchanged;  *Maries*, *Neroes* sometimes used)"
+          "label": "7.  Add ’s",
+          "text": "Letters, figures, marks, and signs add *’s*.",
+          "examples": "p’s and q’s · 9’s and 11’s"
         },
         {
-          "label": "Foreign",
-          "text": "*us* → *i*;  *um*, *on* → *a*;  *is* → *es* or *ides*;  *a* → *æ* or *ata*;  *x* → *ces* or *ices*  (Rule 9).",
+          "label": "8.  Proper",
+          "text": "Proper nouns usually add *s* only.  (*Maries*, *Neroes* are sometimes used.)",
+          "examples": "Mary, Marys · Nero, Neros"
+        },
+        {
+          "label": "9.  Foreign",
+          "text": "*us* → *i*;  *um*, *on* → *a*;  *is* → *es* or *ides*;  *a* → *æ* or *ata*;  *x* → *ces* or *ices*.",
           "examples": "calculus, calculi · arcanum, arcana · thesis, theses · ephemeris, ephemerides"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Formation of the Plural — Rules 10–13",
+      "rows": [
+        {
+          "label": "10.  Irregular",
+          "text": "Some nouns form their plurals irregularly.",
+          "examples": "man, men · ox, oxen · mouse, mice"
         },
         {
-          "label": "Compound",
-          "text": "The chief word is the part described by the rest  (Rule 12).",
-          "examples": "ox-carts  (carts, not oxen) · courts-martial"
+          "label": "11.  Alike",
+          "text": "A few nouns are alike in both numbers.",
+          "examples": "sheep · deer · trout · vermin"
         },
         {
-          "label": "ful",
-          "text": "Nouns in *ful* add *s* to the whole  (Rule 13).",
+          "label": "12.  Compound",
+          "text": "The part described by the rest is generally pluralized.",
+          "examples": "sons-in-law · courts-martial · ox-carts  (carts, not oxen)"
+        },
+        {
+          "label": "13.  ful",
+          "text": "Nouns in *ful* add *s* to the singular.",
           "examples": "handfuls · mouthfuls  (not handsful)"
         }
       ]
     },
     {
       "type": "practice",
-      "heading": "Practice — Write the Plural  (Review 1)",
+      "heading": "Practice — Write the Plural  (Set 1)",
       "instruction": "Write the plural of each noun.",
       "answerInline": true,
       "items": [
@@ -281,7 +320,7 @@
     },
     {
       "type": "practice",
-      "heading": "Practice — Write the Plural  (Review 2)",
+      "heading": "Practice — Write the Plural  (Set 2)",
       "instruction": "Write the plural of each noun.",
       "answerInline": true,
       "items": [
@@ -307,7 +346,7 @@
     },
     {
       "type": "practice",
-      "heading": "Practice — Harder Plurals",
+      "heading": "Practice — Write the Plural  (Set 3)",
       "instruction": "Write the plural of each word, letter, or sign.",
       "answerInline": true,
       "items": [
