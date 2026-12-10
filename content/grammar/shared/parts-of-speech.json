@@ -7,7 +7,7 @@
     {"label": "Pronoun", "text": "Used instead of a noun.", "example": "his"},
     {"label": "Verb", "text": "Expresses action, being, or state.", "example": "worked"},
     {"label": "Adjective", "text": "Describes or defines a noun.", "example": "the · old"},
-    {"label": "Adverb", "text": "Modifies a verb, an adjective, a participle, or an adverb.", "example": "happily"},
+    {"label": "Adverb", "text": "Modifies a verb, an adjective, or an adverb.", "example": "happily"},
     {"label": "Preposition", "text": "Shows the relation between its object and some other word.", "example": "in"},
     {"label": "Conjunction", "text": "Connects words, phrases, clauses, and members.", "example": "and"},
     {"label": "Interjection", "text": "Denotes some sudden or strong emotion.", "example": "Oh"}
