@@ -532,13 +532,37 @@
       ]
     },
     {
-      "type": "concept",
+      "type": "table",
       "heading": "Order of Parsing a Noun",
-      "bullets": [
-        "1. A noun, and why?   2. Common or proper, and why?   3. Gender, and why?",
-        "4. Person, and why?   5. Number, and why?   6. Case, and why?",
-        "7. Rule for construction.",
-        "Every step answers *and why?* — no claim without its reason."
+      "rows": [
+        {
+          "label": "Noun",
+          "text": "Is it a noun? Why?"
+        },
+        {
+          "label": "Class",
+          "text": "Common or proper? Why?"
+        },
+        {
+          "label": "Gender",
+          "text": "Masculine, feminine, common, or neuter? Why?"
+        },
+        {
+          "label": "Person",
+          "text": "First, second, or third? Why?"
+        },
+        {
+          "label": "Number",
+          "text": "Singular or plural? Why?"
+        },
+        {
+          "label": "Case",
+          "text": "Nominative, possessive, objective, or absolute? Why?"
+        },
+        {
+          "label": "Rule",
+          "text": "Which rule governs its construction?"
+        }
       ]
     },
     {
