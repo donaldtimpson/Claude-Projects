@@ -587,7 +587,26 @@
           "c": "is",
           "p": "vegetable",
           "pmod": "a",
-          "note": "*Wheat* is a noun; it is a name:  common; it can be applied to any one of a kind or class:  neuter gender; it denotes neither males nor females:  third person; it is spoken of:  singular number; it denotes but one:  nominative case; it is used as the subject of the proposition.  Rule I.\n*Vegetable* is a noun; common; neuter; third person; singular number; nominative case; it is used as the predicate of the proposition.  Rule II."
+          "parse": [
+            [
+              "Wheat",
+              "common",
+              "neuter",
+              "third",
+              "singular",
+              "nominative — the subject",
+              "I"
+            ],
+            [
+              "vegetable",
+              "common",
+              "neuter",
+              "third",
+              "singular",
+              "nominative — the predicate",
+              "II"
+            ]
+          ]
         }
       ]
     },
@@ -604,7 +623,26 @@
             "mod": "the"
           },
           "p": "was wounded",
-          "note": "*Henry’s* is a noun;  proper; it is the name of a particular person:  masculine gender; it denotes a male:  third person;  singular number;  possessive case; it denotes possession, and modifies *uncle*.  Rule III.\n*Sheriff* is a noun;  common;  masculine gender;  third person;  singular number;  nominative case, in apposition with *uncle*, which it modifies.  Rule IV."
+          "parse": [
+            [
+              "Henry’s",
+              "proper",
+              "masculine",
+              "third",
+              "singular",
+              "possessive — modifies *uncle*",
+              "III"
+            ],
+            [
+              "sheriff",
+              "common",
+              "masculine",
+              "third",
+              "singular",
+              "nominative — in apposition with *uncle*",
+              "IV"
+            ]
+          ]
         }
       ]
     },
@@ -625,7 +663,35 @@
               "obj": "care"
             }
           ],
-          "note": "*Samuel* is a noun;  proper;  masculine gender;  second person; it denotes the person addressed:  singular number;  nominative absolute case; it is used independently.  Rule V.\n*Lesson* is a noun;  common;  neuter;  third person;  singular;  objective case; it is the object of the verb *study*.  Rule VI.\n*Care* is a noun;  common;  neuter;  third person;  singular;  objective case; it is the object of the preposition *with*.  Rule VII."
+          "parse": [
+            [
+              "Samuel",
+              "proper",
+              "masculine",
+              "second",
+              "singular",
+              "absolute — used independently",
+              "V"
+            ],
+            [
+              "lesson",
+              "common",
+              "neuter",
+              "third",
+              "singular",
+              "objective — object of *study*",
+              "VI"
+            ],
+            [
+              "care",
+              "common",
+              "neuter",
+              "third",
+              "singular",
+              "objective — object of *with*",
+              "VII"
+            ]
+          ]
         }
       ]
     },

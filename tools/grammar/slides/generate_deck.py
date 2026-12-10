@@ -1037,6 +1037,14 @@ def render_analysis(slide, s, source):
     note_x = max(MARGIN + Inches(5.3), MARGIN + Inches(0.55) + max(diag_w(r) for r in rows))
     note_w = SLIDE_W - MARGIN - note_x
     r0 = rows[0]
+    if len(rows) == 1 and r0.get("parse"):
+        # A parsing model: the diagram, then the sentence and a table of the nouns' properties.
+        _draw_row(slide, MARGIN + Inches(0.2), y + Inches(0.1), r0)
+        ny = y + _row_h(r0) - Inches(0.2)
+        _, tfs = _box(slide, MARGIN, ny, SLIDE_W - 2 * MARGIN, Inches(0.5))
+        _richrun(tfs.paragraphs[0], r0["sentence"], size=20, color=ACCENT, bold=True)
+        _parse_table(slide, ny + Inches(0.6), r0["parse"])
+        return
     if len(rows) == 1 and note_w < Inches(5.0):
         # Too wide to share the row:  the note goes beneath the diagram, across the slide.
         if r0.get("members"):
@@ -1077,6 +1085,29 @@ def render_analysis(slide, s, source):
             _richrun(tfn.paragraphs[0], r["note"], size=16, color=INK)
         top += row_h
     _footer(slide, source)
+
+
+# A parsing model's table (an analysis row's "parse"): Harvey's order of parsing, one column per step.
+PARSE_COLS = ("Noun", "Class", "Gender", "Person", "Number", "Case", "Rule")
+PARSE_W = (1.6, 1.25, 1.5, 1.2, 1.3, 3.95, 0.9)   # inches; the case column carries its reason
+
+
+def _parse_table(slide, top, rows):
+    xs = [MARGIN]
+    for w in PARSE_W:
+        xs.append(xs[-1] + Inches(w))
+    hh, rh = Inches(0.42), Inches(0.52)
+    for x, h in zip(xs, PARSE_COLS):
+        _, tf = _box(slide, x, top, Inches(2), hh)
+        _run(tf.paragraphs[0], h.upper(), size=13, color=ACCENT, bold=True)
+    _rule(slide, top + hh, left=MARGIN, width=xs[-1] - MARGIN, thickness=Pt(1.25), color=MUTED)
+    for i, row in enumerate(rows):
+        y = top + hh + Inches(0.06) + rh * i
+        for j, (x, cell) in enumerate(zip(xs, row)):
+            _, tf = _box(slide, x, y, Inches(PARSE_W[j]), rh)
+            tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+            _richrun(tf.paragraphs[0], cell, size=19, color=ACCENT if j == 0 else INK, bold=j == 0)
+        _rule(slide, y + rh, left=MARGIN, width=xs[-1] - MARGIN, thickness=Pt(0.5), color=MUTED)
 
 
 def _row_h(r):

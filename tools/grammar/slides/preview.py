@@ -126,6 +126,13 @@ ol.q.tight li { font-size: 22px; line-height: 1.2; margin-bottom: 5px; }
 .arows.wide { grid-template-columns:1fr; gap:14px; }
 .arows.wide .adiag svg { max-width:100%; max-height:270px; height:auto; }
 .arows.wide .anote { font-size:15.5px; line-height:1.35; }
+.anote .asent.big { font-size:20px; }
+.ptable { border-collapse:collapse; margin-top:10px; font-size:20px; width:100%; }
+.ptable th { color:var(--accent); font-weight:700; text-align:left; font-size:15px;
+             letter-spacing:.08em; text-transform:uppercase; padding:4px 14px 6px 0;
+             border-bottom:1.5px solid var(--muted); }
+.ptable td { padding:7px 14px 7px 0; border-bottom:1px solid color-mix(in srgb, var(--muted) 35%, transparent); }
+.ptable td:first-child { color:var(--accent); font-weight:700; }
 """
 
 
@@ -184,6 +191,8 @@ def _appo(a):
 
 _CH, _PAD = 9.8, 15
 _WIDE = 520   # an analysis diagram wider than this stacks above its note
+# A parsing model's table (an analysis row's "parse"): Harvey's order of parsing, one column per step.
+PARSE_COLS = ("Noun", "Class", "Gender", "Person", "Number", "Case", "Rule")
 _LONG_NOTE, _STACK_H = 600, 230   # ...as does a long note under a diagram this short
 
 
@@ -816,11 +825,21 @@ def render(slide, source, show_answers=False):
             svg = members_svg(r) if r.get("members") else _row_svg(r)
             sw, sh = (float(v) for v in re.search(r'width="([\d.]+)" height="([\d.]+)"', svg).groups())
             # Too wide to share the row, or a long note beside a short diagram: stack them.
-            wide = len(slide["rows"]) == 1 and (sw > _WIDE or (len(r["note"]) > _LONG_NOTE
+            wide = len(slide["rows"]) == 1 and (sw > _WIDE or (len(r.get("note", "")) > _LONG_NOTE
                                                               and sh <= _STACK_H))
             sent = f'<div class="asent">{fmt(r["sentence"])}</div>' if r.get("sentence") else ""
+            if r.get("parse"):
+                # A parsing model: the noun's properties as a table beneath the diagram.
+                wide = True
+                sent = sent.replace('class="asent"', 'class="asent big"')
+                head = "".join(f"<th>{h}</th>" for h in PARSE_COLS)
+                body = "".join("<tr>" + "".join(f"<td>{fmt(c)}</td>" for c in row) + "</tr>"
+                               for row in r["parse"])
+                note = f'<table class="ptable"><tr>{head}</tr>{body}</table>'
+            else:
+                note = f'<div>{fmt(r["note"])}</div>'
             rows += (f'<div class="arow"><div class="adiag">{svg}</div>'
-                     f'<div class="anote">{sent}<div>{fmt(r["note"])}</div></div></div>')
+                     f'<div class="anote">{sent}{note}</div></div>')
         return (f'<section class="slide"><h2 class="h">{esc(slide["heading"])}</h2><hr class="dbl">'
                 f'{intro}<div class="arows{" multi" if len(slide["rows"]) > 1 else ""}{" wide" if wide else ""}">'
                 f'{rows}</div>{foot}</section>')
