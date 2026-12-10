@@ -697,10 +697,10 @@
     },
     {
       "type": "analysis",
-      "heading": "Analyze, and Parse the Nouns — 2",
+      "heading": "Analyze, and Parse the Nouns — 1",
       "rows": [
         {
-          "sentence": "2.  Our father lives in Washington.",
+          "sentence": "1.  Our father lives in Washington.",
           "s": "father",
           "smod": "Our",
           "p": "lives",
@@ -735,10 +735,10 @@
     },
     {
       "type": "analysis",
-      "heading": "Analyze, and Parse the Nouns — 8",
+      "heading": "Analyze, and Parse the Nouns — 2",
       "rows": [
         {
-          "sentence": "8.  Gad, a troop shall overcome him.",
+          "sentence": "2.  Gad, a troop shall overcome him.",
           "interj": "Gad",
           "s": "troop",
           "smod": "a",
@@ -770,10 +770,10 @@
     },
     {
       "type": "analysis",
-      "heading": "Analyze, and Parse the Nouns — 9",
+      "heading": "Analyze, and Parse the Nouns — 3",
       "rows": [
         {
-          "sentence": "9.  Jocko has stolen my spectacles.",
+          "sentence": "3.  Jocko has stolen my spectacles.",
           "s": "Jocko",
           "p": "has stolen",
           "o": "spectacles",
@@ -804,10 +804,10 @@
     },
     {
       "type": "analysis",
-      "heading": "Analyze, and Parse the Nouns — 10",
+      "heading": "Analyze, and Parse the Nouns — 4",
       "rows": [
         {
-          "sentence": "10.  Susan’s mother is my aunt.",
+          "sentence": "4.  Susan’s mother is my aunt.",
           "s": "mother",
           "smod": "Susan’s",
           "c": "is",
@@ -847,10 +847,10 @@
     },
     {
       "type": "analysis",
-      "heading": "Analyze, and Parse the Nouns — 11",
+      "heading": "Analyze, and Parse the Nouns — 5",
       "rows": [
         {
-          "sentence": "11.  Is the doctor’s office open?",
+          "sentence": "5.  Is the doctor’s office open?",
           "s": "office",
           "smod": [
             {
@@ -886,7 +886,7 @@
     },
     {
       "type": "analysis",
-      "heading": "Analyze, and Parse the Nouns — 12 (i)",
+      "heading": "Analyze, and Parse the Nouns — 6 (i)",
       "rows": [
         {
           "sentence": "Next to sincerity, remember still thou must resolve upon integrity.",
@@ -937,7 +937,7 @@
     },
     {
       "type": "analysis",
-      "heading": "Analyze, and Parse the Nouns — 12 (ii)",
+      "heading": "Analyze, and Parse the Nouns — 6 (ii)",
       "rows": [
         {
           "sentence": "God will have all thou hast; thy mind, thy will, thy thoughts, thy words, thy works.",
@@ -1007,42 +1007,27 @@
     },
     {
       "type": "practice",
-      "heading": "Correct the Sentences  (Set 1)",
+      "heading": "Correct the Sentences",
       "instruction": "Correct each sentence.",
       "items": [
         "Jane has two brother-in-laws.",
+        "The Shaker’s are industrious.",
+        "I called at Coleman’s the jeweler’s.",
         "Storms are interesting phenomenons.",
         "Three chimnies were on fire.",
-        "The Shaker’s are industrious.",
         "Did you attend Mr. Chance’ lecture.",
+        "The mens’ wages should be paid to-day.",
         "He has quartoes and folioes in his library."
       ],
       "answers": [
         "Jane has two brothers-in-law.",
+        "The Shakers are industrious.",
+        "I called at Coleman the jeweler’s.",
         "Storms are interesting phenomena.",
         "Three chimneys were on fire.",
-        "The Shakers are industrious.",
         "Did you attend Mr. Chance’s lecture?",
+        "The men’s wages should be paid to-day.",
         "He has quartos and folios in his library.  (*quarto* is an exception to Rule 5.)"
-      ]
-    },
-    {
-      "type": "practice",
-      "heading": "Correct the Sentences  (Set 2)",
-      "instruction": "Correct each sentence.",
-      "items": [
-        "I called at Coleman’s the jeweler’s.",
-        "She is reading in her sister’s Mary’s book.",
-        "The boys coat is torn.",
-        "How many of the Johnson’s were there?",
-        "The mens’ wages should be paid to-day."
-      ],
-      "answers": [
-        "I called at Coleman the jeweler’s.",
-        "She is reading in her sister Mary’s book.",
-        "The boy’s coat is torn.",
-        "How many of the Johnsons were there?",
-        "The men’s wages should be paid to-day."
       ]
     },
     {
