@@ -22,6 +22,7 @@ from pptx.enum.dml import MSO_LINE_DASH_STYLE
 
 from themes import THEMES, get_theme
 from lesson_order import numbered_stem
+from shared import expand
 
 # ---- Theme (colors + brand set by apply_theme before a build) --------------
 INK = ACCENT = MUTED = PAPER = RULE = ANSWER = DIAGRAM = None
@@ -1193,6 +1194,32 @@ def _draw_members(slide, left, top, r):
                    _slot_w(cj), cj)
 
 
+def render_grid(slide, s, source):
+    """A review grid: one sentence across the top, then a card per kind (label,
+    definition, and its words from that sentence), four to a row."""
+    _bg(slide)
+    _heading(slide, s["heading"])
+    _, tfi = _box(slide, MARGIN, Inches(1.9), SLIDE_W - 2 * MARGIN, Inches(0.6))
+    pi = tfi.paragraphs[0]
+    pi.alignment = PP_ALIGN.CENTER
+    _richrun(pi, s["intro"], size=24, color=INK, italic=True)
+    cells, cols, gap = s["cells"], 4, Inches(0.3)
+    cw = int((SLIDE_W - 2 * MARGIN - gap * (cols - 1)) / cols)
+    ch = Inches(2.0)
+    for i, c in enumerate(cells):
+        x = MARGIN + (i % cols) * (cw + gap)
+        y = Inches(2.7) + (i // cols) * (ch + Inches(0.25))
+        _rule(slide, y, left=x, width=cw, thickness=Pt(2), color=ACCENT)
+        _, tf = _box(slide, x, y + Inches(0.08), cw, ch - Inches(0.08))
+        _run(tf.paragraphs[0], c["label"], size=25, color=ACCENT, bold=True, font=HEAD_FONT)
+        pt = tf.add_paragraph()
+        pt.space_before = Pt(4)
+        _richrun(pt, c["text"], size=17, color=INK)
+        pe = tf.add_paragraph()
+        pe.space_before = Pt(6)
+        _richrun(pe, c["example"], size=20, color=ANSWER, bold=True, italic=True)
+
+
 RENDERERS = {
     "title": render_title,
     "definition": render_definition,
@@ -1201,6 +1228,7 @@ RENDERERS = {
     "questions": render_questions,
     "table": render_table,
     "analysis": render_analysis,
+    "grid": render_grid,
 }
 
 
@@ -1213,7 +1241,7 @@ def build(lesson_path: Path, theme_name="light") -> Path:
     prs.slide_width = SLIDE_W
     prs.slide_height = SLIDE_H
 
-    for s in data["slides"]:
+    for s in expand(data["slides"]):
         slide = _blank(prs)
         RENDERERS[s["type"]](slide, s, source)
         # A practice/questions slide with answers is followed by an "Answer Key" slide.

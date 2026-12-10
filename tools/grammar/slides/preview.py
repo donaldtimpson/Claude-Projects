@@ -16,6 +16,7 @@ from pathlib import Path
 
 from themes import THEMES, get_theme
 from lesson_order import numbered_stem
+from shared import expand
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -127,6 +128,12 @@ ol.q.tight li { font-size: 22px; line-height: 1.2; margin-bottom: 5px; }
 .arows.wide .adiag svg { max-width:100%; max-height:270px; height:auto; }
 .arows.wide .anote { font-size:15.5px; line-height:1.35; }
 .anote .asent.big { font-size:20px; }
+.pintro { text-align:center; font-style:italic; font-size:24px; margin:0 0 14px; }
+.pgrid { display:grid; grid-template-columns:repeat(4, 1fr); gap:18px 24px; }
+.pcard { border-top:2px solid var(--accent); padding-top:10px; display:flex; flex-direction:column; }
+.pcard .pl { color:var(--accent); font-family:var(--head-font); font-weight:700; font-size:25px; }
+.pcard .pt { font-size:17px; line-height:1.3; margin-top:5px; min-height:66px; }
+.pcard .pe { color:var(--answer); font-weight:700; font-style:italic; font-size:20px; margin-top:6px; white-space:nowrap; }
 .pnote { font-size:17px; margin-top:10px; }
 .ptable { border-collapse:collapse; margin-top:10px; font-size:20px; width:100%; }
 .ptable th { color:var(--accent); font-weight:700; text-align:left; font-size:15px;
@@ -783,6 +790,12 @@ def render(slide, source, show_answers=False):
             exs = f'<p class="exlabel">Examples</p><ul class="b ex">{lis}</ul>'
         return (f'<section class="slide"><h2 class="h">{esc(slide["term"])}</h2><hr class="dbl">'
                 f'<div class="defn">{fmt(slide["text"])}</div>{exs}{foot}</section>')
+    if t == "grid":
+        cards = "".join(f'<div class="pcard"><div class="pl">{esc(c["label"])}</div>'
+                        f'<div class="pt">{fmt(c["text"])}</div><div class="pe">{fmt(c["example"])}</div></div>'
+                        for c in slide["cells"])
+        return (f'<section class="slide"><h2 class="h">{esc(slide["heading"])}</h2><hr class="dbl">'
+                f'<p class="pintro">{fmt(slide["intro"])}</p><div class="pgrid">{cards}</div>{foot}</section>')
     if t == "concept":
         lis = "".join(f"<li>{fmt(b)}</li>" for b in slide["bullets"])
         return (f'<section class="slide"><h2 class="h">{esc(slide["heading"])}</h2><hr class="dbl">'
@@ -878,7 +891,7 @@ def build(lesson_path: Path, theme_name="light") -> Path:
     data = json.loads(lesson_path.read_text())
     source = data.get("source", "")
     parts = []
-    for s in data["slides"]:
+    for s in expand(data["slides"]):
         parts.append(render(s, source))
         if s["type"] in ("practice", "questions") and s.get("answers"):
             parts.append(render(s, source, show_answers=True))

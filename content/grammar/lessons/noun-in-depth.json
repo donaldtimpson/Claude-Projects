@@ -9,6 +9,10 @@
       "subtitle": "Lesson 11 · Gender, Person, Number, Case & Parsing"
     },
     {
+      "type": "include",
+      "ref": "parts-of-speech"
+    },
+    {
       "type": "concept",
       "heading": "Properties of the Noun",
       "bullets": [
