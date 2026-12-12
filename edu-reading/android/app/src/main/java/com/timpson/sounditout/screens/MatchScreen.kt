@@ -107,7 +107,10 @@ private class MatchModel {
         // (e.g. the same noun in two picture categories) would let cards match across
         // pairs and the board could never be cleared.
         val seen = mutableSetOf<String>()
-        val words = Pictures.showable.filter { it.images.isNotEmpty() }
+        // One kind of picture on the board: photographs when the grown-ups chose
+        // Photos, otherwise the drawings (a board of some photos and some emoji
+        // was two kinds of thing to match, not one).
+        val words = Pictures.gameWords(if (settings.pictureStyle == Settings.PictureStyle.PHOTOS) Settings.PictureStyle.PHOTOS else Settings.PictureStyle.DRAWINGS)
             .map { it.word }.shuffled().filter { seen.add(it) }.take(settings.matchPairs)
         val reads = settings.quizReads
         cards = words.flatMap { listOf(Card(word = it, picture = true), Card(word = it, picture = !reads)) }.shuffled()
@@ -197,7 +200,8 @@ private fun CardView(m: MatchModel, card: MatchModel.Card, side: Dp, accent: and
                 .clip(shape).background(Skin.live.card),
             contentAlignment = Alignment.Center,
         ) {
-            if (card.picture) WordPicture(card.word, Modifier.matchParentSize().padding(side * 0.1f))
+            if (card.picture) WordPicture(card.word, Modifier.matchParentSize().padding(side * 0.1f),
+                preferPhoto = m.settings.pictureStyle == Settings.PictureStyle.PHOTOS)
             else FitPhonics(card.word, side.value * 0.28f, Modifier.matchParentSize().padding(4.dp))
         }
     }

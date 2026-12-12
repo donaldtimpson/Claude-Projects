@@ -18,6 +18,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import com.timpson.sounditout.core.ReadingContent
+import com.timpson.sounditout.core.Settings
 
 // Port of Pictures.swift.
 // Finding a word's picture, in one place — the decks and the quiz both need it.
@@ -64,6 +65,16 @@ object Pictures {
     /** Every word that can be shown as a picture at all. */
     val showable: List<ReadingContent.PictureWord>
         get() = ReadingContent.shared.pictureWords.filter { photoCount(it.word) > 0 || it.images.isNotEmpty() }
+
+    /** The words a game may picture under Settings → Pictures. "Photos" and
+     *  "Drawings" are separate decks there, and the games keep to the one chosen:
+     *  a parent who picked drawings because the photos confuse their child must not
+     *  meet photos in Find It or Match Up. */
+    fun gameWords(style: Settings.PictureStyle): List<ReadingContent.PictureWord> = when (style) {
+        Settings.PictureStyle.PHOTOS -> ReadingContent.shared.pictureWords.filter { photoCount(it.word) > 0 }
+        Settings.PictureStyle.DRAWINGS -> ReadingContent.shared.pictureWords.filter { it.images.isNotEmpty() }
+        Settings.PictureStyle.BOTH -> showable
+    }
 }
 
 /** One word's picture, drawn the way the decks draw it: a photo fitted, or the
