@@ -21,7 +21,7 @@ private data class RegionJson(
     val id: String,
     val name: String,
     val continent: String = "",
-    val rank: Int = 7,
+    val rank: Int = 5,
     val askable: Boolean = true,
     val iso: String? = null,
     val focus: List<Float> = emptyList(),
@@ -36,10 +36,19 @@ private data class StatesJson(
     val viewBox: List<Float> = emptyList(),
     val states: List<RegionJson> = emptyList(),
     val rivers: List<RiverJson> = emptyList(),
+    val lakes: List<RiverJson> = emptyList(),
+    val neighbors: List<RiverJson> = emptyList(),
 )
 
 @Serializable
 private data class RiverJson(val name: String = "", val path: String = "")
+
+/** Parse SVG path data once; a malformed string draws nothing rather than crashing. */
+internal fun parsePathData(d: String): Path = try {
+    PathParser.createPathFromPathData(d).asComposePath()
+} catch (e: Exception) {
+    Path()
+}
 
 class GeoRegion(
     val id: String,
@@ -61,6 +70,9 @@ class GeoRegion(
             Path()
         }
     }
+
+    /** The zoom target: the largest landmass's box, or the whole shape's when absent. */
+    val focusRect: Rect by lazy { focus ?: path.getBounds() }
 
     /**
      * The national flag as an emoji, built from the ISO code's regional-indicator
@@ -86,7 +98,14 @@ class GeoMapData(
     val viewBox: Rect,
     val regions: List<GeoRegion>,
     val rivers: List<Pair<String, String>> = emptyList(),
+    /** Water bodies, drawn over land (carves the lake out of lake-inclusive states). */
+    private val lakeData: List<String> = emptyList(),
+    /** Context countries (Canada, Mexico), drawn flat grey under the states. */
+    private val neighborData: List<String> = emptyList(),
 ) {
+    val riverPaths: List<Path> by lazy { rivers.map { parsePathData(it.second) } }
+    val lakes: List<Path> by lazy { lakeData.map(::parsePathData) }
+    val neighbors: List<Path> by lazy { neighborData.map(::parsePathData) }
     val askable: List<GeoRegion> = regions.filter { it.askable }
     private val byId = regions.associateBy { it.id }
     fun region(id: String): GeoRegion? = byId[id]
@@ -117,6 +136,8 @@ object GeoAtlas {
                 rect(s.viewBox),
                 s.states.map { it.toRegion() },
                 s.rivers.map { it.name to it.path },
+                s.lakes.map { it.path },
+                s.neighbors.map { it.path },
             )
         }.getOrElse { usStates }
     }

@@ -5,7 +5,8 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Which slice of the atlas to draw for a given target.
+ * Which slice of the atlas to draw for a given target — iOS `GeoMapDiagram`'s
+ * viewport maths, ported line for line so a country frames the same on both.
  *
  * The whole world at once makes Romania a three-pixel speck, so the map zooms to
  * a window around the target instead. The window is sized from the *target's own*
@@ -23,8 +24,8 @@ object GeoViewport {
      * readable but the shape still has to be recognised against its surroundings.
      */
     fun settled(map: GeoMapData, targetId: String, aspect: Float): Rect {
-        val focus = map.region(targetId)?.focus ?: return map.viewBox
-        return window(map.viewBox, focus, aspect, pad = 3.5f, minWidthFrac = 0.16f)
+        val focus = map.region(targetId)?.focusRect ?: return map.viewBox
+        return window(map.viewBox, focus, aspect, pad = 3.5f)
     }
 
     /** Per-atlas zoom knobs for tap-to-locate, in viewBox units. */
@@ -39,17 +40,13 @@ object GeoViewport {
 
     /**
      * The tap-to-locate window: a regional view that gives orienting neighbours
-     * without handing over the answer.
-     *
-     * The target is placed deliberately OFF-centre, at a position derived from
-     * its own id — because a target that is always in the middle of the screen
-     * can be found without knowing any geography at all. Seeded from the id
-     * rather than randomised so the same country lands in the same place every
-     * time, which keeps it fair between runs.
+     * without handing over the answer. The target is placed deliberately
+     * OFF-centre, at a spot derived from its own id, because a target always in
+     * the middle can be found without knowing any geography.
      */
     fun locate(map: GeoMapData, targetId: String, kind: GeoMapKind, aspect: Float): Rect {
         val vb = map.viewBox
-        val f = map.region(targetId)?.focus ?: return vb
+        val f = map.region(targetId)?.focusRect ?: return vb
         val z = locateZoom(kind)
 
         var w = (max(f.width, f.height * aspect) * z.mult).coerceIn(z.min, z.max)
@@ -62,36 +59,56 @@ object GeoViewport {
 
         val px = 0.30f + 0.40f * seededFrac(targetId, 1)
         val py = 0.30f + 0.40f * seededFrac(targetId, 2)
-        val x = if (w >= vb.width) vb.left else (f.center.x - px * w).coerceIn(vb.left, vb.right - w)
-        val y = if (h >= vb.height) vb.top else (f.center.y - py * h).coerceIn(vb.top, vb.bottom - h)
+        val x = if (w >= vb.width) vb.left else min(max(f.center.x - px * w, vb.left), vb.right - w)
+        val y = if (h >= vb.height) vb.top else min(max(f.center.y - py * h, vb.top), vb.bottom - h)
         return Rect(x, y, x + w, y + h)
     }
 
     /** A padded, aspect-correct window around a rect, clamped to the atlas. */
-    private fun window(vb: Rect, rect: Rect, aspect: Float, pad: Float, minWidthFrac: Float): Rect {
+    fun window(vb: Rect, rect: Rect, aspect: Float, pad: Float): Rect {
         var w = max(rect.width, rect.height * aspect) * pad
-        w = min(max(w, vb.width * minWidthFrac), vb.width)
+        w = min(max(w, vb.width * 0.16f), vb.width)
         val h = min(w / aspect, vb.height)
         val w2 = min(w, h * aspect)   // keep the aspect if the height got capped
-        val x = if (w2 >= vb.width) vb.left
-        else (rect.center.x - w2 / 2f).coerceIn(vb.left, vb.right - w2)
-        val y = if (h >= vb.height) vb.top
-        else (rect.center.y - h / 2f).coerceIn(vb.top, vb.bottom - h)
+        val x = if (w2 >= vb.width) vb.left else min(max(rect.center.x - w2 / 2f, vb.left), vb.right - w2)
+        val y = if (h >= vb.height) vb.top else min(max(rect.center.y - h / 2f, vb.top), vb.bottom - h)
         return Rect(x, y, x + w2, y + h)
     }
 
+    /** Keep a viewport inside the atlas: shrink to fit if larger, then slide inside. */
+    fun clamp(vb: Rect, r: Rect): Rect {
+        val w = min(r.width, vb.width)
+        val h = min(r.height, vb.height)
+        val x = if (w >= vb.width) vb.left else min(max(r.left, vb.left), vb.right - w)
+        val y = if (h >= vb.height) vb.top else min(max(r.top, vb.top), vb.bottom - h)
+        return Rect(x, y, x + w, y + h)
+    }
+
     /**
-     * A stable 0..1 from a string (FNV-1a). Deliberately not [String.hashCode],
-     * which is stable in practice but not contractually so.
+     * The zoomed-out window a fly between two targets passes through, or null when
+     * the two are close enough to glide straight (iOS `flyBetween`). Built from the
+     * union of the two viewports, so it is never smaller than either end: always
+     * zoom out then in, never in then out.
+     */
+    fun bridge(vb: Rect, current: Rect, target: Rect, aspect: Float): Rect? {
+        val union = Rect(
+            min(current.left, target.left), min(current.top, target.top),
+            max(current.right, target.right), max(current.bottom, target.bottom),
+        )
+        val b = window(vb, union, aspect, pad = 1.05f)
+        return if (b.width <= max(current.width, target.width) * 1.15f) null else b
+    }
+
+    /**
+     * A stable 0..1 from a string — iOS's exact 64-bit FNV-1a variant, so a
+     * target sits at the same off-centre spot on both platforms.
      */
     private fun seededFrac(s: String, salt: Int): Float {
-        var h = 2166136261u
-        h = h xor salt.toUInt()
-        h *= 16777619u
-        for (c in s) {
-            h = h xor c.code.toUInt()
-            h *= 16777619u
+        val prime = 1099511628211UL
+        var h: ULong = 1469598103934665603UL + salt.toULong() * prime
+        for (b in s.toByteArray(Charsets.UTF_8)) {
+            h = (h xor (b.toInt() and 0xFF).toULong()) * prime
         }
-        return ((h % 10000u).toFloat()) / 10000f
+        return (h % 1000UL).toFloat() / 1000f
     }
 }

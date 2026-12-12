@@ -21,6 +21,13 @@ object DrillStore {
 
     private lateinit var prefs: SharedPreferences
 
+    /**
+     * Bumped on every write the hub shows (✦, mastery, recents), so a composable
+     * that reads it re-renders its rows — iOS's `acedRefresh` toggle, generalised.
+     */
+    val version = androidx.compose.runtime.mutableIntStateOf(0)
+    private fun bump() { version.intValue++ }
+
     fun init(context: Context) {
         prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
     }
@@ -47,12 +54,18 @@ object DrillStore {
 
     fun box(userId: String, slug: String, item: String): Int = boxes(userId, slug)[item] ?: 0
 
-    /** Correct promotes by one, wrong demotes by one. Box 5 is mastered. */
-    fun grade(userId: String, slug: String, item: String, correct: Boolean) {
+    /**
+     * Grade one item and return its new box. Correct → +1 (cap 5); wrong → −2
+     * (floor 0) — the iOS DrillMastery rule, so a lapse costs more than a hit earns.
+     */
+    fun grade(userId: String, slug: String, item: String, correct: Boolean): Int {
         val map = boxes(userId, slug)
-        val next = ((map[item] ?: 0) + if (correct) 1 else -1).coerceIn(0, MASTERED_BOX)
+        val cur = map[item] ?: 0
+        val next = if (correct) minOf(cur + 1, MASTERED_BOX) else maxOf(cur - 2, 0)
         map[item] = next
         prefs.edit().putInt("box:${scope(userId, slug)}:$item", next).apply()
+        bump()
+        return next
     }
 
     fun masteredCount(userId: String, slug: String, items: List<String>): Int {
@@ -61,12 +74,15 @@ object DrillStore {
     }
 
     /**
-     * The next items to show in Learn: least-mastered first, so effort goes where
-     * it is needed instead of re-drilling what is already known.
+     * How far along `items` are toward mastery, 0…1, with partial credit for every
+     * box. Mastery takes five correct reps, so on a large pool "N mastered" only
+     * ticks once per five right answers and reads as stuck — this moves on each.
      */
-    fun learnQueue(userId: String, slug: String, items: List<String>, limit: Int): List<String> {
+    fun progress(userId: String, slug: String, items: List<String>): Double {
+        if (items.isEmpty()) return 0.0
         val map = boxes(userId, slug)
-        return items.sortedBy { map[it] ?: 0 }.take(limit)
+        val sum = items.sumOf { minOf(map[it] ?: 0, MASTERED_BOX) }
+        return sum.toDouble() / (items.size * MASTERED_BOX)
     }
 
     // ---- Lesson homework: the ✦ ----
@@ -78,19 +94,24 @@ object DrillStore {
 
     fun markAced(userId: String, slug: String) {
         prefs.edit().putBoolean("aced:$userId:$slug", true).apply()
+        bump()
     }
 
     /** Aced slugs the server derived from a flawless homework run elsewhere. */
     fun setServerAced(userId: String, slugs: List<String>) {
         serverAced[userId] = slugs.toSet()
+        bump()
     }
 
     fun acedCount(userId: String, slugs: List<String>): Int = slugs.count { isAced(userId, it) }
 
     // ---- Rapid Fire high scores ----
 
+    // Per device, as on iOS ("rapidbest_<slug>_L<level>_<seconds>"): the signed-in
+    // bests are pulled down from /me on top of it (merge by max).
+    @Suppress("UNUSED_PARAMETER")
     private fun bestKey(userId: String, slug: String, level: Int, seconds: Int) =
-        "rapidbest:$userId:$slug:$level:$seconds"
+        "rapidbest:$slug:$level:$seconds"
 
     fun rapidBest(userId: String, slug: String, level: Int, seconds: Int): Int =
         prefs.getInt(bestKey(userId, slug, level, seconds), 0)
@@ -101,6 +122,21 @@ object DrillStore {
         if (score > prefs.getInt(key, 0)) prefs.edit().putInt(key, score).apply()
     }
 
+    // ---- Last-used setup (one preference shared by every drill, as on iOS) ----
+
+    var lastMode: String
+        get() = prefs.getString("drill_last_mode", "practice") ?: "practice"
+        set(v) { prefs.edit().putString("drill_last_mode", v).apply() }
+
+    var lastRapidSeconds: Int
+        get() = prefs.getInt("drill_last_rapidSeconds", 60)
+        set(v) { prefs.edit().putInt("drill_last_rapidSeconds", v).apply() }
+
+    /** 10, 20, or 0 = All. */
+    var lastPracticeLen: Int
+        get() = prefs.getInt("drill_last_practiceLen", 10)
+        set(v) { prefs.edit().putInt("drill_last_practiceLen", v).apply() }
+
     // ---- Continue strip ----
 
     fun recents(): List<String> =
@@ -109,6 +145,7 @@ object DrillStore {
     fun noteOpened(slug: String) {
         val next = (listOf(slug) + recents().filter { it != slug }).take(5)
         prefs.edit().putString("recents", next.joinToString(",")).apply()
+        bump()
     }
 
     // ---- Account deletion ----

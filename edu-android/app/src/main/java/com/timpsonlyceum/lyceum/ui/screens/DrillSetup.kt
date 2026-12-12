@@ -1,22 +1,38 @@
 package com.timpsonlyceum.lyceum.ui.screens
 
-import androidx.activity.compose.BackHandler
+import android.os.Build
+import android.view.HapticFeedbackConstants
+import android.view.View
+import android.view.ViewGroup
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInVertically
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
 import com.timpsonlyceum.lyceum.auth.AuthViewModel
 import com.timpsonlyceum.lyceum.drills.*
 import com.timpsonlyceum.lyceum.model.DrillSessionBody
@@ -24,231 +40,339 @@ import com.timpsonlyceum.lyceum.model.makeClientId
 import com.timpsonlyceum.lyceum.net.Repository
 import com.timpsonlyceum.lyceum.ui.components.*
 import com.timpsonlyceum.lyceum.ui.theme.Theme
-import com.timpsonlyceum.lyceum.ui.theme.display
+import com.timpsonlyceum.lyceum.ui.theme.ThemeState
 import com.timpsonlyceum.lyceum.ui.theme.serif
+import com.timpsonlyceum.lyceum.ui.theme.ui
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-enum class DrillMode { PRACTICE, LEARN, RAPID_FIRE }
+enum class DrillMode(val key: String) {
+    PRACTICE("practice"), LEARN("learn"), RAPID_FIRE("rapidFire");
 
-private enum class Phase { SETUP, RUNNING, DONE }
-
-/**
- * A drill's setup screen, then the run, then the summary.
- *
- * The three modes are the same three iOS offers, and they are not cosmetic:
- * Practice is a fixed-length run, Learn walks the least-mastered items and
- * records Leitner boxes, and Rapid Fire is a timed sprint against a stored best.
- * A drill only offers what it can honestly support — Learn needs per-item
- * identity, "All" needs a finite pool — so the picker never sits on a value the
- * drill cannot deliver.
- */
-@Composable
-fun DrillSetupAndRun(
-    def: DrillDef,
-    auth: AuthViewModel,
-    onSignIn: () -> Unit,
-    onBack: () -> Unit,
-) {
-    val scope = rememberCoroutineScope()
-    val user by auth.user.collectAsState()
-    val signedIn = user != null
-    val userId = user?.id ?: "guest"
-
-    val isHomework = def.homeworkLength != null
-    val canLearn = def.poolItems != null
-    val canAll = def.poolSize != null
-
-    var phase by remember(def.slug) { mutableStateOf(Phase.SETUP) }
-    var mode by remember(def.slug) { mutableStateOf(DrillMode.PRACTICE) }
-    var practiceLen by remember(def.slug) { mutableIntStateOf(10) }   // 0 = All
-    var rapidSeconds by remember(def.slug) { mutableIntStateOf(60) }
-    // A lesson offers the homework run or a short practice. Defaults to homework,
-    // deliberately not remembered — the point of opening a lesson is the homework.
-    var lessonHomework by remember(def.slug) { mutableStateOf(true) }
-    var level by remember(def.slug) { mutableIntStateOf(if (def.difficultyTiers) 1 else 3) }
-    var result by remember(def.slug) { mutableStateOf<DrillResult?>(null) }
-    var runCount by remember(def.slug) { mutableIntStateOf(10) }
-    var startedAt by remember(def.slug) { mutableLongStateOf(0L) }
-
-    /**
-     * A homework drill has exactly one shape — the fixed-length run that earns the
-     * ✦ — so Practice/Learn/Rapid Fire is a choice with no meaning there.
-     */
-    val activeMode = if (isHomework) DrillMode.PRACTICE else mode
-
-    fun record(r: DrillResult, modeName: String, seconds: Int, score: Int?) {
-        if (!signedIn) return
-        scope.launch {
-            runCatching {
-                Repository.recordDrillSession(
-                    DrillSessionBody(
-                        slug = def.slug, level = level, total = r.total, correct = r.correct,
-                        bestStreak = r.bestStreak, mode = modeName, durationSec = seconds,
-                        score = score, clientId = makeClientId(),
-                    )
-                )
-            }
-            auth.refresh()
-        }
-    }
-
-    fun startRun(chosenLevel: Int) {
-        level = chosenLevel
-        DrillEngine.resetBag(def.slug, chosenLevel)
-        runCount = when {
-            isHomework && lessonHomework -> def.homeworkLength ?: 30
-            isHomework -> 10
-            practiceLen == 0 -> def.poolSize?.invoke(chosenLevel) ?: 10
-            else -> practiceLen
-        }
-        startedAt = System.currentTimeMillis()
-        phase = Phase.RUNNING
-    }
-
-    BackHandler {
-        when (phase) {
-            Phase.SETUP -> onBack()
-            else -> phase = Phase.SETUP
-        }
-    }
-
-    when (phase) {
-        Phase.SETUP -> Column(
-            Modifier
-                .fillMaxSize()
-                .background(Theme.parchment)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onBack) {
-                    Text("Back", style = serif(15).copy(color = Theme.gold400))
-                }
-                Spacer(Modifier.weight(1f))
-            }
-            Text(def.icon, fontSize = 64.sp)
-            Text(def.title, style = display(22).copy(color = Theme.crimson, textAlign = TextAlign.Center))
-            Text(
-                def.blurb,
-                style = serif(16).copy(color = Theme.ink, textAlign = TextAlign.Center),
-            )
-
-            if (!isHomework) {
-                SegmentedRow(
-                    options = buildList {
-                        add("Practice" to DrillMode.PRACTICE)
-                        if (canLearn) add("Learn" to DrillMode.LEARN)
-                        add("Rapid Fire" to DrillMode.RAPID_FIRE)
-                    },
-                    selected = mode,
-                ) { mode = it }
-            }
-
-            when (activeMode) {
-                DrillMode.RAPID_FIRE -> SegmentedRow(
-                    options = listOf("60s" to 60, "120s" to 120),
-                    selected = rapidSeconds,
-                ) { rapidSeconds = it }
-
-                DrillMode.PRACTICE -> if (isHomework) {
-                    SegmentedRow(
-                        options = listOf(
-                            "Homework · ${def.homeworkLength}" to true,
-                            "Practice · 10" to false,
-                        ),
-                        selected = lessonHomework,
-                    ) { lessonHomework = it }
-                } else {
-                    SegmentedRow(
-                        options = buildList {
-                            add("10" to 10)
-                            add("20" to 20)
-                            if (canAll) add("All" to 0)
-                        },
-                        selected = practiceLen,
-                    ) { practiceLen = it }
-                }
-
-                DrillMode.LEARN -> Unit
-            }
-
-            Text(
-                modeBlurb(def, activeMode, practiceLen, lessonHomework),
-                style = serif(14).copy(color = Theme.inkSoft, textAlign = TextAlign.Center),
-            )
-
-            // Drills with a meaningful Easy/Medium/Hard axis get three buttons;
-            // single-concept drills get one Start and always run the full pool.
-            if (def.difficultyTiers) {
-                Text(
-                    "CHOOSE A DIFFICULTY",
-                    style = display(13).copy(color = Theme.gold400, letterSpacing = 1.sp),
-                )
-                listOf(1 to "Easy", 2 to "Medium", 3 to "Hard").forEach { (value, label) ->
-                    Column(
-                        Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        SecondaryButton(label, Modifier.fillMaxWidth()) { startRun(value) }
-                        DifficultyStat(def, activeMode, value, rapidSeconds, userId)
-                    }
-                }
-            } else {
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    PrimaryButton("Start", Modifier.fillMaxWidth()) { startRun(3) }
-                    DifficultyStat(def, activeMode, 3, rapidSeconds, userId)
-                }
-            }
-        }
-
-        Phase.RUNNING -> when (activeMode) {
-            DrillMode.RAPID_FIRE -> RapidFireRunner(def, level, rapidSeconds, userId, onClose = { phase = Phase.SETUP }) { r, score ->
-                result = r
-                runCount = r.total
-                phase = Phase.DONE
-                DrillStore.setRapidBest(userId, def.slug, level, rapidSeconds, score)
-                record(r, "rapid", rapidSeconds, score)
-            }
-
-            DrillMode.LEARN -> LearnRunner(def, level, userId, onClose = { phase = Phase.SETUP }) { r ->
-                result = r
-                runCount = r.total
-                phase = Phase.DONE
-                record(r, "learn", ((System.currentTimeMillis() - startedAt) / 1000).toInt(), null)
-            }
-
-            DrillMode.PRACTICE -> DrillRunner(def, level, runCount, onClose = { phase = Phase.SETUP }) { r ->
-                result = r
-                phase = Phase.DONE
-                // The ✦ is honour-system, exactly as on iOS: a flawless full-length
-                // homework run earns it. A short practice run deliberately cannot.
-                if (isHomework && lessonHomework && r.correct == r.total && r.total > 0) {
-                    DrillStore.markAced(userId, def.slug)
-                }
-                record(r, "practice", ((System.currentTimeMillis() - startedAt) / 1000).toInt(), null)
-            }
-        }
-
-        Phase.DONE -> SummaryScreen(
-            def = def,
-            result = result,
-            signedIn = signedIn,
-            homeworkRun = isHomework && lessonHomework,
-            onAgain = { phase = Phase.SETUP },
-            onBack = onBack,
-            onSignIn = onSignIn,
-        )
+    companion object {
+        fun of(key: String) = entries.firstOrNull { it.key == key } ?: PRACTICE
     }
 }
 
-private fun modeBlurb(
+/**
+ * A drill, full screen over the whole app — iOS presents `DrillRunnerView` as a
+ * `.fullScreenCover`, above the tab bar. Here that is [FullScreenCover]: the drill
+ * drawn in the activity's own window above everything else, so it sits under the
+ * same edge-to-edge status bar as the rest of the app. Closes from its ✕ or the
+ * system back gesture.
+ */
+@Composable
+fun DrillCover(slug: String, auth: AuthViewModel, onDismiss: () -> Unit, onSignIn: () -> Unit) {
+    FullScreenCover(onBack = onDismiss) {
+        DrillRunnerView(slug, auth, onClose = onDismiss, onSignIn = onSignIn)
+    }
+}
+
+/**
+ * Content laid over the whole activity window (tab bar included), sliding up into
+ * place — the Android shape of a SwiftUI `.fullScreenCover`. A full-window dialog
+ * would be the obvious tool, but a dialog window is placed below the status bar
+ * and gets no navigation-bar insets, so the leather stops short and the keypad
+ * runs under the gesture bar. A view added to the decor shares the activity's
+ * edge-to-edge window; the parent composition carries the theme and back
+ * dispatcher across.
+ */
+@Composable
+fun FullScreenCover(onBack: () -> Unit, content: @Composable () -> Unit) {
+    val activity = LocalContext.current.findActivity() ?: return
+    val latest = rememberUpdatedState(content)
+    val latestBack = rememberUpdatedState(onBack)
+    val parent = rememberCompositionContext()
+    DisposableEffect(activity) {
+        val decor = activity.window.decorView as ViewGroup
+        val view = ComposeView(activity).apply {
+            // Taps that land on no control must not fall through to the screen below.
+            isClickable = true
+            setParentCompositionContext(parent)
+            setContent {
+                BackHandler { latestBack.value() }
+                var shown by remember { mutableStateOf(false) }
+                LaunchedEffect(Unit) { shown = true }
+                AnimatedVisibility(
+                    shown,
+                    enter = slideInVertically(tween(320)) { it },
+                ) {
+                    Box(Modifier.fillMaxSize().background(Theme.page)) { latest.value() }
+                }
+            }
+        }
+        decor.addView(view, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        onDispose { decor.removeView(view) }
+    }
+}
+
+/** Success / error / tap haptics, as iOS `Haptics`. */
+internal object DrillHaptics {
+    fun success(v: View) = v.performHapticFeedback(
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY,
+    )
+    fun error(v: View) = v.performHapticFeedback(
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS,
+    )
+}
+
+/** Records a finished session (count = practice/learn, timed = Rapid Fire); signed in only. */
+internal fun recordDrillSession(
+    scope: CoroutineScope,
+    auth: AuthViewModel,
+    slug: String, level: Int, total: Int, correct: Int, bestStreak: Int,
+    mode: String, durationSec: Int, score: Int? = null,
+) {
+    if (!auth.isSignedIn) return
+    scope.launch {
+        runCatching {
+            Repository.recordDrillSession(
+                DrillSessionBody(
+                    slug = slug, level = level, total = total, correct = correct, bestStreak = bestStreak,
+                    mode = mode, durationSec = durationSec, score = score, clientId = makeClientId(),
+                ),
+            )
+        }
+        auth.refresh()
+    }
+}
+
+/**
+ * One drill: its setup, then the run, then the summary — iOS `DrillRunnerView`.
+ * Practice runs here; Learn and Rapid Fire are presented by [LearnDrillView] and
+ * [RapidFireView]. The tap-to-locate drills run on the full-screen landscape map
+ * with no bar; everything else sits under the leather bar with its ✕.
+ */
+@Composable
+fun DrillRunnerView(slug: String, auth: AuthViewModel, onClose: () -> Unit, onSignIn: () -> Unit) {
+    val def = remember(slug) { DrillEngine.drill(slug) }
+    val user by auth.user.collectAsState()
+    val userId = user?.id ?: "guest"
+    val scope = rememberCoroutineScope()
+
+    // Remembered across launches (one last-used config for every drill), sanitised
+    // per drill when a stored choice isn't available for it.
+    var mode by remember { mutableStateOf(DrillMode.of(DrillStore.lastMode)) }
+    var rapidSeconds by remember { mutableIntStateOf(DrillStore.lastRapidSeconds) }
+    var practiceLen by remember { mutableIntStateOf(DrillStore.lastPracticeLen) }
+    // A lesson's homework run is the point of opening it, so this is not remembered.
+    var lessonHomework by remember { mutableStateOf(true) }
+    var launchedLevel by remember { mutableStateOf<Int?>(null) }
+    var practice by remember { mutableStateOf<PracticeConfig?>(null) }
+    var childImmersive by remember { mutableStateOf(false) }
+
+    LaunchedEffect(def) {
+        if (def != null) {
+            if (mode == DrillMode.LEARN && def.poolItems == null) mode = DrillMode.PRACTICE
+            if (practiceLen == 0 && def.poolSize == null) practiceLen = 10
+        }
+    }
+    // Pull the server's Rapid Fire bests down (merge by max), so high scores follow
+    // the student across devices.
+    LaunchedEffect(slug, user?.id) {
+        if (user == null) return@LaunchedEffect
+        runCatching { Repository.me() }.onSuccess { me ->
+            me.drillBests.orEmpty().filter { it.slug == slug }.forEach {
+                DrillStore.setRapidBest(userId, slug, it.level, it.durationSec, it.best)
+            }
+        }
+    }
+
+    // A homework drill has exactly one shape — the run that earns the ✦ — so the mode
+    // is overridden for it rather than written to, and the stored choice survives.
+    val activeMode = if (def?.homeworkLength != null) DrillMode.PRACTICE else mode
+    val running = practice != null || launchedLevel != null
+    // The locate map runs full screen with no bar (iOS hides it); the child says when.
+    val immersive = running && def?.landscape == true && childImmersive
+
+    if (def == null) {
+        ChromeScreen("Drill", leading = ChromeAction(Icons.Filled.Close, "Close", onClose), masthead = false) {
+            Box(Modifier.fillMaxSize().chromeTopPadding(), contentAlignment = Alignment.Center) {
+                Text("Unknown drill.", style = serif(16).copy(color = Theme.inkSoft))
+            }
+        }
+        return
+    }
+
+    val body: @Composable () -> Unit = {
+        val p = practice
+        val lvl = launchedLevel
+        when {
+            lvl != null && activeMode == DrillMode.RAPID_FIRE -> RapidFireView(
+                def, lvl, rapidSeconds, auth, onSignIn,
+                onImmersive = { childImmersive = it },
+            ) { launchedLevel = null }
+            lvl != null && activeMode == DrillMode.LEARN -> {
+                SideEffect { childImmersive = true }
+                LearnDrillView(def, lvl, userId, auth, onExit = { launchedLevel = null })
+            }
+            p != null -> PracticeRunner(
+                def, p, userId, auth, onClose = onClose, onSignIn = onSignIn,
+                onImmersive = { childImmersive = it },
+                onAgain = { practice = null },
+            )
+            else -> DrillSetupBody(
+                def, userId, activeMode, mode, rapidSeconds, practiceLen, lessonHomework,
+                onMode = { mode = it; DrillStore.lastMode = it.key },
+                onRapidSeconds = { rapidSeconds = it; DrillStore.lastRapidSeconds = it },
+                onPracticeLen = { practiceLen = it; DrillStore.lastPracticeLen = it },
+                onLessonHomework = { lessonHomework = it },
+            ) { level ->
+                when (activeMode) {
+                    DrillMode.RAPID_FIRE, DrillMode.LEARN -> launchedLevel = level
+                    DrillMode.PRACTICE -> {
+                        val hl = def.homeworkLength
+                        val count = if (hl != null) {
+                            if (lessonHomework) hl else 10
+                        } else {
+                            if (practiceLen == 0) def.poolSize?.invoke(level) ?: 20 else practiceLen
+                        }
+                        // A fresh shuffle bag, so "All" walks every item once.
+                        DrillEngine.resetBag(def.slug, level)
+                        practice = PracticeConfig(level, count, System.currentTimeMillis())
+                    }
+                }
+            }
+        }
+    }
+
+    val learnActive = launchedLevel != null && activeMode == DrillMode.LEARN
+    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    Box(Modifier.fillMaxSize().background(Theme.page)) {
+        // One tree whether or not the bar shows, so a run keeps its state across the switch.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(top = if (immersive) 0.dp else statusTop + ChromeBarHeight)
+                .then(if (immersive) Modifier else Modifier.windowInsetsPadding(WindowInsets.navigationBars)),
+        ) { body() }
+        if (!immersive) {
+            DrillBar(def.title, statusTop, onClose, trailing = if (learnActive) ({ launchedLevel = null }) else null)
+        }
+    }
+}
+
+/**
+ * The leather bar over a drill: ✕ on the leading side, the drill's title, and
+ * Learn's "Done" — the same bar `ChromeScreen` draws, kept local so the locate map
+ * can drop it without the run below losing its place.
+ */
+@Composable
+private fun DrillBar(title: String, statusTop: androidx.compose.ui.unit.Dp, onClose: () -> Unit, trailing: (() -> Unit)?) {
+    Box(Modifier.fillMaxWidth().height(statusTop + ChromeBarHeight).leather()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = statusTop)
+                .height(ChromeBarHeight)
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.widthIn(min = 38.dp)) { ChromeDisc(Icons.Filled.Close, "Close", onClose) }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                Text(
+                    title,
+                    style = serif(17, FontWeight.SemiBold).copy(color = Leather.onLeather),
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
+            }
+            Box(Modifier.widthIn(min = 38.dp), contentAlignment = Alignment.CenterEnd) {
+                if (trailing != null) {
+                    Text(
+                        "Done",
+                        style = ui(16, FontWeight.SemiBold).copy(color = Leather.onLeather),
+                        modifier = Modifier.clickable(onClick = trailing).padding(4.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** A Practice session's shape: its difficulty, length and start time. */
+data class PracticeConfig(val level: Int, val count: Int, val startedAt: Long)
+
+@Composable
+private fun DrillSetupBody(
     def: DrillDef,
+    userId: String,
+    activeMode: DrillMode,
     mode: DrillMode,
+    rapidSeconds: Int,
     practiceLen: Int,
     lessonHomework: Boolean,
-): String = when (mode) {
+    onMode: (DrillMode) -> Unit,
+    onRapidSeconds: (Int) -> Unit,
+    onPracticeLen: (Int) -> Unit,
+    onLessonHomework: (Boolean) -> Unit,
+    onStart: (Int) -> Unit,
+) {
+    @Suppress("UNUSED_VARIABLE") val version = DrillStore.version.intValue
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        DrillIcon(def, size = 76.dp)
+        Text(def.blurb, style = serif(17).copy(color = Theme.ink, textAlign = TextAlign.Center))
+
+        val hl = def.homeworkLength
+        if (hl == null) {
+            SegmentedRow(
+                buildList {
+                    add("Practice" to DrillMode.PRACTICE)
+                    if (def.poolItems != null) add("Learn" to DrillMode.LEARN)
+                    add("Rapid Fire" to DrillMode.RAPID_FIRE)
+                },
+                mode, onMode,
+            )
+        }
+        when (activeMode) {
+            DrillMode.RAPID_FIRE -> SegmentedRow(listOf("60s" to 60, "120s" to 120), rapidSeconds, onRapidSeconds)
+            DrillMode.PRACTICE -> if (hl != null) {
+                SegmentedRow(listOf("Homework · $hl" to true, "Practice · 10" to false), lessonHomework, onLessonHomework)
+            } else {
+                SegmentedRow(
+                    buildList {
+                        add("10" to 10); add("20" to 20)
+                        if (def.poolSize != null) add("All" to 0)
+                    },
+                    practiceLen, onPracticeLen,
+                )
+            }
+            DrillMode.LEARN -> Unit
+        }
+
+        Text(
+            modeBlurb(def, activeMode, practiceLen, lessonHomework),
+            style = serif(16).copy(color = Theme.inkSoft, textAlign = TextAlign.Center),
+        )
+
+        // Drills with a meaningful Easy/Medium/Hard axis get three buttons; a
+        // single-concept drill gets one Start and always runs its whole pool.
+        if (def.difficultyTiers) {
+            Eyebrow("Choose a difficulty")
+            listOf(1 to "Easy", 2 to "Medium", 3 to "Hard").forEach { (value, label) ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    SecondaryButton(label) { onStart(value) }
+                    DifficultyStat(def, activeMode, value, rapidSeconds, userId)
+                }
+            }
+        } else {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                PrimaryButton("Start") { onStart(3) }
+                DifficultyStat(def, activeMode, 3, rapidSeconds, userId)
+            }
+        }
+    }
+}
+
+private fun modeBlurb(def: DrillDef, mode: DrillMode, practiceLen: Int, lessonHomework: Boolean): String = when (mode) {
     DrillMode.RAPID_FIRE -> "Beat the clock — build a combo for a high score."
     DrillMode.LEARN -> "Practice until you've mastered them all — weak ones come back more."
     DrillMode.PRACTICE -> {
@@ -256,8 +380,7 @@ private fun modeBlurb(
         when {
             hl != null && lessonHomework ->
                 "A random $hl from the pool. Get every one right to earn the ✦ — full credit if this lesson is assigned in your class."
-            hl != null ->
-                "10 questions at your pace. Practice only — the ✦ needs the full $hl."
+            hl != null -> "10 questions at your pace. Practice only — the ✦ needs the full $hl."
             practiceLen == 0 -> "Every one, once, at your pace."
             else -> "$practiceLen problems at your pace."
         }
@@ -266,122 +389,101 @@ private fun modeBlurb(
 
 /** The per-mode line under a difficulty button: a Rapid Fire best, or Learn mastery. */
 @Composable
-private fun DifficultyStat(
-    def: DrillDef,
-    mode: DrillMode,
-    level: Int,
-    rapidSeconds: Int,
-    userId: String,
-) {
+private fun DifficultyStat(def: DrillDef, mode: DrillMode, level: Int, rapidSeconds: Int, userId: String) {
     when (mode) {
         DrillMode.RAPID_FIRE -> {
             val best = DrillStore.rapidBest(userId, def.slug, level, rapidSeconds)
             Text(
                 if (best > 0) "${rapidSeconds}s best · $best" else "No ${rapidSeconds}s score yet",
-                style = serif(13).copy(color = if (best > 0) Theme.gold400 else Theme.inkSoft),
-                modifier = Modifier.padding(top = 4.dp),
+                style = ui(12).copy(color = if (best > 0) Theme.ink else Theme.inkSoft),
             )
         }
         DrillMode.LEARN -> {
-            val items = def.poolItems?.invoke(level).orEmpty()
+            val items = remember(def.slug, level) { def.poolItems?.invoke(level).orEmpty() }
             val m = DrillStore.masteredCount(userId, def.slug, items)
-            Text(
-                "$m / ${items.size} mastered",
-                style = serif(13).copy(color = if (m > 0) Theme.gold400 else Theme.inkSoft),
-                modifier = Modifier.padding(top = 4.dp),
-            )
+            Text("$m / ${items.size} mastered", style = ui(12).copy(color = if (m > 0) Theme.ink else Theme.inkSoft))
         }
-        DrillMode.PRACTICE -> Spacer(Modifier.height(4.dp))
+        DrillMode.PRACTICE -> Unit
     }
 }
 
-@Composable
-private fun SummaryScreen(
-    def: DrillDef,
-    result: DrillResult?,
-    signedIn: Boolean,
-    homeworkRun: Boolean,
-    onAgain: () -> Unit,
-    onBack: () -> Unit,
-    onSignIn: () -> Unit,
-) {
-    val correct = result?.correct ?: 0
-    val total = result?.total ?: 0
-    val pct = if (total > 0) Math.round(correct * 100.0 / total).toInt() else 0
-
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(Theme.parchment)
-            .verticalScroll(rememberScrollState())
-            .padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(18.dp),
-    ) {
-        Text(if (pct == 100) "✦" else "✓", fontSize = 52.sp, color = Theme.gold400)
-        Text(
-            if (pct == 100) "Flawless" else "Nice work",
-            style = display(24).copy(color = Theme.crimson),
-        )
-        Text("$correct / $total correct · $pct%", style = serif(16).copy(color = Theme.ink))
-
-        if (homeworkRun && pct < 100) {
-            Text(
-                "Homework needs a flawless run — try again for the ✦.",
-                style = serif(14).copy(color = Theme.inkSoft, textAlign = TextAlign.Center),
-            )
-        }
-
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Best streak", style = serif(14).copy(color = Theme.inkSoft))
-            StreakPill(result?.bestStreak ?: 0)
-        }
-
-        if (!signedIn) {
-            SignInPrompt(
-                message = "This run isn't saved. An account keeps your drill progress, streak, and badges.",
-                onSignIn = onSignIn,
-            )
-        }
-
-        PrimaryButton("Practice again", Modifier.fillMaxWidth(), onClick = onAgain)
-        SecondaryButton("Back to drills", Modifier.fillMaxWidth(), onClick = onBack)
-    }
-}
-
-/** A segmented control: the same shape as the iOS `.pickerStyle(.segmented)` rows. */
+/**
+ * A segmented control in the Lyceum's materials — iOS's branded `.segmented`
+ * picker: a leather thumb (crimson by day, oxblood by night) lettered in cream or
+ * gold, sliding on the page's quiet track.
+ */
 @Composable
 fun <T> SegmentedRow(
     options: List<Pair<String, T>>,
     selected: T,
     onSelect: (T) -> Unit,
 ) {
-    val shape = RoundedCornerShape(10.dp)
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    val dark = ThemeState.dark
+    val thumb = Color(if (dark) 0xFF4A1A1A else 0xFF8E2424)
+    val onThumb = Color(if (dark) 0xFFDDB954 else 0xFFF7EEDB)
+    val index = options.indexOfFirst { it.second == selected }.coerceAtLeast(0)
+    var width by remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current
+    val segW = with(density) { (width / options.size.coerceAtLeast(1)).toDp() }
+    val x by animateDpAsState(segW * index, tween(220), label = "segment")
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(32.dp)
+            .clip(CircleShape)
+            .background(Theme.tint)
+            .onSizeChanged { width = it.width },
     ) {
-        options.forEach { (label, value) ->
-            val on = value == selected
+        if (width > 0) {
             Box(
                 Modifier
-                    .weight(1f)
-                    .heightIn(min = 44.dp)
-                    .clip(shape)
-                    .background(if (on) Theme.parchmentDeep else Theme.card)
-                    .border(1.5.dp, if (on) Theme.gold300 else Theme.line, shape)
-                    .clickable { onSelect(value) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    label,
-                    style = display(14).copy(
-                        color = if (on) Theme.gold300 else Theme.inkSoft,
-                        textAlign = TextAlign.Center,
-                    ),
-                    modifier = Modifier.padding(horizontal = 6.dp),
-                )
+                    .offset(x = x)
+                    .width(segW)
+                    .fillMaxHeight()
+                    .padding(2.dp)
+                    .clip(CircleShape)
+                    .background(thumb),
+            )
+        }
+        Row(Modifier.fillMaxSize()) {
+            options.forEachIndexed { i, (label, value) ->
+                val on = i == index
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onSelect(value) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        label,
+                        style = ui(14, if (on) FontWeight.SemiBold else FontWeight.Medium)
+                            .copy(color = if (on) onThumb else Theme.inkSoft, textAlign = TextAlign.Center),
+                        maxLines = 1,
+                    )
+                }
             }
         }
+    }
+}
+
+/**
+ * The quiet nudge where an account would save something — iOS `SignInPrompt`: a
+ * soft line and a link-styled "Sign in to save it" (Common.kt's version draws a
+ * full primary button, which competes with the summary's own).
+ */
+@Composable
+internal fun DrillSignInPrompt(message: String, onSignIn: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(message, style = ui(14).copy(color = Theme.inkSoft, textAlign = TextAlign.Center))
+        Text(
+            "Sign in to save it",
+            style = ui(15, FontWeight.SemiBold).copy(color = Theme.link),
+            modifier = Modifier.clickable(onClick = onSignIn).padding(4.dp),
+        )
     }
 }

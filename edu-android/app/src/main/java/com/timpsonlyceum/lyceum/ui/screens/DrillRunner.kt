@@ -1,176 +1,408 @@
 package com.timpsonlyceum.lyceum.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.timpsonlyceum.lyceum.auth.AuthViewModel
 import com.timpsonlyceum.lyceum.drills.*
 import com.timpsonlyceum.lyceum.ui.components.*
 import com.timpsonlyceum.lyceum.ui.theme.Theme
-import com.timpsonlyceum.lyceum.ui.theme.display
 import com.timpsonlyceum.lyceum.ui.theme.serif
-
-data class DrillResult(val correct: Int, val total: Int, val bestStreak: Int)
-
-/**
- * Runs one drill: [length] questions at [level].
- *
- * Questions are generated one at a time rather than up front, because the
- * generators are cheap and a bag-backed drill wants each draw to happen in
- * sequence. The recent-prompt guard keeps a small procedural drill from asking
- * the same thing twice in a row without needing the whole set in advance.
- */
-@Composable
-fun DrillRunner(
-    def: DrillDef,
-    level: Int,
-    length: Int,
-    onClose: () -> Unit,
-    onFinished: (DrillResult) -> Unit,
-) {
-    var index by remember(def.slug, level, length) { mutableIntStateOf(0) }
-    var correct by remember(def.slug, level, length) { mutableIntStateOf(0) }
-    var streak by remember(def.slug, level, length) { mutableIntStateOf(0) }
-    var bestStreak by remember(def.slug, level, length) { mutableIntStateOf(0) }
-    val recent = remember(def.slug, level, length) { mutableListOf<String>() }
-
-    var problem by remember(def.slug, level, length) { mutableStateOf(nextProblem(def, level, recent)) }
-    var selected by remember(def.slug, level, length) { mutableStateOf<Int?>(null) }
-    var entry by remember(def.slug, level, length) { mutableStateOf("") }
-    var revealed by remember(def.slug, level, length) { mutableStateOf(false) }
-    var wasRight by remember(def.slug, level, length) { mutableStateOf(false) }
-    var tapped by remember(def.slug, level, length) { mutableStateOf<String?>(null) }
-
-    fun score(right: Boolean) {
-        wasRight = right
-        revealed = true
-        if (right) {
-            correct++
-            streak++
-            if (streak > bestStreak) bestStreak = streak
-        } else {
-            streak = 0
-        }
-    }
-
-    fun advance() {
-        if (index + 1 >= length) {
-            onFinished(DrillResult(correct, length, bestStreak))
-            return
-        }
-        index++
-        problem = nextProblem(def, level, recent)
-        selected = null
-        entry = ""
-        tapped = null
-        revealed = false
-    }
-
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(Theme.parchment)
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            DrillCloseButton(onClose)
-            QuizProgressBar(
-                (index + if (revealed) 1 else 0).toFloat() / length,
-                Modifier.weight(1f),
-            )
-            Text("${index + 1} of $length", style = serif(14).copy(color = Theme.inkSoft))
-            StreakPill(streak)
-        }
-
-        Text(
-            if (problem.input is DrillInput.MapTap) "Find ${problem.prompt}" else problem.prompt,
-            style = display(24).copy(color = Theme.ink, textAlign = TextAlign.Center),
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        problem.diagram?.let { DrillDiagramView(it) }
-
-        when (val input = problem.input) {
-            is DrillInput.Choice -> OptionButtons(
-                options = input.options,
-                correctIndex = input.correctIndex,
-                selected = selected,
-                revealed = revealed,
-                // Short exact-value answers read better as tiles; whole sentences do not.
-                grid = problem.forceGrid ||
-                    (!problem.forceList && input.options.all { it.length <= 12 }),
-            ) { chosen ->
-                selected = chosen
-                score(chosen == input.correctIndex)
-            }
-
-            is DrillInput.Numeric -> {
-                NumericKeypad(entry, input.unit, enabled = !revealed) { entry = it }
-                if (!revealed) {
-                    PrimaryButton(
-                        "Check",
-                        Modifier.fillMaxWidth(),
-                        enabled = entry.isNotEmpty(),
-                    ) { score(entry.toIntOrNull() == input.answer) }
-                }
-            }
-
-            is DrillInput.MapTap -> LocateMap(
-                kind = input.kind,
-                targetId = problem.dedupeKey.orEmpty(),
-                revealed = revealed,
-                tappedId = tapped,
-            ) { id ->
-                tapped = id
-                score(id == problem.dedupeKey)
-            }
-        }
-
-        if (revealed) {
-            LyceumCard {
-                Text(
-                    if (wasRight) "Correct" else "Not quite",
-                    style = display(15).copy(color = if (wasRight) Theme.success else Theme.danger),
-                )
-                problem.explanation?.let {
-                    Spacer(Modifier.height(6.dp))
-                    Text(it, style = serif(15).copy(color = Theme.ink))
-                }
-            }
-            PrimaryButton(
-                if (index + 1 >= length) "See your score" else "Next",
-                Modifier.fillMaxWidth(),
-            ) { advance() }
-        }
-    }
-}
+import com.timpsonlyceum.lyceum.ui.theme.ui
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
- * Draws the next problem, avoiding the last few prompts.
- *
- * Ten attempts, then take what comes: a drill whose pool is smaller than the
- * window would otherwise spin forever.
+ * Draws the next problem, avoiding the last three identities (a region id for
+ * the map drills, whose prompt is constant). Capped so a tiny domain can't spin.
  */
 fun nextProblem(def: DrillDef, level: Int, recent: MutableList<String>): DrillProblem {
     var p = def.generate(level)
     var tries = 0
-    while (recent.contains(p.identity) && tries < 10) {
+    while (recent.contains(p.identity) && tries < 8) {
         p = def.generate(level)
         tries++
     }
     recent += p.identity
-    if (recent.size > 4) recent.removeAt(0)
+    if (recent.size > 3) recent.removeAt(0)
     return p
+}
+
+/** "Name the…" drills (a highlighted-map diagram): Rapid-Fire style blink and advance. */
+internal val DrillProblem.isIdentify get() = diagram is DrillDiagram.GeoMap
+/** "Where's the…" drills: tap the region on the map. */
+internal val DrillProblem.isLocate get() = input is DrillInput.MapTap
+
+/**
+ * A Practice run — iOS `DrillRunnerView`'s runner and summary. Math drills hold
+ * the result until a tap; the geography drills auto-advance after a beat (the
+ * map *is* the question); numeric answers submit themselves at the answer's
+ * digit count, so there is no Check button.
+ */
+@Composable
+fun PracticeRunner(
+    def: DrillDef,
+    config: PracticeConfig,
+    userId: String,
+    auth: AuthViewModel,
+    onClose: () -> Unit,
+    onSignIn: () -> Unit,
+    onImmersive: (Boolean) -> Unit,
+    onAgain: () -> Unit,
+) {
+    val level = config.level
+    val count = config.count
+    val scope = rememberCoroutineScope()
+    val view = LocalView.current
+    val recent = remember(config) { mutableListOf<String>() }
+
+    var problem by remember(config) { mutableStateOf(nextProblem(def, level, recent)) }
+    var answered by remember(config) { mutableIntStateOf(0) }
+    var correctCount by remember(config) { mutableIntStateOf(0) }
+    var streak by remember(config) { mutableIntStateOf(0) }
+    var bestStreak by remember(config) { mutableIntStateOf(0) }
+    var entry by remember(config) { mutableStateOf("") }
+    var choice by remember(config) { mutableStateOf<Int?>(null) }
+    var tapped by remember(config) { mutableStateOf<String?>(null) }
+    var revealed by remember(config) { mutableStateOf(false) }
+    var wasCorrect by remember(config) { mutableStateOf(false) }
+    var finished by remember(config) { mutableStateOf(false) }
+    var flash by remember(config) { mutableStateOf<Boolean?>(null) }
+    var locked by remember(config) { mutableStateOf(false) }
+
+    SideEffect { onImmersive(def.landscape && !finished) }
+
+    fun generate() {
+        problem = nextProblem(def, level, recent)
+        entry = ""
+        choice = null
+        tapped = null
+        revealed = false
+        flash = null
+        locked = false
+    }
+
+    fun next() {
+        if (answered >= count) {
+            // Homework: a flawless run earns the lesson's ✦ (on-device, honour system).
+            if (def.homeworkLength != null && correctCount == count) DrillStore.markAced(userId, def.slug)
+            recordDrillSession(
+                scope, auth, def.slug, level, answered, correctCount, bestStreak, "count",
+                ((System.currentTimeMillis() - config.startedAt) / 1000).toInt(),
+            )
+            finished = true
+        } else {
+            generate()
+        }
+    }
+
+    fun reveal(correct: Boolean) {
+        wasCorrect = correct
+        answered++
+        if (correct) {
+            correctCount++; streak++; bestStreak = maxOf(bestStreak, streak)
+            DrillHaptics.success(view)
+        } else {
+            streak = 0
+            DrillHaptics.error(view)
+        }
+        val token = problem.id
+        when {
+            problem.isIdentify -> {
+                // Exactly like Rapid Fire: blink, hold briefly (no reveal, no card), advance.
+                locked = true
+                flash = correct
+                scope.launch {
+                    delay(if (correct) 140 else 420)
+                    flash = null
+                    locked = false
+                    if (problem.id == token) next()
+                }
+            }
+            problem.isLocate -> {
+                // The green/red map reveal, held a beat, then on (an early tap skips).
+                revealed = true
+                flash = correct
+                scope.launch { delay(450); if (revealed) flash = null }
+                scope.launch {
+                    delay(if (correct) 700 else 1400)
+                    if (revealed && problem.id == token) next()
+                }
+            }
+            else -> revealed = true   // math and grammar: tap to continue
+        }
+    }
+
+    if (finished) {
+        DrillSummary(def, correctCount, count, bestStreak, auth.isSignedIn, onSignIn, onAgain)
+        return
+    }
+
+    val p = problem
+    val input = p.input
+    if (def.landscape && input is DrillInput.MapTap) {
+        LocateScreen(
+            kind = input.kind, targetId = p.dedupeKey.orEmpty(), prompt = p.prompt,
+            revealed = revealed, tappedId = tapped, flash = flash,
+            resultOK = wasCorrect, resultDetail = if (wasCorrect) null else p.explanation,
+            onAdvanceTap = { next() },
+            onTap = { id ->
+                if (!revealed) {
+                    tapped = id
+                    reveal(id == p.dedupeKey)
+                }
+            },
+        ) {
+            LocateTopBar(onClose) {
+                QuizProgressBar(answered.toFloat() / count, Modifier.weight(1f))
+                Text("${minOf(answered + 1, count)} / $count", style = ui(13).copy(color = Theme.inkSoft))
+                StreakPill(streak)
+            }
+        }
+        return
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        DrillFlash(flash)
+        Column(Modifier.fillMaxSize()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                QuizProgressBar(answered.toFloat() / count)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("${minOf(answered + 1, count)} / $count", style = ui(14).copy(color = Theme.inkSoft))
+                    Spacer(Modifier.weight(1f))
+                    StreakPill(streak)
+                }
+            }
+            when (input) {
+                is DrillInput.Numeric -> Column(
+                    Modifier.fillMaxWidth().weight(1f).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        p.prompt,
+                        style = ui(46, FontWeight.Bold).copy(color = Theme.ink, textAlign = TextAlign.Center, lineHeight = 52.sp),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (revealed) {
+                        DrillFeedback(wasCorrect, p.explanation)
+                        TapHint(answered >= count)
+                    }
+                    Spacer(Modifier.weight(1f))
+                    NumericKeypad(entry, input.unit, enabled = !revealed) { v ->
+                        entry = v
+                        // Auto-submit once the entry reaches the answer's digit count.
+                        if (!revealed && v.length >= input.answer.toString().length) reveal(v.toIntOrNull() == input.answer)
+                    }
+                }
+                is DrillInput.Choice -> Column(
+                    Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(22.dp),
+                ) {
+                    if (p.prompt.isNotEmpty()) {
+                        Text(
+                            p.prompt,
+                            style = ui(28, FontWeight.Bold).copy(color = Theme.ink, textAlign = TextAlign.Center),
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        )
+                    }
+                    p.diagram?.let { DrillDiagramView(it) }
+                    // Layout is fixed per drill so it doesn't flip question to question.
+                    val useGrid = !p.forceList && (p.forceGrid || input.options.all { it.length <= 12 })
+                    DrillOptions(
+                        input.options, input.correctIndex, choice,
+                        revealed = if (p.isIdentify) false else revealed,
+                        grid = useGrid, optionImages = p.optionImages,
+                    ) { i ->
+                        if (!revealed && !locked) {
+                            choice = i
+                            reveal(i == input.correctIndex)
+                        }
+                    }
+                    if (revealed) {
+                        DrillFeedback(wasCorrect, p.explanation)
+                        TapHint(answered >= count)
+                    }
+                }
+                is DrillInput.MapTap -> Column(
+                    Modifier.fillMaxWidth().weight(1f).padding(horizontal = 24.dp).padding(bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        "Find ${p.prompt}",
+                        style = ui(24, FontWeight.Bold).copy(color = Theme.ink, textAlign = TextAlign.Center),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Box(Modifier.weight(1f)) {
+                        MapTapCard(input.kind, p.dedupeKey.orEmpty(), revealed, tapped, aspect = 2.1f) { id ->
+                            if (!revealed) {
+                                tapped = id
+                                reveal(id == p.dedupeKey)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // Tap-anywhere-to-advance exists only AFTER answering (the options are inert then).
+        if (revealed) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { next() },
+            )
+        }
+    }
+}
+
+@Composable
+internal fun TapHint(last: Boolean) {
+    Text(
+        if (last) "Tap to finish" else "Tap to continue",
+        style = ui(14).copy(color = Theme.inkSoft, textAlign = TextAlign.Center),
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+internal fun DrillFeedback(correct: Boolean, explanation: String?) {
+    AnimatedVisibility(true, enter = fadeIn()) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .background(Theme.parchmentDeep)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                if (correct) "Correct ✓" else "Not quite ✗",
+                style = serif(17, FontWeight.SemiBold).copy(color = if (correct) Theme.success else Theme.danger),
+            )
+            if (explanation != null) Text(explanation, style = ui(15).copy(color = Theme.ink))
+        }
+    }
+}
+
+@Composable
+private fun DrillSummary(
+    def: DrillDef,
+    correct: Int,
+    count: Int,
+    bestStreak: Int,
+    signedIn: Boolean,
+    onSignIn: () -> Unit,
+    onAgain: () -> Unit,
+) {
+    val pct = if (count > 0) Math.round(correct * 100.0 / count).toInt() else 0
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically),
+    ) {
+        Text(if (pct == 100) "✦" else "✓", fontSize = 52.sp, color = Theme.gold400)
+        Text(if (pct == 100) "Flawless" else "Nice work", style = serif(26, FontWeight.Bold).copy(color = Theme.crimson))
+        Text("$correct / $count correct · $pct%", style = ui(17).copy(color = Theme.ink))
+        if (def.homeworkLength != null && pct < 100) {
+            Text(
+                "Homework needs a flawless run — try again for the ✦.",
+                style = ui(14).copy(color = Theme.inkSoft, textAlign = TextAlign.Center),
+            )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Best streak", style = ui(14).copy(color = Theme.inkSoft))
+            StreakPill(bestStreak)
+        }
+        if (!signedIn) {
+            DrillSignInPrompt(
+                "This run isn't saved. An account keeps your drill progress, streak, and badges.",
+                onSignIn,
+            )
+        }
+        PrimaryButton("Practice again", onClick = onAgain)
+    }
+}
+
+/**
+ * The drills' option buttons. Most drills use the shared [OptionButtons]; the
+ * U.S.-state drills carry a flag *image* on each tile (iOS `optionImages`), which
+ * the shared component doesn't take, so those tiles are drawn here in its style.
+ */
+@Composable
+internal fun DrillOptions(
+    options: List<String>,
+    correctIndex: Int,
+    selected: Int?,
+    revealed: Boolean,
+    grid: Boolean,
+    optionImages: List<String>?,
+    onSelect: (Int) -> Unit,
+) {
+    if (optionImages == null) {
+        OptionButtons(options, correctIndex, selected, revealed, grid, onSelect)
+        return
+    }
+    val view = LocalView.current
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        options.indices.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
+                pair.forEach { i ->
+                    val shape = RoundedCornerShape(14.dp)
+                    val bg = when {
+                        !revealed -> if (i == selected) Theme.tint else Theme.field
+                        i == correctIndex -> Theme.successFill
+                        i == selected -> Theme.dangerFill
+                        else -> Theme.field
+                    }
+                    val edge = when {
+                        !revealed -> if (i == selected) Theme.accentText else Theme.line
+                        i == correctIndex -> Theme.successLine
+                        i == selected -> Theme.dangerLine
+                        else -> Theme.line
+                    }
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .heightIn(min = 76.dp)
+                            .clip(shape)
+                            .background(bg)
+                            .border(2.dp, edge, shape)
+                            .clickable(enabled = !revealed) {
+                                view.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+                                onSelect(i)
+                            }
+                            .padding(8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
+                    ) {
+                        optionImages.getOrNull(i)?.let { FlagImage(it, 26.dp) }
+                        Text(
+                            options[i],
+                            style = ui(18, FontWeight.SemiBold).copy(color = Theme.ink, textAlign = TextAlign.Center),
+                            maxLines = 2,
+                        )
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
 }

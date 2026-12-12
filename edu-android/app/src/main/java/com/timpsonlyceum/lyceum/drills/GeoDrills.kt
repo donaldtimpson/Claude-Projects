@@ -57,6 +57,8 @@ object GeoDrills {
         kind: GeoMapKind,
     ): DrillProblem {
         fun label(r: GeoRegion) = r.name
+        // States carry a bundled flag image (their iso is a postal code, so there is
+        // no emoji flag); countries carry none here — see the note at the top.
         val picks = (listOf(target) + distractors(target, all)).shuffled()
         return DrillProblem(
             prompt = "",
@@ -65,6 +67,7 @@ object GeoDrills {
             diagram = DrillDiagram.GeoMap(kind, target.id),
             dedupeKey = target.id,
             forceGrid = true,
+            optionImages = if (kind == GeoMapKind.US_STATES) picks.map { "us-${it.iso.orEmpty().lowercase()}" } else null,
         )
     }
 
@@ -197,6 +200,7 @@ object GeoDrills {
         problemForItem = { id, _ ->
             locateProblem(GeoAtlas.world.region(id) ?: GeoAtlas.world.askable.first(), GeoMapKind.WORLD)
         },
+        landscape = true,
     ) { level ->
         val target = pick(countryPool(level), GeoAtlas.world.askable, "locate-country-L$level")
         if (target == null) empty("Atlas unavailable.") else locateProblem(target, GeoMapKind.WORLD)
@@ -205,13 +209,14 @@ object GeoDrills {
     val locateState = DrillDef(
         slug = "locate-state",
         title = "Where's the State?",
-        blurb = "Find the named U.S. state on the map — tap it.",
+        blurb = "Find the named U.S. state — tap it.",
         icon = "📍",
         poolSize = { statePool(it).size },
         poolItems = { statePool(it).map { r -> r.id } },
         problemForItem = { id, _ ->
             locateProblem(GeoAtlas.usStates.region(id) ?: GeoAtlas.usStates.askable.first(), GeoMapKind.US_STATES)
         },
+        landscape = true,
     ) { level ->
         val target = pick(statePool(level), GeoAtlas.usStates.askable, "locate-state-L$level")
         if (target == null) empty("Atlas unavailable.") else locateProblem(target, GeoMapKind.US_STATES)

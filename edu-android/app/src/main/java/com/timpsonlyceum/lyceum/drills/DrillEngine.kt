@@ -46,9 +46,21 @@ data class DrillProblem(
     val forceGrid: Boolean = false,
     /** Pin the full-width list layout, for options that are whole sentences. */
     val forceList: Boolean = false,
+    /**
+     * Per-option flag image names (e.g. "us-ca") for drills whose flags are
+     * images rather than emoji (U.S. states). Parallel to the choice options.
+     */
+    val optionImages: List<String>? = null,
+    /** A fresh token per generated problem, so a delayed advance can tell it is still current. */
+    val id: Long = nextProblemId(),
 ) {
     val identity: String get() = dedupeKey ?: prompt
 }
+
+private var problemCounter = 0L
+
+@Synchronized
+private fun nextProblemId(): Long = ++problemCounter
 
 data class DrillDef(
     val slug: String,
@@ -80,6 +92,11 @@ data class DrillDef(
      * picker, and a flawless run earns the lesson's ✦. Null means an ordinary drill.
      */
     val homeworkLength: Int? = null,
+    /**
+     * Present the play screens in landscape: the tap-to-locate maps are far wider
+     * than tall, and a rotated screen gives the map its long side as width.
+     */
+    val landscape: Boolean = false,
     val generate: (Int) -> DrillProblem,
 )
 

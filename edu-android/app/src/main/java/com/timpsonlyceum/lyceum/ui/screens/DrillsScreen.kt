@@ -3,319 +3,278 @@ package com.timpsonlyceum.lyceum.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.timpsonlyceum.lyceum.auth.AuthViewModel
 import com.timpsonlyceum.lyceum.drills.*
 import com.timpsonlyceum.lyceum.net.Repository
 import com.timpsonlyceum.lyceum.ui.components.*
 import com.timpsonlyceum.lyceum.ui.theme.Theme
-import com.timpsonlyceum.lyceum.ui.theme.display
 import com.timpsonlyceum.lyceum.ui.theme.serif
+import com.timpsonlyceum.lyceum.ui.theme.ui
 
 /**
- * The drills hub.
+ * The Drills tab — iOS `DrillsView`: a leather masthead with the search set into
+ * it, a Continue strip of what you last opened (pulled up over the masthead's
+ * edge), and seven category rows you push into. Searching swaps the browse view
+ * for matching categories and drills, with the match picked out in each.
  *
- * Two levels, as on iOS: a Continue strip of what you last opened, then seven
- * category rows you drill into. Sixty-one drills in one flat list is a wall, and
- * the categories are also what make the search results meaningful — a drill
- * matches on its category name as well as its own title and blurb.
+ * A drill opens full screen over everything (iOS `.fullScreenCover`), see [DrillCover].
  */
 @Composable
-fun DrillsScreen(auth: AuthViewModel, onSignIn: () -> Unit) {
+fun DrillsScreen(
+    auth: AuthViewModel,
+    onOpenCategory: (String) -> Unit,
+    onSignIn: () -> Unit,
+) {
     val user by auth.user.collectAsState()
     val userId = user?.id ?: "guest"
+    var query by rememberSaveable { mutableStateOf("") }
+    var searchFocused by remember { mutableStateOf(false) }
+    val searching = searchFocused || query.isNotEmpty()
+    var active by rememberSaveable { mutableStateOf<String?>(null) }
+    val focusManager = LocalFocusManager.current
+    // Read so every ✦ / mastery / recents write re-renders the rows.
+    @Suppress("UNUSED_VARIABLE") val version = DrillStore.version.intValue
 
-    var query by remember { mutableStateOf("") }
-    var openSlug by remember { mutableStateOf<String?>(null) }
-    var openCategory by remember { mutableStateOf<DrillCategoryRoute?>(null) }
-    // Bumped after /me/lessons lands so the ✦ marks re-render.
-    var acedRefresh by remember { mutableIntStateOf(0) }
-
-    // The server derives ✦ from a flawless homework run; merge it in so the marks
-    // follow the student across devices. A local mark still shows instantly.
+    // Server-derived ✦: merge the user's aced lesson slugs into the local marks.
     LaunchedEffect(userId) {
-        if (user != null) {
-            runCatching { Repository.lessons() }.onSuccess {
-                DrillStore.setServerAced(userId, it.acedSlugs)
-                acedRefresh++
-            }
-        }
+        if (user != null) runCatching { Repository.lessons() }.onSuccess { DrillStore.setServerAced(userId, it.acedSlugs) }
     }
 
-    val slug = openSlug
-    if (slug != null) {
-        val def = DrillEngine.drill(slug)
-        if (def != null) {
-            DrillSetupAndRun(def, auth, onSignIn) { openSlug = null }
-            return
-        }
-        openSlug = null
+    BackHandler(enabled = searching) {
+        query = ""
+        focusManager.clearFocus()
     }
 
-    fun open(s: String) {
-        DrillStore.noteOpened(s)
-        openSlug = s
+    fun open(slug: String) {
+        DrillStore.noteOpened(slug)
+        active = slug
     }
 
-    val category = openCategory
-    if (category != null) {
-        BackHandler { openCategory = null }
-        CategoryDrillsScreen(category, userId, acedRefresh, onOpen = ::open) { openCategory = null }
-        return
-    }
+    val recents = DrillStore.recents().mapNotNull { DrillEngine.drill(it) }
 
-    // Clearing the search is what back should do first while typing — leaving the
-    // tab out from under a half-typed query is not what anyone means by it.
-    BackHandler(enabled = query.isNotBlank()) { query = "" }
-
-    Column(Modifier.fillMaxSize().background(Theme.parchment)) {
-        Text(
-            "Practice Drills",
-            style = display(22).copy(color = Theme.crimson),
-            modifier = Modifier.padding(start = 16.dp, top = 16.dp),
-        )
-        DrillSearchField(query) { query = it }
-
-        if (query.isBlank()) {
-            BrowseList(userId, acedRefresh, onOpen = ::open) { openCategory = it }
-        } else {
-            SearchList(query, userId, acedRefresh, onOpen = ::open) { openCategory = it }
-        }
-    }
-}
-
-@Composable
-private fun DrillSearchField(query: String, onChange: (String) -> Unit) {
-    OutlinedTextField(
-        value = query,
-        onValueChange = onChange,
-        modifier = Modifier.fillMaxWidth().padding(16.dp),
-        placeholder = { Text("Search drills", style = serif(15).copy(color = Theme.inkSoft)) },
-        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = Theme.gold400) },
-        singleLine = true,
-        textStyle = serif(16).copy(color = Theme.ink),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = Theme.gold400,
-            unfocusedBorderColor = Theme.line,
-            cursorColor = Theme.gold300,
-            focusedContainerColor = Theme.card,
-            unfocusedContainerColor = Theme.card,
-        ),
-    )
-}
-
-@Composable
-private fun BrowseList(
-    userId: String,
-    acedRefresh: Int,
-    onOpen: (String) -> Unit,
-    onCategory: (DrillCategoryRoute) -> Unit,
-) {
-    val recents = remember(acedRefresh) { DrillStore.recents().mapNotNull { DrillEngine.drill(it) } }
-    val categories = remember(acedRefresh) { DrillCategories.all }
-
-    LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        if (recents.isNotEmpty()) {
-            item { DrillSectionHeader("Continue") }
-            item {
-                Row(
-                    Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    recents.forEach { RecentTile(it, userId) { onOpen(it.slug) } }
+    ChromeScreen(title = "Practice Drills", crest = true) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
+        ) {
+            Masthead(overlap = if (!searching && recents.isNotEmpty()) 40.dp else 0.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (!searching) {
+                        GiltEyebrow("The Palaestra")
+                        MastheadTitle("Practice Drills", size = 30)
+                        Text(
+                            "Short, sharp practice. Ace a drill to earn its ✦.",
+                            style = serif(16).copy(color = Leather.onLeatherSoft, fontStyle = FontStyle.Italic),
+                            modifier = Modifier.padding(bottom = 8.dp),
+                        )
+                    }
+                    LeatherSearchField(
+                        prompt = "Search drills",
+                        text = query,
+                        onTextChange = { query = it },
+                        focused = searchFocused,
+                        onFocusChange = { searchFocused = it },
+                    )
                 }
             }
+            if (query.isEmpty()) {
+                Browse(recents, userId, searching, onOpen = ::open, onCategory = { onOpenCategory(it.title) })
+            } else {
+                SearchResults(query, userId, onOpen = ::open, onCategory = { onOpenCategory(it.title) })
+            }
         }
-        item { DrillSectionHeader("Categories") }
-        items(categories, key = { it.title }) { cat ->
-            CategoryRow(cat, userId) { onCategory(cat) }
+    }
+
+    active?.let { slug ->
+        DrillCover(slug, auth, onDismiss = { active = null }, onSignIn = { active = null; onSignIn() })
+    }
+}
+
+/** Shift up by [by] and give that height back, so the next item follows on (iOS negative padding). */
+private fun Modifier.pullUp(by: Dp): Modifier = layout { m, c ->
+    val p = m.measure(c)
+    val dy = by.roundToPx()
+    layout(p.width, (p.height - dy).coerceAtLeast(0)) { p.place(0, -dy) }
+}
+
+@Composable
+private fun Browse(
+    recents: List<DrillDef>,
+    userId: String,
+    searching: Boolean,
+    onOpen: (String) -> Unit,
+    onCategory: (DrillCategoryRoute) -> Unit,
+) {
+    Column(
+        Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (recents.isNotEmpty()) {
+            Row(
+                Modifier
+                    .then(if (searching) Modifier.padding(top = 12.dp) else Modifier.pullUp(40.dp))
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 2.dp, vertical = 2.dp)
+                    // Room for the tiles' shadow, which a scroll container would clip.
+                    .padding(bottom = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                recents.forEach { d -> RecentTile(d, userId) { onOpen(d.slug) } }
+            }
+        }
+        SectionTitle("Categories")
+        Codex(dividerInset = 72.dp) {
+            DrillCategories.all.forEach { cat ->
+                row { CategoryRow(cat, userId) { onCategory(cat) } }
+            }
         }
     }
 }
 
 @Composable
-private fun SearchList(
+private fun SearchResults(
     query: String,
     userId: String,
-    acedRefresh: Int,
     onOpen: (String) -> Unit,
     onCategory: (DrillCategoryRoute) -> Unit,
 ) {
-    val q = query.trim()
-    val cats = DrillCategories.all.filter { it.title.contains(q, ignoreCase = true) }
+    val cats = DrillCategories.all.filter { it.title.contains(query, ignoreCase = true) }
     // Matching on the category name too is why "geography" finds Name the Country.
     val drills = DrillEngine.all.filter { d ->
-        "${d.title} ${d.blurb} ${DrillCategories.titleFor(d.slug)}".contains(q, ignoreCase = true)
+        "${d.title} ${d.blurb} ${DrillCategories.titleFor(d.slug)}".contains(query, ignoreCase = true)
     }
-
-    LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+    Column(
+        Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (cats.isEmpty() && drills.isEmpty()) {
-            item {
-                Text(
-                    "No matches for “$query”.",
-                    style = serif(16).copy(color = Theme.inkSoft, textAlign = TextAlign.Center),
-                    modifier = Modifier.fillMaxWidth().padding(top = 40.dp),
-                )
-            }
+            Text(
+                "No matches for “$query”.",
+                style = serif(16).copy(color = Theme.inkSoft, textAlign = TextAlign.Center),
+                modifier = Modifier.fillMaxWidth().padding(top = 40.dp),
+            )
         }
         if (cats.isNotEmpty()) {
-            item { DrillSectionHeader("Categories") }
-            items(cats, key = { "c-" + it.title }) { cat ->
-                CategoryRow(cat, userId, query) { onCategory(cat) }
+            SectionTitle("Categories")
+            Codex(dividerInset = 70.dp) {
+                cats.forEach { cat -> row { CategoryRow(cat, userId, query) { onCategory(cat) } } }
             }
         }
         if (drills.isNotEmpty()) {
-            item { DrillSectionHeader("Drills") }
-            items(drills, key = { "d-" + it.slug }) { d ->
-                DrillRow(d, userId, query) { onOpen(d.slug) }
+            SectionTitle("Drills")
+            Codex(dividerInset = 70.dp) {
+                drills.forEach { d -> row { DrillRow(d, userId, query) { onOpen(d.slug) } } }
             }
         }
     }
 }
 
-/** One category's drills, as full-width rows. */
 @Composable
-private fun CategoryDrillsScreen(
-    route: DrillCategoryRoute,
-    userId: String,
-    acedRefresh: Int,
-    onOpen: (String) -> Unit,
-    onBack: () -> Unit,
-) {
-    val drills = remember(route.title, acedRefresh) { DrillCategories.drills(route) }
-    Column(Modifier.fillMaxSize().background(Theme.parchment)) {
-        Row(
-            Modifier.fillMaxWidth().padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(route.icon, fontSize = 26.sp)
-            Spacer(Modifier.width(10.dp))
-            Text(route.title, style = display(22).copy(color = Theme.crimson), modifier = Modifier.weight(1f))
-            TextButton(onClick = onBack) {
-                Text("Back", style = serif(15).copy(color = Theme.gold400))
+private fun CategoryRow(cat: DrillCategoryRoute, userId: String, query: String = "", onClick: () -> Unit) {
+    Row(
+        Modifier.lyceumRow(onClick = onClick).codexRow().testTag("drillCategoryRow"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Medallion(cat.icon)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(searchHighlighted(cat.title, query), style = serif(17, FontWeight.SemiBold).copy(color = Theme.ink))
+            if (DrillCategories.isLessons(cat)) {
+                val aced = DrillStore.acedCount(userId, cat.slugs)
+                Text(
+                    if (aced > 0) "✦ $aced of ${cat.slugs.size} aced" else "${cat.slugs.size} lessons",
+                    style = ui(13, if (aced > 0) FontWeight.SemiBold else FontWeight.Normal)
+                        .copy(color = if (aced > 0) Theme.accentText else Theme.inkSoft),
+                )
+            } else {
+                Text("${cat.slugs.size} drills", style = ui(13).copy(color = Theme.inkSoft))
             }
         }
-        LazyColumn(
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            items(drills, key = { it.slug }) { d -> DrillRow(d, userId) { onOpen(d.slug) } }
-        }
+        Chevron()
     }
 }
 
 @Composable
-private fun DrillSectionHeader(title: String) {
-    Text(
-        title,
-        style = display(15).copy(color = Theme.gold400, letterSpacing = 1.sp),
-        modifier = Modifier.padding(top = 12.dp),
+private fun Chevron() {
+    Icon(
+        Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
+        tint = Theme.inkSoft.copy(alpha = 0.6f), modifier = Modifier.size(20.dp),
     )
 }
 
-@Composable
-private fun CategoryRow(
-    cat: DrillCategoryRoute,
-    userId: String,
-    query: String = "",
-    onClick: () -> Unit,
-) {
-    LyceumCard(onClick = onClick, modifier = Modifier.testTag("drillCategoryRow")) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(cat.icon, fontSize = 32.sp)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    searchHighlighted(cat.title, query),
-                    style = display(16).copy(color = Theme.ink),
-                )
-                Spacer(Modifier.height(2.dp))
-                // The lessons row counts ✦ earned, not drills available — that is
-                // the number a student actually wants from it.
-                if (DrillCategories.isLessons(cat)) {
-                    val aced = DrillStore.acedCount(userId, cat.slugs)
-                    Text(
-                        if (aced > 0) "✦ $aced/${cat.slugs.size} aced" else "${cat.slugs.size} lessons",
-                        style = serif(14).copy(color = if (aced > 0) Theme.gold400 else Theme.inkSoft),
-                    )
-                } else {
-                    Text("${cat.slugs.size} drills", style = serif(14).copy(color = Theme.inkSoft))
-                }
-            }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Theme.inkSoft)
-        }
-    }
-}
-
-/** The shared full-width drill row: icon, title, blurb, and its ✦ or mastery line. */
+/** The shared full-width drill row: medallion, title, blurb, and its ✦ or mastery. */
 @Composable
 fun DrillRow(drill: DrillDef, userId: String, query: String = "", onClick: () -> Unit) {
-    LyceumCard(onClick = onClick, modifier = Modifier.testTag("drillRow")) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(drill.icon, fontSize = 34.sp)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(searchHighlighted(drill.title, query), style = display(16).copy(color = Theme.ink))
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    searchHighlighted(drill.blurb, query),
-                    style = serif(14).copy(color = Theme.inkSoft),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                DrillSubtitle(drill, userId)
+    Row(
+        Modifier.lyceumRow(onClick = onClick).codexRow().testTag("drillRow"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        DrillIcon(drill)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(searchHighlighted(drill.title, query), style = serif(17, FontWeight.SemiBold).copy(color = Theme.ink))
+            Text(
+                searchHighlighted(drill.blurb, query),
+                style = ui(14).copy(color = Theme.inkSoft),
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (DrillStore.isAced(userId, drill.slug)) {
+            Text("✦ Aced", style = ui(12, FontWeight.SemiBold).copy(color = Theme.accentText))
+        } else {
+            masterySubtitle(drill, userId)?.let {
+                Text(it, style = ui(12).copy(color = Theme.inkSoft, textAlign = TextAlign.End))
             }
         }
     }
 }
 
-/** "✦ Aced" for a finished lesson, else "n/N mastered" for a Learnable drill. */
+/** A drill's mark: the leather medallion struck with its glyph, or a lesson's numeral. */
 @Composable
-private fun DrillSubtitle(drill: DrillDef, userId: String) {
-    if (DrillStore.isAced(userId, drill.slug)) {
-        Spacer(Modifier.height(2.dp))
-        Text("✦ Aced", style = serif(13).copy(color = Theme.gold300))
-        return
-    }
-    val sub = masterySubtitle(drill, userId) ?: return
-    Spacer(Modifier.height(2.dp))
-    Text(sub, style = serif(13).copy(color = Theme.gold400))
+fun DrillIcon(drill: DrillDef, size: Dp = 42.dp) {
+    val n = lessonNumber(drill.slug)
+    if (n != null) Medallion(numeral = n, size = size)
+    else Medallion(DrillSymbols.bySlug[drill.slug] ?: DrillSymbols.fallback, size = size)
 }
 
+/** "lesson-07" → 7. */
+fun lessonNumber(slug: String): Int? =
+    if (slug.startsWith("lesson-")) slug.removePrefix("lesson-").toIntOrNull() else null
+
 /**
- * A drill's Learn pool, built once per slug.
- *
- * `poolItems` rebuilds its list on every call, and for the map drills that is
- * what forces the atlas to parse — so calling it straight from a composable
- * redid that work on every recomposition.
+ * A drill's Learn pool, built once per slug: `poolItems` rebuilds its list on
+ * every call, and for the map drills that is what forces the atlas to parse.
  */
 private val poolItemsCache = mutableMapOf<String, List<String>>()
 
+/** "N/total mastered" for Learn-capable drills (their whole pool), else null. */
 fun masterySubtitle(d: DrillDef, userId: String): String? {
     val pool = d.poolItems ?: return null
     val items = poolItemsCache.getOrPut(d.slug) { pool(3) }
@@ -323,34 +282,71 @@ fun masterySubtitle(d: DrillDef, userId: String): String? {
     return if (m > 0) "$m/${items.size} mastered" else null
 }
 
+/** A Continue chip — a fixed, uniform card, content centred, so the strip reads evenly. */
 @Composable
 private fun RecentTile(d: DrillDef, userId: String, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(14.dp)
     Column(
         Modifier
             .size(width = 128.dp, height = 124.dp)
+            .shadow(10.dp, shape, ambientColor = Color(0x242A0A0A), spotColor = Color(0x242A0A0A))
             .clip(shape)
             .background(Theme.card)
-            .border(1.dp, Theme.line, shape)
-            .clickable(onClick = onClick)
+            .border(0.75.dp, Theme.line, shape)
+            .lyceumPress(14.dp, onClick = onClick)
             .padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
     ) {
-        Text(d.icon, fontSize = 40.sp)
-        Spacer(Modifier.height(6.dp))
+        DrillIcon(d, size = 48.dp)
         Text(
             d.title,
-            style = serif(14).copy(color = Theme.ink, textAlign = TextAlign.Center),
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
+            style = serif(15, FontWeight.SemiBold).copy(color = Theme.ink, textAlign = TextAlign.Center),
+            maxLines = 2, overflow = TextOverflow.Ellipsis,
         )
         if (DrillStore.isAced(userId, d.slug)) {
-            Text("✦ Aced", style = serif(12).copy(color = Theme.gold300))
+            Text("✦ Aced", style = ui(13, FontWeight.SemiBold).copy(color = Theme.accentText))
         } else {
-            masterySubtitle(d, userId)?.let {
-                Text(it, style = serif(12).copy(color = Theme.gold400))
+            masterySubtitle(d, userId)?.let { Text(it, style = ui(13).copy(color = Theme.inkSoft)) }
+        }
+    }
+}
+
+/** A pushed screen listing one category's drills as full-width rows. */
+@Composable
+fun CategoryDrillsScreen(title: String, auth: AuthViewModel, onBack: () -> Unit, onSignIn: () -> Unit) {
+    val user by auth.user.collectAsState()
+    val userId = user?.id ?: "guest"
+    var active by rememberSaveable { mutableStateOf<String?>(null) }
+    @Suppress("UNUSED_VARIABLE") val version = DrillStore.version.intValue
+    val route = DrillCategories.byTitle(title)
+
+    ChromeScreen(title = title, onBack = onBack, masthead = false) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .chromeTopPadding()
+                .padding(16.dp),
+        ) {
+            if (route == null) {
+                EmptyNote("Unknown category.")
+            } else {
+                Codex(dividerInset = 70.dp) {
+                    DrillCategories.drills(route).forEach { d ->
+                        row {
+                            DrillRow(d, userId) {
+                                DrillStore.noteOpened(d.slug)
+                                active = d.slug
+                            }
+                        }
+                    }
+                }
             }
         }
+    }
+
+    active?.let { slug ->
+        DrillCover(slug, auth, onDismiss = { active = null }, onSignIn = { active = null; onSignIn() })
     }
 }
