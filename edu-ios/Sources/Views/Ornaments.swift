@@ -255,12 +255,18 @@ struct MastheadChrome: ViewModifier {
             // frame either starts there or starts at the screen's top with that as its inset.
             .onGeometryChange(for: CGFloat.self) { max($0.frame(in: .global).minY, $0.safeAreaInsets.top) } action: { barHeight = $0 }
             .overlay(alignment: .top) {
-                LeatherBackground()
-                    .frame(height: barHeight)
-                    .frame(maxHeight: .infinity, alignment: .top)
-                    .ignoresSafeArea(edges: .top)
-                    .opacity(solid)
-                    .allowsHitTesting(false)
+                // barHeight is a global y; the leather starts at the top of whatever
+                // presents this screen. That is the screen's top for a pushed screen or
+                // a full-screen cover, but a sheet starts lower, and drawing barHeight
+                // from there ran the leather that much past the bar, over the sheet's
+                // first lines (the handle editor's explanation, the sign-in reason).
+                GeometryReader { g in
+                    LeatherBackground()
+                        .frame(height: max(0, barHeight - max(0, g.frame(in: .global).minY)))
+                }
+                .ignoresSafeArea(edges: .top)
+                .opacity(solid)
+                .allowsHitTesting(false)
             }
             .modifier(HidesTopEdgeEffect())
             .navigationTitle(title)
