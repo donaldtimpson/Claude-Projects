@@ -1,55 +1,74 @@
 package com.timpsonlyceum.lyceum.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.timpsonlyceum.lyceum.auth.AuthViewModel
-import com.timpsonlyceum.lyceum.model.ReviewGradeBody
+import com.timpsonlyceum.lyceum.model.DueCard
 import com.timpsonlyceum.lyceum.model.ReviewDeckResponse
+import com.timpsonlyceum.lyceum.model.ReviewGradeBody
 import com.timpsonlyceum.lyceum.model.makeClientId
 import com.timpsonlyceum.lyceum.net.Repository
 import com.timpsonlyceum.lyceum.ui.components.*
 import com.timpsonlyceum.lyceum.ui.theme.Theme
 import com.timpsonlyceum.lyceum.ui.theme.display
+import com.timpsonlyceum.lyceum.ui.theme.lyceumCard
 import com.timpsonlyceum.lyceum.ui.theme.serif
+import com.timpsonlyceum.lyceum.ui.theme.ui
 import kotlinx.coroutines.launch
 
+private enum class ReviewPhase { Idle, Running, Done }
+
 /**
- * The daily spaced-repetition deck.
+ * The daily spaced-repetition deck — iOS `ReviewView`.
  *
- * This is the one tab that cannot be anonymous, and not by policy: the deck *is*
- * the student's own history of missed questions, scheduled per person. There is
- * nothing to show a visitor, so the gate explains that rather than just refusing.
+ * The one tab that can't be anonymous: the deck IS the student's own history of
+ * missed questions, scheduled per person. Signed out it explains that rather than
+ * just refusing, and offers the sign-in form.
  */
 @Composable
-fun ReviewScreen(auth: AuthViewModel, onSignIn: () -> Unit) {
+fun ReviewScreen(auth: AuthViewModel, onSignIn: () -> Unit = {}) {
     val user by auth.user.collectAsState()
     if (user == null) {
         SignInGate(
             icon = Icons.Filled.Layers,
             title = "Daily Review",
-            message = "Review builds a deck from the questions you've missed and brings each one back " +
-                "just before you'd forget it. That needs an account to remember what you've seen.",
+            message = "Review builds a deck from the questions you've missed and brings each one back just before you'd forget it. That needs an account to remember what you've seen.",
             onSignIn = onSignIn,
+            reason = "Review remembers what you've missed and schedules it for you.",
+            auth = auth,
         )
         return
     }
 
     val scope = rememberCoroutineScope()
     var deck by remember { mutableStateOf<ReviewDeckResponse?>(null) }
-    var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
-    var running by remember { mutableStateOf(false) }
-    var finished by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    var phase by remember { mutableStateOf(ReviewPhase.Idle) }
+    var correct by remember { mutableIntStateOf(0) }
 
     suspend fun load() {
         loading = true
@@ -58,78 +77,235 @@ fun ReviewScreen(auth: AuthViewModel, onSignIn: () -> Unit) {
             .onFailure { error = it.message ?: "Couldn't reach the server." }
         loading = false
     }
-
-    LaunchedEffect(Unit) { load() }
+    LaunchedEffect(user?.id) { load() }
 
     val cards = deck?.cards.orEmpty()
-
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(Theme.parchment)
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text("Daily Review", style = display(22).copy(color = Theme.crimson))
-
-        when {
-            loading -> LoadingScreen()
-            error != null && cards.isEmpty() -> ErrorScreen("Couldn't load", error)
-
-            finished != null -> {
-                val (right, total) = finished!!
-                LyceumCard {
-                    Column(
-                        Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Text("$right / $total", style = display(30).copy(color = Theme.crimson))
-                        Text(
-                            "Deck finished. What you missed comes back sooner; what you got right comes back later.",
-                            style = serif(15).copy(color = Theme.inkSoft, textAlign = TextAlign.Center),
-                        )
-                        SecondaryButton("Reload the deck") {
-                            finished = null
-                            scope.launch { load() }
-                        }
-                    }
-                }
-            }
-
-            running -> QuizRunner(
-                items = cards.map { QuizItem(it.id, it.prompt, it.options, it.correctIndex, it.explanation) },
-                onAnswered = { i, _, correct ->
-                    // Each grade is posted as it happens rather than batched at the
-                    // end, so a deck abandoned halfway still counts what was done.
-                    val card = cards[i]
-                    scope.launch {
-                        runCatching {
-                            Repository.gradeReview(ReviewGradeBody(card.id, correct, makeClientId()))
-                        }
-                    }
-                },
-            ) { score, _ ->
-                running = false
-                finished = score to cards.size
+    when (phase) {
+        ReviewPhase.Idle -> ReviewIdle(deck, cards, loading, error, onReload = { scope.launch { load() } }) {
+            correct = 0
+            phase = ReviewPhase.Running
+        }
+        ReviewPhase.Running -> ReviewRunning(
+            cards,
+            onEnd = {
+                phase = ReviewPhase.Idle
+                scope.launch { load() }
+            },
+            onGrade = { card, wasCorrect ->
+                if (wasCorrect) correct++
+                // Each grade is posted as it happens (through the write queue), so a deck
+                // abandoned halfway still counts what was done.
+                scope.launch { runCatching { Repository.gradeReview(ReviewGradeBody(card.id, wasCorrect, makeClientId())) } }
+            },
+            onFinished = {
                 scope.launch {
-                    runCatching { Repository.finishReview() }
+                    runCatching { Repository.finishReview() } // celebrates any badge it unlocked
                     auth.refresh()
                 }
-            }
+                phase = ReviewPhase.Done
+            },
+        )
+        ReviewPhase.Done -> ReviewDone(correct, cards.size) {
+            phase = ReviewPhase.Idle
+            scope.launch { load() }
+        }
+    }
+}
 
-            else -> LyceumCard {
-                val due = deck?.dueCount ?: 0
-                Text(
-                    if (due > 0) "$due card${if (due == 1) "" else "s"} due today across your courses."
-                    else "You're all caught up — no cards due right now.",
-                    style = serif(16).copy(color = Theme.ink),
-                )
-                Spacer(Modifier.height(12.dp))
-                PrimaryButton("Start review", Modifier.fillMaxWidth(), enabled = cards.isNotEmpty()) {
-                    running = true
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun ReviewIdle(
+    deck: ReviewDeckResponse?,
+    cards: List<DueCard>,
+    loading: Boolean,
+    error: String?,
+    onReload: () -> Unit,
+    onStart: () -> Unit,
+) {
+    val due = deck?.dueCount ?: 0
+    ChromeScreen("Daily Review", crest = true) {
+        PullToRefreshBox(isRefreshing = loading && deck != null, onRefresh = onReload) {
+            Column(Modifier.fillMaxSize().background(Theme.page).verticalScroll(rememberScrollState())) {
+                Masthead(overlap = 40.dp) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            GiltEyebrow("Daily Review")
+                            when {
+                                loading && deck == null -> CircularProgressIndicator(
+                                    color = Leather.onLeather, strokeWidth = 2.dp,
+                                    modifier = Modifier.padding(vertical = 22.dp).size(22.dp),
+                                )
+                                due > 0 -> {
+                                    Text(
+                                        "$due",
+                                        style = ui(58, FontWeight.Bold).copy(brush = Gilt.diagonal, fontFeatureSettings = "tnum"),
+                                    )
+                                    Text(
+                                        "card${if (due == 1) "" else "s"} due today",
+                                        style = serif(19, FontWeight.SemiBold).copy(color = Leather.onLeather),
+                                    )
+                                }
+                                else -> {
+                                    GiltIcon(Icons.Filled.Verified, 48.dp, Modifier.padding(vertical = 6.dp))
+                                    Text("All caught up", style = serif(22, FontWeight.SemiBold).copy(color = Leather.onLeather))
+                                }
+                            }
+                        }
+                        DeckArt()
+                    }
                 }
+
+                Column(
+                    Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    if (error != null && deck == null) {
+                        Box(Modifier.pullUp(40.dp).padding(top = 40.dp).heightIn(min = 360.dp)) {
+                            LoadFailed(title = "Couldn't load your review", onRetry = onReload)
+                        }
+                    } else if (!(loading && deck == null)) {
+                        Column(
+                            Modifier
+                                .pullUp(40.dp)
+                                .shadow(14.dp, RoundedCornerShape(14.dp), ambientColor = Color(0x242A0A0A), spotColor = Color(0x242A0A0A))
+                                .fillMaxWidth()
+                                .lyceumCard(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            if (due > 0) {
+                                Text(
+                                    "Questions you've missed come back just before you'd forget them. Get one right and it waits longer; miss it and it starts over.",
+                                    style = serif(16.5f).copy(color = Theme.inkSoft),
+                                )
+                                PrimaryButton("Start review", onClick = onStart)
+                            } else {
+                                Text(
+                                    "No cards are due right now. Take a lecture quiz, and anything you miss will join your deck.",
+                                    style = serif(16.5f).copy(color = Theme.inkSoft),
+                                )
+                            }
+                        }
+                        if (cards.isNotEmpty()) DeckContents(cards, due)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** What's in today's deck, course by course: how many cards, from how many lectures. */
+@Composable
+private fun DeckContents(cards: List<DueCard>, due: Int) {
+    val groups = cards.groupBy { courseName(it.source) }.toList().sortedByDescending { it.second.size }
+    SectionTitle("In Today's Deck")
+    Codex {
+        groups.forEach { (course, list) ->
+            row {
+                val lectures = list.map { it.source }.toSet().size
+                Column(Modifier.codexRow(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(course, style = serif(17, FontWeight.SemiBold), modifier = Modifier.weight(1f))
+                        Spacer(Modifier.width(8.dp))
+                        Text("${list.size}", style = ui(16, FontWeight.SemiBold).copy(fontFeatureSettings = "tnum"))
+                    }
+                    GiltBar(list.size.toDouble() / maxOf(1, cards.size), height = 5.dp)
+                    Text("From $lectures lecture${if (lectures == 1) "" else "s"}", style = ui(12.5f).copy(color = Theme.inkSoft))
+                }
+            }
+        }
+    }
+    if (due > cards.size) {
+        Text(
+            "Today's session takes the first ${cards.size}. The rest come round next time.",
+            style = ui(12.5f).copy(color = Theme.inkSoft),
+            modifier = Modifier.padding(horizontal = 4.dp),
+        )
+    }
+}
+
+/** Three index cards fanned on the masthead, a crimson "?" on the top one. */
+@Composable
+private fun DeckArt() {
+    val rot = listOf(-11f, 5f, -2f)
+    val dx = listOf(-14, 12, 0)
+    val dy = listOf(4, 2, -2)
+    Box(Modifier.size(width = 100.dp, height = 104.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
+        for (i in 0 until 3) {
+            val shape = RoundedCornerShape(9.dp)
+            Box(
+                Modifier
+                    .offset(dx[i].dp, dy[i].dp)
+                    .rotate(rot[i])
+                    .size(width = 64.dp, height = 86.dp)
+                    .shadow(4.dp, shape, ambientColor = Color(0x4D000000), spotColor = Color(0x4D000000))
+                    .background(Color(0xFFFBF5E6), shape)
+                    .padding(4.dp)
+                    .border(0.75.dp, Color(0xFFB8860B).copy(alpha = 0.55f), RoundedCornerShape(6.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (i == 2) Text("?", style = display(30).copy(color = Color(0xFF8A1F1F)))
+            }
+        }
+    }
+}
+
+/**
+ * A session: its own way out (✕ End review). iOS also hides the tab bar here; the
+ * Android bottom bar belongs to the scaffold and stays.
+ */
+@Composable
+private fun ReviewRunning(
+    cards: List<DueCard>,
+    onEnd: () -> Unit,
+    onGrade: (DueCard, Boolean) -> Unit,
+    onFinished: () -> Unit,
+) {
+    val items = remember(cards) { cards.map { QuizItem(it.id, it.prompt, it.options, it.correctIndex, it.explanation) } }
+    ChromeScreen("Daily Review", leading = ChromeAction(Icons.Filled.Close, "End review", onEnd), masthead = false) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(Theme.page)
+                .verticalScroll(rememberScrollState())
+                .chromeTopPadding()
+                .padding(16.dp),
+        ) {
+            QuizRunner(
+                items = items,
+                onAnswered = { i, _, right -> onGrade(cards[i], right) },
+                onFinished = { _, _ -> onFinished() },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ReviewDone(correct: Int, total: Int, onDone: () -> Unit) {
+    val missed = total - correct
+    val haptics = LocalHapticFeedback.current
+    LaunchedEffect(Unit) { haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
+    ChromeScreen("Daily Review", masthead = false) {
+        Box(Modifier.fillMaxSize().background(Theme.page).chromeTopPadding(), contentAlignment = Alignment.Center) {
+            Column(
+                Modifier.widthIn(max = 520.dp).padding(28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Laurel(trailing = false, height = 72.dp)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("$correct", style = ui(54, FontWeight.Bold).copy(brush = Gilt.diagonal, fontFeatureSettings = "tnum"))
+                        Text("of $total", style = ui(15, FontWeight.SemiBold).copy(color = Theme.inkSoft))
+                    }
+                    Laurel(trailing = true, height = 72.dp)
+                }
+                Text("Review complete", style = serif(26, FontWeight.Bold))
+                Text(
+                    if (missed == 0) "Spotless. Every card cleared; they'll come back on a longer schedule."
+                    else "$missed card${if (missed == 1) "" else "s"} reset to the start. You'll see ${if (missed == 1) "it" else "them"} again soon.",
+                    style = serif(17).copy(color = Theme.inkSoft, textAlign = TextAlign.Center),
+                )
+                PrimaryButton("Done", Modifier.padding(top = 6.dp), onClick = onDone)
             }
         }
     }

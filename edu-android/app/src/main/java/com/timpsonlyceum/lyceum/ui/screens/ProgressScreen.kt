@@ -1,401 +1,436 @@
 package com.timpsonlyceum.lyceum.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material.icons.filled.WorkspacePremium
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
+import coil.compose.AsyncImage
 import com.timpsonlyceum.lyceum.auth.AuthViewModel
 import com.timpsonlyceum.lyceum.model.*
-import com.timpsonlyceum.lyceum.net.AppConfig
 import com.timpsonlyceum.lyceum.net.Repository
 import com.timpsonlyceum.lyceum.ui.Routes
 import com.timpsonlyceum.lyceum.ui.components.*
+import com.timpsonlyceum.lyceum.ui.selectTab
 import com.timpsonlyceum.lyceum.ui.theme.Theme
-import com.timpsonlyceum.lyceum.ui.theme.display
+import com.timpsonlyceum.lyceum.ui.theme.lyceumCard
 import com.timpsonlyceum.lyceum.ui.theme.serif
+import com.timpsonlyceum.lyceum.ui.theme.ui
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 /**
- * My Progress — the mobile half of the web dashboard, and the account screen.
- *
- * Signed out this *is* the sign-in form, which is why the tab is always
- * reachable: it is the account, not a locked room.
+ * My Progress — the web /dashboard, and the account — iOS `ProfileView`. Streak and
+ * review, your classes, courses in progress and completed, achievements, and your
+ * place in the Hall. Signed out this tab is the sign-in form. Settings (appearance,
+ * privacy, support, account) sit behind the gear in both states.
  */
 @Composable
 fun ProgressScreen(auth: AuthViewModel, nav: NavHostController) {
     val user by auth.user.collectAsState()
-    if (user == null) {
-        SignInScreen(auth, onDone = { auth.refresh() })
-        return
+    val signedIn = user != null
+    ChromeScreen(
+        if (signedIn) "My Progress" else "Account",
+        crest = true,
+        actions = listOf(ChromeAction(Icons.Filled.Settings, "Settings") { nav.navigate(Routes.SETTINGS) }),
+    ) {
+        if (signedIn) {
+            ProgressSignedIn(auth, nav)
+        } else {
+            AuthView(auth, reason = "Keep your progress, quiz scores, streak, and badges across your devices.")
+        }
     }
+}
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun ProgressSignedIn(auth: AuthViewModel, nav: NavHostController) {
+    val user by auth.user.collectAsState()
     val scope = rememberCoroutineScope()
-    val uriHandler = LocalUriHandler.current
-
     var me by remember { mutableStateOf<MeResponse?>(null) }
-    var badges by remember { mutableStateOf<List<Badge>>(emptyList()) }
+    var badges by remember { mutableStateOf(AccountCache.badges) }
     var progress by remember { mutableStateOf<ProgressResponse?>(null) }
-    var confirmDelete by remember { mutableStateOf(false) }
-    var editHandle by remember { mutableStateOf(false) }
-    var showAchievements by remember { mutableStateOf(false) }
-    var expandedClass by remember { mutableStateOf<String?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    var refreshing by remember { mutableStateOf(false) }
+    var showHandleEditor by remember { mutableStateOf(false) }
 
-    LaunchedEffect(user?.id) {
-        me = runCatching { Repository.me() }.getOrNull()
-        badges = runCatching { Repository.badges().badges }.getOrDefault(emptyList())
-        progress = runCatching { Repository.progress() }.getOrNull()
+    suspend fun load() = coroutineScope {
+        val m = async { runCatching { Repository.me() }.getOrNull() }
+        val b = async { runCatching { Repository.badges() }.getOrNull() }
+        val p = async { runCatching { Repository.progress() }.getOrNull() }
+        val (mr, br, pr) = Triple(m.await(), b.await(), p.await())
+        if (mr != null) me = mr
+        if (br != null) { badges = br.badges; AccountCache.badges = br.badges }
+        if (pr != null) progress = pr
+        failed = mr == null && pr == null
     }
+    LaunchedEffect(user?.id) { load() }
 
-    if (showAchievements) {
-        AchievementsScreen(badges) { showAchievements = false }
-        return
-    }
-
-    val earned = badges.filter { it.unlocked }
-    // The name this student actually appears under publicly: their chosen handle,
-    // or the server's assigned placeholder until they pick one.
+    val earned = badges.filter { it.unlocked && it.tier != "omniscient" }
+    // The public name: the chosen handle, or the server's placeholder until one is picked.
     val publicHandle = user?.handle ?: me?.handlePlaceholder ?: "Scholar"
 
-    LazyColumn(
-        Modifier.fillMaxSize().background(Theme.parchment),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+    PullToRefreshBox(
+        isRefreshing = refreshing,
+        onRefresh = { scope.launch { refreshing = true; load(); refreshing = false } },
     ) {
-        item {
-            Column {
-                Text(
-                    user?.name ?: "Scholar",
-                    style = display(26).copy(color = Theme.crimson, fontWeight = FontWeight.Bold),
+        Column(Modifier.fillMaxSize().background(Theme.page).verticalScroll(rememberScrollState())) {
+            Masthead(overlap = 40.dp) {
+                ProgressHeader(
+                    name = user?.name ?: "Scholar",
+                    handle = publicHandle,
+                    assigned = user?.handle == null && me?.handlePlaceholder != null,
+                    streak = me?.streak?.count ?: 0,
+                    activeToday = me?.streak?.activeToday == true,
+                    due = me?.dueCount ?: 0,
+                    badges = earned.size,
+                    onEditHandle = { showHandleEditor = true },
                 )
-                Spacer(Modifier.height(2.dp))
-                // The handle is the only name shown in the Hall of Scholars, so it is
-                // editable here as it is on the web. A student who never picked one
-                // still HAS a public name — show the assigned one, and say so.
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.clickable { editHandle = true },
-                ) {
-                    Text("@$publicHandle", style = serif(15).copy(color = Theme.inkSoft))
-                    Spacer(Modifier.width(6.dp))
-                    Icon(Icons.Filled.Edit, contentDescription = "Edit handle", tint = Theme.gold400, modifier = Modifier.size(14.dp))
-                }
-                if (user?.handle == null && me?.handlePlaceholder != null) {
-                    Text(
-                        "auto-assigned — tap to choose your own",
-                        style = serif(12).copy(color = Theme.gold400),
-                    )
-                }
             }
-        }
-
-        item {
-            LyceumCard {
-                Row(Modifier.fillMaxWidth()) {
-                    Stat("${me?.streak?.count ?: 0}", "day streak")
-                    Stat("${earned.size}", "badges")
-                    Stat("${me?.dueCount ?: 0}", "cards due")
-                }
-            }
-        }
-
-        item {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Badges", style = display(17).copy(color = Theme.ink), modifier = Modifier.weight(1f))
-                if (badges.isNotEmpty()) {
-                    TextButton(onClick = { showAchievements = true }) {
-                        Text("View all", style = serif(15).copy(color = Theme.gold400))
+            Column(
+                Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (failed && me == null) {
+                    Box(Modifier.heightIn(min = 360.dp)) {
+                        LoadFailed(title = "Couldn't load your progress", onRetry = { scope.launch { load() } })
                     }
-                }
-            }
-        }
-        item {
-            if (earned.isEmpty()) {
-                Text(
-                    "No badges yet — take a quiz or run a drill to start earning.",
-                    style = serif(15).copy(color = Theme.inkSoft),
-                )
-            } else {
-                Row(
-                    Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    earned.take(10).forEach { badge ->
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            BadgeMedallion(badge, size = 60.dp)
-                            Spacer(Modifier.height(5.dp))
+                } else {
+                    TodayCard(
+                        me,
+                        Modifier.pullUp(40.dp),
+                        onReview = { nav.selectTab(Routes.REVIEW) },
+                        onDrills = { nav.selectTab(Routes.DRILLS) },
+                    )
+
+                    val p = progress
+                    if (p != null && p.classes.isNotEmpty()) {
+                        SectionTitle("My Classes")
+                        p.classes.forEach { c ->
+                            ClassCard(c) { nav.navigate(Routes.classHub(c.sectionId, c.sectionName, c.courseTitle)) }
+                        }
+                    }
+
+                    if (p != null) {
+                        SectionTitle("In Progress")
+                        if (p.inProgress.isEmpty()) {
+                            EmptyNote("No courses in progress yet. Watch a lecture to start one.")
+                        } else {
+                            Codex(dividerInset = 86.dp) {
+                                p.inProgress.forEach { c -> row { CourseRow(c, done = false) { nav.navigate(Routes.course(c.id)) } } }
+                            }
+                        }
+                        if (p.completed.isNotEmpty()) {
+                            SectionTitle("Completed")
+                            Codex(dividerInset = 86.dp) {
+                                p.completed.forEach { c -> row { CourseRow(c, done = true) { nav.navigate(Routes.course(c.id)) } } }
+                            }
+                        }
+                    }
+
+                    SectionTitle("Your Achievements", trailing = if (badges.isNotEmpty()) {
+                        {
                             Text(
-                                badge.name,
-                                style = serif(12).copy(color = Theme.inkSoft, textAlign = TextAlign.Center),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.width(72.dp),
+                                "See all",
+                                style = ui(14, FontWeight.SemiBold).copy(color = Theme.link),
+                                modifier = Modifier.clickable { nav.navigate(Routes.ACHIEVEMENTS) },
                             )
+                        }
+                    } else null)
+                    AchievementsStrip(earned)
+
+                    SectionTitle("Hall of Scholars")
+                    Codex {
+                        row {
+                            Box(Modifier.lyceumRow { nav.navigate(Routes.SCHOLARS) }) {
+                                AccountLinkRow(Icons.Filled.EmojiEvents, "See where you stand", "You appear as @$publicHandle")
+                            }
                         }
                     }
                 }
             }
         }
-
-        // The handle above only means something because of this board, so give it
-        // a way through from the screen that sets it.
-        item {
-            LyceumCard(onClick = { nav.navigate(Routes.SCHOLARS) }) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("🏛️", fontSize = 22.sp)
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("Hall of Scholars", style = display(15).copy(color = Theme.ink))
-                        Text("See where you stand", style = serif(13).copy(color = Theme.inkSoft))
-                    }
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Theme.gold400)
-                }
-            }
-        }
-
-        val classes = progress?.classes.orEmpty()
-        if (classes.isNotEmpty()) {
-            item { SectionHeader("My Classes") }
-            items(classes, key = { it.sectionId }) { c ->
-                ClassGradeCard(c, expandedClass == c.sectionId) {
-                    expandedClass = if (expandedClass == c.sectionId) null else c.sectionId
-                }
-            }
-        }
-
-        val inProgress = progress?.inProgress.orEmpty()
-        if (inProgress.isNotEmpty()) {
-            item { SectionHeader("In Progress") }
-            items(inProgress, key = { "ip-" + it.id }) {
-                CourseProgressCard(it) { nav.navigate(Routes.course(it.id)) }
-            }
-        }
-
-        val completed = progress?.completed.orEmpty()
-        if (completed.isNotEmpty()) {
-            item { SectionHeader("Completed") }
-            items(completed, key = { "cp-" + it.id }) {
-                CourseProgressCard(it) { nav.navigate(Routes.course(it.id)) }
-            }
-        }
-
-        item { SectionHeader("Account") }
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                // Reachable from inside the app, not just the store listing —
-                // reviewers look for these, and students shouldn't have to hunt.
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    TextButton(onClick = { uriHandler.openUri(AppConfig.assetUrl("/privacy")) }) {
-                        Text("Privacy Policy", style = serif(15).copy(color = Theme.gold400))
-                    }
-                    Spacer(Modifier.width(18.dp))
-                    TextButton(onClick = { uriHandler.openUri(AppConfig.assetUrl("/support")) }) {
-                        Text("Support", style = serif(15).copy(color = Theme.gold400))
-                    }
-                }
-                SecondaryButton("Sign out", Modifier.fillMaxWidth()) { auth.logout() }
-                // Kept quiet and last, so nobody taps it on the way to signing out.
-                TextButton(onClick = { confirmDelete = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Delete Account", style = serif(15).copy(color = Theme.danger))
-                }
-            }
-        }
     }
 
-    if (editHandle) {
-        HandleEditorDialog(
+    if (showHandleEditor) {
+        HandleEditorSheet(
+            auth = auth,
             current = user?.handle,
             assigned = me?.handlePlaceholder,
-            onDismiss = { editHandle = false },
-            onSave = { handle ->
-                scope.launch {
-                    runCatching { Repository.setHandle(handle) }.onSuccess { auth.refresh() }
-                    editHandle = false
-                }
-            },
-        )
-    }
-
-    if (confirmDelete) {
-        DeleteAccountDialog(
-            onDismiss = { confirmDelete = false },
-            onConfirm = {
-                scope.launch {
-                    runCatching { auth.deleteAccount() }
-                    confirmDelete = false
-                }
-            },
+            onDismiss = { showHandleEditor = false },
         )
     }
 }
 
-
+/** The masthead: who you are, then three gilt figures — streak, cards due, badges. */
 @Composable
-private fun RowScope.Stat(value: String, label: String) {
-    Column(
-        Modifier.weight(1f),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(value, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Theme.crimson)
-        Spacer(Modifier.height(2.dp))
-        Text(label, style = serif(13).copy(color = Theme.inkSoft))
-    }
-}
-
-@Composable
-private fun CourseProgressCard(item: CourseProgressItem, onClick: () -> Unit) {
-    LyceumCard(onClick = onClick) {
-        Text(item.title, style = display(15).copy(color = Theme.ink))
-        Spacer(Modifier.height(8.dp))
-        QuizProgressBar(item.fraction.toFloat())
-        Spacer(Modifier.height(6.dp))
-        Text(
-            "${item.watchedCount} of ${item.totalCount} lectures",
-            style = serif(14).copy(color = Theme.inkSoft),
-        )
-    }
-}
-
-/**
- * One enrolled class: the headline grade, and the six weighted categories the web
- * class hub shows, folded away until asked for.
- *
- * A category with no data reads "pending", never zero — a zero the student has
- * not earned is alarming in a way a blank is not.
- */
-@Composable
-private fun ClassGradeCard(grade: ClassGrade, expanded: Boolean, onToggle: () -> Unit) {
-    LyceumCard(onClick = onToggle) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(grade.sectionName, style = display(16).copy(color = Theme.gold300))
-                Text(
-                    grade.courseTitle,
-                    style = serif(14).copy(color = Theme.inkSoft),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Text(
-                grade.currentGrade?.let { "${it.toInt()}%" } ?: "pending",
-                style = display(20).copy(color = Theme.gold400),
-            )
-            Icon(
-                if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                contentDescription = null,
-                tint = Theme.inkSoft,
-            )
-        }
-        if (expanded) {
-            Spacer(Modifier.height(10.dp))
-            grade.breakdown.forEach { row ->
-                Row(
-                    Modifier.fillMaxWidth().padding(vertical = 3.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        "${row.label} (${row.weight}%)",
-                        style = serif(14).copy(color = Theme.inkSoft),
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        row.pct?.let { "${it.toInt()}%" } ?: "pending",
-                        style = display(14).copy(color = if (row.pct != null) Theme.ink else Theme.inkSoft),
-                    )
-                }
-                Text(row.detail, style = serif(12).copy(color = Theme.inkSoft))
-            }
-        }
-    }
-}
-
-@Composable
-private fun HandleEditorDialog(
-    current: String?,
-    assigned: String?,
-    onDismiss: () -> Unit,
-    onSave: (String) -> Unit,
+private fun ProgressHeader(
+    name: String,
+    handle: String,
+    assigned: Boolean,
+    streak: Int,
+    activeToday: Boolean,
+    due: Int,
+    badges: Int,
+    onEditHandle: () -> Unit,
 ) {
-    var handle by remember { mutableStateOf(current ?: assigned ?: "") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Theme.card,
-        title = { Text("Your public name", style = display(18).copy(color = Theme.crimson)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            GiltEyebrow("My Progress")
+            Text(name, style = serif(30, FontWeight.Bold).copy(color = Leather.onLeather))
+            // The handle is the only name shown in the Hall, so it's editable here.
+            Column(
+                Modifier
+                    .clickable(onClick = onEditHandle)
+                    .semantics(mergeDescendants = true) { contentDescription = "Edit your public handle, @$handle" },
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("@$handle", style = ui(15, FontWeight.Medium).copy(color = Leather.onLeatherSoft))
+                    Icon(Icons.Filled.Edit, contentDescription = null, tint = Leather.giltText, modifier = Modifier.size(13.dp))
+                }
+                if (assigned) {
+                    Text("Assigned for you. Tap to choose your own.", style = ui(13).copy(color = Leather.giltText))
+                }
+            }
+        }
+        val shape = RoundedCornerShape(14.dp)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(Color.Black.copy(alpha = 0.18f))
+                .border(0.75.dp, Leather.giltText.copy(alpha = 0.28f), shape)
+                .padding(vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Figure(Icons.Filled.LocalFireDepartment, streak, "day streak")
+            GiltDivider()
+            Figure(Icons.Filled.Layers, due, "cards due")
+            GiltDivider()
+            Figure(Icons.Filled.WorkspacePremium, badges, if (badges == 1) "badge" else "badges")
+        }
+    }
+}
+
+@Composable
+private fun RowScope.Figure(icon: ImageVector, value: Int, label: String) {
+    Column(
+        Modifier.weight(1f).clearAndSetSemantics { contentDescription = "$value $label" },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        GiltIcon(icon, 19.dp)
+        Text("$value", style = ui(24, FontWeight.Bold).copy(color = Leather.onLeather, fontFeatureSettings = "tnum"))
+        Text(
+            label.uppercase(),
+            style = ui(10.5f, FontWeight.SemiBold).copy(color = Leather.onLeatherSoft, letterSpacing = 0.8.sp),
+        )
+    }
+}
+
+@Composable
+private fun GiltDivider() {
+    Box(Modifier.width(0.75.dp).height(44.dp).background(Leather.giltText.copy(alpha = 0.3f)))
+}
+
+/** Today: what to do next, with the two ways to keep the streak going. */
+@Composable
+private fun TodayCard(me: MeResponse?, modifier: Modifier, onReview: () -> Unit, onDrills: () -> Unit) {
+    val streak = me?.streak?.count ?: 0
+    val due = me?.dueCount ?: 0
+    val doneToday = me?.streak?.activeToday == true
+    Column(
+        modifier
+            .shadow(14.dp, RoundedCornerShape(14.dp), ambientColor = Color(0x242A0A0A), spotColor = Color(0x242A0A0A))
+            .fillMaxWidth()
+            .lyceumCard(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Eyebrow("Today", color = Theme.accentText)
+            Spacer(Modifier.weight(1f))
+            if (doneToday) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Icon(Icons.Filled.Verified, contentDescription = null, tint = Theme.success, modifier = Modifier.size(14.dp))
+                    Text("Streak kept", style = ui(12, FontWeight.SemiBold).copy(color = Theme.success))
+                }
+            }
+        }
+        Text(
+            when {
+                due > 0 -> "$due card${if (due == 1) "" else "s"} waiting for review"
+                doneToday -> "All caught up. See you tomorrow."
+                streak > 0 -> "Keep your $streak-day streak alive"
+                else -> "Start a streak today"
+            },
+            style = serif(21, FontWeight.Bold),
+        )
+        Text(
+            if (due > 0) "Questions you've missed come back just before you'd forget them."
+            else "Study anything today (a lecture, a quiz, a review, a drill) to keep it going.",
+            style = serif(15.5f).copy(color = Theme.inkSoft),
+        )
+        Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            AcctButtonLabel(
+                if (due > 0) "Start review" else "Open review", primary = true,
+                modifier = Modifier.weight(1f).lyceumPress(12.dp, onClick = onReview),
+            )
+            AcctButtonLabel(
+                "Practice drills", primary = false,
+                modifier = Modifier.weight(1f).lyceumPress(12.dp, onClick = onDrills),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AchievementsStrip(earned: List<Badge>) {
+    if (earned.isEmpty()) {
+        EmptyNote("No achievements yet. Take a quiz or run a drill to start earning.")
+    } else {
+        Row(
+            Modifier
+                .padding(horizontal = 0.dp)
+                .layoutBleed(16.dp)
+                .horizontalScroll(rememberScrollState())
+                // Room for the medallions' glow on every side.
+                .padding(vertical = 10.dp, horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            earned.take(12).forEach { badge ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    BadgeMedallion(badge, size = 60.dp)
+                    Text(
+                        badge.name,
+                        style = ui(12).copy(color = Theme.inkSoft, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.width(74.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Widens a view past its parent's horizontal padding (SwiftUI's `.padding(.horizontal, -n)`). */
+private fun Modifier.layoutBleed(by: androidx.compose.ui.unit.Dp): Modifier = this.then(
+    Modifier.layout { measurable, constraints ->
+        val extra = by.roundToPx() * 2
+        val p = measurable.measure(constraints.copy(maxWidth = constraints.maxWidth + extra, minWidth = constraints.minWidth + extra))
+        layout(constraints.maxWidth, p.height) { p.place(-extra / 2, 0) }
+    },
+)
+
+@Composable
+private fun CourseRow(c: CourseProgressItem, done: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.lyceumRow(onClick = onClick).codexRow(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.size(60.dp).clip(RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+            val thumb = c.nextLecture?.thumbnailUrl
+            if (thumb != null) {
+                Box(Modifier.fillMaxSize().background(Theme.tint))
+                AsyncImage(thumb, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            } else {
+                LeatherBackground(Modifier.fillMaxSize())
+                if (done) Laurel(trailing = false, height = 26.dp) else GiltIcon(Icons.Filled.MenuBook, 22.dp)
+            }
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text(c.title, style = serif(16.5f, FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                GiltBar(c.fraction, Modifier.weight(1f), height = 6.dp)
                 Text(
-                    "This is the only name shown in the Hall of Scholars.",
-                    style = serif(15).copy(color = Theme.ink),
+                    if (done) "Complete" else "${c.watchedCount} of ${c.totalCount}",
+                    style = ui(12, FontWeight.Medium).copy(color = if (done) Theme.success else Theme.inkSoft, fontFeatureSettings = "tnum"),
                 )
-                LyceumField(handle, "Handle", onChange = { handle = it })
             }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(handle.trim()) }, enabled = handle.isNotBlank()) {
-                Text("Save", style = serif(15).copy(color = Theme.gold400))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel", style = serif(15).copy(color = Theme.inkSoft)) }
-        },
-    )
+        }
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
+            tint = Theme.inkSoft.copy(alpha = 0.6f), modifier = Modifier.size(18.dp),
+        )
+    }
 }
 
 /**
- * Deleting an account is permanent, so it asks for the typed word DELETE.
- *
- * Deliberately no password field. App Review rejected the iOS build over one
- * under Guideline 5.1.1(v) — the flow must not require the user to add a
- * password to complete deletion — and Play's policy is the same in substance.
- * A typed confirmation is what the guideline actually allows.
+ * An enrolled class on My Progress: course and section beside the grade ring, then
+ * each category that counts, opening the full class page — iOS `ClassCard`.
  */
 @Composable
-private fun DeleteAccountDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
-    var typed by remember { mutableStateOf("") }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Theme.card,
-        title = { Text("Delete account", style = display(18).copy(color = Theme.danger)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    "This permanently removes your account and all of its coursework, " +
-                        "on the server and on this device. It cannot be undone.",
-                    style = serif(15).copy(color = Theme.ink),
-                )
-                LyceumField(typed, "Type DELETE to confirm", onChange = { typed = it })
+private fun ClassCard(grade: ClassGrade, onClick: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().lyceumPress(onClick = onClick).lyceumCard(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Eyebrow(grade.sectionName, color = Theme.accentText)
+                Text(grade.courseTitle, style = serif(18, FontWeight.SemiBold), maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = onConfirm,
-                enabled = typed.trim() == "DELETE",
-            ) { Text("Delete", style = serif(15).copy(color = Theme.danger)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel", style = serif(15).copy(color = Theme.inkSoft)) }
-        },
-    )
+            GradeRing(grade.currentGrade, size = 68.dp, lineWidth = 6.dp)
+        }
+        val rows = grade.breakdown
+        if (rows.isNotEmpty()) {
+            Box(Modifier.fillMaxWidth().height(0.5.dp).background(Theme.line))
+            rows.chunked(3).forEach { line ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    line.forEach { row ->
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text(row.label, style = ui(12).copy(color = Theme.inkSoft), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                acctPct(row.pct),
+                                style = ui(16, FontWeight.SemiBold).copy(color = Theme.grade(row.pct), fontFeatureSettings = "tnum"),
+                            )
+                        }
+                    }
+                    repeat(3 - line.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Grade, homework & quizzes", style = ui(14, FontWeight.SemiBold).copy(color = Theme.link))
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
+                tint = Theme.link, modifier = Modifier.size(16.dp),
+            )
+        }
+    }
 }

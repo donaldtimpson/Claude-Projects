@@ -1,181 +1,238 @@
 package com.timpsonlyceum.lyceum.ui.screens
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.timpsonlyceum.lyceum.model.Badge
+import com.timpsonlyceum.lyceum.net.Repository
 import com.timpsonlyceum.lyceum.ui.components.*
 import com.timpsonlyceum.lyceum.ui.theme.Theme
-import com.timpsonlyceum.lyceum.ui.theme.display
 import com.timpsonlyceum.lyceum.ui.theme.serif
+import com.timpsonlyceum.lyceum.ui.theme.ui
 
 /**
- * The full badge catalogue: medallions grouped by category, with the Omniscient
- * capstone pulled out on top.
- *
- * Locked badges are shown by default rather than hidden — seeing what is still
- * out there is most of the point of a catalogue — with a toggle to narrow to
- * what has been earned.
+ * The full badge catalog — iOS `AchievementsView`: medallions grouped by category,
+ * with an Omniscient capstone. Shows everything (earned + locked) by default; a
+ * toggle narrows to earned. Opens on the badges Progress last loaded and refreshes.
  */
 @Composable
-fun AchievementsScreen(badges: List<Badge>, onBack: () -> Unit) {
+fun AchievementsScreen(onBack: () -> Unit) {
+    var badges by remember { mutableStateOf(AccountCache.badges) }
+    var failed by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        runCatching { Repository.badges().badges }
+            .onSuccess { badges = it; AccountCache.badges = it; failed = false }
+            .onFailure { if (badges.isEmpty()) failed = true }
+    }
     var showAll by remember { mutableStateOf(true) }
     var detail by remember { mutableStateOf<Badge?>(null) }
 
     val rest = badges.filter { it.tier != "omniscient" }
     val omniscient = badges.firstOrNull { it.tier == "omniscient" }
     val earnedCount = rest.count { it.unlocked }
-
     fun rank(b: Badge) = BadgeMeta.tierRank[b.tier] ?: 0
 
-    Column(Modifier.fillMaxSize().background(Theme.parchment)) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("Achievements", style = display(22).copy(color = Theme.crimson), modifier = Modifier.weight(1f))
-            TextButton(onClick = onBack) { Text("Back", style = serif(15).copy(color = Theme.gold400)) }
-        }
-
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                "$earnedCount / ${rest.size} earned",
-                style = serif(16).copy(color = Theme.ink),
-                modifier = Modifier.weight(1f),
-            )
-            Box(Modifier.width(170.dp)) {
-                SegmentedRow(
-                    options = listOf("All" to true, "Earned" to false),
-                    selected = showAll,
-                ) { showAll = it }
+    ChromeScreen("Achievements", onBack = onBack, masthead = false) {
+        when {
+            badges.isEmpty() && failed -> Box(Modifier.chromeTopPadding()) {
+                LoadFailed(title = "Couldn't load your achievements")
             }
-        }
-
-        LazyColumn(
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            omniscient?.let { cap ->
-                item {
-                    LyceumCard(onClick = { detail = cap }) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            BadgeMedallion(cap, size = 64.dp)
-                            Spacer(Modifier.width(14.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(cap.name, style = display(17).copy(color = Theme.gold300))
-                                Spacer(Modifier.height(2.dp))
-                                Text(cap.blurb, style = serif(14).copy(color = Theme.inkSoft))
+            badges.isEmpty() -> Box(Modifier.chromeTopPadding()) { LoadingScreen() }
+            else -> Column(
+                Modifier
+                    .fillMaxSize()
+                    .background(Theme.page)
+                    .verticalScroll(rememberScrollState())
+                    .chromeTopPadding()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(22.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "$earnedCount / ${rest.size} earned",
+                        style = ui(16, FontWeight.SemiBold).copy(fontFeatureSettings = "tnum"),
+                        modifier = Modifier.weight(1f),
+                    )
+                    SegmentedPicker(listOf("All", "Earned"), if (showAll) 0 else 1, Modifier.width(160.dp)) { showAll = it == 0 }
+                }
+                omniscient?.let { OmniscientCard(it) }
+                BadgeMeta.categoryOrder.forEach { cat ->
+                    val list = rest.filter { it.category == cat }.sortedBy { rank(it) }
+                    val visible = if (showAll) list else list.filter { it.unlocked }
+                    if (visible.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            SectionTitle(BadgeMeta.categoryLabel(cat)) {
+                                Text(
+                                    "${list.count { it.unlocked }} / ${list.size}",
+                                    style = ui(13, FontWeight.Medium).copy(color = Theme.inkSoft, fontFeatureSettings = "tnum"),
+                                )
                             }
+                            BadgeGrid(visible) { detail = it }
                         }
                     }
                 }
             }
+        }
+    }
 
-            BadgeMeta.categoryOrder.forEach { category ->
-                val list = rest.filter { it.category == category }.sortedBy { rank(it) }
-                val visible = if (showAll) list else list.filter { it.unlocked }
-                if (visible.isNotEmpty()) {
-                    item(key = "h-$category") {
-                        Column {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    BadgeMeta.categoryIcon(category),
-                                    contentDescription = null,
-                                    tint = Theme.gold400,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    BadgeMeta.categoryLabel(category),
-                                    style = display(16).copy(color = Theme.ink),
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Text(
-                                    "${list.count { it.unlocked }}/${list.size}",
-                                    style = serif(14).copy(color = Theme.inkSoft),
-                                )
-                            }
-                            Spacer(Modifier.height(2.dp))
+    detail?.let { BadgeDetailSheet(it) { detail = null } }
+}
+
+/** An adaptive grid (columns at least 104dp wide), like iOS `GridItem(.adaptive(minimum: 104))`. */
+@Composable
+private fun BadgeGrid(badges: List<Badge>, onTap: (Badge) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val spacing = 12.dp
+        val cols = maxOf(1, ((maxWidth + spacing) / (104.dp + spacing)).toInt())
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            badges.chunked(cols).forEach { line ->
+                Row(horizontalArrangement = Arrangement.spacedBy(spacing)) {
+                    line.forEach { badge ->
+                        Column(
+                            Modifier
+                                .weight(1f)
+                                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onTap(badge) },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            BadgeMedallion(badge, size = 66.dp)
                             Text(
-                                BadgeMeta.categoryBlurb(category),
-                                style = serif(13).copy(color = Theme.inkSoft),
+                                badge.name,
+                                style = ui(12, FontWeight.SemiBold).copy(
+                                    color = if (badge.unlocked) Theme.ink else Theme.inkSoft,
+                                    textAlign = TextAlign.Center,
+                                ),
+                                maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                BadgeMeta.tierLabel(badge.tier),
+                                style = ui(9, FontWeight.SemiBold).copy(color = Theme.inkSoft, letterSpacing = 0.5.sp),
                             )
                         }
                     }
-                    // Three to a row: a medallion plus its name needs about a third
-                    // of a phone's width before the name starts truncating.
-                    items(visible.chunked(3), key = { it.first().key }) { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            row.forEach { badge ->
-                                Column(
-                                    Modifier.weight(1f).clickable { detail = badge },
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                ) {
-                                    BadgeMedallion(badge, size = 64.dp)
-                                    Spacer(Modifier.height(6.dp))
-                                    Text(
-                                        badge.name,
-                                        style = serif(13).copy(
-                                            color = if (badge.unlocked) Theme.ink else Theme.inkSoft,
-                                            textAlign = TextAlign.Center,
-                                        ),
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
-                        }
-                    }
+                    repeat(cols - line.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
     }
+}
 
-    detail?.let { badge ->
-        AlertDialog(
-            onDismissRequest = { detail = null },
-            containerColor = Theme.card,
-            icon = { BadgeMedallion(badge, size = 72.dp) },
-            title = {
-                Text(
-                    badge.name,
-                    style = display(18).copy(color = Theme.ink, textAlign = TextAlign.Center),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            },
-            text = {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        badge.blurb,
-                        style = serif(15).copy(color = Theme.ink, textAlign = TextAlign.Center),
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        "${BadgeMeta.tierLabel(badge.tier)} · ${BadgeMeta.categoryLabel(badge.category)}" +
-                            if (badge.unlocked) "" else " · locked",
-                        style = serif(13).copy(color = Theme.gold400),
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { detail = null }) {
-                    Text("Close", style = serif(15).copy(color = Theme.gold400))
-                }
-            },
-        )
+@Composable
+private fun OmniscientCard(badge: Badge) {
+    val shape = RoundedCornerShape(16.dp)
+    val glow = Color(0xFFDDB954).copy(alpha = if (badge.unlocked) 0.35f else 0.12f)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .shadow(16.dp, shape, ambientColor = glow, spotColor = glow)
+            .clip(shape)
+            .background(Theme.crimson900)
+            .border(
+                1.5.dp,
+                Brush.sweepGradient(listOf(Color(0xFFF8ECB8), Color(0xFFB8860B), Color(0xFFF8ECB8))),
+                shape,
+            )
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        BadgeMedallion(badge, size = 64.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(badge.name, style = serif(20, FontWeight.Bold))
+            Pill(
+                if (badge.unlocked) "Attained · 10,000 pts" else "Unclaimed · 10,000 pts",
+                if (badge.unlocked) PillTone.Accent else PillTone.Quiet,
+            )
+            Text(badge.blurb, style = serif(15).copy(color = Theme.inkSoft))
+        }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BadgeDetailSheet(badge: Badge, onDismiss: () -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = Theme.page,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(bottom = 40.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            BadgeMedallion(badge, size = 120.dp, modifier = Modifier.padding(top = 12.dp))
+            Text(badge.name, style = serif(24, FontWeight.Bold).copy(textAlign = TextAlign.Center))
+            Text(
+                BadgeMeta.tierLabel(badge.tier).uppercase(),
+                style = ui(13).copy(color = Theme.gold400, letterSpacing = 1.5.sp),
+            )
+            Text(
+                badge.blurb,
+                style = serif(17).copy(color = Theme.inkSoft, textAlign = TextAlign.Center),
+                modifier = Modifier.padding(horizontal = 24.dp),
+            )
+            Text(
+                if (badge.unlocked) "✓ Earned" else "Locked",
+                style = ui(15, FontWeight.SemiBold).copy(color = if (badge.unlocked) Theme.gold300 else Theme.inkSoft),
+            )
+        }
+    }
+}
+
+/** A two-or-three-way segmented control in the app's materials — iOS `.pickerStyle(.segmented)`. */
+@Composable
+internal fun SegmentedPicker(options: List<String>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
+    val shape = RoundedCornerShape(50)
+    Row(
+        modifier.clip(shape).background(Theme.tint).padding(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        options.forEachIndexed { i, label ->
+            val on = i == selected
+            // The app-wide segmented look (iOS LyceumApp: UISegmentedControl.appearance()).
+            val selectedFill = if (com.timpsonlyceum.lyceum.ui.theme.ThemeState.dark) Color(0xFF4A1A1A) else Color(0xFF8E2424)
+            val fill by animateColorAsState(if (on) selectedFill else Color.Transparent, label = "seg")
+            Box(
+                Modifier
+                    .weight(1f)
+                    .then(if (on) Modifier.shadow(1.dp, RoundedCornerShape(50)) else Modifier)
+                    .clip(RoundedCornerShape(50))
+                    .background(fill)
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onSelect(i) }
+                    .padding(vertical = 6.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    label,
+                    style = ui(14, if (on) FontWeight.SemiBold else FontWeight.Medium).copy(
+                        color = if (!on) Theme.inkSoft
+                        else if (com.timpsonlyceum.lyceum.ui.theme.ThemeState.dark) Color(0xFFDDB954) else Color(0xFFF7EEDB),
+                    ),
+                )
+            }
+        }
+    }
+}

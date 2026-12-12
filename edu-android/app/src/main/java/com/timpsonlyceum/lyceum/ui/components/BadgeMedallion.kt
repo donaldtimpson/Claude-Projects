@@ -91,26 +91,40 @@ object BadgeMeta {
 
 /**
  * A procedurally-minted medallion: a metal face in the tier's gradient inside a
- * shimmering gold rim, with the category glyph struck in the centre. Locked
- * badges become a dark disc with a padlock. No image assets — the same approach
- * the iOS app takes, so a new badge needs no artwork.
+ * shimmering gold rim, with the category glyph struck in the centre, glowing in
+ * its tier's light. Locked badges are a quiet outlined disc with a padlock that
+ * still reads on both pages. No image assets — the same approach the iOS app
+ * takes (BadgeMedallion.swift), so a new badge needs no artwork.
  */
 @Composable
-fun BadgeMedallion(badge: Badge, size: Dp = 68.dp) {
+fun BadgeMedallion(badge: Badge, size: Dp = 68.dp, modifier: Modifier = Modifier) {
     val unlocked = badge.unlocked
-    val face = if (unlocked) BadgeMeta.tierMetal(badge.tier)
-    else listOf(Color(0xFF3A2C2C), Color(0xFF201414))
+    val face = if (unlocked) BadgeMeta.tierMetal(badge.tier) else listOf(Theme.tint, Theme.card)
     val rim = if (unlocked) listOf(
         Color(0xFFF8ECB8), Color(0xFFB8860B), Color(0xFFF8ECB8),
         Color(0xFF9A7209), Color(0xFFF8ECB8),
-    ) else listOf(Theme.line, Theme.crimson800, Theme.line)
+    ) else listOf(Theme.strongLine, Theme.inkSoft.copy(alpha = 0.6f), Theme.strongLine)
+    val glow = BadgeMeta.tierGlow(badge.tier)
 
     Box(
-        Modifier.size(size).alpha(if (unlocked) 1f else 0.5f),
+        modifier.size(size).alpha(if (unlocked) 1f else 0.8f),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.size(size)) {
             val r = this.size.minDimension / 2f
+            if (unlocked) {
+                // The tier's glow (iOS shadow radius = 13% of the size, at half strength).
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        0.0f to glow.copy(alpha = 0.5f),
+                        0.72f to glow.copy(alpha = 0.32f),
+                        1.0f to glow.copy(alpha = 0f),
+                        center = center,
+                        radius = r * 1.32f,
+                    ),
+                    radius = r * 1.32f,
+                )
+            }
             // The highlight sits up and to the left, so the disc reads as struck
             // metal catching a light rather than a flat filled circle.
             drawCircle(
@@ -123,7 +137,7 @@ fun BadgeMedallion(badge: Badge, size: Dp = 68.dp) {
             )
             val rimWidth = this.size.minDimension * 0.075f
             drawCircle(
-                brush = Brush.sweepGradient(rim),
+                brush = Brush.sweepGradient(rim + rim.first()),
                 radius = r - rimWidth / 2f,
                 style = Stroke(width = rimWidth),
             )
