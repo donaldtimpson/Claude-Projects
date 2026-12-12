@@ -38,10 +38,13 @@ import com.timpsonlyceum.lyceum.ui.theme.ui
  * toggle narrows to earned. Opens on the badges Progress last loaded and refreshes.
  */
 @Composable
-fun AchievementsScreen(onBack: () -> Unit) {
-    var badges by remember { mutableStateOf(AccountCache.badges) }
+fun AchievementsScreen(shown: List<Badge>? = null, onBack: () -> Unit) {
+    // Given badges (a scholar's, from their profile) are shown as they are; the
+    // reader's own are loaded and refreshed — iOS `AchievementsView(badges:)`.
+    var badges by remember { mutableStateOf(shown ?: AccountCache.badges) }
     var failed by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
+        if (shown != null) return@LaunchedEffect
         runCatching { Repository.badges().badges }
             .onSuccess { badges = it; AccountCache.badges = it; failed = false }
             .onFailure { if (badges.isEmpty()) failed = true }

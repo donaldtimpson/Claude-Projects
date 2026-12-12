@@ -23,7 +23,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -144,22 +143,32 @@ object Theme {
 //   serif   = Source Serif 4, reading text and titles
 //   ui      = Inter, labels, metadata, buttons, chips, numbers
 //   display = Cinzel, section titles and the wordmark only (never small, never on buttons)
-// All three are variable fonts; each weight is an instance of the one file.
-
-@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
-private fun variable(res: Int, weight: Int, style: FontStyle = FontStyle.Normal) = Font(
-    res, FontWeight(weight), style,
-    variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
-)
-
-private val weights = listOf(400, 500, 600, 700)
+// iOS bundles the variable fonts; here each weight is a static instance cut from
+// the same files (res/font/*_400…700.ttf). Variable-font weights through
+// FontVariation.Settings came out Regular after a cold start on API 35.
 
 val SourceSerif = FontFamily(
-    weights.map { variable(R.font.source_serif4, it) } +
-        weights.map { variable(R.font.source_serif4_italic, it, FontStyle.Italic) },
+    Font(R.font.source_serif4_400, FontWeight.Normal),
+    Font(R.font.source_serif4_500, FontWeight.Medium),
+    Font(R.font.source_serif4_600, FontWeight.SemiBold),
+    Font(R.font.source_serif4_700, FontWeight.Bold),
+    Font(R.font.source_serif4_italic_400, FontWeight.Normal, FontStyle.Italic),
+    Font(R.font.source_serif4_italic_500, FontWeight.Medium, FontStyle.Italic),
+    Font(R.font.source_serif4_italic_600, FontWeight.SemiBold, FontStyle.Italic),
+    Font(R.font.source_serif4_italic_700, FontWeight.Bold, FontStyle.Italic),
 )
-val Inter = FontFamily(weights.map { variable(R.font.inter, it) })
-val Cinzel = FontFamily(weights.map { variable(R.font.cinzel, it) })
+val Inter = FontFamily(
+    Font(R.font.inter_400, FontWeight.Normal),
+    Font(R.font.inter_500, FontWeight.Medium),
+    Font(R.font.inter_600, FontWeight.SemiBold),
+    Font(R.font.inter_700, FontWeight.Bold),
+)
+val Cinzel = FontFamily(
+    Font(R.font.cinzel_400, FontWeight.Normal),
+    Font(R.font.cinzel_500, FontWeight.Medium),
+    Font(R.font.cinzel_600, FontWeight.SemiBold),
+    Font(R.font.cinzel_700, FontWeight.Bold),
+)
 
 /** Kept for the notes WebView and anything that still names it. */
 val EBGaramond = SourceSerif

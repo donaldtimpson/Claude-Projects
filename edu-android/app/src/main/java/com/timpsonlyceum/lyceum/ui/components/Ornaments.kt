@@ -678,7 +678,7 @@ fun CoverHero(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth().aspectRatio(16f / 10f).background(Leather.top)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 10f).leather(hairline = false)) {
             if (!imageUrl.isNullOrBlank()) {
                 AsyncImage(
                     model = imageUrl, contentDescription = null,

@@ -276,14 +276,4 @@ internal object AccountCache {
     var badges by mutableStateOf<List<com.timpsonlyceum.lyceum.model.Badge>>(emptyList())
 }
 
-/**
- * Pulls a view up over what's above it and gives the space back to what follows —
- * SwiftUI's `.padding(.top, -n)` (a card overlapping the masthead's edge).
- */
-internal fun Modifier.pullUp(by: Dp): Modifier = this.then(
-    Modifier.layout { measurable, constraints ->
-        val p = measurable.measure(constraints)
-        val dy = by.roundToPx()
-        layout(p.width, maxOf(0, p.height - dy)) { p.place(0, -dy) }
-    },
-)
+
