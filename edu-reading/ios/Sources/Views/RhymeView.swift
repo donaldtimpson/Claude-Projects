@@ -128,6 +128,8 @@ struct RhymeView: View {
                 Voice.shared.say("\(round.target.word), \(p.word)")
             }
             later(2.2) {
+                // That was the step's last: the session moves on, so no next question.
+                guard session?.finished != true else { return }
                 withAnimation(.easeInOut(duration: 0.25)) { right = nil; deal() }
             }
         } else {

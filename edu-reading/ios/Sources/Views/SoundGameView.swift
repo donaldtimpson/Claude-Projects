@@ -149,6 +149,8 @@ struct SoundGameView: View {
             session?.scored()
             later(0.3) { Voice.shared.say(w.word) }
             later(1.8) {
+                // That was the step's last: the session moves on, so no next question.
+                guard session?.finished != true else { return }
                 withAnimation(.easeInOut(duration: 0.25)) { right = nil; deal() }
             }
         } else {

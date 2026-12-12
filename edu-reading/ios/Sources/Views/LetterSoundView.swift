@@ -134,6 +134,8 @@ struct LetterSoundView: View {
             session?.scored()
             later(0.35) { Voice.shared.phoneme(c.phoneme(of: l)) }
             later(1.6) {
+                // That was the step's last: the session moves on, so no next question.
+                guard session?.finished != true else { return }
                 withAnimation(.easeInOut(duration: 0.25)) { right = nil; deal() }
             }
         } else {

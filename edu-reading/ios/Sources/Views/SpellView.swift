@@ -175,7 +175,7 @@ struct SpellView: View {
                 Buzz.yes()
                 Voice.shared.celebrate()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) {
-                    if live && token == roundToken { index += 1; setupRound() }
+                    if live && token == roundToken && session?.finished != true { index += 1; setupRound() }
                 }
             }
             if Voice.shared.hasAnyLetterAudio {

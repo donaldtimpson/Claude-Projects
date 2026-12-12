@@ -137,7 +137,7 @@ private class SpellModel(val level: String?) {
                 scoreBuilt()
                 Buzz.yes()
                 Voice.celebrate()
-                Main.after(1.3) { if (alive && token == roundToken) { index += 1; setupRound() } }
+                Main.after(1.3) { if (alive && token == roundToken && session?.finished != true) { index += 1; setupRound() } }
             }
             if (Voice.hasAnyLetterAudio) {
                 Voice.soundOut(s, w.word, onStep = { i -> active = i }, then = cheer)
