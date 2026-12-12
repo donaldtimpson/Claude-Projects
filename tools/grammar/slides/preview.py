@@ -213,6 +213,12 @@ PARSE_COLS = {
     "noun": ("Noun", "Class", "Gender", "Person", "Number", "Case", "Rule"),
     "pronoun": ("Pronoun", "Class", "Antecedent", "Gender", "Person", "Number", "Case", "Rule"),
     "adjective": ("Adjective", "Class", "Compared", "Degree", "Belongs to", "Rule"),
+    "verb": ("Verb", "Class", "Principal parts", "Kind", "Voice", "Mode", "Tense", "Person, number", "Rule"),
+    "participle": ("Participle", "Kind", "Belongs to", "Rule"),
+    "adverb": ("Adverb", "Class", "Compared", "Modifies", "Rule"),
+    "preposition": ("Preposition", "Object", "Relates it to", "Rule"),
+    "conjunction": ("Conjunction", "Class", "Connects", "Rule"),
+    "interjection": ("Interjection", "Emotion", "Rule"),
 }
 _LONG_NOTE, _STACK_H = 600, 230   # ...as does a long note under a diagram this short
 

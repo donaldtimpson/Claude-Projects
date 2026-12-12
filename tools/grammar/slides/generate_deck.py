@@ -1138,6 +1138,13 @@ PARSE_SETS = {
                 ("Person", 1.0), ("Number", 1.15), ("Case", 2.4), ("Rule", 1.05)),
     "adjective": (("Adjective", 1.75), ("Class", 1.75), ("Compared", 3.6), ("Degree", 1.55),
                   ("Belongs to", 1.95), ("Rule", 1.1)),
+    "verb": (("Verb", 1.35), ("Class", 1.05), ("Principal parts", 2.05), ("Kind", 1.3),
+             ("Voice", 0.95), ("Mode", 1.25), ("Tense", 1.05), ("Person, number", 1.7), ("Rule", 1.0)),
+    "participle": (("Participle", 2.2), ("Kind", 2.6), ("Belongs to", 4.6), ("Rule", 2.3)),
+    "adverb": (("Adverb", 1.9), ("Class", 2.0), ("Compared", 3.6), ("Modifies", 2.8), ("Rule", 1.4)),
+    "preposition": (("Preposition", 2.3), ("Object", 2.6), ("Relates it to", 4.6), ("Rule", 2.2)),
+    "conjunction": (("Conjunction", 2.3), ("Class", 2.6), ("Connects", 4.6), ("Rule", 2.2)),
+    "interjection": (("Interjection", 2.6), ("Emotion", 6.9), ("Rule", 2.2)),
 }
 
 
