@@ -147,7 +147,7 @@
     {
       "type": "practice",
       "heading": "Practice — Person, Number, Case",
-      "instruction": "Tell the person, number, and case of each pronoun.",
+      "instruction": "Tell the person, number, and case of each pronoun —  person:  first, second, third   ·   number:  singular, plural   ·   case:  nominative, possessive, objective.",
       "answerInline": true,
       "items": [
         "us",
