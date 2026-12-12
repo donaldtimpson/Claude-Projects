@@ -134,13 +134,13 @@ fun Modifier.leather(hairline: Boolean = true): Modifier = drawBehind {
         ),
     )
     // The left edge stays warm to the bottom, as in the mesh's left column.
+    // A radial wash anchored at the bottom-left corner, so it has no edges.
     drawRect(
-        Brush.horizontalGradient(
-            listOf(c(0xFF6C1A1E, 0xFF2C0C0E).copy(alpha = 0.55f), Color.Transparent),
-            endX = size.width * 0.45f,
+        Brush.radialGradient(
+            listOf(c(0xFF6C1A1E, 0xFF2C0C0E).copy(alpha = 0.5f), Color.Transparent),
+            center = Offset(0f, size.height),
+            radius = maxOf(size.width * 0.55f, size.height * 0.6f),
         ),
-        topLeft = Offset(0f, size.height * 0.5f),
-        size = Size(size.width, size.height * 0.5f),
     )
     if (hairline) {
         val h = 0.75.dp.toPx()
