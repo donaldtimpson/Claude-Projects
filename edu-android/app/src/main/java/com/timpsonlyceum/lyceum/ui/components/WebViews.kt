@@ -97,6 +97,11 @@ fun YouTubePlayer(
         modifier = modifier,
         factory = { context ->
             WebView(context).apply {
+                // AndroidView gives a view WRAP_CONTENT params, and a wrap-content
+                // WebView resolves percentage heights against its content (0), so the
+                // player's height:100% iframe came out 0 px tall: a black box. The
+                // Compose modifier sizes the view; the page must fill it.
+                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
                 // Without this the player will not start until the user taps
