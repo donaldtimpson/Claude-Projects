@@ -975,6 +975,10 @@ def render_table(slide, s, source):
     rows — a Harvey-style comparison of a handful of kinds."""
     _bg(slide)
     _heading(slide, s["heading"])
+    if s.get("columns"):
+        _grid_table(slide, s)
+        _footer(slide, source)
+        return
     rows = s["rows"]
     top = Inches(2.25)
     row_h = min(Inches(1.4), int((Inches(6.8) - top) / len(rows)))
@@ -1001,6 +1005,40 @@ def render_table(slide, s, source):
             _rule(slide, y + row_h, left=MARGIN, width=SLIDE_W - 2 * MARGIN,
                   thickness=Pt(0.75), color=MUTED)
     _footer(slide, source)
+
+
+def _grid_table(slide, s):
+    """A table slide with "columns": a header row, then rows of cells.  A row
+    with a "label" opens a group (a heavier rule above it); rows without one
+    continue the group above — e.g. a declension, person by person."""
+    cols, rows = s["columns"], s["rows"]
+    total = SLIDE_W - 2 * MARGIN
+    widths = s.get("widths") or [1] * len(cols)
+    ws = [int(total * w / sum(widths)) for w in widths]
+    xs = [MARGIN]
+    for w in ws[:-1]:
+        xs.append(xs[-1] + w)
+    top, hh = Inches(2.05), Inches(0.45)
+    row_h = min(Inches(0.62), int((Inches(6.85) - top - hh) / len(rows)))
+    for x, w, h in zip(xs, ws, cols):
+        _, tf = _box(slide, x, top, w, hh)
+        _run(tf.paragraphs[0], h.upper(), size=14, color=ACCENT, bold=True)
+    _rule(slide, top + hh, left=MARGIN, width=total, thickness=Pt(1.5), color=MUTED)
+    y = top + hh + Inches(0.04)
+    for i, r in enumerate(rows):
+        if r.get("label") and i:
+            _rule(slide, y, left=MARGIN, width=total, thickness=Pt(1.25), color=MUTED)
+        cells = [r.get("label", "")] + r["cells"]
+        for j, (x, w, c) in enumerate(zip(xs, ws, cells)):
+            _, tf = _box(slide, x, y, w, row_h)
+            tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+            if j == 0:
+                _run(tf.paragraphs[0], c, size=23, color=ACCENT, bold=True, font=HEAD_FONT)
+            elif j == 1:
+                _richrun(tf.paragraphs[0], c, size=18, color=MUTED, italic=True, font=BODY_FONT)
+            else:
+                _richrun(tf.paragraphs[0], c, size=22, color=INK, font=BODY_FONT)
+        y += row_h
 
 
 def render_analysis(slide, s, source):

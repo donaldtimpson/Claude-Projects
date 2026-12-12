@@ -108,6 +108,13 @@ ol.q li { counter-increment: q; font-size: 24px; line-height: 1.4; margin-bottom
 ol.q li:before { content: counter(q) "."; color: var(--accent); font-weight: 700;
                  position: absolute; left: 0; }
 ol.q.tight li { font-size: 22px; line-height: 1.2; margin-bottom: 5px; }
+.gtable { width:100%; border-collapse:collapse; margin-top:4px; font-size:22px; }
+.gtable th { color:var(--accent); font-weight:700; text-align:left; font-size:14px; letter-spacing:.08em;
+  text-transform:uppercase; padding:4px 12px 6px 0; border-bottom:2px solid var(--muted); }
+.gtable td { padding:5px 12px 5px 0; }
+.gtable tr.grp td { border-top:1.5px solid color-mix(in srgb, var(--muted) 60%, transparent); }
+.gtable td.glabel { color:var(--accent); font-family:var(--head-font); font-weight:700; font-size:23px; }
+.gtable td:nth-child(2) { color:var(--muted); font-style:italic; font-size:18px; }
 .ctable { width:100%; border-collapse:collapse; margin-top:6px; }
 .ctable td { border-bottom:1px solid var(--rule); padding:16px 0; vertical-align:top; }
 .ctable tr:last-child td { border-bottom:0; }
@@ -878,6 +885,16 @@ def render(slide, source, show_answers=False):
         qcls = "q tight" if show_answers else "q"
         return (f'<section class="slide">{tag}<h2 class="h">Questions</h2><hr class="dbl">'
                 f'<ol class="{qcls}">{lis}</ol>{foot}</section>')
+    if t == "table" and slide.get("columns"):
+        # A grid table: a header row; a labeled row opens a group (heavier rule above it).
+        head = "".join(f"<th>{esc(h)}</th>" for h in slide["columns"])
+        body = ""
+        for i, r in enumerate(slide["rows"]):
+            cls = ' class="grp"' if r.get("label") and i else ""
+            cells = "".join(f"<td>{fmt(c)}</td>" for c in r["cells"])
+            body += f'<tr{cls}><td class="glabel">{esc(r.get("label", ""))}</td>{cells}</tr>'
+        return (f'<section class="slide"><h2 class="h">{esc(slide["heading"])}</h2><hr class="dbl">'
+                f'<table class="gtable"><tr>{head}</tr>{body}</table>{foot}</section>')
     if t == "table":
         rows = ""
         for r in slide["rows"]:

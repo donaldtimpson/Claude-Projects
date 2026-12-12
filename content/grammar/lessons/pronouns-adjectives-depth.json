@@ -40,34 +40,96 @@
     },
     {
       "type": "table",
-      "heading": "Declension — Nom. · Poss. · Obj.",
+      "heading": "Declension of the Personal Pronouns",
+      "columns": [
+        "Person",
+        "Number",
+        "Nominative",
+        "Possessive",
+        "Objective"
+      ],
+      "widths": [
+        2.2,
+        2.6,
+        2.2,
+        2.5,
+        2.2
+      ],
       "rows": [
         {
-          "label": "First, sing.",
-          "text": "I  ·  my, mine  ·  me"
+          "label": "First",
+          "cells": [
+            "singular",
+            "I",
+            "my, mine",
+            "me"
+          ]
         },
         {
-          "label": "First, pl.",
-          "text": "we  ·  our  ·  us"
+          "cells": [
+            "plural",
+            "we",
+            "our",
+            "us"
+          ]
         },
         {
-          "label": "Second, sing.",
-          "text": "thou  ·  thy, thine  ·  thee",
-          "examples": "common form:  you · your · you"
+          "label": "Second",
+          "cells": [
+            "singular",
+            "thou",
+            "thy, thine",
+            "thee"
+          ]
         },
         {
-          "label": "Second, pl.",
-          "text": "ye, you  ·  your  ·  you"
+          "cells": [
+            "plural",
+            "ye",
+            "your",
+            "you"
+          ]
         },
         {
-          "label": "Third, sing.",
-          "text": "he · his · him   |   she · her · her   |   it · its · it",
-          "examples": "masculine · feminine · neuter"
+          "cells": [
+            "common, sing. & pl.",
+            "you",
+            "your",
+            "you"
+          ]
         },
         {
-          "label": "Third, pl.",
-          "text": "they  ·  their  ·  them",
-          "examples": "common or neuter"
+          "label": "Third",
+          "cells": [
+            "sing., masculine",
+            "he",
+            "his",
+            "him"
+          ]
+        },
+        {
+          "cells": [
+            "sing., feminine",
+            "she",
+            "her",
+            "her"
+          ]
+        },
+        {
+          "cells": [
+            "sing., neuter",
+            "it",
+            "its",
+            "it"
+          ]
+        },
+        {
+          "cells": [
+            "plural",
+            "they",
+            "their",
+            "them"
+          ]
         }
       ]
     },
