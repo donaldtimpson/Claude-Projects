@@ -262,7 +262,12 @@ struct ProfileView: View {
         async let badgesResult: BadgesResponse? = try? await APIClient.shared.get("/me/badges")
         async let progressResult: ProgressResponse? = try? await APIClient.shared.get("/me/progress")
         let (m, b, p) = await (meResult, badgesResult, progressResult)
-        if let m { me = m }
+        if let m {
+            me = m
+            // Adopt the server's user too: a handle chosen on another device (or the
+            // web) shows here on the next load instead of after the next sign-in.
+            if auth.user != nil { auth.user = m.user }
+        }
         if let b { badges = b.badges }
         if let p { progress = p }
         failed = m == nil && p == nil

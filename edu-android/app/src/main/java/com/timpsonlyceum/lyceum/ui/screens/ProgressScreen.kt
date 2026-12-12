@@ -96,7 +96,9 @@ private fun ProgressSignedIn(auth: AuthViewModel, nav: NavHostController) {
         val b = async { runCatching { Repository.badges() }.getOrNull() }
         val p = async { runCatching { Repository.progress() }.getOrNull() }
         val (mr, br, pr) = Triple(m.await(), b.await(), p.await())
-        if (mr != null) { me = mr; AccountCache.me = mr }
+        // Adopt the server's user too: a handle chosen on another device (or the web)
+        // shows here on the next load instead of after the next sign-in.
+        if (mr != null) { me = mr; AccountCache.me = mr; auth.updateUser(mr.user) }
         if (br != null) { badges = br.badges; AccountCache.badges = br.badges }
         if (pr != null) { progress = pr; AccountCache.progress = pr }
         failed = mr == null && pr == null
