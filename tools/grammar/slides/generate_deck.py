@@ -1077,9 +1077,12 @@ def render_analysis(slide, s, source):
     note_w = SLIDE_W - MARGIN - note_x
     r0 = rows[0]
     if len(rows) == 1 and r0.get("parse"):
-        # A parsing model: the diagram, then the sentence and a table of the nouns' properties.
-        _draw_row(slide, MARGIN + Inches(0.2), y + Inches(0.1), r0)
-        ny = y + _row_h(r0) - Inches(0.2)
+        # A parsing model: the diagram, then the sentence and a table of the words' properties.
+        if r0.get("members"):
+            _draw_members(slide, MARGIN + Inches(0.2), y + Inches(0.1), r0)
+        else:
+            _draw_row(slide, MARGIN + Inches(0.2), y + Inches(0.1), r0)
+        ny = y + heights[0] - Inches(0.2)
         _, tfs = _box(slide, MARGIN, ny, SLIDE_W - 2 * MARGIN, Inches(0.5))
         _richrun(tfs.paragraphs[0], r0["sentence"], size=20, color=ACCENT, bold=True)
         end = _parse_table(slide, ny + Inches(0.6), r0["parse"], r0.get("parseAs", "noun"))
