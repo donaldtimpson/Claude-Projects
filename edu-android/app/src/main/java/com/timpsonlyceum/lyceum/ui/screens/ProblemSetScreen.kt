@@ -15,6 +15,20 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.graphics.vector.group
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,6 +75,10 @@ import java.time.format.FormatStyle
 fun ProblemSetScreen(
     courseId: String,
     problemSetId: String,
+    /** Whose Homework banners to show; a change reloads the set. */
+    userId: String? = null,
+    /** The set's title as the row that opened it knew it — the bar shows it before load (iOS `route.title`). */
+    routeTitle: String? = null,
     nav: NavHostController? = null,
     /** Opens a homework assignment; the account area owns that screen and its payload. */
     onHomework: ((ProblemSetHomework, ProblemSetDetail) -> Unit)? = null,
@@ -78,23 +96,34 @@ fun ProblemSetScreen(
     var generatingPDF by remember(problemSetId) { mutableStateOf(false) }
     var titleBottom by remember { mutableIntStateOf(0) }
     val scroll = rememberScrollState()
+    val pull = rememberPullToRefreshState()
+    val chromeInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + ChromeBarHeight
 
     suspend fun load() {
         runCatching { Repository.problemSet(courseId, problemSetId) }
             .onSuccess { detail = it.problemSet; failed = false }
             .onFailure { if (detail == null) failed = true }
     }
-    LaunchedEffect(problemSetId, tick) { load() }
+    // Reloads when the account changes, as iOS's `.task(id: auth.user?.id)`: the
+    // Homework banners are per student.
+    LaunchedEffect(problemSetId, userId, tick) { load() }
 
     val d = detail
     ChromeScreen(
-        // The bar's title fills in once the page's own title has scrolled under it.
-        title = if (d != null && scroll.value > titleBottom) d.title else "",
+        // Before load the bar carries the title the row knew; once loaded it fills in
+        // when the page's own title has scrolled under it.
+        title = when {
+            d == null -> routeTitle.orEmpty()
+            scroll.value > titleBottom -> d.title
+            else -> ""
+        },
         onBack = nav?.let { { it.popBackStack(); Unit } },
         masthead = false,
         actions = if (d != null) listOf(
-            ChromeAction(Icons.Outlined.IosShare, "Share problem set as PDF") {
-                if (!generatingPDF) {
+            // While the PDF is made the button spins and does nothing, as iOS's disabled ProgressView.
+            if (generatingPDF) ChromeAction(spinnerGlyph(), "Preparing PDF") {}
+            else ChromeAction(Icons.Outlined.IosShare, "Share problem set as PDF") {
+                run {
                     generatingPDF = true
                     NotesPrint.export(context, printableMarkdown(d), d.title) { generatingPDF = false }
                 }
@@ -105,6 +134,15 @@ fun ProblemSetScreen(
             d != null -> PullToRefreshBox(
                 isRefreshing = refreshing,
                 onRefresh = { scope.launch { refreshing = true; load(); refreshing = false } },
+                state = pull,
+                // Below the chrome bar, as on the catalog, so the bar doesn't hide it.
+                indicator = {
+                    PullToRefreshDefaults.Indicator(
+                        state = pull, isRefreshing = refreshing,
+                        containerColor = Theme.card, color = Theme.link,
+                        modifier = Modifier.align(Alignment.TopCenter).padding(top = chromeInset),
+                    )
+                },
                 modifier = Modifier.fillMaxSize().background(Theme.page),
             ) {
                 Column(
@@ -229,6 +267,27 @@ fun ProblemSetScreen(
 
             else -> LoadingScreen()
         }
+    }
+}
+
+/**
+ * A spinning arc for a bar button — the bar's actions take a glyph, so the
+ * progress indicator is drawn as one, re-rotated each step.
+ */
+@Composable
+private fun spinnerGlyph(): ImageVector {
+    val t = rememberInfiniteTransition(label = "spinner")
+    val turn by t.animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart), label = "turn")
+    val step = (turn / 12f).toInt() * 12f
+    return remember(step) {
+        ImageVector.Builder("spinner", 24.dp, 24.dp, 24f, 24f).apply {
+            group(rotate = step, pivotX = 12f, pivotY = 12f) {
+                addPath(
+                    pathData = PathParser().parsePathString("M12,3 A9,9 0 1,1 3,12").toNodes(),
+                    stroke = SolidColor(Color.Black), strokeLineWidth = 2.5f, strokeLineCap = StrokeCap.Round,
+                )
+            }
+        }.build()
     }
 }
 

@@ -146,15 +146,8 @@ data class ProblemSetItem(
     @SerialName("lectureSpan") val serverLectureSpan: String? = null,
     val isTest: Boolean? = null,
 ) {
-    /** The server's label when it sends one; older servers fall back to the positions. */
-    val lectureSpan: String?
-        get() {
-            serverLectureSpan?.let { return it }
-            val p = lecturePositions ?: return null
-            val first = p.firstOrNull() ?: return null
-            val last = p.lastOrNull() ?: return null
-            return if (first == last) "Lecture $first" else "Lectures $first–$last"
-        }
+    /** The server's label; nothing when it omits one, as on iOS. */
+    val lectureSpan: String? get() = serverLectureSpan
 }
 
 /** One problem paired with the worked solution that answers it; solution is null when withheld. */

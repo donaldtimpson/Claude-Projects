@@ -89,16 +89,58 @@ private fun NumCell(v: Int, size: Int, minWidth: Int) {
     )
 }
 
+/**
+ * Numbers in rows and columns that line up — SwiftUI's `Grid`: every cell takes its
+ * column's widest width and its row's tallest height, centred in that slot, so a
+ * "−12" over a "3" doesn't push its row's other entries out of line.
+ */
+@Composable
+private fun NumGrid(
+    rows: List<List<Int>>,
+    hSpacing: androidx.compose.ui.unit.Dp,
+    vSpacing: androidx.compose.ui.unit.Dp,
+    cell: @Composable (Int) -> Unit,
+) {
+    val cols = rows.maxOfOrNull { it.size } ?: 0
+    androidx.compose.ui.layout.Layout(content = { rows.forEach { r -> r.forEach { cell(it) } } }) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val placeables = measurables.map { it.measure(loose) }
+        val widths = IntArray(cols)
+        val heights = IntArray(rows.size)
+        var k = 0
+        rows.forEachIndexed { ri, r ->
+            r.indices.forEach { ci ->
+                val p = placeables[k++]
+                widths[ci] = maxOf(widths[ci], p.width)
+                heights[ri] = maxOf(heights[ri], p.height)
+            }
+        }
+        val hs = hSpacing.roundToPx()
+        val vs = vSpacing.roundToPx()
+        val w = widths.sum() + hs * (cols - 1).coerceAtLeast(0)
+        val h = heights.sum() + vs * (rows.size - 1).coerceAtLeast(0)
+        layout(w, h) {
+            var i = 0
+            var y = 0
+            rows.forEachIndexed { ri, r ->
+                var x = 0
+                r.indices.forEach { ci ->
+                    val p = placeables[i++]
+                    p.place(x + (widths[ci] - p.width) / 2, y + (heights[ri] - p.height) / 2)
+                    x += widths[ci] + hs
+                }
+                y += heights[ri] + vs
+            }
+        }
+    }
+}
+
 /** Determinant matrix, drawn with the |·| bars. */
 @Composable
 private fun MatrixBars(rows: List<List<Int>>) {
     Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(Modifier.size(3.dp, 68.dp).clip(RoundedCornerShape(1.5.dp)).background(Theme.gold400))
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            rows.forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) { row.forEach { NumCell(it, 28, 34) } }
-            }
-        }
+        NumGrid(rows, hSpacing = 20.dp, vSpacing = 10.dp) { NumCell(it, 28, 34) }
         Box(Modifier.size(3.dp, 68.dp).clip(RoundedCornerShape(1.5.dp)).background(Theme.gold400))
     }
 }
@@ -108,9 +150,7 @@ private fun MatrixBars(rows: List<List<Int>>) {
 private fun MatrixTimesVector(m: List<List<Int>>, v: List<Int>) {
     Row(Modifier.padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Bracketed {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                m.forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) { row.forEach { NumCell(it, 24, 28) } } }
-            }
+            NumGrid(m, hSpacing = 16.dp, vSpacing = 8.dp) { NumCell(it, 24, 28) }
         }
         Bracketed {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { v.forEach { NumCell(it, 24, 28) } }

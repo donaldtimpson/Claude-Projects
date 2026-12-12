@@ -119,6 +119,7 @@ class AuthViewModel : ViewModel() {
     suspend fun deleteAccount() {
         Repository.deleteAccount()
         purgeLocalData()
+        clearUserCaches()
         TokenStore.clear()
         _user.value = null
         _streak.value = null
@@ -131,10 +132,19 @@ class AuthViewModel : ViewModel() {
                 try { Repository.logout(rt) } catch (e: Exception) { /* local sign-out regardless */ }
             }
             TokenStore.clear()
+            clearUserCaches()
             _user.value = null
             _streak.value = null
             _dueCount.value = 0
         }
+    }
+
+    /**
+     * The in-memory copies of one student's account screens (badges, progress, class
+     * hubs): the next student to sign in on this device must not see them.
+     */
+    private fun clearUserCaches() {
+        com.timpsonlyceum.lyceum.ui.screens.AccountCache.clear()
     }
 
     private fun purgeLocalData() {

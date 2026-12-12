@@ -143,7 +143,7 @@ fun CourseReviewScreen(
             ) {
                 Icon(Icons.Outlined.Layers, contentDescription = null, tint = Theme.inkSoft, modifier = Modifier.size(40.dp))
                 Spacer(Modifier.height(12.dp))
-                Text("Nothing to review yet", style = serif(20, FontWeight.SemiBold).copy(textAlign = TextAlign.Center))
+                Text("Nothing to review yet", style = serif(20, FontWeight.SemiBold).copy(color = Theme.ink, textAlign = TextAlign.Center))
                 Spacer(Modifier.height(6.dp))
                 Text(
                     "This course has no published questions yet.",

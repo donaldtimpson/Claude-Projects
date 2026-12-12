@@ -42,7 +42,7 @@ fun NavGraphBuilder.coursesRoutes(nav: NavHostController, auth: AuthViewModel) {
             auth,
             onBack = { nav.popBackStack() },
             onOpenScholar = { nav.navigate(Routes.scholar(it)) },
-            onSignIn = { nav.navigate(Routes.SIGN_IN) },
+            onSignIn = { nav.navigate(Routes.signIn("Claim your place in the Hall of Scholars.")) },
         )
     }
     composable(Routes.SCHOLAR) { e ->

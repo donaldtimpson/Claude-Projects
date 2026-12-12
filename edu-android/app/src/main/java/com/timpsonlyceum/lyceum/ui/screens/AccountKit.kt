@@ -271,9 +271,36 @@ internal fun AcctTextField(
     }
 }
 
-/** Badges the Progress tab last loaded, so Achievements opens on them at once. */
+/**
+ * What the account screens last loaded for the signed-in student, kept for the
+ * process: the Progress tab and a class hub reopen on their last data at once
+ * (iOS keeps them alive in its navigation stack) and refresh quietly, and
+ * Achievements opens on the badges Progress loaded. Per-user: cleared on sign-out
+ * and account deletion, and whenever a different student is seen ([forUser]).
+ */
 internal object AccountCache {
+    private var userId: String? = null
     var badges by mutableStateOf<List<com.timpsonlyceum.lyceum.model.Badge>>(emptyList())
+    var me: com.timpsonlyceum.lyceum.model.MeResponse? = null
+    var progress: com.timpsonlyceum.lyceum.model.ProgressResponse? = null
+    val classHubs = mutableMapOf<String, com.timpsonlyceum.lyceum.model.ClassHub>()
+
+    /** Drops another student's cached data before [id]'s screens read it. */
+    fun forUser(id: String?): AccountCache {
+        if (id != userId) {
+            clear()
+            userId = id
+        }
+        return this
+    }
+
+    fun clear() {
+        userId = null
+        badges = emptyList()
+        me = null
+        progress = null
+        classHubs.clear()
+    }
 }
 
 

@@ -3,7 +3,18 @@ package com.timpsonlyceum.lyceum.ui.components
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color as AndroidColor
+import android.app.Activity
+import android.content.ContextWrapper
+import android.content.pm.ActivityInfo
+import android.view.View
+import android.view.ViewGroup
 import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.widget.FrameLayout
+import androidx.activity.compose.BackHandler
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -76,6 +87,11 @@ fun YouTubePlayer(
     start: Int? = null,
 ) {
     val currentOnError by rememberUpdatedState(onError)
+    var fullScreen by remember { mutableStateOf<FullScreenVideo?>(null) }
+
+    // Back leaves full screen before it leaves the lecture.
+    BackHandler(enabled = fullScreen != null) { fullScreen?.exit() }
+    DisposableEffect(Unit) { onDispose { fullScreen?.exit() } }
 
     AndroidView(
         modifier = modifier,
@@ -90,6 +106,16 @@ fun YouTubePlayer(
                 isVerticalScrollBarEnabled = false
                 isHorizontalScrollBarEnabled = false
                 webViewClient = WebViewClient()
+                // The player's full-screen button hands its video view here; without a
+                // chrome client that implements this, the button does nothing.
+                webChromeClient = object : WebChromeClient() {
+                    override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+                        val activity = context.hostActivity()
+                        if (activity == null || fullScreen != null) { callback.onCustomViewHidden(); return }
+                        fullScreen = FullScreenVideo(activity, view, callback) { fullScreen = null }
+                    }
+                    override fun onHideCustomView() { fullScreen?.exit() }
+                }
                 addJavascriptInterface(object {
                     @JavascriptInterface
                     fun onError(code: Int) { post { currentOnError(code) } }
@@ -105,6 +131,49 @@ fun YouTubePlayer(
         },
         onRelease = { it.destroy() },
     )
+}
+
+private tailrec fun android.content.Context.hostActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.hostActivity()
+    else -> null
+}
+
+/**
+ * The player's video laid over the whole window, edge to edge on black, with the
+ * system bars hidden (a swipe brings them back briefly) and the screen free to
+ * turn to landscape whatever the rotation lock says. [exit] puts all of it back.
+ */
+private class FullScreenVideo(
+    private val activity: Activity,
+    private val view: View,
+    private val callback: WebChromeClient.CustomViewCallback,
+    private val onExit: () -> Unit,
+) {
+    private val decor = activity.window.decorView as ViewGroup
+    private val priorOrientation = activity.requestedOrientation
+    private val controller = WindowCompat.getInsetsController(activity.window, decor)
+    private val priorBehavior = controller.systemBarsBehavior
+    private var done = false
+
+    init {
+        view.setBackgroundColor(AndroidColor.BLACK)
+        decor.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller.hide(WindowInsetsCompat.Type.systemBars())
+        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR
+    }
+
+    fun exit() {
+        if (done) return
+        done = true
+        decor.removeView(view)
+        controller.show(WindowInsetsCompat.Type.systemBars())
+        controller.systemBarsBehavior = priorBehavior
+        activity.requestedOrientation = priorOrientation
+        callback.onCustomViewHidden()
+        onExit()
+    }
 }
 
 private fun playerHtml(videoId: String, start: Int): String = """

@@ -44,6 +44,8 @@ import com.timpsonlyceum.lyceum.ui.theme.ThemeState
 import com.timpsonlyceum.lyceum.ui.theme.serif
 import com.timpsonlyceum.lyceum.ui.theme.ui
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 enum class DrillMode(val key: String) {
@@ -62,11 +64,39 @@ enum class DrillMode(val key: String) {
  * system back gesture.
  */
 @Composable
-fun DrillCover(slug: String, auth: AuthViewModel, onDismiss: () -> Unit, onSignIn: () -> Unit) {
+fun DrillCover(
+    slug: String,
+    auth: AuthViewModel,
+    onDismiss: () -> Unit,
+    @Suppress("UNUSED_PARAMETER") onSignIn: (() -> Unit)? = null,
+) {
+    // Signing in from a drill's summary happens here, over the cover — iOS presents
+    // `AuthSheet` over the `.fullScreenCover` — so the drill (and its result) stays
+    // put underneath and the student returns to it. [onSignIn] is no longer called.
+    var authReason by remember(slug) { mutableStateOf<String?>(null) }
     FullScreenCover(onBack = onDismiss) {
-        DrillRunnerView(slug, auth, onClose = onDismiss, onSignIn = onSignIn)
+        Box(Modifier.fillMaxSize()) {
+            DrillRunnerView(slug, auth, onClose = onDismiss, onSignIn = { authReason = it })
+            authReason?.let { reason ->
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(Theme.page)
+                        // Taps on the form's empty space must not reach the drill below.
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
+                ) {
+                    BackHandler { authReason = null }
+                    SignInScreen(auth, reason) { authReason = null }
+                }
+            }
+        }
     }
 }
+
+/** The reason a drill's summary gives for signing in (iOS DrillRunnerView). */
+internal const val DRILL_SIGN_IN_REASON = "Save your drill progress, streak, and badges."
+/** The reason Rapid Fire's summary gives for signing in (iOS RapidFireView). */
+internal const val RAPID_FIRE_SIGN_IN_REASON = "Save your Rapid Fire high scores."
 
 /**
  * Content laid over the whole activity window (tab bar included), sliding up into
@@ -116,23 +146,28 @@ internal object DrillHaptics {
     )
 }
 
+/**
+ * Where drill results are written from: an app-lifetime scope, not the screen's —
+ * iOS records in a detached `Task`, so ✕, Practice again or Done mid-POST never
+ * cancels the write. (A cancelled [Repository.recordDrillSession] would rethrow
+ * before [com.timpsonlyceum.lyceum.offline.WriteQueue] could queue it, silently
+ * losing the session.)
+ */
+private val drillWriteScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
 /** Records a finished session (count = practice/learn, timed = Rapid Fire); signed in only. */
 internal fun recordDrillSession(
-    scope: CoroutineScope,
     auth: AuthViewModel,
     slug: String, level: Int, total: Int, correct: Int, bestStreak: Int,
     mode: String, durationSec: Int, score: Int? = null,
 ) {
     if (!auth.isSignedIn) return
-    scope.launch {
-        runCatching {
-            Repository.recordDrillSession(
-                DrillSessionBody(
-                    slug = slug, level = level, total = total, correct = correct, bestStreak = bestStreak,
-                    mode = mode, durationSec = durationSec, score = score, clientId = makeClientId(),
-                ),
-            )
-        }
+    val body = DrillSessionBody(
+        slug = slug, level = level, total = total, correct = correct, bestStreak = bestStreak,
+        mode = mode, durationSec = durationSec, score = score, clientId = makeClientId(),
+    )
+    drillWriteScope.launch {
+        runCatching { Repository.recordDrillSession(body) }
         auth.refresh()
     }
 }
@@ -144,7 +179,7 @@ internal fun recordDrillSession(
  * with no bar; everything else sits under the leather bar with its ✕.
  */
 @Composable
-fun DrillRunnerView(slug: String, auth: AuthViewModel, onClose: () -> Unit, onSignIn: () -> Unit) {
+fun DrillRunnerView(slug: String, auth: AuthViewModel, onClose: () -> Unit, onSignIn: (reason: String) -> Unit) {
     val def = remember(slug) { DrillEngine.drill(slug) }
     val user by auth.user.collectAsState()
     val userId = user?.id ?: "guest"
@@ -199,7 +234,7 @@ fun DrillRunnerView(slug: String, auth: AuthViewModel, onClose: () -> Unit, onSi
         val lvl = launchedLevel
         when {
             lvl != null && activeMode == DrillMode.RAPID_FIRE -> RapidFireView(
-                def, lvl, rapidSeconds, auth, onSignIn,
+                def, lvl, rapidSeconds, auth, { onSignIn(RAPID_FIRE_SIGN_IN_REASON) },
                 onImmersive = { childImmersive = it },
             ) { launchedLevel = null }
             lvl != null && activeMode == DrillMode.LEARN -> {
@@ -207,7 +242,7 @@ fun DrillRunnerView(slug: String, auth: AuthViewModel, onClose: () -> Unit, onSi
                 LearnDrillView(def, lvl, userId, auth, onExit = { launchedLevel = null })
             }
             p != null -> PracticeRunner(
-                def, p, userId, auth, onClose = onClose, onSignIn = onSignIn,
+                def, p, userId, auth, onClose = onClose, onSignIn = { onSignIn(DRILL_SIGN_IN_REASON) },
                 onImmersive = { childImmersive = it },
                 onAgain = { practice = null },
             )

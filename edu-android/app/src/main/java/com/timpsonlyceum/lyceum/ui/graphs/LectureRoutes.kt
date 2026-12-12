@@ -1,5 +1,7 @@
 package com.timpsonlyceum.lyceum.ui.graphs
 
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -32,7 +34,7 @@ fun NavGraphBuilder.lectureRoutes(nav: NavHostController, auth: AuthViewModel) {
             courseId = e.arguments?.getString("courseId").orEmpty(),
             title = decodeArg(e.arguments?.getString("title")),
             auth = auth,
-            onSignIn = { nav.navigate(Routes.SIGN_IN) },
+            onSignIn = { nav.navigate(Routes.signIn("Save your course test result.")) },
             onBack = { nav.popBackStack() },
         )
     }
@@ -41,7 +43,7 @@ fun NavGraphBuilder.lectureRoutes(nav: NavHostController, auth: AuthViewModel) {
             courseId = e.arguments?.getString("courseId").orEmpty(),
             title = decodeArg(e.arguments?.getString("title")),
             auth = auth,
-            onSignIn = { nav.navigate(Routes.SIGN_IN) },
+            onSignIn = { nav.navigate(Routes.signIn("Save your course review.")) },
             onBack = { nav.popBackStack() },
         )
     }
@@ -50,9 +52,12 @@ fun NavGraphBuilder.lectureRoutes(nav: NavHostController, auth: AuthViewModel) {
         arguments = listOf(navArgument("title") { type = NavType.StringType; nullable = true; defaultValue = null }),
     ) { e ->
         val courseId = e.arguments?.getString("courseId").orEmpty()
+        val user by auth.user.collectAsState()
         ProblemSetScreen(
             courseId = courseId,
+            userId = user?.id,
             problemSetId = e.arguments?.getString("problemSetId").orEmpty(),
+            routeTitle = e.arguments?.getString("title"),
             nav = nav,
             onHomework = { hw, detail ->
                 // The assignment as iOS's AssignmentRoute carries it (ProblemSetView

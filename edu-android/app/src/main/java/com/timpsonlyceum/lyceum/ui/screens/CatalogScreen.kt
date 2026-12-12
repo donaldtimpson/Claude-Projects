@@ -460,16 +460,18 @@ private fun LectureHitRow(hit: LectureHit, onClick: () -> Unit) {
             style = serif(17, FontWeight.SemiBold).copy(color = Theme.ink),
             maxLines = 2, overflow = TextOverflow.Ellipsis,
         )
-        Text(
-            buildAnnotatedString {
-                append(hit.courseTitle)
-                hit.startSeconds?.let { t ->
-                    withStyle(SpanStyle(color = Theme.link)) { append(" · jump to ${formatDuration(t)}") }
-                }
-            },
-            style = ui(13).copy(color = Theme.inkSoft),
-            maxLines = 1, overflow = TextOverflow.Ellipsis,
-        )
+        // The course title gives way; the jump time always shows (iOS LearnView's HStack).
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                hit.courseTitle,
+                style = ui(13).copy(color = Theme.inkSoft),
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            hit.startSeconds?.let { t ->
+                Text("· jump to ${formatDuration(t)}", style = ui(13).copy(color = Theme.link), maxLines = 1, softWrap = false)
+            }
+        }
         val snippet = hit.snippet
         if (!snippet.isNullOrEmpty()) {
             Column(Modifier.padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {

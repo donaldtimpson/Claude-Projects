@@ -64,7 +64,7 @@ fun AssignmentScreen(
 
     // A lesson-drill homework runs full screen, as it does from the drills hub.
     activeDrill?.let { slug ->
-        DrillCover(slug, auth, onDismiss = { activeDrill = null }, onSignIn = { activeDrill = null; navigate(Routes.SIGN_IN) })
+        DrillCover(slug, auth, onDismiss = { activeDrill = null })
     }
 
     // The title moves into the bar once the header has scrolled under it.

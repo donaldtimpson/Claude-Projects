@@ -104,7 +104,7 @@ fun PracticeRunner(
             // Homework: a flawless run earns the lesson's ✦ (on-device, honour system).
             if (def.homeworkLength != null && correctCount == count) DrillStore.markAced(userId, def.slug)
             recordDrillSession(
-                scope, auth, def.slug, level, answered, correctCount, bestStreak, "count",
+                auth, def.slug, level, answered, correctCount, bestStreak, "count",
                 ((System.currentTimeMillis() - config.startedAt) / 1000).toInt(),
             )
             finished = true

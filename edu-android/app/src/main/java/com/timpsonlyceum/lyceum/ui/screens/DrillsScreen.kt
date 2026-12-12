@@ -48,7 +48,6 @@ import com.timpsonlyceum.lyceum.ui.theme.ui
 fun DrillsScreen(
     auth: AuthViewModel,
     onOpenCategory: (String) -> Unit,
-    onSignIn: () -> Unit,
 ) {
     val user by auth.user.collectAsState()
     val userId = user?.id ?: "guest"
@@ -112,7 +111,7 @@ fun DrillsScreen(
     }
 
     active?.let { slug ->
-        DrillCover(slug, auth, onDismiss = { active = null }, onSignIn = { active = null; onSignIn() })
+        DrillCover(slug, auth, onDismiss = { active = null })
     }
 }
 
@@ -292,10 +291,14 @@ private fun RecentTile(d: DrillDef, userId: String, onClick: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
     ) {
         DrillIcon(d, size = 48.dp)
+        // iOS shrinks a long title (to 75%) rather than cutting it off: step the size
+        // down until two lines hold it, and only ellipsize past that.
+        var scale by remember(d.title) { mutableFloatStateOf(1f) }
         Text(
             d.title,
-            style = serif(15, FontWeight.SemiBold).copy(color = Theme.ink, textAlign = TextAlign.Center),
+            style = serif(15 * scale, FontWeight.SemiBold).copy(color = Theme.ink, textAlign = TextAlign.Center),
             maxLines = 2, overflow = TextOverflow.Ellipsis,
+            onTextLayout = { if (it.hasVisualOverflow && scale > 0.76f) scale = maxOf(0.75f, scale - 0.05f) },
         )
         if (DrillStore.isAced(userId, d.slug)) {
             Text("✦ Aced", style = ui(13, FontWeight.SemiBold).copy(color = Theme.accentText))
@@ -307,7 +310,7 @@ private fun RecentTile(d: DrillDef, userId: String, onClick: () -> Unit) {
 
 /** A pushed screen listing one category's drills as full-width rows. */
 @Composable
-fun CategoryDrillsScreen(title: String, auth: AuthViewModel, onBack: () -> Unit, onSignIn: () -> Unit) {
+fun CategoryDrillsScreen(title: String, auth: AuthViewModel, onBack: () -> Unit) {
     val user by auth.user.collectAsState()
     val userId = user?.id ?: "guest"
     var active by rememberSaveable { mutableStateOf<String?>(null) }
@@ -340,6 +343,6 @@ fun CategoryDrillsScreen(title: String, auth: AuthViewModel, onBack: () -> Unit,
     }
 
     active?.let { slug ->
-        DrillCover(slug, auth, onDismiss = { active = null }, onSignIn = { active = null; onSignIn() })
+        DrillCover(slug, auth, onDismiss = { active = null })
     }
 }

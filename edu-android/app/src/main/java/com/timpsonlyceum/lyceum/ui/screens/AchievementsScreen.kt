@@ -43,8 +43,10 @@ fun AchievementsScreen(shown: List<Badge>? = null, onBack: () -> Unit) {
     // reader's own are loaded and refreshed — iOS `AchievementsView(badges:)`.
     var badges by remember { mutableStateOf(shown ?: AccountCache.badges) }
     var failed by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
+    var attempt by remember { mutableIntStateOf(0) }   // bumped by Try again
+    LaunchedEffect(attempt) {
         if (shown != null) return@LaunchedEffect
+        failed = false
         runCatching { Repository.badges().badges }
             .onSuccess { badges = it; AccountCache.badges = it; failed = false }
             .onFailure { if (badges.isEmpty()) failed = true }
@@ -60,7 +62,7 @@ fun AchievementsScreen(shown: List<Badge>? = null, onBack: () -> Unit) {
     ChromeScreen("Achievements", onBack = onBack, masthead = false) {
         when {
             badges.isEmpty() && failed -> Box(Modifier.chromeTopPadding()) {
-                LoadFailed(title = "Couldn't load your achievements")
+                LoadFailed(title = "Couldn't load your achievements", onRetry = { attempt++ })
             }
             badges.isEmpty() -> Box(Modifier.chromeTopPadding()) { LoadingScreen() }
             else -> Column(

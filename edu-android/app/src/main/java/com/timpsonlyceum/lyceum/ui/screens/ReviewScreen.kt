@@ -38,8 +38,85 @@ import com.timpsonlyceum.lyceum.ui.theme.lyceumCard
 import com.timpsonlyceum.lyceum.ui.theme.serif
 import com.timpsonlyceum.lyceum.ui.theme.ui
 import kotlinx.coroutines.launch
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 
-private enum class ReviewPhase { Idle, Running, Done }
+internal enum class ReviewPhase { Idle, Running, Done }
+
+/**
+ * The review tab's state, held on its navigation entry rather than in composition,
+ * so a session survives leaving the tab and coming back (the entry's ViewModel is
+ * kept while another tab is showing). iOS keeps the running view alive and hides
+ * the tab bar; this does both (see [TabBarVisibility]).
+ */
+internal class ReviewViewModel : ViewModel() {
+    private var userId: String? = null
+    var deck by mutableStateOf<ReviewDeckResponse?>(null); private set
+    var error by mutableStateOf<String?>(null); private set
+    var loading by mutableStateOf(true); private set
+    var phase by mutableStateOf(ReviewPhase.Idle); private set
+    /** The cards of the running (or just finished) session, fixed when it starts. */
+    var session by mutableStateOf<List<DueCard>>(emptyList()); private set
+    /** The card the running session is on. */
+    var index by mutableIntStateOf(0); private set
+    var correct by mutableIntStateOf(0); private set
+
+    /** The tab came on screen for [id]: a new student starts afresh; otherwise refresh quietly when idle. */
+    fun appear(id: String) {
+        if (id != userId) {
+            userId = id
+            deck = null; error = null; phase = ReviewPhase.Idle
+            session = emptyList(); index = 0; correct = 0
+            load()
+        } else if (phase == ReviewPhase.Idle) {
+            load()
+        }
+    }
+
+    fun load() {
+        viewModelScope.launch {
+            loading = true
+            runCatching { Repository.reviewDeck() }
+                .onSuccess { deck = it; error = null }
+                .onFailure { error = it.message ?: "Couldn't reach the server." }
+            loading = false
+        }
+    }
+
+    fun start() {
+        session = deck?.cards.orEmpty()
+        index = 0
+        correct = 0
+        phase = ReviewPhase.Running
+    }
+
+    /**
+     * Each grade is posted as it happens (through the write queue), so a deck
+     * abandoned halfway still counts what was done.
+     */
+    fun grade(i: Int, wasCorrect: Boolean) {
+        val card = session.getOrNull(i) ?: return
+        if (wasCorrect) correct++
+        index = i + 1
+        viewModelScope.launch { runCatching { Repository.gradeReview(ReviewGradeBody(card.id, wasCorrect, makeClientId())) } }
+    }
+
+    fun finish(auth: AuthViewModel) {
+        viewModelScope.launch {
+            runCatching { Repository.finishReview() } // celebrates any badge it unlocked
+            auth.refresh()
+        }
+        phase = ReviewPhase.Done
+    }
+
+    /** ✕ End review, or Done: back to the deck, reloaded. */
+    fun backToIdle() {
+        phase = ReviewPhase.Idle
+        load()
+    }
+}
 
 /**
  * The daily spaced-repetition deck — iOS `ReviewView`.
@@ -51,7 +128,8 @@ private enum class ReviewPhase { Idle, Running, Done }
 @Composable
 fun ReviewScreen(auth: AuthViewModel, onSignIn: () -> Unit = {}) {
     val user by auth.user.collectAsState()
-    if (user == null) {
+    val u = user
+    if (u == null) {
         SignInGate(
             icon = Icons.Filled.Layers,
             title = "Daily Review",
@@ -63,52 +141,21 @@ fun ReviewScreen(auth: AuthViewModel, onSignIn: () -> Unit = {}) {
         return
     }
 
-    val scope = rememberCoroutineScope()
-    var deck by remember { mutableStateOf<ReviewDeckResponse?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var loading by remember { mutableStateOf(true) }
-    var phase by remember { mutableStateOf(ReviewPhase.Idle) }
-    var correct by remember { mutableIntStateOf(0) }
+    val vm: ReviewViewModel = viewModel()
+    LaunchedEffect(u.id) { vm.appear(u.id) }
+    // A session: the tabs out of the way, as iOS does.
+    TabBarVisibility.HideWhile(vm.phase == ReviewPhase.Running)
 
-    suspend fun load() {
-        loading = true
-        runCatching { Repository.reviewDeck() }
-            .onSuccess { deck = it; error = null }
-            .onFailure { error = it.message ?: "Couldn't reach the server." }
-        loading = false
-    }
-    LaunchedEffect(user?.id) { load() }
-
-    val cards = deck?.cards.orEmpty()
-    when (phase) {
-        ReviewPhase.Idle -> ReviewIdle(deck, cards, loading, error, onReload = { scope.launch { load() } }) {
-            correct = 0
-            phase = ReviewPhase.Running
-        }
+    when (vm.phase) {
+        ReviewPhase.Idle -> ReviewIdle(vm.deck, vm.deck?.cards.orEmpty(), vm.loading, vm.error, onReload = vm::load, onStart = vm::start)
         ReviewPhase.Running -> ReviewRunning(
-            cards,
-            onEnd = {
-                phase = ReviewPhase.Idle
-                scope.launch { load() }
-            },
-            onGrade = { card, wasCorrect ->
-                if (wasCorrect) correct++
-                // Each grade is posted as it happens (through the write queue), so a deck
-                // abandoned halfway still counts what was done.
-                scope.launch { runCatching { Repository.gradeReview(ReviewGradeBody(card.id, wasCorrect, makeClientId())) } }
-            },
-            onFinished = {
-                scope.launch {
-                    runCatching { Repository.finishReview() } // celebrates any badge it unlocked
-                    auth.refresh()
-                }
-                phase = ReviewPhase.Done
-            },
+            vm.session,
+            startIndex = vm.index,
+            onEnd = vm::backToIdle,
+            onGrade = vm::grade,
+            onFinished = { vm.finish(auth) },
         )
-        ReviewPhase.Done -> ReviewDone(correct, cards.size) {
-            phase = ReviewPhase.Idle
-            scope.launch { load() }
-        }
+        ReviewPhase.Done -> ReviewDone(vm.correct, vm.session.size, vm::backToIdle)
     }
 }
 
@@ -250,14 +297,15 @@ private fun DeckArt() {
 }
 
 /**
- * A session: its own way out (✕ End review). iOS also hides the tab bar here; the
- * Android bottom bar belongs to the scaffold and stays.
+ * A session: its own way out (✕ End review) and, as on iOS, no tab bar — each card
+ * under its source, counted "1 of N" (ReviewView's runningView).
  */
 @Composable
 private fun ReviewRunning(
     cards: List<DueCard>,
+    startIndex: Int,
     onEnd: () -> Unit,
-    onGrade: (DueCard, Boolean) -> Unit,
+    onGrade: (index: Int, correct: Boolean) -> Unit,
     onFinished: () -> Unit,
 ) {
     val items = remember(cards) { cards.map { QuizItem(it.id, it.prompt, it.options, it.correctIndex, it.explanation) } }
@@ -272,7 +320,17 @@ private fun ReviewRunning(
         ) {
             QuizRunner(
                 items = items,
-                onAnswered = { i, _, right -> onGrade(cards[i], right) },
+                startIndex = startIndex,
+                progressLabel = { i, n -> "${i + 1} of $n" },
+                header = { i ->
+                    Text(
+                        cards[i].source,
+                        style = ui(13).copy(color = Theme.inkSoft),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                onAnswered = { i, _, right -> onGrade(i, right) },
                 onFinished = { _, _ -> onFinished() },
             )
         }

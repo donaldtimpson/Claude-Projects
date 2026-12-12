@@ -35,15 +35,23 @@ data class QuizItem(
  *
  * [onAnswered] fires once per question with the chosen index as the student moves
  * past it, so a caller that records progress need not track it separately.
+ *
+ * The daily review reuses it with iOS `ReviewView`'s wording: [header] draws above
+ * each card (the card's source), [progressLabel] replaces "Question 3 of 10" (with
+ * "3 of 10"), and [startIndex] resumes a run whose state the caller keeps. The
+ * defaults are the lecture quiz's and course test's behaviour.
  */
 @Composable
 fun QuizRunner(
     items: List<QuizItem>,
     modifier: Modifier = Modifier,
+    startIndex: Int = 0,
+    progressLabel: (index: Int, total: Int) -> String = { i, n -> "Question ${i + 1} of $n" },
+    header: (@Composable (index: Int) -> Unit)? = null,
     onAnswered: (index: Int, chosen: Int, correct: Boolean) -> Unit = { _, _, _ -> },
     onFinished: (score: Int, answers: List<Int?>) -> Unit,
 ) {
-    var index by remember(items) { mutableIntStateOf(0) }
+    var index by remember(items) { mutableIntStateOf(startIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0))) }
     val answers = remember(items) { mutableStateListOf<Int?>().apply { repeat(items.size) { add(null) } } }
 
     if (items.isEmpty()) {
@@ -53,22 +61,24 @@ fun QuizRunner(
 
     val item = items[index]
     key(item.id, index) {
-        MCQCard(
-            prompt = item.prompt,
-            options = item.options,
-            correctIndex = item.correctIndex,
-            explanation = item.explanation,
-            progress = "Question ${index + 1} of ${items.size}",
-            progressFraction = index.toFloat() / items.size.coerceAtLeast(1),
-            modifier = modifier,
-        ) { chosen, correct ->
-            answers[index] = chosen
-            onAnswered(index, chosen, correct)
-            if (index + 1 < items.size) {
-                index++
-            } else {
-                val score = items.indices.count { answers[it] == items[it].correctIndex }
-                onFinished(score, answers.toList())
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            header?.invoke(index)
+            MCQCard(
+                prompt = item.prompt,
+                options = item.options,
+                correctIndex = item.correctIndex,
+                explanation = item.explanation,
+                progress = progressLabel(index, items.size),
+                progressFraction = index.toFloat() / items.size.coerceAtLeast(1),
+            ) { chosen, correct ->
+                answers[index] = chosen
+                onAnswered(index, chosen, correct)
+                if (index + 1 < items.size) {
+                    index++
+                } else {
+                    val score = items.indices.count { answers[it] == items[it].correctIndex }
+                    onFinished(score, answers.toList())
+                }
             }
         }
     }

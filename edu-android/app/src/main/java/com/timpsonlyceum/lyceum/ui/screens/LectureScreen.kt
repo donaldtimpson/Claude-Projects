@@ -184,7 +184,7 @@ fun LectureScreen(
                         signedIn = signedIn,
                         myUserId = user?.id,
                         onStart = { quizPhase = QuizPhase.Running },
-                        onSignIn = { nav.navigate(Routes.SIGN_IN) },
+                        onSignIn = { nav.navigate(Routes.signIn("Save this quiz score and review what you missed.")) },
                     ) { s, total, answers ->
                         quizScore = s to total
                         quizPhase = QuizPhase.Done
@@ -241,7 +241,7 @@ fun LectureScreen(
     // A lesson drill opened from the lecture covers it, as iOS's full-screen cover
     // does, so it behaves exactly like one opened from Practice Drills.
     activeDrill?.let { slug ->
-        DrillCover(slug, auth, onDismiss = { activeDrill = null }, onSignIn = { activeDrill = null; nav.navigate(Routes.SIGN_IN) })
+        DrillCover(slug, auth, onDismiss = { activeDrill = null }, onSignIn = { activeDrill = null; nav.navigate(Routes.signIn("Save your drill progress, streak, and badges.")) })
     }
 }
 
@@ -353,8 +353,10 @@ private fun PracticeSection(
         Codex {
             sets.forEach { ps ->
                 row {
-                    Box(Modifier.lyceumRow { nav.navigate(Routes.problemSet(courseId, ps.id)) }) {
-                        LectureProblemSetRow(ps)
+                    Box(Modifier.lyceumRow { nav.navigate(Routes.problemSet(courseId, ps.id, ps.title)) }) {
+                        // The lecture is already the context here, so no lecture span —
+                        // iOS rebuilds the item without it.
+                        LectureProblemSetRow(ps.copy(lecturePositions = null, serverLectureSpan = null))
                     }
                 }
             }

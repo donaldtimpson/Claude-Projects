@@ -81,9 +81,12 @@ fun ProgressScreen(auth: AuthViewModel, nav: NavHostController) {
 private fun ProgressSignedIn(auth: AuthViewModel, nav: NavHostController) {
     val user by auth.user.collectAsState()
     val scope = rememberCoroutineScope()
-    var me by remember { mutableStateOf<MeResponse?>(null) }
-    var badges by remember { mutableStateOf(AccountCache.badges) }
-    var progress by remember { mutableStateOf<ProgressResponse?>(null) }
+    // Opens on what this tab last loaded (AccountCache), so coming back from a pushed
+    // screen shows the last data at once — and keeps its scroll — while it refreshes.
+    val cache = AccountCache.forUser(user?.id)
+    var me by remember { mutableStateOf(cache.me) }
+    var badges by remember { mutableStateOf(cache.badges) }
+    var progress by remember { mutableStateOf(cache.progress) }
     var failed by remember { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }
     var showHandleEditor by remember { mutableStateOf(false) }
@@ -93,9 +96,9 @@ private fun ProgressSignedIn(auth: AuthViewModel, nav: NavHostController) {
         val b = async { runCatching { Repository.badges() }.getOrNull() }
         val p = async { runCatching { Repository.progress() }.getOrNull() }
         val (mr, br, pr) = Triple(m.await(), b.await(), p.await())
-        if (mr != null) me = mr
+        if (mr != null) { me = mr; AccountCache.me = mr }
         if (br != null) { badges = br.badges; AccountCache.badges = br.badges }
-        if (pr != null) progress = pr
+        if (pr != null) { progress = pr; AccountCache.progress = pr }
         failed = mr == null && pr == null
     }
     LaunchedEffect(user?.id) { load() }

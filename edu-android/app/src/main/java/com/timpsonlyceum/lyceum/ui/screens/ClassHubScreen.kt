@@ -54,13 +54,17 @@ fun ClassHubScreen(
 ) {
     val user by auth.user.collectAsState()
     val scope = rememberCoroutineScope()
-    var hub by remember { mutableStateOf<ClassHub?>(null) }
+    // Opens on the last copy of this class (AccountCache), so returning from an
+    // assignment shows it at once, at the same scroll, and refreshes quietly.
+    var hub by remember { mutableStateOf(AccountCache.forUser(user?.id).classHubs[sectionId]) }
     var failed by remember { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }
+    // Hoisted above the loading branch so its saved position survives the push/pop.
+    val scroll = rememberScrollState()
 
     suspend fun load() {
         runCatching { Repository.classHub(sectionId) }
-            .onSuccess { hub = it; failed = false }
+            .onSuccess { hub = it; failed = false; AccountCache.classHubs[sectionId] = it }
             .onFailure { if (hub == null) failed = true }
     }
     LaunchedEffect(sectionId) { load() }
@@ -72,7 +76,7 @@ fun ClassHubScreen(
                 isRefreshing = refreshing,
                 onRefresh = { scope.launch { refreshing = true; load(); refreshing = false } },
             ) {
-                Column(Modifier.fillMaxSize().background(Theme.page).verticalScroll(rememberScrollState())) {
+                Column(Modifier.fillMaxSize().background(Theme.page).verticalScroll(scroll)) {
                     Masthead(overlap = 40.dp) { HubHeader(h) { navigate(Routes.course(h.courseId)) } }
                     Column(
                         Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp),

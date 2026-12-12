@@ -16,7 +16,8 @@ export ANDROID_HOME=$HOME/Library/Android/sdk
 ./gradlew assembleDebug
 
 # an emulator, if one isn't already up
-$ANDROID_HOME/emulator/emulator -avd Medium_Phone_API_36 &
+# headless; a windowed emulator hangs on this Mac
+$ANDROID_HOME/emulator/emulator -avd Lyceum_A -no-window -gpu swiftshader_indirect -no-audio &
 
 $ANDROID_HOME/platform-tools/adb install -r app/build/outputs/apk/debug/app-debug.apk
 $ANDROID_HOME/platform-tools/adb shell am start -n com.timpsonlyceum.lyceum/.MainActivity
@@ -35,18 +36,21 @@ wrapper (`./gradlew`), not `gradle`.
 
 ## What's here
 
+Parity with the iOS app as of 1.1.0 (the leather-and-gold redesign), screen for
+screen, in light and dark, ported and then checked two ways in December 2026: an
+independent line-by-line audit of every screen against its Swift source, and side
+by side screenshots against the iOS design tour (`edu-ios/tools/audit.sh`).
+
 | Area | State |
 | --- | --- |
-| Catalog, categories, search | Done — hybrid instant/server search as on iOS |
-| Course detail, lectures, problem sets | Done |
-| Lecture video | Done, **unverified on real hardware** (see below) |
-| Lecture notes (Markdown + KaTeX) | Done |
-| Lecture quiz, course test | Done |
+| Courses: catalog, search, Up next, categories, course page, syllabus, registration, course map, Hall of Scholars, scholar pages | Done |
+| Lecture: video, notes (KaTeX, Share as PDF), quiz, Hall of Aces, prev/next, practice | Done; video **unverified on hardware** |
+| Course test, course review, problem sets with inline solutions | Done |
 | Daily review (spaced repetition) | Done |
-| My Progress, grades, badges, delete account | Done |
-| Hall of Scholars | Done |
-| Course map | Listed, not drawn as a graph (see below) |
-| Drills | All 63, in three modes |
+| Progress, class hub, homework submission, achievements, Settings (appearance), delete account | Done |
+| Drills: all 63, Practice / Learn / Rapid Fire, tap-to-locate in landscape | Done |
+| `lyceum://` deep links (same paths as iOS `Router.open`) | Done |
+| Offline write queue | Done (same four writes as iOS) |
 | Lecture discussion | Deliberately absent, as on iOS |
 
 Signed-out behaviour matches iOS and is the thing not to regress: the app opens
@@ -54,40 +58,54 @@ on the catalog, and lectures, notes, quizzes, and drills all work with no
 account. Only Review and saved progress need one, and each says what signing in
 buys rather than refusing.
 
+Release builds and the Play listing: see `PLAY_STORE.md`.
+
+## Design system
+
+`ui/theme/Theme.kt` mirrors `edu-ios/Sources/Theme.swift`: the same role tokens
+(`page`, `card`, `ink`, `accent`, …) with a light and a dark value each, resolved
+from snapshot state so a plain `Theme.ink` works anywhere, Canvas included. The
+older names (`parchment`, `gold300`, …) alias them exactly as on iOS. Fonts are
+Source Serif 4 / Inter / Cinzel, one static file per weight cut from the iOS
+variable fonts (variable weights came out Regular after a cold start).
+
+`ui/components/Ornaments.kt` is `Ornaments.swift`: leather, gilt, the masthead
+and its chrome bar (`ChromeScreen`), codex lists, `GiltBar`, `GradeRing`,
+medallions. `Common.kt` is `Components.swift`. Port a screen by reaching for the
+same names.
+
 ## Known gaps
 
-**The video player is unverified.** The IFrame API loads and reports no error
-code, so the embed is accepted, but the emulator does not decode the video and
-the frame stays black — the same limitation the iOS Simulator has. This needs
-one run on a physical Android device to call working.
+**The video player is unverified on hardware.** The IFrame player loads on the
+emulator (title, controls, full-screen button) but the emulator does not decode
+video, exactly as the iOS Simulator doesn't.
 
-**The course map is a list, not a graph.** Each course with its prerequisites
-underneath. That carries the thing a student acts on — "what should I take
-before this?" — but it is not the pannable graph the iOS app draws.
+**No emoji flags for countries.** Android frequently cannot compose a
+regional-indicator pair and falls back to two boxed letters, and it is not
+reliably detectable. US states use bundled flag images (`assets/drills/flags`),
+as on iOS.
 
-**No emoji flags.** Android frequently cannot compose a regional-indicator pair
-and falls back to two boxed letters. It is not reliably detectable: on the API 36
-emulator both `Paint.hasGlyph` and text measurement claim the sequence composes
-while the raster still shows boxes. See the note at the top of `GeoDrills.kt`.
-
-**Not ported from iOS:** the offline write queue. Everything a drill does now
-works — Practice, Learn (Leitner boxes), and Rapid Fire — but a run completed
-with no connection is lost rather than queued for replay.
-
-**No Play Store setup.** No developer account yet, so there is no release
-signing config, no keystore, and no listing. Debug builds only.
+**No Play Store account yet.** Everything else for release is ready; see
+`PLAY_STORE.md`.
 
 ## Layout
 
 ```
 drills/     the drill engine — pure generators, JSON-backed grammar and geo,
-            the category lists, and DrillStore (mastery, ✦, bests, recents)
+            the category lists, Learn's scheduler, and DrillStore
 model/      the API contract, mirroring edu-ios Sources/Models
 net/        AppConfig, TokenStore, ApiClient, Repository
-ui/theme/   palette and the two brand faces, names matched to the iOS Theme
-ui/         Navigation, screens, and shared components
-assets/     grammar.json, lessons.json, capitals.json, the two atlases, fonts
+offline/    the write queue (watched, quiz, drill session, review grade)
+ui/theme/   palette and type, names matched to the iOS Theme
+ui/components/  Ornaments (leather, gilt, chrome), Common, QuizKit, WebViews
+ui/graphs/  each area's routes: Courses, Lecture, Account, Drills
+ui/screens/ the screens
+ui/         Navigation (tabs, Routes), DeepLinks, Celebrations
+assets/     grammar.json, lessons.json (written by tools/grammar/build_app_content.py),
+            capitals, the two atlases, state flags, the notes WebView's fonts
 ```
 
-`ui/theme/Theme.kt` deliberately keeps the iOS colour names (`parchment`, `ink`,
-`gold300`, …) so a screen can be carried across without renaming anything.
+To see the app in a given state quickly: `adb shell am start -a
+android.intent.action.VIEW -d "lyceum://courses/<id>/<videoId>"
+com.timpsonlyceum.lyceum`, and `adb shell cmd uimode night yes|no` for the theme
+(the app follows the system unless Settings says otherwise).

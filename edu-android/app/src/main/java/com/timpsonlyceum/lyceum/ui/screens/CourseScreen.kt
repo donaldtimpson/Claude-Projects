@@ -175,7 +175,7 @@ private fun CourseBody(
             if (course.problemSets.isNotEmpty()) {
                 SectionTitle("Problem Sets")
                 CodexList(course.problemSets) { ps ->
-                    ProblemSetRow(ps) { nav.navigate(Routes.problemSet(course.id, ps.id)) }
+                    ProblemSetRow(ps) { nav.navigate(Routes.problemSet(course.id, ps.id, ps.title)) }
                 }
             }
             val offerings = course.offerings.orEmpty()
@@ -322,7 +322,7 @@ private fun ClassStatus(course: CourseDetail, nav: NavHostController, signedIn: 
             }
         }
     } else if (course.registrationOpen == true) {
-        RegisterCard(signedIn, onSignIn = { nav.navigate(Routes.SIGN_IN) }, onRegistered = onRegistered)
+        RegisterCard(signedIn, onSignIn = { nav.navigate(Routes.signIn("Sign in to register for ${course.title}.")) }, onRegistered = onRegistered)
     }
 }
 

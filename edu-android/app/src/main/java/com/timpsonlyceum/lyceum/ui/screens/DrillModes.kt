@@ -80,12 +80,15 @@ fun RapidFireView(
 
     fun finish() {
         finished = true
+        // Re-read the stored best: the server's bests merge in after this view
+        // opened (DrillRunnerView's me() pull), so the remembered value may be stale.
+        best = DrillStore.rapidBest(userId, def.slug, level, seconds)
         previousBest = best
         if (score > best) {
             best = score
             DrillStore.setRapidBest(userId, def.slug, level, seconds, score)
         }
-        recordDrillSession(scope, auth, def.slug, level, answered, correctCount, bestCombo, "timed", seconds, score)
+        recordDrillSession(auth, def.slug, level, answered, correctCount, bestCombo, "timed", seconds, score)
     }
 
     LaunchedEffect(round) {
@@ -320,7 +323,7 @@ fun LearnDrillView(def: DrillDef, level: Int, userId: String, auth: AuthViewMode
         onDispose {
             if (session.answered > 0) {
                 recordDrillSession(
-                    kotlinx.coroutines.MainScope(), auth, def.slug, level, session.answered, session.correctCount, 0,
+                    auth, def.slug, level, session.answered, session.correctCount, 0,
                     "count", ((System.currentTimeMillis() - startedAt) / 1000).toInt(),
                 )
             }

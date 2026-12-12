@@ -28,6 +28,13 @@ object DrillStore {
     val version = androidx.compose.runtime.mutableIntStateOf(0)
     private fun bump() { version.intValue++ }
 
+    /**
+     * Every read the screens show goes through here, so a composable that asks
+     * "is this aced?" recomposes when it changes without having to remember to read
+     * [version] itself. Always true (so it can lead an `&&`).
+     */
+    private fun observe(): Boolean { version.intValue; return true }
+
     fun init(context: Context) {
         prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
     }
@@ -69,6 +76,7 @@ object DrillStore {
     }
 
     fun masteredCount(userId: String, slug: String, items: List<String>): Int {
+        observe()
         val map = boxes(userId, slug)
         return items.count { (map[it] ?: 0) >= MASTERED_BOX }
     }
@@ -79,6 +87,7 @@ object DrillStore {
      * ticks once per five right answers and reads as stuck — this moves on each.
      */
     fun progress(userId: String, slug: String, items: List<String>): Double {
+        observe()
         if (items.isEmpty()) return 0.0
         val map = boxes(userId, slug)
         val sum = items.sumOf { minOf(map[it] ?: 0, MASTERED_BOX) }
@@ -90,7 +99,7 @@ object DrillStore {
     private var serverAced: MutableMap<String, Set<String>> = mutableMapOf()
 
     fun isAced(userId: String, slug: String): Boolean =
-        prefs.getBoolean("aced:$userId:$slug", false) || serverAced[userId]?.contains(slug) == true
+        observe() && prefs.getBoolean("aced:$userId:$slug", false) || serverAced[userId]?.contains(slug) == true
 
     fun markAced(userId: String, slug: String) {
         prefs.edit().putBoolean("aced:$userId:$slug", true).apply()
@@ -113,13 +122,18 @@ object DrillStore {
     private fun bestKey(userId: String, slug: String, level: Int, seconds: Int) =
         "rapidbest:$slug:$level:$seconds"
 
-    fun rapidBest(userId: String, slug: String, level: Int, seconds: Int): Int =
-        prefs.getInt(bestKey(userId, slug, level, seconds), 0)
+    fun rapidBest(userId: String, slug: String, level: Int, seconds: Int): Int {
+        observe()
+        return prefs.getInt(bestKey(userId, slug, level, seconds), 0)
+    }
 
     /** Merges by max, so a synced server score never lowers a local one. */
     fun setRapidBest(userId: String, slug: String, level: Int, seconds: Int, score: Int) {
         val key = bestKey(userId, slug, level, seconds)
-        if (score > prefs.getInt(key, 0)) prefs.edit().putInt(key, score).apply()
+        if (score > prefs.getInt(key, 0)) {
+            prefs.edit().putInt(key, score).apply()
+            bump()
+        }
     }
 
     // ---- Last-used setup (one preference shared by every drill, as on iOS) ----

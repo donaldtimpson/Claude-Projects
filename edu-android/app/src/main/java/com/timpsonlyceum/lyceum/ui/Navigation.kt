@@ -145,7 +145,8 @@ fun LyceumApp() {
     Scaffold(
         containerColor = Theme.page,
         contentWindowInsets = WindowInsets(0),
-        bottomBar = { LyceumBottomBar(nav) },
+        // A running review hides the tab bar, as iOS does (TabBarVisibility).
+        bottomBar = { if (!com.timpsonlyceum.lyceum.ui.components.TabBarVisibility.hidden) LyceumBottomBar(nav) },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             NavHost(navController = nav, startDestination = Routes.COURSES) {

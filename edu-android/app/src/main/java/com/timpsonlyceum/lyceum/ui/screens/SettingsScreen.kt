@@ -162,7 +162,7 @@ fun SettingsScreen(auth: AuthViewModel, onBack: () -> Unit, onSignedOut: () -> U
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 GiltDiamond(6.dp)
-                Text("THE TIMPSON LYCEUM", style = display(13).copy(color = Theme.inkSoft, letterSpacing = 1.4.sp))
+                Text("The Timpson Lyceum", style = display(13).copy(color = Theme.inkSoft, letterSpacing = 1.4.sp))
                 Text(versionString(), style = ui(12).copy(color = Theme.inkSoft.copy(alpha = 0.8f)))
             }
         }
