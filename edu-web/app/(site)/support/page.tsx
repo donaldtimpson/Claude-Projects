@@ -49,9 +49,13 @@ export default function SupportPage() {
 
         <Section title="Deleting your account">
           <p>
-            In the app: <span className="text-parchment">Progress → Settings (the gear) → Delete account</span>. It asks you
-            to type DELETE to confirm, then permanently removes your account and all of your
-            coursework. See the{" "}
+            On the website:{" "}
+            <Link href="/account/delete" className="text-gold-300 hover:text-gold-400 transition-colors">
+              Delete your account
+            </Link>
+            . In the app: <span className="text-parchment">Progress → Settings (the gear) → Delete account</span>.
+            Either way you type DELETE to confirm, and your account and all of your coursework are
+            removed permanently. See the{" "}
             <Link href="/privacy" className="text-gold-300 hover:text-gold-400 transition-colors">
               Privacy Policy
             </Link>{" "}

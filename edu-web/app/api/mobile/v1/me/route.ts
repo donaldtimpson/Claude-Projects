@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { deleteAccount } from "@/lib/account";
 import { getStreak, generateHandle } from "@/lib/gamification/engine";
 import { getDueCount } from "@/lib/srs";
 import { withUser } from "@/lib/mobile/guard";
@@ -44,17 +45,9 @@ export async function GET(req: Request) {
 // let you delete it from inside the app — no support-email hoop, and a real
 // delete, not a deactivation flag.
 //
-// Every User relation in the schema is `onDelete: Cascade`, so one `user.delete`
-// takes the sessions, progress, quiz + drill attempts, reviews, comments, badges,
-// enrollments, submissions, and refresh tokens with it. IdempotencyKey carries a
-// bare `userId` with no relation, so it's cleared explicitly.
+// The delete itself is lib/account.ts, shared with the website's /account/delete.
 export async function DELETE(req: Request) {
   return withUser(req, async (userId) => {
-    const user = await db.user.findUnique({
-      where: { id: userId },
-      select: { id: true },
-    });
-    if (!user) return fail(404, "Account not found.");
 
     // Deliberately NO password re-entry. This route used to re-authenticate before
     // destroying data, on the reasoning that a stolen access token alone should not
@@ -69,13 +62,10 @@ export async function DELETE(req: Request) {
     // about to be destroyed. The bearer token still has to be valid, which means an
     // unlocked device holding a Keychain-stored token an hour old at most.
     //
-    // This is the only account-deletion path in the system — there is no web
-    // equivalent — so nothing else re-authenticates either.
+    // The website's /account/delete works the same way: a signed-in session plus
+    // typing DELETE, no password.
 
-    await db.$transaction([
-      db.idempotencyKey.deleteMany({ where: { userId } }),
-      db.user.delete({ where: { id: userId } }),
-    ]);
+    if (!(await deleteAccount(userId))) return fail(404, "Account not found.");
     return ok({ deleted: true });
   });
 }

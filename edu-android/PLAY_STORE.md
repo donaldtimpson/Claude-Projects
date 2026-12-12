@@ -96,12 +96,10 @@ third parties or used for ads.
 | App activity → App interactions | Yes | No | App functionality (watch progress, quiz/drill attempts, reviews, streak) | No |
 | App activity → Other user-generated content | Yes | No | App functionality (homework links a registered student submits) | Yes |
 
-**Account deletion URL — needs a decision.** Play asks for a web page where someone
-can request deletion *without* the app. `https://timpson-lyceum.vercel.app/support`
-explains the in-app path (Progress → Settings → Delete account) but offers no
-web-only route. Either add a line there such as "or email us from the address on
-your account and we'll delete it", or add a delete button to the website's account
-page, then give Play that URL.
+**Account deletion URL:** `https://timpson-lyceum.vercel.app/account/delete`.
+Play asks for a page where someone can delete their account without the app; this
+is it. Signed out it asks them to sign in and brings them back; signed in it lists
+what will be removed and asks for the typed word DELETE, exactly as the apps do.
 
 ## Release checks
 

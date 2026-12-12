@@ -240,6 +240,12 @@ export default async function DashboardPage() {
           </h2>
           <AchievementsGrid badges={myBadges} />
         </section>
+
+        <p className="pt-6 border-t border-crimson-700 font-ui text-xs text-parchment-dim">
+          <Link href="/account/delete" className="hover:text-red-400 transition-colors">
+            Delete your account
+          </Link>
+        </p>
       </div>
     </main>
   );

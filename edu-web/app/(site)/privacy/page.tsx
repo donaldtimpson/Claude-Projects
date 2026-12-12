@@ -84,16 +84,19 @@ export default function PrivacyPage() {
 
         <Section title="Deleting your account">
           <p>
-            You can delete your account and everything attached to it from inside the app:{" "}
-            <span className="text-parchment">Profile → Delete Account</span>. You will be asked to
-            type the word DELETE to confirm, because it cannot be undone. Nothing else is required —
-            no password, no email, and no request to us.
+            You can delete your account and everything attached to it yourself, on the website at{" "}
+            <Link href="/account/delete" className="text-gold-300 hover:text-gold-400 transition-colors">
+              Delete your account
+            </Link>{" "}
+            or in the app under <span className="text-parchment">Progress → Settings → Delete account</span>.
+            You will be asked to type the word DELETE to confirm, because it cannot be undone. Nothing
+            else is required — no password, no email, and no request to us.
           </p>
           <p>
             Deletion is immediate and permanent. It removes your account, your progress, your quiz
             and drill history, your reviews, your badges, your comments, your class enrollments, and
             your homework submissions. It cannot be undone, and there is no way to recover the data
-            afterward. If you would rather not use the app to do it, write to{" "}
+            afterward. If you would rather not do it yourself, write to{" "}
             <a href={`mailto:${CONTACT_EMAIL}`} className="text-gold-300 hover:text-gold-400 transition-colors">
               {CONTACT_EMAIL}
             </a>{" "}

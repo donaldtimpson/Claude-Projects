@@ -21,7 +21,10 @@ export default function SignInPage() {
     if (result?.error) {
       setError("Invalid email or password.");
     } else {
-      router.push("/");
+      // Back to where sign-in was asked for (e.g. /account/delete), if that's a page
+      // on this site; otherwise home.
+      const next = new URLSearchParams(window.location.search).get("callbackUrl");
+      router.push(next && next.startsWith("/") && !next.startsWith("//") ? next : "/");
       router.refresh();
     }
   }
