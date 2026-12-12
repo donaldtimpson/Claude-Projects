@@ -6,238 +6,1525 @@
     {
       "type": "title",
       "title": "Pronouns & Adjectives in Depth",
-      "subtitle": "Lesson 12 · Reflexives, Degrees & Comparison"
+      "subtitle": "Lesson 12 · The Four Pronouns, Comparison & Parsing"
+    },
+    {
+      "type": "include",
+      "ref": "parts-of-speech"
     },
     {
       "type": "concept",
-      "heading": "Compound (Reflexive) Pronouns",
+      "heading": "Properties of the Pronoun",
       "bullets": [
-        "Add -self or -selves to a personal pronoun:  myself, yourself, himself, herself, itself.",
-        "Plural forms:  ourselves, yourselves, themselves.",
-        "Use them to turn the action back on the doer:  “She hurt herself.”",
-        "Or for emphasis:  “I myself saw it.”"
-      ]
-    },
-    {
-      "type": "practice",
-      "heading": "Practice — Which Reflexive Pronoun?",
-      "instruction": "Fill each blank with the right reflexive pronoun.",
-      "items": [
-        "I hurt ___.",
-        "She saw ___ in the mirror.",
-        "They helped ___.",
-        "He blamed ___.",
-        "We enjoyed ___.",
-        "You can do it ___.",
-        "The cat washed ___.",
-        "You all did it ___."
-      ],
-      "answers": [
-        "myself",
-        "herself",
-        "themselves",
-        "himself",
-        "ourselves",
-        "yourself",
-        "itself",
-        "yourselves"
+        "To pronouns belong Gender, Number, Person, and Case — the four properties of the noun.",
+        "Rule IX. — Pronouns must agree with their antecedents in gender, person, and number.",
+        "The antecedent fixes gender, person, and number:  “The **girls** lost **their** way.”",
+        "The pronoun’s own use fixes its case:  “The **boy** is here;  I saw **him**.” — *boy* nominative, *him* objective."
       ]
     },
     {
       "type": "concept",
-      "heading": "Pronoun Cautions",
+      "heading": "Personal Pronouns",
       "bullets": [
-        "Use who as a subject, whom as an object:  “the man who spoke,” “the man whom I saw.”",
-        "Ask “who?” for the doer, “whom?” for the receiver:  “Who called?”  “Whom did you call?”",
-        "Put the persons in order — you and I, he and I (name yourself last).",
-        "Make a pronoun agree with its antecedent in gender, person, and number."
+        "The Simple Personal Pronouns are I, thou, he, she, and it, with their declined forms.",
+        "The Compound Personal Pronouns add *self* or *selves* to some form of the simple personals:  myself, yourselves, himself, themselves.",
+        "A personal pronoun shows its person by its form:  *I* can name only the speaker.",
+        "*thou*, *thee*, *thy*, *thine*, *ye* — the old forms of the second person, still met in the Bible and in poetry."
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Personal Pronouns — Remarks",
+      "bullets": [
+        "1.  *You* represents both singular and plural nouns.",
+        "2.  *We* is used in place of *I* in editorials and royal proclamations:  “**We**, George IV., King of Great Britain and Ireland.”",
+        "3.  *It* may stand with no antecedent:  “**It** thunders.”  In the objective it may serve euphony (pleasing sound) alone:  “Come and trip **it** on the green.”",
+        "4.  With pronouns of different persons, the second precedes the third, and the third the first:  “**you** and **he**,”  “**he** and **I**.”"
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Declension — Nom. · Poss. · Obj.",
+      "rows": [
+        {
+          "label": "First, sing.",
+          "text": "I  ·  my, mine  ·  me"
+        },
+        {
+          "label": "First, pl.",
+          "text": "we  ·  our  ·  us"
+        },
+        {
+          "label": "Second, sing.",
+          "text": "thou  ·  thy, thine  ·  thee",
+          "examples": "common form:  you · your · you"
+        },
+        {
+          "label": "Second, pl.",
+          "text": "ye, you  ·  your  ·  you"
+        },
+        {
+          "label": "Third, sing.",
+          "text": "he · his · him   |   she · her · her   |   it · its · it",
+          "examples": "masculine · feminine · neuter"
+        },
+        {
+          "label": "Third, pl.",
+          "text": "they  ·  their  ·  them",
+          "examples": "common or neuter"
+        }
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Compound Personal Pronouns",
+      "bullets": [
+        "Nominative and objective alike;  no possessive.",
+        "First:  myself, ourselves.   Second:  thyself or yourself, yourselves.   Third:  himself, herself, itself, themselves.",
+        "As an object, it turns the action back on the subject:  “The soldiers helped **themselves**.”",
+        "In apposition, it adds emphasis:  “I **myself** told you so.”"
       ]
     },
     {
       "type": "practice",
-      "heading": "Practice — Who or Whom?",
-      "instruction": "Choose who or whom for each blank.",
+      "heading": "Practice — Person, Number, Case",
+      "instruction": "Tell the person, number, and case of each pronoun.",
+      "answerInline": true,
       "items": [
-        "___ wrote the letter?",
-        "___ did you call?",
-        "the man ___ spoke",
-        "the man ___ I saw",
-        "___ is there?",
-        "To ___ shall I give it?",
-        "the girl ___ won",
-        "___ do you trust?"
+        "us",
+        "thee",
+        "their",
+        "him",
+        "ye",
+        "its",
+        "me",
+        "she"
       ],
       "answers": [
-        "Who",
-        "Whom",
-        "who",
-        "whom",
-        "Who",
-        "whom",
-        "who",
-        "Whom"
+        "first, plural, objective",
+        "second, singular, objective",
+        "third, plural, possessive",
+        "third, singular, objective",
+        "second, plural, nominative",
+        "third, singular, possessive",
+        "first, singular, objective",
+        "third, singular, nominative"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Object or Apposition?",
+      "instruction": "Is each compound pronoun an object, or in apposition?  Name the word it goes with.",
+      "answerInline": true,
+      "items": [
+        "The children dressed themselves.",
+        "She herself opened the gate.",
+        "She saw herself in the mirror.",
+        "We ourselves built the fire.",
+        "The cat washed itself.",
+        "You yourselves must decide.",
+        "They laughed at themselves.",
+        "The king himself came."
+      ],
+      "answers": [
+        "object of *dressed*",
+        "apposition with *She*",
+        "object of *saw*",
+        "apposition with *We*",
+        "object of *washed*",
+        "apposition with *You*",
+        "object of *at*",
+        "apposition with *king*"
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Order of Parsing a Pronoun",
+      "rows": [
+        {
+          "label": "Pronoun",
+          "text": "A pronoun, and why?"
+        },
+        {
+          "label": "Class",
+          "text": "Personal, possessive, relative, or interrogative — and why?"
+        },
+        {
+          "label": "Antecedent",
+          "text": "What is its antecedent?  (Of an interrogative, its subsequent.)"
+        },
+        {
+          "label": "Agreement",
+          "text": "Gender, person, and number?  Rule IX."
+        },
+        {
+          "label": "Declension",
+          "text": "Decline it.  (Not a possessive pronoun.)"
+        },
+        {
+          "label": "Case",
+          "text": "Case, and why?  Rule."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Model I",
+      "rows": [
+        {
+          "sentence": "I see them on their winding way.",
+          "s": "I",
+          "p": "see",
+          "o": "them",
+          "pmod": [
+            {
+              "prep": "on",
+              "obj": "way",
+              "mod": [
+                "their",
+                "winding"
+              ]
+            }
+          ],
+          "parseAs": "pronoun",
+          "parse": [
+            [
+              "I",
+              "personal",
+              "the speaker",
+              "as the speaker",
+              "first",
+              "singular",
+              "nominative — the subject",
+              "IX · I"
+            ],
+            [
+              "them",
+              "personal",
+              "those spoken of",
+              "as those meant",
+              "third",
+              "plural",
+              "objective — object of *see*",
+              "IX · VI"
+            ]
+          ],
+          "note": "The antecedents are understood.  The form shows person and number, not gender:  that is the gender of whoever is meant."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Model II",
+      "rows": [
+        {
+          "sentence": "I myself told you so.",
+          "s": "I",
+          "sappo": {
+            "word": "myself"
+          },
+          "p": "told",
+          "o": "you",
+          "pmod": "so",
+          "parseAs": "pronoun",
+          "parse": [
+            [
+              "myself",
+              "personal, compound",
+              "the speaker",
+              "as the speaker",
+              "first",
+              "singular",
+              "nominative — in apposition with *I*",
+              "IX · IV"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Pronouns — 1",
+      "rows": [
+        {
+          "sentence": "1.  You and he are my friends.",
+          "s": {
+            "parts": [
+              "You",
+              "he"
+            ],
+            "conj": "and"
+          },
+          "c": "are",
+          "p": "friends",
+          "pmod": "my",
+          "parseAs": "pronoun",
+          "parse": [
+            [
+              "You",
+              "personal",
+              "the one spoken to",
+              "as the hearer",
+              "second",
+              "sing. or pl.",
+              "nominative — a subject",
+              "IX · I"
+            ],
+            [
+              "he",
+              "personal",
+              "the one spoken of",
+              "masculine",
+              "third",
+              "singular",
+              "nominative — a subject",
+              "IX · I"
+            ],
+            [
+              "my",
+              "personal",
+              "the speaker",
+              "as the speaker",
+              "first",
+              "singular",
+              "possessive — limits *friends*",
+              "IX · III"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Pronouns — 2",
+      "rows": [
+        {
+          "sentence": "2.  The soldiers helped themselves.",
+          "s": "soldiers",
+          "smod": "The",
+          "p": "helped",
+          "o": "themselves",
+          "parseAs": "pronoun",
+          "parse": [
+            [
+              "themselves",
+              "personal, compound",
+              "soldiers",
+              "masculine",
+              "third",
+              "plural",
+              "objective — object of *helped*",
+              "IX · VI"
+            ]
+          ],
+          "note": "Compare Model II:  there the compound is in apposition;  here it is the object."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Pronouns — 3",
+      "rows": [
+        {
+          "sentence": "3.  He saved thy money for thee.",
+          "s": "He",
+          "p": "saved",
+          "o": "money",
+          "omod": "thy",
+          "pmod": [
+            {
+              "prep": "for",
+              "obj": "thee"
+            }
+          ],
+          "parseAs": "pronoun",
+          "parse": [
+            [
+              "He",
+              "personal",
+              "the one spoken of",
+              "masculine",
+              "third",
+              "singular",
+              "nominative — the subject",
+              "IX · I"
+            ],
+            [
+              "thy",
+              "personal",
+              "the one spoken to",
+              "as the hearer",
+              "second",
+              "singular",
+              "possessive — limits *money*",
+              "IX · III"
+            ],
+            [
+              "thee",
+              "personal",
+              "the one spoken to",
+              "as the hearer",
+              "second",
+              "singular",
+              "objective — object of *for*",
+              "IX · VII"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — The Personal Pronouns",
+      "instruction": "Tell the person, number, and case of each personal pronoun.",
+      "items": [
+        "I saw them in their carriage.",
+        "Thou art the man.",
+        "Your father knows us.",
+        "He himself hid your slate.",
+        "Where shall I see him?  angels tell me where.",
+        "You know him;  he is near you;  point him out.",
+        "Shall I see glories beaming from his brow, / Or trace his footsteps by the rising flowers?"
+      ],
+      "answers": [
+        "I — first, sing., nom.;  them — third, pl., obj.;  their — third, pl., poss.",
+        "Thou — second, sing., nom.",
+        "Your — second, sing. or pl., poss.;  us — first, pl., obj.",
+        "He, himself — third, sing., nom.;  your — second, sing. or pl., poss.",
+        "I — first, sing., nom.;  him — third, sing., obj.;  me — first, sing., obj.",
+        "You — second, sing. or pl., nom.;  him — third, sing., obj. (twice);  he — third, sing., nom.;  you — second, sing. or pl., obj.",
+        "I — first, sing., nom.;  his — third, sing., poss. (twice)"
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Possessive Pronouns",
+      "bullets": [
+        "The Possessive Pronouns are mine, thine, his, hers, ours, yours, theirs.",
+        "Each represents both the possessor and the thing possessed:  *mine* = *my house*.",
+        "So it takes gender, person, and number from the thing possessed.",
+        "For emphatic distinction, *my own* is used for *mine*, *his own* for *his*, *thy own* for *thine*, *our own*, *your own*, *their own*:  “The fault is **his own**.”"
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Model — A Possessive Pronoun",
+      "rows": [
+        {
+          "sentence": "That house is mine, not yours.",
+          "s": "house",
+          "smod": "That",
+          "c": "is",
+          "p": "mine",
+          "parseAs": "pronoun",
+          "parse": [
+            [
+              "mine",
+              "possessive",
+              "house",
+              "neuter",
+              "third",
+              "singular",
+              "nominative — the predicate",
+              "IX · II"
+            ]
+          ],
+          "note": "*not yours* = *and is not yours* (elliptical);  parse *yours* in the same way.  Second method:  *mine* = *my house* — *my*, possessive case (Rule III);  *house*, the predicate (Rule II)."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Possessive Pronoun",
+      "rows": [
+        {
+          "sentence": "That horse of yours is lame.",
+          "s": "horse",
+          "smod": [
+            "That",
+            {
+              "prep": "of",
+              "obj": "yours"
+            }
+          ],
+          "c": "is",
+          "p": "lame",
+          "parseAs": "pronoun",
+          "parse": [
+            [
+              "yours",
+              "possessive",
+              "horse",
+              "neuter",
+              "third",
+              "plural",
+              "objective — object of *of*",
+              "IX · VII"
+            ]
+          ],
+          "note": "*yours* = *your horses*;  *that horse* is one of them."
+        }
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — The Possessive Pronouns",
+      "instruction": "Find each possessive pronoun.  Tell what it stands for, and its case.",
+      "items": [
+        "This sled is not yours:  it must be hers.",
+        "The money is your own.",
+        "Friend of mine, you are welcome.",
+        "That garden of theirs is a very fine one.",
+        "She is an old friend of ours.",
+        "These books are yours, not theirs.",
+        "The boy left his hat, and took mine.",
+        "You should study your own books, and not borrow hers."
+      ],
+      "answers": [
+        "yours, hers — sled;  nominative, the predicate",
+        "your own — money;  nominative, the predicate",
+        "mine — friend;  objective, object of *of*",
+        "theirs — garden;  objective, object of *of*",
+        "ours — friend;  objective, object of *of*",
+        "yours, theirs — books;  nominative, the predicate",
+        "mine — hat;  objective, object of *took*  (*his* is the possessive case)",
+        "hers — books;  objective, object of *borrow*"
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Relative Pronouns",
+      "bullets": [
+        "The Simple Relative Pronouns are who, which, what, and that.",
+        "The Compound Relatives:  whoever, whoso, whosoever, whichever, whichsoever, whatever, whatsoever.",
+        "Rem. — *That* is a relative when *who*, *which*, or *whom* can be used in its place:  “the man **that** spoke.”",
+        "*As* is a relative after *such*, *many*, and *same*:  “He is such a friend **as** I want.”",
+        "Declension, alike in both numbers:  who, whose, whom  ·  which, whose, which."
       ]
     },
     {
       "type": "concept",
       "heading": "Double Relatives",
       "bullets": [
-        "Some relatives contain both the antecedent and the relative in one word.",
-        "what = “that which”:  “I got what I wanted” = “the thing which I wanted.”",
-        "whoever = “he who”:  “Whoever runs may read” = “he who runs may read.”",
-        "These are called Double Relatives — they do two jobs at once."
+        "Some relatives not only connect clauses, but also comprise in themselves both antecedent and relative.  These are called Double Relatives.  They may be simple (*what*) or compound (*whoever*).",
+        "“I got **what** I desired” = “I got **the thing which** I desired.”",
+        "*thing*, the antecedent part, is the object of *got*;  *which*, the relative part, is the object of *desired*.",
+        "One word, two parts, two cases — so a double relative is parsed in its two parts."
       ]
     },
     {
-      "type": "concept",
-      "heading": "Comparison of Adjectives",
-      "bullets": [
-        "Adjectives change form to show different degrees of a quality.",
-        "Positive — the simple quality:  tall, rich, beautiful.",
-        "Comparative — compares two:  taller, richer, more beautiful.",
-        "Superlative — the highest among three or more:  tallest, richest, most beautiful."
+      "type": "table",
+      "heading": "The Double Relatives",
+      "rows": [
+        {
+          "label": "what",
+          "text": "= *that which*, or *the thing which*",
+          "examples": "Tell **what** you know.  →  Tell that which you know."
+        },
+        {
+          "label": "whatever",
+          "text": "= *that which*",
+          "examples": "**Whatever** is, is right.  →  That which is, is right."
+        },
+        {
+          "label": "whoever",
+          "text": "= *he who*, or *any person who*",
+          "examples": "**Whoever** runs may read.  →  He who runs may read."
+        },
+        {
+          "label": "whichever",
+          "text": "= *any … which*",
+          "examples": "**Whichever** road you may take, will lead to the city.  →  Any road which you may take …"
+        },
+        {
+          "label": "whoso, whosoever",
+          "text": "= *he who*",
+          "examples": "**Whosoever** will, may come.  →  He who will, may come."
+        }
       ]
     },
     {
-      "type": "concept",
-      "heading": "Forming the Degrees",
-      "bullets": [
-        "Short words — add -er, -est:  tall, taller, tallest.",
-        "Longer words — use more, most:  careful, more careful, most careful.",
-        "Irregular:  good, better, best;  bad, worse, worst;  little, less, least;  many, more, most.",
-        "A few cannot be compared:  square, round, perfect, dead."
+      "type": "analysis",
+      "heading": "Model I — A Relative",
+      "rows": [
+        {
+          "sentence": "Happy is the man that findeth wisdom.",
+          "s": "man",
+          "smod": "the",
+          "sclause": {
+            "s": "that",
+            "p": "findeth",
+            "o": "wisdom",
+            "rel": "s"
+          },
+          "c": "is",
+          "p": "Happy",
+          "parseAs": "pronoun",
+          "parse": [
+            [
+              "that",
+              "relative",
+              "man",
+              "masculine",
+              "third",
+              "singular",
+              "nominative — subject of *findeth*",
+              "IX · I"
+            ]
+          ],
+          "note": "Inverted:  *man* | *is* : *happy*.  (*findeth* = finds)"
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Model II — A Double Relative",
+      "rows": [
+        {
+          "sentence": "Whoever perseveres will succeed.",
+          "s": "he",
+          "sclause": {
+            "s": "who",
+            "p": "perseveres",
+            "rel": "s"
+          },
+          "p": "will succeed",
+          "parseAs": "pronoun",
+          "parse": [
+            [
+              "he  (in *whoever*)",
+              "personal",
+              "any one",
+              "masculine",
+              "third",
+              "singular",
+              "nominative — subject of *will succeed*",
+              "IX · I"
+            ],
+            [
+              "who  (in *whoever*)",
+              "relative",
+              "he",
+              "masculine",
+              "third",
+              "singular",
+              "nominative — subject of *perseveres*",
+              "IX · I"
+            ]
+          ],
+          "note": "*whoever* = *he who*, or *any one who*."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Model III — A Double Relative",
+      "rows": [
+        {
+          "sentence": "I remember what you said.",
+          "s": "I",
+          "p": "remember",
+          "o": "that",
+          "oclause": {
+            "s": "you",
+            "p": "said",
+            "o": "which",
+            "rel": "o"
+          },
+          "parseAs": "pronoun",
+          "parse": [
+            [
+              "that  (in *what*)",
+              "adjective, as a noun",
+              "—",
+              "neuter",
+              "third",
+              "singular",
+              "objective — object of *remember*",
+              "VI"
+            ],
+            [
+              "which  (in *what*)",
+              "relative",
+              "that",
+              "neuter",
+              "third",
+              "singular",
+              "objective — object of *said*",
+              "IX · VI"
+            ]
+          ],
+          "note": "*what* = *that which*."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Pronouns — 4",
+      "rows": [
+        {
+          "sentence": "4.  The dog which you bought, was stolen.",
+          "s": "dog",
+          "smod": "The",
+          "sclause": {
+            "s": "you",
+            "p": "bought",
+            "o": "which",
+            "rel": "o"
+          },
+          "p": "was stolen",
+          "parseAs": "pronoun",
+          "parse": [
+            [
+              "you",
+              "personal",
+              "the one spoken to",
+              "as the hearer",
+              "second",
+              "singular",
+              "nominative — subject of *bought*",
+              "IX · I"
+            ],
+            [
+              "which",
+              "relative",
+              "dog",
+              "neuter",
+              "third",
+              "singular",
+              "objective — object of *bought*",
+              "IX · VI"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Pronouns — 5",
+      "rows": [
+        {
+          "sentence": "5.  He will do what is right.",
+          "s": "He",
+          "p": "will do",
+          "o": "that",
+          "oclause": {
+            "s": "which",
+            "c": "is",
+            "p": "right",
+            "rel": "s"
+          },
+          "parseAs": "pronoun",
+          "parse": [
+            [
+              "He",
+              "personal",
+              "the one spoken of",
+              "masculine",
+              "third",
+              "singular",
+              "nominative — the subject",
+              "IX · I"
+            ],
+            [
+              "that  (in *what*)",
+              "adjective, as a noun",
+              "—",
+              "neuter",
+              "third",
+              "singular",
+              "objective — object of *will do*",
+              "VI"
+            ],
+            [
+              "which  (in *what*)",
+              "relative",
+              "that",
+              "neuter",
+              "third",
+              "singular",
+              "nominative — subject of *is*",
+              "IX · I"
+            ]
+          ]
+        }
       ]
     },
     {
       "type": "practice",
-      "heading": "Practice — Compare the Adjective",
-      "instruction": "Give the comparative and the superlative of each adjective.",
+      "heading": "Practice — The Relative Pronouns",
+      "instruction": "Find each relative.  Name its antecedent and its case.",
+      "items": [
+        "He that hateth, dissembleth with his lips.",
+        "This is the child that was lost.",
+        "Ask for what you want.",
+        "That is the man whose house was burned.",
+        "Take such as you need."
+      ],
+      "answers": [
+        "that — He;  nominative, subject of *hateth*  (*dissembleth* = disguises his thoughts)",
+        "that — child;  nominative, subject of *was lost*",
+        "*what* = *that which*:  *that*, objective, object of *for*;  *which* — antecedent *that*;  objective, object of *want*",
+        "whose — man;  possessive, limits *house*",
+        "as — such;  objective, object of *need*"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — The House That Jack Built",
+      "instruction": "“This is the dog that worried the cat that killed the rat that ate the malt that lay in the house that Jack built.”  Name the antecedent and the case of each *that*.",
+      "items": [
+        "that worried the cat",
+        "that killed the rat",
+        "that ate the malt",
+        "that lay in the house",
+        "that Jack built"
+      ],
+      "answers": [
+        "dog — nominative, subject of *worried*",
+        "cat — nominative, subject of *killed*",
+        "rat — nominative, subject of *ate*",
+        "malt — nominative, subject of *lay*",
+        "house — objective, object of *built*"
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Interrogative Pronouns",
+      "bullets": [
+        "The Interrogative Pronouns are who, which, and what, when used in asking questions.",
+        "The Subsequent of an interrogative pronoun is that part of the answer which it represents.",
+        "Rem. — An interrogative must agree with its subsequent in gender, person, and number:  Rule IX, with *subsequent* for *antecedent*.",
+        "“Who is hurt?” — no answer given:  gender and person indeterminate (not fixed);  number singular.",
+        "“Who is hurt? — **Silas**.” — *who* is masculine, third, singular, agreeing with *Silas*."
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Model I — An Interrogative",
+      "rows": [
+        {
+          "sentence": "Who invented gunpowder?",
+          "s": "Who",
+          "p": "invented",
+          "o": "gunpowder",
+          "parseAs": "pronoun",
+          "parse": [
+            [
+              "Who",
+              "interrogative",
+              "not expressed",
+              "indeterminate",
+              "indeterminate",
+              "singular",
+              "nominative — the subject",
+              "I"
+            ]
+          ],
+          "note": "Rem.:  when no answer is given, the number is taken as singular."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Model II — An Interrogative",
+      "rows": [
+        {
+          "sentence": "What is that man? — A lawyer.",
+          "s": "man",
+          "smod": "that",
+          "c": "is",
+          "p": "What",
+          "parseAs": "pronoun",
+          "parse": [
+            [
+              "What",
+              "interrogative",
+              "lawyer  (its subsequent)",
+              "masculine",
+              "third",
+              "singular",
+              "nominative — the predicate",
+              "IX · II"
+            ]
+          ],
+          "note": "In the order of a statement:  *That man* | *is* : *what*? — *what* is the predicate, standing for *a lawyer*."
+        }
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — The Interrogative Pronouns",
+      "instruction": "Find each interrogative.  Name its subsequent, if expressed, and its case.",
+      "items": [
+        "Who came with you?",
+        "Whose horse ran away?",
+        "Whom did you call? — Mary.",
+        "What did you say?",
+        "What is that? — It is a velocipede.",
+        "Which will you have? — The large one.",
+        "Who told you how to parse *what*?"
+      ],
+      "answers": [
+        "who — not expressed;  nominative, the subject",
+        "whose — not expressed;  possessive, limits *horse*",
+        "whom — Mary;  objective, object of *did call*",
+        "what — not expressed;  objective, object of *did say*",
+        "what — velocipede;  nominative, the predicate  (*velocipede* = an early bicycle)",
+        "which — one;  objective, object of *will have*",
+        "who — not expressed;  nominative, the subject"
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "False Syntax — Pronoun Cautions I–III",
+      "rows": [
+        {
+          "label": "False Syntax",
+          "text": "Any violation of the laws of good usage, in the application of words or the construction of sentences."
+        },
+        {
+          "label": "Caution I",
+          "text": "Do not omit the subjects of clauses or declarative sentences.",
+          "examples": "Not “Hope you will remain,” but “**I** hope you will remain.”"
+        },
+        {
+          "label": "Caution II",
+          "text": "Do not use *who* as the object of a transitive verb or preposition.",
+          "examples": "Not “Tell me who you work for,” but “Tell me **whom** you work for.”"
+        },
+        {
+          "label": "Caution III",
+          "text": "The second person should precede the third, and the third the first.",
+          "examples": "Not “I and he went skating,” but “**He and I** went skating.”"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Pronoun Cautions IV–V",
+      "rows": [
+        {
+          "label": "Caution IV",
+          "text": "Do not use a pronoun and its antecedent as subjects of the same proposition.",
+          "examples": "Not “The boys they all stayed in,” but “The **boys** all stayed in.”"
+        },
+        {
+          "label": "Caution V",
+          "text": "Avoid the use of different kinds of pronouns in the same construction.",
+          "examples": "Not “Learn thy lesson, then amuse yourself,” but “Learn **your** lesson …”"
+        }
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Correct the Sentences — Pronouns",
+      "instruction": "Correct each sentence, and name the caution.",
+      "items": [
+        "Glad you have come.",
+        "It was Johnson saved the drowning man.",
+        "He is a fellow who I do not like.",
+        "Do you know who you are talking to?",
+        "He and you are in the same class.",
+        "Mr. Kellogg he has bought our farm.",
+        "Many words they darken speech.",
+        "You may have my sled if you will lend me thy skates."
+      ],
+      "answers": [
+        "I am glad you have come.  (I)",
+        "It was Johnson who saved the drowning man.  (I)",
+        "He is a fellow whom I do not like.  (II)",
+        "Do you know whom you are talking to?  (II)",
+        "You and he are in the same class.  (III)",
+        "Mr. Kellogg has bought our farm.  (IV)",
+        "Many words darken speech.  (IV)",
+        "… if you will lend me your skates.  (V)"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Correct the Sentences — Rule IX",
+      "instruction": "Correct each sentence by Rule IX.",
+      "items": [
+        "Every person should mind their own business.",
+        "Each day has their own anxieties.",
+        "If any one has not voted, they will rise in their places.",
+        "Many a youth have injured their health by keeping late hours.",
+        "Each of the girls brought their book.",
+        "Neither of the boys has done their work."
+      ],
+      "answers": [
+        "Every person should mind his own business.",
+        "Each day has its own anxieties.",
+        "If any one has not voted, he will rise in his place.",
+        "Many a youth has injured his health by keeping late hours.",
+        "Each of the girls brought her book.",
+        "Neither of the boys has done his work."
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Comparison",
+      "bullets": [
+        "Comparison is a variation of the adjective to express different degrees of quality:  rich, richer, richest.  Three degrees:  Positive, Comparative, Superlative.",
+        "Positive — the simple quality, or an equal degree:  “an **old** man”;  “She is as **good** as she is beautiful.”",
+        "Comparative — to one of two objects, a higher or lower degree:  “Charles is **more studious** than Mary.”",
+        "Superlative — to one of more than two, the highest or lowest degree:  “the **least fertile** farm in the township.”",
+        "Rem. — *-ish*, *rather*, *somewhat* express a small amount of the quality, still in the positive:  saltish, rather warm."
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Forming the Degrees",
+      "rows": [
+        {
+          "label": "One syllable",
+          "text": "Add *r* or *er*;  *st* or *est*.",
+          "examples": "rough, rougher, roughest · brave, braver, bravest"
+        },
+        {
+          "label": "-y, -ow, -le",
+          "text": "Many of two syllables also take *er*, *est* — *y* after a consonant becomes *i*.",
+          "examples": "happy, happier, happiest · shallow, shallower · simple, simplest"
+        },
+        {
+          "label": "Longer",
+          "text": "Prefix *more* or *less*;  *most* or *least*.",
+          "examples": "more honorable, most honorable · less honorable, least honorable"
+        },
+        {
+          "label": "Irregular",
+          "text": "Some adjectives are compared irregularly.",
+          "examples": "good, better, best · bad, worse, worst"
+        },
+        {
+          "label": "Not compared",
+          "text": "Some adjectives can not be compared;  none should be doubly compared.",
+          "examples": "square · infinite · supreme  ·  not *more rougher*"
+        }
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Compare  (Set 1)",
+      "instruction": "Give the comparative and superlative of each adjective.",
       "answerInline": true,
       "items": [
-        "tall",
-        "big",
-        "good",
-        "happy",
-        "careful",
-        "bad"
+        "Far",
+        "Holy",
+        "Great",
+        "Honest",
+        "Cheerful",
+        "Old",
+        "Loud",
+        "Proud",
+        "Narrow",
+        "Studious"
       ],
       "answers": [
-        "taller, tallest",
-        "bigger, biggest",
-        "better, best",
-        "happier, happiest",
-        "more careful, most careful",
-        "worse, worst"
+        "farther, farthest",
+        "holier, holiest",
+        "greater, greatest",
+        "more honest, most honest",
+        "more cheerful, most cheerful",
+        "older, oldest  (or elder, eldest)",
+        "louder, loudest",
+        "prouder, proudest",
+        "narrower, narrowest",
+        "more studious, most studious"
       ]
     },
     {
       "type": "practice",
-      "heading": "Practice — Which Degree?",
-      "instruction": "Tell whether each adjective is positive, comparative, or superlative.",
+      "heading": "Practice — Compare  (Set 2)",
+      "instruction": "Give the comparative and superlative of each adjective.",
+      "answerInline": true,
       "items": [
-        "tall",
-        "taller",
-        "tallest",
-        "more useful",
-        "best",
-        "richer",
-        "happy",
-        "most hurtful"
+        "Near",
+        "Much",
+        "Angry",
+        "Skillful",
+        "Agreeable",
+        "Wise",
+        "Little",
+        "Young",
+        "Sensible",
+        "Laughable"
       ],
       "answers": [
-        "positive",
+        "nearer, nearest",
+        "more, most",
+        "angrier, angriest",
+        "more skillful, most skillful",
+        "more agreeable, most agreeable",
+        "wiser, wisest",
+        "less, least",
+        "younger, youngest",
+        "more sensible, most sensible",
+        "more laughable, most laughable"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Which Degree?  (Set 1)",
+      "instruction": "Tell the degree of comparison of each adjective.",
+      "answerInline": true,
+      "items": [
+        "Most",
+        "Taller",
+        "Infirm",
+        "Most useful",
+        "Most hurtful",
+        "Later",
+        "Eldest",
+        "Stormy",
+        "Rather nice",
+        "Very frightful"
+      ],
+      "answers": [
+        "superlative  (of *much* or *many*)",
         "comparative",
+        "positive",
+        "superlative",
         "superlative",
         "comparative",
         "superlative",
-        "comparative",
         "positive",
-        "superlative"
+        "positive — a small amount",
+        "positive  (*very* is an adverb)"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Which Degree?  (Set 2)",
+      "instruction": "Tell the degree of comparison of each adjective.",
+      "answerInline": true,
+      "items": [
+        "Better",
+        "Richer",
+        "Farthest",
+        "Less studious",
+        "Less confident",
+        "Round",
+        "Perfect",
+        "Greenish",
+        "More hopeful",
+        "Least sensible"
+      ],
+      "answers": [
+        "comparative",
+        "comparative",
+        "superlative",
+        "comparative — lower degree",
+        "comparative — lower degree",
+        "positive — can not be compared",
+        "positive — can not be compared",
+        "positive — a small amount",
+        "comparative",
+        "superlative — lowest degree"
       ]
     },
     {
       "type": "concept",
-      "heading": "Kinds of Definitive Adjectives",
+      "heading": "Definitive Adjectives",
       "bullets": [
-        "Demonstratives point out:  this, that, these, those.",
-        "Distributives take one at a time:  each, every, either, neither.",
-        "Indefinites are vague in amount:  all, any, some, few, many, several, no.",
-        "Numerals count or order:  cardinal (one, two), ordinal (first, second), multiplicative (double, triple)."
+        "A Definitive Adjective limits a noun without denoting any quality.  Besides the articles, it is Pronominal or Numeral.",
+        "Pronominal Adjectives are those definitives, most of which may, without the article prefixed, represent a noun understood:  “**Both** were present.”  “**Few** came.”",
+        "*Most*, not all:  *every* and *no* never stand alone — we say *every one*, *none*.",
+        "Numeral Adjectives denote number and order definitely:  two, fourth, fourfold."
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "The Pronominals",
+      "rows": [
+        {
+          "label": "Demonstratives",
+          "text": "Point out.  (*yon*, *yonder* = that over there)",
+          "examples": "this, that, these, those, former, latter, both, same, yon, yonder"
+        },
+        {
+          "label": "Distributives",
+          "text": "Take the objects one at a time.",
+          "examples": "each, every, either, neither"
+        },
+        {
+          "label": "Indefinites",
+          "text": "Define vaguely.  (*divers*, *sundry* = various)",
+          "examples": "all, any, another, certain, divers, enough, few, little, many, much, no, none, one, own, other, several, some, sundry, which, whichever, whichsoever, what, whatever, whatsoever"
+        }
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Pronominals — Remarks",
+      "bullets": [
+        "Rem. 1. — *such a*, *many a*, *what a*, *but a*, *only a* may be called pronominals, and parsed as single words:  “**Many a** ship was lost.”",
+        "Rem. 2. — Some pronominals can be compared like descriptive adjectives:  few, fewer, fewest;  much, more, most."
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Numeral Adjectives",
+      "rows": [
+        {
+          "label": "Cardinal",
+          "text": "Denotes the number of objects.",
+          "examples": "two · four · a thousand"
+        },
+        {
+          "label": "Ordinal",
+          "text": "Marks the position of an object in a series.",
+          "examples": "second · fourth · thousandth"
+        },
+        {
+          "label": "Multiplicative",
+          "text": "Denotes how many fold.",
+          "examples": "twofold · fourfold"
+        }
       ]
     },
     {
       "type": "practice",
       "heading": "Practice — Which Kind of Definitive?",
-      "instruction": "Tell whether each is demonstrative, distributive, indefinite, or numeral.",
+      "instruction": "Pronominal (demonstrative, distributive, indefinite) or numeral (cardinal, ordinal, multiplicative)?",
+      "answerInline": true,
       "items": [
-        "this",
-        "each",
-        "some",
-        "three",
-        "those",
-        "every",
-        "many",
-        "second"
+        "**Every** man received a penny.",
+        "**Either** road leads to town.",
+        "He took a **twofold** view of the subject.",
+        "He sat in the **third** row.",
+        "**Yonder** cottage is ours.",
+        "**Several** boys were absent.",
+        "**Those** apples are ripe.",
+        "The book has **a thousand** pages."
       ],
       "answers": [
-        "demonstrative",
-        "distributive",
-        "indefinite",
-        "numeral",
-        "demonstrative",
-        "distributive",
-        "indefinite",
-        "numeral"
+        "pronominal — distributive",
+        "pronominal — distributive",
+        "numeral — multiplicative",
+        "numeral — ordinal",
+        "pronominal — demonstrative",
+        "pronominal — indefinite",
+        "pronominal — demonstrative",
+        "numeral — cardinal"
       ]
     },
     {
-      "type": "concept",
-      "heading": "Adjective Cautions",
-      "bullets": [
-        "Never double a comparison:  “taller,” not “more taller”; “tallest,” not “most tallest.”",
-        "Put the ordinal before the cardinal:  “the first four,” not “the four first.”",
-        "Match number:  “this kind,” “these kinds” — a plural adjective with a plural noun.",
-        "Some adjectives are already complete and take no more, most, or -er:  round, perfect."
+      "type": "table",
+      "heading": "Order of Parsing an Adjective",
+      "rows": [
+        {
+          "label": "Adjective",
+          "text": "An adjective, and why?"
+        },
+        {
+          "label": "Class",
+          "text": "Descriptive or definitive, and why?"
+        },
+        {
+          "label": "Compare",
+          "text": "Compare it, if it admits of comparison."
+        },
+        {
+          "label": "Degree",
+          "text": "Degree of comparison?"
+        },
+        {
+          "label": "Belongs to",
+          "text": "What does it modify?  Rule."
+        },
+        {
+          "label": "Rule XII",
+          "text": "An adjective or participle belongs to some noun or pronoun."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Model I — Adjectives",
+      "rows": [
+        {
+          "sentence": "Fearful storms sweep over these islands.",
+          "s": "storms",
+          "smod": "Fearful",
+          "p": "sweep",
+          "pmod": [
+            {
+              "prep": "over",
+              "obj": "islands",
+              "mod": "these"
+            }
+          ],
+          "parseAs": "adjective",
+          "parse": [
+            [
+              "Fearful",
+              "descriptive",
+              "fearful, more fearful, most fearful",
+              "positive",
+              "storms",
+              "XII"
+            ],
+            [
+              "these",
+              "definitive",
+              "can not be compared",
+              "—",
+              "islands",
+              "XII"
+            ]
+          ],
+          "note": "*Fearful* denotes a quality;  *these* defines without denoting any quality."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Model II — Adjectives",
+      "rows": [
+        {
+          "sentence": "I have been there many a time.",
+          "s": "I",
+          "p": "have been",
+          "pmod": [
+            "there",
+            {
+              "word": "time",
+              "mod": "many a"
+            }
+          ],
+          "parseAs": "adjective",
+          "parse": [
+            [
+              "many a",
+              "definitive",
+              "can not be compared",
+              "—",
+              "time",
+              "XII"
+            ]
+          ],
+          "note": "*many a* is parsed as a single word (Rem. 1)."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Adjectives — 1",
+      "rows": [
+        {
+          "sentence": "1.  That course was most honorable.",
+          "s": "course",
+          "smod": "That",
+          "c": "was",
+          "p": "most honorable",
+          "parseAs": "adjective",
+          "parse": [
+            [
+              "That",
+              "definitive",
+              "can not be compared",
+              "—",
+              "course",
+              "XII"
+            ],
+            [
+              "most honorable",
+              "descriptive",
+              "honorable, more honorable, most honorable",
+              "superlative",
+              "course",
+              "XII"
+            ]
+          ],
+          "note": "*course* | *was* : *most honorable* — the predicate adjective belongs to the subject."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Adjectives — 2",
+      "rows": [
+        {
+          "sentence": "2.  What noise is that?",
+          "s": "that",
+          "c": "is",
+          "p": "noise",
+          "pmod": "What",
+          "parseAs": "adjective",
+          "parse": [
+            [
+              "What",
+              "definitive",
+              "can not be compared",
+              "—",
+              "noise",
+              "XII"
+            ]
+          ],
+          "note": "In the order of a statement:  *That* | *is* : *what noise*.  *That* represents a noun understood — a pronominal used as a noun, the subject."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Adjectives — 3",
+      "rows": [
+        {
+          "sentence": "3.  Two men wanted the fourth horse.",
+          "s": "men",
+          "smod": "Two",
+          "p": "wanted",
+          "o": "horse",
+          "omod": [
+            "the",
+            "fourth"
+          ],
+          "parseAs": "adjective",
+          "parse": [
+            [
+              "Two",
+              "definitive — numeral",
+              "can not be compared",
+              "—",
+              "men",
+              "XII"
+            ],
+            [
+              "the",
+              "definitive — article",
+              "can not be compared",
+              "—",
+              "horse",
+              "XII"
+            ],
+            [
+              "fourth",
+              "definitive — numeral",
+              "can not be compared",
+              "—",
+              "horse",
+              "XII"
+            ]
+          ]
+        }
       ]
     },
     {
       "type": "practice",
-      "heading": "Practice — Fix the Adjective",
-      "instruction": "Each sentence has a mistake. Give the correct words.",
+      "heading": "Practice — The Adjectives",
+      "instruction": "Find each adjective.  Tell its class, and its degree if it can be compared.",
       "items": [
-        "He is more taller than I.",
-        "She is the most kindest.",
-        "Read the four first rows.",
-        "I don’t like these kind of shoes.",
-        "He seems more happier today.",
-        "Study the two last pages."
+        "I saw a large drove of cattle.",
+        "Jane is studying modern history.",
+        "You may have the smallest lemon.",
+        "Fido is a Newfoundland dog.",
+        "Alas for those who never sing, / But die with all their music in them.",
+        "With many a curve my banks I fret, / By many a field and fallow."
       ],
       "answers": [
-        "taller",
-        "kindest",
-        "first four",
-        "this kind",
-        "happier",
-        "last two"
+        "a — definitive;  large — descriptive, positive",
+        "modern — descriptive, positive",
+        "the — definitive;  smallest — descriptive, superlative",
+        "a — definitive;  Newfoundland — descriptive, not compared",
+        "those — definitive, used as a noun;  all — definitive",
+        "many a  (twice) — definitive  (*fret* = wear away;  *fallow* = plowed land left unsown)"
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Adjective Cautions",
+      "rows": [
+        {
+          "label": "Caution I",
+          "text": "Avoid double comparatives and superlatives.",
+          "examples": "Not “the most miserablest man,” but “the **most miserable** man.”"
+        },
+        {
+          "label": "Caution II",
+          "text": "Omit the article before a word used as a title, or as a mere name.",
+          "examples": "Not “the title of an emperor,” but “the title of **emperor**.”"
+        },
+        {
+          "label": "Caution III",
+          "text": "Place ordinal adjectives before cardinals in most constructions.",
+          "examples": "Not “the four first houses,” but “the **first four** houses.”"
+        },
+        {
+          "label": "Caution IV",
+          "text": "Plural adjectives should modify plural nouns;  singular adjectives, singular nouns.",
+          "examples": "Not “these kind of apples,” but “**this** kind of apples.”"
+        }
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Correct the Sentences — Adjectives",
+      "instruction": "Correct each sentence, and name the caution.",
+      "items": [
+        "He seems more cheerfuller to-day.",
+        "No man can be more neutraler than I.",
+        "A rascal formerly meant a servant.",
+        "He is a better sailor than a soldier.",
+        "Sing the two first and two last verses.",
+        "Read the three first chapters.",
+        "These sort of people do not amount to much.",
+        "These yoke of oxen cost seventy-five dollars."
+      ],
+      "answers": [
+        "He seems more cheerful to-day.  (I)",
+        "No man can be more neutral than I.  (I)",
+        "*Rascal* formerly meant a servant.  (II)",
+        "He is a better sailor than soldier.  (II)",
+        "Sing the first two and last two verses.  (III)",
+        "Read the first three chapters.  (III)",
+        "This sort of people does not amount to much.  (IV)",
+        "This yoke of oxen cost seventy-five dollars.  (IV;  a *yoke* = a pair)"
       ]
     },
     {
       "type": "questions",
       "items": [
-        "How are compound pronouns formed?",
-        "When do we use whom instead of who?",
-        "What is a double relative?",
-        "Name the three degrees of comparison.",
-        "How are the degrees of short adjectives formed?",
-        "Name some kinds of definitive adjectives."
+        "What are the properties of the pronoun?",
+        "Repeat Rule IX.",
+        "How are the compound personal pronouns formed?",
+        "When pronouns of different persons are used, how should they be arranged?",
+        "Name the possessive pronouns.",
+        "What are double relatives?  To what is *whoever* equivalent?",
+        "What is the subsequent of an interrogative pronoun?",
+        "What is false syntax?"
       ],
       "answers": [
-        "By adding -self or -selves to a personal pronoun.",
-        "When it is the object of a verb or preposition.",
-        "A word that is both antecedent and relative, like “what.”",
-        "Positive, comparative, and superlative.",
-        "By adding -er and -est.",
-        "Demonstrative, distributive, indefinite, and numeral."
+        "Gender, number, person, and case.",
+        "Pronouns must agree with their antecedents in gender, person, and number.",
+        "By adding *self* or *selves* to some form of the simple personals.",
+        "The second before the third, and the third before the first.",
+        "mine, thine, his, hers, ours, yours, theirs.",
+        "Relatives that comprise both antecedent and relative;  *whoever* = *he who*.",
+        "That part of the answer which it represents.",
+        "Any violation of the laws of good usage, in the application of words or the construction of sentences."
+      ]
+    },
+    {
+      "type": "questions",
+      "items": [
+        "What is comparison?  Name the degrees.",
+        "What does the comparative degree express?  The superlative?",
+        "How are the comparative and superlative degrees formed?",
+        "What are pronominal adjectives?",
+        "Name the three classes of pronominals.",
+        "Name and define the three classes of numeral adjectives.",
+        "Repeat Rule XII."
+      ],
+      "answers": [
+        "A variation of the adjective to express different degrees of quality:  positive, comparative, superlative.",
+        "Comparative — a higher or lower degree, to one of two objects;  superlative — the highest or lowest, to one of more than two.",
+        "One syllable:  *er*, *est*.  Longer:  *more* or *less*, *most* or *least*.",
+        "Definitives, most of which may, without the article, represent a noun understood.",
+        "Demonstratives, distributives, and indefinites.",
+        "Cardinal — the number;  ordinal — the position in a series;  multiplicative — how many fold.",
+        "An adjective or participle belongs to some noun or pronoun."
       ]
     }
   ]

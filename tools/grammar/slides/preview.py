@@ -201,7 +201,12 @@ def _appo(a):
 _CH, _PAD = 9.8, 15
 _WIDE = 520   # an analysis diagram wider than this stacks above its note
 # A parsing model's table (an analysis row's "parse"): Harvey's order of parsing, one column per step.
-PARSE_COLS = ("Noun", "Class", "Gender", "Person", "Number", "Case", "Rule")
+# The row's "parseAs" picks the part of speech (default noun).
+PARSE_COLS = {
+    "noun": ("Noun", "Class", "Gender", "Person", "Number", "Case", "Rule"),
+    "pronoun": ("Pronoun", "Class", "Antecedent", "Gender", "Person", "Number", "Case", "Rule"),
+    "adjective": ("Adjective", "Class", "Compared", "Degree", "Belongs to", "Rule"),
+}
 _LONG_NOTE, _STACK_H = 600, 230   # ...as does a long note under a diagram this short
 
 
@@ -844,10 +849,10 @@ def render(slide, source, show_answers=False):
                                                               and sh <= _STACK_H))
             sent = f'<div class="asent">{fmt(r["sentence"])}</div>' if r.get("sentence") else ""
             if r.get("parse"):
-                # A parsing model: the noun's properties as a table beneath the diagram.
+                # A parsing model: the word's properties as a table beneath the diagram.
                 wide = True
                 sent = sent.replace('class="asent"', 'class="asent big"')
-                head = "".join(f"<th>{h}</th>" for h in PARSE_COLS)
+                head = "".join(f"<th>{h}</th>" for h in PARSE_COLS[r.get("parseAs", "noun")])
                 body = "".join("<tr>" + "".join(f"<td>{fmt(c)}</td>" for c in row) + "</tr>"
                                for row in r["parse"])
                 tight = " tight" if len(r["parse"]) > 2 and sh > 120 else ""

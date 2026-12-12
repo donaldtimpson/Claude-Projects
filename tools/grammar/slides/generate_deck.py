@@ -1044,7 +1044,7 @@ def render_analysis(slide, s, source):
         ny = y + _row_h(r0) - Inches(0.2)
         _, tfs = _box(slide, MARGIN, ny, SLIDE_W - 2 * MARGIN, Inches(0.5))
         _richrun(tfs.paragraphs[0], r0["sentence"], size=20, color=ACCENT, bold=True)
-        end = _parse_table(slide, ny + Inches(0.6), r0["parse"])
+        end = _parse_table(slide, ny + Inches(0.6), r0["parse"], r0.get("parseAs", "noun"))
         if r0.get("note"):
             _, tfn = _box(slide, MARGIN, end + Inches(0.12), SLIDE_W - 2 * MARGIN, Inches(0.5))
             _richrun(tfn.paragraphs[0], r0["note"], size=17, color=INK)
@@ -1092,11 +1092,19 @@ def render_analysis(slide, s, source):
 
 
 # A parsing model's table (an analysis row's "parse"): Harvey's order of parsing, one column per step.
-PARSE_COLS = ("Noun", "Class", "Gender", "Person", "Number", "Case", "Rule")
-PARSE_W = (1.6, 1.25, 1.5, 1.2, 1.3, 3.95, 0.9)   # inches; the case column carries its reason
+# The row's "parseAs" picks the part of speech (default noun); widths in inches, summing to 11.7.
+PARSE_SETS = {
+    "noun": (("Noun", 1.6), ("Class", 1.25), ("Gender", 1.5), ("Person", 1.2), ("Number", 1.3),
+             ("Case", 3.95), ("Rule", 0.9)),          # the case column carries its reason
+    "pronoun": (("Pronoun", 1.45), ("Class", 1.55), ("Antecedent", 1.65), ("Gender", 1.45),
+                ("Person", 1.0), ("Number", 1.15), ("Case", 2.4), ("Rule", 1.05)),
+    "adjective": (("Adjective", 1.75), ("Class", 1.75), ("Compared", 3.6), ("Degree", 1.55),
+                  ("Belongs to", 1.95), ("Rule", 1.1)),
+}
 
 
-def _parse_table(slide, top, rows):
+def _parse_table(slide, top, rows, kind="noun"):
+    PARSE_COLS, PARSE_W = zip(*PARSE_SETS[kind])
     xs = [MARGIN]
     for w in PARSE_W:
         xs.append(xs[-1] + Inches(w))
