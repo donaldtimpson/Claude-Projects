@@ -149,7 +149,10 @@ struct LectureRow: View {
                         .font(.ui(12.5)).monospacedDigit().foregroundStyle(Theme.inkSoft)
                 }
             }
-            Spacer(minLength: 0)
+            // Fill the row rather than share it with a Spacer: an HStack offers a
+            // wrapping title only half the free width when a Spacer sits beside it,
+            // so long titles wrapped early and truncated with room to spare.
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .codexRow()
         .accessibilityIdentifier("lectureRow")
