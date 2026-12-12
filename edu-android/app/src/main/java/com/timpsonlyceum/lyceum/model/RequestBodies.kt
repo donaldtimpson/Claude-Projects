@@ -67,3 +67,26 @@ data class NewCommentBody(
     val body: String,
     val parentId: String? = null,
 )
+
+/**
+ * Homework submission — a user-initiated, confirmed write (not offline-queued), so
+ * no clientId: the student watches it succeed or sees the error and retries.
+ */
+@Serializable
+data class SubmitAssignmentBody(val url: String)
+
+/** Join a live class with the instructor's code (POST /me/classes/register). */
+@Serializable
+data class RegisterCodeBody(val code: String)
+
+/** Course review cleared (POST /courses/{id}/review-cleared); perfect = no stumbles. */
+@Serializable
+data class ReviewClearedBody(val perfect: Boolean)
+
+/** Report a comment for moderation; `reason` is a CommentReportReason value. */
+@Serializable
+data class ReportCommentBody(val reason: String, val note: String? = null)
+
+/** Block / unblock another user: POST /blocks blocks, DELETE /blocks unblocks. */
+@Serializable
+data class BlockUserBody(val blockedId: String)

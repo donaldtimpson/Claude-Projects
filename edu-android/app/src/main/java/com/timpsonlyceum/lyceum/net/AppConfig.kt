@@ -16,6 +16,12 @@ object AppConfig {
     val baseUrl: String
         get() = override ?: "https://timpson-lyceum.vercel.app"
 
+    /**
+     * The production site's origin. Web content (the YouTube embed, KaTeX) loads
+     * against it even in development, because YouTube checks the embedding origin.
+     */
+    const val siteOrigin = "https://timpson-lyceum.vercel.app"
+
     /** URL for a static asset served from the site root, e.g. "/categories/history.png". */
     fun assetUrl(path: String): String = baseUrl + path
 }

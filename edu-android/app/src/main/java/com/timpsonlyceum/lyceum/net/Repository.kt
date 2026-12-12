@@ -2,6 +2,7 @@ package com.timpsonlyceum.lyceum.net
 
 import com.timpsonlyceum.lyceum.model.*
 import com.timpsonlyceum.lyceum.offline.WriteQueue
+import com.timpsonlyceum.lyceum.ui.Celebrations
 import java.net.URLEncoder
 
 /**
@@ -28,14 +29,34 @@ object Repository {
     suspend fun category(slug: String): CategoryDetailResponse =
         ApiClient.get("/categories/$slug", CategoryDetailResponse.serializer(), auth = false)
 
-    suspend fun course(courseId: String): CourseDetailResponse =
-        ApiClient.get("/courses/$courseId", CourseDetailResponse.serializer(), auth = false)
+    // These three are public routes that personalise when a token is present
+    // (course `viewer`, lecture `watched`, problem-set `homework`), so they send the
+    // token like iOS does. Signed out there is no token and no header — still public.
 
-    suspend fun video(courseId: String, videoId: String): VideoDetailResponse =
-        ApiClient.get("/courses/$courseId/videos/$videoId", VideoDetailResponse.serializer(), auth = false)
+    suspend fun course(courseId: String): CourseDetailResponse =
+        ApiClient.get("/courses/$courseId", CourseDetailResponse.serializer())
+
+    /** iOS re-reads the lecture with `auth = false` only to refresh the Hall of Aces. */
+    suspend fun video(courseId: String, videoId: String, auth: Boolean = true): VideoDetailResponse =
+        ApiClient.get("/courses/$courseId/videos/$videoId", VideoDetailResponse.serializer(), auth = auth)
 
     suspend fun problemSet(courseId: String, problemSetId: String): ProblemSetDetailResponse =
-        ApiClient.get("/courses/$courseId/problems/$problemSetId", ProblemSetDetailResponse.serializer(), auth = false)
+        ApiClient.get("/courses/$courseId/problems/$problemSetId", ProblemSetDetailResponse.serializer())
+
+    /** The course review pool: every lecture-quiz question, then the course test (CourseReviewView). */
+    suspend fun courseReviewPool(courseId: String): ReviewPoolResponse =
+        ApiClient.get("/quiz?reviewCourseId=${enc(courseId)}", ReviewPoolResponse.serializer(), auth = false)
+
+    /** Site-wide announcements, or one course's when [courseId] is given (LearnView, CourseDetailView). */
+    suspend fun announcements(courseId: String? = null): AnnouncementsResponse = ApiClient.get(
+        if (courseId == null) "/announcements" else "/announcements?courseId=${enc(courseId)}",
+        AnnouncementsResponse.serializer(),
+        auth = false,
+    )
+
+    /** One scholar's page, the web /leaderboard/[handle] (ScholarProfileView). */
+    suspend fun scholar(handle: String): ScholarProfileResponse =
+        ApiClient.get("/scholars/${enc(handle).replace("+", "%20")}", ScholarProfileResponse.serializer(), auth = false)
 
     suspend fun courseTest(courseId: String): QuizResponse =
         ApiClient.get("/quiz?courseId=$courseId", QuizResponse.serializer(), auth = false)
@@ -97,6 +118,33 @@ object Repository {
 
     suspend fun lessons(): LessonsResponse = ApiClient.get("/me/lessons", LessonsResponse.serializer())
 
+    // ---- live class ----
+
+    /** Join a live class with the instructor's code (CourseDetailView's register card). */
+    suspend fun registerForClass(code: String): RegisterResponse = ApiClient.post(
+        "/me/classes/register",
+        json.encodeToString(RegisterCodeBody.serializer(), RegisterCodeBody(code)),
+        RegisterResponse.serializer(),
+    )
+
+    /** One class: grade breakdown, custom categories, homework, quiz/test bests (ClassHubView). */
+    suspend fun classHub(sectionId: String): ClassHub =
+        ApiClient.get("/me/classes/$sectionId", ClassHub.serializer())
+
+    /** A class's homework alone. The class hub already carries it; kept for parity with the route. */
+    suspend fun classAssignments(sectionId: String): ClassAssignmentsResponse =
+        ApiClient.get("/me/classes/$sectionId/assignments", ClassAssignmentsResponse.serializer())
+
+    /**
+     * Submit (or resubmit) a link to a problem-set assignment (AssignmentDetailView).
+     * Confirmed, not queued: the student sees it succeed or sees the error.
+     */
+    suspend fun submitAssignment(assignmentId: String, url: String): SubmitResponse = ApiClient.post(
+        "/assignments/$assignmentId/submit",
+        json.encodeToString(SubmitAssignmentBody.serializer(), SubmitAssignmentBody(url)),
+        SubmitResponse.serializer(),
+    )
+
     // ---- writes ----
     //
     // Engagement writes go through [WriteQueue]: it posts now and, when offline or on
@@ -105,19 +153,19 @@ object Repository {
     // double-counted. This closes the parity gap with iOS, where a drill finished
     // offline is kept and replayed rather than dropped.
 
-    suspend fun recordQuizAttempt(body: QuizAttemptBody) = WriteQueue.submit(
+    suspend fun recordQuizAttempt(body: QuizAttemptBody): WriteResult? = WriteQueue.submit(
         "/quiz/attempt",
         json.encodeToString(QuizAttemptBody.serializer(), body),
         body.clientId,
     )
 
-    suspend fun recordVideoWatched(body: VideoWatchedBody) = WriteQueue.submit(
+    suspend fun recordVideoWatched(body: VideoWatchedBody): WriteResult? = WriteQueue.submit(
         "/progress/video-watched",
         json.encodeToString(VideoWatchedBody.serializer(), body),
         body.clientId,
     )
 
-    suspend fun recordDrillSession(body: DrillSessionBody) = WriteQueue.submit(
+    suspend fun recordDrillSession(body: DrillSessionBody): WriteResult? = WriteQueue.submit(
         "/drills/session",
         json.encodeToString(DrillSessionBody.serializer(), body),
         body.clientId,
@@ -128,14 +176,26 @@ object Repository {
     suspend fun reviewDeck(): ReviewDeckResponse =
         ApiClient.get("/review/deck", ReviewDeckResponse.serializer())
 
-    suspend fun gradeReview(body: ReviewGradeBody) = WriteQueue.submit(
+    suspend fun gradeReview(body: ReviewGradeBody): WriteResult? = WriteQueue.submit(
         "/review/grade",
         json.encodeToString(ReviewGradeBody.serializer(), body),
         body.clientId,
     )
 
+    /** Daily review done; celebrates any badge it unlocked (ReviewView). */
     suspend fun finishReview(): WriteResult =
         ApiClient.post("/review/finish", "{}", WriteResult.serializer())
+            .also { Celebrations.celebrate(it.badges) }
+
+    /**
+     * Course review cleared — [perfect] when there were no stumbles. Celebrates any
+     * badge it unlocked (CourseReviewView). Signed in only.
+     */
+    suspend fun reviewCleared(courseId: String, perfect: Boolean): BadgesResponse = ApiClient.post(
+        "/courses/$courseId/review-cleared",
+        json.encodeToString(ReviewClearedBody.serializer(), ReviewClearedBody(perfect)),
+        BadgesResponse.serializer(),
+    ).also { Celebrations.celebrate(it.badges) }
 
     // ---- lecture discussion ----
     // Off in 1.0 on iOS (no report/block, so Guideline 1.2 applies); the calls are
@@ -152,4 +212,23 @@ object Repository {
 
     suspend fun deleteComment(id: String): DeleteCommentResult =
         ApiClient.delete("/comments/$id", null, DeleteCommentResult.serializer())
+
+    /** Report a comment for moderation; [reason] is a [ReportReason] value. */
+    suspend fun reportComment(commentId: String, reason: String, note: String? = null): ModerationAck = ApiClient.post(
+        "/comments/$commentId/report",
+        json.encodeToString(ReportCommentBody.serializer(), ReportCommentBody(reason, note)),
+        ModerationAck.serializer(),
+    )
+
+    suspend fun blockUser(userId: String): ModerationAck = ApiClient.post(
+        "/blocks",
+        json.encodeToString(BlockUserBody.serializer(), BlockUserBody(userId)),
+        ModerationAck.serializer(),
+    )
+
+    suspend fun unblockUser(userId: String): ModerationAck = ApiClient.delete(
+        "/blocks",
+        json.encodeToString(BlockUserBody.serializer(), BlockUserBody(userId)),
+        ModerationAck.serializer(),
+    )
 }

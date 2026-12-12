@@ -20,6 +20,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         TokenStore.init(applicationContext)
+        com.timpsonlyceum.lyceum.ui.theme.ThemeState.init(applicationContext)
         // The offline write queue registers a reconnect flush here and replays any
         // writes stranded from a previous offline session on app start (below).
         com.timpsonlyceum.lyceum.offline.WriteQueue.init(applicationContext)
@@ -27,19 +28,15 @@ class MainActivity : ComponentActivity() {
         com.timpsonlyceum.lyceum.drills.GrammarDrills.load(applicationContext)
         com.timpsonlyceum.lyceum.drills.GeoAtlas.load(applicationContext)
         com.timpsonlyceum.lyceum.drills.GeoCapitals.load(applicationContext)
-        enableEdgeToEdge()
+        // Every screen opens on leather (a masthead or the leather bar), in either
+        // theme, so the status bar's icons are always light. The navigation bar
+        // follows the page.
+        enableEdgeToEdge(
+            statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+        )
         setContent {
             LyceumTheme { com.timpsonlyceum.lyceum.ui.LyceumApp() }
         }
     }
 }
 
-@Composable
-private fun RootScaffold() {
-    Box(
-        modifier = Modifier.fillMaxSize().background(Theme.parchment),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text("The Timpson\nLyceum", style = display(34).copy(color = Theme.gold300))
-    }
-}

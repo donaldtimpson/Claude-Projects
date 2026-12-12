@@ -6,8 +6,10 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkRequest
 import com.timpsonlyceum.lyceum.model.EmptyResponse
+import com.timpsonlyceum.lyceum.model.WriteResult
 import com.timpsonlyceum.lyceum.net.ApiClient
 import com.timpsonlyceum.lyceum.net.ApiException
+import com.timpsonlyceum.lyceum.ui.Celebrations
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -98,23 +100,25 @@ object WriteQueue {
     }
 
     /**
-     * Try a write now; queue it on a transient failure. Returns true when the write
-     * reached the server (or was a permanent client error not worth retrying) and
-     * false only in the impossible-to-classify case — callers that need the server
-     * result (badges) should read it before this, but every current call site only
-     * needs the write to be durable.
-     *
-     * The always-try-then-queue shape is deliberately uniform, exactly as iOS
-     * `submit`: online it's a plain POST, offline it lands in the queue.
+     * Try a write now; queue it on a transient failure. Returns the server result
+     * when it went through, or null when queued / dropped — exactly iOS `submit`.
+     * Badges the write freshly unlocked are handed to [Celebrations] here, as iOS
+     * does, so every engagement write celebrates without each screen remembering to.
+     * (A replayed write from [flush] does not celebrate, also as on iOS.)
      */
-    suspend fun submit(path: String, bodyJson: String, clientId: String) {
-        try {
-            ApiClient.post(path, bodyJson, EmptyResponse.serializer())
+    suspend fun submit(path: String, bodyJson: String, clientId: String): WriteResult? {
+        return try {
+            val result = ApiClient.post(path, bodyJson, WriteResult.serializer())
+            Celebrations.celebrate(result.badges)
+            result
         } catch (e: ApiException) {
-            if (isPermanent(e)) return // permanent client error — nothing to retry
-            enqueue(path, bodyJson, clientId)
+            if (!isPermanent(e)) enqueue(path, bodyJson, clientId) // else nothing to retry
+            null
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             enqueue(path, bodyJson, clientId) // offline / transient — replay later
+            null
         }
     }
 

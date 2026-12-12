@@ -76,6 +76,21 @@ class AuthViewModel : ViewModel() {
         }
     }
 
+    /**
+     * Replace the signed-in user after an edit that returns one — the handle editor
+     * (PUT /me/handle answers with the updated user), as iOS's `onSaved` does.
+     */
+    fun updateUser(user: AuthUser) {
+        if (_user.value != null) _user.value = user
+    }
+
+    /** Set a new Hall of Scholars handle and adopt the server's updated user. */
+    suspend fun setHandle(handle: String): AuthUser {
+        val user = Repository.setHandle(handle.trim()).user
+        updateUser(user)
+        return user
+    }
+
     suspend fun login(email: String, password: String) {
         val res = Repository.login(email.trim(), password)
         TokenStore.save(res.accessToken, res.refreshToken)

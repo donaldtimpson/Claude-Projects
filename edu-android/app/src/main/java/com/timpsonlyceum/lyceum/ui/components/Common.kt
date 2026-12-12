@@ -1,104 +1,137 @@
 package com.timpsonlyceum.lyceum.ui.components
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.WifiOff
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.timpsonlyceum.lyceum.ui.theme.Theme
 import com.timpsonlyceum.lyceum.ui.theme.display
+import com.timpsonlyceum.lyceum.ui.theme.lyceumCard
 import com.timpsonlyceum.lyceum.ui.theme.serif
+import com.timpsonlyceum.lyceum.ui.theme.ui
+
+// Shared components — a port of edu-ios Sources/Views/Components.swift. Buttons
+// follow the web's one button system: Inter semibold, sentence case. Primary =
+// accent fill (leather by day, gold leaf by night); secondary = quiet bordered fill.
 
 /**
- * Press feedback for tappable cards and rows: a gold border, a faint gold wash,
- * and a tiny press-in. The iOS `LyceumPressStyle` lights instantly on touch-down
- * and eases out on release, so a quick tap still registers before navigation
- * takes the screen away; [animateFloatAsState] with a zero-length "in" does the
- * same thing here.
+ * A card surface, optionally tappable with the iOS card press (wash + press-in).
  */
 @Composable
 fun LyceumCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    radius: Int = 12,
+    radius: Int = 14,
+    padding: Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val glow by animateFloatAsState(
-        targetValue = if (pressed) 1f else 0f,
-        animationSpec = tween(durationMillis = if (pressed) 0 else 220),
-        label = "press-glow",
-    )
-    val shape = RoundedCornerShape(radius.dp)
-
-    var m = modifier
-        .fillMaxWidth()
-        .scale(if (pressed) 0.985f else 1f)
-        .clip(shape)
-        .background(Theme.card)
-        .border(
-            width = if (glow > 0f) 1.5.dp else 1.dp,
-            color = if (glow > 0f) Theme.gold300.copy(alpha = glow) else Theme.line,
-            shape = shape,
-        )
-    if (onClick != null) {
-        m = m.then(
-            Modifier.clickable(
-                interactionSource = interaction,
-                indication = null,
-                onClick = onClick,
-            )
-        )
-    }
-    Column(modifier = m.background(Theme.gold300.copy(alpha = 0.07f * glow)).padding(16.dp)) {
-        content()
-    }
+    val m = if (onClick != null) modifier.fillMaxWidth().lyceumPress(radius.dp, onClick = onClick) else modifier.fillMaxWidth()
+    Column(m.lyceumCard(padding = padding, radius = radius.dp)) { content() }
 }
 
 /**
- * Cinzel, uppercase, wide tracking, gold with a hairline rule — mirrors the web's
- * section headings and the iOS `SectionHeader`.
+ * Section heading: a gilt diamond, Cinzel caps, and a gold rule that fades out
+ * toward the trailing edge (or into the trailing control) — iOS `SectionTitle`.
  */
 @Composable
-fun SectionHeader(title: String, modifier: Modifier = Modifier) {
-    Column(modifier = modifier.padding(top = 8.dp)) {
+fun SectionTitle(
+    title: String,
+    modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        modifier.fillMaxWidth().padding(top = 14.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
+    ) {
+        GiltDiamond(5.5.dp)
         Text(
-            text = title.uppercase(),
-            style = display(15).copy(color = Theme.gold400, letterSpacing = 3.sp),
+            title.uppercase(),
+            style = display(14).copy(color = Theme.ink, letterSpacing = 1.6.sp),
+            maxLines = 1,
+            modifier = Modifier.semantics { heading() },
         )
-        Spacer(Modifier.height(8.dp))
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Theme.line))
+        Box(
+            Modifier
+                .weight(1f)
+                .widthIn(min = 12.dp)
+                .height(1.dp)
+                .background(Brush.horizontalGradient(listOf(Theme.ornament.copy(alpha = 0.55f), Theme.ornament.copy(alpha = 0f)))),
+        )
+        trailing?.invoke()
     }
 }
 
-/** Tints every case-insensitive occurrence of [query] within [text]. */
-fun searchHighlighted(text: String, query: String?, color: Color = Theme.gold300): AnnotatedString {
+/** The older name. */
+@Composable
+fun SectionHeader(title: String, modifier: Modifier = Modifier) = SectionTitle(title, modifier)
+
+/** Small uppercase label (the web's `.eyebrow`). */
+@Composable
+fun Eyebrow(text: String, modifier: Modifier = Modifier, color: Color = Theme.inkSoft) {
+    Text(
+        text.uppercase(),
+        style = ui(12, FontWeight.SemiBold).copy(color = color, letterSpacing = 0.8.sp),
+        modifier = modifier,
+    )
+}
+
+enum class PillTone { Accent, Quiet, Success, Warning, Danger }
+
+/** A compact status chip: "Live", "Test", "Draft", "You". */
+@Composable
+fun Pill(text: String, tone: PillTone = PillTone.Quiet, modifier: Modifier = Modifier) {
+    val (fg, bg) = when (tone) {
+        PillTone.Accent -> Theme.onAccent to Theme.accent
+        PillTone.Quiet -> Theme.inkSoft to Theme.tint
+        PillTone.Success -> Theme.success to Theme.successFill
+        PillTone.Warning -> Theme.warning to Theme.warningFill
+        PillTone.Danger -> Theme.danger to Theme.dangerFill
+    }
+    Text(
+        text,
+        style = ui(12, FontWeight.SemiBold).copy(color = fg),
+        modifier = modifier.clip(CircleShape).background(bg).padding(horizontal = 8.dp, vertical = 3.dp),
+    )
+}
+
+/** The pill on a currently-taught course. */
+@Composable
+fun LivePill() = Pill("Live", PillTone.Accent)
+
+/** Tints every case-insensitive occurrence of [query] within [text] (bold, in the accent). */
+fun searchHighlighted(text: String, query: String?, color: Color = Theme.accentText): AnnotatedString {
     val q = query?.trim().orEmpty()
     if (q.isEmpty()) return AnnotatedString(text)
     return buildAnnotatedString {
@@ -107,7 +140,7 @@ fun searchHighlighted(text: String, query: String?, color: Color = Theme.gold300
             val found = text.indexOf(q, idx, ignoreCase = true)
             if (found < 0) break
             append(text.substring(idx, found))
-            withStyle(SpanStyle(color = color)) { append(text.substring(found, found + q.length)) }
+            withStyle(SpanStyle(color = color, fontWeight = FontWeight.Bold)) { append(text.substring(found, found + q.length)) }
             idx = found + q.length
         }
         append(text.substring(idx))
@@ -122,80 +155,161 @@ fun formatDuration(seconds: Int): String {
     return if (h > 0) String.format("%d:%02d:%02d", h, m, s) else String.format("%d:%02d", m, s)
 }
 
-/** The gold pill on a currently-taught course. */
-@Composable
-fun LivePill() {
-    Text(
-        "Live",
-        style = display(10).copy(color = Theme.onAccent, letterSpacing = 1.sp),
-        modifier = Modifier
-            .clip(CircleShape)
-            .background(Theme.gold500)
-            .padding(horizontal = 8.dp, vertical = 3.dp),
-    )
+/**
+ * A lecture title without the "– Lecture 3 (Linear Algebra)" tail the playlist
+ * adds, which the screen already says in its own label.
+ */
+fun displayTitle(title: String): String {
+    val stripped = title.replace(Regex("""\s*[–—-]\s*(Lecture|Lesson)\s+\d+[A-Za-z]?\s*(\([^)]*\))?\s*$"""), "")
+    return stripped.ifEmpty { title }
 }
 
-/** Full-screen spinner on the app's field, so a load never flashes white. */
+/** The course named in a review card's source, "… (University Physics II)". */
+fun courseName(fromSource: String): String =
+    Regex("""\(([^)]*)\)\s*$""").find(fromSource)?.groupValues?.get(1)?.trim() ?: fromSource
+
+/** Non-breaking spaces around = and the like, so "Ax = 0" never splits across lines. */
+fun keepMathTogether(s: String): String {
+    var out = s
+    for (op in listOf("=", "≠", "≤", "≥", "<", ">", "+", "−", "×", "→")) {
+        out = out.replace(" $op ", " $op ")
+    }
+    return out
+}
+
+/** Full-screen spinner on the page, so a load never flashes. */
 @Composable
 fun LoadingScreen() {
-    Box(
-        Modifier.fillMaxSize().background(Theme.parchment),
-        contentAlignment = Alignment.Center,
-    ) { CircularProgressIndicator(color = Theme.gold300) }
+    Box(Modifier.fillMaxSize().background(Theme.page), contentAlignment = Alignment.Center) {
+        CircularProgressIndicator(color = Theme.link)
+    }
 }
 
-/** The iOS `ContentUnavailableView` shape: a title, and the reason under it. */
+/**
+ * A load failure with a way out: what went wrong and a Try again button — iOS
+ * `LoadFailedView` (ContentUnavailableView).
+ */
 @Composable
-fun ErrorScreen(title: String, detail: String?, onRetry: (() -> Unit)? = null) {
+fun LoadFailed(
+    title: String = "Couldn't load this",
+    message: String = "Check your connection and try again.",
+    onRetry: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+) {
     Column(
-        Modifier.fillMaxSize().background(Theme.parchment).padding(32.dp),
+        modifier.fillMaxSize().background(Theme.page).padding(32.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(title, style = display(18).copy(color = Theme.ink, textAlign = TextAlign.Center))
-        if (!detail.isNullOrBlank()) {
-            Spacer(Modifier.height(8.dp))
-            Text(detail, style = serif(15).copy(color = Theme.inkSoft, textAlign = TextAlign.Center))
-        }
+        Icon(Icons.Filled.WifiOff, contentDescription = null, tint = Theme.inkSoft, modifier = Modifier.size(40.dp))
+        Spacer(Modifier.height(12.dp))
+        Text(title, style = serif(20, FontWeight.SemiBold).copy(textAlign = TextAlign.Center))
+        Spacer(Modifier.height(6.dp))
+        Text(message, style = serif(16).copy(color = Theme.inkSoft, textAlign = TextAlign.Center))
         if (onRetry != null) {
-            Spacer(Modifier.height(20.dp))
-            PrimaryButton("Try again", onClick = onRetry)
+            Spacer(Modifier.height(16.dp))
+            Text(
+                "Try again",
+                style = ui(16, FontWeight.SemiBold).copy(color = Theme.link),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Theme.tint)
+                    .clickable(onClick = onRetry)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            )
         }
     }
 }
 
+/** The older name: a title and the reason under it. */
 @Composable
-fun PrimaryButton(title: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier,
-        shape = RoundedCornerShape(10.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = Theme.accent,
-            contentColor = Theme.onAccent,
-            disabledContainerColor = Theme.accent.copy(alpha = 0.4f),
-            disabledContentColor = Theme.onAccent.copy(alpha = 0.6f),
-        ),
-    ) { Text(title, style = display(15).copy(color = Theme.onAccent)) }
+fun ErrorScreen(title: String, detail: String?, onRetry: (() -> Unit)? = null) =
+    LoadFailed(title = title, message = detail?.takeIf { it.isNotBlank() } ?: "Check your connection and try again.", onRetry = onRetry)
+
+/** A quiet empty state inside a section. */
+@Composable
+fun EmptyNote(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        style = serif(16).copy(color = Theme.inkSoft),
+        modifier = modifier.fillMaxWidth().lyceumCard(),
+    )
 }
 
 @Composable
-fun SecondaryButton(title: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    OutlinedButton(
-        onClick = onClick,
-        modifier = modifier,
-        shape = RoundedCornerShape(10.dp),
-        border = BorderStroke(1.dp, Theme.line),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = Theme.ink),
-    ) { Text(title, style = display(15).copy(color = Theme.ink)) }
+fun PrimaryButton(
+    title: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    loading: Boolean = false,
+    destructive: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val haptics = LocalHapticFeedback.current
+    val shape = RoundedCornerShape(12.dp)
+    val surface = when {
+        !enabled -> Modifier.clip(shape).background(Theme.tint)
+        destructive -> Modifier.clip(shape).background(Theme.dangerLine)
+        else -> Modifier.accentFill()
+    }
+    Box(
+        modifier
+            .fillMaxWidth()
+            .lyceumPress(12.dp, enabled = enabled && !loading) {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                onClick()
+            }
+            .then(surface)
+            .padding(vertical = 15.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (loading) {
+            CircularProgressIndicator(color = Theme.onAccent, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+        } else {
+            Text(
+                title,
+                style = ui(16, FontWeight.SemiBold).copy(
+                    color = if (enabled) (if (destructive) Color.White else Theme.onAccent) else Theme.inkSoft.copy(alpha = 0.8f),
+                ),
+            )
+        }
+    }
+}
+
+/**
+ * The quieter action beside a primary one: lettered and edged in the accent, so it
+ * reads as a button (not a field) on the light page.
+ */
+@Composable
+fun SecondaryButton(
+    title: String,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(12.dp)
+    Row(
+        modifier
+            .fillMaxWidth()
+            .lyceumPress(12.dp, onClick = onClick)
+            .clip(shape)
+            .background(Theme.button)
+            .border(1.dp, Theme.accent.copy(alpha = 0.55f), shape)
+            .padding(vertical = 15.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = Theme.accentText, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(title, style = ui(16, FontWeight.SemiBold).copy(color = Theme.accentText))
+    }
 }
 
 /**
  * The prompt shown where an account genuinely buys something — a saved score, a
- * place on the board. It says what signing in is for and offers to do it, rather
- * than being a dead end; the iOS app learned that the hard way when the result
- * screens carried "Sign in to save your score" with no way to act on it.
+ * place on the board. It says what signing in is for and offers to do it.
  */
 @Composable
 fun SignInPrompt(
@@ -204,10 +318,7 @@ fun SignInPrompt(
     onSignIn: () -> Unit,
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-        Text(
-            message,
-            style = serif(14).copy(color = Theme.inkSoft, textAlign = TextAlign.Center),
-        )
+        Text(message, style = serif(15).copy(color = Theme.inkSoft, textAlign = TextAlign.Center))
         Spacer(Modifier.height(10.dp))
         PrimaryButton(actionTitle, onClick = onSignIn)
     }
@@ -222,26 +333,41 @@ fun StatRow(label: String, value: String, valueColor: Color = Theme.ink) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, style = serif(15).copy(color = Theme.inkSoft), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(value, style = display(15).copy(color = valueColor))
+        Text(value, style = ui(15, FontWeight.SemiBold).copy(color = valueColor, fontFeatureSettings = "tnum"))
     }
 }
 
+/**
+ * App Store–style expandable body text: truncated to [lineLimit], with an inline
+ * "More" that expands it in place. The toggle only appears when the text overflows.
+ */
+@Composable
+fun ExpandableText(text: String, modifier: Modifier = Modifier, lineLimit: Int = 3) {
+    var expanded by remember(text) { mutableStateOf(false) }
+    var truncated by remember(text) { mutableStateOf(false) }
+    Column(modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text,
+            style = serif(16),
+            maxLines = if (expanded) Int.MAX_VALUE else lineLimit,
+            overflow = TextOverflow.Ellipsis,
+            onTextLayout = { r: TextLayoutResult -> if (!expanded) truncated = r.hasVisualOverflow },
+        )
+        if (truncated || expanded) {
+            Text(
+                if (expanded) "Show less" else "More",
+                style = ui(15, FontWeight.SemiBold).copy(color = Theme.link),
+                modifier = Modifier.clickable { expanded = !expanded },
+            )
+        }
+    }
+}
 
 /**
- * The close control on a running drill.
- *
- * A drill is a full-screen task with no navigation bar of its own, so without
- * this there is no way out but the system back gesture — and a first-time user
- * should not have to guess that. iOS puts an ✕ in the toolbar for the same
- * reason; system back still works alongside it.
+ * The close control on a running drill. A drill is a full-screen task, so without
+ * this there is no way out but the system back gesture; iOS puts an ✕ in the bar.
  */
 @Composable
 fun DrillCloseButton(onClose: () -> Unit, modifier: Modifier = Modifier) {
-    IconButton(onClick = onClose, modifier = modifier) {
-        Icon(
-            Icons.Filled.Close,
-            contentDescription = "Close drill",
-            tint = Theme.gold300,
-        )
-    }
+    Box(modifier) { ChromeDisc(Icons.Filled.Close, "Close drill", onClose) }
 }

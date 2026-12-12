@@ -1,94 +1,227 @@
 package com.timpsonlyceum.lyceum.ui.theme
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.timpsonlyceum.lyceum.R
 
-// Palette mirrors edu-web's globals.css and the iOS app's Theme.swift — a dark,
-// classical "lyceum" look: near-black crimson field, crimson surfaces, gold
-// accents, parchment text. Names are kept identical to the iOS side on purpose,
-// so a screen can be ported across without renaming a single colour.
-object Theme {
-    // Raw palette
-    val crimson950 = Color(0xFF0F0404)
-    val crimson900 = Color(0xFF190808)
-    val crimson800 = Color(0xFF2D1212)
-    val crimson700 = Color(0xFF4A1A1A)
-    val gold500 = Color(0xFFB8860B)
-    val gold400 = Color(0xFFCFA135)
-    val gold300 = Color(0xFFDDB954)
+// The design system, mirroring edu-ios Sources/Theme.swift and edu-web's
+// app/globals.css. Colors are roles, not hues, and every role has a light and a
+// dark value:
+//
+//   dark  = near-black crimson page, crimson cards, gold accents, parchment text
+//   light = warm paper page, white cards, crimson accents, gold only as ornament
+//
+// "Accent" (and the older names gold/gold300/…) is the ACCENT role: gold in dark
+// mode, crimson in light, because gold text on a light surface is unreadable.
+// `ornament` is the decorative gold that stays gold in both.
+//
+// The values read [ThemeState.dark], which is snapshot state: any composable or
+// draw block that reads a color recomposes/redraws when the appearance changes, so
+// call sites stay plain `Theme.ink` exactly as on iOS.
 
-    // Semantic aliases
-    val parchment = crimson950      // screen background
-    val card = crimson900           // surfaces / cards
-    val parchmentDeep = crimson800  // secondary surfaces / selection
-    val line = crimson700           // borders / dividers
-    val ink = Color(0xFFF5ECD8)     // primary text
-    val inkSoft = Color(0xFFC4AF8E) // secondary text
-    val crimson = gold300           // brand accent
-    val gold = gold500
-    val accent = gold500
-    val onAccent = crimson950
-    val success = Color(0xFF5CB85C)
-    val danger = Color(0xFFE06666)
+/** The reader's appearance choice, persisted. Same three options as iOS. */
+enum class Appearance(val label: String) {
+    System("System"), Light("Light"), Dark("Dark");
+
+    companion object {
+        const val KEY = "appearance"
+        fun from(raw: String?): Appearance = entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: System
+    }
 }
 
-// Brand fonts, the same TTFs the iOS app bundles: Cinzel for display, EB
-// Garamond for body.
-val Cinzel = FontFamily(Font(R.font.cinzel))
-val EBGaramond = FontFamily(Font(R.font.eb_garamond))
+object ThemeState {
+    /** True while the app is drawn dark. Set by [LyceumTheme]. */
+    var dark by mutableStateOf(true)
+        internal set
 
-/** Display face at an explicit size — the equivalent of iOS `.display(_:)`. */
-fun display(size: Int) = TextStyle(fontFamily = Cinzel, fontSize = size.sp)
+    /** The stored choice; [LyceumTheme] resolves System against the device. */
+    var appearance by mutableStateOf(Appearance.System)
+        private set
 
-/** Body face at an explicit size — the equivalent of iOS `.serif(_:)`. */
-fun serif(size: Int) = TextStyle(fontFamily = EBGaramond, fontSize = size.sp)
+    private var prefs: android.content.SharedPreferences? = null
 
-private val LyceumColors = darkColorScheme(
-    primary = Theme.gold300,
-    onPrimary = Theme.onAccent,
-    secondary = Theme.gold500,
-    background = Theme.parchment,
-    onBackground = Theme.ink,
-    surface = Theme.card,
-    onSurface = Theme.ink,
-    error = Theme.danger,
+    fun init(context: Context) {
+        prefs = context.getSharedPreferences("lyceum.settings", Context.MODE_PRIVATE)
+        appearance = Appearance.from(prefs?.getString(Appearance.KEY, null))
+    }
+
+    fun choose(choice: Appearance) {
+        appearance = choice
+        prefs?.edit()?.putString(Appearance.KEY, choice.name)?.apply()
+    }
+}
+
+private fun c(light: Long, dark: Long): Color = Color(if (ThemeState.dark) dark else light)
+
+object Theme {
+    // Surfaces
+    val page get() = c(0xFFF6F2EC, 0xFF0F0404)
+    val card get() = c(0xFFFFFDF9, 0xFF1A0909)
+    val tint get() = c(0xFFF0EAE1, 0xFF2D1212)       // tracks, table heads, quiet fills
+    val line get() = c(0xFFE2D7C6, 0xFF4A1A1A)       // borders, dividers
+    val strongLine get() = c(0xFFC2B29D, 0xFF6E2020)
+    val field get() = c(0xFFFFFFFF, 0xFF2D1212)      // text fields, unanswered choices
+    val button get() = c(0xFFFFFFFF, 0xFF4A1A1A)     // secondary button fill
+
+    // Text
+    val ink get() = c(0xFF1D1814, 0xFFF5ECD8)
+    val inkSoft get() = c(0xFF5A4F46, 0xFFC9B596)
+
+    // Accent (gold in dark, crimson in light)
+    val accent get() = c(0xFF7C1D1D, 0xFFB8860B)        // primary fill
+    val accentPressed get() = c(0xFF5E1414, 0xFFCFA135)
+    val link get() = c(0xFF8F2222, 0xFFCFA135)          // links, chevrons, icons
+    val accentText get() = c(0xFF8A1F1F, 0xFFDDB954)    // emphasised accent text
+    val onAccent get() = c(0xFFF6F2EC, 0xFF0F0404)      // text on an accent fill
+    val ornament get() = c(0xFFB8860B, 0xFFCFA135)      // decorative gold, both themes
+
+    // Status (brand-tuned, both themes)
+    val success get() = c(0xFF1B7A43, 0xFF86C595)
+    val successLine get() = c(0xFF2F8F55, 0xFF5FA872)
+    val successFill get() = c(0xFFE3F4E8, 0xFF16301E)
+    val warning get() = c(0xFF8A4B00, 0xFFEDA25A)       // mid-tier grades; orange-amber, clear of the gold accent
+    val warningFill get() = c(0xFFFDF3E1, 0xFF3A2A0C)
+    val danger get() = c(0xFFB42318, 0xFFE58A8A)
+    val dangerLine get() = c(0xFFC8341F, 0xFFD06464)
+    val dangerFill get() = c(0xFFFDEBE8, 0xFF3A1414)
+
+    // Fixed brand colors for artwork (medals, swatches) that must not flip.
+    val brandCrimson950 = Color(0xFF0F0404)
+    val brandCrimson900 = Color(0xFF1A0909)
+    val brandCrimson800 = Color(0xFF2D1212)
+    val brandGold = Color(0xFFDDB954)
+
+    // Older names, kept so every screen reads the same roles as on iOS.
+    val parchment get() = page
+    val parchmentDeep get() = tint
+    val gold get() = accent
+    val gold500 get() = accent
+    val gold400 get() = link
+    val gold300 get() = accentText
+    val crimson get() = accentText
+    val crimson950 get() = page
+    val crimson900 get() = card
+    val crimson800 get() = tint
+    val crimson700 get() = line
+    val white = Color.White
+
+    /** Grade tiers, same as the web: green ≥ 90, amber 70–89, red below, soft when there's no score. */
+    fun grade(pct: Double?): Color = when {
+        pct == null -> inkSoft
+        pct >= 90 -> success
+        pct >= 70 -> warning
+        else -> danger
+    }
+}
+
+// Type, mirroring the web and iOS:
+//   serif   = Source Serif 4, reading text and titles
+//   ui      = Inter, labels, metadata, buttons, chips, numbers
+//   display = Cinzel, section titles and the wordmark only (never small, never on buttons)
+// All three are variable fonts; each weight is an instance of the one file.
+
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+private fun variable(res: Int, weight: Int, style: FontStyle = FontStyle.Normal) = Font(
+    res, FontWeight(weight), style,
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
 )
 
-private val LyceumTypography = Typography(
-    bodyLarge = TextStyle(fontFamily = EBGaramond, fontSize = 16.sp, color = Theme.ink),
-    bodyMedium = TextStyle(fontFamily = EBGaramond, fontSize = 15.sp, color = Theme.ink),
-    titleLarge = TextStyle(fontFamily = Cinzel, fontSize = 22.sp, color = Theme.ink),
-    titleMedium = TextStyle(fontFamily = Cinzel, fontSize = 17.sp, color = Theme.ink),
-    labelLarge = TextStyle(fontFamily = Cinzel, fontSize = 14.sp, color = Theme.ink),
+private val weights = listOf(400, 500, 600, 700)
+
+val SourceSerif = FontFamily(
+    weights.map { variable(R.font.source_serif4, it) } +
+        weights.map { variable(R.font.source_serif4_italic, it, FontStyle.Italic) },
 )
+val Inter = FontFamily(weights.map { variable(R.font.inter, it) })
+val Cinzel = FontFamily(weights.map { variable(R.font.cinzel, it) })
+
+/** Kept for the notes WebView and anything that still names it. */
+val EBGaramond = SourceSerif
+
+/** Reading text and titles — iOS `.serif(_:_:)`. */
+fun serif(size: Number, weight: FontWeight = FontWeight.Normal) =
+    TextStyle(fontFamily = SourceSerif, fontSize = size.toFloat().sp, fontWeight = weight, color = Theme.ink)
+
+/** Labels, metadata, buttons, chips, numbers — iOS `.ui(_:_:)`. */
+fun ui(size: Number, weight: FontWeight = FontWeight.Normal) =
+    TextStyle(fontFamily = Inter, fontSize = size.toFloat().sp, fontWeight = weight, color = Theme.ink)
+
+/** Section titles and the wordmark only — iOS `.display(_:)` (always bold). */
+fun display(size: Number) =
+    TextStyle(fontFamily = Cinzel, fontSize = size.toFloat().sp, fontWeight = FontWeight.Bold, color = Theme.ink)
 
 @Composable
 fun LyceumTheme(content: @Composable () -> Unit) {
+    val system = isSystemInDarkTheme()
+    val dark = when (ThemeState.appearance) {
+        Appearance.System -> system
+        Appearance.Light -> false
+        Appearance.Dark -> true
+    }
+    // Set during composition (not in an effect) so the very first frame is right.
+    if (ThemeState.dark != dark) ThemeState.dark = dark
+
+    val colors = if (dark) darkColorScheme(
+        primary = Theme.accent, onPrimary = Theme.onAccent, secondary = Theme.link,
+        background = Theme.page, onBackground = Theme.ink, surface = Theme.card, onSurface = Theme.ink,
+        surfaceVariant = Theme.tint, onSurfaceVariant = Theme.inkSoft, outline = Theme.line, error = Theme.danger,
+    ) else lightColorScheme(
+        primary = Theme.accent, onPrimary = Theme.onAccent, secondary = Theme.link,
+        background = Theme.page, onBackground = Theme.ink, surface = Theme.card, onSurface = Theme.ink,
+        surfaceVariant = Theme.tint, onSurfaceVariant = Theme.inkSoft, outline = Theme.line, error = Theme.danger,
+    )
     MaterialTheme(
-        colorScheme = LyceumColors,
-        typography = LyceumTypography,
+        colorScheme = colors,
+        typography = Typography(
+            bodyLarge = serif(16),
+            bodyMedium = serif(15),
+            titleLarge = serif(22, FontWeight.Bold),
+            titleMedium = serif(17, FontWeight.SemiBold),
+            labelLarge = ui(14, FontWeight.SemiBold),
+        ),
         content = content,
     )
 }
 
-/** Standard card surface used throughout the app — the `lyceumCard()` modifier. */
-fun Modifier.lyceumCard(radius: Int = 12) = this
-    .clip(RoundedCornerShape(radius.dp))
-    .background(Theme.card)
-    .border(1.dp, Theme.line, RoundedCornerShape(radius.dp))
-    .padding(16.dp)
+/**
+ * Standard card surface: card fill, hairline border, and in light mode a soft
+ * lift — iOS `lyceumCard(padding:)`.
+ */
+fun Modifier.lyceumCard(padding: Dp = 16.dp, radius: Dp = 14.dp): Modifier {
+    val shape = RoundedCornerShape(radius)
+    return this
+        .then(if (!ThemeState.dark) Modifier.shadow(6.dp, shape, ambientColor = Color(0x124A2C14), spotColor = Color(0x184A2C14)) else Modifier)
+        .clip(shape)
+        .background(Theme.card)
+        .border(0.75.dp, Theme.line, shape)
+        .padding(padding)
+}
+
+/** Older signature (radius in Int dp). */
+fun Modifier.lyceumCard(radius: Int): Modifier = lyceumCard(radius = radius.dp)
