@@ -176,24 +176,24 @@
       "instruction": "Is each compound pronoun an object, or in apposition?  Name the word it goes with.",
       "answerInline": true,
       "items": [
-        "The children dressed themselves.",
-        "She herself opened the gate.",
-        "She saw herself in the mirror.",
-        "We ourselves built the fire.",
-        "The cat washed itself.",
-        "You yourselves must decide.",
-        "They laughed at themselves.",
-        "The king himself came."
+        "He cut himself on the glass.",
+        "Mary made the dress herself.",
+        "She kept the secret to herself.",
+        "They were proud of themselves.",
+        "We spoke with the governor himself.",
+        "You must see it yourself.",
+        "I bought the book for myself.",
+        "The house itself was not damaged."
       ],
       "answers": [
-        "object of *dressed*",
-        "apposition with *She*",
-        "object of *saw*",
-        "apposition with *We*",
-        "object of *washed*",
+        "object of *cut*",
+        "apposition with *Mary*",
+        "object of *to*",
+        "object of *of*",
+        "apposition with *governor*",
         "apposition with *You*",
-        "object of *at*",
-        "apposition with *king*"
+        "object of *for*",
+        "apposition with *house*"
       ]
     },
     {
