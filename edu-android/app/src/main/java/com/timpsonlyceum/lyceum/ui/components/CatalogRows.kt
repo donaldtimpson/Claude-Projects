@@ -1,20 +1,33 @@
 package com.timpsonlyceum.lyceum.ui.components
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -27,16 +40,25 @@ import com.timpsonlyceum.lyceum.net.AppConfig
 import com.timpsonlyceum.lyceum.ui.theme.Theme
 import com.timpsonlyceum.lyceum.ui.theme.display
 import com.timpsonlyceum.lyceum.ui.theme.serif
+import com.timpsonlyceum.lyceum.ui.theme.ui
+
+// Catalog rows — a port of edu-ios CatalogComponents.swift. These are codex rows:
+// they draw no card of their own and belong inside a [Codex] (divider inset 122dp,
+// which lines the hairline up with the text past the 96dp artwork).
 
 private val ThumbShape = RoundedCornerShape(8.dp)
 
 @Composable
-fun Thumb(url: String) {
+fun Thumb(url: String, modifier: Modifier = Modifier) {
     AsyncImage(
         model = url,
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        modifier = Modifier.size(width = 96.dp, height = 60.dp).clip(ThumbShape).background(Theme.parchmentDeep),
+        modifier = modifier
+            .size(width = 96.dp, height = 60.dp)
+            .clip(ThumbShape)
+            .background(Theme.tint)
+            .border(0.5.dp, Color.Black.copy(alpha = 0.08f), ThumbShape),
     )
 }
 
@@ -52,116 +74,166 @@ fun ComingSoonThumb() {
             .size(width = 96.dp, height = 60.dp)
             .clip(ThumbShape)
             .background(
-                Brush.linearGradient(listOf(Theme.crimson800, Theme.crimson900, Theme.crimson950))
+                Brush.linearGradient(listOf(Theme.brandCrimson800, Theme.brandCrimson900, Theme.brandCrimson950)),
             ),
         contentAlignment = Alignment.Center,
     ) {
         Box(
             Modifier.matchParentSize().padding(4.dp)
-                .border(1.dp, Theme.gold500.copy(alpha = 0.4f), RoundedCornerShape(6.dp))
+                .border(1.dp, Theme.brandGold.copy(alpha = 0.4f), RoundedCornerShape(6.dp)),
         )
         Text(
             "COMING\nSOON",
             style = display(10).copy(
-                color = Theme.gold300,
+                color = Theme.brandGold,
                 letterSpacing = 2.sp,
                 textAlign = TextAlign.Center,
+                lineHeight = 12.sp,
             ),
         )
     }
 }
 
+/** "Live": a course being taught now. A soft pulse, like a live broadcast. */
+@Composable
+fun LiveBadge(modifier: Modifier = Modifier) {
+    val pulse by rememberInfiniteTransition(label = "live").animateFloat(
+        initialValue = 1f, targetValue = 0.35f,
+        animationSpec = infiniteRepeatable(tween(1100), RepeatMode.Reverse),
+        label = "dot",
+    )
+    Row(
+        modifier
+            .clip(CircleShape)
+            .background(Theme.dangerFill)
+            .padding(horizontal = 8.dp, vertical = 3.dp)
+            .semantics(mergeDescendants = true) { contentDescription = "Live" },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Box(Modifier.size(6.dp).alpha(pulse).clip(CircleShape).background(Theme.danger))
+        Text("LIVE", style = ui(11, FontWeight.Bold).copy(color = Theme.danger, letterSpacing = 1.sp))
+    }
+}
+
+@Composable
+private fun RowChevron() {
+    Icon(
+        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+        contentDescription = null,
+        tint = Theme.inkSoft.copy(alpha = 0.6f),
+        modifier = Modifier.size(20.dp),
+    )
+}
+
 @Composable
 fun CourseRow(course: CourseListItem, highlight: String? = null, onClick: () -> Unit) {
-    LyceumCard(onClick = onClick, modifier = Modifier.testTag("courseRow")) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (course.videoCount == 0) ComingSoonThumb() else Thumb(course.thumbnailUrl)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
+    Row(
+        Modifier.lyceumRow(onClick = onClick).codexRow().testTag("courseRow"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (course.videoCount == 0) ComingSoonThumb() else Thumb(course.thumbnailUrl)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(
+                searchHighlighted(course.title, highlight),
+                style = serif(17, FontWeight.SemiBold).copy(color = Theme.ink),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    searchHighlighted(course.title, highlight),
-                    style = display(15).copy(color = Theme.ink, letterSpacing = 0.5.sp),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    if (course.videoCount == 0) "Coming soon" else "${course.videoCount} lectures",
+                    style = ui(13).copy(color = Theme.inkSoft),
+                    modifier = Modifier.weight(1f),
                 )
-                Spacer(Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        if (course.videoCount == 0) "Coming soon" else "${course.videoCount} lectures",
-                        style = serif(15).copy(color = Theme.inkSoft),
-                    )
-                    Spacer(Modifier.weight(1f))
-                    if (course.isCurrent) LivePill()
-                }
+                if (course.isCurrent) LiveBadge()
             }
         }
     }
 }
 
-/**
- * Category row — the same shape as [CourseRow] so the name stays crisp native
- * text, over the web's category artwork at /categories/<slug>.png.
- */
+/** Category row: same shape as [CourseRow] (artwork left, name + count right). */
 @Composable
 fun CategoryRow(category: CategoryItem, highlight: String? = null, onClick: () -> Unit) {
-    LyceumCard(onClick = onClick) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            AsyncImage(
-                model = AppConfig.assetUrl("/categories/${category.slug}.png"),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(width = 96.dp, height = 60.dp).clip(ThumbShape)
-                    .background(Theme.parchmentDeep),
+    Row(
+        Modifier.lyceumRow(onClick = onClick).codexRow(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        AsyncImage(
+            model = AppConfig.assetUrl("/categories/${category.slug}.png"),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.size(width = 96.dp, height = 60.dp).clip(ThumbShape).background(Theme.tint),
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                searchHighlighted(category.name, highlight),
+                style = serif(18, FontWeight.SemiBold).copy(color = Theme.ink),
             )
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
+            category.courseCount?.let { count ->
                 Text(
-                    searchHighlighted(category.name, highlight),
-                    style = display(16).copy(color = Theme.ink, letterSpacing = 0.5.sp),
+                    "$count course" + if (count == 1) "" else "s",
+                    style = ui(14).copy(color = Theme.inkSoft),
                 )
-                category.courseCount?.let { count ->
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        "$count course" + if (count == 1) "" else "s",
-                        style = serif(15).copy(color = Theme.inkSoft),
-                    )
-                }
             }
-            Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = Theme.gold400,
-            )
         }
+        RowChevron()
     }
 }
 
 /**
- * Lecture row — mirrors [CourseRow], with the lecture's duration where the course
- * has its lecture count, and the lecture number on the right so a student can see
- * which one they are on without reading the title.
+ * Lecture row: thumbnail, the lecture's label ("Lesson 3", from the server), title
+ * and duration, and a green check on the artwork once watched.
  */
 @Composable
-fun LectureRow(video: VideoListItem, highlight: String? = null, onClick: () -> Unit) {
-    LyceumCard(onClick = onClick, modifier = Modifier.testTag("lectureRow")) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Thumb(video.thumbnailUrl)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    searchHighlighted(video.title, highlight),
-                    style = display(15).copy(color = Theme.ink, letterSpacing = 0.5.sp),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (video.durationSeconds > 0) {
-                        Text(formatDuration(video.durationSeconds), style = serif(15).copy(color = Theme.inkSoft))
-                    }
-                    Spacer(Modifier.weight(1f))
-                    Text("${video.position + 1}", style = display(15).copy(color = Theme.gold400))
+fun LectureRow(
+    video: VideoListItem,
+    highlight: String? = null,
+    watched: Boolean = false,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier.lyceumRow(onClick = onClick).codexRow().testTag("lectureRow"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box {
+            Thumb(video.thumbnailUrl, Modifier.alpha(if (watched) 0.72f else 1f))
+            if (watched) {
+                Box(
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .offset(x = 5.dp, y = 5.dp)
+                        .size(19.dp)
+                        .clip(CircleShape)
+                        .background(Color.White)
+                        .semantics { contentDescription = "Watched" },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = Theme.successLine, modifier = Modifier.size(19.dp))
                 }
+            }
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            video.label?.let {
+                Text(
+                    it.uppercase(),
+                    style = ui(11, FontWeight.SemiBold).copy(color = Theme.accentText, letterSpacing = 0.9.sp),
+                )
+            }
+            Text(
+                searchHighlighted(displayTitle(video.title), highlight),
+                style = serif(16.5f, FontWeight.SemiBold).copy(color = Theme.ink),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (video.durationSeconds > 0) {
+                Text(
+                    formatDuration(video.durationSeconds),
+                    style = ui(12.5f).copy(color = Theme.inkSoft, fontFeatureSettings = "tnum"),
+                )
             }
         }
     }
