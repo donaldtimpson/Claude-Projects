@@ -52,16 +52,15 @@ fun NavGraphBuilder.lectureRoutes(nav: NavHostController, auth: AuthViewModel) {
             problemSetId = e.arguments?.getString("problemSetId").orEmpty(),
             nav = nav,
             onHomework = { hw, detail ->
-                // The assignment as iOS's AssignmentRoute carries it. The account area
-                // owns the assignment screen and its payload type; until that lands
-                // the payload is (assignment, courseId, courseTitle).
+                // The assignment as iOS's AssignmentRoute carries it (ProblemSetView
+                // passes the section name as the course title).
                 val assignment = AssignmentItem(
                     id = hw.id, kind = "problemSet", title = hw.title, points = hw.points,
                     dueAt = hw.dueAt, courseId = courseId, problemSetId = detail.id,
                     solutionsAvailable = detail.solutionsAvailable, lessonSlug = null,
                     submission = hw.submission,
                 )
-                nav.navigate(Routes.assignment(Triple(assignment, courseId, hw.sectionName)))
+                nav.navigate(Routes.assignment(AssignmentPayload(assignment, courseId, hw.sectionName)))
             },
         )
     }

@@ -28,7 +28,7 @@ import com.timpsonlyceum.lyceum.ui.theme.serif
 import com.timpsonlyceum.lyceum.ui.theme.ui
 import kotlinx.coroutines.launch
 
-private enum class ReviewPhase { Intro, Playing, Cleared }
+private enum class CourseReviewPhase { Intro, Playing, Cleared }
 
 /** A miss comes back this many questions later. */
 private const val REINSERT = 3
@@ -57,7 +57,7 @@ fun CourseReviewScreen(
     var failed by remember(courseId) { mutableStateOf(false) }
     var tick by remember(courseId) { mutableIntStateOf(0) }
 
-    var phase by remember(courseId) { mutableStateOf(ReviewPhase.Intro) }
+    var phase by remember(courseId) { mutableStateOf(CourseReviewPhase.Intro) }
     var endless by remember(courseId) { mutableStateOf(false) }
     var queue by remember(courseId) { mutableStateOf<List<Int>>(emptyList()) }
     var mastered by remember(courseId) { mutableStateOf<Set<Int>>(emptySet()) }
@@ -83,7 +83,7 @@ fun CourseReviewScreen(
         stumbles = 0
         streak = 0
         cardId++
-        phase = ReviewPhase.Playing
+        phase = CourseReviewPhase.Playing
     }
 
     fun reportCleared() {
@@ -114,7 +114,7 @@ fun CourseReviewScreen(
                 rest.addAll(pool.indices.shuffled())
             } else {
                 reportCleared()
-                phase = ReviewPhase.Cleared
+                phase = CourseReviewPhase.Cleared
             }
         }
         queue = rest
@@ -125,8 +125,8 @@ fun CourseReviewScreen(
         title = "Course Review",
         onBack = onBack,
         masthead = false,
-        actions = if (phase == ReviewPhase.Playing && pool.isNotEmpty()) {
-            listOf(ChromeAction(Icons.Filled.SportsScore, "End") { phase = ReviewPhase.Intro })
+        actions = if (phase == CourseReviewPhase.Playing && pool.isNotEmpty()) {
+            listOf(ChromeAction(Icons.Filled.SportsScore, "End") { phase = CourseReviewPhase.Intro })
         } else emptyList(),
     ) {
         when {
@@ -159,7 +159,7 @@ fun CourseReviewScreen(
                     .padding(16.dp),
             ) {
                 when (phase) {
-                    ReviewPhase.Intro -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    CourseReviewPhase.Intro -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         Text(title, style = serif(24, FontWeight.Bold).copy(color = Theme.ink, lineHeight = 30.sp))
                         val plusTest = if (pool.any { it.source == "Course Test" }) " plus the course test" else ""
                         Text(
@@ -170,7 +170,7 @@ fun CourseReviewScreen(
                         SecondaryButton("Endless mode", icon = Icons.Filled.AllInclusive) { start(true) }
                     }
 
-                    ReviewPhase.Playing -> queue.firstOrNull()?.let { i ->
+                    CourseReviewPhase.Playing -> queue.firstOrNull()?.let { i ->
                         val q = pool[i]
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text(
@@ -192,7 +192,7 @@ fun CourseReviewScreen(
                         }
                     }
 
-                    ReviewPhase.Cleared -> Column(
+                    CourseReviewPhase.Cleared -> Column(
                         Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -218,7 +218,7 @@ fun CourseReviewScreen(
                             endless = true
                             queue = pool.indices.shuffled()
                             cardId++
-                            phase = ReviewPhase.Playing
+                            phase = CourseReviewPhase.Playing
                         }
                     }
                 }
