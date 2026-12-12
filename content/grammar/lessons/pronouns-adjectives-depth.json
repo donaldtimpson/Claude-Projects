@@ -258,8 +258,8 @@
             [
               "I",
               "personal",
-              "the speaker",
-              "as the speaker",
+              "speaker",
+              "—",
               "first",
               "singular",
               "nominative — the subject",
@@ -268,15 +268,15 @@
             [
               "them",
               "personal",
-              "those spoken of",
-              "as those meant",
+              "spoken of",
+              "—",
               "third",
               "plural",
               "objective — object of *see*",
               "IX · VI"
             ]
           ],
-          "note": "The antecedents are understood.  The form shows person and number, not gender:  that is the gender of whoever is meant."
+          "note": "The antecedents are understood.  Gender (—) is not shown by the form:  it is the gender of whoever is meant."
         }
       ]
     },
@@ -298,8 +298,8 @@
             [
               "myself",
               "personal, compound",
-              "the speaker",
-              "as the speaker",
+              "speaker",
+              "—",
               "first",
               "singular",
               "nominative — in apposition with *I*",
@@ -330,8 +330,8 @@
             [
               "You",
               "personal",
-              "the one spoken to",
-              "as the hearer",
+              "spoken to",
+              "—",
               "second",
               "sing. or pl.",
               "nominative — a subject",
@@ -340,7 +340,7 @@
             [
               "he",
               "personal",
-              "the one spoken of",
+              "spoken of",
               "masculine",
               "third",
               "singular",
@@ -350,8 +350,8 @@
             [
               "my",
               "personal",
-              "the speaker",
-              "as the speaker",
+              "speaker",
+              "—",
               "first",
               "singular",
               "possessive — limits *friends*",
@@ -409,7 +409,7 @@
             [
               "He",
               "personal",
-              "the one spoken of",
+              "spoken of",
               "masculine",
               "third",
               "singular",
@@ -419,8 +419,8 @@
             [
               "thy",
               "personal",
-              "the one spoken to",
-              "as the hearer",
+              "spoken to",
+              "—",
               "second",
               "singular",
               "possessive — limits *money*",
@@ -429,8 +429,8 @@
             [
               "thee",
               "personal",
-              "the one spoken to",
-              "as the hearer",
+              "spoken to",
+              "—",
               "second",
               "singular",
               "objective — object of *for*",
@@ -745,8 +745,8 @@
             [
               "you",
               "personal",
-              "the one spoken to",
-              "as the hearer",
+              "spoken to",
+              "—",
               "second",
               "singular",
               "nominative — subject of *bought*",
@@ -786,7 +786,7 @@
             [
               "He",
               "personal",
-              "the one spoken of",
+              "spoken of",
               "masculine",
               "third",
               "singular",
@@ -907,7 +907,7 @@
             [
               "What",
               "interrogative",
-              "lawyer  (its subsequent)",
+              "lawyer (subsequent)",
               "masculine",
               "third",
               "singular",
