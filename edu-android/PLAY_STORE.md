@@ -10,11 +10,21 @@ paste. Nothing in here has been submitted: there is no Play developer account ye
 | --- | --- |
 | Signed upload bundle | `./gradlew bundleRelease` → `app/build/outputs/bundle/release/app-release.aab` |
 | Upload key | `~/.android-keys/lyceum-upload.jks` + `.properties` (password inside). **Not in git.** Back both files up somewhere safe (a password manager). |
-| Phone screenshots (1080×2160) | `store-screenshots/phone-*.png` (git-ignored, like the iOS set) |
-| Tablet screenshots | `store-screenshots/tablet-*.png` |
+| Phone screenshots (8, 1080×2160, dark, same order as the iOS set) | `store-screenshots/phone-*.png` (git-ignored, like the iOS set) |
 | App icon 512×512 | `store-screenshots/icon-512.png` |
 | Feature graphic 1024×500 | `store-screenshots/feature-1024x500.png` |
 | Privacy policy | `https://timpson-lyceum.vercel.app/privacy` — already covers the apps |
+
+To regenerate the screenshots: debug build on the `Lyceum_A` AVD (headless), dark
+mode (`adb shell cmd uimode night yes`), signed into the review account, then open
+each screen with `lyceum://` links (courses, a course scrolled to its lectures,
+Grammar Lesson 11's notes, drills, a drill's setup, a review card, dashboard,
+achievements) and crop 96 px off the top and 144 off the bottom of each
+1080×2400 capture. Tablet screenshots are optional on Play; the app runs full
+width on tablets, as iOS does on iPad.
+
+The release build is checked: signed (`jarsigner -verify`), and 12,000 random
+taps and swipes (`adb shell monkey`, network off) with no crash or ANR.
 
 **Every new upload needs a higher `versionCode`** in `app/build.gradle.kts`
 (1 → 2 → 3 …). `versionName` follows the iOS marketing version (now 1.1.0).
