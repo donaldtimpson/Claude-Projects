@@ -57,8 +57,8 @@ generators read the same file.
 ## Shared slides
 A slide used in many lessons lives once in `content/grammar/shared/<name>.json`; a lesson pulls it
 in with `{"type": "include", "ref": "<name>"}` (expanded by `shared.py` in both generators).
-`parts-of-speech` — the eight parts of speech as a `grid` around one example sentence — is meant
-to open each lesson from Lesson 11 on, as the second slide.
+`parts-of-speech` — the eight parts of speech as a `grid` around one example sentence — opens Lesson 11 as
+its second slide; include it elsewhere only where a review is wanted.
 
 ## Words-as-words (house rule)
 Any time the text *talks about* a word rather than *using* it (the use-mention
