@@ -28,4 +28,13 @@ enum AppConfig {
     static func assetURL(_ path: String) -> URL? {
         URL(string: baseURL + path)
     }
+
+    /// A category's plate. The five plates ship in the app (Resources/Categories):
+    /// the site serves /categories/*.png behind Vercel's bot challenge (HTTP 429 to
+    /// any non-browser client), so a fetched plate came back blank. A category added
+    /// later without a bundled plate still tries the site.
+    static func categoryImageURL(_ slug: String) -> URL? {
+        Bundle.main.url(forResource: "category-\(slug)", withExtension: "jpg")
+            ?? assetURL("/categories/\(slug).png")
+    }
 }

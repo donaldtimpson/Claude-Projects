@@ -24,4 +24,16 @@ object AppConfig {
 
     /** URL for a static asset served from the site root, e.g. "/categories/history.png". */
     fun assetUrl(path: String): String = baseUrl + path
+
+    /**
+     * A category's plate. The five plates ship in the app (assets/categories): the
+     * site serves its /categories plates behind Vercel's bot challenge (HTTP 429 to any
+     * non-browser client), so a fetched plate came back blank. A category added
+     * later without a bundled plate still tries the site.
+     */
+    fun categoryImage(slug: String): String =
+        if (slug in bundledCategories) "file:///android_asset/categories/$slug.jpg"
+        else assetUrl("/categories/$slug.png")
+
+    private val bundledCategories = setOf("history", "language", "mathematics", "philosophy", "science")
 }
