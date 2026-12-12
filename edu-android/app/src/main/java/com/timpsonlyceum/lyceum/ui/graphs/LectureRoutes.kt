@@ -45,7 +45,10 @@ fun NavGraphBuilder.lectureRoutes(nav: NavHostController, auth: AuthViewModel) {
             onBack = { nav.popBackStack() },
         )
     }
-    composable(Routes.PROBLEM_SET) { e ->
+    composable(
+        Routes.PROBLEM_SET,
+        arguments = listOf(navArgument("title") { type = NavType.StringType; nullable = true; defaultValue = null }),
+    ) { e ->
         val courseId = e.arguments?.getString("courseId").orEmpty()
         ProblemSetScreen(
             courseId = courseId,

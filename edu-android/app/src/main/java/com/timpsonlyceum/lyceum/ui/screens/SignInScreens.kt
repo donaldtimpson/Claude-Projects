@@ -272,9 +272,9 @@ fun AuthSheet(auth: AuthViewModel, reason: String? = null, onDismiss: () -> Unit
  * the form under an "Account" bar with a Not now — iOS `AuthSheet` as a page.
  */
 @Composable
-fun SignInScreen(auth: AuthViewModel, onDone: () -> Unit) {
+fun SignInScreen(auth: AuthViewModel, reason: String? = null, onDone: () -> Unit) {
     ChromeScreen("Account", leading = ChromeAction(Icons.Filled.Close, "Not now", onDone)) {
-        AuthView(auth, onDone = onDone)
+        AuthView(auth, reason = reason, onDone = onDone)
     }
 }
 

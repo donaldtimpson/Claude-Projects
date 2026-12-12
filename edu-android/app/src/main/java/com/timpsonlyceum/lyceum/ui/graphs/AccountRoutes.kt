@@ -3,6 +3,8 @@ package com.timpsonlyceum.lyceum.ui.graphs
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import com.timpsonlyceum.lyceum.auth.AuthViewModel
 import com.timpsonlyceum.lyceum.ui.NavPayloads
 import com.timpsonlyceum.lyceum.ui.Routes
@@ -15,7 +17,12 @@ import com.timpsonlyceum.lyceum.ui.screens.*
 fun NavGraphBuilder.accountRoutes(nav: NavHostController, auth: AuthViewModel) {
     composable(Routes.REVIEW) { ReviewScreen(auth) { nav.navigate(Routes.SIGN_IN) } }
     composable(Routes.PROGRESS) { ProgressScreen(auth, nav) }
-    composable(Routes.SIGN_IN) { SignInScreen(auth, onDone = { nav.popBackStack() }) }
+    composable(
+        Routes.SIGN_IN_PATTERN,
+        arguments = listOf(navArgument("reason") { type = NavType.StringType; nullable = true; defaultValue = null }),
+    ) { e ->
+        SignInScreen(auth, reason = e.arguments?.getString("reason"), onDone = { nav.popBackStack() })
+    }
     composable(Routes.SETTINGS) {
         SettingsScreen(
             auth,

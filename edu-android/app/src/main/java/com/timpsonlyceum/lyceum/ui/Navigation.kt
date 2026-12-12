@@ -77,11 +77,16 @@ object Routes {
     const val COURSE_REVIEW = "coursereview/{courseId}/{title}"
     fun courseReview(courseId: String, title: String) = "coursereview/$courseId/${title.encodeArg()}"
 
-    const val PROBLEM_SET = "problemset/{courseId}/{problemSetId}"
-    fun problemSet(courseId: String, id: String) = "problemset/$courseId/$id"
+    const val PROBLEM_SET = "problemset/{courseId}/{problemSetId}?title={title}"
+    /** [title] shows in the bar before the set loads, as iOS's ProblemSetRoute carries it. */
+    fun problemSet(courseId: String, id: String, title: String? = null) =
+        "problemset/$courseId/$id" + (title?.let { "?title=${it.encodeArg()}" } ?: "")
 
     // Account
+    /** Navigate here for the generic sign-in; [signIn] says why (iOS `AuthSheet(reason:)`). */
     const val SIGN_IN = "signin"
+    const val SIGN_IN_PATTERN = "signin?reason={reason}"
+    fun signIn(reason: String?) = SIGN_IN + (reason?.let { "?reason=${it.encodeArg()}" } ?: "")
     const val SETTINGS = "settings"
     const val ACHIEVEMENTS = "achievements"
     const val CLASS = "class/{sectionId}/{sectionName}/{courseTitle}"
@@ -104,8 +109,11 @@ object NavPayloads {
     @Synchronized fun get(key: String?): Any? = key?.let { map[it] }
 }
 
-fun String.encodeArg(): String = java.net.URLEncoder.encode(this, "UTF-8").replace("+", "%20")
-fun decodeArg(raw: String?): String = raw?.let { java.net.URLDecoder.decode(it, "UTF-8") }.orEmpty()
+/** Percent-encodes text for a route. Navigation decodes arguments itself. */
+fun String.encodeArg(): String = android.net.Uri.encode(this)
+/** A route argument as Navigation hands it over — already decoded, so not decoded again
+ *  (a second decode crashed on a literal "%" and turned "+" into a space). */
+fun decodeArg(raw: String?): String = raw.orEmpty()
 
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
 
