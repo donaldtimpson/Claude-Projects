@@ -126,6 +126,8 @@ fun LyceumApp() {
     // Replay any writes stranded from a previous offline session, once on launch.
     LaunchedEffect(Unit) { com.timpsonlyceum.lyceum.offline.WriteQueue.flush() }
 
+    val link by DeepLinks.pending.collectAsStateCompat()
+
     if (loading) {
         SplashScreen()
         return
@@ -145,6 +147,12 @@ fun LyceumApp() {
                 drillsRoutes(nav, auth)
             }
             CelebrationToast()
+        }
+        LaunchedEffect(link) {
+            link?.let {
+                DeepLinks.follow(nav, it)
+                DeepLinks.consumed()
+            }
         }
     }
 }

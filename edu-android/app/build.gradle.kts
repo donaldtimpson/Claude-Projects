@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -13,8 +15,24 @@ android {
         applicationId = "com.timpsonlyceum.lyceum"
         minSdk = 26
         targetSdk = 35
+        // Every Play upload needs a higher versionCode; versionName follows the
+        // iOS marketing version.
         versionCode = 1
-        versionName = "1.0.0"
+        versionName = "1.1.0"
+    }
+
+    // Release builds are signed with the upload key, kept outside the repo
+    // (~/.android-keys, see PLAY_STORE.md). Play App Signing holds the real key.
+    // Without the file, release builds come out unsigned (and Play would refuse them).
+    val uploadProps = File(System.getProperty("user.home"), ".android-keys/lyceum-upload.properties")
+    signingConfigs {
+        if (uploadProps.exists()) create("upload") {
+            val p = Properties().apply { uploadProps.inputStream().use { load(it) } }
+            storeFile = File(p.getProperty("storeFile"))
+            storePassword = p.getProperty("storePassword")
+            keyAlias = p.getProperty("keyAlias")
+            keyPassword = p.getProperty("keyPassword")
+        }
     }
 
     buildTypes {
@@ -22,6 +40,10 @@ android {
             isMinifyEnabled = false
         }
         release {
+            if (uploadProps.exists()) signingConfig = signingConfigs.getByName("upload")
+            // Left unshrunk on purpose: R8 would save little here, and a shrunk build
+            // can't be checked on a real device before release (kotlinx.serialization
+            // needs keep rules that only a device run would prove).
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
@@ -36,6 +58,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"

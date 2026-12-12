@@ -9,6 +9,7 @@ Both are validated against the app loaders' rules (>=2 distinct options, in-rang
 answer, unique ids) and emitted to every app that bundles them:
   edu-ios/Resources/Grammar/{lessons,grammar}.json     (Xcode bundles these)
   edu-web/lib/drills/grammar/data/{lessons,grammar}.json  (imported at build time)
+  edu-android/app/src/main/assets/drills/{lessons,grammar}.json  (bundled assets)
 
 Run from anywhere: `python3 tools/grammar/build_app_content.py`.
 """
@@ -30,6 +31,7 @@ CONTENT = ROOT / "content" / "grammar"
 TARGET_DIRS = [
     ROOT / "edu-ios" / "Resources" / "Grammar",
     ROOT / "edu-web" / "lib" / "drills" / "grammar" / "data",
+    ROOT / "edu-android" / "app" / "src" / "main" / "assets" / "drills",
 ]
 
 

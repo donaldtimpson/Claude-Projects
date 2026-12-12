@@ -34,9 +34,14 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(
             statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
+        intent?.data?.let { com.timpsonlyceum.lyceum.ui.DeepLinks.open(it) }
         setContent {
             LyceumTheme { com.timpsonlyceum.lyceum.ui.LyceumApp() }
         }
     }
-}
 
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        intent.data?.let { com.timpsonlyceum.lyceum.ui.DeepLinks.open(it) }
+    }
+}
