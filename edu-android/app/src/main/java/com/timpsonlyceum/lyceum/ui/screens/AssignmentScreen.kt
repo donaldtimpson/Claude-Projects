@@ -64,12 +64,7 @@ fun AssignmentScreen(
 
     // A lesson-drill homework runs full screen, as it does from the drills hub.
     activeDrill?.let { slug ->
-        val def = DrillEngine.drill(slug)
-        if (def != null) {
-            BackHandler { activeDrill = null }
-            DrillSetupAndRun(def, auth, onSignIn = { navigate(Routes.SIGN_IN) }) { activeDrill = null }
-            return
-        }
+        DrillCover(slug, auth, onDismiss = { activeDrill = null }, onSignIn = { activeDrill = null; navigate(Routes.SIGN_IN) })
     }
 
     // The title moves into the bar once the header has scrolled under it.

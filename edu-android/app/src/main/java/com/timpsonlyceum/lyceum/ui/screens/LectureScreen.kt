@@ -241,13 +241,7 @@ fun LectureScreen(
     // A lesson drill opened from the lecture covers it, as iOS's full-screen cover
     // does, so it behaves exactly like one opened from Practice Drills.
     activeDrill?.let { slug ->
-        val def = remember(slug) { DrillEngine.drill(slug) }
-        BackHandler { activeDrill = null }
-        if (def != null) {
-            Box(Modifier.fillMaxSize().background(Theme.page)) {
-                DrillSetupAndRun(def, auth, onSignIn = { nav.navigate(Routes.SIGN_IN) }) { activeDrill = null }
-            }
-        }
+        DrillCover(slug, auth, onDismiss = { activeDrill = null }, onSignIn = { activeDrill = null; nav.navigate(Routes.SIGN_IN) })
     }
 }
 

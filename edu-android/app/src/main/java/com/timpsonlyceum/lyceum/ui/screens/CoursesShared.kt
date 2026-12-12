@@ -34,16 +34,6 @@ import java.time.format.FormatStyle
 // CourseDetailView.swift). Names carry a "Course" prefix where another area may
 // port the same iOS component, so parallel ports can't collide.
 
-/**
- * Pulls a block up by [by], into the bottom of the block above it, and gives the
- * space back — the iOS `.padding(.top, -40)` that lets a card overlap a masthead.
- */
-fun Modifier.pullUp(by: Dp): Modifier = layout { measurable, constraints ->
-    val p = measurable.measure(constraints)
-    val dy = by.roundToPx()
-    layout(p.width, (p.height - dy).coerceAtLeast(0)) { p.place(0, -dy) }
-}
-
 /** "Nov 14, 2026" from an ISO-8601 timestamp. */
 fun formatIsoDate(iso: String): String = runCatching {
     DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)

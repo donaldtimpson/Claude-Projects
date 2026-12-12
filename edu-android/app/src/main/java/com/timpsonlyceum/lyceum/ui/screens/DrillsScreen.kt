@@ -116,13 +116,6 @@ fun DrillsScreen(
     }
 }
 
-/** Shift up by [by] and give that height back, so the next item follows on (iOS negative padding). */
-private fun Modifier.pullUp(by: Dp): Modifier = layout { m, c ->
-    val p = m.measure(c)
-    val dy = by.roundToPx()
-    layout(p.width, (p.height - dy).coerceAtLeast(0)) { p.place(0, -dy) }
-}
-
 @Composable
 private fun Browse(
     recents: List<DrillDef>,

@@ -309,18 +309,27 @@ fun SecondaryButton(
 
 /**
  * The prompt shown where an account genuinely buys something — a saved score, a
- * place on the board. It says what signing in is for and offers to do it.
+ * place on the board: a quiet line saying what signing in is for, and a link that
+ * does it — iOS `SignInPrompt`. "…save it" fits a result screen with a score on
+ * it; elsewhere pass an [actionTitle] such as "Sign in".
  */
 @Composable
 fun SignInPrompt(
     message: String,
-    actionTitle: String = "Sign in",
+    actionTitle: String = "Sign in to save it",
     onSignIn: () -> Unit,
 ) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-        Text(message, style = serif(15).copy(color = Theme.inkSoft, textAlign = TextAlign.Center))
-        Spacer(Modifier.height(10.dp))
-        PrimaryButton(actionTitle, onClick = onSignIn)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(message, style = ui(14).copy(color = Theme.inkSoft, textAlign = TextAlign.Center))
+        Text(
+            actionTitle,
+            style = ui(15, FontWeight.SemiBold).copy(color = Theme.link),
+            modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClick = onSignIn).padding(horizontal = 6.dp, vertical = 2.dp),
+        )
     }
 }
 

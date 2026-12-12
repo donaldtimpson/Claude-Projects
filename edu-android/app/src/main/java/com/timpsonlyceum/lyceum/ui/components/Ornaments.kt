@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
@@ -457,6 +458,16 @@ fun LeatherSearchField(
 /** Gold leaf at partial opacity (hairlines on leather). */
 fun giltBrush(alpha: Float): Brush =
     Brush.linearGradient(*Gilt.stops.map { it.first to it.second.copy(alpha = alpha) }.toTypedArray())
+
+/**
+ * Pulls a block up by [by], into the bottom of the block above it, and gives the
+ * space back — SwiftUI's `.padding(.top, -n)`, the card that overlaps a masthead.
+ */
+fun Modifier.pullUp(by: Dp): Modifier = layout { measurable, constraints ->
+    val p = measurable.measure(constraints)
+    val dy = by.roundToPx()
+    layout(p.width, (p.height - dy).coerceAtLeast(0)) { p.place(0, -dy) }
+}
 
 // MARK: - Codex (grouped list)
 
