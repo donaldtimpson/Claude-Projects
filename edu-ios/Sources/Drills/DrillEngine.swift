@@ -589,11 +589,11 @@ enum DrillCatalog {
     }
     private static func compDisplay(_ c: Comp) -> String {
         if c.coeff == 0 { return "0" }
-        if c.root == 1 { return "\(c.coeff)" }
+        if c.root == 1 { return neg(c.coeff) }
         let r = c.root == 2 ? "√2" : "√3"
         if c.coeff == 1 { return r }
         if c.coeff == -1 { return "−\(r)" }
-        return "\(c.coeff)\(r)"
+        return "\(neg(c.coeff))\(r)"
     }
 
     static let vectors = DrillDef(

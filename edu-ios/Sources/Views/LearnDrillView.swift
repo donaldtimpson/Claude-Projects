@@ -87,6 +87,15 @@ struct LearnDrillView: View {
                 header
                 ScrollView {
                     VStack(alignment: .leading, spacing: 22) {
+                        // The question itself: a grammar sentence or "Capital of …" is
+                        // the whole problem; map drills ask with the map alone.
+                        if !problem.prompt.isEmpty {
+                            Text(problem.prompt)
+                                .font(.ui(28, .bold))
+                                .foregroundStyle(Theme.ink)
+                                .frame(maxWidth: .infinity, alignment: .center)
+                                .padding(.top, 8)
+                        }
                         if let diagram = problem.diagram {
                             DrillDiagram(spec: diagram).frame(maxWidth: .infinity)
                         }
