@@ -202,27 +202,35 @@
       "rows": [
         {
           "label": "Pronoun",
-          "text": "A pronoun, and why?"
+          "text": "Is it a pronoun?"
         },
         {
           "label": "Class",
-          "text": "Personal, possessive, relative, or interrogative — and why?"
+          "text": "Personal, possessive, relative, or interrogative?"
         },
         {
           "label": "Antecedent",
-          "text": "What is its antecedent?  (Of an interrogative, its subsequent.)"
+          "text": "What does it stand for?  (An interrogative:  its subsequent.)"
         },
         {
-          "label": "Agreement",
-          "text": "Gender, person, and number?  Rule IX."
+          "label": "Gender",
+          "text": "Masculine, feminine, common, or neuter? — as its antecedent"
         },
         {
-          "label": "Declension",
-          "text": "Decline it.  (Not a possessive pronoun.)"
+          "label": "Person",
+          "text": "First, second, or third? — as its antecedent"
+        },
+        {
+          "label": "Number",
+          "text": "Singular or plural? — as its antecedent"
         },
         {
           "label": "Case",
-          "text": "Case, and why?  Rule."
+          "text": "Nominative, possessive, objective, or absolute? — by its own use"
+        },
+        {
+          "label": "Rule",
+          "text": "Rule IX for its agreement;  one of Rules I–VII for its case."
         }
       ]
     },
