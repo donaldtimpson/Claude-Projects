@@ -1,110 +1,299 @@
 package com.timpsonlyceum.lyceum.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.AttachFile
+import androidx.compose.material.icons.outlined.IosShare
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.timpsonlyceum.lyceum.auth.AuthViewModel
+import androidx.compose.ui.unit.sp
+import androidx.navigation.NavHostController
 import com.timpsonlyceum.lyceum.model.*
 import com.timpsonlyceum.lyceum.net.Repository
+import com.timpsonlyceum.lyceum.ui.Routes
 import com.timpsonlyceum.lyceum.ui.components.*
 import com.timpsonlyceum.lyceum.ui.theme.Theme
-import com.timpsonlyceum.lyceum.ui.theme.display
+import com.timpsonlyceum.lyceum.ui.theme.lyceumCard
 import com.timpsonlyceum.lyceum.ui.theme.serif
+import com.timpsonlyceum.lyceum.ui.theme.ui
 import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 /**
- * A problem set: the problems, and the worked solutions where they are released.
+ * A problem set — iOS `ProblemSetView`: problems with their worked solutions
+ * attached, matching the web page; each answer sits under the problem it answers,
+ * collapsed until asked for. An enrolled student sees a Homework banner per class
+ * that assigned it.
  *
- * The server does the pairing, so the split rules live in one place; "paired"
- * carries per-problem parts, "blocks" means the two halves didn't line up and
- * the solutions arrive as one appended lump.
+ * The server does the pairing, so the split rules live in one place: "paired"
+ * carries per-problem parts; otherwise the two halves didn't line up and arrive
+ * as whole documents.
  */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun ProblemSetScreen(courseId: String, problemSetId: String) {
-    var detail by remember(problemSetId) { mutableStateOf<ProblemSetDetail?>(null) }
-    var loading by remember(problemSetId) { mutableStateOf(true) }
-    var error by remember(problemSetId) { mutableStateOf<String?>(null) }
-    var showSolutions by remember(problemSetId) { mutableStateOf(false) }
+fun ProblemSetScreen(
+    courseId: String,
+    problemSetId: String,
+    nav: NavHostController? = null,
+    /** Opens a homework assignment; the account area owns that screen and its payload. */
+    onHomework: ((ProblemSetHomework, ProblemSetDetail) -> Unit)? = null,
+) {
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val uri = LocalUriHandler.current
 
-    LaunchedEffect(problemSetId) {
-        loading = true
+    var detail by remember(problemSetId) { mutableStateOf<ProblemSetDetail?>(null) }
+    var failed by remember(problemSetId) { mutableStateOf(false) }
+    var refreshing by remember(problemSetId) { mutableStateOf(false) }
+    var tick by remember(problemSetId) { mutableIntStateOf(0) }
+    var revealAll by remember(problemSetId) { mutableStateOf(false) }
+    var showBlockSolutions by remember(problemSetId) { mutableStateOf(false) }
+    var generatingPDF by remember(problemSetId) { mutableStateOf(false) }
+    var titleBottom by remember { mutableIntStateOf(0) }
+    val scroll = rememberScrollState()
+
+    suspend fun load() {
         runCatching { Repository.problemSet(courseId, problemSetId) }
-            .onSuccess { detail = it.problemSet; error = null }
-            .onFailure { error = it.message ?: "Couldn't reach the server." }
-        loading = false
+            .onSuccess { detail = it.problemSet; failed = false }
+            .onFailure { if (detail == null) failed = true }
     }
+    LaunchedEffect(problemSetId, tick) { load() }
 
     val d = detail
-    when {
-        loading -> LoadingScreen()
-        d == null -> ErrorScreen("Couldn't load", error)
-        else -> LazyColumn(
-            Modifier.fillMaxSize().background(Theme.parchment),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item {
-                Column {
-                    Text(d.title, style = display(20).copy(color = Theme.ink))
-                    Spacer(Modifier.height(4.dp))
-                    val bits = buildList {
-                        add("${d.points} points")
-                        if (d.extraCreditPoints > 0) add("${d.extraCreditPoints} extra credit")
+    ChromeScreen(
+        // The bar's title fills in once the page's own title has scrolled under it.
+        title = if (d != null && scroll.value > titleBottom) d.title else "",
+        onBack = nav?.let { { it.popBackStack(); Unit } },
+        masthead = false,
+        actions = if (d != null) listOf(
+            ChromeAction(Icons.Outlined.IosShare, "Share problem set as PDF") {
+                if (!generatingPDF) {
+                    generatingPDF = true
+                    NotesPrint.export(context, printableMarkdown(d), d.title) { generatingPDF = false }
+                }
+            },
+        ) else emptyList(),
+    ) {
+        when {
+            d != null -> PullToRefreshBox(
+                isRefreshing = refreshing,
+                onRefresh = { scope.launch { refreshing = true; load(); refreshing = false } },
+                modifier = Modifier.fillMaxSize().background(Theme.page),
+            ) {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(scroll)
+                        .chromeTopPadding()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    // Header
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.onGloballyPositioned { titleBottom = it.size.height },
+                        ) {
+                            Text(
+                                d.title,
+                                style = serif(24, FontWeight.Bold).copy(color = Theme.ink, lineHeight = 30.sp),
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            if (d.isTest == true) Pill("Test")
+                        }
+                        if (d.points > 0 || d.extraCreditPoints > 0) {
+                            var s = "${d.points} points"
+                            if (d.extraCreditPoints > 0) s += " · ${d.extraCreditPoints} extra credit"
+                            Text(s, style = ui(14).copy(color = Theme.inkSoft))
+                        }
+                        // A set follows a chapter, so it usually covers several lectures.
+                        val lectures = d.lectures.orEmpty()
+                        if (lectures.isNotEmpty()) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Eyebrow("Covers", modifier = Modifier.padding(top = 7.dp))
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    lectures.forEach { lecture ->
+                                        Text(
+                                            lecture.label ?: lecture.title,
+                                            style = ui(13, FontWeight.Medium).copy(color = Theme.ink),
+                                            modifier = Modifier
+                                                .lyceumPress(50.dp) { nav?.navigate(Routes.lecture(courseId, lecture.id)) }
+                                                .clip(CircleShape)
+                                                .background(Theme.field)
+                                                .border(1.dp, Theme.line, CircleShape)
+                                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                                                .semantics { contentDescription = lecture.title },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        d.attachmentUrl?.let { url ->
+                            Row(
+                                Modifier.lyceumPress(8.dp) { runCatching { uri.openUri(url) } },
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(Icons.Filled.AttachFile, contentDescription = null, tint = Theme.link, modifier = Modifier.size(18.dp))
+                                Text("Open attachment", style = ui(15, FontWeight.SemiBold).copy(color = Theme.link))
+                            }
+                        }
                     }
-                    Text(bits.joinToString(" · "), style = serif(14).copy(color = Theme.inkSoft))
-                }
-            }
 
-            if (d.solutionsAvailable) {
-                item {
-                    SecondaryButton(
-                        if (showSolutions) "Hide solutions" else "Show solutions",
-                        Modifier.fillMaxWidth(),
-                    ) { showSolutions = !showSolutions }
-                }
-            }
+                    d.homework.orEmpty().forEach { hw ->
+                        HomeworkBanner(hw) { onHomework?.invoke(hw, d) }
+                    }
 
-            d.content.problemsPreamble?.takeIf { it.isNotBlank() }?.let {
-                item { MathWebView(it) }
-            }
-
-            if (d.content.isPaired) {
-                val parts = d.content.parts.orEmpty()
-                items(parts, key = { it.key }) { part ->
-                    LyceumCard {
-                        Text(part.label, style = display(15).copy(color = Theme.gold400))
-                        Spacer(Modifier.height(6.dp))
-                        MathWebView(part.problem)
-                        if (showSolutions) {
-                            part.solution?.takeIf { it.isNotBlank() }?.let { sol ->
-                                Spacer(Modifier.height(10.dp))
-                                Text("Solution", style = display(14).copy(color = Theme.success))
-                                MathWebView(sol)
+                    val parts = d.content.parts
+                    if (d.content.isPaired && parts != null) {
+                        if (d.solutionsAvailable && parts.any { it.solution != null }) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(
+                                    if (revealAll) "▾ Hide all solutions" else "▸ Reveal all solutions",
+                                    style = ui(15, FontWeight.SemiBold).copy(color = Theme.link),
+                                    modifier = Modifier.lyceumPress(6.dp) { revealAll = !revealAll },
+                                )
+                                Text(
+                                    "Worked solutions for every problem.",
+                                    style = ui(13).copy(color = Theme.inkSoft),
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
+                        ProblemSetWebView(parts, d.content.problemsPreamble, revealAll)
+                    } else {
+                        // The two halves didn't line up server-side, so problems and
+                        // solutions arrive as whole documents.
+                        val body = d.content.body
+                        if (!body.isNullOrEmpty()) {
+                            MathWebView(body, Modifier.lyceumCard())
+                        } else {
+                            EmptyNote("See the attachment above for the problems.")
+                        }
+                        d.content.solution?.let { solution ->
+                            Text(
+                                if (showBlockSolutions) "▾ Hide solutions" else "▸ Show solutions",
+                                style = ui(15, FontWeight.SemiBold).copy(color = Theme.link),
+                                modifier = Modifier.lyceumPress(6.dp) { showBlockSolutions = !showBlockSolutions },
+                            )
+                            if (showBlockSolutions) {
+                                val gold = Theme.ornament
+                                MathWebView(
+                                    solution,
+                                    Modifier
+                                        .drawBehind { drawRect(gold, size = Size(3.dp.toPx(), size.height)) }
+                                        .padding(start = 14.dp),
+                                )
                             }
                         }
                     }
                 }
-            } else {
-                d.content.body?.takeIf { it.isNotBlank() }?.let { item { MathWebView(it) } }
-                if (showSolutions) {
-                    d.content.solution?.takeIf { it.isNotBlank() }?.let {
-                        item { SectionHeader("Solutions") }
-                        item { MathWebView(it) }
-                    }
-                }
             }
+
+            failed -> LoadFailed(
+                title = "Couldn't load this problem set",
+                modifier = Modifier.chromeTopPadding(),
+                onRetry = { failed = false; tick++ },
+            )
+
+            else -> LoadingScreen()
         }
     }
 }
+
+/** Flatten the set back to one Markdown document for the printable page. */
+private fun printableMarkdown(d: ProblemSetDetail): String {
+    val parts = d.content.parts
+    return if (d.content.isPaired && parts != null) buildString {
+        d.content.problemsPreamble?.takeIf { it.isNotEmpty() }?.let { append(it).append("\n\n") }
+        parts.forEach { part ->
+            append(part.problem).append("\n\n")
+            part.solution?.let { append("**Solution.** ").append(it).append("\n\n") }
+        }
+    } else buildString {
+        append(d.content.body.orEmpty())
+        d.content.solution?.let { append("\n\n## Solutions\n\n").append(it) }
+    }
+}
+
+/**
+ * "Homework" banner for an enrolled student: which class assigned it, when it's
+ * due, where they stand, and the way to turn it in.
+ */
+@Composable
+private fun HomeworkBanner(homework: ProblemSetHomework, onClick: () -> Unit) {
+    val (statusText, statusColor) = homeworkStatus(homework)
+    val gold = Theme.ornament
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .lyceumPress(12.dp, onClick = onClick)
+            .lyceumCard()
+            .drawBehind {
+                // The gold edge on the card's leading side (inside the card's 16dp padding box).
+                drawRoundRect(gold, topLeft = androidx.compose.ui.geometry.Offset(-16.dp.toPx(), -16.dp.toPx()),
+                    size = Size(4.dp.toPx(), size.height + 32.dp.toPx()), cornerRadius = CornerRadius(2.dp.toPx()))
+            },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Eyebrow("Homework", color = Theme.accentText)
+            var sub = "Assigned in ${homework.sectionName}"
+            homework.dueAt?.let { sub += " · due ${formatDueDate(it)}" }
+            Text(sub, style = ui(14).copy(color = Theme.inkSoft))
+            Text(statusText, style = ui(14, FontWeight.SemiBold).copy(color = statusColor))
+        }
+        Text(if (homework.submission == null) "Turn it in" else "View", style = ui(15, FontWeight.SemiBold).copy(color = Theme.link))
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Theme.link, modifier = Modifier.size(18.dp))
+    }
+}
+
+@Composable
+private fun homeworkStatus(hw: ProblemSetHomework): Pair<String, Color> {
+    val sub = hw.submission
+    if (sub != null) {
+        sub.score?.let { return "Graded: $it/${hw.points}" to Theme.ink }
+        return "Submitted, awaiting a grade" to Theme.success
+    }
+    val due = hw.dueAt?.let { runCatching { Instant.parse(it) }.getOrNull() }
+    if (due != null && due.isBefore(Instant.now())) return "Past due, not submitted" to Theme.danger
+    return "Not submitted yet" to Theme.inkSoft
+}
+
+/** "Dec 12, 2026, 3:00 PM" — iOS `formatDate(_, time: true)`. */
+private fun formatDueDate(iso: String): String = runCatching {
+    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+        .format(Instant.parse(iso).atZone(ZoneId.systemDefault()))
+}.getOrDefault("")

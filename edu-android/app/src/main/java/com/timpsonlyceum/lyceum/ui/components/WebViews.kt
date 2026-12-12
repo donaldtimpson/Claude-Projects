@@ -1,6 +1,7 @@
 package com.timpsonlyceum.lyceum.ui.components
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.graphics.Color as AndroidColor
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
@@ -14,6 +15,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.timpsonlyceum.lyceum.model.ProblemPart
+import com.timpsonlyceum.lyceum.net.AppConfig
+import com.timpsonlyceum.lyceum.ui.theme.ThemeState
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 
@@ -24,22 +28,24 @@ import kotlinx.serialization.json.Json
  * external https origin that matches the page's base URL — *not* youtube.com
  * itself, which is self-referential and comes back as error 152. This one value
  * is the difference between a working player and an opaque failure, which is why
- * it is spelled out rather than derived from AppConfig: pointing the app at a
- * dev server must not change the origin the player claims.
+ * it is the production site's origin rather than the API base: pointing the app
+ * at a dev server must not change the origin the player claims.
  */
-private const val EMBED_ORIGIN = "https://timpson-lyceum.vercel.app"
+private const val EMBED_ORIGIN = AppConfig.siteOrigin
 
 /**
- * A virtual https origin backed by the APK's assets, used for the notes page.
+ * A virtual https origin backed by the APK's assets, used for every Markdown page.
  *
- * The bundled brand fonts have to be same-origin with the page that asks for
- * them: a `file://` URL referenced from an `https` document is blocked, and
- * base64-inlining an 850 KB face into every note is worse. [WebViewAssetLoader]
- * serves `/assets/...` from the APK over this origin instead.
+ * The bundled faces (Source Serif 4, Inter) have to be same-origin with the page
+ * that asks for them: a `file://` URL referenced from an `https` document is
+ * blocked, and base64-inlining a megabyte face into every note is worse.
+ * [WebViewAssetLoader] serves `/assets/...` from the APK over this origin instead.
  */
 private const val ASSET_ORIGIN = "https://appassets.androidplatform.net"
 
 private val jsonEnc = Json
+
+internal fun jsString(s: String): String = jsonEnc.encodeToString(String.serializer(), s)
 
 /** Human-readable explanation of a YouTube IFrame Player API error code. */
 fun youtubeErrorMessage(code: Int): String = when (code) {
@@ -57,6 +63,9 @@ fun youtubeErrorMessage(code: Int): String = when (code) {
  * `<iframe src=…/embed>`, the same choice the iOS app made and for the same
  * reason: the bare embed frequently fails inside a system WebView with an
  * on-screen error that says nothing useful. Needs a network connection.
+ *
+ * [start] opens the film at that second (a transcript search hit's moment). The
+ * page loads once per video and start; recomposition never reloads it.
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -64,6 +73,7 @@ fun YouTubePlayer(
     videoId: String,
     modifier: Modifier = Modifier,
     onError: (Int) -> Unit = {},
+    start: Int? = null,
 ) {
     val currentOnError by rememberUpdatedState(onError)
 
@@ -82,18 +92,22 @@ fun YouTubePlayer(
                 webViewClient = WebViewClient()
                 addJavascriptInterface(object {
                     @JavascriptInterface
-                    fun onError(code: Int) { currentOnError(code) }
+                    fun onError(code: Int) { post { currentOnError(code) } }
                 }, "AndroidYT")
             }
         },
         update = { web ->
-            web.loadDataWithBaseURL(EMBED_ORIGIN, playerHtml(videoId), "text/html", "utf-8", null)
+            val key = "$videoId@${start ?: 0}"
+            if (web.tag != key) {
+                web.tag = key
+                web.loadDataWithBaseURL(EMBED_ORIGIN, playerHtml(videoId, start ?: 0), "text/html", "utf-8", null)
+            }
         },
         onRelease = { it.destroy() },
     )
 }
 
-private fun playerHtml(videoId: String): String = """
+private fun playerHtml(videoId: String, start: Int): String = """
 <!doctype html><html><head>
 <meta name='viewport' content='width=device-width, initial-scale=1'>
 <style>html,body{margin:0;background:#000;height:100%;overflow:hidden}
@@ -104,7 +118,7 @@ private fun playerHtml(videoId: String): String = """
 function onYouTubeIframeAPIReady(){
   new YT.Player('player',{
     width:'100%',height:'100%',videoId:'$videoId',
-    playerVars:{playsinline:1,rel:0,modestbranding:1,origin:'$EMBED_ORIGIN'},
+    playerVars:{playsinline:1,rel:0,modestbranding:1,start:$start,origin:'$EMBED_ORIGIN'},
     events:{
       onError:function(e){try{AndroidYT.onError(e.data)}catch(err){}}
     }
@@ -114,9 +128,8 @@ function onYouTubeIframeAPIReady(){
 """.trimIndent()
 
 /**
- * Renders a lecture note's Markdown + KaTeX and reports its content height back,
- * so it can size itself inside a scrolling parent instead of scrolling within a
- * scroll.
+ * Shared Markdown + KaTeX rendering for notes, quiz prompts, problem sets and the
+ * printable export — iOS `NoteWeb`, so none of them can drift apart.
  *
  * Uses `marked-katex-extension`, which tokenises `${'$'}…${'$'}` as math *before*
  * markdown escaping runs. Plain `marked` CommonMark-escapes ASCII punctuation
@@ -128,27 +141,125 @@ function onYouTubeIframeAPIReady(){
  * trailed at 0.16 the same markdown rendered clean on the site and red in the
  * app, because 0.16 rejects things 0.17 accepts.
  */
+internal object NoteWeb {
+    const val head = """
+<link rel='stylesheet' href='https://cdn.jsdelivr.net/npm/katex@0.17.0/dist/katex.min.css'>
+<script src='https://cdn.jsdelivr.net/npm/marked/marked.min.js'></script>
+<script src='https://cdn.jsdelivr.net/npm/katex@0.17.0/dist/katex.min.js'></script>
+<script src='https://cdn.jsdelivr.net/npm/marked-katex-extension@5/lib/index.umd.js'></script>
+"""
+
+    /** The app's faces, served from assets over [ASSET_ORIGIN]. */
+    const val fonts = """
+@font-face{font-family:'Source Serif 4';src:url('/assets/fonts/source_serif4.ttf') format('truetype');font-weight:200 900;font-style:normal;font-display:swap}
+@font-face{font-family:'Source Serif 4';src:url('/assets/fonts/source_serif4_italic.ttf') format('truetype');font-weight:200 900;font-style:italic;font-display:swap}
+@font-face{font-family:'Inter';src:url('/assets/fonts/inter.ttf') format('truetype');font-weight:100 900;font-style:normal;font-display:swap}
+"""
+
+    /**
+     * Content styling shared by notes, the syllabus, quiz prompts and problem sets:
+     * Source Serif 4 to read, Inter for subheads, and the app's light or dark
+     * colours. iOS switches with `prefers-color-scheme`; an Android WebView only
+     * reports that reliably with algorithmic darkening, so the palette is chosen
+     * here from the app's own appearance and the page reloads when it flips.
+     */
+    fun css(dark: Boolean): String {
+        val vars = if (dark)
+            ":root{--ink:#f5ecd8;--soft:#c9b596;--rule:#4a1a1a;--tint:#2d1212;--accent:#ddb954;--link:#cfa135;--ornament:#cfa135;--card:#1a0909}"
+        else
+            ":root{--ink:#1d1814;--soft:#5a4f46;--rule:#ddd2c3;--tint:#f0eae1;--accent:#8a1f1f;--link:#8f2222;--ornament:#b8860b;--card:#ffffff}"
+        return fonts + vars + """
+html,body{margin:0;background:transparent;color:var(--ink);-webkit-text-size-adjust:100%}
+body{font:17px/1.6 'Source Serif 4',Georgia,serif;padding:2px}
+p,li{margin:.55em 0}
+h1{font-size:20px;font-weight:700;margin:1em 0 .4em}
+h2{font:600 13px/1.4 'Inter',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);margin:1.6em 0 .5em}
+h3{font-size:17px;font-weight:600;margin:1.2em 0 .3em}
+h1:first-child,h2:first-child,h3:first-child{margin-top:0}
+strong{font-weight:650}
+a{color:var(--link)}
+code{background:var(--tint);padding:1px 4px;border-radius:4px;font-size:.9em}
+pre{background:var(--tint);padding:10px;border-radius:8px;overflow-x:auto}
+blockquote{margin:.8em 0;padding-left:12px;border-left:3px solid var(--ornament);color:var(--soft)}
+hr{border:0;border-top:1px solid var(--rule);margin:1.2em 0}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:15px;display:block;overflow-x:auto}
+th,td{border-bottom:1px solid var(--rule);padding:7px 10px;text-align:left;vertical-align:top}
+th{font:600 13px 'Inter',sans-serif}
+td{color:var(--soft)}
+.katex{font-size:1.06em;color:var(--ink)}
+.katex-display{overflow-x:auto;overflow-y:hidden;max-width:100%;padding-bottom:4px}
+"""
+    }
+
+    /**
+     * Renders the JSON-encoded markdown [payload] into #c, then reports the content
+     * height to the named JavaScript interface once fonts have settled. [pre] runs
+     * before parsing (the printable page sets its title). `throwOnError:false`
+     * keeps one bad equation from blanking the whole note.
+     */
+    fun script(payload: String, handler: String, delayMs: Int, pre: String = ""): String = """
+<script>
+var md=$payload;
+$pre
+try{marked.use(markedKatex({throwOnError:false,nonStandard:true}));document.getElementById('c').innerHTML=marked.parse(md);}
+catch(e){document.getElementById('c').textContent=md;}
+window.addEventListener('load',function(){setTimeout(function(){try{$handler.setHeight(document.body.scrollHeight)}catch(err){}},$delayMs);});
+</script>
+"""
+}
+
+
+/**
+ * Whether a content WebView may draw. A note or problem set can be many thousand
+ * pixels tall, and while its screen fades in or out of a navigation transition
+ * the WebView's GL functor is drawn into an offscreen layer that size — which
+ * the render thread can't allocate, and it crashes (SIGSEGV in
+ * GLFunctorDrawable). Navigation caps a transitioning entry at STARTED, so the
+ * page is drawn only while its screen is RESUMED; it is kept (INVISIBLE, not
+ * removed) so nothing reloads and an opened solution stays open.
+ */
+@Composable
+internal fun webContentVisible(): Boolean {
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val state by lifecycle.currentStateFlow.collectAsState()
+    return state.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+}
+
+/** A WebView that serves `/assets/` from the APK over [ASSET_ORIGIN]. */
 @SuppressLint("SetJavaScriptEnabled")
+internal fun assetWebView(context: Context): WebView = WebView(context).apply {
+    settings.javaScriptEnabled = true
+    setBackgroundColor(AndroidColor.TRANSPARENT)
+    isVerticalScrollBarEnabled = false
+    isHorizontalScrollBarEnabled = false
+    val loader = WebViewAssetLoader.Builder()
+        .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(context))
+        .build()
+    webViewClient = object : WebViewClient() {
+        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+            loader.shouldInterceptRequest(request.url)
+    }
+}
+
+internal fun WebView.loadAssetPage(html: String) =
+    loadDataWithBaseURL("$ASSET_ORIGIN/assets/page.html", html, "text/html", "utf-8", null)
+
+/**
+ * Renders Markdown + KaTeX math (the same `${'$'}…${'$'}` / `${'$'}${'$'}…${'$'}${'$'}`
+ * content as the web app) and sizes itself to its content, so it sits inside a
+ * scrolling parent instead of scrolling within a scroll. Follows the app's light
+ * or dark appearance.
+ */
 @Composable
 fun MathWebView(markdown: String, modifier: Modifier = Modifier) {
     var height by remember(markdown) { mutableIntStateOf(240) }
+    val dark = ThemeState.dark
+    val visible = webContentVisible()
 
     AndroidView(
         modifier = modifier.fillMaxWidth().height(height.dp),
         factory = { context ->
-            WebView(context).apply {
-                settings.javaScriptEnabled = true
-                setBackgroundColor(AndroidColor.TRANSPARENT)
-                isVerticalScrollBarEnabled = false
-                val loader = WebViewAssetLoader.Builder()
-                    .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(context))
-                    .build()
-                webViewClient = object : WebViewClient() {
-                    override fun shouldInterceptRequest(
-                        view: WebView,
-                        request: WebResourceRequest,
-                    ): WebResourceResponse? = loader.shouldInterceptRequest(request.url)
-                }
+            assetWebView(context).apply {
                 addJavascriptInterface(object {
                     @JavascriptInterface
                     fun setHeight(px: Int) {
@@ -158,49 +269,135 @@ fun MathWebView(markdown: String, modifier: Modifier = Modifier) {
             }
         },
         update = { web ->
-            web.loadDataWithBaseURL(
-                "$ASSET_ORIGIN/assets/note.html", noteHtml(markdown), "text/html", "utf-8", null,
-            )
+            web.visibility = if (visible) android.view.View.VISIBLE else android.view.View.INVISIBLE
+            val key = "$dark|$markdown"
+            if (web.tag != key) {
+                web.tag = key
+                web.loadAssetPage(noteHtml(markdown, dark))
+            }
         },
         onRelease = { it.destroy() },
     )
 }
 
-private fun noteHtml(markdown: String): String {
-    val payload = jsonEnc.encodeToString(String.serializer(), markdown)
+private fun noteHtml(markdown: String, dark: Boolean): String = """
+<!doctype html><html><head>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+${NoteWeb.head}
+<style>${NoteWeb.css(dark)}</style></head>
+<body><div id='c'></div>
+${NoteWeb.script(jsString(markdown), "AndroidNote", 250)}
+</body></html>
+"""
+
+/**
+ * A whole problem set — problems with their worked solutions attached — in ONE
+ * WebView, as on iOS: each solution is a `<details>` under its problem, so the set
+ * costs one page and one KaTeX load, and "reveal all" is a one-line JS call that
+ * leaves any solution the student opened by hand alone until it's flipped.
+ */
+@Composable
+fun ProblemSetWebView(
+    parts: List<ProblemPart>,
+    problemsPreamble: String?,
+    revealAll: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    var height by remember(parts) { mutableIntStateOf(400) }
+    val dark = ThemeState.dark
+    val signature = parts.joinToString("|") { it.key } + "|$dark"
+    val visible = webContentVisible()
+
+    AndroidView(
+        modifier = modifier.fillMaxWidth().height(height.dp),
+        factory = { context ->
+            assetWebView(context).apply {
+                addJavascriptInterface(object {
+                    @JavascriptInterface
+                    fun setHeight(px: Int) {
+                        post { height = px + 6 }
+                    }
+                }, "AndroidPS")
+            }
+        },
+        update = { web ->
+            web.visibility = if (visible) android.view.View.VISIBLE else android.view.View.INVISIBLE
+            val state = (web.tag as? PsState) ?: PsState().also { web.tag = it }
+            if (state.signature != signature) {
+                state.signature = signature
+                state.revealAll = revealAll
+                web.loadAssetPage(problemSetHtml(parts, problemsPreamble, dark, revealAll))
+            } else if (state.revealAll != revealAll) {
+                state.revealAll = revealAll
+                web.evaluateJavascript("setAll(${if (revealAll) "true" else "false"})", null)
+            }
+        },
+        onRelease = { it.destroy() },
+    )
+}
+
+private class PsState(var signature: String? = null, var revealAll: Boolean = false)
+
+private fun problemSetHtml(parts: List<ProblemPart>, preamble: String?, dark: Boolean, openAll: Boolean): String {
+    val blocks = parts.mapIndexed { idx, part ->
+        val cls = if (part.isSection) "part section" else "part"
+        val sol = part.solution?.let {
+            "<details class='sol'${if (openAll) " open" else ""}><summary><span class='show'>Show</span><span class='hide'>Hide</span> solution ${escapeHtml(part.label)}</summary>" +
+                "<div class='solbody'><div class='eyebrow'>Solution</div><div data-md='s$idx'></div></div></details>"
+        } ?: ""
+        "<div class='$cls'><div data-md='p$idx'></div>$sol</div>"
+    }.joinToString("")
+
+    val payloads = buildList {
+        parts.forEachIndexed { idx, part ->
+            add("p$idx:${jsString(part.problem)}")
+            part.solution?.let { add("s$idx:${jsString(it)}") }
+        }
+        if (!preamble.isNullOrEmpty()) add("pre:${jsString(preamble)}")
+    }
+    val preambleDiv = if (!preamble.isNullOrEmpty()) "<div class='preamble' data-md='pre'></div>" else ""
+    val shadow = if (dark) "" else ".part{box-shadow:0 1px 2px rgba(60,40,20,.05),0 2px 8px rgba(60,40,20,.04)}"
+
     return """
 <!doctype html><html><head>
 <meta name='viewport' content='width=device-width, initial-scale=1'>
-<link rel='stylesheet' href='https://cdn.jsdelivr.net/npm/katex@0.17.0/dist/katex.min.css'>
-<script src='https://cdn.jsdelivr.net/npm/marked/marked.min.js'></script>
-<script src='https://cdn.jsdelivr.net/npm/katex@0.17.0/dist/katex.min.js'></script>
-<script src='https://cdn.jsdelivr.net/npm/marked-katex-extension@5/lib/index.umd.js'></script>
+${NoteWeb.head}
 <style>
-/* The brand faces, served from assets. iOS gets EB Garamond via the system
-   Georgia fallback; Android has neither, so without this the notes render in
-   whatever default serif the WebView picks and stop matching the app around
-   them. loadDataWithBaseURL keeps an https base URL, so these are absolute
-   the page is served from a virtual asset origin so these stay same-origin. */
-@font-face{font-family:'EB Garamond';src:url('/assets/fonts/eb_garamond.ttf') format('truetype');font-display:swap}
-@font-face{font-family:'Cinzel';src:url('/assets/fonts/cinzel.ttf') format('truetype');font-display:swap}
-html,body{margin:0;background:transparent;color:#f5ecd8;
-font:17px/1.6 'EB Garamond',Georgia,serif;padding:2px}
-h1,h2,h3{color:#cfa135;font-family:'Cinzel','EB Garamond',Georgia,serif}
-h2{font-size:20px} h3{font-size:17px}
-a{color:#ddb954}
-code{background:#2d1212;color:#e8cb7e;padding:1px 4px;border-radius:4px}
-pre{background:#2d1212;padding:10px;border-radius:8px;overflow-x:auto}
-.katex{color:#f5ecd8}
-.katex-display{overflow-x:auto;overflow-y:hidden}</style></head>
-<body><div id='c'></div>
+${NoteWeb.css(dark)}
+body{padding:1px 0}
+.preamble{margin-bottom:14px;color:var(--soft)}
+.part{border:1px solid var(--rule);background:var(--card);border-radius:12px;padding:2px 16px 14px;margin:0 0 16px}
+$shadow
+.part.section{border-color:var(--ornament);margin-top:26px}
+details.sol{margin-top:4px}
+details.sol summary{cursor:pointer;list-style:none;display:inline-block;font:600 15px/1.2 'Inter',sans-serif;color:var(--link);padding:6px 0;-webkit-tap-highlight-color:transparent}
+details.sol summary::before{content:'▸';display:inline-block;width:1.1em}
+details[open].sol summary::before{content:'▾'}
+details.sol summary::-webkit-details-marker{display:none}
+details.sol .hide{display:none} details[open].sol .show{display:none} details[open].sol .hide{display:inline}
+.solbody{border-left:3px solid var(--ornament);padding:2px 0 2px 14px;margin-top:8px}
+.eyebrow{font:600 12px/1.4 'Inter',sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--soft);margin-top:6px}
+</style></head>
+<body><div id='c'>$preambleDiv$blocks</div>
 <script>
-var md=$payload;
-try{marked.use(markedKatex({throwOnError:false,nonStandard:true}));document.getElementById('c').innerHTML=marked.parse(md);}
-catch(e){document.getElementById('c').textContent=md;}
-window.addEventListener('load',function(){setTimeout(function(){
-  try{AndroidNote.setHeight(document.body.scrollHeight)}catch(err){}
-},250);});
+var MD={${payloads.joinToString(",")}};
+try{
+  marked.use(markedKatex({throwOnError:false,nonStandard:true}));
+  document.querySelectorAll('[data-md]').forEach(function(el){
+    var k=el.getAttribute('data-md');
+    if(MD[k]!==undefined) el.innerHTML=marked.parse(MD[k]);
+  });
+}catch(e){}
+function post(){try{AndroidPS.setHeight(document.body.scrollHeight)}catch(err){}}
+function setAll(open){
+  document.querySelectorAll('details.sol').forEach(function(d){d.open=open;});
+  setTimeout(post,60);
+}
+document.addEventListener('toggle',function(){setTimeout(post,60);},true);
+window.addEventListener('load',function(){setTimeout(post,250);});
 </script>
 </body></html>
-""".trimIndent()
+"""
 }
+
+private fun escapeHtml(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")

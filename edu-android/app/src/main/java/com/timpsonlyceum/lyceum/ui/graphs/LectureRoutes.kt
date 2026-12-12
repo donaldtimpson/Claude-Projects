@@ -1,20 +1,15 @@
 package com.timpsonlyceum.lyceum.ui.graphs
 
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.timpsonlyceum.lyceum.auth.AuthViewModel
-import com.timpsonlyceum.lyceum.ui.NavPayloads
+import com.timpsonlyceum.lyceum.model.AssignmentItem
 import com.timpsonlyceum.lyceum.ui.Routes
 import com.timpsonlyceum.lyceum.ui.decodeArg
 import com.timpsonlyceum.lyceum.ui.screens.*
-import com.timpsonlyceum.lyceum.ui.components.LoadFailed
 
 // A lecture and the work around it: the lecture (video, notes, quiz), the course
 // test, the course review, and a problem set.
@@ -28,6 +23,8 @@ fun NavGraphBuilder.lectureRoutes(nav: NavHostController, auth: AuthViewModel) {
             videoId = e.arguments?.getString("videoId").orEmpty(),
             auth = auth,
             nav = nav,
+            // A transcript search hit opens the film at its moment.
+            startSeconds = e.arguments?.getString("start")?.toIntOrNull(),
         )
     }
     composable(Routes.COURSE_TEST) { e ->
@@ -36,15 +33,36 @@ fun NavGraphBuilder.lectureRoutes(nav: NavHostController, auth: AuthViewModel) {
             title = decodeArg(e.arguments?.getString("title")),
             auth = auth,
             onSignIn = { nav.navigate(Routes.SIGN_IN) },
+            onBack = { nav.popBackStack() },
         )
     }
     composable(Routes.COURSE_REVIEW) { e ->
-        Text(decodeArg(e.arguments?.getString("title"))) // TODO(lecture agent): CourseReviewScreen
+        CourseReviewScreen(
+            courseId = e.arguments?.getString("courseId").orEmpty(),
+            title = decodeArg(e.arguments?.getString("title")),
+            auth = auth,
+            onSignIn = { nav.navigate(Routes.SIGN_IN) },
+            onBack = { nav.popBackStack() },
+        )
     }
     composable(Routes.PROBLEM_SET) { e ->
+        val courseId = e.arguments?.getString("courseId").orEmpty()
         ProblemSetScreen(
-            courseId = e.arguments?.getString("courseId").orEmpty(),
+            courseId = courseId,
             problemSetId = e.arguments?.getString("problemSetId").orEmpty(),
+            nav = nav,
+            onHomework = { hw, detail ->
+                // The assignment as iOS's AssignmentRoute carries it. The account area
+                // owns the assignment screen and its payload type; until that lands
+                // the payload is (assignment, courseId, courseTitle).
+                val assignment = AssignmentItem(
+                    id = hw.id, kind = "problemSet", title = hw.title, points = hw.points,
+                    dueAt = hw.dueAt, courseId = courseId, problemSetId = detail.id,
+                    solutionsAvailable = detail.solutionsAvailable, lessonSlug = null,
+                    submission = hw.submission,
+                )
+                nav.navigate(Routes.assignment(Triple(assignment, courseId, hw.sectionName)))
+            },
         )
     }
 }
