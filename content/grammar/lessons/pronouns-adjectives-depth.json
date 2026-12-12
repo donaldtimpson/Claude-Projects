@@ -442,22 +442,31 @@
     },
     {
       "type": "practice",
-      "heading": "Practice — The Personal Pronouns",
+      "heading": "Practice — The Personal Pronouns  (Set 1)",
       "instruction": "Tell the person, number, and case of each personal pronoun —  person:  first, second, third   ·   number:  singular, plural   ·   case:  nominative, possessive, objective.",
       "items": [
         "I saw them in their carriage.",
         "Thou art the man.",
         "Your father knows us.",
-        "He himself hid your slate.",
-        "Where shall I see him?  angels tell me where.",
-        "You know him;  he is near you;  point him out.",
-        "Shall I see glories beaming from his brow, / Or trace his footsteps by the rising flowers?"
+        "He himself hid your slate."
       ],
       "answers": [
         "I — first, sing., nom.;  them — third, pl., obj.;  their — third, pl., poss.",
         "Thou — second, sing., nom.",
         "Your — second, sing. or pl., poss.;  us — first, pl., obj.",
-        "He, himself — third, sing., nom.;  your — second, sing. or pl., poss.",
+        "He, himself — third, sing., nom.;  your — second, sing. or pl., poss."
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — The Personal Pronouns  (Set 2)",
+      "instruction": "Tell the person, number, and case of each personal pronoun —  person:  first, second, third   ·   number:  singular, plural   ·   case:  nominative, possessive, objective.",
+      "items": [
+        "Where shall I see him?  angels tell me where.",
+        "You know him;  he is near you;  point him out.",
+        "Shall I see glories beaming from his brow, / Or trace his footsteps by the rising flowers?"
+      ],
+      "answers": [
         "I — first, sing., nom.;  him — third, sing., obj.;  me — first, sing., obj.",
         "You — second, sing. or pl., nom.;  him — third, sing., obj. (twice);  he — third, sing., nom.;  you — second, sing. or pl., obj.",
         "I — first, sing., nom.;  his — third, sing., poss. (twice)"
@@ -1033,11 +1042,11 @@
       "type": "concept",
       "heading": "Comparison",
       "bullets": [
-        "Comparison is a variation of the adjective to express different degrees of quality:  rich, richer, richest.  Three degrees:  Positive, Comparative, Superlative.",
-        "Positive — the simple quality, or an equal degree:  “an **old** man”;  “She is as **good** as she is beautiful.”",
+        "Comparison is a variation of the adjective to express different degrees of quality:  rich (positive), richer (comparative), richest (superlative).",
+        "Positive — the simple quality, or an equal degree:  “an **old** man”;  “as **tall** as his father.”",
         "Comparative — to one of two objects, a higher or lower degree:  “Charles is **more studious** than Mary.”",
         "Superlative — to one of more than two, the highest or lowest degree:  “the **least fertile** farm in the township.”",
-        "Rem. — *-ish*, *rather*, *somewhat* express a small amount of the quality, still in the positive:  saltish, rather warm."
+        "Rem. — *-ish*, *rather*, *somewhat* express a small amount, still positive:  saltish, rather warm."
       ]
     },
     {
@@ -1051,13 +1060,13 @@
         },
         {
           "label": "-y, -ow, -le",
-          "text": "Many of two syllables also take *er*, *est* — *y* after a consonant becomes *i*.",
+          "text": "Many of two syllables take *er*, *est*;  *y* after a consonant becomes *i*.",
           "examples": "happy, happier, happiest · shallow, shallower · simple, simplest"
         },
         {
           "label": "Longer",
           "text": "Prefix *more* or *less*;  *most* or *least*.",
-          "examples": "more honorable, most honorable · less honorable, least honorable"
+          "examples": "more, most honorable · less, least honorable"
         },
         {
           "label": "Irregular",
@@ -1536,8 +1545,8 @@
         "He is a better sailor than a soldier.",
         "Sing the two first and two last verses.",
         "Read the three first chapters.",
-        "These sort of people do not amount to much.",
-        "These yoke of oxen cost seventy-five dollars."
+        "These sort of people are idle.",
+        "These yoke (pair) of oxen cost much."
       ],
       "answers": [
         "He seems more cheerful to-day.  (I)",
@@ -1546,8 +1555,8 @@
         "He is a better sailor than soldier.  (II)",
         "Sing the first two and last two verses.  (III)",
         "Read the first three chapters.  (III)",
-        "This sort of people does not amount to much.  (IV)",
-        "This yoke of oxen cost seventy-five dollars.  (IV;  a *yoke* = a pair)"
+        "This sort of people is idle.  (IV)",
+        "This yoke of oxen cost much.  (IV)"
       ]
     },
     {
