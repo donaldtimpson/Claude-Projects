@@ -1,178 +1,545 @@
 {
   "lesson": "verb-depth-1",
   "title": "The Verb in Depth I",
-  "source": "Harvey's Elementary Grammar & Composition (1880), pp. 103-108",
+  "source": "Harvey's Elementary Grammar & Composition (1880), pp. 103-109",
   "slides": [
     {
       "type": "title",
       "title": "The Verb in Depth I",
-      "subtitle": "Lesson 13 · Voice, Mode & Tense"
+      "subtitle": "Lesson 13 · Voice, Mode, Tense, Person & Number"
+    },
+    {
+      "type": "concept",
+      "heading": "Review — The Verb",
+      "bullets": [
+        "A Verb is a word which expresses action, being, or state:  George **writes**;  I **am**;  he **dreams**.",
+        "Transitive — requires the addition of an object to complete its meaning:  “Columbus **discovered** America.”",
+        "Intransitive — does not require an object:  “Horses **run**.”",
+        "Copulative — joins a predicate to a subject, and makes an assertion:  Iron | **is** : heavy.  The copula is always a verb.",
+        "A Participle partakes of the properties of a verb, and of an adjective or a noun:  *loving*, *loved*, *having loved*."
+      ]
     },
     {
       "type": "concept",
       "heading": "Properties of the Verb",
       "bullets": [
-        "A verb has five Properties:  Voice, Mode, Tense, Number, and Person.",
+        "To verbs belong Voice, Mode, Tense, Number, and Person.",
         "Voice — whether the subject acts or is acted upon.",
-        "Mode — the manner of the action; Tense — its time.",
-        "Number and Person — how the verb agrees with its subject."
+        "Mode — the manner in which the action, being, or state is expressed.",
+        "Tense — the time of the action or event.",
+        "Person and Number — the verb’s agreement with its subject."
       ]
     },
     {
       "type": "concept",
       "heading": "Voice",
       "bullets": [
-        "Voice belongs only to transitive verbs — it shows who does and who receives.",
-        "Active Voice — the subject acts:  “The boy wrote a letter.”",
-        "Passive Voice — the subject is acted upon:  “The letter was written.”",
-        "The passive is formed with a form of “to be” + the perfect participle."
+        "Voice is that form of the transitive verb which shows whether the subject acts or is acted upon.",
+        "Transitive verbs have two voices:  an Active and a Passive Voice.",
+        "Active — represents the subject as acting upon an object:  “John **struck** James.”",
+        "Passive — represents the subject as being acted upon:  “James **was struck** by John.”",
+        "Voice is peculiar to transitive verbs:  an intransitive verb, as in “Snow **falls**,” has no voice."
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Forming the Passive",
+      "bullets": [
+        "The Passive Voice is formed by prefixing some form of the verb *to be* to the perfect participle of a transitive verb:  *was taken*, *has been sold*.",
+        "Rem. — The direct object in the active becomes the subject in the passive.",
+        "“The cat caught the **mouse**.”  →  “The **mouse** was caught by the cat.”",
+        "The doer, if named at all, follows *by*.  The tense stays the same:  *has caught* → *has been caught*."
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Active and Passive, Diagrammed",
+      "rows": [
+        {
+          "sentence": "The cat caught the mouse.",
+          "s": "cat",
+          "smod": "The",
+          "p": "caught",
+          "o": "mouse",
+          "omod": "the",
+          "note": "Active.  *cat*, the subject, acts;  *mouse* is the object."
+        },
+        {
+          "sentence": "The mouse was caught by the cat.",
+          "s": "mouse",
+          "smod": "The",
+          "p": "was caught",
+          "pmod": [
+            {
+              "prep": "by",
+              "obj": "cat",
+              "mod": "the"
+            }
+          ],
+          "note": "Passive.  *mouse*, the subject, is acted upon;  *by the cat* is an adverbial element."
+        }
       ]
     },
     {
       "type": "practice",
-      "heading": "Practice — Active or Passive?",
-      "instruction": "Tell whether each verb is in the active or the passive voice.",
+      "heading": "Practice — Which Voice?  (Set 1)",
+      "instruction": "Tell the voice of each verb —  active or passive;  or none, if the verb is intransitive.",
+      "answerInline": true,
       "items": [
-        "The boy wrote a letter.",
-        "The letter was written.",
-        "The dog chased the cat.",
-        "The cat was chased.",
-        "Columbus discovered America.",
-        "America was discovered.",
         "The mail was robbed.",
-        "Farmers plant corn."
+        "The girl sings.",
+        "Children love play.",
+        "Truants will be punished.",
+        "The bad boy was whipped for stealing apples.",
+        "Fire burns."
       ],
       "answers": [
-        "active",
-        "passive",
-        "active",
-        "passive",
-        "active",
-        "passive",
-        "passive",
-        "active"
-      ]
-    },
-    {
-      "type": "concept",
-      "heading": "The Five Modes",
-      "bullets": [
-        "Indicative — states a fact:  “Fire burns.”",
-        "Potential — tells of power, duty, or possibility (may, can, must, might, could, would, should):  “You must go.”",
-        "Subjunctive — states a doubt or supposition, often with if:  “If this be true…”",
-        "Imperative — gives a command or request:  “Go.”  “Please stay.”",
-        "Infinitive — names the action without affirming it:  “to go,” “to speak.”"
+        "was robbed — passive",
+        "sings — none  (intransitive)",
+        "love — active",
+        "will be punished — passive",
+        "was whipped — passive",
+        "burns — none  (intransitive)"
       ]
     },
     {
       "type": "practice",
-      "heading": "Practice — Which Mode?",
-      "instruction": "Tell the mode of the verb: indicative, potential, subjunctive, imperative, or infinitive.",
+      "heading": "Practice — Which Voice?  (Set 2)",
+      "instruction": "Tell the voice of each verb —  active or passive;  or none, if the verb is intransitive.",
+      "answerInline": true,
       "items": [
-        "Fire burns.",
-        "You must go.",
-        "Go home.",
-        "If it be true, I will come.",
-        "He wants to play.",
-        "She can sing.",
-        "The army encamped.",
-        "Lift up your heads."
+        "A meteor was seen.",
+        "He has found his knife.",
+        "The burglar might have been arrested.",
+        "He should have told the truth.",
+        "A watch was found in the street."
       ],
       "answers": [
-        "indicative",
-        "potential",
-        "imperative",
-        "subjunctive",
-        "infinitive",
-        "potential",
-        "indicative",
-        "imperative"
+        "was seen — passive",
+        "has found — active",
+        "might have been arrested — passive",
+        "should have told — active",
+        "was found — passive"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Change to the Passive",
+      "instruction": "Change each sentence to the passive voice, keeping its tense.",
+      "items": [
+        "The storm destroyed the barn.",
+        "Mary will bake the bread.",
+        "The teacher has praised the pupils.",
+        "Wolves chase deer.",
+        "The boys had built a fort.",
+        "The dog bit the peddler."
+      ],
+      "answers": [
+        "The barn was destroyed by the storm.",
+        "The bread will be baked by Mary.",
+        "The pupils have been praised by the teacher.",
+        "Deer are chased by wolves.",
+        "A fort had been built by the boys.",
+        "The peddler was bitten by the dog."
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "The Five Modes — Indicative, Subjunctive, Potential",
+      "rows": [
+        {
+          "label": "Indicative",
+          "text": "Asserts a thing as a fact, or as actually existing.",
+          "examples": "Fire burns. · A battle was fought."
+        },
+        {
+          "label": "Subjunctive",
+          "text": "Asserts a thing as doubtful, as a supposition, or denies the fact supposed.",
+          "examples": "If this be true, all will end well."
+        },
+        {
+          "label": "Potential",
+          "text": "Asserts the power, necessity, liberty, duty, or liability (likelihood) of acting, or of being in a certain state.",
+          "examples": "He can talk. · You must go."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "The Five Modes — Imperative, Infinitive",
+      "rows": [
+        {
+          "label": "Imperative",
+          "text": "Expresses a command, an exhortation (urging), an entreaty (pleading), or a permission.",
+          "examples": "Go. · Do not hurt me."
+        },
+        {
+          "label": "Infinitive",
+          "text": "Expresses the action, being, or state, without affirming it.",
+          "examples": "He wants to speak."
+        }
       ]
     },
     {
       "type": "concept",
-      "heading": "The Six Tenses",
+      "heading": "Mode — Remarks",
       "bullets": [
-        "Tense shows the time of the action.  Present — now:  “I write.”",
-        "Past — before now:  “I wrote.”   ·   Future — to come:  “I shall write.”",
-        "Present Perfect — past, but linked to now:  “I have written.”",
-        "Past Perfect — before another past:  “I had written.”",
-        "Future Perfect — finished before a future point:  “I shall have written.”"
+        "*May*, *can*, *must*, *might*, *could*, *would*, and *should* are the signs of the potential mode.",
+        "The infinitive’s sign is *to* — omitted after *bid*, *dare*, *feel*, *help*, *let*, *make*, *need*, *see*, and a few others:  “Let them [to] come on.”",
+        "The indicative and potential modes may be used in asking questions:  “Is he honest?”  “May I go home?”",
+        "A supposition may deny the fact:  “If he **were** here, he would help us” — he is not here.",
+        "The indicative makes a plain proposition, true or false;  the imperative commands, and asserts nothing."
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Which Mode?  (Set 1)",
+      "instruction": "Tell the mode of every verb —  indicative · subjunctive · potential · imperative · infinitive.",
+      "items": [
+        "The army encamped by the river.",
+        "Run for some water.",
+        "You must recite your lesson.",
+        "I will recite my lesson, if I can.",
+        "I like to play."
+      ],
+      "answers": [
+        "encamped — indicative",
+        "Run — imperative",
+        "must recite — potential",
+        "will recite — indicative;  can [recite] — potential  (*can* is its sign;  *if* does not make it subjunctive)",
+        "like — indicative;  to play — infinitive"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Which Mode?  (Set 2)",
+      "instruction": "Tell the mode of every verb —  indicative · subjunctive · potential · imperative · infinitive.",
+      "items": [
+        "Hope thou in God.",
+        "Do let me go to the picnic.",
+        "He should have come home.",
+        "Lift up your heads, O ye gates!",
+        "Were I rich, I would purchase that property."
+      ],
+      "answers": [
+        "Hope — imperative",
+        "Do let — imperative;  go — infinitive  (*to* omitted after *let*)",
+        "should have come — potential",
+        "Lift — imperative",
+        "Were — subjunctive  (I am not rich);  would purchase — potential"
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "The Six Tenses — Present, Past, Future",
+      "rows": [
+        {
+          "label": "Present",
+          "text": "Denotes present time.",
+          "examples": "I write. · The wind is blowing."
+        },
+        {
+          "label": "Past",
+          "text": "Denotes past time.",
+          "examples": "I wrote. · The wind blew."
+        },
+        {
+          "label": "Future",
+          "text": "Denotes future time.",
+          "examples": "I shall write. · The lion shall eat straw like the ox."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "The Six Tenses — The Perfect Tenses",
+      "rows": [
+        {
+          "label": "Present Perfect",
+          "text": "Represents an action or event as past, but connected with present time.",
+          "examples": "I have written. · The wind has been blowing."
+        },
+        {
+          "label": "Past Perfect",
+          "text": "Represents an act as ended or completed in time fully past.",
+          "examples": "The bridge had fallen before we reached it."
+        },
+        {
+          "label": "Future Perfect",
+          "text": "Represents an act as finished at or before a certain future time.",
+          "examples": "I shall have written the letter before the mail closes."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Signs of the Tenses — Indicative",
+      "columns": [
+        "Tense",
+        "Example",
+        "Sign"
+      ],
+      "widths": [
+        3.0,
+        2.6,
+        6.1
+      ],
+      "rows": [
+        {
+          "label": "Present",
+          "cells": [
+            "I love",
+            "the simple form"
+          ]
+        },
+        {
+          "label": "Past",
+          "cells": [
+            "I loved",
+            "when regular, add *ed*"
+          ]
+        },
+        {
+          "label": "Future",
+          "cells": [
+            "I shall love",
+            "*shall* or *will* + simple form"
+          ]
+        },
+        {
+          "label": "Present Perfect",
+          "cells": [
+            "I have loved",
+            "*have*, *hast* (with *thou*), *has* + perfect participle"
+          ]
+        },
+        {
+          "label": "Past Perfect",
+          "cells": [
+            "I had loved",
+            "*had*, *hadst* (with *thou*) + perfect participle"
+          ]
+        },
+        {
+          "label": "Future Perfect",
+          "cells": [
+            "I shall have loved",
+            "*shall have*, *will have* + perfect participle"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Signs of the Tenses — Potential",
+      "rows": [
+        {
+          "label": "Present",
+          "text": "Prefix *may*, *can*, or *must* to the simple form.",
+          "examples": "I may love"
+        },
+        {
+          "label": "Past",
+          "text": "Prefix *might*, *could*, *would*, or *should* to the simple form.",
+          "examples": "I might love"
+        },
+        {
+          "label": "Present Perfect",
+          "text": "Prefix *may have*, *can have*, or *must have* to the perfect participle.",
+          "examples": "I may have loved"
+        },
+        {
+          "label": "Past Perfect",
+          "text": "Prefix *might have*, *could have*, *would have*, or *should have* to the perfect participle.",
+          "examples": "I might have loved"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Signs of the Tenses — The Other Forms",
+      "rows": [
+        {
+          "label": "Subjunctive",
+          "text": "*If*, *though*, *except*, *unless*, etc., placed before the tense forms.",
+          "examples": "if I love · though he were"
+        },
+        {
+          "label": "Imperative",
+          "text": "Present:  *let*, or a command.",
+          "examples": "Let him love. · Love."
+        },
+        {
+          "label": "Infinitive",
+          "text": "Present:  prefix *to* to the simple form.  Present Perfect:  *to have* to the perfect participle.",
+          "examples": "to love · to have loved"
+        },
+        {
+          "label": "Participles",
+          "text": "Present:  add *ing*.  Perfect:  when regular, add *ed* or *d*.  Compound:  *having* + perfect participle, or *having been* + present or perfect participle.",
+          "examples": "loving · loved · having loved · having been loved"
+        }
       ]
     },
     {
       "type": "practice",
       "heading": "Practice — Which Tense?",
-      "instruction": "Name the tense of each verb.",
+      "instruction": "Tell the tense of each verb —  present · present perfect · past · past perfect · future · future perfect.",
+      "answerInline": true,
       "items": [
-        "I write.",
-        "I wrote.",
-        "I shall write.",
-        "I have written.",
-        "I had written.",
-        "I shall have written.",
-        "The wind blows.",
-        "The bridge had fallen."
+        "Emma sings.",
+        "I went home.",
+        "John ran.",
+        "Write.",
+        "Let him go.",
+        "The man shouted.",
+        "I had been taught.",
+        "They will succeed.",
+        "We shall be glad.",
+        "The letter will have been written.",
+        "If you go, I shall stay.",
+        "You might study.",
+        "He may have written."
       ],
       "answers": [
         "present",
         "past",
-        "future",
-        "present perfect",
+        "past",
+        "present  (imperative)",
+        "Let — present  (imperative);  go — present  (infinitive, *to* omitted)",
+        "past",
         "past perfect",
+        "future",
+        "future",
         "future perfect",
-        "present",
-        "past perfect"
+        "go — present  (subjunctive);  shall stay — future",
+        "past  (potential)",
+        "present perfect  (potential)"
       ]
     },
     {
       "type": "concept",
-      "heading": "Person & Number of Verbs",
+      "heading": "Person and Number",
       "bullets": [
-        "A verb changes a little to agree with its subject in person and number.",
-        "“I write,” but “he writes.”   ·   “The boy runs,” but “the boys run.”",
-        "A singular subject takes a singular verb; a plural subject, a plural verb.",
-        "The infinitive has no subject, so it has neither person nor number."
+        "The Person and Number of verbs are the changes which they undergo to mark their agreement with their subjects.",
+        "Rule XIII. — A verb must agree with its subject in person and number.",
+        "I **write**,  thou **writest**,  he **writes**;  we, you, they **write**.",
+        "Its person and number are fixed by its subject, as a pronoun’s are by its antecedent.",
+        "Rem. — The infinitive, having no subject, has neither person nor number."
       ]
     },
     {
       "type": "practice",
-      "heading": "Practice — Make the Verb Agree",
-      "instruction": "Choose the verb form that agrees with the subject.",
+      "heading": "Practice — Person and Number",
+      "instruction": "Name the subject of each verb, and tell the verb’s person and number —  person:  first, second, third  ·  number:  singular, plural.",
       "items": [
-        "The boy (run / runs) fast.",
-        "The boys (run / runs) fast.",
-        "She (write / writes) letters.",
-        "They (was / were) here.",
-        "He (do / does) his work.",
-        "The dogs (bark / barks) loudly."
+        "The birds sing in the hedge.",
+        "Thou hast done well.",
+        "The fleet has sailed.",
+        "We were late.",
+        "You are welcome, my friends.",
+        "I am ready.",
+        "Each of the boys writes neatly.",
+        "To err is human."
       ],
       "answers": [
-        "runs",
-        "run",
-        "writes",
-        "were",
-        "does",
-        "bark"
+        "sing — *birds*;  third, plural",
+        "hast done — *thou*;  second, singular",
+        "has sailed — *fleet*;  third, singular  (one fleet, though many ships)",
+        "were — *we*;  first, plural",
+        "are — *you*;  second, plural",
+        "am — *I*;  first, singular",
+        "writes — *each*;  third, singular",
+        "is — *to err*;  third, singular.  (*to err*, an infinitive, has no person or number of its own.)"
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Auxiliaries",
+      "bullets": [
+        "Auxiliary (helping) Verbs are those which are used in the conjugation of other verbs:  *do*, *be*, *have*, *shall*, *will*, *may*, *can*, *must*.",
+        "The auxiliary marks the tense, mode, or voice;  the last word carries the meaning:  *has found*,  *might have been arrested*.",
+        "The whole phrase is parsed as one verb:  “*Shall go* is a verb.”",
+        "Rem. — *Do*, *be*, *have*, and *will* are often used as principal verbs:  “He **does** well.”  “I **am**.”  “He **has** money.”  “He **wills** it.”"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Auxiliary or Principal?",
+      "instruction": "Is the marked verb an auxiliary, or a principal verb?",
+      "answerInline": true,
+      "items": [
+        "He **was** wounded at the ford.",
+        "She **has** a new sled.",
+        "**Do** you know him?",
+        "It **will** rain to-morrow.",
+        "Fate **willed** otherwise.",
+        "He **was** a soldier.",
+        "**Do** your work.",
+        "She **has** gone home."
+      ],
+      "answers": [
+        "auxiliary  (passive)",
+        "principal",
+        "auxiliary",
+        "auxiliary  (future)",
+        "principal",
+        "principal  (the copula)",
+        "principal",
+        "auxiliary  (present perfect)"
       ]
     },
     {
       "type": "questions",
       "items": [
-        "What is voice?",
-        "Name the five modes.",
-        "What does the potential mode express?",
-        "How many tenses are there?",
-        "What does tense show?",
-        "A verb must agree with its subject in what?"
+        "What belong to verbs?",
+        "What is voice?  How many voices have transitive verbs?",
+        "How is the passive voice formed?",
+        "How is a verb in the active voice changed into the passive?",
+        "What is mode?  Name the five modes.",
+        "What are the signs of the potential mode?",
+        "What is the sign of the infinitive?  After what words is it omitted?"
       ],
       "answers": [
-        "The form showing whether the subject acts or is acted upon.",
-        "Indicative, subjunctive, potential, imperative, and infinitive.",
-        "Power, necessity, duty, or possibility.",
-        "Six.",
-        "The time of the action.",
-        "Person and number."
+        "Voice, mode, tense, number, and person.",
+        "The form of the transitive verb showing whether the subject acts or is acted upon;  two:  active and passive.",
+        "By prefixing some form of *to be* to the perfect participle of a transitive verb.",
+        "The direct object in the active becomes the subject in the passive.",
+        "The manner in which the action, being, or state is expressed;  indicative, subjunctive, potential, imperative, infinitive.",
+        "*may*, *can*, *must*, *might*, *could*, *would*, *should*.",
+        "*to*;  omitted after *bid*, *dare*, *feel*, *help*, *let*, *make*, *need*, *see*, and a few others."
+      ]
+    },
+    {
+      "type": "questions",
+      "items": [
+        "What modes are used in asking questions?",
+        "What is tense?  How many tenses are there?",
+        "What does the indicative mode assert?  The subjunctive?  The potential?",
+        "What does the present perfect tense represent?",
+        "The past perfect?  The future perfect?"
+      ],
+      "answers": [
+        "The indicative and the potential.",
+        "The time of an action or event;  six.",
+        "Indicative — a thing as a fact;  subjunctive — a thing as doubtful, as a supposition, or denies the fact supposed;  potential — power, necessity, liberty, duty, or liability.",
+        "An action or event as past, but connected with present time.",
+        "Past perfect — an act completed in time fully past;  future perfect — an act finished at or before a certain future time."
+      ]
+    },
+    {
+      "type": "questions",
+      "items": [
+        "Give the signs of the tenses of the indicative.",
+        "What is meant by the person and number of a verb?",
+        "Repeat Rule XIII.",
+        "What are auxiliary verbs?  Which are sometimes principal verbs?"
+      ],
+      "answers": [
+        "Present, the simple form;  past, when regular, *ed*;  future, *shall* or *will*;  present perfect, *have*;  past perfect, *had*;  future perfect, *shall have* or *will have*.",
+        "The changes it undergoes to mark its agreement with its subject.",
+        "A verb must agree with its subject in person and number.",
+        "Verbs used in the conjugation of other verbs (*do*, *be*, *have*, *shall*, *will*, *may*, *can*, *must*);  *do*, *be*, *have*, and *will*."
       ]
     }
   ]
