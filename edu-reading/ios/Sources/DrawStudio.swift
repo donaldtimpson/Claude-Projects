@@ -469,7 +469,9 @@ struct GuidedDrawView: View {
                     Spacer(minLength: 4)
                     tray.frame(minHeight: 120)
                 }
-                .padding(.horizontal, 16).padding(.bottom, 12)
+                // In a Play session the session's skip button and dots sit along the
+                // bottom edge; without room for them, skip covered the ✓ (Finished).
+                .padding(.horizontal, 16).padding(.bottom, session == nil ? 12 : 40)
             }
         }
         .overlay(alignment: .topLeading) { BackChevron { dismiss() }.padding(.leading, 10).padding(.top, 6) }

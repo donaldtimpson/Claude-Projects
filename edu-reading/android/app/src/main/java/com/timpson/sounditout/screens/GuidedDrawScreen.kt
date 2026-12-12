@@ -2,6 +2,9 @@
 
 package com.timpson.sounditout.screens
 
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -61,7 +64,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -185,7 +187,10 @@ fun GuidedDrawScreen(picture: DrawPicture, next: DrawPicture? = null) {
             val compact = maxHeight < 500.dp && maxWidth > maxHeight
             val landSide = minOf(maxHeight - 16.dp, maxWidth - 112.dp - 16.dp - 260.dp)
             // SwiftUI's two spacers share what is left equally (the top one at least 78).
-            val portSide = minOf(maxWidth - 32.dp, maxHeight - 12.dp - 42.dp - 150.dp - 78.dp - 4.dp)
+            // In a Play session the session's skip button and dots sit along the bottom
+            // edge; without room for them, skip covered the ✓ (Finished).
+            val bottomPad = if (session == null) 12.dp else 40.dp
+            val portSide = minOf(maxWidth - 32.dp, maxHeight - bottomPad - 42.dp - 150.dp - 78.dp - 4.dp)
             if (compact) {
                 // A phone in landscape: canvas and tools side by side.
                 Row(
@@ -203,7 +208,7 @@ fun GuidedDrawScreen(picture: DrawPicture, next: DrawPicture? = null) {
                 }
             } else {
                 Column(
-                    Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                    Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, bottom = bottomPad),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
@@ -340,11 +345,18 @@ private fun Marker(m: GuidedDrawModel, part: Int, side: Float, ox: Float, oy: Fl
         val p = Offset(ox + at.x * side, oy + at.y * side)
         val d = max(34.dp.toPx(), side * 0.09f)
         withTransform({ scale(scale, scale, p) }) {
+            // SwiftUI's .shadow(Theme.go 50%, radius 4 / 12 nudged): a blurred copy of
+            // the ringed dot, glowing out past the white ring. (A radial gradient
+            // stopped at the dot's own edge and was hidden under it.)
             val g = glow.dp.toPx()
-            drawCircle(
-                Brush.radialGradient(listOf(Theme.go.copy(alpha = 0.5f), Theme.go.copy(alpha = 0f)), center = p, radius = d / 2 + g),
-                radius = d / 2 + g, center = p,
-            )
+            drawIntoCanvas { c ->
+                val glowPaint = android.graphics.Paint().apply {
+                    isAntiAlias = true
+                    color = Theme.go.copy(alpha = 0.5f).toArgb()
+                    maskFilter = android.graphics.BlurMaskFilter(g, android.graphics.BlurMaskFilter.Blur.NORMAL)
+                }
+                c.nativeCanvas.drawCircle(p.x, p.y, d / 2 + 1.5.dp.toPx(), glowPaint)
+            }
             drawCircle(Theme.go, d / 2, p)
             drawCircle(Color.White, d / 2, p, style = Stroke(3.dp.toPx()))
         }

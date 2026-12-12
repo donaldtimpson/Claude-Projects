@@ -2,6 +2,9 @@
 
 package com.timpson.sounditout.screens
 
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
@@ -40,7 +43,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -158,7 +160,9 @@ fun TraceScreen(only: List<String>? = null) {
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             // Clear of the back chevron and the a/A/1 toggle, which sit at the top.
             Column(
-                Modifier.fillMaxSize().padding(start = 18.dp, end = 18.dp, bottom = 18.dp, top = 56.dp),
+                // In a Play session, clear of its skip button and dots along the bottom
+                // (they covered the → arrow).
+                Modifier.fillMaxSize().padding(start = 18.dp, end = 18.dp, bottom = if (session == null) 18.dp else 44.dp, top = 56.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 key(itemKey) {
@@ -271,7 +275,15 @@ private fun StrokeTracer(
                     val d = map.band * 1.25f
                     val r = d / 2 * nudgeScale
                     val g = glow * dp
-                    drawCircle(Brush.radialGradient(listOf(Theme.go.copy(alpha = 0.45f), Theme.go.copy(alpha = 0f)), p, r + g), r + g, p)
+                    // SwiftUI's .shadow(Theme.go 45%, radius 3 / 10 nudged): a blurred copy
+                    // glowing past the dot (a gradient ending at its edge hid under it).
+                    drawIntoCanvas { c ->
+                        c.nativeCanvas.drawCircle(p.x, p.y, r, android.graphics.Paint().apply {
+                            isAntiAlias = true
+                            color = Theme.go.copy(alpha = 0.45f).toArgb()
+                            if (g > 0f) maskFilter = android.graphics.BlurMaskFilter(g, android.graphics.BlurMaskFilter.Blur.NORMAL)
+                        })
+                    }
                     drawCircle(Theme.go, r, p)
                     if (!s.isDot && m.progress < s.points.size - 4) {
                         val ahead = v(s.points[min(m.progress + 5, s.points.size - 1)])
