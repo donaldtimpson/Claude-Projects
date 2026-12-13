@@ -1,59 +1,516 @@
 {
   "slug": "lesson-18",
   "lesson": 18,
-  "title": "Lesson 18 · Punctuation",
-  "blurb": "End marks, the comma, and naming the marks — period, question mark, exclamation point, comma, colon, semicolon, apostrophe, dash, and more.",
-  "icon": "❔",
+  "title": "Lesson 18 · Syntax & Letter-Writing",
+  "blurb": "The twenty rules of syntax — case, pronouns, verbs, and the rest — and the parts of a letter and its superscription.",
+  "icon": "✉️",
   "layout": "auto",
   "order": "shuffle",
   "tier": 1,
   "items": [
-    { "id": "l18-end-01", "level": 1, "prompt": "Which end mark belongs here?\n\n“The sky is blue ___”", "options": [".", "?", "!"], "answer": 0, "explain": "A statement ends with a period." },
-    { "id": "l18-end-02", "level": 1, "prompt": "Which end mark belongs here?\n\n“Where are you going ___”", "options": [".", "?", "!"], "answer": 1, "explain": "A question ends with a question mark." },
-    { "id": "l18-end-03", "level": 1, "prompt": "Which end mark belongs here?\n\n“Watch out ___”", "options": [".", "?", "!"], "answer": 2, "explain": "Strong feeling ends with an exclamation point." },
-    { "id": "l18-end-04", "level": 1, "prompt": "Which end mark belongs here?\n\n“Please sit down ___”", "options": [".", "?", "!"], "answer": 0, "explain": "A command ends with a period." },
-    { "id": "l18-end-05", "level": 1, "prompt": "Which end mark belongs here?\n\n“Do you like pizza ___”", "options": [".", "?", "!"], "answer": 1, "explain": "A question ends with a question mark." },
-    { "id": "l18-end-06", "level": 1, "prompt": "Which end mark belongs here?\n\n“What a game ___”", "options": [".", "?", "!"], "answer": 2, "explain": "Strong feeling ends with an exclamation point." },
-    { "id": "l18-end-07", "level": 1, "prompt": "Which end mark belongs here?\n\n“Hooray, we won ___”", "options": [".", "?", "!"], "answer": 2, "explain": "Strong feeling ends with an exclamation point." },
-    { "id": "l18-end-08", "level": 1, "prompt": "Which end mark belongs here?\n\n“The dog ran home ___”", "options": [".", "?", "!"], "answer": 0, "explain": "A statement ends with a period." },
-
-    { "id": "l18-com-01", "level": 1, "prompt": "Which is correctly punctuated?\n\nred white and blue", "options": ["red white and blue", "red, white, and blue", "red and white and blue"], "answer": 1, "explain": "A series of three uses commas: red, white, and blue." },
-    { "id": "l18-com-02", "level": 1, "prompt": "Which is correctly punctuated?\n\nHi Mom", "options": ["Hi Mom", "Hi, Mom", "Hi Mom,"], "answer": 1, "explain": "Use a comma after the opening word: Hi, Mom." },
-    { "id": "l18-com-03", "level": 1, "prompt": "Which is correctly punctuated?\n\ncats dogs and birds", "options": ["cats dogs and birds", "cats, dogs, and birds", "cats and dogs and birds"], "answer": 1, "explain": "A series of three uses commas: cats, dogs, and birds." },
-    { "id": "l18-com-04", "level": 1, "prompt": "Which is correctly punctuated?\n\nYes I agree", "options": ["Yes I agree", "Yes, I agree", "Yes I, agree"], "answer": 1, "explain": "Use a comma after the opening word: Yes, I agree." },
-    { "id": "l18-com-05", "level": 1, "prompt": "Which is correctly punctuated?\n\nTom Sue and Ann", "options": ["Tom Sue and Ann", "Tom, Sue, and Ann", "Tom and Sue and Ann"], "answer": 1, "explain": "A series of three uses commas: Tom, Sue, and Ann." },
-    { "id": "l18-com-06", "level": 1, "prompt": "Which is correctly punctuated?\n\nWell let’s go", "options": ["Well let’s go", "Well, let’s go", "Well let’s, go"], "answer": 1, "explain": "Use a comma after the opening word: Well, let’s go." },
-
-    { "id": "l18-name-01", "level": 1, "prompt": "Which mark does this job?\n\nEnds a question", "options": ["Period", "Question mark", "Exclamation point", "Comma"], "answer": 1, "explain": "A question ends with a question mark." },
-    { "id": "l18-name-02", "level": 1, "prompt": "Which mark does this job?\n\nShows strong feeling", "options": ["Exclamation point", "Period", "Comma", "Colon"], "answer": 0, "explain": "Strong feeling takes an exclamation point." },
-    { "id": "l18-name-03", "level": 1, "prompt": "Which mark does this job?\n\nSeparates items in a series", "options": ["Comma", "Colon", "Dash", "Apostrophe"], "answer": 0, "explain": "A series is separated by commas." },
-    { "id": "l18-name-04", "level": 1, "prompt": "Which mark does this job?\n\nFrames someone’s exact words", "options": ["Quotation marks", "Parentheses", "Apostrophe", "Comma"], "answer": 0, "explain": "Exact words are framed by quotation marks." },
-    { "id": "l18-name-05", "level": 1, "prompt": "Which mark does this job?\n\nShows ownership or a contraction", "options": ["Apostrophe", "Comma", "Colon", "Dash"], "answer": 0, "explain": "Ownership or a contraction is shown by an apostrophe." },
-    { "id": "l18-name-06", "level": 1, "prompt": "Which mark does this job?\n\nIntroduces a list", "options": ["Colon", "Semicolon", "Comma", "Period"], "answer": 0, "explain": "A list is introduced by a colon." },
-
-    { "id": "l18-more-01", "level": 1, "prompt": "Which mark does this job?\n\nEnds a statement or command", "options": ["Period", "Question mark", "Comma", "Colon"], "answer": 0, "explain": "A statement or command ends with a period." },
-    { "id": "l18-more-02", "level": 1, "prompt": "Which mark does this job?\n\nA bigger pause than a comma, joining two related sentences", "options": ["Semicolon", "Colon", "Comma", "Dash"], "answer": 0, "explain": "Two related sentences may be joined by a semicolon." },
-    { "id": "l18-more-03", "level": 1, "prompt": "Which mark does this job?\n\nMarks a sudden break or change of thought", "options": ["Dash", "Colon", "Apostrophe", "Period"], "answer": 0, "explain": "A sudden break is marked by a dash." },
-    { "id": "l18-more-04", "level": 1, "prompt": "Which mark does this job?\n\nEncloses an extra remark that could be left out", "options": ["Parentheses", "Quotation marks", "Comma", "Dash"], "answer": 0, "explain": "An extra remark is enclosed in parentheses." },
-    { "id": "l18-more-05", "level": 1, "prompt": "Every sentence ends with one of these three marks: period, question mark, and ___.", "options": ["Exclamation point", "Comma", "Colon", "Semicolon"], "answer": 0, "explain": "The three end marks are the period, question mark, and exclamation point." },
-    { "id": "l18-more-06", "level": 1, "prompt": "Punctuation divides writing into sentences and parts by using ___.", "options": ["Points and marks", "Letters", "Sounds", "Paragraphs"], "answer": 0, "explain": "Punctuation uses points and marks to divide writing." },
-
-    { "id": "l18-job-01", "level": 1, "prompt": "Which mark shows the slightest pause between parts of a sentence?", "options": ["Comma", "Period", "Dash", "Colon"], "answer": 0, "explain": "The comma shows the slightest pause." },
-    { "id": "l18-job-02", "level": 1, "prompt": "Which mark ends the sentence “Shut the door”?", "options": ["Period", "Question mark", "Exclamation point", "Comma"], "answer": 0, "explain": "A command ends with a period." },
-    { "id": "l18-job-03", "level": 1, "prompt": "Which mark is used in “don’t” and “John’s”?", "options": ["Apostrophe", "Comma", "Dash", "Colon"], "answer": 0, "explain": "Contractions and possessives use an apostrophe." },
-    { "id": "l18-job-04", "level": 1, "prompt": "Which mark ends the question “Where are you?”", "options": ["Question mark", "Period", "Comma", "Colon"], "answer": 0, "explain": "A question ends with a question mark." }
-,
-    { "id": "l18-end-09", "level": 1, "prompt": "Which end mark belongs here?\n\n“Please close the gate ___”", "options": [".", "?", "!"], "answer": 0, "explain": "A calm request ends with a period." },
-    { "id": "l18-end-10", "level": 1, "prompt": "Which end mark belongs here?\n\n“Are you ready ___”", "options": [".", "?", "!"], "answer": 1, "explain": "A question ends with a question mark." },
-    { "id": "l18-end-11", "level": 1, "prompt": "Which end mark belongs here?\n\n“What a mess ___”", "options": [".", "?", "!"], "answer": 2, "explain": "An exclamatory “What a …” ends with an exclamation point." },
-    { "id": "l18-end-12", "level": 1, "prompt": "Which end mark belongs here?\n\n“The bell rang ___”", "options": [".", "?", "!"], "answer": 0, "explain": "A statement ends with a period." },
-    { "id": "l18-com-07", "level": 1, "prompt": "Which is correctly punctuated?\n\napples oranges and pears", "options": ["apples oranges and pears", "apples, oranges, and pears", "apples and oranges and pears"], "answer": 1, "explain": "A series of three uses commas: apples, oranges, and pears." },
-    { "id": "l18-com-08", "level": 1, "prompt": "Which is correctly punctuated?\n\nNo I can’t", "options": ["No I can’t", "No, I can’t", "No I, can’t"], "answer": 1, "explain": "Use a comma after the opening word: No, I can’t." },
-    { "id": "l18-com-09", "level": 1, "prompt": "Which is correctly punctuated?\n\none two and three", "options": ["one two and three", "one, two, and three", "one and two and three"], "answer": 1, "explain": "A series of three uses commas: one, two, and three." },
-    { "id": "l18-com-10", "level": 1, "prompt": "Which is correctly punctuated?\n\nOh what a day", "options": ["Oh what a day", "Oh, what a day", "Oh what, a day"], "answer": 1, "explain": "Use a comma after the opening word: Oh, what a day." },
-    { "id": "l18-name-07", "level": 1, "prompt": "Which mark completes this?\n\n“How lovely ___”", "options": ["Exclamation point", "Period", "Question mark", "Comma"], "answer": 0, "explain": "Strong feeling takes an exclamation point." },
-    { "id": "l18-name-08", "level": 1, "prompt": "Which mark completes this?\n\n“Do you agree ___”", "options": ["Question mark", "Period", "Exclamation point", "Comma"], "answer": 0, "explain": "A question takes a question mark." },
-    { "id": "l18-name-09", "level": 1, "prompt": "Which mark belongs between the items?\n\nmilk ___ eggs ___ bread", "options": ["Comma", "Colon", "Dash", "Period"], "answer": 0, "explain": "Items in a series are separated by commas." },
-    { "id": "l18-name-10", "level": 1, "prompt": "Which mark is used in the contraction “can’t”?", "options": ["Apostrophe", "Comma", "Colon", "Dash"], "answer": 0, "explain": "A contraction uses an apostrophe." }
+    {
+      "id": "l18-case-01",
+      "level": 1,
+      "prompt": "Which rule decides the case of the word in ( )?\n\n“The farmer’s dog barked.”  (farmer’s)",
+      "options": [
+        "Rule I — the subject",
+        "Rule III — possessive",
+        "Rule VI — object of a verb",
+        "Rule VII — object of a preposition"
+      ],
+      "answer": 1,
+      "explain": "“farmer’s” limits “dog,” a different thing — possessive, Rule III."
+    },
+    {
+      "id": "l18-case-02",
+      "level": 1,
+      "prompt": "Which rule decides the case of the word in ( )?\n\n“We walked five miles.”  (miles)",
+      "options": [
+        "Rule VI — object of a verb",
+        "Rule VII — object of a preposition",
+        "Rule VIII — without a governing word",
+        "Rule IV — apposition"
+      ],
+      "answer": 2,
+      "explain": "“miles” denotes distance after a verb — objective without a governing word, Rule VIII."
+    },
+    {
+      "id": "l18-case-03",
+      "level": 2,
+      "prompt": "Which rule decides the case of the word in ( )?\n\n“Washington, the general, rode ahead.”  (general)",
+      "options": [
+        "Rule II — the predicate",
+        "Rule IV — apposition",
+        "Rule V — used independently",
+        "Rule I — the subject"
+      ],
+      "answer": 1,
+      "explain": "“general” denotes the same person as “Washington” — same case, Rule IV."
+    },
+    {
+      "id": "l18-case-04",
+      "level": 1,
+      "prompt": "Which rule decides the case of the word in ( )?\n\n“The traveler was a stranger.”  (stranger)",
+      "options": [
+        "Rule II — the predicate",
+        "Rule VI — object of a verb",
+        "Rule I — the subject",
+        "Rule VIII — without a governing word"
+      ],
+      "answer": 0,
+      "explain": "“stranger” is the predicate of the proposition — nominative, Rule II."
+    },
+    {
+      "id": "l18-case-05",
+      "level": 1,
+      "prompt": "Which rule decides the case of the word in ( )?\n\n“Mother, the bread is ready.”  (Mother)",
+      "options": [
+        "Rule I — the subject",
+        "Rule IV — apposition",
+        "Rule V — used independently",
+        "Rule III — possessive"
+      ],
+      "answer": 2,
+      "explain": "“Mother” is addressed, used independently — nominative absolute, Rule V."
+    },
+    {
+      "id": "l18-case-06",
+      "level": 1,
+      "prompt": "Which rule decides the case of the word in ( )?\n\n“The hunter shot a deer.”  (deer)",
+      "options": [
+        "Rule VII — object of a preposition",
+        "Rule II — the predicate",
+        "Rule VIII — without a governing word",
+        "Rule VI — object of a transitive verb"
+      ],
+      "answer": 3,
+      "explain": "“deer” is the object of the transitive verb “shot” — objective, Rule VI."
+    },
+    {
+      "id": "l18-case-07",
+      "level": 1,
+      "prompt": "Which rule decides the case of the word in ( )?\n\n“The book lay under the table.”  (table)",
+      "options": [
+        "Rule VII — object of a preposition",
+        "Rule VI — object of a transitive verb",
+        "Rule III — possessive",
+        "Rule IV — apposition"
+      ],
+      "answer": 0,
+      "explain": "“table” is the object of “under” — objective, Rule VII."
+    },
+    {
+      "id": "l18-case-08",
+      "level": 3,
+      "prompt": "Which rule decides the case of the word in ( )?\n\n“The horse is worth fifty dollars.”  (dollars)",
+      "options": [
+        "Rule VII — object of a preposition",
+        "Rule II — the predicate",
+        "Rule VIII — value, without a governing word",
+        "Rule VI — object of a transitive verb"
+      ],
+      "answer": 2,
+      "explain": "Harvey treats “worth” as an adjective; Rule VIII covers value after verbs and adjectives — “dollars” is objective."
+    },
+    {
+      "id": "l18-case-09",
+      "level": 2,
+      "prompt": "How many objects has “asked” in this sentence?\n\n“The teacher asked him a question.”",
+      "options": [
+        "One",
+        "Two — a person and a thing",
+        "None"
+      ],
+      "answer": 1,
+      "explain": "Rule VI, Rem. 1: some verbs take two objects, a person (“him”) and a thing (“question”)."
+    },
+    {
+      "id": "l18-case-10",
+      "level": 3,
+      "prompt": "What case is the word in ( )?\n\n“I believed it to be him.”  (him)",
+      "options": [
+        "Nominative — after “to be”",
+        "Objective — the same case as “it”",
+        "Possessive"
+      ],
+      "answer": 1,
+      "explain": "Rule VI, Rem. 2: after “to be,” a word takes the case of the word before it — “it” is objective, so “him.”"
+    },
+    {
+      "id": "l18-case-11",
+      "level": 3,
+      "prompt": "What case is the word in ( )?\n\n“She was taught music.”  (music)",
+      "options": [
+        "Nominative — the subject",
+        "Objective — without a governing word",
+        "Objective — object of a preposition"
+      ],
+      "answer": 1,
+      "explain": "Rule VIII, Rem.: after the passive of “teach,” the thing is objective without a governing word."
+    },
+    {
+      "id": "l18-pro-01",
+      "level": 1,
+      "prompt": "Choose the pronoun that agrees, by Harvey’s rules:\n\n“Each scholar must bring ___ own slate.”",
+      "options": [
+        "their",
+        "his"
+      ],
+      "answer": 1,
+      "explain": "“scholar” is singular; the pronoun agrees with its antecedent — Rule IX."
+    },
+    {
+      "id": "l18-pro-02",
+      "level": 1,
+      "prompt": "Choose the pronoun that agrees:\n\n“James and Henry finished ___ work.”",
+      "options": [
+        "his",
+        "their"
+      ],
+      "answer": 1,
+      "explain": "Two singular antecedents joined by “and” take a plural pronoun — Rule X."
+    },
+    {
+      "id": "l18-pro-03",
+      "level": 1,
+      "prompt": "Choose the pronoun that agrees:\n\n“Neither Susan nor Jane remembered ___ umbrella.”",
+      "options": [
+        "her",
+        "their"
+      ],
+      "answer": 0,
+      "explain": "Singular antecedents joined by “nor” take a singular pronoun — Rule XI."
+    },
+    {
+      "id": "l18-pro-04",
+      "level": 2,
+      "prompt": "Choose the pronoun that agrees:\n\n“The committee gave ___ report.”  (acting as one body)",
+      "options": [
+        "its",
+        "their"
+      ],
+      "answer": 0,
+      "explain": "A collective noun denoting unity takes a neuter singular pronoun — Rule IX, Rem."
+    },
+    {
+      "id": "l18-pro-05",
+      "level": 3,
+      "prompt": "Choose the pronoun that agrees:\n\n“The audience rose from ___ seats.”  (each person from his own)",
+      "options": [
+        "its",
+        "their"
+      ],
+      "answer": 1,
+      "explain": "A collective noun denoting plurality takes a plural pronoun — Rule IX, Rem."
+    },
+    {
+      "id": "l18-pro-06",
+      "level": 2,
+      "prompt": "Choose the pronoun that agrees, by Harvey’s rules:\n\n“Every man and every boy did ___ part.”",
+      "options": [
+        "their",
+        "his"
+      ],
+      "answer": 1,
+      "explain": "Antecedents limited by “every” take a singular pronoun — Rule X, Rem."
+    },
+    {
+      "id": "l18-pro-07",
+      "level": 3,
+      "prompt": "Choose the pronoun that agrees:\n\n“Neither the teacher nor his pupils forgot ___ lesson.”",
+      "options": [
+        "his",
+        "their"
+      ],
+      "answer": 1,
+      "explain": "When one antecedent is plural, place it last and make the pronoun plural — Rule XI, Rem."
+    },
+    {
+      "id": "l18-pro-08",
+      "level": 1,
+      "prompt": "A pronoun with two singular antecedents connected by “or” or “nor” must be ___.",
+      "options": [
+        "singular",
+        "plural"
+      ],
+      "answer": 0,
+      "explain": "Rule XI."
+    },
+    {
+      "id": "l18-verb-01",
+      "level": 1,
+      "prompt": "Choose the verb that agrees:\n\n“Iron and steel ___ useful.”",
+      "options": [
+        "is",
+        "are"
+      ],
+      "answer": 1,
+      "explain": "Two singular subjects joined by “and” take a plural verb — Rule XIV."
+    },
+    {
+      "id": "l18-verb-02",
+      "level": 1,
+      "prompt": "Choose the verb that agrees:\n\n“Either the father or the son ___ the farm.”",
+      "options": [
+        "manages",
+        "manage"
+      ],
+      "answer": 0,
+      "explain": "Singular subjects joined by “or” take a singular verb — Rule XV."
+    },
+    {
+      "id": "l18-verb-03",
+      "level": 2,
+      "prompt": "Choose the verb that agrees:\n\n“Every window and every door ___ locked.”",
+      "options": [
+        "were",
+        "was"
+      ],
+      "answer": 1,
+      "explain": "Subjects emphatically distinguished by “every” take a singular verb — Rule XIV, Rem."
+    },
+    {
+      "id": "l18-verb-04",
+      "level": 3,
+      "prompt": "Choose the verb that agrees:\n\n“The scholar and poet ___ dead.”  (one man)",
+      "options": [
+        "is",
+        "are"
+      ],
+      "answer": 0,
+      "explain": "Different names for the same person take a singular verb — Rule XIV, Rem."
+    },
+    {
+      "id": "l18-verb-05",
+      "level": 1,
+      "prompt": "Choose the verb that agrees:\n\n“Neither James nor John ___ present.”",
+      "options": [
+        "were",
+        "was"
+      ],
+      "answer": 1,
+      "explain": "Singular subjects joined by “nor” take a singular verb — Rule XV."
+    },
+    {
+      "id": "l18-verb-06",
+      "level": 1,
+      "prompt": "A verb must agree with its subject in ___.",
+      "options": [
+        "person and number",
+        "gender and case",
+        "tense and mode"
+      ],
+      "answer": 0,
+      "explain": "Rule XIII."
+    },
+    {
+      "id": "l18-oth-01",
+      "level": 1,
+      "prompt": "Which rule governs the word in ( )?\n\n“The tired horses rested.”  (tired)",
+      "options": [
+        "Rule XII — belongs to a noun",
+        "Rule XVII — modifies a verb",
+        "Rule XIX — connects words"
+      ],
+      "answer": 0,
+      "explain": "“tired” is an adjective belonging to “horses” — Rule XII."
+    },
+    {
+      "id": "l18-oth-02",
+      "level": 2,
+      "prompt": "Which rule governs the word in ( )?\n\n“He went to town to buy flour.”  (to buy)",
+      "options": [
+        "Rule XVIII — shows a relation",
+        "Rule XVI — depends upon the word it limits",
+        "Rule XII — belongs to a noun"
+      ],
+      "answer": 1,
+      "explain": "The infinitive “to buy” depends upon “went” — Rule XVI."
+    },
+    {
+      "id": "l18-oth-03",
+      "level": 1,
+      "prompt": "Which rule governs the word in ( )?\n\n“The river flows swiftly.”  (swiftly)",
+      "options": [
+        "Rule XII — belongs to a noun",
+        "Rule XX — no dependence",
+        "Rule XVII — modifies a verb"
+      ],
+      "answer": 2,
+      "explain": "“swiftly” modifies “flows” — Rule XVII."
+    },
+    {
+      "id": "l18-oth-04",
+      "level": 2,
+      "prompt": "Which rule governs the word in ( )?\n\n“Oh! the bell has rung.”  (Oh)",
+      "options": [
+        "Rule XX — no dependence on other words",
+        "Rule V — used independently",
+        "Rule XVII — modifies a verb"
+      ],
+      "answer": 0,
+      "explain": "“Oh” is an interjection — Rule XX. Rule V is for nouns and pronouns."
+    },
+    {
+      "id": "l18-oth-05",
+      "level": 1,
+      "prompt": "Which rule governs the word in ( )?\n\n“The cat slept by the fire.”  (by)",
+      "options": [
+        "Rule XIX — connects words",
+        "Rule XVIII — shows the relation of its object",
+        "Rule XVII — modifies a verb"
+      ],
+      "answer": 1,
+      "explain": "“by” shows the relation of “fire” to “slept” — Rule XVIII."
+    },
+    {
+      "id": "l18-oth-06",
+      "level": 1,
+      "prompt": "Which rule governs the word in ( )?\n\n“Bread and cheese were set out.”  (and)",
+      "options": [
+        "Rule XVIII — shows a relation",
+        "Rule XII — belongs to a noun",
+        "Rule XIX — connects words, phrases, clauses, members"
+      ],
+      "answer": 2,
+      "explain": "“and” connects “bread” and “cheese” — Rule XIX."
+    },
+    {
+      "id": "l18-oth-07",
+      "level": 2,
+      "prompt": "To what does the predicate adjective belong?\n\n“The apples are ripe.”  (ripe)",
+      "options": [
+        "To “are,” the copula",
+        "To “apples,” the subject",
+        "To nothing — it stands alone"
+      ],
+      "answer": 1,
+      "explain": "Rule XII, Rem.: an adjective used as a predicate belongs to the subject."
+    },
+    {
+      "id": "l18-oth-08",
+      "level": 3,
+      "prompt": "What does the adverb in ( ) modify?\n\n“Truly, he is a good man.”  (Truly)",
+      "options": [
+        "The whole proposition",
+        "The noun “man”",
+        "The adjective “good”"
+      ],
+      "answer": 0,
+      "explain": "Rule XVII, Rem.: adverbs may modify entire propositions."
+    },
+    {
+      "id": "l18-syn-01",
+      "level": 1,
+      "prompt": "Syntax is that part of grammar which treats of ___.",
+      "options": [
+        "the construction of sentences",
+        "the sounds of letters",
+        "the forms of words"
+      ],
+      "answer": 0,
+      "explain": "Syntax treats of the construction of sentences."
+    },
+    {
+      "id": "l18-syn-02",
+      "level": 2,
+      "prompt": "Which rules of syntax govern case?",
+      "options": [
+        "Rules I–VIII",
+        "Rules IX–XI",
+        "Rules XIII–XV",
+        "Rules XVI–XX"
+      ],
+      "answer": 0,
+      "explain": "Rules I–VIII are the rules of case."
+    },
+    {
+      "id": "l18-syn-03",
+      "level": 2,
+      "prompt": "Rules XIII–XV govern which part of speech?",
+      "options": [
+        "The pronoun",
+        "The verb",
+        "The adjective",
+        "The preposition"
+      ],
+      "answer": 1,
+      "explain": "Rules XIII–XV are the rules of the verb’s agreement."
+    },
+    {
+      "id": "l18-let-01",
+      "level": 1,
+      "prompt": "Which part of a letter is this?\n\n“Dayton, Ohio, March 9, 2027.”  (at the top)",
+      "options": [
+        "Date",
+        "Address",
+        "Body",
+        "Signature"
+      ],
+      "answer": 0,
+      "explain": "The town and the day of the month form the date."
+    },
+    {
+      "id": "l18-let-02",
+      "level": 2,
+      "prompt": "Which part of a letter is this?\n\n“Dear Sir,”",
+      "options": [
+        "Date",
+        "Address",
+        "Body",
+        "Signature"
+      ],
+      "answer": 1,
+      "explain": "“Dear Sir,” the complimentary address, is part of the address."
+    },
+    {
+      "id": "l18-let-03",
+      "level": 1,
+      "prompt": "Which part of a letter is this?\n\n“Yours faithfully, John Brown”",
+      "options": [
+        "Date",
+        "Address",
+        "Body",
+        "Signature"
+      ],
+      "answer": 3,
+      "explain": "The closing words and the writer’s name form the signature."
+    },
+    {
+      "id": "l18-let-04",
+      "level": 2,
+      "prompt": "Where does the first word of the body begin?",
+      "options": [
+        "Under the last word of the address",
+        "At the very left edge",
+        "In the center of the page"
+      ],
+      "answer": 0,
+      "explain": "The body begins under the last word of the address."
+    },
+    {
+      "id": "l18-sup-01",
+      "level": 1,
+      "prompt": "What is the writing on the envelope called?",
+      "options": [
+        "The superscription",
+        "The date",
+        "The signature"
+      ],
+      "answer": 0,
+      "explain": "Harvey calls what is written on the envelope the superscription."
+    },
+    {
+      "id": "l18-sup-02",
+      "level": 3,
+      "prompt": "On the envelope, where is the county written?",
+      "options": [
+        "Below and a little to the right of the post-office",
+        "Above the name",
+        "In the upper right-hand corner"
+      ],
+      "answer": 0,
+      "explain": "The county goes below and a little to the right of the post-office (or in the lower left-hand corner)."
+    }
   ]
 }

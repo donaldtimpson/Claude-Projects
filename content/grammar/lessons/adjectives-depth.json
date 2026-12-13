@@ -1,0 +1,554 @@
+{
+  "lesson": "adjectives-depth",
+  "title": "Adjectives in Depth",
+  "source": "Harvey's Elementary Grammar & Composition (1880), pp. 98-102",
+  "slides": [
+    {
+      "type": "title",
+      "title": "Adjectives in Depth",
+      "subtitle": "Lesson 13 · Comparison, the Definitives & Parsing"
+    },
+    {
+      "type": "concept",
+      "heading": "Comparison",
+      "bullets": [
+        "Comparison is a variation of the adjective to express different degrees of quality:  rich (positive), richer (comparative), richest (superlative).",
+        "Positive — the simple quality, or an equal degree:  “an **old** man”;  “as **tall** as his father.”",
+        "Comparative — to one of two objects, a higher or lower degree:  “Charles is **more studious** than Mary.”",
+        "Superlative — to one of more than two, the highest or lowest degree:  “the **least fertile** farm in the township.”",
+        "Rem. — *-ish*, *rather*, *somewhat* express a small amount, still positive:  saltish, rather warm."
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Forming the Degrees",
+      "rows": [
+        {
+          "label": "One syllable",
+          "text": "Add *r* or *er*;  *st* or *est*.",
+          "examples": "rough, rougher, roughest · brave, braver, bravest"
+        },
+        {
+          "label": "-y, -ow, -le",
+          "text": "Many of two syllables take *er*, *est*;  *y* after a consonant becomes *i*.",
+          "examples": "happy, happier, happiest · shallow, shallower · simple, simplest"
+        },
+        {
+          "label": "Longer",
+          "text": "Prefix *more* or *less*;  *most* or *least*.",
+          "examples": "more, most honorable · less, least honorable"
+        },
+        {
+          "label": "Irregular",
+          "text": "Some adjectives are compared irregularly.",
+          "examples": "good, better, best · bad, worse, worst"
+        },
+        {
+          "label": "Not compared",
+          "text": "Some adjectives can not be compared;  none should be doubly compared.",
+          "examples": "square · infinite · supreme  ·  not *more rougher*"
+        }
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Compare  (Set 1)",
+      "instruction": "Give the comparative and superlative of each adjective.",
+      "answerInline": true,
+      "items": [
+        "Far",
+        "Holy",
+        "Great",
+        "Honest",
+        "Cheerful",
+        "Old",
+        "Loud",
+        "Proud",
+        "Narrow",
+        "Studious"
+      ],
+      "answers": [
+        "farther, farthest",
+        "holier, holiest",
+        "greater, greatest",
+        "more honest, most honest",
+        "more cheerful, most cheerful",
+        "older, oldest  (or elder, eldest)",
+        "louder, loudest",
+        "prouder, proudest",
+        "narrower, narrowest",
+        "more studious, most studious"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Compare  (Set 2)",
+      "instruction": "Give the comparative and superlative of each adjective.",
+      "answerInline": true,
+      "items": [
+        "Near",
+        "Much",
+        "Angry",
+        "Skillful",
+        "Agreeable",
+        "Wise",
+        "Little",
+        "Young",
+        "Sensible",
+        "Laughable"
+      ],
+      "answers": [
+        "nearer, nearest",
+        "more, most",
+        "angrier, angriest",
+        "more skillful, most skillful",
+        "more agreeable, most agreeable",
+        "wiser, wisest",
+        "less, least",
+        "younger, youngest",
+        "more sensible, most sensible",
+        "more laughable, most laughable"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Which Degree?  (Set 1)",
+      "instruction": "Tell the degree of comparison of each adjective.",
+      "answerInline": true,
+      "items": [
+        "Most",
+        "Taller",
+        "Infirm",
+        "Most useful",
+        "Most hurtful",
+        "Later",
+        "Eldest",
+        "Stormy",
+        "Rather nice",
+        "Very frightful"
+      ],
+      "answers": [
+        "superlative  (of *much* or *many*)",
+        "comparative",
+        "positive",
+        "superlative",
+        "superlative",
+        "comparative",
+        "superlative",
+        "positive",
+        "positive — a small amount",
+        "positive  (*very* is an adverb)"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Which Degree?  (Set 2)",
+      "instruction": "Tell the degree of comparison of each adjective.",
+      "answerInline": true,
+      "items": [
+        "Better",
+        "Richer",
+        "Farthest",
+        "Less studious",
+        "Less confident",
+        "Round",
+        "Perfect",
+        "Greenish",
+        "More hopeful",
+        "Least sensible"
+      ],
+      "answers": [
+        "comparative",
+        "comparative",
+        "superlative",
+        "comparative — lower degree",
+        "comparative — lower degree",
+        "positive — can not be compared",
+        "positive — can not be compared",
+        "positive — a small amount",
+        "comparative",
+        "superlative — lowest degree"
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Definitive Adjectives",
+      "bullets": [
+        "A Definitive Adjective limits a noun without denoting any quality.  Besides the articles, it is Pronominal or Numeral.",
+        "Pronominal Adjectives are those definitives, most of which may, without the article prefixed, represent a noun understood:  “**Both** were present.”  “**Few** came.”",
+        "*Most*, not all:  *every* and *no* never stand alone — we say *every one*, *none*.",
+        "Numeral Adjectives denote number and order definitely:  two, fourth, fourfold."
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "The Pronominals",
+      "rows": [
+        {
+          "label": "Demonstratives",
+          "text": "Point out.  (*yon*, *yonder* = that over there)",
+          "examples": "this, that, these, those, former, latter, both, same, yon, yonder"
+        },
+        {
+          "label": "Distributives",
+          "text": "Take the objects one at a time.",
+          "examples": "each, every, either, neither"
+        },
+        {
+          "label": "Indefinites",
+          "text": "Define vaguely.  (*divers*, *sundry* = various)",
+          "examples": "all, any, another, certain, divers, enough, few, little, many, much, no, none, one, own, other, several, some, sundry, which, whichever, whichsoever, what, whatever, whatsoever"
+        }
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Pronominals — Remarks",
+      "bullets": [
+        "Rem. 1. — *such a*, *many a*, *what a*, *but a*, *only a* may be called pronominals, and parsed as single words:  “**Many a** ship was lost.”",
+        "Rem. 2. — Some pronominals can be compared like descriptive adjectives:  few, fewer, fewest;  much, more, most."
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Numeral Adjectives",
+      "rows": [
+        {
+          "label": "Cardinal",
+          "text": "Denotes the number of objects.",
+          "examples": "two · four · a thousand"
+        },
+        {
+          "label": "Ordinal",
+          "text": "Marks the position of an object in a series.",
+          "examples": "second · fourth · thousandth"
+        },
+        {
+          "label": "Multiplicative",
+          "text": "Denotes how many fold.",
+          "examples": "twofold · fourfold"
+        }
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Which Kind of Definitive?",
+      "instruction": "Pronominal (demonstrative, distributive, indefinite) or numeral (cardinal, ordinal, multiplicative)?",
+      "answerInline": true,
+      "items": [
+        "**Every** man received a penny.",
+        "**Either** road leads to town.",
+        "He took a **twofold** view of the subject.",
+        "He sat in the **third** row.",
+        "**Yonder** cottage is ours.",
+        "**Several** boys were absent.",
+        "**Those** apples are ripe.",
+        "The book has **a thousand** pages."
+      ],
+      "answers": [
+        "pronominal — distributive",
+        "pronominal — distributive",
+        "numeral — multiplicative",
+        "numeral — ordinal",
+        "pronominal — demonstrative",
+        "pronominal — indefinite",
+        "pronominal — demonstrative",
+        "numeral — cardinal"
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Order of Parsing an Adjective",
+      "rows": [
+        {
+          "label": "Adjective",
+          "text": "An adjective, and why?"
+        },
+        {
+          "label": "Class",
+          "text": "Descriptive or definitive, and why?"
+        },
+        {
+          "label": "Compare",
+          "text": "Compare it, if it admits of comparison."
+        },
+        {
+          "label": "Degree",
+          "text": "Degree of comparison?"
+        },
+        {
+          "label": "Belongs to",
+          "text": "What does it modify?  Rule."
+        },
+        {
+          "label": "Rule XII",
+          "text": "An adjective or participle belongs to some noun or pronoun."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Model I — Adjectives",
+      "rows": [
+        {
+          "sentence": "Fearful storms sweep over these islands.",
+          "s": "storms",
+          "smod": "Fearful",
+          "p": "sweep",
+          "pmod": [
+            {
+              "prep": "over",
+              "obj": "islands",
+              "mod": "these"
+            }
+          ],
+          "parseAs": "adjective",
+          "parse": [
+            [
+              "Fearful",
+              "descriptive",
+              "fearful, more fearful, most fearful",
+              "positive",
+              "storms",
+              "XII"
+            ],
+            [
+              "these",
+              "definitive",
+              "can not be compared",
+              "—",
+              "islands",
+              "XII"
+            ]
+          ],
+          "note": "*Fearful* denotes a quality;  *these* defines without denoting any quality."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Model II — Adjectives",
+      "rows": [
+        {
+          "sentence": "I have been there many a time.",
+          "s": "I",
+          "p": "have been",
+          "pmod": [
+            "there",
+            {
+              "word": "time",
+              "mod": "many a"
+            }
+          ],
+          "parseAs": "adjective",
+          "parse": [
+            [
+              "many a",
+              "definitive",
+              "can not be compared",
+              "—",
+              "time",
+              "XII"
+            ]
+          ],
+          "note": "*many a* is parsed as a single word (Rem. 1)."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Adjectives — 1",
+      "rows": [
+        {
+          "sentence": "1.  That course was most honorable.",
+          "s": "course",
+          "smod": "That",
+          "c": "was",
+          "p": "most honorable",
+          "parseAs": "adjective",
+          "parse": [
+            [
+              "That",
+              "definitive",
+              "can not be compared",
+              "—",
+              "course",
+              "XII"
+            ],
+            [
+              "most honorable",
+              "descriptive",
+              "honorable, more honorable, most honorable",
+              "superlative",
+              "course",
+              "XII"
+            ]
+          ],
+          "note": "*course* | *was* : *most honorable* — the predicate adjective belongs to the subject."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Adjectives — 2",
+      "rows": [
+        {
+          "sentence": "2.  What noise is that?",
+          "s": "that",
+          "c": "is",
+          "p": "noise",
+          "pmod": "What",
+          "parseAs": "adjective",
+          "parse": [
+            [
+              "What",
+              "definitive",
+              "can not be compared",
+              "—",
+              "noise",
+              "XII"
+            ]
+          ],
+          "note": "In the order of a statement:  *That* | *is* : *what noise*.  *That* represents a noun understood — a pronominal used as a noun, the subject."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Adjectives — 3",
+      "rows": [
+        {
+          "sentence": "3.  Two men wanted the fourth horse.",
+          "s": "men",
+          "smod": "Two",
+          "p": "wanted",
+          "o": "horse",
+          "omod": [
+            "the",
+            "fourth"
+          ],
+          "parseAs": "adjective",
+          "parse": [
+            [
+              "Two",
+              "definitive — numeral",
+              "can not be compared",
+              "—",
+              "men",
+              "XII"
+            ],
+            [
+              "the",
+              "definitive — article",
+              "can not be compared",
+              "—",
+              "horse",
+              "XII"
+            ],
+            [
+              "fourth",
+              "definitive — numeral",
+              "can not be compared",
+              "—",
+              "horse",
+              "XII"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — The Adjectives",
+      "instruction": "Find each adjective.  Tell its class, and its degree if it can be compared.",
+      "items": [
+        "I saw a large drove of cattle.",
+        "Jane is studying modern history.",
+        "You may have the smallest lemon.",
+        "Fido is a Newfoundland dog.",
+        "Alas for those who never sing, / But die with all their music in them.",
+        "With many a curve my banks I fret, / By many a field and fallow."
+      ],
+      "answers": [
+        "a — definitive;  large — descriptive, positive",
+        "modern — descriptive, positive",
+        "the — definitive;  smallest — descriptive, superlative",
+        "a — definitive;  Newfoundland — descriptive, not compared",
+        "those — definitive, used as a noun;  all — definitive",
+        "many a  (twice) — definitive  (*fret* = wear away;  *fallow* = plowed land left unsown)"
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Adjective Cautions",
+      "rows": [
+        {
+          "label": "Caution I",
+          "text": "Avoid double comparatives and superlatives.",
+          "examples": "Not “the most miserablest man,” but “the **most miserable** man.”"
+        },
+        {
+          "label": "Caution II",
+          "text": "Omit the article before a word used as a title, or as a mere name.",
+          "examples": "Not “the title of an emperor,” but “the title of **emperor**.”"
+        },
+        {
+          "label": "Caution III",
+          "text": "Place ordinal adjectives before cardinals in most constructions.",
+          "examples": "Not “the four first houses,” but “the **first four** houses.”"
+        },
+        {
+          "label": "Caution IV",
+          "text": "Plural adjectives should modify plural nouns;  singular adjectives, singular nouns.",
+          "examples": "Not “these kind of apples,” but “**this** kind of apples.”"
+        }
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Correct the Sentences — Adjectives",
+      "instruction": "Correct each sentence, and name the caution.",
+      "items": [
+        "He seems more cheerfuller to-day.",
+        "No man can be more neutraler than I.",
+        "A rascal formerly meant a servant.",
+        "He is a better sailor than a soldier.",
+        "Sing the two first and two last verses.",
+        "Read the three first chapters.",
+        "These sort of people are idle.",
+        "These yoke (pair) of oxen cost much."
+      ],
+      "answers": [
+        "He seems more cheerful to-day.  (I)",
+        "No man can be more neutral than I.  (I)",
+        "*Rascal* formerly meant a servant.  (II)",
+        "He is a better sailor than soldier.  (II)",
+        "Sing the first two and last two verses.  (III)",
+        "Read the first three chapters.  (III)",
+        "This sort of people is idle.  (IV)",
+        "This yoke of oxen cost much.  (IV)"
+      ]
+    },
+    {
+      "type": "questions",
+      "items": [
+        "What is comparison?  Name the degrees.",
+        "What does the comparative degree express?  The superlative?",
+        "How are the comparative and superlative degrees formed?",
+        "What are pronominal adjectives?",
+        "Name the three classes of pronominals.",
+        "Name and define the three classes of numeral adjectives.",
+        "Repeat Rule XII."
+      ],
+      "answers": [
+        "A variation of the adjective to express different degrees of quality:  positive, comparative, superlative.",
+        "Comparative — a higher or lower degree, to one of two objects;  superlative — the highest or lowest, to one of more than two.",
+        "One syllable:  *er*, *est*.  Longer:  *more* or *less*, *most* or *least*.",
+        "Definitives, most of which may, without the article, represent a noun understood.",
+        "Demonstratives, distributives, and indefinites.",
+        "Cardinal — the number;  ordinal — the position in a series;  multiplicative — how many fold.",
+        "An adjective or participle belongs to some noun or pronoun."
+      ]
+    }
+  ]
+}

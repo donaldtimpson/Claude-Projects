@@ -6,7 +6,7 @@ import { bankDrills, type BankFile } from "./bank";
 import lessonsData from "./data/lessons.json";
 import practiceData from "./data/grammar.json";
 
-// The Harvey lesson homework banks (Lesson 1…19), sorted by lesson number.
+// The Harvey lesson homework banks (Lesson 1…20), sorted by lesson number.
 export const grammarLessonDrills = bankDrills(lessonsData as unknown as BankFile, "Grammar Lessons");
 
 // The ✒️ rule/vocab practice drills (its/it's, who/whom, comma sense…).

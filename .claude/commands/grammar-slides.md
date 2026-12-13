@@ -20,7 +20,7 @@ followed by a rebuild. Author a brand-new lesson only if one is explicitly reque
 
 ## Which lesson
 `$ARGUMENTS` names the lesson slug. If blank, pick the next lesson in book order
-(`content/grammar/README.md` lists L1…L19) that hasn't yet had a review pass.
+(`content/grammar/README.md` lists L1…L20) that hasn't yet had a review pass.
 
 ## Steps
 1. **Load** `content/grammar/lessons/<slug>.json` and skim the current deck via

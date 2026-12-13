@@ -1,61 +1,523 @@
 {
   "slug": "lesson-12",
   "lesson": 12,
-  "title": "Lesson 12 · Pronouns & Adjectives in Depth",
-  "blurb": "Reflexive pronouns, who vs whom, degrees of comparison, kinds of definitive adjectives, and adjective mistakes.",
+  "title": "Lesson 12 · Pronouns in Depth",
+  "blurb": "Personal, possessive, relative & interrogative pronouns — person, number & case, compound forms, double relatives, the subsequent, Rule IX, and false syntax.",
   "icon": "🪞",
   "layout": "auto",
   "order": "shuffle",
   "tier": 1,
   "items": [
-    { "id": "l12-ref-01", "level": 1, "prompt": "Fill the blank with the right reflexive pronoun:\n\n“I hurt ___.”", "options": ["myself", "himself", "yourself"], "answer": 0, "explain": "The action turns back on “I” — myself." },
-    { "id": "l12-ref-02", "level": 1, "prompt": "Fill the blank with the right reflexive pronoun:\n\n“She saw ___ in the mirror.”", "options": ["himself", "herself", "itself"], "answer": 1, "explain": "The action turns back on “She” — herself." },
-    { "id": "l12-ref-03", "level": 1, "prompt": "Fill the blank with the right reflexive pronoun:\n\n“They helped ___.”", "options": ["himself", "themselves", "ourselves"], "answer": 1, "explain": "The action turns back on “They” — themselves." },
-    { "id": "l12-ref-04", "level": 1, "prompt": "Fill the blank with the right reflexive pronoun:\n\n“He blamed ___.”", "options": ["herself", "himself", "themselves"], "answer": 1, "explain": "The action turns back on “He” — himself." },
-    { "id": "l12-ref-05", "level": 1, "prompt": "Fill the blank with the right reflexive pronoun:\n\n“We enjoyed ___.”", "options": ["yourselves", "ourselves", "themselves"], "answer": 1, "explain": "The action turns back on “We” — ourselves." },
-    { "id": "l12-ref-06", "level": 1, "prompt": "Fill the blank with the right reflexive pronoun (one person):\n\n“You can do it ___.”", "options": ["yourself", "yourselves", "myself"], "answer": 0, "explain": "One person spoken to — yourself." },
-    { "id": "l12-ref-07", "level": 1, "prompt": "Fill the blank with the right reflexive pronoun:\n\n“The cat washed ___.”", "options": ["himself", "itself", "herself"], "answer": 1, "explain": "The action turns back on “the cat” — itself." },
-    { "id": "l12-ref-08", "level": 1, "prompt": "Fill the blank with the right reflexive pronoun (more than one person):\n\n“You all did it ___.”", "options": ["yourself", "yourselves", "ourselves"], "answer": 1, "explain": "More than one person spoken to — yourselves." },
-
-    { "id": "l12-ww-01", "level": 1, "prompt": "Choose who or whom:\n\n“___ wrote the letter?”", "options": ["Who", "Whom"], "answer": 0, "explain": "It is the subject (the doer) — Who." },
-    { "id": "l12-ww-02", "level": 1, "prompt": "Choose who or whom:\n\n“___ did you call?”", "options": ["Who", "Whom"], "answer": 1, "explain": "It is the object of “call” — Whom." },
-    { "id": "l12-ww-03", "level": 1, "prompt": "Choose who or whom:\n\n“the man ___ spoke”", "options": ["who", "whom"], "answer": 0, "explain": "It is the subject of “spoke” — who." },
-    { "id": "l12-ww-04", "level": 1, "prompt": "Choose who or whom:\n\n“the man ___ I saw”", "options": ["who", "whom"], "answer": 1, "explain": "It is the object of “saw” — whom." },
-    { "id": "l12-ww-05", "level": 1, "prompt": "Choose who or whom:\n\n“___ is there?”", "options": ["Who", "Whom"], "answer": 0, "explain": "It is the subject — Who." },
-    { "id": "l12-ww-06", "level": 1, "prompt": "Choose who or whom:\n\n“To ___ shall I give it?”", "options": ["who", "whom"], "answer": 1, "explain": "It is the object of the preposition “To” — whom." },
-    { "id": "l12-ww-07", "level": 1, "prompt": "Choose who or whom:\n\n“the girl ___ won”", "options": ["who", "whom"], "answer": 0, "explain": "It is the subject of “won” — who." },
-    { "id": "l12-ww-08", "level": 1, "prompt": "Choose who or whom:\n\n“___ do you trust?”", "options": ["Who", "Whom"], "answer": 1, "explain": "It is the object of “trust” — Whom." },
-
-    { "id": "l12-deg-01", "level": 1, "prompt": "Which degree of comparison is this?\n\n“tall”", "options": ["Positive", "Comparative", "Superlative"], "answer": 0, "explain": "“tall” is the simple quality — positive." },
-    { "id": "l12-deg-02", "level": 1, "prompt": "Which degree of comparison is this?\n\n“taller”", "options": ["Positive", "Comparative", "Superlative"], "answer": 1, "explain": "“taller” compares two — comparative." },
-    { "id": "l12-deg-03", "level": 1, "prompt": "Which degree of comparison is this?\n\n“tallest”", "options": ["Positive", "Comparative", "Superlative"], "answer": 2, "explain": "“tallest” is highest among three or more — superlative." },
-    { "id": "l12-deg-04", "level": 1, "prompt": "Which degree of comparison is this?\n\n“more useful”", "options": ["Positive", "Comparative", "Superlative"], "answer": 1, "explain": "“more useful” compares two — comparative." },
-    { "id": "l12-deg-05", "level": 1, "prompt": "Which degree of comparison is this?\n\n“best”", "options": ["Positive", "Comparative", "Superlative"], "answer": 2, "explain": "“best” is highest among three or more — superlative." },
-    { "id": "l12-deg-06", "level": 1, "prompt": "Which degree of comparison is this?\n\n“richer”", "options": ["Positive", "Comparative", "Superlative"], "answer": 1, "explain": "“richer” compares two — comparative." },
-    { "id": "l12-deg-07", "level": 1, "prompt": "Which degree of comparison is this?\n\n“happy”", "options": ["Positive", "Comparative", "Superlative"], "answer": 0, "explain": "“happy” is the simple quality — positive." },
-    { "id": "l12-deg-08", "level": 1, "prompt": "Which degree of comparison is this?\n\n“most hurtful”", "options": ["Positive", "Comparative", "Superlative"], "answer": 2, "explain": "“most hurtful” is highest among three or more — superlative." },
-
-    { "id": "l12-cmp-01", "level": 1, "prompt": "Which gives the correct comparative and superlative?\n\n“tall”", "options": ["taller, tallest", "more tall, most tall", "tallest, tallerest"], "answer": 0, "explain": "Short word — add -er, -est: taller, tallest." },
-    { "id": "l12-cmp-02", "level": 1, "prompt": "Which gives the correct comparative and superlative?\n\n“big”", "options": ["more big, most big", "bigger, biggest", "bigger, bigest"], "answer": 1, "explain": "Short word — double the g and add -er, -est: bigger, biggest." },
-    { "id": "l12-cmp-03", "level": 1, "prompt": "Which gives the correct comparative and superlative?\n\n“good”", "options": ["gooder, goodest", "more good, most good", "better, best"], "answer": 2, "explain": "“good” is irregular: better, best." },
-    { "id": "l12-cmp-04", "level": 1, "prompt": "Which gives the correct comparative and superlative?\n\n“happy”", "options": ["happier, happiest", "more happy, most happy", "happyer, happyest"], "answer": 0, "explain": "y after a consonant → ier, iest: happier, happiest." },
-    { "id": "l12-cmp-05", "level": 1, "prompt": "Which gives the correct comparative and superlative?\n\n“careful”", "options": ["carefuller, carefullest", "more careful, most careful", "carefuler, carefulest"], "answer": 1, "explain": "Longer word — use more, most: more careful, most careful." },
-    { "id": "l12-cmp-06", "level": 1, "prompt": "Which gives the correct comparative and superlative?\n\n“bad”", "options": ["badder, baddest", "worse, worst", "more bad, most bad"], "answer": 1, "explain": "“bad” is irregular: worse, worst." },
-
-    { "id": "l12-kind-01", "level": 1, "prompt": "Which kind of definitive adjective is this?\n\n“this”", "options": ["Demonstrative", "Distributive", "Indefinite", "Numeral"], "answer": 0, "explain": "“this” points out — demonstrative." },
-    { "id": "l12-kind-02", "level": 1, "prompt": "Which kind of definitive adjective is this?\n\n“each”", "options": ["Demonstrative", "Distributive", "Indefinite", "Numeral"], "answer": 1, "explain": "“each” takes one at a time — distributive." },
-    { "id": "l12-kind-03", "level": 1, "prompt": "Which kind of definitive adjective is this?\n\n“some”", "options": ["Demonstrative", "Distributive", "Indefinite", "Numeral"], "answer": 2, "explain": "“some” is vague in amount — indefinite." },
-    { "id": "l12-kind-04", "level": 1, "prompt": "Which kind of definitive adjective is this?\n\n“three”", "options": ["Demonstrative", "Distributive", "Indefinite", "Numeral"], "answer": 3, "explain": "“three” counts — numeral." },
-    { "id": "l12-kind-05", "level": 1, "prompt": "Which kind of definitive adjective is this?\n\n“those”", "options": ["Demonstrative", "Distributive", "Indefinite", "Numeral"], "answer": 0, "explain": "“those” points out — demonstrative." },
-    { "id": "l12-kind-06", "level": 1, "prompt": "Which kind of definitive adjective is this?\n\n“every”", "options": ["Demonstrative", "Distributive", "Indefinite", "Numeral"], "answer": 1, "explain": "“every” takes one at a time — distributive." },
-    { "id": "l12-kind-07", "level": 1, "prompt": "Which kind of definitive adjective is this?\n\n“many”", "options": ["Demonstrative", "Distributive", "Indefinite", "Numeral"], "answer": 2, "explain": "“many” is vague in amount — indefinite." },
-    { "id": "l12-kind-08", "level": 1, "prompt": "Which kind of definitive adjective is this?\n\n“second”", "options": ["Demonstrative", "Distributive", "Indefinite", "Numeral"], "answer": 3, "explain": "“second” orders — a numeral (ordinal)." },
-
-    { "id": "l12-fix-01", "level": 1, "prompt": "Choose the correct form:\n\n“He is ___ than I.”", "options": ["more taller", "taller"], "answer": 1, "explain": "Never double a comparison — just “taller.”" },
-    { "id": "l12-fix-02", "level": 1, "prompt": "Choose the correct form:\n\n“She is the ___.”", "options": ["most kindest", "kindest"], "answer": 1, "explain": "Never double a superlative — just “kindest.”" },
-    { "id": "l12-fix-03", "level": 1, "prompt": "Choose the correct form:\n\n“Read the ___ rows.”", "options": ["four first", "first four"], "answer": 1, "explain": "Put the ordinal before the cardinal: first four." },
-    { "id": "l12-fix-04", "level": 1, "prompt": "Choose the correct form:\n\n“I don’t like ___ of shoes.”", "options": ["these kind", "this kind"], "answer": 1, "explain": "Match number — the singular “this” agrees with the singular noun “kind”: this kind." },
-    { "id": "l12-fix-05", "level": 1, "prompt": "Choose the correct form:\n\n“He seems ___ today.”", "options": ["more happier", "happier"], "answer": 1, "explain": "Never double a comparison — just “happier.”" },
-    { "id": "l12-fix-06", "level": 1, "prompt": "Choose the correct form:\n\n“Study the ___ pages.”", "options": ["two last", "last two"], "answer": 1, "explain": "Put the limiting word before the cardinal number: last two." }
+    {
+      "id": "l12-agr-01",
+      "level": 1,
+      "prompt": "“Pronouns must agree with their antecedents in gender, person, and number.” Which rule is this?",
+      "options": [
+        "Rule IX",
+        "Rule VI",
+        "Rule I",
+        "Rule XII"
+      ],
+      "answer": 0,
+      "explain": "Rule IX is the rule of agreement for pronouns."
+    },
+    {
+      "id": "l12-agr-02",
+      "level": 2,
+      "prompt": "“The boy is here; I saw him.”\n\nWhy is “him” objective, though its antecedent “boy” is nominative?",
+      "options": [
+        "“him” is in apposition with “boy.”",
+        "A pronoun always takes its antecedent’s case.",
+        "A pronoun takes its case from its own use."
+      ],
+      "answer": 2,
+      "explain": "Agreement gives gender, person, and number; the pronoun’s own use gives its case."
+    },
+    {
+      "id": "l12-agr-03",
+      "level": 2,
+      "prompt": "“The girls lost their way.”\n\nWhat fixes the number of “their”?",
+      "options": [
+        "the noun “way”",
+        "the verb “lost”",
+        "its antecedent, “girls”"
+      ],
+      "answer": 2,
+      "explain": "A pronoun agrees with its antecedent in number — “girls” is plural."
+    },
+    {
+      "id": "l12-agr-04",
+      "level": 3,
+      "prompt": "Which property does a pronoun NOT take from its antecedent?",
+      "options": [
+        "case",
+        "person",
+        "gender",
+        "number"
+      ],
+      "answer": 0,
+      "explain": "Gender, person, and number come from the antecedent; case comes from the pronoun’s own use."
+    },
+    {
+      "id": "l12-pnc-01",
+      "level": 1,
+      "prompt": "What person is “us”?",
+      "options": [
+        "second",
+        "first",
+        "third"
+      ],
+      "answer": 1,
+      "explain": "“us” names the speaker and others — first person."
+    },
+    {
+      "id": "l12-pnc-02",
+      "level": 2,
+      "prompt": "In what case is “thee”?",
+      "options": [
+        "nominative",
+        "objective",
+        "possessive"
+      ],
+      "answer": 1,
+      "explain": "“thee” is the objective of “thou.”"
+    },
+    {
+      "id": "l12-pnc-03",
+      "level": 2,
+      "prompt": "“ye” is the nominative plural of which person?",
+      "options": [
+        "first",
+        "second",
+        "third"
+      ],
+      "answer": 1,
+      "explain": "“ye” is the old plural of the second person."
+    },
+    {
+      "id": "l12-pnc-04",
+      "level": 2,
+      "prompt": "Which is the possessive plural of the third person?",
+      "options": [
+        "their",
+        "they",
+        "them"
+      ],
+      "answer": 0,
+      "explain": "they · their · them — “their” is the possessive."
+    },
+    {
+      "id": "l12-pnc-05",
+      "level": 3,
+      "prompt": "“We, George IV., King of Great Britain…”\n\nWhom does “We” stand for here?",
+      "options": [
+        "the readers of the proclamation",
+        "the king and his people",
+        "one person — the king"
+      ],
+      "answer": 2,
+      "explain": "“We” is used in place of “I” in royal proclamations."
+    },
+    {
+      "id": "l12-pnc-06",
+      "level": 2,
+      "prompt": "“It thunders.”\n\nWhat is true of “it” here?",
+      "options": [
+        "It stands for “thunder.”",
+        "It stands for “the sky.”",
+        "It has no antecedent."
+      ],
+      "answer": 2,
+      "explain": "“It” may be used with no particular antecedent."
+    },
+    {
+      "id": "l12-cmp-01",
+      "level": 2,
+      "prompt": "“The boys built the raft themselves.”\n\nIs “themselves” an object or in apposition?",
+      "options": [
+        "the object of “built”",
+        "in apposition with “boys”"
+      ],
+      "answer": 1,
+      "explain": "Drop it and the sense holds — it only adds emphasis."
+    },
+    {
+      "id": "l12-cmp-02",
+      "level": 2,
+      "prompt": "“The children hid themselves under the stairs.”\n\nIs “themselves” an object or in apposition?",
+      "options": [
+        "in apposition with “children”",
+        "the object of “hid”"
+      ],
+      "answer": 1,
+      "explain": "Drop it and the sense is lost — hid whom?"
+    },
+    {
+      "id": "l12-cmp-03",
+      "level": 3,
+      "prompt": "“I spoke to the mayor himself.”\n\nIn what case is “himself”?",
+      "options": [
+        "objective — in apposition with “mayor”",
+        "nominative — in apposition with “I”",
+        "objective — the object of “spoke”"
+      ],
+      "answer": 0,
+      "explain": "It is in apposition with “mayor,” the object of “to,” so it is objective."
+    },
+    {
+      "id": "l12-cmp-04",
+      "level": 2,
+      "prompt": "Which case has no compound personal form?",
+      "options": [
+        "possessive",
+        "nominative",
+        "objective"
+      ],
+      "answer": 0,
+      "explain": "The compound forms serve the nominative and objective; there is no possessive."
+    },
+    {
+      "id": "l12-ref-01",
+      "level": 1,
+      "prompt": "Fill the blank:\n\n“She cut ___ on the broken glass.”",
+      "options": [
+        "himself",
+        "itself",
+        "herself"
+      ],
+      "answer": 2,
+      "explain": "The action turns back on “She” — herself."
+    },
+    {
+      "id": "l12-ref-02",
+      "level": 1,
+      "prompt": "Fill the blank (more than one person spoken to):\n\n“You must decide for ___.”",
+      "options": [
+        "yourself",
+        "ourselves",
+        "yourselves"
+      ],
+      "answer": 2,
+      "explain": "More than one person spoken to — yourselves."
+    },
+    {
+      "id": "l12-ref-03",
+      "level": 1,
+      "prompt": "Fill the blank:\n\n“The machine shut ___ off.”",
+      "options": [
+        "themselves",
+        "himself",
+        "itself"
+      ],
+      "answer": 2,
+      "explain": "A thing, neuter singular — itself."
+    },
+    {
+      "id": "l12-pos-01",
+      "level": 1,
+      "prompt": "“This hat is ___.” Which word is a possessive pronoun?",
+      "options": [
+        "me",
+        "mine",
+        "my"
+      ],
+      "answer": 1,
+      "explain": "“mine” stands alone; “my” must come before a noun."
+    },
+    {
+      "id": "l12-pos-02",
+      "level": 2,
+      "prompt": "“That coat is hers.”\n\nWhat does “hers” represent?",
+      "options": [
+        "both the possessor and the thing possessed",
+        "the possessor only",
+        "the coat only"
+      ],
+      "answer": 0,
+      "explain": "“hers” = “her coat” — possessor and thing possessed."
+    },
+    {
+      "id": "l12-pos-03",
+      "level": 3,
+      "prompt": "“That farm of ours is large.”\n\nIn what case is “ours”?",
+      "options": [
+        "nominative — the subject",
+        "possessive — it limits “farm”",
+        "objective — the object of “of”"
+      ],
+      "answer": 2,
+      "explain": "“ours” is the object of the preposition “of.”"
+    },
+    {
+      "id": "l12-pos-04",
+      "level": 3,
+      "prompt": "“These pencils are mine.”\n\nWhat number is “mine”?",
+      "options": [
+        "singular — like the speaker",
+        "plural — like the thing possessed, “pencils”",
+        "no number at all"
+      ],
+      "answer": 1,
+      "explain": "A possessive pronoun takes its number from the thing possessed."
+    },
+    {
+      "id": "l12-pos-05",
+      "level": 2,
+      "prompt": "“The idea was his own.”\n\nWhy “his own” rather than “his”?",
+      "options": [
+        "because “his” cannot stand alone",
+        "for emphatic distinction",
+        "because the possessor is plural"
+      ],
+      "answer": 1,
+      "explain": "“his own” is used for “his” to denote emphatic distinction."
+    },
+    {
+      "id": "l12-rel-01",
+      "level": 2,
+      "prompt": "“The horse which you sold is lame.”\n\nWhat is the antecedent of “which”?",
+      "options": [
+        "you",
+        "horse",
+        "lame"
+      ],
+      "answer": 1,
+      "explain": "“which” stands for “horse.”"
+    },
+    {
+      "id": "l12-rel-02",
+      "level": 3,
+      "prompt": "“The horse which you sold is lame.”\n\nIn what case is “which”?",
+      "options": [
+        "nominative — the subject of “is”",
+        "objective — the object of “sold”",
+        "nominative — the subject of “sold”"
+      ],
+      "answer": 1,
+      "explain": "In its own clause, “which” is what you sold."
+    },
+    {
+      "id": "l12-rel-03",
+      "level": 2,
+      "prompt": "“That is the boy whose kite flew away.”\n\nIn what case is “whose”?",
+      "options": [
+        "possessive",
+        "nominative",
+        "objective"
+      ],
+      "answer": 0,
+      "explain": "“whose” limits “kite” — possessive."
+    },
+    {
+      "id": "l12-rel-04",
+      "level": 2,
+      "prompt": "“Tell me what you heard.”\n\n“what” is equivalent to:",
+      "options": [
+        "that which",
+        "he who",
+        "any which"
+      ],
+      "answer": 0,
+      "explain": "“what” is a double relative = “that which.”"
+    },
+    {
+      "id": "l12-rel-05",
+      "level": 3,
+      "prompt": "“Whoever works will eat.”\n\nHow is “whoever” parsed?",
+      "options": [
+        "as “he who” — two parts, each with its own case",
+        "as an interrogative pronoun",
+        "as one word in the nominative only"
+      ],
+      "answer": 0,
+      "explain": "A double relative is parsed in its two parts: “he” and “who.”"
+    },
+    {
+      "id": "l12-rel-06",
+      "level": 3,
+      "prompt": "“Bring such tools as you have.”\n\nWhich word is a relative pronoun?",
+      "options": [
+        "such",
+        "as",
+        "you"
+      ],
+      "answer": 1,
+      "explain": "“as” is a relative after “such,” “many,” and “same.”"
+    },
+    {
+      "id": "l12-int-01",
+      "level": 1,
+      "prompt": "The subsequent of an interrogative pronoun is:",
+      "options": [
+        "the word that comes before it",
+        "that part of the answer which it represents",
+        "the verb of the question"
+      ],
+      "answer": 1,
+      "explain": "An interrogative agrees with its subsequent, as a relative with its antecedent."
+    },
+    {
+      "id": "l12-int-02",
+      "level": 2,
+      "prompt": "“Who broke the window? — Henry.”\n\nWhat is the subsequent of “Who”?",
+      "options": [
+        "broke",
+        "window",
+        "Henry"
+      ],
+      "answer": 2,
+      "explain": "“Henry” is the part of the answer that “Who” represents."
+    },
+    {
+      "id": "l12-int-03",
+      "level": 3,
+      "prompt": "“Who knocked?” (No answer is given.)\n\nWhat are the gender and person of “who”?",
+      "options": [
+        "indeterminate",
+        "neuter and third",
+        "masculine and third"
+      ],
+      "answer": 0,
+      "explain": "With no answer given, its gender and person are indeterminate."
+    },
+    {
+      "id": "l12-int-04",
+      "level": 3,
+      "prompt": "“What is your uncle? — A carpenter.”\n\nIn what case is “What”?",
+      "options": [
+        "nominative — the predicate",
+        "objective — the object of “is”",
+        "nominative — the subject"
+      ],
+      "answer": 0,
+      "explain": "In statement order, “Your uncle | is : what?” — “what” is the predicate."
+    },
+    {
+      "id": "l12-cau-01",
+      "level": 1,
+      "prompt": "What is false syntax?",
+      "options": [
+        "any violation of the laws of good usage in words or in the construction of sentences",
+        "a sentence whose proposition is false",
+        "a sentence with no verb"
+      ],
+      "answer": 0,
+      "explain": "False syntax is bad usage — not a false statement."
+    },
+    {
+      "id": "l12-cau-02",
+      "level": 1,
+      "prompt": "Choose the correct sentence.",
+      "options": [
+        "Me and him went skating.",
+        "I and he went skating.",
+        "He and I went skating."
+      ],
+      "answer": 2,
+      "explain": "Caution III: the third person precedes the first — and subjects take the nominative:  He and I."
+    },
+    {
+      "id": "l12-cau-03",
+      "level": 2,
+      "prompt": "Choose who or whom:\n\n“He is a man ___ everyone respects.”",
+      "options": [
+        "who",
+        "whom"
+      ],
+      "answer": 1,
+      "explain": "Caution II: it is the object of “respects” — whom."
+    },
+    {
+      "id": "l12-cau-04",
+      "level": 2,
+      "prompt": "Which sentence breaks Caution IV (a pronoun and its antecedent as subjects of the same proposition)?",
+      "options": [
+        "My father he works at the mill.",
+        "He works at the mill.",
+        "My father works at the mill."
+      ],
+      "answer": 0,
+      "explain": "“My father” and “he” cannot both be the subject."
+    },
+    {
+      "id": "l12-cau-05",
+      "level": 2,
+      "prompt": "Which sentence breaks Caution V (different kinds of pronouns in the same construction)?",
+      "options": [
+        "If thou wilt help me, I will pay thee well.",
+        "If you will help me, I will pay thee well.",
+        "If you will help me, I will pay you well."
+      ],
+      "answer": 1,
+      "explain": "“you” and “thee” are mixed in one construction."
+    },
+    {
+      "id": "l12-cau-06",
+      "level": 2,
+      "prompt": "Which sentence breaks Caution I (an omitted subject)?",
+      "options": [
+        "You are well, I hope.",
+        "I hope you are well.",
+        "Hope you are well."
+      ],
+      "answer": 2,
+      "explain": "“Hope you are well” leaves out the subject “I.”"
+    },
+    {
+      "id": "l12-r9-01",
+      "level": 2,
+      "prompt": "Choose the correct sentence.",
+      "options": [
+        "Every pupil should bring his book.",
+        "Every pupil should bring their book."
+      ],
+      "answer": 0,
+      "explain": "“Every pupil” is singular — “his” (Rule IX)."
+    },
+    {
+      "id": "l12-r9-02",
+      "level": 2,
+      "prompt": "Fill the blank:\n\n“Each tree drops ___ leaves in the fall.”",
+      "options": [
+        "their",
+        "its"
+      ],
+      "answer": 1,
+      "explain": "“Each tree” is neuter singular — “its.”"
+    },
+    {
+      "id": "l12-r9-03",
+      "level": 3,
+      "prompt": "Fill the blank:\n\n“Neither of the girls has finished ___ lesson.”",
+      "options": [
+        "their",
+        "her",
+        "his"
+      ],
+      "answer": 1,
+      "explain": "“Neither of the girls” is feminine singular — “her.”"
+    },
+    {
+      "id": "l12-r9-04",
+      "level": 3,
+      "prompt": "Fill the blank:\n\n“Many a sailor has lost ___ life at sea.”",
+      "options": [
+        "their",
+        "his"
+      ],
+      "answer": 1,
+      "explain": "“Many a sailor” is singular — “his.”"
+    },
+    {
+      "id": "l12-cau-07",
+      "level": 1,
+      "prompt": "Choose the correct sentence.",
+      "options": [
+        "He and you are in the same class.",
+        "You and he are in the same class."
+      ],
+      "answer": 1,
+      "explain": "Caution III: the second person should precede the third."
+    }
   ]
 }

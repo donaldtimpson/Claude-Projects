@@ -1,59 +1,511 @@
 {
   "slug": "lesson-15",
   "lesson": 15,
-  "title": "Lesson 15 · Adverbs to Interjections in Depth",
-  "blurb": "The five classes of adverbs, comparing adverbs, classes of conjunctions, interjections, and common errors.",
-  "icon": "❗",
+  "title": "Lesson 15 · The Verb in Depth II",
+  "blurb": "Conjugation of to be and to love, the passive voice, the coordinate forms, regular, defective and redundant verbs, and parsing the verb.",
+  "icon": "⏳",
   "layout": "auto",
   "order": "shuffle",
   "tier": 1,
   "items": [
-    { "id": "l15-cls-01", "level": 1, "prompt": "Which class of adverb is this?\n\n“now”", "options": ["Time", "Place", "Cause", "Manner", "Degree"], "answer": 0, "explain": "“now” answers “when?” — an adverb of time." },
-    { "id": "l15-cls-02", "level": 1, "prompt": "Which class of adverb is this?\n\n“here”", "options": ["Time", "Place", "Cause", "Manner", "Degree"], "answer": 1, "explain": "“here” answers “where?” — an adverb of place." },
-    { "id": "l15-cls-03", "level": 1, "prompt": "Which class of adverb is this?\n\n“why”", "options": ["Time", "Place", "Cause", "Manner", "Degree"], "answer": 2, "explain": "“why” answers “why?” — an adverb of cause." },
-    { "id": "l15-cls-04", "level": 1, "prompt": "Which class of adverb is this?\n\n“slowly”", "options": ["Time", "Place", "Cause", "Manner", "Degree"], "answer": 3, "explain": "“slowly” answers “how?” — an adverb of manner." },
-    { "id": "l15-cls-05", "level": 1, "prompt": "Which class of adverb is this?\n\n“very”", "options": ["Time", "Place", "Cause", "Manner", "Degree"], "answer": 4, "explain": "“very” answers “how much?” — an adverb of degree." },
-    { "id": "l15-cls-06", "level": 1, "prompt": "Which class of adverb is this?\n\n“soon”", "options": ["Time", "Place", "Cause", "Manner", "Degree"], "answer": 0, "explain": "“soon” answers “when?” — an adverb of time." },
-    { "id": "l15-cls-07", "level": 1, "prompt": "Which class of adverb is this?\n\n“there”", "options": ["Time", "Place", "Cause", "Manner", "Degree"], "answer": 1, "explain": "“there” answers “where?” — an adverb of place." },
-    { "id": "l15-cls-08", "level": 1, "prompt": "Which class of adverb is this?\n\n“almost”", "options": ["Time", "Place", "Cause", "Manner", "Degree"], "answer": 4, "explain": "“almost” answers “how much?” — an adverb of degree." },
-
-    { "id": "l15-cmp-01", "level": 1, "prompt": "Which gives the correct comparative and superlative?\n\n“fast”", "options": ["more fast, most fast", "faster, fastest", "fastlier, fastliest"], "answer": 1, "explain": "Short adverb — add -er, -est: faster, fastest." },
-    { "id": "l15-cmp-02", "level": 1, "prompt": "Which gives the correct comparative and superlative?\n\n“soon”", "options": ["more soon, most soon", "sooner, soonest", "soonlier, soonliest"], "answer": 1, "explain": "Short adverb — add -er, -est: sooner, soonest." },
-    { "id": "l15-cmp-03", "level": 1, "prompt": "Which gives the correct comparative and superlative?\n\n“wisely”", "options": ["wiselier, wiseliest", "more wisely, most wisely", "wiser, wisest"], "answer": 1, "explain": "An -ly adverb — use more, most: more wisely, most wisely." },
-    { "id": "l15-cmp-04", "level": 1, "prompt": "Which gives the correct comparative and superlative?\n\n“well”", "options": ["weller, wellest", "gooder, goodest", "better, best"], "answer": 2, "explain": "“well” is irregular: better, best." },
-    { "id": "l15-cmp-05", "level": 1, "prompt": "Which gives the correct comparative and superlative?\n\n“slowly”", "options": ["slowlier, slowliest", "more slowly, most slowly", "slowlyer, slowlyest"], "answer": 1, "explain": "An -ly adverb — use more, most: more slowly, most slowly." },
-    { "id": "l15-cmp-06", "level": 1, "prompt": "Which gives the correct comparative and superlative?\n\n“badly”", "options": ["badlier, badliest", "worse, worst", "badder, baddest"], "answer": 1, "explain": "“badly” is irregular: worse, worst." },
-
-    { "id": "l15-cj-01", "level": 1, "prompt": "Which kind of conjunction is this?\n\n“and”", "options": ["Coordinate", "Subordinate", "Correlative"], "answer": 0, "explain": "“and” joins equal parts — coordinate." },
-    { "id": "l15-cj-02", "level": 1, "prompt": "Which kind of conjunction is this?\n\n“because”", "options": ["Coordinate", "Subordinate", "Correlative"], "answer": 1, "explain": "“because” joins unequal parts (a clause to a main clause) — subordinate." },
-    { "id": "l15-cj-03", "level": 1, "prompt": "Which kind of conjunction is this?\n\n“either…or”", "options": ["Coordinate", "Subordinate", "Correlative"], "answer": 2, "explain": "“either…or” works in a pair — correlative." },
-    { "id": "l15-cj-04", "level": 1, "prompt": "Which kind of conjunction is this?\n\n“but”", "options": ["Coordinate", "Subordinate", "Correlative"], "answer": 0, "explain": "“but” joins equal parts — coordinate." },
-    { "id": "l15-cj-05", "level": 1, "prompt": "Which kind of conjunction is this?\n\n“if”", "options": ["Coordinate", "Subordinate", "Correlative"], "answer": 1, "explain": "“if” joins unequal parts (a clause to a main clause) — subordinate." },
-    { "id": "l15-cj-06", "level": 1, "prompt": "Which kind of conjunction is this?\n\n“neither…nor”", "options": ["Coordinate", "Subordinate", "Correlative"], "answer": 2, "explain": "“neither…nor” works in a pair — correlative." },
-    { "id": "l15-cj-07", "level": 1, "prompt": "Which kind of conjunction is this?\n\n“or”", "options": ["Coordinate", "Subordinate", "Correlative"], "answer": 0, "explain": "“or” joins equal parts — coordinate." },
-    { "id": "l15-cj-08", "level": 1, "prompt": "Which kind of conjunction is this?\n\n“although”", "options": ["Coordinate", "Subordinate", "Correlative"], "answer": 1, "explain": "“although” joins unequal parts — subordinate." },
-
-    { "id": "l15-fix-01", "level": 1, "prompt": "Choose the correct word(s):\n\n“She ___ coming.”", "options": ["ain’t", "isn’t"], "answer": 1, "explain": "Never use “ain’t” — say “isn’t.”" },
-    { "id": "l15-fix-02", "level": 1, "prompt": "Choose the correct word(s):\n\n“I ___ won.”", "options": ["might of", "might have"], "answer": 1, "explain": "Never “might of” — say “might have.”" },
-    { "id": "l15-fix-03", "level": 1, "prompt": "Choose the correct word(s):\n\n“The scissors ___ dull.”", "options": ["is", "are"], "answer": 1, "explain": "“scissors” takes a plural verb: the scissors are dull." },
-    { "id": "l15-fix-04", "level": 1, "prompt": "Choose the correct word(s):\n\n“Henry and Charles ___ glad.”", "options": ["was", "were"], "answer": 1, "explain": "Two subjects joined by “and” take a plural verb: were." },
-    { "id": "l15-fix-05", "level": 1, "prompt": "Choose the correct word(s):\n\n“He ___ know the answer.”", "options": ["don’t", "doesn’t"], "answer": 1, "explain": "A singular subject takes “doesn’t”: he doesn’t know." },
-    { "id": "l15-fix-06", "level": 1, "prompt": "Choose the correct word(s):\n\n“They ___ tired.”", "options": ["was", "were"], "answer": 1, "explain": "A plural subject takes a plural verb: they were." },
-
-    { "id": "l15-int-01", "level": 1, "prompt": "Which word is the interjection (the exclaiming word)?\n\n“Ah! What a view.”", "options": ["Ah", "What", "view"], "answer": 0, "explain": "“Ah” bursts out with feeling — the interjection." },
-    { "id": "l15-int-02", "level": 1, "prompt": "Which word is the interjection (the exclaiming word)?\n\n“Ouch! I fell.”", "options": ["Ouch", "I", "fell"], "answer": 0, "explain": "“Ouch” bursts out with feeling — the interjection." },
-    { "id": "l15-int-03", "level": 1, "prompt": "Which word is the interjection (the exclaiming word)?\n\n“Alas, he failed.”", "options": ["Alas", "he", "failed"], "answer": 0, "explain": "“Alas” bursts out with feeling — the interjection." },
-    { "id": "l15-int-04", "level": 1, "prompt": "Which word is the interjection (the exclaiming word)?\n\n“Hurrah, we won!”", "options": ["Hurrah", "we", "won"], "answer": 0, "explain": "“Hurrah” bursts out with feeling — the interjection." }
-,
-    { "id": "l15-cls-09", "level": 1, "prompt": "Which class of adverb is this?\n\n“always”", "options": ["Time", "Place", "Cause", "Manner", "Degree"], "answer": 0, "explain": "“always” answers “when?” — an adverb of time." },
-    { "id": "l15-cls-10", "level": 1, "prompt": "Which class of adverb is this?\n\n“away”", "options": ["Time", "Place", "Cause", "Manner", "Degree"], "answer": 1, "explain": "“away” answers “where?” — an adverb of place." },
-    { "id": "l15-cls-11", "level": 1, "prompt": "Which class of adverb is this?\n\n“well”", "options": ["Time", "Place", "Cause", "Manner", "Degree"], "answer": 3, "explain": "“well” answers “how?” — an adverb of manner." },
-    { "id": "l15-cls-12", "level": 1, "prompt": "Which class of adverb is this?\n\n“too”", "options": ["Time", "Place", "Cause", "Manner", "Degree"], "answer": 4, "explain": "“too” answers “how much?” — an adverb of degree." },
-    { "id": "l15-cj-09", "level": 1, "prompt": "Which kind of conjunction is this?\n\n“nor”", "options": ["Coordinate", "Subordinate", "Correlative"], "answer": 0, "explain": "“nor” joins equal parts — coordinate." },
-    { "id": "l15-cj-10", "level": 1, "prompt": "Which kind of conjunction is this?\n\n“when”", "options": ["Coordinate", "Subordinate", "Correlative"], "answer": 1, "explain": "“when” joins unequal parts (a clause to a main clause) — subordinate." },
-    { "id": "l15-cj-11", "level": 1, "prompt": "Which kind of conjunction is this?\n\n“both…and”", "options": ["Coordinate", "Subordinate", "Correlative"], "answer": 2, "explain": "“both…and” works in a pair — correlative." },
-    { "id": "l15-fix-07", "level": 1, "prompt": "Choose the correct word(s):\n\n“I haven’t got ___ money.”", "options": ["no", "any"], "answer": 1, "explain": "Avoid two negatives: haven’t got any money." },
-    { "id": "l15-fix-08", "level": 1, "prompt": "Choose the correct word(s):\n\n“He ___ fast.”", "options": ["run", "runs"], "answer": 1, "explain": "A singular subject takes a singular verb: he runs." },
-    { "id": "l15-fix-09", "level": 1, "prompt": "Choose the correct word(s):\n\n“The news ___ good.”", "options": ["are", "is"], "answer": 1, "explain": "“news” takes a singular verb: the news is good." }
+    {
+      "id": "l15-cj-01",
+      "level": 2,
+      "prompt": "Give the past indicative, second person singular, of “to be”.",
+      "options": [
+        "thou wert",
+        "thou wast",
+        "thou were"
+      ],
+      "answer": 1,
+      "explain": "Indicative past: thou wast.  “wert” belongs to the subjunctive (if thou wert)."
+    },
+    {
+      "id": "l15-cj-02",
+      "level": 1,
+      "prompt": "Give the present indicative, second person singular, of “to love”.",
+      "options": [
+        "thou lovest",
+        "thou loves",
+        "thou love"
+      ],
+      "answer": 0,
+      "explain": "The old second singular adds “est”: thou lovest."
+    },
+    {
+      "id": "l15-cj-03",
+      "level": 2,
+      "prompt": "In Harvey’s conjugation, the present subjunctive of “to be”, third person singular, is —",
+      "options": [
+        "if he is",
+        "if he be",
+        "if he were"
+      ],
+      "answer": 1,
+      "explain": "Harvey’s table: if I be, if thou be, if he be."
+    },
+    {
+      "id": "l15-cj-04",
+      "level": 2,
+      "prompt": "In Harvey’s conjugation, the past subjunctive of “to be”, first person singular, is —",
+      "options": [
+        "if I was",
+        "if I be",
+        "if I were"
+      ],
+      "answer": 2,
+      "explain": "Harvey’s table: if I were, if thou wert, if he were."
+    },
+    {
+      "id": "l15-cj-05",
+      "level": 2,
+      "prompt": "Give the future indicative, second person singular, of “to love” (futurity alone).",
+      "options": [
+        "thou shalt love",
+        "thou wilt love",
+        "thou will love"
+      ],
+      "answer": 1,
+      "explain": "For futurity, “will” in the second person; with “thou”, wilt."
+    },
+    {
+      "id": "l15-cj-06",
+      "level": 2,
+      "prompt": "Give the past potential, second person singular, of “to be”.",
+      "options": [
+        "thou mightst be",
+        "thou might be",
+        "thou mayst be"
+      ],
+      "answer": 0,
+      "explain": "Past potential uses “might”; with “thou”, mightst."
+    },
+    {
+      "id": "l15-cj-07",
+      "level": 1,
+      "prompt": "Give the present perfect indicative, third person singular, of “to love”.",
+      "options": [
+        "he had loved",
+        "he have loved",
+        "he has loved"
+      ],
+      "answer": 2,
+      "explain": "Present perfect: “has” + the perfect participle."
+    },
+    {
+      "id": "l15-cj-08",
+      "level": 3,
+      "prompt": "Give the future perfect indicative, first person plural, of “to be” (futurity alone).",
+      "options": [
+        "we shall have been",
+        "we will have been",
+        "we shall be"
+      ],
+      "answer": 0,
+      "explain": "Futurity in the first person takes “shall”; future perfect adds “have been”."
+    },
+    {
+      "id": "l15-cj-09",
+      "level": 2,
+      "prompt": "What are the mode and tense of “if thou hadst loved”?",
+      "options": [
+        "indicative, past perfect",
+        "subjunctive, past perfect",
+        "potential, past perfect"
+      ],
+      "answer": 1,
+      "explain": "A supposition after “if”: subjunctive.  “hadst” + the perfect participle: past perfect."
+    },
+    {
+      "id": "l15-cj-10",
+      "level": 2,
+      "prompt": "Which form is the present perfect potential?",
+      "options": [
+        "I might have been",
+        "I had been",
+        "I may have been"
+      ],
+      "answer": 2,
+      "explain": "Present perfect potential: “may”, “can”, or “must” + “have” + participle."
+    },
+    {
+      "id": "l15-cj-11",
+      "level": 3,
+      "prompt": "In Harvey’s conjugation, the past subjunctive of “to love”, second person singular, is —",
+      "options": [
+        "if thou loved",
+        "if thou lovedst",
+        "if thou love"
+      ],
+      "answer": 0,
+      "explain": "Harvey gives “if thou loved”; “lovedst” is the indicative."
+    },
+    {
+      "id": "l15-cj-12",
+      "level": 1,
+      "prompt": "What are the principal parts of “to be”?",
+      "options": [
+        "am, is, are",
+        "be (am), was, been",
+        "be, being, been"
+      ],
+      "answer": 1,
+      "explain": "Present indicative, past indicative, perfect participle:  be (am), was, been."
+    },
+    {
+      "id": "l15-syn-01",
+      "level": 1,
+      "prompt": "How is the passive voice formed?",
+      "options": [
+        "“have” + the present participle",
+        "“do” + the present",
+        "the forms of “to be” + the perfect participle"
+      ],
+      "answer": 2,
+      "explain": "Passive = “to be”, conjugated, with the perfect participle:  am loved, was loved."
+    },
+    {
+      "id": "l15-syn-02",
+      "level": 2,
+      "prompt": "Which is the passive of “I shall love”?",
+      "options": [
+        "I shall be loving",
+        "I shall have loved",
+        "I shall be loved"
+      ],
+      "answer": 2,
+      "explain": "Prefix “shall be” to the perfect participle:  I shall be loved."
+    },
+    {
+      "id": "l15-syn-03",
+      "level": 3,
+      "prompt": "In Harvey’s synopsis, the present subjunctive passive of “to love”, first person singular, is —",
+      "options": [
+        "if I am loved",
+        "if I be loved",
+        "if I were loved"
+      ],
+      "answer": 1,
+      "explain": "Present subjunctive of “to be” (if I be) + “loved”."
+    },
+    {
+      "id": "l15-syn-04",
+      "level": 1,
+      "prompt": "A synopsis shows a verb’s forms through its voices, modes, and tenses —",
+      "options": [
+        "in a single person and number",
+        "in every person and number",
+        "in the active voice only"
+      ],
+      "answer": 0,
+      "explain": "A synopsis keeps one person and number throughout."
+    },
+    {
+      "id": "l15-syn-05",
+      "level": 2,
+      "prompt": "Which of these verbs can have a passive form?",
+      "options": [
+        "sleep",
+        "arrive",
+        "teach"
+      ],
+      "answer": 2,
+      "explain": "Only transitive verbs have voice;  “teach” takes an object:  I am taught."
+    },
+    {
+      "id": "l15-syn-06",
+      "level": 2,
+      "prompt": "Give the compound participle, passive, of “to love”.",
+      "options": [
+        "having loved",
+        "having been loved",
+        "being loved"
+      ],
+      "answer": 1,
+      "explain": "Compound passive:  having been loved.  (“having loved” is active.)"
+    },
+    {
+      "id": "l15-cf-01",
+      "level": 2,
+      "prompt": "“Were they singing?” — which coordinate form or forms?",
+      "options": [
+        "progressive only",
+        "interrogative only",
+        "interrogative and progressive"
+      ],
+      "answer": 2,
+      "explain": "It asks a question (interrogative) with “were” + “singing” (progressive)."
+    },
+    {
+      "id": "l15-cf-02",
+      "level": 1,
+      "prompt": "“He did study.” — which coordinate form?",
+      "options": [
+        "progressive",
+        "emphatic",
+        "interrogative"
+      ],
+      "answer": 1,
+      "explain": "“did” + the present gives emphasis:  emphatic form."
+    },
+    {
+      "id": "l15-cf-03",
+      "level": 1,
+      "prompt": "“Loved I?” — which coordinate form?",
+      "options": [
+        "interrogative",
+        "emphatic",
+        "progressive"
+      ],
+      "answer": 0,
+      "explain": "Harvey’s interrogative may simply put the subject after the verb:  Loved I?"
+    },
+    {
+      "id": "l15-cf-04",
+      "level": 1,
+      "prompt": "How is the progressive form made?",
+      "options": [
+        "“do” + the present",
+        "“have” + the perfect participle",
+        "“to be” + the present active participle"
+      ],
+      "answer": 2,
+      "explain": "Progressive:  “to be” prefixed to the present participle:  I am loving."
+    },
+    {
+      "id": "l15-cf-05",
+      "level": 2,
+      "prompt": "In the indicative, the emphatic form has which tenses?",
+      "options": [
+        "the present and the past only",
+        "all six tenses",
+        "the future only"
+      ],
+      "answer": 0,
+      "explain": "Emphatic indicative:  I do love, I did love — present and past."
+    },
+    {
+      "id": "l15-cf-06",
+      "level": 2,
+      "prompt": "“We had been waiting.” — tense of the progressive verb?",
+      "options": [
+        "past",
+        "present perfect",
+        "past perfect"
+      ],
+      "answer": 2,
+      "explain": "“had been” + participle:  past perfect, progressive form."
+    },
+    {
+      "id": "l15-ri-01",
+      "level": 1,
+      "prompt": "Regular or irregular?\n\n“climb”",
+      "options": [
+        "Regular",
+        "Irregular"
+      ],
+      "answer": 0,
+      "explain": "climb, climbed, climbed — regular.  (“clomb” is a false form.)"
+    },
+    {
+      "id": "l15-ri-02",
+      "level": 1,
+      "prompt": "Regular or irregular?\n\n“catch”",
+      "options": [
+        "Regular",
+        "Irregular"
+      ],
+      "answer": 1,
+      "explain": "catch, caught, caught — irregular."
+    },
+    {
+      "id": "l15-ri-03",
+      "level": 1,
+      "prompt": "Regular or irregular?\n\n“drown”",
+      "options": [
+        "Regular",
+        "Irregular"
+      ],
+      "answer": 0,
+      "explain": "drown, drowned, drowned — regular.  (Not “drownded”.)"
+    },
+    {
+      "id": "l15-ri-04",
+      "level": 1,
+      "prompt": "Regular or irregular?\n\n“fight”",
+      "options": [
+        "Regular",
+        "Irregular"
+      ],
+      "answer": 1,
+      "explain": "fight, fought, fought — irregular."
+    },
+    {
+      "id": "l15-ri-05",
+      "level": 1,
+      "prompt": "A regular verb forms its past indicative and perfect participle by —",
+      "options": [
+        "changing its vowel",
+        "adding “d” or “ed” to the present",
+        "adding “en” to the present"
+      ],
+      "answer": 1,
+      "explain": "Regular:  add “d” or “ed”:  love, loved, loved."
+    },
+    {
+      "id": "l15-dr-01",
+      "level": 2,
+      "prompt": "Which is a defective verb?",
+      "options": [
+        "ought",
+        "walk",
+        "cleave"
+      ],
+      "answer": 0,
+      "explain": "“ought” wants some of the principal parts — defective."
+    },
+    {
+      "id": "l15-dr-02",
+      "level": 2,
+      "prompt": "A redundant verb is one that —",
+      "options": [
+        "wants some of its principal parts",
+        "has more than one form for its past or perfect participle",
+        "has no passive voice"
+      ],
+      "answer": 1,
+      "explain": "Redundant:  more than one form, as “cleave” — clove or clave."
+    },
+    {
+      "id": "l15-dr-03",
+      "level": 2,
+      "prompt": "The defective verb “quoth” means —",
+      "options": [
+        "thought",
+        "asked",
+        "said"
+      ],
+      "answer": 2,
+      "explain": "“quoth” and “quod” = said."
+    },
+    {
+      "id": "l15-dr-04",
+      "level": 2,
+      "prompt": "Which verb is redundant?",
+      "options": [
+        "ought",
+        "cleave",
+        "beware"
+      ],
+      "answer": 1,
+      "explain": "“cleave” (to split):  clove or clave;  cleft, cloven, or cleaved."
+    },
+    {
+      "id": "l15-prs-01",
+      "level": 1,
+      "prompt": "“The window was broken.” — voice of “was broken”?",
+      "options": [
+        "active",
+        "passive",
+        "none"
+      ],
+      "answer": 1,
+      "explain": "“to be” + perfect participle:  passive voice."
+    },
+    {
+      "id": "l15-prs-02",
+      "level": 2,
+      "prompt": "“The baby sleeps.” — voice of “sleeps”?",
+      "options": [
+        "active",
+        "passive",
+        "none (intransitive)"
+      ],
+      "answer": 2,
+      "explain": "Only transitive verbs have voice;  “sleeps” takes no object."
+    },
+    {
+      "id": "l15-prs-03",
+      "level": 1,
+      "prompt": "“The river is deep.” — what kind of verb is “is”?",
+      "options": [
+        "transitive",
+        "intransitive",
+        "copulative"
+      ],
+      "answer": 2,
+      "explain": "“is” joins the predicate “deep” to the subject:  copulative."
+    },
+    {
+      "id": "l15-prs-04",
+      "level": 2,
+      "prompt": "“If it rain, we shall stay.” — mode of “rain”?",
+      "options": [
+        "indicative",
+        "subjunctive",
+        "potential"
+      ],
+      "answer": 1,
+      "explain": "A supposition after “if”, in the form “rain”:  subjunctive, present."
+    },
+    {
+      "id": "l15-prs-05",
+      "level": 3,
+      "prompt": "“You could have won.” — mode and tense of “could have won”?",
+      "options": [
+        "potential, past perfect",
+        "potential, present perfect",
+        "indicative, past perfect"
+      ],
+      "answer": 0,
+      "explain": "“might”, “could”, “would”, “should” + “have”:  past perfect potential."
+    },
+    {
+      "id": "l15-prs-06",
+      "level": 2,
+      "prompt": "“They will have finished.” — tense?",
+      "options": [
+        "future",
+        "future perfect",
+        "present perfect"
+      ],
+      "answer": 1,
+      "explain": "“will have” + participle:  future perfect."
+    },
+    {
+      "id": "l15-prs-07",
+      "level": 3,
+      "prompt": "In “I study to improve,” “to improve” depends upon “study” by Rule —",
+      "options": [
+        "XIII",
+        "XVI",
+        "XII"
+      ],
+      "answer": 1,
+      "explain": "Rule XVI:  an infinitive not used as a noun depends upon the word it limits."
+    },
+    {
+      "id": "l15-prs-08",
+      "level": 2,
+      "prompt": "In “We saw the children playing,” “playing” is —",
+      "options": [
+        "a verb agreeing with “we”",
+        "a participle belonging to “children”",
+        "an adverb modifying “saw”"
+      ],
+      "answer": 1,
+      "explain": "A participle belongs to some noun:  “children” (Rule XII)."
+    },
+    {
+      "id": "l15-prs-09",
+      "level": 1,
+      "prompt": "“The cat and the dog ___ asleep.”  (Rule XIV)",
+      "options": [
+        "is",
+        "are"
+      ],
+      "answer": 1,
+      "explain": "Two singular subjects joined by “and” take a plural verb."
+    }
   ]
 }

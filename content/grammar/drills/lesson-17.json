@@ -1,58 +1,516 @@
 {
   "slug": "lesson-17",
   "lesson": 17,
-  "title": "Lesson 17 · Syntax & Letter-Writing",
-  "blurb": "The case rules, the agreement rules, and the parts of a friendly letter.",
-  "icon": "✉️",
+  "title": "Lesson 17 · Conjunctions & Advanced Analysis",
+  "blurb": "Conjunction classes, the interjection, ellipsis, abridgment, and the grammatical and logical subject and predicate.",
+  "icon": "🌳",
   "layout": "auto",
   "order": "shuffle",
   "tier": 1,
   "items": [
-    { "id": "l17-case-01", "level": 1, "prompt": "What case is the noun or pronoun in ( )?\n\n“Boys skate.” (boys)", "options": ["Nominative", "Objective", "Possessive", "Absolute"], "answer": 0, "explain": "“boys” is the subject — nominative case." },
-    { "id": "l17-case-02", "level": 1, "prompt": "What case is the noun or pronoun in ( )?\n\n“We ran over the bridge.” (bridge)", "options": ["Nominative", "Objective", "Possessive", "Absolute"], "answer": 1, "explain": "“bridge” is the object of the preposition “over” — objective case." },
-    { "id": "l17-case-03", "level": 1, "prompt": "What case is the noun or pronoun in ( )?\n\n“John’s hat is new.” (John’s)", "options": ["Nominative", "Objective", "Possessive", "Absolute"], "answer": 2, "explain": "“John’s” shows ownership — possessive case." },
-    { "id": "l17-case-04", "level": 1, "prompt": "What case is the noun or pronoun in ( )?\n\n“They saw us.” (us)", "options": ["Nominative", "Objective", "Possessive", "Absolute"], "answer": 1, "explain": "“us” is the object of “saw” — objective case." },
-    { "id": "l17-case-05", "level": 1, "prompt": "What case is the noun or pronoun in ( )?\n\n“Horses are animals.” (animals)", "options": ["Nominative", "Objective", "Possessive", "Absolute"], "answer": 0, "explain": "“animals” is a predicate noun after “are” — nominative case." },
-    { "id": "l17-case-06", "level": 1, "prompt": "What case is the noun or pronoun in ( )?\n\n“The dog’s bone is buried.” (dog’s)", "options": ["Nominative", "Objective", "Possessive", "Absolute"], "answer": 2, "explain": "“dog’s” shows ownership — possessive case." },
-    { "id": "l17-case-07", "level": 1, "prompt": "What case is the noun or pronoun in ( )?\n\n“Farmers plant corn.” (corn)", "options": ["Nominative", "Objective", "Possessive", "Absolute"], "answer": 1, "explain": "“corn” is the object of “plant” — objective case." },
-    { "id": "l17-case-08", "level": 1, "prompt": "What case is the noun or pronoun in ( )?\n\n“Birds fly south.” (Birds)", "options": ["Nominative", "Objective", "Possessive", "Absolute"], "answer": 0, "explain": "“Birds” is the subject — nominative case." },
-
-    { "id": "l17-ag-01", "level": 1, "prompt": "Choose the verb that agrees with the subject:\n\n“He ___ fast.”", "options": ["run", "runs"], "answer": 1, "explain": "A singular subject takes a singular verb: he runs." },
-    { "id": "l17-ag-02", "level": 1, "prompt": "Choose the verb that agrees with the subject:\n\n“Tom and Sue ___ here.”", "options": ["is", "are"], "answer": 1, "explain": "Two subjects joined by “and” take a plural verb: are." },
-    { "id": "l17-ag-03", "level": 1, "prompt": "Choose the verb that agrees with the subject:\n\n“The dogs ___.”", "options": ["barks", "bark"], "answer": 1, "explain": "A plural subject takes a plural verb: the dogs bark." },
-    { "id": "l17-ag-04", "level": 1, "prompt": "Choose the verb that agrees with the subject:\n\n“She ___ letters.”", "options": ["write", "writes"], "answer": 1, "explain": "A singular subject takes a singular verb: she writes." },
-    { "id": "l17-ag-05", "level": 1, "prompt": "Choose the verb that agrees with the subject:\n\n“The boys ___ late.”", "options": ["was", "were"], "answer": 1, "explain": "A plural subject takes a plural verb: the boys were." },
-    { "id": "l17-ag-06", "level": 1, "prompt": "Choose the verb that agrees with the subject:\n\n“Neither book ___ mine.”", "options": ["are", "is"], "answer": 1, "explain": "“Neither” is singular: neither book is mine." },
-    { "id": "l17-ag-07", "level": 1, "prompt": "Choose the verb that agrees with the subject:\n\n“You ___ right.”", "options": ["is", "are"], "answer": 1, "explain": "“You” takes “are”: you are right." },
-    { "id": "l17-ag-08", "level": 1, "prompt": "Choose the verb that agrees with the subject:\n\n“The cat ___ milk.”", "options": ["drink", "drinks"], "answer": 1, "explain": "A singular subject takes a singular verb: the cat drinks." },
-
-    { "id": "l17-let-01", "level": 1, "prompt": "Which part of a letter is this?\n\n“May 1, 2026”", "options": ["Heading", "Greeting", "Body", "Closing", "Signature"], "answer": 0, "explain": "The date belongs in the heading, at the top." },
-    { "id": "l17-let-02", "level": 1, "prompt": "Which part of a letter is this?\n\n“Dear Grandma,”", "options": ["Heading", "Greeting", "Body", "Closing", "Signature"], "answer": 1, "explain": "It names whom you write to — the greeting." },
-    { "id": "l17-let-03", "level": 1, "prompt": "Which part of a letter is this?\n\n“I hope you are well and happy.”", "options": ["Heading", "Greeting", "Body", "Closing", "Signature"], "answer": 2, "explain": "It is the message itself — the body." },
-    { "id": "l17-let-04", "level": 1, "prompt": "Which part of a letter is this?\n\n“Yours truly,”", "options": ["Heading", "Greeting", "Body", "Closing", "Signature"], "answer": 3, "explain": "It ends the letter politely — the closing." },
-    { "id": "l17-let-05", "level": 1, "prompt": "Which part of a letter is this?\n\n“Henry” (at the bottom)", "options": ["Heading", "Greeting", "Body", "Closing", "Signature"], "answer": 4, "explain": "The writer’s name at the bottom is the signature." },
-    { "id": "l17-let-06", "level": 1, "prompt": "Which part of a letter is this?\n\n“Boston, Massachusetts” (at the top)", "options": ["Heading", "Greeting", "Body", "Closing", "Signature"], "answer": 0, "explain": "The town at the top belongs in the heading." },
-
-    { "id": "l17-fact-01", "level": 1, "prompt": "Syntax is the part of grammar that treats what?", "options": ["The construction of sentences", "Spelling", "Pronunciation", "Handwriting"], "answer": 0, "explain": "Syntax treats the construction of sentences." },
-    { "id": "l17-fact-02", "level": 1, "prompt": "A subject is in which case?", "options": ["Nominative", "Objective", "Possessive", "Absolute"], "answer": 0, "explain": "A subject is in the nominative case." },
-    { "id": "l17-fact-03", "level": 1, "prompt": "The object of a verb or preposition is in which case?", "options": ["Objective", "Nominative", "Possessive", "Absolute"], "answer": 0, "explain": "An object is in the objective case." },
-    { "id": "l17-fact-04", "level": 1, "prompt": "Two singular subjects joined by “and” take which verb?", "options": ["A plural verb", "A singular verb", "No verb", "A past verb"], "answer": 0, "explain": "Two subjects joined by “and” take a plural verb." },
-    { "id": "l17-fact-05", "level": 1, "prompt": "A pronoun agrees with its antecedent in what?", "options": ["Gender, person, and number", "Case only", "Tense", "Voice"], "answer": 0, "explain": "A pronoun agrees with its antecedent in gender, person, and number." },
-    { "id": "l17-fact-06", "level": 1, "prompt": "Where does the date go in a letter?", "options": ["In the heading, at the top", "In the body", "In the closing", "In the signature"], "answer": 0, "explain": "The date goes in the heading, at the top." }
-,
-    { "id": "l17-case-09", "level": 1, "prompt": "What case is the noun or pronoun in ( )?\n\n“The queen rules.” (queen)", "options": ["Nominative", "Objective", "Possessive", "Absolute"], "answer": 0, "explain": "“queen” is the subject — nominative case." },
-    { "id": "l17-case-10", "level": 1, "prompt": "What case is the noun or pronoun in ( )?\n\n“They praised her.” (her)", "options": ["Nominative", "Objective", "Possessive", "Absolute"], "answer": 1, "explain": "“her” is the object of “praised” — objective case." },
-    { "id": "l17-case-11", "level": 1, "prompt": "What case is the noun or pronoun in ( )?\n\n“The child’s toy broke.” (child’s)", "options": ["Nominative", "Objective", "Possessive", "Absolute"], "answer": 2, "explain": "“child’s” shows ownership — possessive case." },
-    { "id": "l17-case-12", "level": 1, "prompt": "What case is the noun or pronoun in ( )?\n\n“Ships sail the sea.” (Ships)", "options": ["Nominative", "Objective", "Possessive", "Absolute"], "answer": 0, "explain": "“Ships” is the subject — nominative case." },
-    { "id": "l17-ag-09", "level": 1, "prompt": "Choose the verb that agrees with the subject:\n\n“Books ___ on the shelf.”", "options": ["is", "are"], "answer": 1, "explain": "A plural subject takes a plural verb: books are." },
-    { "id": "l17-ag-10", "level": 1, "prompt": "Choose the verb that agrees with the subject:\n\n“Each boy ___ a seat.”", "options": ["have", "has"], "answer": 1, "explain": "“Each” is singular: each boy has a seat." },
-    { "id": "l17-ag-11", "level": 1, "prompt": "Choose the verb that agrees with the subject:\n\n“My parents ___ home.”", "options": ["is", "are"], "answer": 1, "explain": "A plural subject takes a plural verb: my parents are." },
-    { "id": "l17-ag-12", "level": 1, "prompt": "Choose the verb that agrees with the subject:\n\n“The baby ___ asleep.”", "options": ["are", "is"], "answer": 1, "explain": "A singular subject takes a singular verb: the baby is." },
-    { "id": "l17-let-07", "level": 1, "prompt": "Which part of a letter is this?\n\n“Sincerely,”", "options": ["Heading", "Greeting", "Body", "Closing", "Signature"], "answer": 3, "explain": "It ends the letter politely — the closing." },
-    { "id": "l17-let-08", "level": 1, "prompt": "Which part of a letter is this?\n\n“Please write back soon.”", "options": ["Heading", "Greeting", "Body", "Closing", "Signature"], "answer": 2, "explain": "It is part of the message — the body." },
-    { "id": "l17-let-09", "level": 1, "prompt": "Which part of a letter is this?\n\n“Ann” (signed at the end)", "options": ["Heading", "Greeting", "Body", "Closing", "Signature"], "answer": 4, "explain": "The writer’s name at the end is the signature." },
-    { "id": "l17-fact-07", "level": 1, "prompt": "A noun showing ownership is in which case?", "options": ["Possessive", "Nominative", "Objective", "Absolute"], "answer": 0, "explain": "Ownership is shown by the possessive case." },
-    { "id": "l17-fact-08", "level": 1, "prompt": "An adjective belongs to (modifies) what?", "options": ["A noun or pronoun", "A verb", "An adverb", "A preposition"], "answer": 0, "explain": "An adjective belongs to some noun or pronoun." },
-    { "id": "l17-fact-09", "level": 1, "prompt": "Which part of a letter comes first?", "options": ["Heading", "Signature", "Closing", "Body"], "answer": 0, "explain": "The heading (town and date) comes first, at the top." }
+    {
+      "id": "l17-cls-01",
+      "level": 1,
+      "prompt": "Tell the class of the conjunction “unless”:\n\n“Unless you hurry, you will be late.”",
+      "options": [
+        "Subordinate",
+        "Coordinate",
+        "Correlative"
+      ],
+      "answer": 0,
+      "explain": "“Unless you hurry” depends on “will be late” — a clause of different rank, so subordinate."
+    },
+    {
+      "id": "l17-cls-02",
+      "level": 1,
+      "prompt": "Tell the class of the conjunction “but”:\n\n“The road was long, but the horses were fresh.”",
+      "options": [
+        "Subordinate",
+        "Coordinate",
+        "Correlative"
+      ],
+      "answer": 1,
+      "explain": "“but” joins two members of the same rank — coordinate."
+    },
+    {
+      "id": "l17-cls-03",
+      "level": 2,
+      "prompt": "Tell the class of the pair “not only … but also”:\n\n“Not only the boys but also the girls were praised.”",
+      "options": [
+        "Coordinate",
+        "Subordinate",
+        "Correlative"
+      ],
+      "answer": 2,
+      "explain": "A pair in which one part answers to the other — correlative."
+    },
+    {
+      "id": "l17-cls-04",
+      "level": 2,
+      "prompt": "Tell the class of the conjunction “lest”:\n\n“Speak softly, lest you wake the baby.”",
+      "options": [
+        "Subordinate",
+        "Coordinate",
+        "Correlative"
+      ],
+      "answer": 0,
+      "explain": "“lest” (for fear that) introduces a clause that modifies “speak” — subordinate."
+    },
+    {
+      "id": "l17-cls-05",
+      "level": 2,
+      "prompt": "Tell the class of the conjunction “however”:\n\n“He was tired;  however, he kept on.”",
+      "options": [
+        "Subordinate",
+        "Coordinate",
+        "Correlative"
+      ],
+      "answer": 1,
+      "explain": "“however” joins two members of the same rank — coordinate."
+    },
+    {
+      "id": "l17-cls-06",
+      "level": 1,
+      "prompt": "Tell the class of the conjunction “if”:\n\n“I will stay if you stay.”",
+      "options": [
+        "Correlative",
+        "Coordinate",
+        "Subordinate"
+      ],
+      "answer": 2,
+      "explain": "“if you stay” modifies “will stay” — a clause of different rank, so subordinate."
+    },
+    {
+      "id": "l17-cls-07",
+      "level": 3,
+      "prompt": "Tell the class of the pair “though … yet”:\n\n“Though the night was dark, yet we went on.”",
+      "options": [
+        "Correlative",
+        "Coordinate",
+        "Subordinate"
+      ],
+      "answer": 0,
+      "explain": "“though” and “yet” are used in a pair, one answering to the other — correlative."
+    },
+    {
+      "id": "l17-cj-01",
+      "level": 2,
+      "prompt": "In “The bell rang, and the class began,” what does “and” connect?",
+      "options": [
+        "Two subjects of one verb",
+        "Two members, each affirmed by itself",
+        "A clause to the verb it modifies"
+      ],
+      "answer": 1,
+      "explain": "Each part is a proposition affirmed by itself — two members of the same rank."
+    },
+    {
+      "id": "l17-cj-02",
+      "level": 3,
+      "prompt": "In “We waited because the bridge was down,” what is “because the bridge was down”?",
+      "options": [
+        "A member affirmed by itself",
+        "The subject of the sentence",
+        "A clause modifying “waited”"
+      ],
+      "answer": 2,
+      "explain": "“because” is subordinate: its clause is an element of the sentence, modifying “waited.”"
+    },
+    {
+      "id": "l17-cj-03",
+      "level": 1,
+      "prompt": "Complete Rule XIX:  Conjunctions connect ___.",
+      "options": [
+        "words, phrases, clauses, and members",
+        "nouns and pronouns only",
+        "verbs and their objects"
+      ],
+      "answer": 0,
+      "explain": "Rule XIX. — Conjunctions connect words, phrases, clauses, and members."
+    },
+    {
+      "id": "l17-cj-04",
+      "level": 1,
+      "prompt": "What are correlative conjunctions?",
+      "options": [
+        "Conjunctions that join only clauses",
+        "Conjunctions used in pairs, one answering to the other",
+        "Conjunctions that express emotion"
+      ],
+      "answer": 1,
+      "explain": "Correlatives are coordinates or subordinates used in pairs:  either … or, both … and."
+    },
+    {
+      "id": "l17-int-01",
+      "level": 1,
+      "prompt": "Which word is the interjection?\n\n“Hurrah! the ship is safe.”",
+      "options": [
+        "ship",
+        "safe",
+        "Hurrah"
+      ],
+      "answer": 2,
+      "explain": "“Hurrah” expresses emotion only — the interjection."
+    },
+    {
+      "id": "l17-int-02",
+      "level": 2,
+      "prompt": "Which word is the interjection?\n\n“Oh, John, come here!”",
+      "options": [
+        "Oh",
+        "John",
+        "come"
+      ],
+      "answer": 0,
+      "explain": "“Oh” is the interjection.  “John” is a noun in the absolute case, by direct address."
+    },
+    {
+      "id": "l17-int-03",
+      "level": 2,
+      "prompt": "“Nonsense!” said the farmer.  What is “Nonsense” here?",
+      "options": [
+        "A verb in the imperative",
+        "A noun used as an exclamation",
+        "An adverb of manner"
+      ],
+      "answer": 1,
+      "explain": "Most words used as exclamations may be treated as interjections;  “nonsense” is a noun so used."
+    },
+    {
+      "id": "l17-int-04",
+      "level": 1,
+      "prompt": "Complete Rule XX:  Interjections have ___.",
+      "options": [
+        "the case of the noun that follows",
+        "agreement with the verb",
+        "no dependence upon other words"
+      ],
+      "answer": 2,
+      "explain": "Rule XX. — Interjections have no dependence upon other words."
+    },
+    {
+      "id": "l17-int-05",
+      "level": 3,
+      "prompt": "An interjection asserts nothing.  So “Alas!” is ___.",
+      "options": [
+        "neither true nor false",
+        "always true",
+        "always false"
+      ],
+      "answer": 0,
+      "explain": "Only a proposition is true or false;  an interjection expresses emotion and asserts nothing."
+    },
+    {
+      "id": "l17-el-01",
+      "level": 1,
+      "prompt": "What is ellipsis?",
+      "options": [
+        "The joining of two members by a conjunction",
+        "The omission of one or more words of a sentence",
+        "The changing of a clause to a phrase"
+      ],
+      "answer": 1,
+      "explain": "Ellipsis is the omission of one or more words;  the words omitted are said to be understood."
+    },
+    {
+      "id": "l17-el-02",
+      "level": 2,
+      "prompt": "Name what is omitted:\n\n“Go [thou] and do likewise.”",
+      "options": [
+        "Noun",
+        "Verb",
+        "Pronoun"
+      ],
+      "answer": 2,
+      "explain": "The subject “thou” is understood — a pronoun."
+    },
+    {
+      "id": "l17-el-03",
+      "level": 2,
+      "prompt": "Name what is omitted:\n\n“She has a pen and [a] ruler.”",
+      "options": [
+        "Article",
+        "Preposition",
+        "Conjunction"
+      ],
+      "answer": 0,
+      "explain": "The article “a” is understood before “ruler.”"
+    },
+    {
+      "id": "l17-el-04",
+      "level": 2,
+      "prompt": "Name what is omitted:\n\n“The work [being] finished, we went home.”",
+      "options": [
+        "Adverb",
+        "Participle",
+        "Verb"
+      ],
+      "answer": 1,
+      "explain": "The participle “being” is understood:  the work being finished."
+    },
+    {
+      "id": "l17-el-05",
+      "level": 3,
+      "prompt": "Name what is omitted:\n\n“This road is safe in summer, but not [safe] in winter.”",
+      "options": [
+        "Adverb",
+        "Noun",
+        "Adjective"
+      ],
+      "answer": 2,
+      "explain": "The adjective “safe” is understood in the second part."
+    },
+    {
+      "id": "l17-el-06",
+      "level": 2,
+      "prompt": "Name what is omitted:\n\n“He bought [for] his mother a shawl.”",
+      "options": [
+        "Preposition",
+        "Conjunction",
+        "Article"
+      ],
+      "answer": 0,
+      "explain": "The preposition “for” is understood:  bought a shawl for his mother."
+    },
+    {
+      "id": "l17-el-07",
+      "level": 3,
+      "prompt": "Name what is omitted:\n\n“A kind, [and] patient, and wise teacher.”",
+      "options": [
+        "Adjective",
+        "Conjunction",
+        "Preposition"
+      ],
+      "answer": 1,
+      "explain": "The conjunction “and” is understood between “kind” and “patient.”"
+    },
+    {
+      "id": "l17-el-08",
+      "level": 2,
+      "prompt": "Name what is omitted:\n\n“We must [go] away tomorrow.”",
+      "options": [
+        "Adverb",
+        "Pronoun",
+        "Verb"
+      ],
+      "answer": 2,
+      "explain": "The verb “go” is understood:  must go away."
+    },
+    {
+      "id": "l17-el-09",
+      "level": 3,
+      "prompt": "Name what is omitted:\n\n“He spoke wisely, but his brother did not [speak wisely].”",
+      "options": [
+        "Adverb (with its verb)",
+        "Adjective",
+        "Noun"
+      ],
+      "answer": 0,
+      "explain": "“speak wisely” is understood — the adverb “wisely,” with its verb."
+    },
+    {
+      "id": "l17-ab-01",
+      "level": 1,
+      "prompt": "What is an abridged proposition?",
+      "options": [
+        "A sentence from which words are omitted",
+        "A subordinate clause changed to an infinitive, a participial noun, or a participle",
+        "A clause joined by a coordinate conjunction"
+      ],
+      "answer": 1,
+      "explain": "Complex sentences become simple by abridging their subordinate clauses;  the clause so changed is an abridged proposition."
+    },
+    {
+      "id": "l17-ab-02",
+      "level": 2,
+      "prompt": "Tell the form of the abridged proposition:\n\n“The sun having set, we lit the lamps.”",
+      "options": [
+        "Infinitive",
+        "Participial noun",
+        "Participle"
+      ],
+      "answer": 2,
+      "explain": "“The sun having set” (= when the sun had set) is abridged to a participle;  “sun” is absolute."
+    },
+    {
+      "id": "l17-ab-03",
+      "level": 2,
+      "prompt": "Tell the form of the abridged proposition:\n\n“We thought him to be honest.”",
+      "options": [
+        "Infinitive",
+        "Participle",
+        "Participial noun"
+      ],
+      "answer": 0,
+      "explain": "“him to be honest” (= that he was honest) is abridged to an infinitive."
+    },
+    {
+      "id": "l17-ab-04",
+      "level": 2,
+      "prompt": "Tell the form of the abridged proposition:\n\n“I heard of his being elected.”",
+      "options": [
+        "Infinitive",
+        "Participial noun",
+        "Participle"
+      ],
+      "answer": 1,
+      "explain": "“of his being elected” (= that he was elected) is abridged to a participial noun."
+    },
+    {
+      "id": "l17-ab-05",
+      "level": 3,
+      "prompt": "When a clause is abridged to an infinitive, its subject is in the ___ case.",
+      "options": [
+        "possessive",
+        "nominative absolute",
+        "objective"
+      ],
+      "answer": 2,
+      "explain": "I knew that it was he  →  I knew it to be him:  the subject becomes objective."
+    },
+    {
+      "id": "l17-ab-06",
+      "level": 3,
+      "prompt": "When a clause is abridged to a participial noun, its subject is in the ___ case.",
+      "options": [
+        "possessive",
+        "objective",
+        "nominative absolute"
+      ],
+      "answer": 0,
+      "explain": "that it was he  →  of its being he:  the subject becomes possessive."
+    },
+    {
+      "id": "l17-ab-07",
+      "level": 3,
+      "prompt": "In “The rain having stopped, we went out,” what is the case of “rain”?",
+      "options": [
+        "Objective",
+        "Nominative absolute",
+        "Possessive"
+      ],
+      "answer": 1,
+      "explain": "Abridged to a participle, the subject becomes the nominative case absolute."
+    },
+    {
+      "id": "l17-ab-08",
+      "level": 3,
+      "prompt": "Which clause does the abridged proposition stand for?\n\n“Knowing the way, he led us.”",
+      "options": [
+        "That the way was long",
+        "Unless we knew the way",
+        "Because he knew the way"
+      ],
+      "answer": 2,
+      "explain": "“Knowing the way” (= because he knew the way) — abridged to a participle, its subject dropped, being the same as “he.”"
+    },
+    {
+      "id": "l17-ab-09",
+      "level": 3,
+      "prompt": "In “We thought him to be honest,” why does “him to be honest” assert nothing?",
+      "options": [
+        "Its verb is changed to an infinitive",
+        "It has no subject",
+        "It is a member of a compound sentence"
+      ],
+      "answer": 0,
+      "explain": "Abridged, the copula becomes the infinitive “to be,” which expresses being without affirming it."
+    },
+    {
+      "id": "l17-gl-01",
+      "level": 1,
+      "prompt": "What is the grammatical subject of a proposition?",
+      "options": [
+        "The subject with all its modifiers",
+        "The unmodified subject",
+        "The verb of the proposition"
+      ],
+      "answer": 1,
+      "explain": "The grammatical subject is the unmodified subject;  with its modifiers it is the logical subject."
+    },
+    {
+      "id": "l17-gl-02",
+      "level": 2,
+      "prompt": "Name the grammatical subject:\n\n“The old mill by the river has fallen.”",
+      "options": [
+        "the old mill by the river",
+        "river",
+        "mill"
+      ],
+      "answer": 2,
+      "explain": "Without its modifiers (the, old, by the river), the subject is “mill.”"
+    },
+    {
+      "id": "l17-gl-03",
+      "level": 2,
+      "prompt": "Name the logical subject:\n\n“The tall ships of the harbor sailed at dawn.”",
+      "options": [
+        "the tall ships of the harbor",
+        "ships",
+        "the harbor"
+      ],
+      "answer": 0,
+      "explain": "The logical subject is the grammatical subject with all its modifiers."
+    },
+    {
+      "id": "l17-gl-04",
+      "level": 2,
+      "prompt": "Name the grammatical predicate:\n\n“The wind howled all night.”",
+      "options": [
+        "howled all night",
+        "howled",
+        "all night"
+      ],
+      "answer": 1,
+      "explain": "Without its modifier “all night,” the predicate is “howled.”"
+    },
+    {
+      "id": "l17-gl-05",
+      "level": 2,
+      "prompt": "Name the logical predicate:\n\n“The children ran happily across the field.”",
+      "options": [
+        "ran",
+        "across the field",
+        "ran happily across the field"
+      ],
+      "answer": 2,
+      "explain": "The logical predicate is the grammatical predicate with all its modifiers."
+    },
+    {
+      "id": "l17-gl-06",
+      "level": 3,
+      "prompt": "Name the grammatical predicate:\n\n“The water is very cold.”",
+      "options": [
+        "cold",
+        "is",
+        "is cold"
+      ],
+      "answer": 0,
+      "explain": "The copula “is” stands apart;  the predicate is the notion affirmed — grammatical “cold,” logical “very cold.”"
+    },
+    {
+      "id": "l17-gl-07",
+      "level": 3,
+      "prompt": "Name the logical predicate:\n\n“The sky is extremely dark.”",
+      "options": [
+        "is extremely dark",
+        "extremely dark",
+        "dark"
+      ],
+      "answer": 1,
+      "explain": "The copula “is” is not part of the predicate;  with its modifier the predicate is “extremely dark.”"
+    },
+    {
+      "id": "l17-gl-08",
+      "level": 3,
+      "prompt": "Name the grammatical predicate:\n\n“The letter was written by Henry.”",
+      "options": [
+        "written",
+        "by Henry",
+        "was written"
+      ],
+      "answer": 2,
+      "explain": "A passive verb is one verb, with no copula:  grammatical predicate “was written.”"
+    }
   ]
 }

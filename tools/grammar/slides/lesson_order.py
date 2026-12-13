@@ -1,6 +1,6 @@
 """Canonical lesson number for each slide-lesson slug.
 
-Numbers follow the course sequence (L1..L19), matching the numbered homework
+Numbers follow the course sequence (L1..L20), matching the numbered homework
 drills in content/grammar/drills/lesson-NN.json. Generated files are prefixed
 with the zero-padded number (e.g. 02_the-noun.pptx) so lessons sort and are
 easy to locate. Add new lessons here.
@@ -18,14 +18,15 @@ LESSON_NUMBERS = {
     "conjunctions": 9,
     "sentences-interjection": 10,
     "noun-in-depth": 11,
-    "pronouns-adjectives-depth": 12,
-    "verb-depth-1": 13,
-    "verb-depth-2": 14,
-    "adverbs-to-interjections-depth": 15,
-    "advanced-analysis": 16,
-    "syntax-letters": 17,
-    "punctuation": 18,
-    "reference-verbs-capitals": 19,
+    "pronouns-depth": 12,
+    "adjectives-depth": 13,
+    "verb-depth-1": 14,
+    "verb-depth-2": 15,
+    "adverbs-prepositions-depth": 16,
+    "conjunctions-analysis": 17,
+    "syntax-letters": 18,
+    "punctuation": 19,
+    "reference-verbs-capitals": 20,
 }
 
 

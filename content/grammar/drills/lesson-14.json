@@ -1,59 +1,565 @@
 {
   "slug": "lesson-14",
   "lesson": 14,
-  "title": "Lesson 14 · The Verb in Depth II",
-  "blurb": "Helping verbs, regular vs irregular, principal parts, progressive/emphatic/interrogative forms, and verb mistakes.",
-  "icon": "⏳",
+  "title": "Lesson 14 · The Verb in Depth I",
+  "blurb": "Voice, the five modes, the six tenses and their signs, person and number (Rule XIII), and auxiliaries.",
+  "icon": "🏃",
   "layout": "auto",
   "order": "shuffle",
   "tier": 1,
   "items": [
-    { "id": "l14-aux-01", "level": 1, "prompt": "Which word is the helping (auxiliary) verb?\n\n“I have gone home.”", "options": ["have", "gone", "home"], "answer": 0, "explain": "“have” helps form the tense — the auxiliary verb." },
-    { "id": "l14-aux-02", "level": 1, "prompt": "Which word is the helping (auxiliary) verb?\n\n“She will sing tonight.”", "options": ["will", "sing", "tonight"], "answer": 0, "explain": "“will” helps form the future — the auxiliary verb." },
-    { "id": "l14-aux-03", "level": 1, "prompt": "Which word is the helping (auxiliary) verb?\n\n“You must go now.”", "options": ["must", "go", "now"], "answer": 0, "explain": "“must” helps the main verb “go” — the auxiliary verb." },
-    { "id": "l14-aux-04", "level": 1, "prompt": "Which word is the helping (auxiliary) verb?\n\n“He is running fast.”", "options": ["is", "running", "fast"], "answer": 0, "explain": "“is” helps form the progressive — the auxiliary verb." },
-    { "id": "l14-aux-05", "level": 1, "prompt": "Which word is the helping (auxiliary) verb?\n\n“They do work hard.”", "options": ["do", "work", "hard"], "answer": 0, "explain": "“do” helps the main verb “work” — the auxiliary verb." },
-    { "id": "l14-aux-06", "level": 1, "prompt": "Which word is the helping (auxiliary) verb?\n\n“I can swim well.”", "options": ["can", "swim", "well"], "answer": 0, "explain": "“can” helps the main verb “swim” — the auxiliary verb." },
-    { "id": "l14-aux-07", "level": 1, "prompt": "Which word is the helping (auxiliary) verb?\n\n“We shall win.”", "options": ["We", "shall", "win"], "answer": 1, "explain": "“shall” helps form the future — the auxiliary verb." },
-    { "id": "l14-aux-08", "level": 1, "prompt": "Which word is the helping (auxiliary) verb?\n\n“It may rain soon.”", "options": ["may", "rain", "soon"], "answer": 0, "explain": "“may” helps the main verb “rain” — the auxiliary verb." },
-
-    { "id": "l14-ri-01", "level": 1, "prompt": "Is this verb regular (adds -ed) or irregular (changes form)?\n\n“walk”", "options": ["Regular", "Irregular"], "answer": 0, "explain": "walk → walked → walked; adds -ed — regular." },
-    { "id": "l14-ri-02", "level": 1, "prompt": "Is this verb regular (adds -ed) or irregular (changes form)?\n\n“go”", "options": ["Regular", "Irregular"], "answer": 1, "explain": "go → went → gone; the word changes — irregular." },
-    { "id": "l14-ri-03", "level": 1, "prompt": "Is this verb regular (adds -ed) or irregular (changes form)?\n\n“love”", "options": ["Regular", "Irregular"], "answer": 0, "explain": "love → loved → loved; adds -d — regular." },
-    { "id": "l14-ri-04", "level": 1, "prompt": "Is this verb regular (adds -ed) or irregular (changes form)?\n\n“see”", "options": ["Regular", "Irregular"], "answer": 1, "explain": "see → saw → seen; the word changes — irregular." },
-    { "id": "l14-ri-05", "level": 1, "prompt": "Is this verb regular (adds -ed) or irregular (changes form)?\n\n“jump”", "options": ["Regular", "Irregular"], "answer": 0, "explain": "jump → jumped → jumped; adds -ed — regular." },
-    { "id": "l14-ri-06", "level": 1, "prompt": "Is this verb regular (adds -ed) or irregular (changes form)?\n\n“write”", "options": ["Regular", "Irregular"], "answer": 1, "explain": "write → wrote → written; the word changes — irregular." },
-    { "id": "l14-ri-07", "level": 1, "prompt": "Is this verb regular (adds -ed) or irregular (changes form)?\n\n“play”", "options": ["Regular", "Irregular"], "answer": 0, "explain": "play → played → played; adds -ed — regular." },
-    { "id": "l14-ri-08", "level": 1, "prompt": "Is this verb regular (adds -ed) or irregular (changes form)?\n\n“run”", "options": ["Regular", "Irregular"], "answer": 1, "explain": "run → ran → run; the word changes — irregular." },
-
-    { "id": "l14-pp-01", "level": 1, "prompt": "Which gives the correct past and perfect participle?\n\n“go”", "options": ["goed, gone", "went, gone", "went, went"], "answer": 1, "explain": "go → past “went” → participle “gone.”" },
-    { "id": "l14-pp-02", "level": 1, "prompt": "Which gives the correct past and perfect participle?\n\n“see”", "options": ["seen, saw", "saw, seen", "saw, saw"], "answer": 1, "explain": "see → past “saw” → participle “seen.”" },
-    { "id": "l14-pp-03", "level": 1, "prompt": "Which gives the correct past and perfect participle?\n\n“write”", "options": ["wrote, wrote", "writed, written", "wrote, written"], "answer": 2, "explain": "write → past “wrote” → participle “written.”" },
-    { "id": "l14-pp-04", "level": 1, "prompt": "Which gives the correct past and perfect participle?\n\n“walk”", "options": ["walked, walked", "walk, walked", "walked, walken"], "answer": 0, "explain": "walk → past “walked” → participle “walked.”" },
-    { "id": "l14-pp-05", "level": 1, "prompt": "Which gives the correct past and perfect participle?\n\n“ring”", "options": ["ringed, rung", "rang, rung", "rung, rang"], "answer": 1, "explain": "ring → past “rang” → participle “rung.”" },
-    { "id": "l14-pp-06", "level": 1, "prompt": "Which gives the correct past and perfect participle?\n\n“throw”", "options": ["throwed, thrown", "threw, throwed", "threw, thrown"], "answer": 2, "explain": "throw → past “threw” → participle “thrown.”" },
-
-    { "id": "l14-cf-01", "level": 1, "prompt": "Which coordinate form is this — progressive, emphatic, or interrogative?\n\n“I am writing.”", "options": ["Progressive", "Emphatic", "Interrogative"], "answer": 0, "explain": "“am writing” shows action going on — progressive form." },
-    { "id": "l14-cf-02", "level": 1, "prompt": "Which coordinate form is this — progressive, emphatic, or interrogative?\n\n“I do love reading.”", "options": ["Progressive", "Emphatic", "Interrogative"], "answer": 1, "explain": "“do love” adds emphasis — emphatic form." },
-    { "id": "l14-cf-03", "level": 1, "prompt": "Which coordinate form is this — progressive, emphatic, or interrogative?\n\n“Do you write?”", "options": ["Progressive", "Emphatic", "Interrogative"], "answer": 2, "explain": "“Do you write” asks a question — interrogative form." },
-    { "id": "l14-cf-04", "level": 1, "prompt": "Which coordinate form is this — progressive, emphatic, or interrogative?\n\n“She was singing.”", "options": ["Progressive", "Emphatic", "Interrogative"], "answer": 0, "explain": "“was singing” shows action going on — progressive form." },
-    { "id": "l14-cf-05", "level": 1, "prompt": "Which coordinate form is this — progressive, emphatic, or interrogative?\n\n“He did go.”", "options": ["Progressive", "Emphatic", "Interrogative"], "answer": 1, "explain": "“did go” adds emphasis — emphatic form." },
-    { "id": "l14-cf-06", "level": 1, "prompt": "Which coordinate form is this — progressive, emphatic, or interrogative?\n\n“Did they win?”", "options": ["Progressive", "Emphatic", "Interrogative"], "answer": 2, "explain": "“Did they win” asks a question — interrogative form." },
-
-    { "id": "l14-fix-01", "level": 1, "prompt": "Choose the correct verb:\n\n“The man ___ a stone.”", "options": ["throwed", "threw"], "answer": 1, "explain": "“throw” is irregular: the past is “threw,” never “throwed.”" },
-    { "id": "l14-fix-02", "level": 1, "prompt": "Choose the correct verb:\n\n“I have ___ fine cattle.”", "options": ["saw", "seen"], "answer": 1, "explain": "With the helper “have,” use the participle: have seen." },
-    { "id": "l14-fix-03", "level": 1, "prompt": "Choose the correct verb:\n\n“This coat has ___ well.”", "options": ["wore", "worn"], "answer": 1, "explain": "With the helper “has,” use the participle: has worn." },
-    { "id": "l14-fix-04", "level": 1, "prompt": "Choose the correct verb:\n\n“The bells ___ loudly.”", "options": ["ringed", "rang"], "answer": 1, "explain": "“ring” is irregular: the past is “rang,” never “ringed.”" },
-    { "id": "l14-fix-05", "level": 1, "prompt": "Choose the correct verb:\n\n“He has ___ home.”", "options": ["went", "gone"], "answer": 1, "explain": "With the helper “has,” use the participle: has gone." },
-    { "id": "l14-fix-06", "level": 1, "prompt": "Choose the correct verb:\n\n“She ___ the milk.”", "options": ["drinked", "drank"], "answer": 1, "explain": "“drink” is irregular: the past is “drank,” never “drinked.”" }
-,
-    { "id": "l14-ri-09", "level": 1, "prompt": "Is this verb regular (adds -ed) or irregular (changes form)?\n\n“talk”", "options": ["Regular", "Irregular"], "answer": 0, "explain": "talk → talked → talked; adds -ed — regular." },
-    { "id": "l14-ri-10", "level": 1, "prompt": "Is this verb regular (adds -ed) or irregular (changes form)?\n\n“eat”", "options": ["Regular", "Irregular"], "answer": 1, "explain": "eat → ate → eaten; the word changes — irregular." },
-    { "id": "l14-ri-11", "level": 1, "prompt": "Is this verb regular (adds -ed) or irregular (changes form)?\n\n“call”", "options": ["Regular", "Irregular"], "answer": 0, "explain": "call → called → called; adds -ed — regular." },
-    { "id": "l14-ri-12", "level": 1, "prompt": "Is this verb regular (adds -ed) or irregular (changes form)?\n\n“take”", "options": ["Regular", "Irregular"], "answer": 1, "explain": "take → took → taken; the word changes — irregular." },
-    { "id": "l14-pp-07", "level": 1, "prompt": "Which gives the correct past and perfect participle?\n\n“eat”", "options": ["eated, eaten", "ate, eaten", "ate, ate"], "answer": 1, "explain": "eat → past “ate” → participle “eaten.”" },
-    { "id": "l14-pp-08", "level": 1, "prompt": "Which gives the correct past and perfect participle?\n\n“sing”", "options": ["singed, sung", "sang, sung", "sung, sang"], "answer": 1, "explain": "sing → past “sang” → participle “sung.”" },
-    { "id": "l14-pp-09", "level": 1, "prompt": "Which gives the correct past and perfect participle?\n\n“come”", "options": ["comed, come", "came, come", "came, came"], "answer": 1, "explain": "come → past “came” → participle “come.”" },
-    { "id": "l14-pp-10", "level": 1, "prompt": "Which gives the correct past and perfect participle?\n\n“know”", "options": ["knowed, known", "knew, known", "known, knew"], "answer": 1, "explain": "know → past “knew” → participle “known.”" }
+    {
+      "id": "l14-vc-01",
+      "level": 1,
+      "prompt": "Tell the voice of the verb:\n\n“The miller ground the corn.”",
+      "options": [
+        "Active",
+        "Passive",
+        "None — intransitive"
+      ],
+      "answer": 0,
+      "explain": "The subject, “miller”, acts upon an object — active voice."
+    },
+    {
+      "id": "l14-vc-02",
+      "level": 1,
+      "prompt": "Tell the voice of the verb:\n\n“The corn was ground by the miller.”",
+      "options": [
+        "Active",
+        "Passive",
+        "None — intransitive"
+      ],
+      "answer": 1,
+      "explain": "The subject, “corn”, is acted upon — passive voice."
+    },
+    {
+      "id": "l14-vc-03",
+      "level": 2,
+      "prompt": "Tell the voice of the verb:\n\n“The kettle boils.”",
+      "options": [
+        "Passive",
+        "None — intransitive",
+        "Active"
+      ],
+      "answer": 1,
+      "explain": "“Boils” takes no object, and voice belongs only to transitive verbs."
+    },
+    {
+      "id": "l14-vc-04",
+      "level": 2,
+      "prompt": "Tell the voice of the verb:\n\n“The thief has been caught.”",
+      "options": [
+        "Active",
+        "None — intransitive",
+        "Passive"
+      ],
+      "answer": 2,
+      "explain": "A form of “to be” + the perfect participle “caught” — passive voice."
+    },
+    {
+      "id": "l14-vc-05",
+      "level": 2,
+      "prompt": "Tell the voice of the verb:\n\n“The rain fell all night.”",
+      "options": [
+        "Active",
+        "Passive",
+        "None — intransitive"
+      ],
+      "answer": 2,
+      "explain": "“Fell” is intransitive, so it has no voice."
+    },
+    {
+      "id": "l14-vc-06",
+      "level": 3,
+      "prompt": "Tell the voice of the verb:\n\n“The letters had been sent before noon.”",
+      "options": [
+        "Passive",
+        "Active",
+        "None — intransitive"
+      ],
+      "answer": 0,
+      "explain": "“Had been” + the perfect participle “sent” — passive; the letters are acted upon."
+    },
+    {
+      "id": "l14-vc-07",
+      "level": 3,
+      "prompt": "Change to the passive, keeping the tense:\n\n“The boys broke the window.”",
+      "options": [
+        "The window is broken by the boys.",
+        "The window was broken by the boys.",
+        "The window broke by the boys.",
+        "The window has been broken by the boys."
+      ],
+      "answer": 1,
+      "explain": "Past tense stays past: “broke” → “was broken”, and the object becomes the subject."
+    },
+    {
+      "id": "l14-vc-08",
+      "level": 1,
+      "prompt": "Voice belongs to which verbs?",
+      "options": [
+        "All verbs",
+        "Intransitive verbs only",
+        "Transitive verbs only",
+        "Copulative verbs only"
+      ],
+      "answer": 2,
+      "explain": "Voice is peculiar to transitive verbs."
+    },
+    {
+      "id": "l14-md-01",
+      "level": 1,
+      "prompt": "What is the mode of “sails”?\n\n“The ship sails at noon.”",
+      "options": [
+        "Indicative",
+        "Potential",
+        "Imperative",
+        "Infinitive"
+      ],
+      "answer": 0,
+      "explain": "It asserts a fact — indicative mode."
+    },
+    {
+      "id": "l14-md-02",
+      "level": 1,
+      "prompt": "What is the mode of “Shut”?\n\n“Shut the gate.”",
+      "options": [
+        "Indicative",
+        "Subjunctive",
+        "Imperative",
+        "Potential"
+      ],
+      "answer": 2,
+      "explain": "It gives a command — imperative mode."
+    },
+    {
+      "id": "l14-md-03",
+      "level": 2,
+      "prompt": "What is the mode of “may take”?\n\n“You may take my sled.”",
+      "options": [
+        "Subjunctive",
+        "Potential",
+        "Indicative",
+        "Imperative"
+      ],
+      "answer": 1,
+      "explain": "“May” is a sign of the potential mode (here, liberty)."
+    },
+    {
+      "id": "l14-md-04",
+      "level": 2,
+      "prompt": "What is the mode of “be”?\n\n“If he be guilty, he will be punished.”",
+      "options": [
+        "Indicative",
+        "Potential",
+        "Infinitive",
+        "Subjunctive"
+      ],
+      "answer": 3,
+      "explain": "“If” before the tense form asserts a supposition — subjunctive mode."
+    },
+    {
+      "id": "l14-md-05",
+      "level": 1,
+      "prompt": "What is the mode of “to win”?\n\n“She hopes to win.”",
+      "options": [
+        "Infinitive",
+        "Indicative",
+        "Potential",
+        "Imperative"
+      ],
+      "answer": 0,
+      "explain": "It expresses the action without affirming it — infinitive mode."
+    },
+    {
+      "id": "l14-md-06",
+      "level": 3,
+      "prompt": "What is the mode of “can”?\n\n“I will help you, if I can.”",
+      "options": [
+        "Subjunctive",
+        "Indicative",
+        "Potential",
+        "Imperative"
+      ],
+      "answer": 2,
+      "explain": "“Can [help]” — “can” is a sign of the potential mode; “if” alone does not make it subjunctive."
+    },
+    {
+      "id": "l14-md-07",
+      "level": 3,
+      "prompt": "What is the mode of “were”?\n\n“If I were a bird, I would fly.”",
+      "options": [
+        "Indicative",
+        "Subjunctive",
+        "Potential",
+        "Infinitive"
+      ],
+      "answer": 1,
+      "explain": "A supposition that denies the fact (I am not a bird) — subjunctive mode."
+    },
+    {
+      "id": "l14-md-08",
+      "level": 3,
+      "prompt": "What is the mode of “stay”?\n\n“Make him stay.”",
+      "options": [
+        "Imperative",
+        "Indicative",
+        "Potential",
+        "Infinitive"
+      ],
+      "answer": 3,
+      "explain": "“Stay” is an infinitive; its sign “to” is omitted after “make”."
+    },
+    {
+      "id": "l14-md-09",
+      "level": 2,
+      "prompt": "Which are the signs of the potential mode?",
+      "options": [
+        "“if”, “though”, “unless”, “except”",
+        "“may”, “can”, “must”, “might”, “could”, “would”, “should”",
+        "“shall”, “will”, “have”, “had”",
+        "“do”, “does”, “did”, “to”"
+      ],
+      "answer": 1,
+      "explain": "“May”, “can”, “must”, “might”, “could”, “would”, and “should” are the potential signs."
+    },
+    {
+      "id": "l14-tn-01",
+      "level": 1,
+      "prompt": "What is the tense of “rang”?\n\n“The bells rang.”",
+      "options": [
+        "Present",
+        "Past",
+        "Present perfect",
+        "Future"
+      ],
+      "answer": 1,
+      "explain": "“Rang” denotes past time."
+    },
+    {
+      "id": "l14-tn-02",
+      "level": 1,
+      "prompt": "What is the tense of “shall see”?\n\n“We shall see him.”",
+      "options": [
+        "Future perfect",
+        "Present",
+        "Future",
+        "Past"
+      ],
+      "answer": 2,
+      "explain": "“Shall” + the simple form — future tense."
+    },
+    {
+      "id": "l14-tn-03",
+      "level": 2,
+      "prompt": "What is the tense of “have arrived”?\n\n“The guests have arrived.”",
+      "options": [
+        "Past",
+        "Present perfect",
+        "Past perfect",
+        "Present"
+      ],
+      "answer": 1,
+      "explain": "“Have” + perfect participle — past, but connected with present time."
+    },
+    {
+      "id": "l14-tn-04",
+      "level": 2,
+      "prompt": "What is the tense of “had sunk”?\n\n“The ship had sunk before help came.”",
+      "options": [
+        "Past perfect",
+        "Past",
+        "Present perfect",
+        "Future perfect"
+      ],
+      "answer": 0,
+      "explain": "“Had” + perfect participle — an act completed in time fully past."
+    },
+    {
+      "id": "l14-tn-05",
+      "level": 2,
+      "prompt": "What is the tense of “will have finished”?\n\n“By June he will have finished the book.”",
+      "options": [
+        "Future",
+        "Present perfect",
+        "Past perfect",
+        "Future perfect"
+      ],
+      "answer": 3,
+      "explain": "“Will have” + perfect participle — finished before a certain future time."
+    },
+    {
+      "id": "l14-tn-06",
+      "level": 3,
+      "prompt": "What is the tense of “could swim”?\n\n“You could swim.”",
+      "options": [
+        "Present",
+        "Past",
+        "Present perfect",
+        "Past perfect"
+      ],
+      "answer": 1,
+      "explain": "“Could” is a past sign of the potential mode."
+    },
+    {
+      "id": "l14-tn-07",
+      "level": 3,
+      "prompt": "What is the tense of “must have heard”?\n\n“He must have heard us.”",
+      "options": [
+        "Past perfect",
+        "Past",
+        "Present perfect",
+        "Present"
+      ],
+      "answer": 2,
+      "explain": "“Must have” + perfect participle — present perfect, potential."
+    },
+    {
+      "id": "l14-tn-08",
+      "level": 3,
+      "prompt": "What is the tense of “might have won”?\n\n“She might have won.”",
+      "options": [
+        "Present perfect",
+        "Past",
+        "Future perfect",
+        "Past perfect"
+      ],
+      "answer": 3,
+      "explain": "“Might have” + perfect participle — past perfect, potential."
+    },
+    {
+      "id": "l14-sg-01",
+      "level": 2,
+      "prompt": "What is the sign of the past perfect indicative?",
+      "options": [
+        "“have” + perfect participle",
+        "“had” + perfect participle",
+        "“shall have” + perfect participle",
+        "“might” + simple form"
+      ],
+      "answer": 1,
+      "explain": "The past perfect indicative prefixes “had” to the perfect participle."
+    },
+    {
+      "id": "l14-sg-02",
+      "level": 2,
+      "prompt": "Choose the present perfect form:\n\n“Thou ___ written well.”",
+      "options": [
+        "hadst",
+        "has",
+        "hast",
+        "have"
+      ],
+      "answer": 2,
+      "explain": "With “thou”, the present perfect sign is “hast”."
+    },
+    {
+      "id": "l14-sg-03",
+      "level": 3,
+      "prompt": "What is the present perfect infinitive of “see”?",
+      "options": [
+        "to see",
+        "having seen",
+        "to be seen",
+        "to have seen"
+      ],
+      "answer": 3,
+      "explain": "“To have” + the perfect participle."
+    },
+    {
+      "id": "l14-sg-04",
+      "level": 2,
+      "prompt": "Which is a compound participle?",
+      "options": [
+        "loving",
+        "having loved",
+        "loved",
+        "to love"
+      ],
+      "answer": 1,
+      "explain": "“Having” + the perfect participle makes the compound participle."
+    },
+    {
+      "id": "l14-ag-01",
+      "level": 1,
+      "prompt": "Rule XIII: A verb must agree with its subject in ___.",
+      "options": [
+        "gender and case",
+        "voice and mode",
+        "person and number",
+        "tense only"
+      ],
+      "answer": 2,
+      "explain": "A verb must agree with its subject in person and number."
+    },
+    {
+      "id": "l14-ag-02",
+      "level": 1,
+      "prompt": "Choose the verb that agrees with its subject:\n\n“The geese ___ on the pond.”",
+      "options": [
+        "swims",
+        "swim"
+      ],
+      "answer": 1,
+      "explain": "“Geese” is plural, so the verb is plural: “swim”."
+    },
+    {
+      "id": "l14-ag-03",
+      "level": 2,
+      "prompt": "Choose the verb that agrees with its subject:\n\n“Thou ___ the truth.”",
+      "options": [
+        "knows",
+        "know",
+        "knowest"
+      ],
+      "answer": 2,
+      "explain": "With “thou” (second person singular) the verb takes “-est”: “knowest”."
+    },
+    {
+      "id": "l14-ag-04",
+      "level": 2,
+      "prompt": "Choose the verb that agrees with its subject:\n\n“Each of the girls ___ a basket.”",
+      "options": [
+        "carries",
+        "carry"
+      ],
+      "answer": 0,
+      "explain": "The subject is “each” — singular — so “carries”."
+    },
+    {
+      "id": "l14-ag-05",
+      "level": 2,
+      "prompt": "Choose the verb that agrees with its subject:\n\n“You ___ late, my friends.”",
+      "options": [
+        "was",
+        "were"
+      ],
+      "answer": 1,
+      "explain": "“You” takes the plural form: “were”."
+    },
+    {
+      "id": "l14-ag-06",
+      "level": 3,
+      "prompt": "What are the person and number of “is”?\n\n“To swim is pleasant.”",
+      "options": [
+        "Third, singular",
+        "It has none",
+        "First, singular",
+        "Third, plural"
+      ],
+      "answer": 0,
+      "explain": "“Is” agrees with its subject “to swim” — third person, singular; the infinitive itself has none."
+    },
+    {
+      "id": "l14-ag-07",
+      "level": 2,
+      "prompt": "Which form of the verb has neither person nor number?",
+      "options": [
+        "The indicative",
+        "The potential",
+        "The infinitive",
+        "The subjunctive"
+      ],
+      "answer": 2,
+      "explain": "The infinitive has no subject, so it has neither person nor number."
+    },
+    {
+      "id": "l14-ax-01",
+      "level": 1,
+      "prompt": "Which word is the auxiliary?\n\n“The boat will sail at dawn.”",
+      "options": [
+        "sail",
+        "will",
+        "boat",
+        "dawn"
+      ],
+      "answer": 1,
+      "explain": "“Will” helps form the future tense of “sail”."
+    },
+    {
+      "id": "l14-ax-02",
+      "level": 2,
+      "prompt": "Is “has” an auxiliary or a principal verb?\n\n“He has a fine horse.”",
+      "options": [
+        "Auxiliary",
+        "Principal"
+      ],
+      "answer": 1,
+      "explain": "Here “has” is the whole verb (it means “owns”) — a principal verb."
+    },
+    {
+      "id": "l14-ax-03",
+      "level": 2,
+      "prompt": "Is “has” an auxiliary or a principal verb?\n\n“She has sold the farm.”",
+      "options": [
+        "Principal",
+        "Auxiliary"
+      ],
+      "answer": 1,
+      "explain": "“Has” helps form the present perfect “has sold” — an auxiliary."
+    },
+    {
+      "id": "l14-ax-04",
+      "level": 3,
+      "prompt": "Is “was” an auxiliary or a principal verb?\n\n“The prisoner was released.”",
+      "options": [
+        "Auxiliary",
+        "Principal"
+      ],
+      "answer": 0,
+      "explain": "“Was” helps form the passive “was released” — an auxiliary."
+    },
+    {
+      "id": "l14-ax-05",
+      "level": 3,
+      "prompt": "How is “might have been arrested” parsed?",
+      "options": [
+        "As four separate verbs",
+        "As one verb",
+        "As an auxiliary and a participle, separately",
+        "As a verb and an adjective"
+      ],
+      "answer": 1,
+      "explain": "The whole phrase — auxiliaries and principal verb — is parsed as one verb."
+    },
+    {
+      "id": "l14-pr-01",
+      "level": 1,
+      "prompt": "What belong to verbs?",
+      "options": [
+        "Gender, number, person, and case",
+        "Degree and comparison",
+        "Voice, mode, tense, number, and person",
+        "Voice and case only"
+      ],
+      "answer": 2,
+      "explain": "To verbs belong voice, mode, tense, number, and person."
+    },
+    {
+      "id": "l14-tn-09",
+      "level": 2,
+      "prompt": "What is the tense of “Write”?\n\n“Write your name.”",
+      "options": [
+        "Present",
+        "Past",
+        "Future",
+        "Present perfect"
+      ],
+      "answer": 0,
+      "explain": "The imperative has only the present tense."
+    },
+    {
+      "id": "l14-md-10",
+      "level": 2,
+      "prompt": "What is the mode of “may go”?\n\n“May I go home?”",
+      "options": [
+        "Imperative",
+        "Potential",
+        "Subjunctive",
+        "Indicative"
+      ],
+      "answer": 1,
+      "explain": "“May” is a sign of the potential; the potential may ask questions."
+    }
   ]
 }

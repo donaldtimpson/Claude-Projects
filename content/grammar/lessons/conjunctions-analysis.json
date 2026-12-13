@@ -1,12 +1,320 @@
 {
-  "lesson": "advanced-analysis",
-  "title": "Advanced Analysis",
-  "source": "Harvey's Elementary Grammar & Composition (1880), pp. 133-137",
+  "lesson": "conjunctions-analysis",
+  "title": "Conjunctions & Advanced Analysis",
+  "source": "Harvey's Elementary Grammar & Composition (1880), pp. 128-137",
   "slides": [
     {
       "type": "title",
-      "title": "Advanced Analysis",
-      "subtitle": "Lesson 16 · Ellipsis, Abridgment & the Logical Subject and Predicate"
+      "title": "Conjunctions & Advanced Analysis",
+      "subtitle": "Lesson 17 · Conjunction, Interjection, Ellipsis & Abridgment"
+    },
+    {
+      "type": "table",
+      "heading": "The Classes of Conjunctions",
+      "rows": [
+        {
+          "label": "Coordinate",
+          "text": "Join elements of the same rank or name.",
+          "examples": "and, also, moreover, but, still, or, nor, however, therefore, for"
+        },
+        {
+          "label": "Subordinate",
+          "text": "Join elements of different rank or name.",
+          "examples": "that, if, unless, as, because, since, though, lest (for fear that), ere (before), until, than"
+        },
+        {
+          "label": "Correlative",
+          "text": "Coordinates or subordinates used in pairs, one referring or answering to the other.",
+          "examples": "both — and · as — as · so — that · either — or · neither — nor · though — yet · not only — but also"
+        },
+        {
+          "label": "Rem.",
+          "text": "*as if*, *as though*, *as well as*, *as soon as*, *not only* may be parsed as single conjunctions or conjunctive adverbs.  Some coordinates also serve as subordinates."
+        }
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Same Rank or Different Rank?",
+      "bullets": [
+        "Coordinate — the parts are equals:  two subjects, two predicates, two members.",
+        "Subordinate — one part depends on the other:  the clause it introduces is an element of the sentence.",
+        "“The sun set, **and** the stars appeared.” — two members, each affirmed by itself.",
+        "“We stayed in **because** it rained.” — *because it rained* modifies *stayed*:  a clause, not a member."
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Which Class of Conjunction?",
+      "instruction": "Tell the class of each marked conjunction —  coordinate,  subordinate,  or correlative.",
+      "answerInline": true,
+      "items": [
+        "I will wait **until** you come.",
+        "**Either** finish the work or go home.",
+        "He is poor, **but** he is honest.",
+        "Study, **lest** you fail.",
+        "I know **that** he is here.",
+        "The night was cold;  **therefore** we built a fire.",
+        "**Both** the farmer and his sons were saved.",
+        "He is taller **than** his brother."
+      ],
+      "answers": [
+        "subordinate",
+        "correlative (either … or)",
+        "coordinate",
+        "subordinate",
+        "subordinate",
+        "coordinate",
+        "correlative (both … and)",
+        "subordinate"
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Order of Parsing a Conjunction",
+      "rows": [
+        {
+          "label": "Conjunction",
+          "text": "A conjunction, and why?"
+        },
+        {
+          "label": "Class",
+          "text": "Coordinate, subordinate, or correlative, and why?"
+        },
+        {
+          "label": "Connects",
+          "text": "What does it connect?"
+        },
+        {
+          "label": "Rule XIX",
+          "text": "Conjunctions connect words, phrases, clauses, and members."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Model I — A Conjunction",
+      "rows": [
+        {
+          "sentence": "Ellen and Mary study algebra.",
+          "s": {
+            "parts": [
+              "Ellen",
+              "Mary"
+            ],
+            "conj": "and"
+          },
+          "p": "study",
+          "o": "algebra",
+          "parseAs": "conjunction",
+          "parse": [
+            [
+              "and",
+              "coordinate",
+              "the words *Ellen* and *Mary*",
+              "XIX"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Model II — Correlatives",
+      "rows": [
+        {
+          "sentence": "Neither Ellen nor Mary learned the lesson.",
+          "s": {
+            "parts": [
+              "Ellen",
+              "Mary"
+            ],
+            "conj": "neither … nor"
+          },
+          "p": "learned",
+          "o": "lesson",
+          "omod": "the",
+          "parseAs": "conjunction",
+          "parse": [
+            [
+              "neither … nor",
+              "correlative",
+              "the words *Ellen* and *Mary*",
+              "XIX"
+            ]
+          ],
+          "note": "*neither* introduces the subject;  *nor* connects *Ellen* and *Mary*."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Conjunctions — 1",
+      "rows": [
+        {
+          "sentence": "1.  Wisdom is the principal thing;  therefore get wisdom.",
+          "conj": "therefore",
+          "members": [
+            {
+              "s": "Wisdom",
+              "c": "is",
+              "p": "thing",
+              "pmod": [
+                "the",
+                "principal"
+              ]
+            },
+            {
+              "s": "(thou)",
+              "p": "get",
+              "o": "wisdom"
+            }
+          ],
+          "note": "*therefore* and *then* serve both as adverbs of cause and as coordinate conjunctions;  joining two members, parse them as conjunctions.  (*principal* = chief)",
+          "parseAs": "conjunction",
+          "parse": [
+            [
+              "therefore",
+              "coordinate",
+              "the two members",
+              "XIX"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Conjunctions — 2",
+      "rows": [
+        {
+          "sentence": "2.  We can not thrive unless we are industrious.",
+          "s": "We",
+          "p": "can thrive",
+          "pmod": "not",
+          "pclause": {
+            "s": "we",
+            "c": "are",
+            "p": "industrious",
+            "rel": "p",
+            "link": "unless"
+          },
+          "parseAs": "conjunction",
+          "parse": [
+            [
+              "unless",
+              "subordinate",
+              "the clause *we are industrious* to *can thrive*",
+              "XIX"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Parse the Conjunctions",
+      "instruction": "Parse each conjunction — its class (coordinate, subordinate, or correlative), and what it connects.",
+      "items": [
+        "Cold and hunger awake not her care.",
+        "He came and went like a pleasant thought.",
+        "Though he slay me, yet will I trust in him.",
+        "He was not only proud, but vain also."
+      ],
+      "answers": [
+        "and — coordinate;  connects *cold* and *hunger*",
+        "and — coordinate;  connects *came* and *went*",
+        "though … yet — correlative;  *though* introduces the clause *he slay me*, which modifies *will trust*",
+        "not only … but (also) — correlative;  connects *proud* and *vain*"
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "The Interjection",
+      "bullets": [
+        "Interjections are expressions of emotion only.",
+        "They are called interjections because they are thrown in between connected parts of discourse (Latin *interjicere*, to throw between), though generally found at the commencement of a sentence.",
+        "Most words when used as exclamations may be treated as interjections:  “**What!** are you mad?”  “**Revenge!**” cried he.",
+        "An interjection asserts nothing:  *Alas!* is neither true nor false.",
+        "Parse:  An interjection, and why?  Rule.",
+        "Rule XX. — Interjections have no dependence upon other words."
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Model — An Interjection",
+      "rows": [
+        {
+          "sentence": "Eh! are you sure of it?",
+          "interj": "Eh",
+          "s": "you",
+          "c": "are",
+          "p": "sure",
+          "pmod": [
+            {
+              "prep": "of",
+              "obj": "it"
+            }
+          ],
+          "parseAs": "interjection",
+          "parse": [
+            [
+              "Eh",
+              "some sudden emotion — here, doubt",
+              "XX"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Find the Interjections  (Set 1)",
+      "instruction": "Find each interjection.  Tell which are other words used as exclamations.",
+      "items": [
+        "Hah! it is a sight to freeze one!",
+        "O excellent young man!",
+        "Alas, what have I seen or known!",
+        "Mercy, how it burns!"
+      ],
+      "answers": [
+        "Hah",
+        "O",
+        "Alas",
+        "Mercy — a noun used as an exclamation"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Find the Interjections  (Set 2)",
+      "instruction": "Find each interjection.  Tell which are other words used as exclamations.",
+      "items": [
+        "Fie upon thee!",
+        "Soft! I did but dream.",
+        "Tush! tush! man, I made no reference to you.",
+        "Hush! look! In my tree / I’m as happy as happy can be!"
+      ],
+      "answers": [
+        "Fie  (an expression of disgust or shame)",
+        "Soft — another word used as an exclamation (= hush! wait!)",
+        "Tush, tush  (impatience).  *man* is not an interjection:  it is absolute, by direct address.",
+        "Hush, look — both verbs (imperatives) used as exclamations"
+      ]
+    },
+    {
+      "type": "questions",
+      "items": [
+        "Into what classes are conjunctions divided?  What are correlatives?",
+        "Repeat Rule XIX.",
+        "What is an interjection?  Why is it so called?",
+        "Repeat Rule XX."
+      ],
+      "answers": [
+        "Coordinate and subordinate.  Correlatives are coordinates or subordinates used in pairs.",
+        "Conjunctions connect words, phrases, clauses, and members.",
+        "An expression of emotion only;  it is thrown in between connected parts of discourse.",
+        "Interjections have no dependence upon other words."
+      ]
     },
     {
       "type": "concept",

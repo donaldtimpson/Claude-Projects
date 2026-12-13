@@ -56,7 +56,7 @@ export const CATEGORIES: DrillCategory[] = [
   },
 ];
 
-/** The lesson-homework category's slugs — the ✦-aced track (used for the "N/19 aced" line). */
+/** The lesson-homework category's slugs — the ✦-aced track (used for the "N/20 aced" line). */
 export const LESSON_CATEGORY_SLUG = "grammar-lessons";
 
 export function categoryBySlug(slug: string): DrillCategory | undefined {
