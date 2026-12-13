@@ -7,9 +7,9 @@ import com.timpsonlyceum.ludus.games.GameScreen
 // edits it. Each entry is `GameID.x to { onClose -> MyGameView(onClose) }`; a game left out shows
 // the "not ported yet" placeholder (games/GameRegistry.kt).
 val forumGames: Map<GameID, GameScreen> = mapOf(
-    // TODO: GameID.milestone to { onClose -> MilestoneMasonView(onClose) },
-    // TODO: GameID.dig to { onClose -> TheDigView(onClose) },
-    // TODO: GameID.timeGuard to { onClose -> TimeGuardView(onClose) },
-    // TODO: GameID.chariot to { onClose -> ChariotRaceView(onClose) },
-    // TODO: GameID.caesarWheel to { onClose -> CaesarWheelView(onClose) },
+    GameID.milestone to { onClose -> MilestoneMasonView(onClose) },
+    GameID.dig to { onClose -> TheDigView(onClose) },
+    GameID.timeGuard to { onClose -> TimeGuardView(onClose) },
+    GameID.chariot to { onClose -> ChariotRaceView(onClose) },
+    GameID.caesarWheel to { onClose -> CaesarWheelView(onClose) },
 )
