@@ -53,6 +53,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.timpsonlyceum.ludus.album.AlbumGlyph
+import com.timpsonlyceum.ludus.album.AlbumHinted
+import com.timpsonlyceum.ludus.album.LaurelGlyph
 import com.timpsonlyceum.ludus.core.Haptics
 import com.timpsonlyceum.ludus.core.LuText
 import com.timpsonlyceum.ludus.core.LudusDebug
@@ -573,7 +576,7 @@ internal fun SilverButton(model: HomeModel, padTrailing: Boolean, modifier: Modi
         .padding(end = if (padTrailing) 14.dp else 0.dp),
         horizontalArrangement = Arrangement.spacedBy(5.5.dp), verticalAlignment = Alignment.CenterVertically) {
         // After the first game: a one-time hand pointing at the album (where the coins go).
-        AlbumHintOverlay(HomeAlbum.hintDue && Onboarding.stage == Onboarding.Stage.none && !model.albumWelcome, beside = hintBeside) {
+        AlbumHinted(HomeAlbum.hintDue && Onboarding.stage == Onboarding.Stage.none && !model.albumWelcome, beside = hintBeside) {
             AlbumGlyph(Chrome.coin, ready = HomeAlbum.homeBadge())
         }
         CoinText("$denarii")

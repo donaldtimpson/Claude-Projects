@@ -31,5 +31,17 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- The iOS Settings.bundle's "Reset prizes PIN": Settings → Apps → Ludus →
+             "Additional settings in the app" opens this (APPLICATION_PREFERENCES). -->
+        <activity
+            android:name=".album.PinResetActivity"
+            android:exported="true"
+            android:label="Ludus"
+            android:theme="@style/Theme.Ludus">
+            <intent-filter>
+                <action android:name="android.intent.action.APPLICATION_PREFERENCES" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>
