@@ -49,6 +49,7 @@ adb shell am start -n com.timpson.sounditout/.MainActivity --es screen home --ei
 | `drawstate colour\|alive\|freegrass` | `-drawstate …` | with `screen drawpic`: start with the example already traced (colouring / finished / all but the free part) |
 | `autoflip true` / `slowflip true` (bool) | `-autoflip` / `-slowflip` | decks turn by themselves every 3.2 s (9 s slowed), and slowflip slows the throw and turn right down, so a turn can be screenshotted mid-move |
 | `level <n>` | `-level n` | the Numbers deck counts to n, whatever the setting |
+| `fixeddeal true` (bool) | `-fixeddeal` | every shuffle and random pick comes from one seeded generator (core/Shuffle.kt `Dice`, written identically in Shuffle.swift), keyed by what is dealt, so the two platforms deal the same cards for side-by-side screenshots |
 
 See `Route.forDebugScreen` in `nav/Routes.kt`. When a debug screen is the start
 destination, back with nothing to pop exits the app.
@@ -312,8 +313,8 @@ exists.
 - **Back-swipe.** Android's back gesture can only be excluded over 200dp of height per edge. Apply `noBackSwipe()` to the card itself, not the whole screen.
 - **Emoji.** Android renders Noto Color Emoji, not Apple's, so the same characters look different.
 - **Reduce Motion** maps to the system "Remove animations" setting (animator duration scale 0).
-- **Draw studio.** SwiftUI's "compact vertical size class" (the side-by-side canvas and tray) is taken as a window under 500dp tall and wider than tall. SF Symbols become Material icons (Replay, PlayArrow, Check, Undo, Add, Delete, TouchApp) and the marker's `arrowtriangle.right.fill` is drawn as a triangle. The 1/60 s Timers are coroutine/Handler ticks. Everything that decides whether a stroke counts is the Swift logic, unchanged (see draw/GuidedDrawModel.kt).
-- **SF Symbols in the games** are Material Rounded icons: ear.fill → Hearing, waveform → GraphicEq, speaker.wave → VolumeUp, forward.end.fill → SkipNext, house.fill → Home, questionmark → QuestionMark. Little Books has no system navigation bar, so its "Little Books" title sits beside a BackChevron.
+- **Draw studio.** SwiftUI's "compact vertical size class" (the side-by-side canvas and tray) is taken as a window under 500dp tall and wider than tall. SF Symbols become Material icons (Replay, PlayArrow, Check, Add, Delete, TouchApp), except the tray's undo (`arrow.uturn.backward`) and Finished tick (`checkmark`, heavy), which are drawn to the SF shapes and the marker's `arrowtriangle.right.fill` is drawn as a triangle. The 1/60 s Timers are coroutine/Handler ticks. Everything that decides whether a stroke counts is the Swift logic, unchanged (see draw/GuidedDrawModel.kt).
+- **SF Symbols in the games** are Material Rounded icons: ear.fill → Hearing, waveform → GraphicEq, speaker.wave → VolumeUp (Find It's big `speaker.wave.3.fill` is drawn: `SpeakerWave3` in ui/Chrome.kt), forward.end.fill → SkipNext, house.fill → Home, questionmark → QuestionMark. Little Books has no system navigation bar, so its "Little Books" title sits beside a BackChevron.
 - **Late callbacks in the games are guarded.** Where a Swift game's `asyncAfter` could still fire after the view left (speaking over the next activity, a Match board resetting twice, Find It's 3 s fallback arming the next question early, a Spell skip during the cheer skipping two words, a skipped session step's own late finish advancing twice), the Kotlin checks a generation / liveness flag first. In a Play session a game also stops its prompt chain the moment its step starts sliding out (`LocalExiting`).
 
 ## Tests
