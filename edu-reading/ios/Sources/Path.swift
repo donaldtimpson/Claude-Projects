@@ -232,7 +232,14 @@ final class SessionStep {
     func finish() {
         guard !finished, !over else { return }
         finished = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { if !self.over { self.onFinish() } }
+        // A beat to see the green, then wait for the game's last line ("cat, bat",
+        // the word sounded out) to finish: "up next" speaking over it cut it off.
+        // whenIdle has its own safety net, and can call back twice — `over` (set
+        // when the session moves on) makes the second a no-op.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
+            guard !self.over else { return }
+            Voice.shared.whenIdle { if !self.over { self.onFinish() } }
+        }
     }
     func end() { over = true }
     /// Convenience for games: report one more success; finishes at `rounds`.

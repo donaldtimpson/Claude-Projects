@@ -65,7 +65,7 @@ struct MatchView: View {
                     .opacity(isUp ? 0 : 1)
 
                 Group {
-                    if card.picture { WordPicture(word: card.word).padding(side * 0.1) }
+                    if card.picture { WordPicture(word: card.word, preferPhoto: settings.pictureStyle == .photos).padding(side * 0.1) }
                     else { phonics(card.word, size: side * 0.28).minimumScaleFactor(0.5).lineLimit(1).padding(4) }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -85,6 +85,11 @@ struct MatchView: View {
         .buttonStyle(.plain)
         // No .disabled(): SwiftUI dims a disabled button, which made face-up cards look
         // faded. tap() already ignores taps on busy / face-up / matched cards.
+        // One element per card: face down it is just "Card" (VoiceOver read the hidden
+        // picture under the "Question Mark", giving the game away), face up its word.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(isUp ? card.word : "Card")
+        .accessibilityAddTraits(.isButton)
     }
 
     private func tap(_ card: Card) {
@@ -118,7 +123,10 @@ struct MatchView: View {
         // (e.g. the same noun in two picture categories) would let cards match across
         // pairs and the board could never be cleared.
         var seen = Set<String>()
-        let words = Pictures.showable.filter { !$0.images.isEmpty }
+        // One kind of picture on the board: photographs when the grown-ups chose
+        // Photos, otherwise the drawings (a board of some photos and some emoji
+        // was two kinds of thing to match, not one).
+        let words = Pictures.gameWords(settings.pictureStyle == .photos ? .photos : .drawings)
             .map(\.word).shuffled().filter { seen.insert($0).inserted }.prefix(settings.matchPairs)
         let reads = settings.quizReads
         cards = words.flatMap { [Card(word: $0, picture: true), Card(word: $0, picture: !reads)] }

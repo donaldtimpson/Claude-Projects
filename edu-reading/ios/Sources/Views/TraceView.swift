@@ -75,8 +75,10 @@ struct TraceView: View {
                     .modifier(CardSurfaceStyle(skin: Skin.current))
                 controls
             }
-            // Clear of the back chevron and the a/A/1 toggle, which sit at the top.
-            .padding(.horizontal, 18).padding(.bottom, 18).padding(.top, 56)
+            // Clear of the back chevron and the a/A/1 toggle, which sit at the top —
+            // and in a Play session of its skip button and dots along the bottom,
+            // which otherwise covered the → arrow.
+            .padding(.horizontal, 18).padding(.bottom, session == nil ? 18 : 44).padding(.top, 56)
         }
         .overlay(alignment: .topLeading) { BackChevron { dismiss() }.padding(.leading, 10).padding(.top, 6) }
         .overlay(alignment: .topTrailing) {
@@ -90,12 +92,12 @@ struct TraceView: View {
 
     private var controls: some View {
         HStack {
-            glass("arrow.left") { step(-1) }
+            glass("arrow.left") { step(-1) }.accessibilityLabel("Back one")
             Spacer()
             Text("\(index % max(keys.count, 1) + 1) / \(keys.count)")
                 .font(.andika(14, bold: true)).monospacedDigit().foregroundStyle(Skin.live.onSkySoft)
             Spacer()
-            glass("arrow.right") { step(1) }
+            glass("arrow.right") { step(1) }.accessibilityLabel("Next")
         }
         .padding(.horizontal, 4)
     }
@@ -221,6 +223,7 @@ struct StrokeTracer: View {
                 }
                 .buttonStyle(.plain).padding(10)
                 .opacity(done ? 0 : 1)
+                .accessibilityLabel("Show me again")
             }
         }
         .onAppear { runDemo() }

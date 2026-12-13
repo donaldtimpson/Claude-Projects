@@ -56,15 +56,15 @@ fun Modifier.noBackSwipe(): Modifier = this.systemGestureExclusion()
 /** The disc behind the adult controls. iOS 26 draws it as Liquid Glass
  *  (`.glassEffect(.regular)`), which picks light or dark from what is behind it:
  *  measured on the simulator, every world gets a bright frosted disc (about 60% white
- *  over the ground, even the snow and reef nights) except Space, whose sky is dark
- *  enough for a smoky one with a faint light rim. Both cast a wide soft shadow. */
+ *  over the ground, even the snow and reef nights). Space was once measured smoky, but
+ *  re-measured side by side (iOS 27 Simulator, a deck and Rhyme Time) it is the same
+ *  bright frosted disc, about 55% white over the night sky. A wide soft shadow. */
 fun Modifier.glassCircle(): Modifier = this
     .softShadow(Color.Black.copy(alpha = 0.10f), 10.dp, 3.dp, cornerRadius = 100.dp)
     .drawBehind {
-        val dark = Skin.live.world.id == "space"
-        drawCircle(if (dark) Color.Black.copy(alpha = 0.27f) else Color.White.copy(alpha = if (Skin.live.isDark) 0.58f else 0.8f))
+        drawCircle(Color.White.copy(alpha = if (Skin.live.isDark) 0.58f else 0.8f))
         drawCircle(
-            if (dark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.6f),
+            Color.White.copy(alpha = 0.6f),
             radius = size.minDimension / 2 - 0.25.dp.toPx(),
             style = Stroke(0.5.dp.toPx()),
         )

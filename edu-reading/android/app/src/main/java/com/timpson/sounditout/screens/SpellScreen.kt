@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
@@ -137,7 +138,7 @@ private class SpellModel(val level: String?) {
                 scoreBuilt()
                 Buzz.yes()
                 Voice.celebrate()
-                Main.after(1.3) { if (alive && token == roundToken) { index += 1; setupRound() } }
+                Main.after(1.3) { if (alive && token == roundToken && session?.finished != true) { index += 1; setupRound() } }
             }
             if (Voice.hasAnyLetterAudio) {
                 Voice.soundOut(s, w.word, onStep = { i -> active = i }, then = cheer)
@@ -191,7 +192,9 @@ fun SpellScreen(level: String? = null) {
             val round = m.round
             val trayWidth = maxWidth.value - 40
             if (round != null) {
-                Box(Modifier.fillMaxSize().padding(20.dp)) {
+                // In a Play session, clear of its skip button and dots along the bottom
+                // edge (skip covered the last letter tile).
+                Box(Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = if (m.session == null) 20.dp else 44.dp)) {
                     Column(
                         Modifier.fillMaxSize(),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -242,8 +245,9 @@ private fun Slots(m: SpellModel, k: Float, accent: Color) {
             Box(
                 Modifier
                     .plainButton(if (next) "Hear the next sound" else null) { if (next) Voice.phoneme(s.phoneme) }
-                    // `.disabled(!next)`: SwiftUI dims a disabled button to about half.
-                    .alpha(if (next) 1f else DISABLED_ALPHA)
+                    // Only the empty slots waiting their turn are dimmed: a placed letter
+                    // (and the finished word as it is sounded out) stays at full strength.
+                    .alpha(if (next || i < m.placed) 1f else DISABLED_ALPHA)
                     .size(((if (wide) 78 else 56) * k).dp, (64 * k).dp)
                     .background(if (isActive) Theme.go.copy(alpha = 0.18f) else Skin.live.card, shape)
                     .border(
@@ -269,7 +273,10 @@ private fun Tray(m: SpellModel, k: Float, width: Float, short: Boolean, accent: 
     val gap = 12 * k
     val tw = minOf(72 * k, (width - gap * (cols - 1)) / cols)
     Column(
-        Modifier.padding(horizontal = 6.dp).width((tw * cols + gap * (cols - 1)).dp),
+        // requiredWidth, not width: the row is exactly the space available, and with
+        // the 6dp padding a plain width() was squeezed — the last tile came out narrower
+        // than the rest. SwiftUI lets the padded grid overflow evenly; so does this.
+        Modifier.padding(horizontal = 6.dp).requiredWidth((tw * cols + gap * (cols - 1)).dp),
         verticalArrangement = Arrangement.spacedBy(gap.dp),
     ) {
         for (row in tray.chunked(cols)) {

@@ -100,7 +100,9 @@ struct BookReader: View {
                         .background(tint, in: Circle())
                         .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
                 }
-                .buttonStyle(.plain).padding(.trailing, 20).padding(.bottom, 34)
+                // In a Play session it sits above the session's skip button, which it overlapped.
+                .buttonStyle(.plain).padding(.trailing, 20).padding(.bottom, session == nil ? 34 : 54)
+                .accessibilityLabel("Next page")
             }
         }
         .toolbar(.hidden, for: .navigationBar)
@@ -190,10 +192,11 @@ struct BookReader: View {
                             .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
                                 .stroke(right ? Color(hex: 0x3E9B4F) : Skin.live.cardInk.opacity(0.12),
                                         lineWidth: right ? 4 : 1))
-                            .opacity(out ? 0.35 : 1).grayscale(out ? 0.9 : 0)
                     }
                     .buttonStyle(.plain)
                     .disabled(out || picked != nil)
+                    // On the button, not inside its label: see QuizView.choice.
+                    .grayscale(out ? 0.9 : 0).opacity(out ? 0.35 : 1)
                 }
             }
             .padding(.horizontal, 18)

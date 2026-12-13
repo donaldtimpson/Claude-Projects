@@ -108,7 +108,9 @@ internal fun TitledPage(
 }
 
 /** A toolbar text button (a sheet's Cancel / Done). iOS 26 draws each in its own
- *  42pt glass capsule, the label regular 17pt in a soft ink (measured #5E6B73). */
+ *  42pt glass capsule, the label regular 17pt in the bar tint: HomeView's go green.
+ *  (A soft ink, #5E6B73, was measured from a `-screen` debug launch, whose stack is
+ *  tinted with the theme accent instead; reached from Home, as a child does, it is green.) */
 @Composable
 internal fun BarButton(label: String, bold: Boolean = false, onClick: () -> Unit) {
     Box(
@@ -123,7 +125,7 @@ internal fun BarButton(label: String, bold: Boolean = false, onClick: () -> Unit
         Text(
             label,
             style = TextStyle(fontSize = 17.sp, fontWeight = if (bold) FontWeight.Medium else FontWeight.Normal),
-            color = Color(0xFF5E6B73),
+            color = barTint,
         )
     }
 }
