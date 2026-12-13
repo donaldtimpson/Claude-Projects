@@ -126,12 +126,13 @@ struct SoundGameView: View {
                             : (isWrong ? Color(hex: 0xD62828) : Skin.live.cardInk.opacity(0.12)),
                             lineWidth: (isRight || isWrong) ? 4 : 1))
                 .scaleEffect(isRight ? 1.06 : 1)
-                .opacity(out && !isWrong ? 0.35 : (armed ? 1 : 0.6))
-                .grayscale(out && !isWrong ? 0.9 : 0)
                 .offset(x: isWrong ? -7 : 0)
         }
         .buttonStyle(.plain)
         .disabled(!armed || out || right != nil)
+        // On the button, not inside its label: see QuizView.choice.
+        .grayscale(out && !isWrong ? 0.9 : 0)
+        .opacity(out && !isWrong ? 0.35 : (armed ? 1 : 0.6))
         .accessibilityLabel(w.word)
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: armed)
     }
@@ -149,6 +150,8 @@ struct SoundGameView: View {
             session?.scored()
             later(0.3) { Voice.shared.say(w.word) }
             later(1.8) {
+                // That was the step's last: the session moves on, so no next question.
+                guard session?.finished != true else { return }
                 withAnimation(.easeInOut(duration: 0.25)) { right = nil; deal() }
             }
         } else {

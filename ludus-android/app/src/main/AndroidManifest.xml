@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!-- Speech: the read-aloud uses the device's text-to-speech engine. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
+    <application
+        android:name=".LudusApplication"
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:label="Ludus"
+        android:supportsRtl="false"
+        android:theme="@style/Theme.Ludus">
+        <!-- One activity. Phones are held portrait (set in MainActivity from the screen's size);
+             tablets turn every way, and a turn never recreates the activity (a run carries on). -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:resizeableActivity="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!-- The iOS Settings.bundle's "Reset prizes PIN": Settings → Apps → Ludus →
+             "Additional settings in the app" opens this (APPLICATION_PREFERENCES). -->
+        <activity
+            android:name=".album.PinResetActivity"
+            android:exported="true"
+            android:label="Ludus"
+            android:theme="@style/Theme.Ludus">
+            <intent-filter>
+                <action android:name="android.intent.action.APPLICATION_PREFERENCES" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

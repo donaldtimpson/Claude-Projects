@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launch screen, as iOS's UILaunchScreen: LaunchGround with the TopPlaque in the middle. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/launch_ground" />
+    <item android:gravity="center">
+        <bitmap android:src="@drawable/top_plaque" android:gravity="center" />
+    </item>
+</layer-list>
