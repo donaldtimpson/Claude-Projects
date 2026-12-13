@@ -1,7 +1,7 @@
 {
   "lesson": "punctuation",
   "title": "Punctuation",
-  "source": "Harvey's Elementary Grammar & Composition (1880), pp. 148-154",
+  "source": "Harvey's Elementary Grammar & Composition (1880), pp. 148-155",
   "slides": [
     {
       "type": "title",
@@ -10,135 +10,515 @@
     },
     {
       "type": "concept",
-      "heading": "What Is Punctuation?",
+      "heading": "Punctuation",
       "bullets": [
-        "Punctuation is the art of dividing writing into sentences and parts by points and marks.",
-        "The marks show the reader where to pause and how the parts fit together.",
-        "The chief marks:  period ( . )  question mark ( ? )  exclamation point ( ! )",
-        "…and  comma ( , )  semicolon ( ; )  colon ( : )  dash ( — )  parentheses ( )."
+        "Punctuation is the art of dividing written discourse into sentences and parts of sentences, by means of points and marks.",
+        "The principal marks:  comma ( , )  semicolon ( ; )  colon ( : )  period ( . )  interrogation point ( ? )  exclamation point ( ! )  dash ( — )  curves ( )  brackets [ ].",
+        "*Curves* is Harvey’s name for what we call parentheses;  *interrogation point*, for the question mark.",
+        "Four of them mark degrees of separation, from slightest to greatest."
       ]
     },
     {
-      "type": "concept",
-      "heading": "End Marks",
-      "bullets": [
-        "A Period ( . ) ends a statement or a command:  “The sky is blue.”  “Shut the door.”",
-        "A Question Mark ( ? ) ends a question:  “Where are you going?”",
-        "An Exclamation Point ( ! ) shows strong feeling:  “Watch out!”",
-        "Every sentence ends with one of these three marks."
+      "type": "table",
+      "heading": "Four Degrees of Separation",
+      "rows": [
+        {
+          "label": "Comma  ,",
+          "text": "Denotes the slightest degree of separation between the parts of a sentence."
+        },
+        {
+          "label": "Semicolon  ;",
+          "text": "Denotes a degree of separation greater than that denoted by the comma."
+        },
+        {
+          "label": "Colon  :",
+          "text": "Denotes a degree of separation greater than that indicated by the semicolon."
+        },
+        {
+          "label": "Period  .",
+          "text": "Denotes the greatest degree of separation."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "The Comma — Rules I–IV",
+      "rows": [
+        {
+          "label": "Rule I",
+          "text": "Two or more nouns, pronouns, adjectives, verbs, or adverbs, in the same construction, should be separated by commas.",
+          "examples": "David was a brave, wise, and pious man."
+        },
+        {
+          "label": "Rule II",
+          "text": "The members of a compound sentence, when short, and connected by conjunctions, should be separated by commas.",
+          "examples": "He disliked metaphysics, but he had grappled with it.  (Today, a comma either way.)"
+        },
+        {
+          "label": "Rule III",
+          "text": "Two correlative clauses should be separated by commas.",
+          "examples": "As in Adam all die, so in Christ shall all be made alive."
+        },
+        {
+          "label": "Rule IV",
+          "text": "Each couplet (pair) of words arranged in pairs should be set off by commas.",
+          "examples": "Sink or swim, live or die, I give my hand and my heart to this vote."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "The Comma — Rules V–VIII",
+      "rows": [
+        {
+          "label": "Rule V",
+          "text": "Words placed in opposition to each other should be separated by commas.  Rem. — Also phrases and clauses.",
+          "examples": "Though deep, yet clear;  though gentle, yet not dull."
+        },
+        {
+          "label": "Rule VI",
+          "text": "When a verb is omitted, its place is usually supplied by a comma.",
+          "examples": "War is the law of violence;  peace, the law of love."
+        },
+        {
+          "label": "Rule VII",
+          "text": "Transposed words, phrases, and clauses are usually set off by commas.",
+          "examples": "Integrity is, no doubt, the first requisite.  ·  Whom ye ignorantly worship, Him declare I unto you."
+        },
+        {
+          "label": "Rule VIII",
+          "text": "Adverbs used independently, or modifying an entire proposition, should be set off by commas.",
+          "examples": "Indeed, you must wait a while."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "The Comma — Rules IX–XII",
+      "rows": [
+        {
+          "label": "Rule IX",
+          "text": "Nouns and pronouns in the nominative absolute case by pleonasm or direct address, should be separated from the rest of the sentence by commas.",
+          "examples": "Our souls, how heavily they go!  ·  Take, O boatman, thrice thy fee!"
+        },
+        {
+          "label": "Rule X",
+          "text": "Nouns in apposition, modified by other words than *the*, should be set off by commas.  Rem. — So should those introduced by *or* or *as*.",
+          "examples": "The butterfly, child of the summer, flutters in the sun."
+        },
+        {
+          "label": "Rule XI",
+          "text": "A direct quotation should be set off by commas.",
+          "examples": "Quoth the raven, “Nevermore.”"
+        },
+        {
+          "label": "Rule XII",
+          "text": "Words repeated for emphasis should be set off by commas.",
+          "examples": "Verily, verily, I say unto you."
+        }
       ]
     },
     {
       "type": "practice",
-      "heading": "Practice — Which End Mark?",
-      "instruction": "Choose the right end mark:  .  ?  or  !",
+      "heading": "Practice — Insert the Commas  (Set 1)",
+      "instruction": "Insert the commas, and give the rule —  I series · II short members · III correlatives · IV pairs · V opposition · VI omitted verb · VII transposed · VIII independent adverb · IX absolute · X apposition · XI quotation · XII repetition.",
       "items": [
-        "The sky is blue ___",
-        "Where are you going ___",
-        "Watch out ___",
-        "Please sit down ___",
-        "Do you like pizza ___",
-        "What a game ___"
+        "Under the old oak by the brook we found the dog.",
+        "Come come you must not cry.",
+        "Iron copper lead and tin are metals.",
+        "Mr. Grant the new teacher came to-day.",
+        "Some read for pleasure; others for profit.",
+        "As the tree falls so shall it lie."
       ],
       "answers": [
-        ".",
-        "?",
-        "!",
-        ".",
-        "?",
-        "!"
-      ]
-    },
-    {
-      "type": "concept",
-      "heading": "The Comma",
-      "bullets": [
-        "A comma shows the slightest pause between parts of a sentence.",
-        "Use it in a series of three or more:  “red, white, and blue.”",
-        "Use it after a greeting or opening word:  “Yes, I will come.”  “Hi, Mom.”",
-        "Use it to join two sentences with and, but, or:  “We ran, and we won.”"
+        "Under the old oak by the brook, we found the dog.  (VII)",
+        "Come, come, you must not cry.  (XII)",
+        "Iron, copper, lead, and tin are metals.  (I)",
+        "Mr. Grant, the new teacher, came to-day.  (X)",
+        "Some read for pleasure;  others, for profit.  (VI)",
+        "As the tree falls, so shall it lie.  (III)"
       ]
     },
     {
       "type": "practice",
-      "heading": "Practice — Add the Commas",
-      "instruction": "Write each phrase with its commas added.",
+      "heading": "Practice — Insert the Commas  (Set 2)",
+      "instruction": "Insert the commas, and give the rule —  I series · II short members · III correlatives · IV pairs · V opposition · VI omitted verb · VII transposed · VIII independent adverb · IX absolute · X apposition · XI quotation · XII repetition.",
+      "items": [
+        "James bring me the book.",
+        "The day was cold and the wind was high.",
+        "The plan was bold not rash.",
+        "This I must say is unjust.",
+        "Rich or poor young or old all must die."
+      ],
+      "answers": [
+        "James, bring me the book.  (IX — he is addressed)",
+        "The day was cold, and the wind was high.  (II)",
+        "The plan was bold, not rash.  (V)",
+        "This, I must say, is unjust.  (VII)",
+        "Rich or poor, young or old, all must die.  (IV)"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Insert the Commas  (Set 3)",
+      "instruction": "Insert the commas (some may need none), and give the rule —  I series · II short members · III correlatives · IV pairs · V opposition · VI omitted verb · VII transposed · VIII independent adverb · IX absolute · X apposition · XI quotation · XII repetition.",
+      "items": [
+        "My brother John is ill.",
+        "It was a long dull tiresome journey.",
+        "However we arrived in time.",
+        "He answered “I will go.”",
+        "The Hudson or North River is beautiful."
+      ],
+      "answers": [
+        "No comma — *John* is not modified.  (X)",
+        "It was a long, dull, tiresome journey.  (I)",
+        "However, we arrived in time.  (VIII)",
+        "He answered, “I will go.”  (XI)",
+        "The Hudson, or North River, is beautiful.  (X, Rem.)"
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "The Semicolon",
+      "rows": [
+        {
+          "label": "Rule I",
+          "text": "The semicolon should be used before *as*, *namely*, etc., introducing an example or an illustration.  (Today, often a colon.)",
+          "examples": "There are four seasons;  namely, spring, summer, autumn, and winter."
+        },
+        {
+          "label": "Rule II",
+          "text": "Clauses having a common dependence should be separated by semicolons.",
+          "examples": "Experience teaches that retreat from the world is not what religion requires;  nor does it enjoin a long retreat."
+        },
+        {
+          "label": "Rule III",
+          "text": "Semicolons separate the members of compound sentences, if the connective is omitted, or if their parts contain commas.",
+          "examples": "Straws swim upon the surface;  pearls lie at the bottom."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "The Colon",
+      "rows": [
+        {
+          "label": "Rule I",
+          "text": "The colon should precede an example or a lengthy quotation, and follow the introduction to a speech.",
+          "examples": "The Scriptures give us an amiable representation of the Deity in these words:  “God is love.”"
+        },
+        {
+          "label": "Rule II",
+          "text": "The members of a compound sentence, whose parts are set off by semicolons, should be separated by colons.",
+          "examples": "His error lies not in being a good member of society;  this is a very fortunate circumstance:  the error lies in his having discarded the authority of God;  or, rather, in his not having admitted it.  (Rare today.)"
+        }
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Comma, Semicolon, or Colon?",
+      "instruction": "Supply the mark —  comma, semicolon, or colon — and give the rule.",
+      "items": [
+        "Some men are born great ___ others achieve greatness.",
+        "The old proverb runs as follows ___ “Haste makes waste.”",
+        "He bought three things ___ namely, a saddle, a bridle, and a whip.",
+        "The sun rose ___ and the mist cleared.",
+        "When the bell rang ___ the boys ran out.",
+        "The speaker rose and addressed the crowd in these words ___ “Friends and neighbors, I thank you.”"
+      ],
+      "answers": [
+        "semicolon — no connective  (Sem. III)",
+        "colon — a quotation  (Colon I)",
+        "semicolon — before *namely*  (Sem. I;  today, a colon)",
+        "comma — short members  (Comma II)",
+        "comma — transposed clause  (Comma VII)",
+        "colon — a speech  (Colon I)"
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "The Period & the Points",
+      "rows": [
+        {
+          "label": "Period  I",
+          "text": "The period should be placed at the end of a declarative or an imperative sentence.",
+          "examples": "Evil communications corrupt good manners.  ·  Walk quietly."
+        },
+        {
+          "label": "Period  II",
+          "text": "The period should be used after every abbreviated word.",
+          "examples": "H. G. Lloyd, Esq.  ·  Chap. XIV.  (Today, many abbreviations drop it:  USA.)"
+        },
+        {
+          "label": "Interrog. ?",
+          "text": "The Interrogation Point denotes that a question is asked.",
+          "examples": "Where is Singapore?"
+        },
+        {
+          "label": "Exclam.  !",
+          "text": "The Exclamation Point denotes passion or emotion;  it is placed after expressions denoting strong emotion.",
+          "examples": "Alas, poor Yorick!"
+        }
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — End Marks & Abbreviations",
+      "instruction": "Supply the period, interrogation point, or exclamation point;  or add the periods of abbreviation.",
       "answerInline": true,
       "items": [
-        "red white and blue",
-        "Hi Mom",
-        "cats dogs and birds",
-        "Yes I agree",
-        "Tom Sue and Ann",
-        "Well let’s go"
+        "Is the river frozen",
+        "Shut the gate quietly",
+        "Oh, how cold the wind is",
+        "He asked whether the river was frozen",
+        "Dr Brown came on Jan 5",
+        "What a storm that was",
+        "Who discovered the Mississippi",
+        "J S Mill, Esq"
       ],
       "answers": [
-        "red, white, and blue",
-        "Hi, Mom",
-        "cats, dogs, and birds",
-        "Yes, I agree",
-        "Tom, Sue, and Ann",
-        "Well, let’s go"
+        "?",
+        ".  (imperative)",
+        "!",
+        ".  (it tells of a question;  it does not ask one)",
+        "Dr. Brown came on Jan. 5.",
+        "!",
+        "?",
+        "J. S. Mill, Esq."
       ]
     },
     {
-      "type": "concept",
-      "heading": "More Marks",
-      "bullets": [
-        "Semicolon ( ; ) — a bigger pause than a comma, joining two related sentences.",
-        "Colon ( : ) — introduces a list or a quotation:  “Bring these: milk, eggs, bread.”",
-        "Apostrophe ( ’ ) — shows ownership or a contraction:  “John’s,” “don’t.”",
-        "Quotation Marks ( “ ” ) — frame someone’s exact words."
+      "type": "table",
+      "heading": "The Dash",
+      "rows": [
+        {
+          "label": "Rule I",
+          "text": "The dash should be used where a sentence breaks off abruptly, or where there is a change in its meaning or construction.",
+          "examples": "Dim — dim — I faint — darkness comes over me."
+        },
+        {
+          "label": "Rule II",
+          "text": "The dash is frequently used before and after a parenthesis — the curves being omitted.",
+          "examples": "They see three of the cardinal virtues of dog or man — courage, endurance, and skill — in intense action."
+        },
+        {
+          "label": "Rem.",
+          "text": "The dash is frequently used where there is an omission of letters or figures.",
+          "examples": "L—d N—h, i. e., Lord North  ·  Ps. xxxv, 6—10, i. e., verses 6 through 10"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "The Curves & the Brackets",
+      "rows": [
+        {
+          "label": "Curves",
+          "text": "Include an expression which has no necessary connection, in sense or construction, with the sentence — a *parenthesis*."
+        },
+        {
+          "label": "Rule I",
+          "text": "The curves should include those words which may be omitted without injury to the sense.",
+          "examples": "My gun was on my arm (as it always is in that district), but I let the stoat kill the rabbit."
+        },
+        {
+          "label": "Rem.",
+          "text": "The curves sometimes include letters or figures that enumerate divisions.",
+          "examples": "(a) What it does;  (b) What it is."
+        },
+        {
+          "label": "Brackets",
+          "text": "Brackets include words, phrases, or clauses explaining what precedes them, or correcting an error.",
+          "examples": "They [the Indians] are fast disappearing.  ·  I differ with [from] you in opinion."
+        }
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Dash, Curves, or Brackets?",
+      "instruction": "Supply the mark —  dash, curves, or brackets — and tell why.",
+      "items": [
+        "I meant to say ___ but no matter.",
+        "Correcting the boy:  “I seen ___ saw ___ it.”",
+        "The heads are ___ a ___ the noun;  ___ b ___ the verb.",
+        "Signed:  J ___ n S ___ h.",
+        "The house was old and gray ___ but why should I describe it?",
+        "Explaining a quotation:  “He ___ the general ___ was absent.”"
+      ],
+      "answers": [
+        "dash — an abrupt break",
+        "brackets — a correction:  I seen [saw] it.",
+        "curves — enumeration:  (a) … (b) …",
+        "dashes — letters omitted",
+        "dash — a break in construction",
+        "brackets — an explanation:  He [the general] …"
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Other Marks — I–IV",
+      "rows": [
+        {
+          "label": "Apostrophe",
+          "text": "Denotes the omission of one or more letters, or marks the possessive case.",
+          "examples": "You’re mistaken.  ·  The Queen’s English."
+        },
+        {
+          "label": "Hyphen",
+          "text": "Joins the parts of compound words;  divides words into syllables;  ends a line where the rest of a word is carried over.",
+          "examples": "nut-brown maid  ·  con-fu-sion"
+        },
+        {
+          "label": "Quotation",
+          "text": "Shows that a passage is taken verbatim (word for word) from some author.",
+          "examples": "Shakespeare says, “All the world’s a stage.”"
+        },
+        {
+          "label": "Index ☞ ⁂",
+          "text": "The Index and the Asterism point out a passage to which special attention is called.",
+          "examples": "☞ Be punctual in your attendance at school."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Other Marks — V–IX",
+      "rows": [
+        {
+          "label": "Reference",
+          "text": "The Asterisk *, the Obelisk or Dagger †, the Double Dagger ‡, the Section §, the Parallels ‖, and the Paragraph ¶ refer to notes in the margin, or at the bottom of the page."
+        },
+        {
+          "label": "Brace  {",
+          "text": "Connects a number of words with a common term."
+        },
+        {
+          "label": "Para.  ¶",
+          "text": "Denotes the beginning of a new subject."
+        },
+        {
+          "label": "Section  §",
+          "text": "Denotes the division of a treatise."
+        },
+        {
+          "label": "Caret  ‸",
+          "text": "Is used in writing to show that something has been omitted.",
+          "examples": "The se‸sons are ‸ alike in all ‸ of the same region  —  *a*, *not*, *countries* written above"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Marks on Letters — X–XI",
+      "rows": [
+        {
+          "label": "Tilde  ñ",
+          "text": "Annexes to *n* the sound of *y*.",
+          "examples": "cañon, pronounced canyon"
+        },
+        {
+          "label": "Cedilla  ç",
+          "text": "Gives to *c* the sound of *s*.",
+          "examples": "façade"
+        },
+        {
+          "label": "Macron, Breve",
+          "text": "The Macron ¯ marks a long sound;  the Breve ˘, a short sound.",
+          "examples": "lōne  ·  tŏn"
+        },
+        {
+          "label": "Dieresis  ¨",
+          "text": "Separates two vowels into two syllables.",
+          "examples": "aëriform"
+        },
+        {
+          "label": "Accents",
+          "text": "The Acute ´ commonly denotes a sharp sound;  the Grave `, a depressed sound;  the Circumflex ˆ, a broad sound.",
+          "examples": "In reading books:  acute, rising inflection;  grave, falling;  circumflex, both."
+        }
       ]
     },
     {
       "type": "practice",
       "heading": "Practice — Name the Mark",
-      "instruction": "Name the punctuation mark that does each job.",
+      "instruction": "Name the mark, and tell what it does.",
+      "answerInline": true,
       "items": [
-        "Ends a question",
-        "Shows strong feeling",
-        "Separates items in a series",
-        "Frames someone’s exact words",
-        "Shows ownership or a contraction",
-        "Introduces a list"
+        "the mark under the *c* in *garçon*",
+        "the mark between *sea* and *shore* in *sea-shore*",
+        "§ 12",
+        "the two dots in *coöperate*",
+        "the mark in *o’er*",
+        "the mark over the *n* in *señor*",
+        "¶",
+        "the line over the *a* in *nāme*"
       ],
       "answers": [
-        "question mark",
-        "exclamation point",
-        "comma",
-        "quotation marks",
-        "apostrophe",
-        "colon"
+        "cedilla — *c* sounds as *s*",
+        "hyphen — joins a compound word",
+        "section — a division of a treatise",
+        "dieresis — two vowels, two syllables",
+        "apostrophe — a letter omitted",
+        "tilde — *n* takes the sound of *y*",
+        "paragraph — a new subject",
+        "macron — a long sound"
       ]
     },
     {
+      "type": "definition",
+      "term": "Punctuate the Passage — Mind the Capitals",
+      "text": "his personal appearance contributed to the attraction of his social intercourse his countenance frame expression and presence arrested and fixed attention you could not pass him unnoticed in a crowd nor fail to observe in him a man of high mark and character no one could see him and not wish to see more of him and this alike in public and private  — edward everett"
+    },
+    {
       "type": "concept",
-      "heading": "The Dash & Parentheses",
+      "heading": "The Passage, Punctuated",
       "bullets": [
-        "A Dash ( — ) marks a sudden break or a change of thought:  “I was sure — but no.”",
-        "Parentheses ( ) enclose an extra remark that could be left out.",
-        "“My gun was on my arm (as it always is) when I saw the rabbit.”",
-        "Use them sparingly — too many break up the reading."
+        "His personal appearance contributed to the attraction of his social intercourse.  His countenance, frame, expression, and presence arrested and fixed attention.  You could not pass him unnoticed in a crowd, nor fail to observe in him a man of high mark and character.  No one could see him and not wish to see more of him;  and this alike in public and private. — Edward Everett.",
+        "*intercourse* = dealings with others.  Commas:  Rule I (the series), Rule II (*nor* joins the members).  Before *and this*, a comma (Rule II) or Everett’s semicolon — a longer pause before the clipped member."
       ]
     },
     {
       "type": "questions",
       "items": [
         "What is punctuation?",
-        "What mark ends a question?",
-        "What mark shows strong feeling?",
-        "When do we use commas in a series?",
-        "What does an apostrophe show?",
-        "What do quotation marks frame?"
+        "Name the four marks of separation, from slightest to greatest.",
+        "When are nouns in apposition set off by commas?",
+        "When should semicolons separate the members of a compound sentence?",
+        "What should the colon precede?",
+        "When is the dash used?",
+        "What do the curves include?  The brackets?"
       ],
       "answers": [
-        "The art of dividing writing with points and marks.",
-        "The question mark.",
-        "The exclamation point.",
-        "To separate three or more items.",
-        "Ownership or a contraction.",
-        "Someone’s exact words."
+        "The art of dividing written discourse into sentences and parts of sentences, by points and marks.",
+        "Comma, semicolon, colon, period.",
+        "When modified by other words than *the*, or introduced by *or* or *as*.",
+        "When the connective is omitted, or their parts contain commas.",
+        "An example or a lengthy quotation;  it follows the introduction to a speech.",
+        "An abrupt break or change;  around a parenthesis;  omitted letters or figures.",
+        "Curves — a parenthesis;  brackets — an explanation, or a correction."
+      ]
+    },
+    {
+      "type": "questions",
+      "items": [
+        "What does the apostrophe denote?",
+        "For what purposes is the hyphen used?",
+        "What do quotation marks show?",
+        "What do the index and asterism point out?",
+        "What does the brace connect?  The paragraph?  The section?",
+        "For what is the caret used?",
+        "What does the tilde denote?  The cedilla?  The dieresis?",
+        "What do the macron and the breve mark?  The acute, grave, and circumflex accents?"
+      ],
+      "answers": [
+        "Omitted letters, or the possessive case.",
+        "To join compound words, divide syllables, and carry a word over.",
+        "That a passage is taken verbatim from an author.",
+        "A passage calling for special attention.",
+        "Words with a common term;  a new subject;  a division of a treatise.",
+        "To show that something has been omitted.",
+        "*n* sounds *y*;  *c* sounds *s*;  two vowels, two syllables.",
+        "Long;  short.  Sharp, depressed, broad."
       ]
     }
   ]
