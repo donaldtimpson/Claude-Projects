@@ -423,5 +423,3 @@ internal fun OnboardingRoute(onDone: () -> Unit) {
     if (Onboarding.stage == Onboarding.Stage.naming) OnboardingNameView()
 }
 
-@Suppress("unused") private fun unusedScroll(s: ScrollState) = s
-@Suppress("unused") private fun unusedOffset(m: Modifier) = m.offset()

@@ -278,9 +278,7 @@ private fun SideHeader(world: LudusWorld, key: String, wax: Int, games: List<Gam
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         Row(Modifier.widthIn(max = (600 - 32).dp).fillMaxWidth().padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 18.dp), verticalAlignment = Alignment.CenterVertically) {
-            SealStack(key, SealProgress(n, won), Modifier
-                .dropShadow(CircleShape, Color.Black.opacity(0.25f), 3.dp, y = 2.dp)
-                .size(seal.dp))
+            SealStack(key, SealProgress(n, won), Modifier.size(seal.dp), shadow = true)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (compact) 1.dp else 3.dp)) {
                 LuText(world.subject.uppercase(), luCinzel(if (compact) 12f else 15f, bold = true).tracking(2f), waxInk(wax, 25.0), maxLines = 1)
                 EngravedText(world.place.name.uppercase(), luCinzel(if (compact) 25f else 32f).tracking(0.8f), Prov.ink,
@@ -296,9 +294,7 @@ private fun Header(world: LudusWorld, key: String, wax: Int, games: List<GameSpe
     val n = games.size
     val won = games.count { it.won }
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SealStack(key, SealProgress(n, won), Modifier
-            .dropShadow(CircleShape, Color.Black.opacity(0.25f), 3.dp, y = 2.dp)
-            .size((if (wide) 104 else 92).dp))
+        SealStack(key, SealProgress(n, won), Modifier.size((if (wide) 104 else 92).dp), shadow = true)
         LuText(world.subject.uppercase(), luCinzel(if (wide) 15f else 13f, bold = true).tracking(2f), waxInk(wax, 25.0))
         EngravedText(world.place.name.uppercase(), luCinzel(if (wide) 34f else 30f).tracking(0.8f), Prov.ink,
             colorHex(0xfff5dc).opacity(0.6f), 0.8f, Modifier.padding(horizontal = 20.dp), minimumScaleFactor = 0.6f)

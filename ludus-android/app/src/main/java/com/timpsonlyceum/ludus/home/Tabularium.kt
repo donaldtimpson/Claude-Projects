@@ -598,4 +598,3 @@ internal fun ludusSeedDemoLaurels() {
     }
 }
 
-@Suppress("unused") private val keepCircle = CircleShape

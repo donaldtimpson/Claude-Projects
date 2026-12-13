@@ -553,7 +553,7 @@ private fun BeckonSeal(symbol: String, d: Float, beckoning: Boolean) {
             }
         } else {
             PtCanvas(Modifier.size(d.dp)) { s -> draw(s) }
-            Symbol(symbol, 38f, Pk.ink.opacity(0.55f), weight = FontWeight.ExtraBold)
+            BeckonGlyph(symbol)
         }
     }
 }
@@ -569,7 +569,7 @@ private fun BreathingSymbol(symbol: String, d: Float) {
         val s = (1 + 0.06 * ambientBreath(idx * p / n, 1.8)).toFloat()
         if (!com.timpsonlyceum.ludus.core.LudusMotion.reduced) { scaleX = s; scaleY = s }
     }, contentAlignment = Alignment.Center) {
-        Symbol(symbol, 38f, Pk.ink.opacity(0.55f), weight = FontWeight.ExtraBold)
+        BeckonGlyph(symbol)
     }
 }
 
@@ -842,4 +842,21 @@ private fun FieldLabel(s: String) {
     LuText(s, luCinzel(11f, bold = true).tracking(1.5f), Pk.ink.opacity(0.6f), Modifier.fillMaxWidth())
 }
 
-@Suppress("unused") private val keepWrap = Modifier.wrapContentSize()
+
+/** The ? or + of an empty seal at 38 pt heavy (the + drawn: SF's heavy plus is bolder than Material's). */
+@Composable
+private fun BeckonGlyph(symbol: String) {
+    if (symbol != "plus") { Symbol(symbol, 38f, Pk.ink.opacity(0.55f), weight = FontWeight.ExtraBold); return }
+    Spacer(Modifier.size(38.dp).drawBehind {
+        val k = density
+        val arm = 15f * k; val w = 5.6f * k
+        val c = Offset(size.width / 2, size.height / 2)
+        val col = Pk.ink.opacity(0.55f)
+        val r = androidx.compose.ui.geometry.CornerRadius(w / 2)
+        val p = Path().apply {
+            addRoundRect(androidx.compose.ui.geometry.RoundRect(c.x - arm - w / 2, c.y - w / 2, c.x + arm + w / 2, c.y + w / 2, r))
+            addRoundRect(androidx.compose.ui.geometry.RoundRect(c.x - w / 2, c.y - arm - w / 2, c.x + w / 2, c.y + arm + w / 2, r))
+        }
+        drawPath(p, col)   // one fill: the crossing isn't darkened twice
+    })
+}

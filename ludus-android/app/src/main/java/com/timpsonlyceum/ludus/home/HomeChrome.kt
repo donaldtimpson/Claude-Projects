@@ -139,10 +139,22 @@ internal fun EngravedText(text: String, style: TextStyle, color: Color, under: C
 // MARK: - A landmark seal: wax body + progress ring (+ selection halo), all baked
 
 @Composable
-fun SealStack(key: String, progress: SealProgress, modifier: Modifier = Modifier, halo: Boolean = false) {
+fun SealStack(key: String, progress: SealProgress, modifier: Modifier = Modifier, halo: Boolean = false, shadow: Boolean = false) {
     val ring = progress.ringAsset
     Box(modifier.drawBehind {
         val r = Rect(Offset.Zero, size)
+        if (shadow) {
+            // `.shadow(color: .black.opacity(0.25), radius: 3, y: 2)`: the seal's own silhouette, dropped
+            val sh = r.translate(0f, 2 * density)
+            val f = androidx.compose.ui.graphics.ColorFilter.tint(Color.Black)
+            for ((dx, dy) in listOf(0f to 0f, 1f to 0f, -1f to 0f, 0f to 1f, 0f to -1f)) {
+                val q = sh.translate(dx * 1.5f * density, dy * 1.5f * density)
+                ring?.let { n -> LudusImages.bitmap(n)?.let { drawImage(it, IntOffset.Zero, IntSize(it.width, it.height),
+                    IntOffset(q.left.roundToInt(), q.top.roundToInt()), IntSize(q.width.roundToInt(), q.height.roundToInt()), alpha = 0.06f, colorFilter = f) } }
+                LudusImages.bitmap("Seal$key")?.let { drawImage(it, IntOffset.Zero, IntSize(it.width, it.height),
+                    IntOffset(q.left.roundToInt(), q.top.roundToInt()), IntSize(q.width.roundToInt(), q.height.roundToInt()), alpha = 0.06f, colorFilter = f) }
+            }
+        }
         if (halo) drawChrome("SealHalo", r)
         if (ring != null) drawChrome(ring, r)
         drawChrome("Seal$key", r)

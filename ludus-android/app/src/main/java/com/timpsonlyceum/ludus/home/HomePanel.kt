@@ -154,4 +154,3 @@ private fun DrawScope.drawCartouche() {
     }
 }
 
-@Suppress("unused") private fun unusedFill(m: Modifier) = m.fillMaxWidth()

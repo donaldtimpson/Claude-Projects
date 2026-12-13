@@ -737,5 +737,3 @@ private fun DuelAwning(modifier: Modifier) {
     })
 }
 
-@Suppress("unused") private val keepShapes = listOf(CircleShape, GenericShape { _, _ -> })
-@Suppress("unused") private fun keep(m: Modifier) = m.width(1.dp).offset().graphicsLayer { compositingStrategy = CompositingStrategy.Auto }.drawBehind { rotate(0f) {}; drawRect(Color.Black, blendMode = BlendMode.SrcOver) }
