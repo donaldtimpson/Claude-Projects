@@ -941,7 +941,7 @@ private fun CRTrack(model: CircusModel, w: Float, h: Float) {
             CRCheer(Modifier.position(w / 2, h * 0.5f))
         }
         if (model.stage == CircusModel.Stage.starting) key(model.raceNo) {
-            CRMappa(model.goAt, Modifier.position(w / 2, h * 0.3f))
+            CRMappa(model.goAt, model.phase != ArcadeModel.Phase.playing, Modifier.position(w / 2, h * 0.3f))
         }
     }
 }
@@ -1208,8 +1208,8 @@ private fun CRCheer(modifier: Modifier) {
 
 /** The white cloth (mappa) fluttering down from the magistrate's box — the Romans' starting signal. */
 @Composable
-private fun CRMappa(goAt: Double, modifier: Modifier) {
-    val time = rememberGameTime(paused = false, fps = 30.0)
+private fun CRMappa(goAt: Double, paused: Boolean, modifier: Modifier) {
+    val time = rememberGameTime(paused = paused, fps = 30.0)
     val after = time.value >= goAt
     if (after) {
         val d = LocalDensity.current.density
