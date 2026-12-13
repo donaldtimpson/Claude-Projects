@@ -479,9 +479,8 @@ private fun LaurelTally() {
 private fun Wall(columns: Int, wide: Boolean, emblem: Float) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            LuText("THE LAUREL WALL", luCinzel(if (wide) 21f else 18f).tracking(1.5f), Tb.parchment, Modifier.weight(1f, fill = false),
+            LuText("THE LAUREL WALL", luCinzel(if (wide) 21f else 18f).tracking(1.5f), Tb.parchment, Modifier.weight(1f),
                 maxLines = 1, minimumScaleFactor = 0.8f)
-            Spacer(Modifier.weight(0.01f).widthIn(min = 4.dp))
             for (m in listOf(Medal.bronze, Medal.silver, Medal.gold)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Spacer(Modifier.size(11.dp).drawBehind {

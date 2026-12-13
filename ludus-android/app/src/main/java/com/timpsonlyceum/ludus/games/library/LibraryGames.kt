@@ -7,9 +7,9 @@ import com.timpsonlyceum.ludus.games.GameScreen
 // nothing else edits it. Each entry is `GameID.x to { onClose -> MyGameView(onClose) }`; a game
 // left out shows the "not ported yet" placeholder (games/GameRegistry.kt).
 val libraryGames: Map<GameID, GameScreen> = mapOf(
-    // TODO: GameID.polyphemus to { onClose -> PolyphemusView(onClose) },
-    // TODO: GameID.scrollCatcher to { onClose -> ScriptoriumView(onClose) },
-    // TODO: GameID.minervaOwl to { onClose -> MinervaOwlView(onClose) },
-    // TODO: GameID.wordBridge to { onClose -> WordBridgeView(onClose) },
-    // TODO: GameID.synonymSnake to { onClose -> SynonymSnakeView(onClose) },
+    GameID.polyphemus to { onClose -> PolyphemusView(onClose) },
+    GameID.scrollCatcher to { onClose -> ScriptoriumView(onClose) },
+    GameID.minervaOwl to { onClose -> MinervaOwlView(onClose) },
+    GameID.wordBridge to { onClose -> WordBridgeView(onClose) },
+    GameID.synonymSnake to { onClose -> SynonymSnakeView(onClose) },
 )
