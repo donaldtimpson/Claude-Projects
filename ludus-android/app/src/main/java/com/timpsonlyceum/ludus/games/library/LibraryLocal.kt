@@ -108,5 +108,20 @@ internal fun LibRich(
     }
 }
 
+/** `libMarked` laid out as one text per part in a row. (Source Serif 4, the variable serif, loses
+ *  the last glyph of a run that follows a differently styled run — "*c*up" drew "cu" — so the serif
+ *  lesson word is built from separate texts, which draws the same picture.) */
+@Composable
+internal fun MarkedRow(s: String, base: Int, mark: Int, style: TextStyle) {
+    androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
+        s.split("*").forEachIndexed { i, p ->
+            if (p.isEmpty()) return@forEachIndexed
+            val marked = i % 2 == 1
+            androidx.compose.foundation.text.BasicText(p, style = style.copy(color = com.timpsonlyceum.ludus.core.colorHex(if (marked) mark else base),
+                textDecoration = if (marked) androidx.compose.ui.text.style.TextDecoration.Underline else null), maxLines = 1, softWrap = false)
+        }
+    }
+}
+
 /** An ellipse filling its box (SwiftUI `Ellipse()` as a clip / shadow shape). */
 internal val OvalShape: Shape = GenericShape { s, _ -> addOval(Rect(0f, 0f, s.width, s.height)) }

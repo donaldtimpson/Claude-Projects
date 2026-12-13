@@ -803,8 +803,7 @@ private class ScriptModel : ArcadeModel(GameID.scrollCatcher.rawValue) {
         gen += 1
         val seg = filled
         val s = word.segs[seg]
-        val marked = word.text.mapIndexed { j, c -> if (owner[j] == seg) "*$c*" else "$c" }.joinToString("").replace("**", "")
-        // A spelling rule only explains a mix-up between spellings of the SAME sound.
+        val marked = word.text.mapIndexed { j, c -> if (owner[j] == seg) "*$c*" else "$c" }.joinToString("").replace("**", "")        // A spelling rule only explains a mix-up between spellings of the SAME sound.
         val rivals = (scSounds[s.sound]?.contest ?: emptyList()).map { it.first } + s.alts
         val rule = if (tiles[i].text in rivals || word.note != null) scRule(word, seg).first
         else "Hear ${scSounds[s.sound]?.label ?: s.sound} in ${word.text}? Write ${s.spell}."
@@ -1222,7 +1221,7 @@ private fun LessonCard(lesson: SCLesson) {
             Box(Modifier.drawBehind { drawRoundRect(colorHex(Lu.gold), cornerRadius = CornerRadius(8 * density)) }.padding(horizontal = 14.dp, vertical = 4.dp)) {
                 LuText(lesson.spell, luSerif(30f, FontWeight.Bold), colorHex(0x2a1608))
             }
-            LibRich(libMarked(lesson.marked, 0x2a1608, 0xb2442e), luSerif(34f, FontWeight.Bold), maxLines = 1)
+            MarkedRow(lesson.marked, 0x2a1608, 0xb2442e, luSerif(34f, FontWeight.Bold))
         }
         LuText(lesson.rule, luSerif(16f, FontWeight.SemiBold), colorHex(0x4a2a12), align = TextAlign.Center)
     }
