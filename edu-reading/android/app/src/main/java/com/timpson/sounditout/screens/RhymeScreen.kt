@@ -143,7 +143,8 @@ fun RhymeScreen() {
         BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             val round = m.round
             // Choice pictures sized from the screen: big on a tablet, never lost in space.
-            val cols = if (maxOf(round?.choices?.size ?: 2, 2) > 2) 3 else 2
+            // Three in a row; two or four as one or two rows of two.
+            val cols = if ((round?.choices?.size ?: 2) == 3) 3 else 2
             val tile = minOf((maxWidth.value - 36 - 12 * (cols - 1)) / cols, if (compact) 130f else 260f)
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (round != null) {
@@ -162,11 +163,14 @@ fun RhymeScreen() {
                         Icon(Icons.AutoMirrored.Rounded.VolumeUp, null, tint = accent, modifier = Modifier.size(26.dp))
                     }
                     Spacer(Modifier.weight(1f))
-                    Row(
+                    Column(
                         Modifier.widthIn(max = 900.dp).fillMaxWidth().padding(horizontal = 18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) { for (line in round.choices.chunked(cols)) Row(
+                        Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        for (p in round.choices) {
+                        for (p in line) {
                             val out = p.word in m.ruledOut
                             EmojiChoice(
                                 image = p.image, label = p.word, size = tile * 0.58f,
@@ -176,8 +180,8 @@ fun RhymeScreen() {
                                 lit = m.naming == p.word, accent = accent, shadow = true,
                             )
                         }
-                        repeat(cols - round.choices.size) { Spacer(Modifier.weight(1f)) }
-                    }
+                        repeat(cols - line.size) { Spacer(Modifier.weight(1f)) }
+                    } }
                     Spacer(Modifier.weight(2f))
                 }
             }

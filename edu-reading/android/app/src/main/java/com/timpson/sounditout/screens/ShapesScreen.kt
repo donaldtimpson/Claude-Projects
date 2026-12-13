@@ -1,5 +1,9 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.core.Dice
+import com.timpson.sounditout.core.dealt
+import com.timpson.sounditout.core.dealtElement
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,7 +43,7 @@ fun ShapesScreen() {
     val c = ReadingContent.shared
     val accent = hex(0x6FA368)
     val palette = listOf(hex(0xD93A32), hex(0x2F6FD0), hex(0xF0B429), hex(0x7A4FA3))
-    val pool = remember { c.shapes.indices.shuffled() }
+    val pool = remember { c.shapes.indices.toList().dealt("shapes") }
     val index = remember { mutableStateOf(0) }
     var advanceReq by remember { mutableIntStateOf(0) }
 

@@ -1,5 +1,9 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.core.Dice
+import com.timpson.sounditout.core.dealt
+import com.timpson.sounditout.core.dealtElement
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -60,7 +64,7 @@ fun BlendingScreen() {
     val ordered = remember { mutableStateOf(true) }
     fun makePool(): List<Syllable> {
         val pairs = c.syllableConsonants.flatMap { con -> c.blendVowels.map { Syllable(con, it) } }
-        return if (ordered.value) pairs else pairs.shuffled()
+        return if (ordered.value) pairs else pairs.dealt("blending")
     }
     var cards by remember { mutableStateOf(makePool()) }
     /** Which sound-dot is lit while the syllable plays: 0, 1, or 2 for "both". */

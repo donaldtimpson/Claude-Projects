@@ -1,5 +1,9 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.core.Dice
+import com.timpson.sounditout.core.dealt
+import com.timpson.sounditout.core.dealtElement
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,7 +48,7 @@ fun ColorsScreen() {
     val progress = LocalProgress.current
     val c = ReadingContent.shared
     val accent = hex(0x4E8FBF)
-    val pool = remember { c.colors.indices.shuffled() }
+    val pool = remember { c.colors.indices.toList().dealt("colors") }
     val index = remember { mutableStateOf(0) }
     var advanceReq by remember { mutableIntStateOf(0) }
 

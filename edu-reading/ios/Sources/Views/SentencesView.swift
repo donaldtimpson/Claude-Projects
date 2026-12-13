@@ -33,8 +33,8 @@ struct SentencesView: View {
         // harder as it goes. Unleveled sentences sort to the end.
         .onAppear {
             guard pool.isEmpty else { return }
-            if let level { pool = Array(c.sentences.filter { $0.level == level }.shuffled().prefix(4)) }
-            else { pool = shuffledWithin(c.sentences) { $0.level ?? 99 } }
+            if let level { pool = Array(c.sentences.filter { $0.level == level }.dealt("sentences.level").prefix(4)) }
+            else { pool = shuffledWithin(c.sentences, key: "sentences") { $0.level ?? 99 } }
         }
     }
 

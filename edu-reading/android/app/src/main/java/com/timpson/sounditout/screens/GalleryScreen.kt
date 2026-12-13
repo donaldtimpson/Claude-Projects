@@ -25,12 +25,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -118,7 +116,9 @@ fun GalleryScreen() {
                     }
                 }
             }
-            BackChevron(Modifier.align(Alignment.TopStart).padding(start = 10.dp, top = 6.dp))
+            // Behind an open drawing iOS shows only the dimmed strip above the sheet;
+            // the chevron's top would otherwise peek over the sheet's corner.
+            if (open == null) BackChevron(Modifier.align(Alignment.TopStart).padding(start = 10.dp, top = 6.dp))
         }
     }
 
@@ -177,15 +177,11 @@ fun GalleryScreen() {
                 ) { Icon(Icons.Outlined.Delete, null, tint = hex(0x9AA3AB), modifier = Modifier.size(19.dp)) }
             }
             confirmDelete?.let { x ->
-                AlertDialog(
-                    onDismissRequest = { confirmDelete = null },
-                    title = { Text("Take this drawing off the fridge?") },
-                    confirmButton = {
-                        TextButton({ store.remove(x); confirmDelete = null; open = null }) {
-                            Text("Remove", color = hex(0xE5483B))
-                        }
-                    },
-                    dismissButton = { TextButton({ confirmDelete = null }) { Text("Keep it") } },
+                AppAlert(
+                    title = "Take this drawing off the fridge?",
+                    cancel = AlertButton("Keep it") { confirmDelete = null },
+                    confirm = AlertButton("Remove", destructive = true) { store.remove(x); confirmDelete = null; open = null },
+                    onDismiss = { confirmDelete = null },
                 )
             }
         }

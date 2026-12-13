@@ -75,6 +75,12 @@ fun HomeScreen() {
         AppGround()
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val wide = maxWidth > 640.dp
+            // The iPad the layout was set on is 1210 pt tall; the Pixel Tablet is 1180 dp,
+            // and the whole page ran just past the screen, leaving For grown-ups under
+            // the gesture handle. On a tablet that short the gaps tighten a little so
+            // the page fits on one screen as it does on iOS.
+            val tight = wide && maxHeight < 1200.dp
+            val gap = if (tight) 15.dp else 22.dp
             Column(
                 Modifier
                     .fillMaxSize()
@@ -83,8 +89,9 @@ fun HomeScreen() {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Column(
-                    Modifier.widthIn(max = 980.dp).fillMaxWidth().padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(22.dp),
+                    Modifier.widthIn(max = 980.dp).fillMaxWidth()
+                        .padding(start = 18.dp, end = 18.dp, top = if (tight) 10.dp else 18.dp, bottom = if (tight) 4.dp else 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(gap),
                 ) {
                     Header()
 
@@ -118,7 +125,7 @@ fun HomeScreen() {
 
                     // Everything else, to explore freely — big pictures rather than a
                     // list of names, so a pre-reader still has somewhere to aim.
-                    Section("LISTEN AND PLAY", buildList {
+                    Section("LISTEN AND PLAY", tight = tight, tiles = buildList {
                         add(Tile("🖼️", 0xD9646E, "Look and Say", Route.PictureDecksHub))
                         add(Tile("🔎", 0x3E8FA8, "Find It", Route.Quiz))
                         if (Voice.hasAnyLetterAudio) {
@@ -129,7 +136,7 @@ fun HomeScreen() {
                         add(Tile("🎵", 0x7A5EA8, "Rhyme Time", Route.Rhyme))
                         add(Tile("🃏", 0x5C7FC4, "Match Up", Route.Match))
                     })
-                    Section("READ", listOf(
+                    Section("READ", tight = tight, tiles = listOf(
                         Tile("🔤", 0xE0A038, "Letters", Route.Letters()),
                         Tile("🤝", 0x2E7D6E, "Blending", Route.Blending),
                         Tile("🐱", 0x3E9077, "Word Families", Route.WordBlending),
@@ -138,11 +145,11 @@ fun HomeScreen() {
                         Tile("💬", 0x7A5EA8, "Sentences", Route.Sentences),
                         Tile("📚", 0x2E9E4F, "Little Books", Route.Books),
                     ))
-                    Section("WRITE", listOf(
+                    Section("WRITE", tight = tight, tiles = listOf(
                         Tile("✏️", 0x7A5EA8, "Trace", Route.Trace),
                         Tile("🧩", 0xC98A3E, "Build a Word", Route.Spell),
                     ))
-                    Section("MORE", listOf(
+                    Section("MORE", tight = tight, tiles = listOf(
                         Tile("🎨", 0x4E8FBF, "Colors", Route.Colors),
                         Tile("🔷", 0x6FA368, "Shapes", Route.Shapes),
                         Tile("🔢", 0xC98A3E, "Numbers", Route.Numbers()),
@@ -209,8 +216,8 @@ private fun Header() {
 private data class Tile(val emoji: String, val tint: Long, val name: String, val route: Any)
 
 @Composable
-private fun Section(title: String, tiles: List<Tile>) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+private fun Section(title: String, tiles: List<Tile>, tight: Boolean = false) {
+    Column(verticalArrangement = Arrangement.spacedBy(if (tight) 8.dp else 10.dp)) {
         Text(title, style = andika(12, bold = true).kerning(1.4f), color = Skin.live.onSkySoft)
         AdaptiveGrid(tiles, min = 150.dp, max = 220.dp, spacing = 12.dp) { GridTile(it) }
     }

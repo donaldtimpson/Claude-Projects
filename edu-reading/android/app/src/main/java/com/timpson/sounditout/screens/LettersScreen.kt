@@ -1,5 +1,9 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.core.Dice
+import com.timpson.sounditout.core.dealt
+import com.timpson.sounditout.core.dealtElement
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,7 +57,7 @@ fun LettersScreen(start: Int = 0, only: List<String>? = null) {
         if (only != null) return only.mapNotNull { l -> c.letters.firstOrNull { it.lower == l } }
         val alphabetical = c.letters.sortedBy { it.upper }
         if (BuildConfig.DEBUG && start > 0) return alphabetical
-        return if (ordered.value) alphabetical else c.letters.shuffled()
+        return if (ordered.value) alphabetical else c.letters.dealt("letters")
     }
 
     // Rebuilt on every open, and whenever the toggle changes.

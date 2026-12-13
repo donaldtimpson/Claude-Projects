@@ -31,7 +31,7 @@ struct BlendingView: View {
         let pairs = c.syllableConsonants.flatMap { con in
             c.blendVowels.map { (consonant: con, vowel: $0) }
         }
-        cards = ordered ? pairs : pairs.shuffled()
+        cards = ordered ? pairs : pairs.dealt("blending")
     }
 
     var body: some View {
@@ -148,9 +148,9 @@ struct WordBlendingView: View {
     @State private var rimeCards: [(onset: String, rime: String, word: String)] = []
 
     private func makePool() {
-        let fams = ordered ? c.rimes : c.rimes.shuffled()
+        let fams = ordered ? c.rimes : c.rimes.dealt("families")
         rimeCards = fams.flatMap { fam in
-            let ws = ordered ? fam.words : fam.words.shuffled()
+            let ws = ordered ? fam.words : fam.words.dealt("families.words")
             // The bare rime always leads its own family — it is what the family is
             // built from — so only the words after it are ever shuffled.
             return [(onset: "", rime: fam.rime, word: fam.rime)] +

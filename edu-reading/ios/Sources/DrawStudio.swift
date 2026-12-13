@@ -988,7 +988,7 @@ extension DrawLibrary {
     }
     /// The next picture this child hasn't drawn, in order — for Play sessions.
     static func next(for p: Progress) -> DrawPicture {
-        all.first { !p.drawings.contains($0.name) } ?? all.randomElement()!
+        all.first { !p.drawings.contains($0.name) } ?? all.dealtElement("draw.next")!
     }
 }
 
