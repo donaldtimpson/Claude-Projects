@@ -619,7 +619,16 @@ private fun CWHeader(model: CaesarWheelModel) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (st == CaesarWheelModel.Stage.right) AnswerMark(AnswerVerdict.right, 22.dp)
                 if (st is CaesarWheelModel.Stage.wrong) AnswerMark(AnswerVerdict.wrong, 22.dp)
-                LuText(title, luFont(if (bigTitle) 28f else 17f, Heavy), colorHex(titleHex), maxLines = 2, minimumScaleFactor = 0.7f)
+                if (bigTitle) {
+                    // iOS sets "↻" in SF's heavy arrow; Android's fallback glyph is a hairline: draw the arrow.
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        LuText("Tap ", luFont(28f, Heavy), colorHex(titleHex), maxLines = 1)
+                        Symbol("arrow.clockwise", 24f, colorHex(titleHex), weight = FontWeight.Black)
+                        LuText(" once!", luFont(28f, Heavy), colorHex(titleHex), maxLines = 1)
+                    }
+                } else {
+                    LuText(title, luFont(17f, Heavy), colorHex(titleHex), maxLines = 2, minimumScaleFactor = 0.7f)
+                }
             }
             LuText(sub, luFont(13f, FontWeight.Bold), colorHex(0x6a5a48), maxLines = 2, minimumScaleFactor = 0.7f)
         }
@@ -637,7 +646,10 @@ private fun CWHeader(model: CaesarWheelModel) {
             ) {
                 LuText("KEY", luFont(13f, Heavy).tracking(1.2f), colorHex(0xf3d9a8))
                 LuText("A→${cwLetter(p.shift)}", luSerif(20f, FontWeight.Black), colorHex(Lu.gold))
-                if (p.turnHint) LuText("↻ ${p.shift}", luFont(13f, Heavy), colorHex(Lu.mint))
+                if (p.turnHint) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Symbol("arrow.clockwise", 11f, colorHex(Lu.mint), weight = FontWeight.Black)
+                    LuText(" ${p.shift}", luFont(13f, Heavy), colorHex(Lu.mint), maxLines = 1)
+                }
             }
         }
         LibrarySpeakerButton(size = 38f) { model.sayJob() }
