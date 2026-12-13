@@ -33,7 +33,7 @@ struct LettersView: View {
         #if DEBUG
         if start > 0 { return alphabetical }
         #endif
-        return ordered ? alphabetical : c.letters.shuffled()
+        return ordered ? alphabetical : c.letters.dealt("letters")
     }
 
     var body: some View {

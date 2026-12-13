@@ -54,7 +54,7 @@ struct ColorsView: View {
         .onAppear { if pool.isEmpty { rebuild() } }
     }
 
-    private func rebuild() { pool = Array(c.colors.indices).shuffled() }
+    private func rebuild() { pool = Array(c.colors.indices).dealt("colors") }
 
     /// Four unlike shapes, one colour: the colour is all they share.
     private struct FourShapes: View {
@@ -132,7 +132,7 @@ struct ShapesView: View {
         .onAppear { if pool.isEmpty { rebuild() } }
     }
 
-    private func rebuild() { pool = Array(c.shapes.indices).shuffled() }
+    private func rebuild() { pool = Array(c.shapes.indices).dealt("shapes") }
 }
 
 // MARK: - Numbers
@@ -205,7 +205,7 @@ struct NumbersView: View {
         #endif
         let top = max(override ?? settings.numberLevel, 1)
         let cards = Array(1...top)
-        pool = ordered ? cards : cards.shuffled()
+        pool = ordered ? cards : cards.dealt("numbers")
     }
 
     /// Rows of five up to twenty, because a row of seventeen cannot be counted by

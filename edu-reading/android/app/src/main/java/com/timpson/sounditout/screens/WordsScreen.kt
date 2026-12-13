@@ -1,5 +1,9 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.core.Dice
+import com.timpson.sounditout.core.dealt
+import com.timpson.sounditout.core.dealtElement
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -83,9 +87,9 @@ fun WordsScreen(level: String? = null, allowed: List<String>? = null) {
             val ok = (allowed ?: emptyList()).toSet()
             c.words.filter { w ->
                 w.level == level && (allowed == null || c.sounds(of = w).all { it.grapheme.lowercase() in ok })
-            }.shuffled().take(8)
+            }.dealt("words.level").take(8)
         } else {
-            shuffledWithin(c.words) { w -> order.indexOf(w.level).let { if (it < 0) 9 else it } }
+            shuffledWithin(c.words, "words") { w -> order.indexOf(w.level).let { if (it < 0) 9 else it } }
         }
     }
 

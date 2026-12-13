@@ -1,5 +1,9 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.core.Dice
+import com.timpson.sounditout.core.dealt
+import com.timpson.sounditout.core.dealtElement
+
 import android.app.Activity
 import android.content.ContextWrapper
 import androidx.compose.foundation.background
@@ -68,7 +72,7 @@ fun NumbersScreen(start: Int = 0) {
     fun rebuild(): List<Int> {
         val top = maxOf(override ?: settings.numberLevel, 1)
         val cards = (1..top).toList()
-        return if (ordered.value) cards else cards.shuffled()
+        return if (ordered.value) cards else cards.dealt("numbers")
     }
     var pool by remember { mutableStateOf(rebuild()) }
     val index = remember { mutableStateOf(start) }

@@ -127,9 +127,9 @@ struct MatchView: View {
         // Photos, otherwise the drawings (a board of some photos and some emoji
         // was two kinds of thing to match, not one).
         let words = Pictures.gameWords(settings.pictureStyle == .photos ? .photos : .drawings)
-            .map(\.word).shuffled().filter { seen.insert($0).inserted }.prefix(settings.matchPairs)
+            .map(\.word).dealt("match.words").filter { seen.insert($0).inserted }.prefix(settings.matchPairs)
         let reads = settings.quizReads
         cards = words.flatMap { [Card(word: $0, picture: true), Card(word: $0, picture: !reads)] }
-            .shuffled()
+            .dealt("match.cards")
     }
 }

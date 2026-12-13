@@ -11,6 +11,11 @@
 	<string>So your child can read a word out loud and the app can cheer when they get it. Recording happens on this device only and is never saved or sent anywhere.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Used on this device to notice when your child reads the word correctly. Nothing is recorded, stored, or sent anywhere.</string>
+	<!-- The app pins a light colour scheme, so a view controller would always ask for
+	     dark status-bar ink. The ink follows the world instead (NavInk in World.swift):
+	     light over the night skies, dark over the day ones. -->
+	<key>UIViewControllerBasedStatusBarAppearance</key>
+	<false/>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Andika-Regular.ttf</string>

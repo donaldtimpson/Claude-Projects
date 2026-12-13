@@ -145,13 +145,13 @@ struct RhymeView: View {
 
     private func deal() {
         let sets = c.rhymeSets ?? []
-        guard let fam = sets.filter({ $0.words.count >= 2 }).randomElement() else { return }
-        let pair = Array(fam.words.shuffled().prefix(2))
+        guard let fam = sets.filter({ $0.words.count >= 2 }).dealtElement("rhyme.family") else { return }
+        let pair = Array(fam.words.dealt("rhyme.pair").prefix(2))
         // Decoys from OTHER families, so they share no rime with the target.
         let others = sets.filter { $0 != fam }.flatMap(\.words)
         let n = min(max(settings.rhymeChoices, 2), 3)
-        let decoys = Array(others.shuffled().prefix(n - 1))
-        let r = Round(target: pair[0], answer: pair[1], choices: (decoys + [pair[1]]).shuffled())
+        let decoys = Array(others.dealt("rhyme.decoys").prefix(n - 1))
+        let r = Round(target: pair[0], answer: pair[1], choices: (decoys + [pair[1]]).dealt("rhyme.choices"))
         round = r
         ruledOut = []; armed = false; flash = nil; naming = nil
         generation += 1

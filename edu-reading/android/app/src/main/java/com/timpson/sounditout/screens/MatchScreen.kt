@@ -1,5 +1,9 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.core.Dice
+import com.timpson.sounditout.core.dealt
+import com.timpson.sounditout.core.dealtElement
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -111,9 +115,9 @@ private class MatchModel {
         // Photos, otherwise the drawings (a board of some photos and some emoji
         // was two kinds of thing to match, not one).
         val words = Pictures.gameWords(if (settings.pictureStyle == Settings.PictureStyle.PHOTOS) Settings.PictureStyle.PHOTOS else Settings.PictureStyle.DRAWINGS)
-            .map { it.word }.shuffled().filter { seen.add(it) }.take(settings.matchPairs)
+            .map { it.word }.dealt("match.words").filter { seen.add(it) }.take(settings.matchPairs)
         val reads = settings.quizReads
-        cards = words.flatMap { listOf(Card(word = it, picture = true), Card(word = it, picture = !reads)) }.shuffled()
+        cards = words.flatMap { listOf(Card(word = it, picture = true), Card(word = it, picture = !reads)) }.dealt("match.cards")
     }
 }
 

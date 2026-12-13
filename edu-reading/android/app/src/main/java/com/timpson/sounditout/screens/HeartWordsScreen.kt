@@ -1,5 +1,9 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.core.Dice
+import com.timpson.sounditout.core.dealt
+import com.timpson.sounditout.core.dealtElement
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -41,7 +45,7 @@ fun HeartWordsScreen() {
     val c = ReadingContent.shared
     val accent = hex(0xE0A038)
     // No teaching order to protect here, so it is a straight reshuffle each open.
-    val pool = remember { c.heartWords.shuffled() }
+    val pool = remember { c.heartWords.dealt("heart") }
     val index = remember { mutableStateOf(0) }
 
     DeckScreen(

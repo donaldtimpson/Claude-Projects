@@ -1,5 +1,9 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.core.Dice
+import com.timpson.sounditout.core.dealt
+import com.timpson.sounditout.core.dealtElement
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -25,7 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -131,7 +135,7 @@ private class QuizModel {
         val pool = Pictures.gameWords(settings.pictureStyle)
         val k = settings.quizChoices
         if (pool.size <= k) return
-        val answer = pool.random()
+        val answer = pool.dealtElement("find.answer")!!
         // Distractors come from the SAME deck where possible: a child choosing
         // between a dog and a rocket has learned nothing, and choosing between a
         // dog and a fox has.
@@ -144,8 +148,8 @@ private class QuizModel {
         val others = sameKind.filter { it.category == answer.category }.toMutableList()
         if (others.size < k - 1) others += sameKind.filter { it !in others }
         if (others.size < k - 1) others += pool.filter { it.word != answer.word && it !in others }
-        val picks = others.shuffled().take(k - 1).map { it.word }
-        round = Round(answer.word, (picks + answer.word).shuffled())
+        val picks = others.dealt("find.decoys").take(k - 1).map { it.word }
+        round = Round(answer.word, (picks + answer.word).dealt("find.choices"))
         ruledOut = emptySet()
         armed = false
         dealt += 1
@@ -277,10 +281,11 @@ private fun QuizChoice(m: QuizModel, w: String, height: Dp, modifier: Modifier) 
             isRight, Modifier.align(Alignment.TopEnd),
             enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut(),
         ) {
-            // checkmark.circle.fill in green on white.
+            // checkmark.circle.fill with .foregroundStyle(green, .white): the palette's
+            // first colour is the CHECK, the second the disc — a green tick on white.
             Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) {
-                Box(Modifier.size(24.dp).background(Color.White, CircleShape))
-                Icon(Icons.Rounded.CheckCircle, null, tint = RightGreen, modifier = Modifier.size(34.dp))
+                Box(Modifier.size(33.dp).background(Color.White, CircleShape))
+                Icon(Icons.Rounded.Check, null, tint = RightGreen, modifier = Modifier.size(22.dp))
             }
         }
     }

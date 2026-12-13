@@ -38,9 +38,9 @@ struct WordsView: View {
             let pick = c.words.filter { w in
                 w.level == level && (allowed == nil || c.sounds(of: w).allSatisfy { ok.contains($0.grapheme.lowercased()) })
             }
-            return Array(pick.shuffled().prefix(8))
+            return Array(pick.dealt("words.level").prefix(8))
         }
-        return shuffledWithin(c.words) { order.firstIndex(of: $0.level) ?? 9 }
+        return shuffledWithin(c.words, key: "words") { order.firstIndex(of: $0.level) ?? 9 }
     }
 
     var body: some View {

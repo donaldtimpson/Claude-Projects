@@ -1,5 +1,9 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.core.Dice
+import com.timpson.sounditout.core.dealt
+import com.timpson.sounditout.core.dealtElement
+
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -77,10 +81,11 @@ import com.timpson.sounditout.ui.theme.systemSize
 // by any adult, and not by the four-year-old the app is for.
 @Composable
 fun ParentGateScreen() {
-    val a = rememberSaveable { (3..9).random() }
-    val b = rememberSaveable { (4..9).random() }
+    val a = rememberSaveable { Dice.int(3..9, "gate.a") }
+    val b = rememberSaveable { Dice.int(4..9, "gate.b") }
     var entry by rememberSaveable { mutableStateOf("") }
     var open by rememberSaveable { mutableStateOf(false) }
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
 
     TitledPage(
         title = "For grown-ups",
@@ -94,14 +99,16 @@ fun ParentGateScreen() {
                 verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
             ) {
                 Text(
-                    "What is ${spell(a)} times ${spell(b)}?",
+                    "What is ${spelledDigit(a)} times ${spelledDigit(b)}?",
                     style = andika(24, bold = true), color = Theme.ink, textAlign = TextAlign.Center,
                 )
                 BasicTextField(
                     value = entry,
                     onValueChange = { v ->
                         entry = v
-                        if (v.toIntOrNull() == a * b) open = true
+                        // Let go of focus before the field goes: otherwise it lands on
+                        // the back button, which then wears a grey focus halo.
+                        if (v.toIntOrNull() == a * b) { focus.clearFocus(force = true); open = true }
                     },
                     singleLine = true,
                     textStyle = andika(30, bold = true).copy(color = Theme.ink, textAlign = TextAlign.Center),
@@ -123,7 +130,7 @@ fun ParentGateScreen() {
     }
 }
 
-private fun spell(n: Int): String =
+internal fun spelledDigit(n: Int): String =
     listOf("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")[n]
 
 @Composable
@@ -218,7 +225,7 @@ private fun AdultView() {
 
         AdultSection("GAMES") {
             GamePicker(
-                "Find It — how many pictures", "Two is a real question for a two-year-old; four is not.",
+                "Find It — how many pictures", "Two is plenty for a beginner; four is a real test.",
                 listOf(2, 3, 4), settings.quizChoices,
             ) { settings.quizChoices = it; settings.save() }
 
@@ -263,7 +270,7 @@ private fun AdultView() {
                 Modifier.fillMaxWidth().plainButton { nav.go(Route.PhotoCredits) }.padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("The ${PhotoCredit.all.size} photographers", style = andika(16, bold = true), color = Theme.go)
+                Text("The ${PhotoCredit.all.map { it.creator }.toSet().size} photographers", style = andika(16, bold = true), color = Theme.go)
                 Spacer(Modifier.weight(1f))
                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Theme.inkSoft)
             }

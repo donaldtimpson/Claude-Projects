@@ -184,7 +184,7 @@ internal fun ColourTray(
                     .then(if (canUndo) Modifier.plainButton("Undo") { ColourTools.undo(state, set) } else Modifier),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = null, tint = Skin.live.cardInk, modifier = Modifier.size(24.dp))
+                UndoGlyph(Skin.live.cardInk)
             }
             Box(
                 Modifier.size(64.dp)
@@ -193,8 +193,66 @@ internal fun ColourTray(
                     .plainButton("Finished", done),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(32.dp))
+                FinishedCheck(Color.White)
             }
         }
+    }
+}
+
+/** SF `arrow.uturn.backward` at 20pt bold, measured off the iOS tray: an open
+ *  arrowhead pointing left, a line out to the right, a half-turn down and a short
+ *  line back. Material's Undo is a different shape (a curl with a filled head). */
+@Composable
+private fun UndoGlyph(ink: Color) {
+    androidx.compose.foundation.Canvas(Modifier.size(52.dp)) {
+        val u = 1.dp.toPx()
+        // The glyph's box is 18.4 x 17.7pt; centred, a hair high as on iOS.
+        val x0 = size.width / 2 - 9.2f * u
+        val y0 = size.height / 2 - 9.4f * u
+        fun pt(x: Float, y: Float) = androidx.compose.ui.geometry.Offset(x0 + x * u, y0 + y * u)
+        val path = androidx.compose.ui.graphics.Path().apply {
+            moveTo(pt(6.3f, 0f).x, pt(6.3f, 0f).y)
+            lineTo(pt(0f, 6.3f).x, pt(0f, 6.3f).y)
+            lineTo(pt(6.3f, 12.6f).x, pt(6.3f, 12.6f).y)
+            moveTo(pt(0f, 6.3f).x, pt(0f, 6.3f).y)
+            lineTo(pt(12.7f, 6.3f).x, pt(12.7f, 6.3f).y)
+            arcTo(
+                androidx.compose.ui.geometry.Rect(pt(7.0f, 6.3f), pt(18.4f, 17.7f)),
+                -90f, 180f, false,
+            )
+            lineTo(pt(7.7f, 17.7f).x, pt(7.7f, 17.7f).y)
+        }
+        drawPath(
+            path, ink,
+            style = androidx.compose.ui.graphics.drawscope.Stroke(
+                width = 2.9f * u,
+                cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                join = androidx.compose.ui.graphics.StrokeJoin.Round,
+            ),
+        )
+    }
+}
+
+/** SF `checkmark` at 26pt heavy, measured off the iOS tray: Material's Check is a
+ *  much lighter stroke. */
+@Composable
+private fun FinishedCheck(ink: Color) {
+    androidx.compose.foundation.Canvas(Modifier.size(64.dp)) {
+        val u = 1.dp.toPx()
+        val cx = size.width / 2
+        val cy = size.height / 2
+        val path = androidx.compose.ui.graphics.Path().apply {
+            moveTo(cx - 10.3f * u, cy + 2.0f * u)
+            lineTo(cx - 1.6f * u, cy + 10.0f * u)
+            lineTo(cx + 11.0f * u, cy - 7.3f * u)
+        }
+        drawPath(
+            path, ink,
+            style = androidx.compose.ui.graphics.drawscope.Stroke(
+                width = 4.2f * u,
+                cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                join = androidx.compose.ui.graphics.StrokeJoin.Round,
+            ),
+        )
     }
 }

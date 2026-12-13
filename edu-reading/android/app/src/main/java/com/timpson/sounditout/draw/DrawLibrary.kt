@@ -1,5 +1,9 @@
 package com.timpson.sounditout.draw
 
+import com.timpson.sounditout.core.Dice
+import com.timpson.sounditout.core.dealt
+import com.timpson.sounditout.core.dealtElement
+
 import com.timpson.sounditout.core.Progress
 import com.timpson.sounditout.core.Pt
 
@@ -476,5 +480,5 @@ object DrawLibrary {
     }
 
     /** The next picture this child hasn't drawn, in order — for Play sessions. */
-    fun next(p: Progress): DrawPicture = all.firstOrNull { it.name !in p.drawings } ?: all.random()
+    fun next(p: Progress): DrawPicture = all.firstOrNull { it.name !in p.drawings } ?: all.dealtElement("draw.next")!!
 }

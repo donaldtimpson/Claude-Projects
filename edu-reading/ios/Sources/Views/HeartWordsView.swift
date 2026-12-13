@@ -41,6 +41,6 @@ struct HeartWordsView: View {
         } onTap: { i in
             Voice.shared.say(pool[min(i, pool.count - 1)].word)
         }
-        .onAppear { if pool.isEmpty { pool = c.heartWords.shuffled() } }
+        .onAppear { if pool.isEmpty { pool = c.heartWords.dealt("heart") } }
     }
 }

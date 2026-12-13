@@ -1,5 +1,9 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.core.Dice
+import com.timpson.sounditout.core.dealt
+import com.timpson.sounditout.core.dealtElement
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -15,13 +19,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -64,10 +66,13 @@ fun ProfileEditorScreen(editing: Profile? = null) {
     val card = remember { editing }
 
     var name by rememberSaveable { mutableStateOf(card?.name ?: "") }
-    var face by rememberSaveable { mutableStateOf(card?.face ?: Profiles.faces.random()) }
-    var colour by rememberSaveable { mutableLongStateOf(card?.colour ?: Profiles.colours.random()) }
+    var face by rememberSaveable { mutableStateOf(card?.face ?: Profiles.faces.dealtElement("profile.face")!!) }
+    var colour by rememberSaveable { mutableLongStateOf(card?.colour ?: Profiles.colours.dealtElement("profile.colour")!!) }
     var confirmDelete by remember { mutableStateOf(false) }
     var answer by remember { mutableStateOf("") }
+    // The same kind of question as the main parental gate, asked afresh each time.
+    var gateA by remember { mutableIntStateOf(6) }
+    var gateB by remember { mutableIntStateOf(7) }
 
     fun done() {
         val finalName = name.trim().ifEmpty { "Me" }
@@ -168,7 +173,11 @@ fun ProfileEditorScreen(editing: Profile? = null) {
                     "Remove this card", style = andika(16, bold = true), color = Theme.vowel,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
-                        .plainButton { answer = ""; confirmDelete = true }
+                        .plainButton {
+                            answer = ""
+                            gateA = Dice.int(3..9, "gate.a"); gateB = Dice.int(4..9, "gate.b")
+                            confirmDelete = true
+                        }
                         .background(Theme.paper, RoundedCornerShape(12.dp))
                         .border(1.5.dp, Theme.vowel, RoundedCornerShape(12.dp))
                         .padding(vertical = 12.dp),
@@ -178,34 +187,22 @@ fun ProfileEditorScreen(editing: Profile? = null) {
     }
 
     if (confirmDelete && card != null) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text("For grown-ups: what is six times seven?") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("This removes the card, its progress and its drawings.")
-                    OutlinedTextField(
-                        value = answer, onValueChange = { answer = it },
-                        placeholder = { Text("Answer") }, singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmDelete = false
-                    if (answer.trim() != "42") return@TextButton
+        AppAlert(
+            title = "For grown-ups: what is ${spelledDigit(gateA)} times ${spelledDigit(gateB)}?",
+            message = "This removes the card, its progress and its drawings.",
+            field = answer to { v: String -> answer = v },
+            fieldHint = "Answer",
+            cancel = AlertButton("Keep it") { confirmDelete = false },
+            confirm = AlertButton("Remove", destructive = true) {
+                confirmDelete = false
+                if (answer.trim().toIntOrNull() == gateA * gateB) {
                     val wasCurrent = card.id == profiles.currentID
                     profiles.remove(card)
                     if (wasCurrent) progress.load(profiles.currentID)
                     nav.back()
-                }) { Text("Remove", color = Color(0xFFFF3B30)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmDelete = false }) {
-                    Text("Keep it", color = barTint, fontWeight = FontWeight.SemiBold)
                 }
             },
+            onDismiss = { confirmDelete = false },
         )
     }
 }

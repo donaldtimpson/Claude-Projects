@@ -46,7 +46,7 @@ class Profiles(private val store: KeyValueStore) {
         // player is made silently rather than gating a three-year-old behind a
         // setup screen; the picker only matters once there is a second child.
         if (all.isEmpty()) {
-            val p = Profile(name = "Me", face = faces.random(), colour = colours.random())
+            val p = Profile(name = "Me", face = faces.dealtElement("profile.face")!!, colour = colours.dealtElement("profile.colour")!!)
             all = listOf(p); currentID = p.id; save()
         }
     }

@@ -1,5 +1,9 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.core.Dice
+import com.timpson.sounditout.core.dealt
+import com.timpson.sounditout.core.dealtElement
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -42,9 +46,9 @@ fun WordBlendingScreen() {
     // as a lesson; shuffled it is practice.
     val ordered = remember { mutableStateOf(true) }
     fun makePool(): List<RimeCard> {
-        val fams = if (ordered.value) c.rimes else c.rimes.shuffled()
+        val fams = if (ordered.value) c.rimes else c.rimes.dealt("families")
         return fams.flatMap { fam ->
-            val ws = if (ordered.value) fam.words else fam.words.shuffled()
+            val ws = if (ordered.value) fam.words else fam.words.dealt("families.words")
             // The bare rime always leads its own family — it is what the family is
             // built from — so only the words after it are ever shuffled.
             listOf(RimeCard("", fam.rime, fam.rime)) +

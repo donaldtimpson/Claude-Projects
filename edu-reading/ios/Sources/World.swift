@@ -67,6 +67,14 @@ struct World: Identifiable, Hashable {
               accent: 0x5AD6E0, onSky: 0xEAFBFF, glow: 0x1C6E86),
     ]
     static func find(_ id: String) -> World { all.first { $0.id == id } ?? all[0] }
+
+    /// True when the sky is dark enough that ink drawn on it (titles, the status
+    /// bar) has to flip to light. Derived from the ink the theme already declares
+    /// rather than a separate flag, so the two can never disagree.
+    var lightInk: Bool {
+        let r = Double((onSky >> 16) & 0xFF), g = Double((onSky >> 8) & 0xFF), b = Double(onSky & 0xFF)
+        return (0.299 * r + 0.587 * g + 0.114 * b) > 140
+    }
     static var free: String { "classroom" }
 }
 
@@ -108,15 +116,8 @@ final class Skin2 {
     var card: Color { Color(hex: world.card) }
     var band: Color { Color(hex: world.band) }
     var accent: Color { Color(hex: world.accent) }
-    /// For text and chrome drawn on the ground, not on a card.
-    /// True when the sky is dark enough that the bar's own title has to flip to
-    /// light. Derived from the ink the theme already declares rather than a
-    /// separate flag, so the two can never disagree.
-    var isDark: Bool {
-        let c = world.onSky
-        let r = Double((c >> 16) & 0xFF), g = Double((c >> 8) & 0xFF), b = Double(c & 0xFF)
-        return (0.299 * r + 0.587 * g + 0.114 * b) > 140
-    }
+    /// A night sky: the bar's title and the status bar flip to light (World.lightInk).
+    var isDark: Bool { world.lightInk }
     var onSky: Color { Color(hex: world.onSky) }
     var onSkySoft: Color { Color(hex: world.onSky).opacity(0.65) }
 
@@ -146,6 +147,11 @@ enum NavInk {
         bar.standardAppearance = a
         bar.scrollEdgeAppearance = a
         bar.compactAppearance = a
+        // The status bar too. `.preferredColorScheme(.light)` keeps every view
+        // controller asking for dark ink, which vanished into the Snow, Space and
+        // Reef skies — so the style is app-wide (Info.plist turns off per-controller
+        // appearance) and set here, from the same onSky ink as the bar title.
+        UIApplication.shared.statusBarStyle = w.lightInk ? .lightContent : .darkContent
         // appearance() only reaches bars built from here on, and the world is
         // chosen on a screen pushed onto a bar that already exists — so the one
         // the child is looking at has to be told directly.

@@ -156,14 +156,14 @@ struct LetterSoundView: View {
         // Favour the sounds still short of two right answers — that's what the Play
         // step is waiting for — without ever making the game predictable.
         let needy = pool.filter { (progress.soundHits[c.phoneme(of: $0)] ?? 0) < 2 }
-        let from = !needy.isEmpty && Int.random(in: 0..<3) > 0 ? needy : (pool.isEmpty ? targets : pool)
-        guard let answer = from.randomElement() else { return }
+        let from = !needy.isEmpty && Dice.int(in: 0...2, "letter.coin") > 0 ? needy : (pool.isEmpty ? targets : pool)
+        guard let answer = from.dealtElement("letter.answer") else { return }
         lastAnswer = answer.lower
         // Two choices while the set is new, three once the child has a few letters.
         let n = known.count + (only?.count ?? 26) >= 8 ? 3 : 2
         let ap = c.phoneme(of: answer)
-        let decoys = decoyPool.filter { $0 != answer && c.phoneme(of: $0) != ap }.shuffled().prefix(n - 1)
-        let r = Round(answer: answer, choices: (Array(decoys) + [answer]).shuffled())
+        let decoys = decoyPool.filter { $0 != answer && c.phoneme(of: $0) != ap }.dealt("letter.decoys").prefix(n - 1)
+        let r = Round(answer: answer, choices: (Array(decoys) + [answer]).dealt("letter.choices"))
         round = r
         ruledOut = []; armed = false; flash = nil
         generation += 1

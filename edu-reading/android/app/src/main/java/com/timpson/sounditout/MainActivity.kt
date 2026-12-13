@@ -37,6 +37,8 @@ class MainActivity : ComponentActivity() {
         val screen = if (debug) intent.getStringExtra("screen") else null
         val arg = if (debug) intent.getStringExtra("arg") else null
         val forcedWorld = if (debug) intent.getStringExtra("world") else null
+        // `-fixeddeal`: every shuffle seeded as on iOS, so the two deal the same cards.
+        if (debug && intent.getBooleanExtra("fixeddeal", false)) com.timpson.sounditout.core.Dice.fixed = true
 
         // RootView.onAppear. Also after process death: Android then restores the
         // activity (savedInstanceState != null) into a fresh process whose Progress
