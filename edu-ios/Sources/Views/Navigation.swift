@@ -69,10 +69,15 @@ final class Router: ObservableObject {
             }
             tab = .progress
             progress = path
+        // Like every other link (and Android's DeepLinks.follow), these land on the
+        // tab's root: a link to Drills opened from inside a category used to leave
+        // you in that category.
         case "review":
             tab = .review
+            review = NavigationPath()
         case "drills":
             tab = .drills
+            drills = NavigationPath()
         case "leaderboard":
             var path = NavigationPath()
             path.append(LeaderboardRoute())
