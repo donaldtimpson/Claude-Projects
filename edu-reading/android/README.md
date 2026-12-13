@@ -50,6 +50,8 @@ adb shell am start -n com.timpson.sounditout/.MainActivity --es screen home --ei
 | `autoflip true` / `slowflip true` (bool) | `-autoflip` / `-slowflip` | decks turn by themselves every 3.2 s (9 s slowed), and slowflip slows the throw and turn right down, so a turn can be screenshotted mid-move |
 | `level <n>` | `-level n` | the Numbers deck counts to n, whatever the setting |
 | `fixeddeal true` (bool) | `-fixeddeal` | every shuffle and random pick comes from one seeded generator (core/Shuffle.kt `Dice`, written identically in Shuffle.swift), keyed by what is dealt, so the two platforms deal the same cards for side-by-side screenshots |
+| `realunlocks true` (bool) | `-realunlocks` | places open only when earned, as in release (debug builds otherwise open all six), so My World's locked places can be photographed |
+| `pathfloor <n>` (int) | `-pathfloor n` | set the path floor as "Start them at" does (step n, 0-based; after `seed`, which resets), to open a session further along the path |
 
 See `Route.forDebugScreen` in `nav/Routes.kt`. When a debug screen is the start
 destination, back with nothing to pop exits the app.
@@ -144,7 +146,7 @@ ids are upper-case UUID strings.
 ### Progress (core/Progress.kt)
 - Read-only state: `readWords knownWords seenLetters readSentences colours shapes counted awards worlds finishedDecks quizRight wroteLetters spelledWords drawings books soundHits blendRight stickers pathFloor rhymeRight matchWins lastDay`, plus `pending: SnapshotStateList<Award>`.
 - Earning: `readWord knewWord metLetter readSentence namedColour namedShape counted(n) finishedDeck wroteLetter heardFirstSound blended keptSticker setPathFloor finishedBook drewPicture spelledWord rhymeGot matchWon answeredQuiz`.
-- `openedToday()`, `has(id)`, `opened(world)` (true for every world in debug builds, as on iOS), `knows(word)`, `load(profileId)`, `reset()`.
+- `openedToday()`, `has(id)`, `opened(world)` (true for every world in debug builds, as on iOS, unless the `realunlocks` extra is set), `knows(word)`, `load(profileId)`, `reset()`.
 - Award thresholds match `check()` exactly.
 
 ### Settings (core/Settings.kt)

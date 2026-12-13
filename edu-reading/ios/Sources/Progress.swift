@@ -150,13 +150,17 @@ final class Progress {
     /// Dev builds let every theme be browsed without grinding out its award — but
     /// ephemerally: the unlocks are NOT written into `worlds`, so they never leak into
     /// the saved snapshot (a Release build on the same device still earns them honestly).
+    /// DEBUG `-realunlocks` turns that off, so the locked places can be photographed.
     func opened(_ w: World) -> Bool {
         #if DEBUG
-        return true
+        return !Self.realUnlocks || worlds.contains(w.id)
         #else
         return worlds.contains(w.id)
         #endif
     }
+    #if DEBUG
+    private static let realUnlocks = ProcessInfo.processInfo.arguments.contains("-realunlocks")
+    #endif
     func knows(word: String) -> Bool { readWords.contains(word.lowercased()) }
 
     // MARK: granting
