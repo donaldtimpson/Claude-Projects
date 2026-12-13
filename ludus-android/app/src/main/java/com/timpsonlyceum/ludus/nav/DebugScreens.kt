@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,12 +65,12 @@ private val galleryNames = listOf(
     "arrow.right", "arrow.left", "arrow.up", "arrow.down", "heart.fill", "heart", "leaf.fill", "star.fill",
     "xmark", "checkmark", "questionmark", "play.fill", "forward.end.fill", "arrow.counterclockwise", "arrow.clockwise",
     "chevron.left", "chevron.right", "crown.fill", "seal.fill", "lock.fill", "building.columns.fill",
-)
+) + com.timpsonlyceum.ludus.core.extraNames.sorted()
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SymbolGalleryView() {
-    FlowRow(Modifier.fillMaxSize().background(Color.White).padding(top = 40.dp, start = 8.dp, end = 8.dp),
+    FlowRow(Modifier.fillMaxSize().background(Color.White).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(top = 40.dp, start = 8.dp, end = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         // marked words on one line, unconstrained (Scriptorium's lesson word): every letter must draw
         androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

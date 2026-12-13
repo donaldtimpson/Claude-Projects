@@ -38,10 +38,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -226,7 +223,7 @@ fun PlayerChip(compact: Boolean = true, modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.spacedBy((-6).dp)) {
             PlayerSeal(p, 50f)
             Box(Modifier
-                .widthIn(max = 66.dp)
+                .widthIn(max = 66.dp).fillMaxWidth()   // .frame(maxWidth: 66): the capsule is 66 wide
                 .dropShadow(RoundedCornerShape(50), Color.Black.opacity(0.35f), 2.dp, y = 1.dp)
                 .drawBehind {
                     drawRoundRect(Pk.parchment, cornerRadius = CornerRadius(size.height / 2))
@@ -697,7 +694,7 @@ private fun PlayerEditor(mode: EditorMode, wide: Boolean, onDone: (String?) -> U
         .padding(horizontal = 14.dp, vertical = 18.dp),
         contentAlignment = Alignment.Center) {
         Column(Modifier
-            .widthIn(max = if (wide) 820.dp else 460.dp)
+            .widthIn(max = if (wide) 820.dp else 460.dp).fillMaxWidth()
             .dropShadow(RoundedCornerShape(20.dp), Color.Black.opacity(0.4f), 16.dp, y = 8.dp)
             .drawBehind { drawParchment(20f, 17f) }
             .pointerInput(Unit) { detectTapGestures { focus.clearFocus() } }
@@ -789,7 +786,7 @@ private fun PlayerEditor(mode: EditorMode, wide: Boolean, onDone: (String?) -> U
                                     .tap { Haptics.error(); confirmErase = true }
                                     .testTag("erase-player"),
                                     horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Filled.Delete, null, Modifier.size(18.dp), tint = Prov.red)
+                                    Symbol("trash", 16f, Prov.red)   // iOS Label(systemImage: "trash")
                                     LuText("Erase ${editingProfile.name} and their save", luGaramond(16f, semibold = true), Prov.red)
                                 }
                             } else {
