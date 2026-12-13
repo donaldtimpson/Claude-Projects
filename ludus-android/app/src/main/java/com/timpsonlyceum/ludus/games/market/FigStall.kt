@@ -817,10 +817,13 @@ private fun FSCustomerRow(model: FigStallModel) {
     val s = model.sale
     Row(Modifier.fillMaxWidth().negativeBottom(14f), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(contentAlignment = Alignment.Center) {
-            AnimatedContent(model.serial, transitionSpec = {
+            AnimatedContent(model.serial to model.customer, transitionSpec = {
                 (slideInVertically(swiftSpring(0.45, 0.75)) { -it } + fadeIn(swiftSpring(0.45, 0.75))) togetherWith fadeOut(swiftSpring(0.45, 0.75))
-            }, label = "customer") { _ ->
-                FSCustomerView(model.customer, model.mood, model.phase == ArcadeModel.Phase.playing)
+            }, contentKey = { it.first }, label = "customer") { (s, c) ->
+                // The customer leaving keeps the face they had (happy / cross) while it fades.
+                val last = remember { arrayOf(model.mood) }
+                if (s == model.serial) last[0] = model.mood
+                FSCustomerView(c, if (s == model.serial) model.mood else last[0], model.phase == ArcadeModel.Phase.playing)
             }
             MarketSparks(model.sparks, Modifier.size(130.dp, 150.dp), glyphs = listOf("✨", "⭐️", "🪙"))
         }

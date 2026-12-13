@@ -599,11 +599,11 @@ private fun Shelf(model: PorcusModel, hudOnTop: Boolean) {
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 val grow by animateFloatAsState(if (model.stage == PorcusModel.Stage.done && model.mood == PorcusModel.Mood.happy) 1.25f else 1f,
                     swiftSpring(0.3, 0.45), label = "prize")
-                AnimatedContent(model.serial, transitionSpec = {
+                AnimatedContent(model.serial to model.task.prize.emoji, contentKey = { it.first }, transitionSpec = {
                     (fadeIn(swiftSpring(0.4, 0.7)) + scaleIn(swiftSpring(0.4, 0.7))) togetherWith (fadeOut(swiftSpring(0.4, 0.7)) + scaleOut(swiftSpring(0.4, 0.7)))
-                }, modifier = Modifier.width(88.dp), contentAlignment = Alignment.Center, label = "prize") { _ ->
+                }, modifier = Modifier.width(88.dp), contentAlignment = Alignment.Center, label = "prize") { (s, emoji) ->
                     Box(Modifier.width(88.dp), contentAlignment = Alignment.Center) {
-                        LuText(model.task.prize.emoji, sysFont(52f), modifier = Modifier.graphicsLayer { scaleX = grow; scaleY = grow })
+                        LuText(emoji, sysFont(52f), modifier = Modifier.graphicsLayer { val g = if (s == model.serial) grow else 1f; scaleX = g; scaleY = g })
                     }
                 }
                 Row(Modifier.weight(1f).padding(end = 112.dp)) {

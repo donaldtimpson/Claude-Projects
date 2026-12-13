@@ -1410,7 +1410,8 @@ private fun BKOven(glow: Boolean, open: Boolean, w: Float, h: Float, modifier: M
         if (glow || open) {
             val st = sysFont(w * 0.2f)
             val sz = com.timpsonlyceum.ludus.core.measureTextPt(measurer, "💨", st)
-            drawTextPt(measurer, "💨", st, Offset(w / 2 + w * 0.22f, h - h * 1.02f - sz.height / 2), alpha = 0.8f)
+            // (Full strength: a faded layer outside the canvas bounds is clipped away on Android.)
+            drawTextPt(measurer, "💨", st, Offset(w / 2 + w * 0.22f, h - h * 1.02f - sz.height / 2))
         }
     }
 }
