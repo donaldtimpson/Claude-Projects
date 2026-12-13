@@ -9,7 +9,7 @@ import com.timpsonlyceum.ludus.games.GameScreen
 val theatreGames: Map<GameID, GameScreen> = mapOf(
     GameID.echoCave to { onClose -> EchoCaveView(onClose) },
     GameID.galleyDrum to { onClose -> GalleyDrumView(onClose) },
-    // TODO: GameID.maestroMouse to { onClose -> MaestroMouseView(onClose) },
+    GameID.maestroMouse to { onClose -> MaestroMouseView(onClose) },
     GameID.pianoMouse to { onClose -> PianoMouseView(onClose) },
     GameID.comedyTragedy to { onClose -> ComedyTragedyView(onClose) },
 )
