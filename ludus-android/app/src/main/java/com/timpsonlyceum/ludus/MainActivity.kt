@@ -1,0 +1,58 @@
+package com.timpsonlyceum.ludus
+
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.key
+import com.timpsonlyceum.ludus.core.LibraryVoice
+import com.timpsonlyceum.ludus.core.LudusDebug
+import com.timpsonlyceum.ludus.core.LudusProfiles
+import com.timpsonlyceum.ludus.core.Sfx
+import com.timpsonlyceum.ludus.kit.ArcadeModel
+import com.timpsonlyceum.ludus.kit.ArcadePraise
+import com.timpsonlyceum.ludus.nav.LudusNav
+import com.timpsonlyceum.ludus.nav.LudusRoot
+import com.timpsonlyceum.ludus.nav.installAlbum
+import com.timpsonlyceum.ludus.nav.installHome
+
+/**
+ * Ludus — the kids' arcade (LudusApp.swift). One activity; every screen is a route (nav/LudusNav.kt).
+ * Phones are held portrait; tablets (smallest width ≥ 600 dp) turn every way.
+ */
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        LudusDebug.load(intent)
+        requestedOrientation = if (resources.configuration.smallestScreenWidthDp >= 600)
+            ActivityInfo.SCREEN_ORIENTATION_FULL_USER else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        enableEdgeToEdge()
+        LudusProfiles.start()          // picks the player's save before any screen reads it
+        installHome()
+        installAlbum()
+        LibraryVoice.warm()            // the speech engine takes a moment to wake
+        if (LudusDebug.has("LUDUS_SELFCHECK")) { Sfx.selfCheck(); ArcadePraise.selfCheck() }
+        if (savedInstanceState == null) LudusNav.startFromDebug()
+        setContent {
+            // A new player = a fresh tree, so every screen re-reads that player's save.
+            key(LudusProfiles.currentID, LudusProfiles.session) { LudusRoot() }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        LudusDebug.load(intent)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        LudusProfiles.sceneChanged(true) { ArcadeModel.live?.finish("Time for a new player") }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        LudusProfiles.sceneChanged(false) {}
+    }
+}
