@@ -995,6 +995,7 @@ private fun PredictControls(model: ForgeModel, q: FPredict, modifier: Modifier) 
                 Modifier
                     .weight(1f)
                     .fillMaxHeight()
+                    .graphicsLayer { alpha = if (model.picked != null) 0.5f else 1f }   // SwiftUI `.disabled` fade
                     .drawBehind {
                         val r = CornerRadius(22.dp.toPx())
                         drawRoundRect(Brush.verticalGradient(listOf(luShade(0x8a5a2e, 10), luShade(0x8a5a2e, -50))), cornerRadius = r)
