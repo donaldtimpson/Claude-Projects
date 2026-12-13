@@ -137,7 +137,15 @@ fun FullScreenCover(onBack: () -> Unit, content: @Composable () -> Unit) {
             }
         }
         decor.addView(view, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        onDispose { decor.removeView(view) }
+        // The screen underneath is out of reach while the cover is up, so TalkBack
+        // must not find it either (iOS's full-screen cover is modal the same way).
+        val below = activity.findViewById<View>(android.R.id.content)
+        val priorImportance = below?.importantForAccessibility
+        below?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        onDispose {
+            decor.removeView(view)
+            if (below != null && priorImportance != null) below.importantForAccessibility = priorImportance
+        }
     }
 }
 
