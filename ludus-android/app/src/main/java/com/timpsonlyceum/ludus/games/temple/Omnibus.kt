@@ -871,6 +871,9 @@ private fun OBChoice(value: Int, isAnswer: Boolean, chosen: Boolean, revealed: B
     val fill by animateColorAsState(colorHex(fillHex), swiftSpring(0.3, 0.5), label = "fill")
     val sc by animateFloatAsState(if (revealed && isAnswer) 1.06f else 1f, swiftSpring(0.3, 0.5), label = "sc")
     val op by animateFloatAsState(if (revealed && !isAnswer && !chosen) 0.45f else 1f, swiftSpring(0.3, 0.5), label = "op")
+    // SwiftUI dims a disabled plain Button (`.disabled(revealed)`) to half opacity, badges and all:
+    // once the answer is shown every choice sits back at 0.5 (measured on the iOS screen).
+    val dim by animateFloatAsState(if (revealed) 0.5f else 1f, swiftSpring(0.3, 0.6), label = "dim")
     Box(
         modifier
             .semantics {
@@ -879,7 +882,7 @@ private fun OBChoice(value: Int, isAnswer: Boolean, chosen: Boolean, revealed: B
             }
             .tap(enabled = !revealed) { action() }
             .heightIn(min = 96.dp)
-            .graphicsLayer { scaleX = sc; scaleY = sc; alpha = op }
+            .graphicsLayer { scaleX = sc; scaleY = sc; alpha = op * dim }
             .drawBehind {
                 val k = density
                 val cr = CornerRadius(20 * k)

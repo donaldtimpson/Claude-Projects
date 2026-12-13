@@ -819,7 +819,9 @@ private fun Verdict(model: FountainModel) {
 @Composable
 private fun ServeBar(model: FountainModel, modifier: Modifier) {
     val can = model.canServe
-    val dim by animateFloatAsState(if (can) 1f else 0.45f, easeOut(0.2), label = "serve")
+    // `.opacity(0.45)` on top of SwiftUI's own disabled-button dim (0.5, label and emoji alike — the
+    // emoji keeps its colour): measured on the iOS screen, the disabled SERVE sits at ~0.22.
+    val dim by animateFloatAsState(if (can) 1f else 0.45f * 0.5f, easeOut(0.2), label = "serve")
     Row(
         modifier.graphicsLayer { alpha = if (model.stage == FountainModel.Stage.ready) 1f else 0f },
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
@@ -849,19 +851,7 @@ private fun ServeBar(model: FountainModel, modifier: Modifier) {
                 .padding(horizontal = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
-            // A disabled SwiftUI button greys its label (the emoji too); the capsule just dims.
-            Row(
-                Modifier.drawWithContent {
-                    if (can) drawContent()
-                    else drawIntoCanvas { c ->
-                        val p = Paint().apply { colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) }
-                        c.saveLayer(Rect(0f, 0f, size.width, size.height), p)
-                        drawContent()
-                        c.restore()
-                    }
-                },
-                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
-            ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 LuText("🏺", sysFont(22f))
                 LuText("SERVE", luFont(24f), colorHex(Lu.inkDark), maxLines = 1)
             }
