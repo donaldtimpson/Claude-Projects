@@ -329,24 +329,25 @@ fun sparklePath(cx: Float, cy: Float, r: Float, pinch: Float = 0.16f): Path = Pa
  *  from SF's "laurel.leading" (bold): a "(" of lens leaves rising from the bottom middle round the
  *  outside, each node an outer leaf (pointing up and out) and an inner one (up and in), the top open. */
 private val sfLaurelLeaves = listOf(
-    // outer leaves, top to bottom
-    floatArrayOf(0.42f, 0.15f, 10f), floatArrayOf(0.28f, 0.28f, 8f), floatArrayOf(0.22f, 0.44f, 5f),
-    floatArrayOf(0.23f, 0.60f, 22f), floatArrayOf(0.40f, 0.75f, 48f), floatArrayOf(0.62f, 0.87f, 82f),
-    // inner leaves, top to bottom
-    floatArrayOf(0.69f, 0.13f, 55f), floatArrayOf(0.57f, 0.26f, 65f), floatArrayOf(0.48f, 0.38f, 65f),
-    floatArrayOf(0.46f, 0.50f, 58f), floatArrayOf(0.51f, 0.62f, 45f), floatArrayOf(0.63f, 0.69f, 20f),
-    floatArrayOf(0.80f, 0.78f, 3f),
+    // Measured (image moments of each leaf) from SF "laurel.leading" bold rendered on the Mac.
+    // outer leaves, top to bottom (pointing up and OUT)
+    floatArrayOf(0.396f, 0.184f, -3f), floatArrayOf(0.257f, 0.311f, -11f), floatArrayOf(0.209f, 0.482f, -31f),
+    floatArrayOf(0.229f, 0.645f, -46f), floatArrayOf(0.405f, 0.785f, -70f), floatArrayOf(0.619f, 0.891f, -85f),
+    // inner leaves, top to bottom (pointing up and in)
+    floatArrayOf(0.661f, 0.131f, 45f), floatArrayOf(0.593f, 0.267f, 78f), floatArrayOf(0.472f, 0.378f, 70f),
+    floatArrayOf(0.452f, 0.503f, 50f), floatArrayOf(0.475f, 0.631f, 35f), floatArrayOf(0.620f, 0.717f, 11f),
+    floatArrayOf(0.796f, 0.797f, -4f),
 )
 
 /** Half a laurel wreath (SF "laurel.leading"; `mirror` = "laurel.trailing"). */
 private fun DrawScope.drawSFLaurel(color: Color, mirror: Boolean, weight: FontWeight) {
     val w = size.width
     val h = size.height
-    val len = w * 0.32f
+    val len = w * 0.335f
     val heavy = ((weight.weight - 700) / 200f).coerceIn(-1f, 1f)
     // a rounded lens; its width set so the wreath carries SF's ink (measured at 131 pt bold: the same
     // extents, and 14 % more ink before this 0.88 — the leaves read fatter than SF's)
-    val k = len * (0.28f + 0.03f * heavy) * 0.88f
+    val k = len * (0.30f + 0.03f * heavy)   // SF's leaf is ~0.46 as wide as long (moments)
     withTransform({ if (mirror) scale(-1f, 1f, pivot = Offset(w / 2, h / 2)) }) {
         for (l in sfLaurelLeaves) {
             val c = Offset(w * l[0], h * l[1])

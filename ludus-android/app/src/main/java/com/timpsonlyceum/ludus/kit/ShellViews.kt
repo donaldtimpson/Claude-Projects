@@ -874,7 +874,9 @@ fun Modifier.shellPanel(): Modifier = this
     .drawBehind {
         val r = CornerRadius(28.dp.toPx())
         drawRoundRect(com.timpsonlyceum.ludus.core.GlassMaterial, cornerRadius = r)
-        drawRoundRect(colorHex(Lu.ground).opacity(0.78f), cornerRadius = r)
+        // iOS: ultraThinMaterial (a blur: nothing behind stays legible) + ground at 0.78. With no backdrop
+        // blur here, the ground goes on at 0.9 — the same colour as iOS's panel, and no crisp text behind.
+        drawRoundRect(colorHex(Lu.ground).opacity(0.9f), cornerRadius = r)
         val w = 1.5.dp.toPx()
         drawRoundRect(colorHex(Lu.goldLine), Offset(w / 2, w / 2), Size(size.width - w, size.height - w), CornerRadius(r.x - w / 2), style = Stroke(w))
     }

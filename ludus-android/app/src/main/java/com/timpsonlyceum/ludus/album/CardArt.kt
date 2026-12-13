@@ -888,8 +888,13 @@ fun EmptySlotView(card: AlbumCard, width: Float = 84f, showArt: Boolean = true, 
             },
     ) {
         if (showArt) {
-            CardArt(card.art, Modifier.fillMaxSize().padding(start = (width * 0.16f).dp, end = (width * 0.16f).dp, top = (width * 0.16f).dp,
-                bottom = (width * 0.36f).dp).colorMultiply(Color.Black).graphicsLayer { alpha = 0.5f })
+            val pad = Modifier.fillMaxSize().padding(start = (width * 0.16f).dp, end = (width * 0.16f).dp, top = (width * 0.16f).dp,
+                bottom = (width * 0.36f).dp)
+            // A wonder's amber glow survives iOS's colorMultiply (the shadow is outside it): a silhouette that glows.
+            if (card.art.startsWith("w:")) BoxWithConstraints(pad.graphicsLayer { alpha = 0.5f }, contentAlignment = Alignment.Center) {
+                WonderArt(card.art.drop(2), Modifier.size((min(maxWidth.value, maxHeight.value) * 0.84f).dp), glowOnly = true)
+            }
+            CardArt(card.art, pad.colorMultiply(Color.Black).graphicsLayer { alpha = 0.5f })
         }
         RarityGems(card.tier, max(5f, width * 0.06f), Modifier.align(Alignment.BottomCenter).padding(bottom = (width * 0.09f).dp)
             .graphicsLayer { alpha = 0.5f })
@@ -966,14 +971,15 @@ private fun Patina(width: Float, radius: Float) {
 // MARK: - Wonders: twelve silhouettes, drawn as solid parts with cut-out holes (unit square)
 
 @Composable
-fun WonderArt(kind: String, modifier: Modifier = Modifier, dark: Boolean = false) {   // dark: a silhouette still to win
+fun WonderArt(kind: String, modifier: Modifier = Modifier, dark: Boolean = false,   // dark: a silhouette still to win
+              glowOnly: Boolean = false) {   // just the amber glow (an empty slot's: SwiftUI's colorMultiply leaves the shadow be)
     Box(modifier) {
         if (!dark) Canvas(Modifier.fillMaxSize().graphicsLayer {
             val r = 6 * density
             renderEffect = RenderEffect.createBlurEffect(r * 0.6f, r * 0.6f, android.graphics.Shader.TileMode.DECAL).asComposeRenderEffect()
             compositingStrategy = CompositingStrategy.Offscreen
         }) { drawWonder(kind, null, colorHex(0xffd76a).opacity(0.5f)) }
-        Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
+        if (!glowOnly) Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
             if (dark) drawWonder(kind, null, colorHex(0x0c0820).opacity(0.75f))
             else drawWonder(kind, Brush.verticalGradient(listOf(colorHex(0xfff2b8), colorHex(0xf1c24c), colorHex(0xa8741c)), 0f, size.height), null)
         }
