@@ -1,157 +1,2316 @@
 {
   "lesson": "reference-verbs-capitals",
-  "title": "Reference: Irregular Verbs & Capitals",
+  "title": "Irregular Verbs & Capitals",
   "source": "Harvey's Elementary Grammar & Composition (1880), Appendix, pp. 156-160",
   "slides": [
     {
       "type": "title",
       "title": "Irregular Verbs & Capitals",
-      "subtitle": "Lesson 19 · A Handy Reference"
+      "subtitle": "Lesson 19 · Harvey’s Appendix"
     },
     {
       "type": "concept",
-      "heading": "Irregular Verbs — A Reference",
+      "heading": "Principal Parts",
       "bullets": [
-        "Irregular verbs do not add -ed; they must be learned by heart.",
-        "No change at all:  cut/cut/cut, put/put/put, hit/hit/hit, let/let/let.",
-        "Same past and participle:  bring/brought/brought, buy/bought/bought, make/made/made.",
-        "All three different:  go/went/gone, see/saw/seen, write/wrote/written, ring/rang/rung."
+        "The Principal Parts of a verb are the present, the past, and the perfect participle:  see, saw, seen.",
+        "A Regular Verb forms its past and perfect participle by adding *d* or *ed* to the present:  love, loved, loved.",
+        "An Irregular Verb does not:  go, went, gone;  do, did, done.",
+        "Redundant Verbs have more than one form for the past or the perfect participle:  cleave — clove or clave;  cleft, cloven, or cleaved."
       ]
     },
     {
       "type": "concept",
-      "heading": "More Common Irregular Verbs",
+      "heading": "Reading Harvey’s List",
       "bullets": [
-        "begin/began/begun, drink/drank/drunk, sing/sang/sung, swim/swam/swum.",
-        "break/broke/broken, choose/chose/chosen, freeze/froze/frozen, speak/spoke/spoken.",
-        "eat/ate/eaten, give/gave/given, take/took/taken, know/knew/known.",
-        "ride/rode/ridden, throw/threw/thrown, fly/flew/flown, grow/grew/grown."
+        "Harvey’s Appendix gives the principal parts of most of the irregular verbs, in alphabetical order.",
+        "**R** marks a verb that has also the regular forms:  burn, burnt **R** — so *burned* is right too.",
+        "Where Harvey gives two forms, both are in use:  bless — blessed or blest.",
+        "On these slides a form in italics is now old-fashioned:  bare, brake, durst.",
+        "*Lie* (to recline) and *lay* (to place) are different verbs:  lie, lay, lain;  lay, laid, laid."
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Pattern 1 — All Three Parts Alike",
+      "columns": [
+        "",
+        "",
+        "Present",
+        "Past",
+        "Perfect participle"
+      ],
+      "widths": [
+        0.01,
+        0.01,
+        3,
+        3,
+        3
+      ],
+      "rows": [
+        {
+          "cells": [
+            "",
+            "**cut**",
+            "cut",
+            "cut"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**put**",
+            "put",
+            "put"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**set**",
+            "set",
+            "set"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**burst**",
+            "burst",
+            "burst"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**shed**",
+            "shed",
+            "shed"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**spread**",
+            "spread",
+            "spread"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Pattern 2 — Past and Participle Alike",
+      "columns": [
+        "",
+        "",
+        "Present",
+        "Past",
+        "Perfect participle"
+      ],
+      "widths": [
+        0.01,
+        0.01,
+        3,
+        3,
+        3
+      ],
+      "rows": [
+        {
+          "cells": [
+            "",
+            "**bring**",
+            "brought",
+            "brought"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**seek**",
+            "sought",
+            "sought"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**teach**",
+            "taught",
+            "taught"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**lead**",
+            "led",
+            "led"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**sit**",
+            "sat",
+            "sat"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**flee**",
+            "fled",
+            "fled"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Pattern 3 — Participle in -en or -n",
+      "columns": [
+        "",
+        "",
+        "Present",
+        "Past",
+        "Perfect participle"
+      ],
+      "widths": [
+        2.4,
+        0.01,
+        3,
+        3,
+        3
+      ],
+      "rows": [
+        {
+          "cells": [
+            "",
+            "**break**",
+            "broke",
+            "broken"
+          ],
+          "label": "-en, -n"
+        },
+        {
+          "cells": [
+            "",
+            "**choose**",
+            "chose",
+            "chosen"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**freeze**",
+            "froze",
+            "frozen"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**steal**",
+            "stole",
+            "stolen"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**take**",
+            "took",
+            "taken"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**write**",
+            "wrote",
+            "written"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**sing**",
+            "sang",
+            "sung"
+          ],
+          "label": "i · a · u"
+        },
+        {
+          "cells": [
+            "",
+            "**drink**",
+            "drank",
+            "drunk"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**swim**",
+            "swam",
+            "swum"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "R Verbs — Two Right Forms",
+      "columns": [
+        "",
+        "",
+        "Present",
+        "Past",
+        "Perfect participle"
+      ],
+      "widths": [
+        0.01,
+        0.01,
+        2.6,
+        3.2,
+        3.2
+      ],
+      "rows": [
+        {
+          "cells": [
+            "",
+            "**burn**",
+            "burnt or burned",
+            "burnt or burned"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**dream**",
+            "dreamt or dreamed",
+            "dreamt or dreamed"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**learn**",
+            "learnt or learned",
+            "learnt or learned"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**spell**",
+            "spelt or spelled",
+            "spelt or spelled"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**spill**",
+            "spilt or spilled",
+            "spilt or spilled"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**kneel**",
+            "knelt or kneeled",
+            "knelt or kneeled"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Old Pasts",
+      "bullets": [
+        "Today’s form in parentheses:  bare (bore), brake (broke), clave (cleaved, clove), crew (crowed), durst (dared), sware (swore).",
+        "chid (chided), shore (sheared), sod (seethed), strid (strode), staid (stayed), drest (dressed).",
+        "rapt (rapped), past (passed), span (spun), betid (betided).",
+        "Once used as pasts, now only participles:  sung (sang), sunk (sank), rung (rang), sprung (sprang), swum (swam)."
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Old Participles & Verbs",
+      "bullets": [
+        "Old participles:  holden (held), hoven (heaved), spitten (spit or spat), smit (smitten), shapen (shaped), chid (chidden).",
+        "Past forms once used as participles:  broke (broken), rode (ridden), bit (bitten), hid (hidden), trod (trodden).",
+        "Old verbs:  *reave* (rob), *rive* (split), *strow* (strew), *grave* (engrave), *wax* (grow), *betide* (happen).",
+        "*fraught*, *laden*, *graven*, *drunken*, *sodden* live on as adjectives:  “a ship **laden** with grain.”"
       ]
     },
     {
       "type": "practice",
-      "heading": "Practice — Past & Participle (Set 1)",
-      "instruction": "Give the past and the perfect participle of each verb.",
+      "heading": "Practice — Principal Parts  (Set 1)",
+      "instruction": "Give the past and the perfect participle.  Some verbs are regular.",
       "answerInline": true,
       "items": [
-        "go",
-        "eat",
-        "take",
-        "sing",
-        "break",
-        "run",
-        "drink",
-        "throw"
+        "Tear",
+        "Bind",
+        "Shake",
+        "Drag",
+        "Ring",
+        "Wear",
+        "Spin",
+        "Hide",
+        "Rob",
+        "Fight"
       ],
       "answers": [
-        "went, gone",
-        "ate, eaten",
-        "took, taken",
-        "sang, sung",
-        "broke, broken",
-        "ran, run",
-        "drank, drunk",
-        "threw, thrown"
+        "tore, torn",
+        "bound, bound",
+        "shook, shaken",
+        "dragged, dragged  (regular)",
+        "rang, rung",
+        "wore, worn",
+        "spun, spun",
+        "hid, hidden",
+        "robbed, robbed  (regular)",
+        "fought, fought"
       ]
     },
     {
       "type": "practice",
-      "heading": "Practice — Past & Participle (Set 2)",
-      "instruction": "Give the past and the perfect participle of each verb.",
+      "heading": "Practice — Principal Parts  (Set 2)",
+      "instruction": "Give the past and the perfect participle.  Some verbs are regular.",
       "answerInline": true,
       "items": [
-        "give",
-        "know",
-        "write",
-        "freeze",
-        "begin",
-        "speak",
-        "choose",
-        "ride"
+        "Rise",
+        "Tread",
+        "Raise",
+        "Wring",
+        "Strive",
+        "Grind",
+        "Drown",
+        "Slay",
+        "Weave",
+        "Climb"
       ],
       "answers": [
-        "gave, given",
-        "knew, known",
-        "wrote, written",
-        "froze, frozen",
-        "began, begun",
-        "spoke, spoken",
-        "chose, chosen",
-        "rode, ridden"
+        "rose, risen",
+        "trod, trodden",
+        "raised, raised  (regular)",
+        "wrung, wrung",
+        "strove, striven",
+        "ground, ground",
+        "drowned, drowned  (regular)",
+        "slew, slain",
+        "wove, woven",
+        "climbed, climbed  (regular)"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Correct the Verbs",
+      "instruction": "Correct the verb where it is wrong;  some sentences are already right.",
+      "items": [
+        "The horses were drove to the barn.",
+        "She lay the book on the table.",
+        "He has flown to Boston.",
+        "The game had began before we came.",
+        "The dog laid in the sun all day.",
+        "They had went home early.",
+        "He has thrown the ball over the fence.",
+        "I seen the comet last night."
+      ],
+      "answers": [
+        "were **driven**",
+        "**laid** the book",
+        "Right.",
+        "had **begun**",
+        "The dog **lay**",
+        "had **gone**",
+        "Right.",
+        "I **saw**"
       ]
     },
     {
       "type": "concept",
       "heading": "Unipersonal Verbs",
       "bullets": [
-        "A Unipersonal Verb asserts an act with no real subject of its own.",
-        "The word “it” stands in as an indefinite subject.",
-        "Ex. — “It snows.”  “It rains.”  “It seems so.”",
-        "Here “it” names nothing in particular — it simply fills the subject’s place."
-      ]
-    },
-    {
-      "type": "concept",
-      "heading": "Capital Letters — The Rules",
-      "bullets": [
-        "Begin every sentence with a capital letter.",
-        "Begin every line of poetry with a capital letter.",
-        "Capitalize proper names — people, places, days, months:  Maria, Chicago, Monday, July.",
-        "The single words I and O are always capitals."
-      ]
-    },
-    {
-      "type": "concept",
-      "heading": "More Capital Rules",
-      "bullets": [
-        "Titles of honor:  President Lincoln, Doctor Smith, Queen Victoria.",
-        "Words made from proper names:  American, French, Shakespearean.",
-        "Names for God:  God, the Almighty, the Lord.",
-        "Words of special importance may be capitalized for emphasis."
+        "A Unipersonal Verb is one by which an act or state is asserted independently of any particular subject.",
+        "“**It** snows.”  “**It** behooves us to be watchful.” — *behooves* = is right or needful for.",
+        "In each, *it* represents an indefinite subject.",
+        "*Unipersonal* — of one person:  such a verb stands only in the third person singular.",
+        "The term *unipersonal* need not be used in parsing."
       ]
     },
     {
       "type": "practice",
-      "heading": "Practice — Capital or Small Letter?",
-      "instruction": "Should each word begin with a capital or a small letter?",
+      "heading": "Practice — Unipersonal or Not?",
+      "instruction": "Is the verb unipersonal, or does “it” stand for some particular thing?",
+      "answerInline": true,
       "items": [
-        "monday",
-        "dog",
-        "chicago",
-        "river",
-        "july",
-        "american",
-        "happiness",
-        "maria"
+        "It rains every spring.",
+        "It broke in two.",
+        "It fell from the shelf.",
+        "It is growing dark.",
+        "It thundered all night.",
+        "It barked at the mailman.",
+        "It hails.",
+        "It rolled under the bed."
       ],
       "answers": [
-        "capital",
-        "small",
-        "capital",
-        "small",
-        "capital",
-        "capital",
-        "small",
-        "capital"
+        "unipersonal",
+        "not — *it* is the thing broken",
+        "not — *it* is the thing fallen",
+        "unipersonal",
+        "unipersonal",
+        "not — *it* is some animal",
+        "unipersonal",
+        "not — *it* is the thing rolled"
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Capital Letters — Rules I–IV",
+      "rows": [
+        {
+          "label": "I",
+          "text": "The first word of every sentence should begin with a capital letter.",
+          "examples": "**The** storm has passed."
+        },
+        {
+          "label": "II",
+          "text": "The first word of every line of poetry should begin with a capital letter.",
+          "examples": "**Twinkle**, twinkle, little star,  /  **How** I wonder what you are!"
+        },
+        {
+          "label": "III",
+          "text": "Proper names of persons, places, days, etc., should begin with capital letters.",
+          "examples": "**Abraham Lincoln** · **Ohio** · **Tuesday** · **July**"
+        },
+        {
+          "label": "IV",
+          "text": "Titles of honor or distinction should begin with capital letters.",
+          "examples": "**General** Grant · **Queen** Victoria · the **Reverend** Mr. Hale"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Capital Letters — Rules V–VII",
+      "rows": [
+        {
+          "label": "V",
+          "text": "All appellations (names) of the Deity should begin with capital letters.",
+          "examples": "**God** · the **Almighty** · the **Creator** · **Providence**"
+        },
+        {
+          "label": "VI",
+          "text": "Words denoting races or nations should begin with capital letters.",
+          "examples": "the **Greeks** · the **Saxons** · the **Chinese**"
+        },
+        {
+          "label": "VII",
+          "text": "Most words derived from proper names should begin with capital letters.",
+          "examples": "**Roman** law · **Shakespearean** verse  ·  but “china” dishes, “morocco” leather"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Capital Letters — Rules VIII–X",
+      "rows": [
+        {
+          "label": "VIII",
+          "text": "Words of special importance may begin with capital letters.",
+          "examples": "the **Constitution** · the **Union** · the **Revolution**"
+        },
+        {
+          "label": "IX",
+          "text": "*I* and *O*, used as single words, should be capitals.",
+          "examples": "Hear, **O** Israel.  ·  Here am **I**."
+        },
+        {
+          "label": "X",
+          "text": "Emphatic words, phrases, and clauses are frequently printed in capitals.",
+          "examples": "Be PUNCTUAL."
+        }
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Italics & Underlining",
+      "bullets": [
+        "Italicized words in the Bible were supplied by the translators to explain the original.",
+        "In handwriting, lines under a word direct the printer:",
+        "One line — *italics*.",
+        "Two lines — Small Capitals.",
+        "Three lines — CAPITALS."
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Correct the Capitals  (Set 1)",
+      "instruction": "Correct the capitals, and name the rules — I sentence · II poetry · III names · IV titles · V Deity · VI races · VII from names · IX “I,” “O.”",
+      "items": [
+        "last monday general sherman visited georgia.",
+        "the dutch settled new york.",
+        "A Kind Word is never lost.",
+        "where, o where, have i left my hat?"
+      ],
+      "answers": [
+        "**Last Monday General Sherman** visited **Georgia**.  (I, III, IV)",
+        "**The Dutch** settled **New York**.  (I, VI, III)",
+        "A **kind word** is never lost.  (no rule — common nouns)",
+        "**Where**, **O** where, have **I** left my hat?  (I, IX)"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Correct the Capitals  (Set 2)",
+      "instruction": "Correct the capitals, and name the rules — I sentence · II poetry · III names · IV titles · V Deity · VI races · VII from names · IX “I,” “O.”",
+      "items": [
+        "My Uncle bought a Horse in the Spring.",
+        "he reads the bible every sunday.",
+        "we sang a german hymn to the lord.",
+        "the boy stood on the burning deck  /  whence all but he had fled."
+      ],
+      "answers": [
+        "My **uncle** bought a **horse** in the **spring**.  (no rule — common nouns)",
+        "**He** reads the **Bible** every **Sunday**.  (I, III)",
+        "**We** sang a **German** hymn to the **Lord**.  (I, VII, V)",
+        "**The** boy stood on the burning deck  /  **Whence** all but he had fled.  (I, II)"
       ]
     },
     {
       "type": "questions",
       "items": [
-        "What is an irregular verb?",
-        "Give the past and participle of “go.”",
-        "What is a unipersonal verb?",
-        "What begins every sentence?",
-        "Name things that take a capital letter.",
-        "Which single words are always capitals?"
+        "What are the principal parts of a verb?",
+        "What does **R** mark in the list of irregular verbs?",
+        "What is a unipersonal verb?  Give an example.",
+        "Name five kinds of words that should begin with capital letters.",
+        "Which single words should always be capitals?",
+        "What are the italicized words in the Bible?",
+        "In a manuscript, what do one, two, and three lines under a word denote?"
       ],
       "answers": [
-        "One that does not add -ed for its past and participle.",
-        "Went, gone.",
-        "One that asserts an act with no real subject, like “It snows.”",
-        "A capital letter.",
-        "Proper names — people, places, days, and months.",
-        "I and O."
+        "The present, the past, and the perfect participle.",
+        "A verb that has also the regular forms.",
+        "One that asserts an act or state independently of any particular subject:  “It snows.”",
+        "Any five:  first words of sentences, of lines of poetry;  proper names;  titles;  the Deity;  races and nations.",
+        "*I* and *O*.",
+        "Words supplied by translators to explain the original.",
+        "Italics;  small capitals;  capitals."
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Appendix — Harvey’s List, Abide to Behold",
+      "columns": [
+        "",
+        "",
+        "Present",
+        "Past",
+        "Participle",
+        "Present",
+        "Past",
+        "Participle"
+      ],
+      "widths": [
+        0.01,
+        0.01,
+        2.3,
+        1.75,
+        1.95,
+        2.3,
+        1.75,
+        1.95
+      ],
+      "rows": [
+        {
+          "cells": [
+            "",
+            "**Abide**",
+            "abode",
+            "abode",
+            "**Beat**",
+            "beat",
+            "beaten"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Am**",
+            "was",
+            "been",
+            "",
+            "",
+            "beat"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Arise**",
+            "arose",
+            "arisen",
+            "**Become**",
+            "became",
+            "become"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Awake**",
+            "awoke R",
+            "awaked",
+            "**Befall**",
+            "befell",
+            "befallen"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "",
+            "",
+            "awoke",
+            "**Beget**",
+            "*begat*",
+            "begotten"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Bear (birth)**",
+            "bore",
+            "born",
+            "",
+            "begot",
+            "begot"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "",
+            "*bare*",
+            "",
+            "**Begin**",
+            "began",
+            "begun"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Bear (carry)**",
+            "bore",
+            "borne",
+            "**Behold**",
+            "beheld",
+            "beheld"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Appendix — Harvey’s List, Belay to Bless",
+      "columns": [
+        "",
+        "",
+        "Present",
+        "Past",
+        "Participle",
+        "Present",
+        "Past",
+        "Participle"
+      ],
+      "widths": [
+        0.01,
+        0.01,
+        2.3,
+        1.75,
+        1.95,
+        2.3,
+        1.75,
+        1.95
+      ],
+      "rows": [
+        {
+          "cells": [
+            "",
+            "**Belay**",
+            "belaid R",
+            "belaid R",
+            "**Bid**",
+            "bid",
+            "bid"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Bend**",
+            "bent R",
+            "bent R",
+            "",
+            "bade",
+            "bidden"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Bereave**",
+            "bereft R",
+            "bereft R",
+            "**Bind**",
+            "bound",
+            "bound"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Beseech**",
+            "besought",
+            "besought",
+            "**Bite**",
+            "bit",
+            "bitten"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Bet**",
+            "bet R",
+            "bet R",
+            "",
+            "",
+            "*bit*"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Betide**",
+            "betided",
+            "betided",
+            "**Bleed**",
+            "bled",
+            "bled"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "",
+            "*betid*",
+            "*betid*",
+            "**Bless**",
+            "blessed",
+            "blessed"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "blest",
+            "blest"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Appendix — Harvey’s List, Break to Cleave",
+      "columns": [
+        "",
+        "",
+        "Present",
+        "Past",
+        "Participle",
+        "Present",
+        "Past",
+        "Participle"
+      ],
+      "widths": [
+        0.01,
+        0.01,
+        2.3,
+        1.75,
+        1.95,
+        2.3,
+        1.75,
+        1.95
+      ],
+      "rows": [
+        {
+          "cells": [
+            "",
+            "**Break**",
+            "broke",
+            "broken",
+            "**Cast**",
+            "cast",
+            "cast"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "",
+            "*brake*",
+            "*broke*",
+            "**Catch**",
+            "caught R",
+            "caught R"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Breed**",
+            "bred",
+            "bred",
+            "**Chide**",
+            "*chid*",
+            "chidden"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Bring**",
+            "brought",
+            "brought",
+            "",
+            "",
+            "*chid*"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Build**",
+            "built R",
+            "built R",
+            "**Choose**",
+            "chose",
+            "chosen"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Burn**",
+            "burnt R",
+            "burnt R",
+            "**Cleave (adhere)**",
+            "cleaved",
+            "cleaved"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Burst**",
+            "burst",
+            "burst",
+            "",
+            "*clave*",
+            ""
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Buy**",
+            "bought",
+            "bought",
+            "",
+            "",
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Appendix — Harvey’s List, Cleave to Draw",
+      "columns": [
+        "",
+        "",
+        "Present",
+        "Past",
+        "Participle",
+        "Present",
+        "Past",
+        "Participle"
+      ],
+      "widths": [
+        0.01,
+        0.01,
+        2.3,
+        1.75,
+        1.95,
+        2.3,
+        1.75,
+        1.95
+      ],
+      "rows": [
+        {
+          "cells": [
+            "",
+            "**Cleave (split)**",
+            "cleft",
+            "cleft",
+            "**Creep**",
+            "crept",
+            "crept"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "",
+            "clove",
+            "cloven",
+            "**Crow**",
+            "*crew* R",
+            "crowed"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "",
+            "*clave*",
+            "cleaved",
+            "**Cut**",
+            "cut",
+            "cut"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Cling**",
+            "clung",
+            "clung",
+            "**Dare**",
+            "*durst* R",
+            "dared"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Clothe**",
+            "clothed",
+            "clothed",
+            "**Deal**",
+            "dealt",
+            "dealt"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "",
+            "clad",
+            "clad",
+            "**Dig**",
+            "dug R",
+            "dug R"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Come**",
+            "came",
+            "come",
+            "**Do**",
+            "did",
+            "done"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Cost**",
+            "cost",
+            "cost",
+            "**Draw**",
+            "drew",
+            "drawn"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Appendix — Harvey’s List, Dream to Forbear",
+      "columns": [
+        "",
+        "",
+        "Present",
+        "Past",
+        "Participle",
+        "Present",
+        "Past",
+        "Participle"
+      ],
+      "widths": [
+        0.01,
+        0.01,
+        2.3,
+        1.75,
+        1.95,
+        2.3,
+        1.75,
+        1.95
+      ],
+      "rows": [
+        {
+          "cells": [
+            "",
+            "**Dream**",
+            "dreamt R",
+            "dreamt R",
+            "**Feel**",
+            "felt",
+            "felt"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Dress**",
+            "*drest* R",
+            "*drest* R",
+            "**Fight**",
+            "fought",
+            "fought"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Drink**",
+            "drank",
+            "drunk",
+            "**Find**",
+            "found",
+            "found"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "",
+            "",
+            "*drunken*",
+            "**Flee**",
+            "fled",
+            "fled"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Drive**",
+            "drove",
+            "driven",
+            "**Fling**",
+            "flung",
+            "flung"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Eat**",
+            "ate",
+            "eaten",
+            "**Fly**",
+            "flew",
+            "flown"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Fall**",
+            "fell",
+            "fallen",
+            "**Forbear**",
+            "forbore",
+            "forborne"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Feed**",
+            "fed",
+            "fed",
+            "",
+            "",
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Appendix — Harvey’s List, Forget to Have",
+      "columns": [
+        "",
+        "",
+        "Present",
+        "Past",
+        "Participle",
+        "Present",
+        "Past",
+        "Participle"
+      ],
+      "widths": [
+        0.01,
+        0.01,
+        2.3,
+        1.75,
+        1.95,
+        2.3,
+        1.75,
+        1.95
+      ],
+      "rows": [
+        {
+          "cells": [
+            "",
+            "**Forget**",
+            "forgot",
+            "forgotten",
+            "**Gird**",
+            "girt R",
+            "girt R"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "",
+            "",
+            "forgot",
+            "**Give**",
+            "gave",
+            "given"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Forsake**",
+            "forsook",
+            "forsaken",
+            "**Go**",
+            "went",
+            "gone"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Freeze**",
+            "froze",
+            "frozen",
+            "**Grave**",
+            "graved",
+            "graven R"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Freight**",
+            "freighted",
+            "*fraught* R",
+            "**Grind**",
+            "ground",
+            "ground"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Get**",
+            "got",
+            "got",
+            "**Grow**",
+            "grew",
+            "grown"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "",
+            "",
+            "gotten",
+            "**Hang**",
+            "hung R",
+            "hung R"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Gild**",
+            "gilt R",
+            "gilt R",
+            "**Have**",
+            "had",
+            "had"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Appendix — Harvey’s List, Hear to Lean",
+      "columns": [
+        "",
+        "",
+        "Present",
+        "Past",
+        "Participle",
+        "Present",
+        "Past",
+        "Participle"
+      ],
+      "widths": [
+        0.01,
+        0.01,
+        2.3,
+        1.75,
+        1.95,
+        2.3,
+        1.75,
+        1.95
+      ],
+      "rows": [
+        {
+          "cells": [
+            "",
+            "**Hear**",
+            "heard",
+            "heard",
+            "**Hurt**",
+            "hurt",
+            "hurt"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Heave**",
+            "hove R",
+            "*hoven* R",
+            "**Keep**",
+            "kept",
+            "kept"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Hew**",
+            "hewed",
+            "hewn R",
+            "**Kneel**",
+            "knelt R",
+            "knelt R"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Hide**",
+            "hid",
+            "hidden",
+            "**Knit**",
+            "knit R",
+            "knit R"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "",
+            "",
+            "*hid*",
+            "**Know**",
+            "knew",
+            "known"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Hit**",
+            "hit",
+            "hit",
+            "**Lay**",
+            "laid",
+            "laid"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Hold**",
+            "held",
+            "held",
+            "**Lead**",
+            "led",
+            "led"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "",
+            "",
+            "*holden*",
+            "**Lean**",
+            "leant R",
+            "leant R"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Appendix — Harvey’s List, Leap to Pen",
+      "columns": [
+        "",
+        "",
+        "Present",
+        "Past",
+        "Participle",
+        "Present",
+        "Past",
+        "Participle"
+      ],
+      "widths": [
+        0.01,
+        0.01,
+        2.3,
+        1.75,
+        1.95,
+        2.3,
+        1.75,
+        1.95
+      ],
+      "rows": [
+        {
+          "cells": [
+            "",
+            "**Leap**",
+            "leapt R",
+            "leapt R",
+            "**Lose**",
+            "lost",
+            "lost"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Learn**",
+            "learnt R",
+            "learnt R",
+            "**Make**",
+            "made",
+            "made"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Leave**",
+            "left",
+            "left",
+            "**Mean**",
+            "meant",
+            "meant"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Lend**",
+            "lent",
+            "lent",
+            "**Meet**",
+            "met",
+            "met"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Let**",
+            "let",
+            "let",
+            "**Mow**",
+            "mowed",
+            "mown R"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Lie (recline)**",
+            "lay",
+            "lain",
+            "**Pass**",
+            "*past* R",
+            "*past*"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Light**",
+            "lit R",
+            "lit R",
+            "**Pay**",
+            "paid",
+            "paid"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Load**",
+            "loaded",
+            "laden R",
+            "**Pen (inclose)**",
+            "pent R",
+            "pent R"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Appendix — Harvey’s List, Plead to Run",
+      "columns": [
+        "",
+        "",
+        "Present",
+        "Past",
+        "Participle",
+        "Present",
+        "Past",
+        "Participle"
+      ],
+      "widths": [
+        0.01,
+        0.01,
+        2.3,
+        1.75,
+        1.95,
+        2.3,
+        1.75,
+        1.95
+      ],
+      "rows": [
+        {
+          "cells": [
+            "",
+            "**Plead**",
+            "plead R",
+            "plead R",
+            "**Rid**",
+            "rid",
+            "rid"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "",
+            "pled",
+            "pled",
+            "**Ride**",
+            "rode",
+            "ridden"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Put**",
+            "put",
+            "put",
+            "",
+            "",
+            "*rode*"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Quit**",
+            "quit R",
+            "quit R",
+            "**Ring**",
+            "rang",
+            "rung"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Rap**",
+            "*rapt* R",
+            "*rapt* R",
+            "",
+            "*rung*",
+            ""
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Read**",
+            "read",
+            "read",
+            "**Rise**",
+            "rose",
+            "risen"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Reave**",
+            "reft",
+            "reft",
+            "**Rive**",
+            "rived",
+            "riven R"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Rend**",
+            "rent",
+            "rent",
+            "**Run**",
+            "ran",
+            "run"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Appendix — Harvey’s List, Saw to Shred",
+      "columns": [
+        "",
+        "",
+        "Present",
+        "Past",
+        "Participle",
+        "Present",
+        "Past",
+        "Participle"
+      ],
+      "widths": [
+        0.01,
+        0.01,
+        2.3,
+        1.75,
+        1.95,
+        2.3,
+        1.75,
+        1.95
+      ],
+      "rows": [
+        {
+          "cells": [
+            "",
+            "**Saw**",
+            "sawed",
+            "sawn R",
+            "**Shave**",
+            "shaved",
+            "shaven R"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Say**",
+            "said",
+            "said",
+            "**Shear**",
+            "*shore* R",
+            "shorn R"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**See**",
+            "saw",
+            "seen",
+            "**Shed**",
+            "shed",
+            "shed"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Seek**",
+            "sought",
+            "sought",
+            "**Shine**",
+            "shone R",
+            "shone R"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Set**",
+            "set",
+            "set",
+            "**Shoe**",
+            "shod",
+            "shod"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Seethe**",
+            "*sod* R",
+            "*sodden* R",
+            "**Shoot**",
+            "shot",
+            "shot"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Shake**",
+            "shook",
+            "shaken",
+            "**Show**",
+            "showed",
+            "shown"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Shape**",
+            "shaped",
+            "*shapen* R",
+            "**Shred**",
+            "shred",
+            "shred"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Appendix — Harvey’s List, Shut to Speak",
+      "columns": [
+        "",
+        "",
+        "Present",
+        "Past",
+        "Participle",
+        "Present",
+        "Past",
+        "Participle"
+      ],
+      "widths": [
+        0.01,
+        0.01,
+        2.3,
+        1.75,
+        1.95,
+        2.3,
+        1.75,
+        1.95
+      ],
+      "rows": [
+        {
+          "cells": [
+            "",
+            "**Shut**",
+            "shut",
+            "shut",
+            "**Sling**",
+            "slung",
+            "slung"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Sing**",
+            "sang",
+            "sung",
+            "**Slink**",
+            "slunk",
+            "slunk"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "",
+            "*sung*",
+            "",
+            "**Slit**",
+            "slit R",
+            "slit R"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Sink**",
+            "sank",
+            "sunk",
+            "**Smell**",
+            "smelt R",
+            "smelt R"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "",
+            "*sunk*",
+            "",
+            "**Smite**",
+            "smote",
+            "smitten"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Sit**",
+            "sat",
+            "sat",
+            "",
+            "",
+            "*smit*"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Slay**",
+            "slew",
+            "slain",
+            "**Sow (scatter)**",
+            "sowed",
+            "sown R"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Sleep**",
+            "slept",
+            "slept",
+            "**Speak**",
+            "spoke",
+            "spoken"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Appendix — Harvey’s List, Speed to Stay",
+      "columns": [
+        "",
+        "",
+        "Present",
+        "Past",
+        "Participle",
+        "Present",
+        "Past",
+        "Participle"
+      ],
+      "widths": [
+        0.01,
+        0.01,
+        2.3,
+        1.75,
+        1.95,
+        2.3,
+        1.75,
+        1.95
+      ],
+      "rows": [
+        {
+          "cells": [
+            "",
+            "**Speed**",
+            "sped R",
+            "sped R",
+            "**Split**",
+            "split R",
+            "split R"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Spell**",
+            "spelt R",
+            "spelt R",
+            "**Spoil**",
+            "spoilt R",
+            "spoilt R"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Spend**",
+            "spent",
+            "spent",
+            "**Spread**",
+            "spread",
+            "spread"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Spill**",
+            "spilt R",
+            "spilt R",
+            "**Spring**",
+            "sprang",
+            "sprung"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Spin**",
+            "spun",
+            "spun",
+            "",
+            "*sprung*",
+            ""
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "",
+            "*span*",
+            "",
+            "**Stand**",
+            "stood",
+            "stood"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Spit**",
+            "spit",
+            "spit",
+            "**Stave**",
+            "stove R",
+            "stove R"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "",
+            "spat",
+            "*spitten*",
+            "**Stay**",
+            "*staid* R",
+            "*staid* R"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Appendix — Harvey’s List, Steal to Swell",
+      "columns": [
+        "",
+        "",
+        "Present",
+        "Past",
+        "Participle",
+        "Present",
+        "Past",
+        "Participle"
+      ],
+      "widths": [
+        0.01,
+        0.01,
+        2.3,
+        1.75,
+        1.95,
+        2.3,
+        1.75,
+        1.95
+      ],
+      "rows": [
+        {
+          "cells": [
+            "",
+            "**Steal**",
+            "stole",
+            "stolen",
+            "**Strive**",
+            "strove",
+            "striven"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Stick**",
+            "stuck",
+            "stuck",
+            "**Strow**",
+            "strowed",
+            "strowed"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Sting**",
+            "stung",
+            "stung",
+            "",
+            "",
+            "strown"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Stride**",
+            "*strid*",
+            "*strid*",
+            "**Swear**",
+            "swore",
+            "sworn"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "",
+            "strode",
+            "stridden",
+            "",
+            "*sware*",
+            ""
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Strike**",
+            "struck",
+            "struck",
+            "**Sweat**",
+            "sweat R",
+            "sweat R"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "",
+            "",
+            "stricken",
+            "**Sweep**",
+            "swept",
+            "swept"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**String**",
+            "strung",
+            "strung",
+            "**Swell**",
+            "swelled",
+            "swollen R"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Appendix — Harvey’s List, Swim to Wear",
+      "columns": [
+        "",
+        "",
+        "Present",
+        "Past",
+        "Participle",
+        "Present",
+        "Past",
+        "Participle"
+      ],
+      "widths": [
+        0.01,
+        0.01,
+        2.3,
+        1.75,
+        1.95,
+        2.3,
+        1.75,
+        1.95
+      ],
+      "rows": [
+        {
+          "cells": [
+            "",
+            "**Swim**",
+            "swam",
+            "swum",
+            "**Thrive**",
+            "throve R",
+            "thriven R"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "",
+            "*swum*",
+            "",
+            "**Throw**",
+            "threw",
+            "thrown"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Swing**",
+            "swung",
+            "swung",
+            "**Thrust**",
+            "thrust",
+            "thrust"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Take**",
+            "took",
+            "taken",
+            "**Tread**",
+            "trod",
+            "trodden"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Teach**",
+            "taught",
+            "taught",
+            "",
+            "",
+            "*trod*"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Tear**",
+            "tore",
+            "torn",
+            "**Wake**",
+            "woke R",
+            "woke R"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Tell**",
+            "told",
+            "told",
+            "**Wax**",
+            "waxed",
+            "waxen R"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Think**",
+            "thought",
+            "thought",
+            "**Wear**",
+            "wore",
+            "worn"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Appendix — Harvey’s List, Weave to Write",
+      "columns": [
+        "",
+        "",
+        "Present",
+        "Past",
+        "Participle",
+        "Present",
+        "Past",
+        "Participle"
+      ],
+      "widths": [
+        0.01,
+        0.01,
+        2.3,
+        1.75,
+        1.95,
+        2.3,
+        1.75,
+        1.95
+      ],
+      "rows": [
+        {
+          "cells": [
+            "",
+            "**Weave**",
+            "wove R",
+            "woven R",
+            "**Wring**",
+            "wrung",
+            "wrung"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Wed**",
+            "wed R",
+            "wed R",
+            "**Write**",
+            "wrote",
+            "written"
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Weep**",
+            "wept",
+            "wept",
+            "",
+            "",
+            ""
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Wet**",
+            "wet R",
+            "wet R",
+            "",
+            "",
+            ""
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Whet**",
+            "whet R",
+            "whet R",
+            "",
+            "",
+            ""
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Win**",
+            "won",
+            "won",
+            "",
+            "",
+            ""
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Wind**",
+            "wound",
+            "wound",
+            "",
+            "",
+            ""
+          ]
+        },
+        {
+          "cells": [
+            "",
+            "**Work**",
+            "wrought R",
+            "wrought R",
+            "",
+            "",
+            ""
+          ]
+        }
       ]
     }
   ]
