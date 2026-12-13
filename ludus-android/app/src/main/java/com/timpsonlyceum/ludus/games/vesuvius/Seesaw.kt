@@ -476,6 +476,9 @@ private fun SeesawPlay(model: SeesawModel) {
             } else if (model.hover != null) model.hover = null
         }
 
+        // The drag below is installed once: it must use this round's peg spacing (gap), not round 1's.
+        val pegAtNow = androidx.compose.runtime.rememberUpdatedState<(Offset) -> Int?> { pegAt(it) }
+        val setDragNow = androidx.compose.runtime.rememberUpdatedState<(Pair<Int, Offset>?) -> Unit> { setDrag(it) }
         Box(
             Modifier.fillMaxSize().pointerInput(Unit) {
                 // Bench weights: drag one onto a peg, or tap to select it (then tap a peg).
@@ -494,12 +497,12 @@ private fun SeesawPlay(model: SeesawModel) {
                         val c = e.changes.firstOrNull { it.id == down.id } ?: break
                         last = c.position / k
                         if (!c.pressed) break
-                        if (model.stage == SeesawModel.Stage.waiting && !used() && hypot(last.x - p0.x, last.y - p0.y) > 6) setDrag(id to last)
+                        if (model.stage == SeesawModel.Stage.waiting && !used() && hypot(last.x - p0.x, last.y - p0.y) > 6) setDragNow.value(id to last)
                     }
-                    setDrag(null)
+                    setDragNow.value(null)
                     if (model.stage != SeesawModel.Stage.waiting || used()) return@awaitEachGesture
                     if (hypot(last.x - p0.x, last.y - p0.y) < 8) { model.selected = id; Sfx.play(SfxKind.tick); return@awaitEachGesture }
-                    val p = pegAt(last)
+                    val p = pegAtNow.value(last)
                     if (p != null && model.isFree(p)) model.place(id, p)
                 }
             },

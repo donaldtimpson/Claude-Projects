@@ -111,7 +111,7 @@ fun Modifier.parchment(radius: Float = 18f, tint: Int = 0xf3e2b8): Modifier = th
     }
 
 /** Text with *starred* parts in a mark colour, underlined (`libMarked`); `quoted` sets them as
- *  “word” in italics instead. Use with `BasicText` / `LuText`'s AnnotatedString overload. */
+ *  “word” instead (upright, as iOS draws it in SF Rounded). Use with `BasicText` / `LuText`'s AnnotatedString overload. */
 fun libMarked(s: String, base: Int, mark: Int, quoted: Boolean = false): AnnotatedString = buildAnnotatedString {
     // Kerning off for the whole text: Android measures a line's width (Compose's max intrinsic) run by
     // run, split where the colour changes, but breaks it as one shaped run. Source Serif 4 (opsz 8,
@@ -121,7 +121,8 @@ fun libMarked(s: String, base: Int, mark: Int, quoted: Boolean = false): Annotat
     s.split("*").forEachIndexed { i, part ->
         if (part.isEmpty()) return@forEachIndexed
         if (i % 2 == 1) {
-            if (quoted) withStyle(SpanStyle(color = colorHex(mark), fontStyle = FontStyle.Italic)) { append("“$part”") }
+            // (Swift asks for .italic(), but SF Rounded — the only font it's used with — has no italic: upright.)
+            if (quoted) withStyle(SpanStyle(color = colorHex(mark))) { append("“$part”") }
             else withStyle(SpanStyle(color = colorHex(mark), textDecoration = TextDecoration.Underline)) { append(part) }
         } else withStyle(SpanStyle(color = colorHex(base))) { append(part) }
     }

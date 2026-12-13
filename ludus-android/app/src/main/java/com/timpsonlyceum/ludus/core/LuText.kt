@@ -54,8 +54,10 @@ fun LuText(
     align: TextAlign = TextAlign.Start,
 ) {
     val st = style.copy(color = if (color.isSpecified) color else style.color, textAlign = align)
+    val text = iosBreaks(text)
     if (minimumScaleFactor >= 1f && maxLines <= 1) {
-        BasicText(text = text, modifier = modifier, style = st, maxLines = maxLines, overflow = TextOverflow.Clip, softWrap = false)
+        // SwiftUI truncates the tail ("…") when a line doesn't fit; it never clips mid-glyph.
+        BasicText(text = text, modifier = modifier, style = st, maxLines = maxLines, overflow = TextOverflow.Ellipsis, softWrap = false)
         return
     }
     val measurer = rememberTextMeasurer(cacheSize = 8)
@@ -76,21 +78,25 @@ fun LuText(
                 }
             },
     ) { _, c ->
-        fun measure(k: Float, cons: Constraints = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight)): TextLayoutResult {
+        fun measure(k: Float, overflow: TextOverflow = TextOverflow.Clip,
+                    cons: Constraints = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight)): TextLayoutResult {
             val s = if (k == 1f) st else st.copy(
                 fontSize = st.fontSize * k,
                 letterSpacing = if (st.letterSpacing.isSpecified) st.letterSpacing * k else st.letterSpacing,
             )
-            return measurer.measure(AnnotatedString(text), s, overflow = TextOverflow.Clip, softWrap = maxLines > 1,
+            return measurer.measure(AnnotatedString(text), s, overflow = overflow, softWrap = maxLines > 1,
                 maxLines = maxLines, constraints = cons)
         }
+        fun overflows(r: TextLayoutResult) = r.didOverflowWidth || r.didOverflowHeight || r.hasVisualOverflow
         var k = 1f
         var r = measure(k)
-        while (minimumScaleFactor < 1f && (r.didOverflowWidth || r.didOverflowHeight || r.hasVisualOverflow) && k > minimumScaleFactor) {
+        while (minimumScaleFactor < 1f && overflows(r) && k > minimumScaleFactor) {
             k = maxOf(minimumScaleFactor, k - 0.04f)
             r = measure(k)
         }
-        val w = ceil(r.size.width.toFloat()).toInt().coerceIn(c.minWidth, c.maxWidth)
+        // Still too big at the smallest scale: SwiftUI truncates the tail with "…" (never a clip).
+        if (overflows(r)) r = measure(k, TextOverflow.Ellipsis)
+        var w = ceil(r.size.width.toFloat()).toInt().coerceIn(c.minWidth, c.maxWidth)
         val h = ceil(r.size.height.toFloat()).toInt().coerceIn(c.minHeight, c.maxHeight)
         var dx = 0f
         if (maxLines > 1 && c.hasBoundedWidth) {
@@ -100,9 +106,18 @@ fun LuText(
                     letterSpacing = if (st.letterSpacing.isSpecified) st.letterSpacing * k else st.letterSpacing)
                 val r2 = measurer.measure(AnnotatedString(pushed), s2, overflow = TextOverflow.Clip, softWrap = true,
                     maxLines = maxLines, constraints = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight))
-                if (pushOutFits(r, r2, c.maxWidth)) {
-                    r = r2
-                    dx = (w - r2.size.width) * alignFactor(align)   // laid out only as wide as its lines
+                if (pushOutFits(r, r2, c.maxWidth)) r = r2
+            }
+            // A wrapped SwiftUI Text is as wide as its longest line (Compose's paragraph is the full
+            // width): report the lines' own width, so a card that hugs its text hugs it as on iOS.
+            if (r.lineCount > 1) {
+                var l = Float.MAX_VALUE
+                var rt = -Float.MAX_VALUE
+                for (i in 0 until r.lineCount) { l = minOf(l, r.getLineLeft(i)); rt = maxOf(rt, r.getLineRight(i)) }
+                if (rt > l) {
+                    val tight = rt - l
+                    w = ceil(tight).toInt().coerceIn(c.minWidth, c.maxWidth)
+                    dx = -l + (w - tight) * alignFactor(align)
                 }
             }
         }
@@ -112,6 +127,14 @@ fun LuText(
         layout(w, h, mapOf(FirstBaseline to r.firstBaseline.roundToInt(), LastBaseline to r.lastBaseline.roundToInt())) {}
     }
 }
+
+/**
+ * Break opportunities iOS doesn't take: CoreText never starts a line with a spaced dash ("alone — then"
+ * wraps as "alone —" / "then", where ICU would put "— then" on the new line). The space before a dash
+ * becomes a no-break space (same width), so the dash stays with the word before it.
+ */
+fun iosBreaks(s: String): String =
+    if (s.indexOf(" —") < 0 && s.indexOf(" –") < 0) s else s.replace(" —", "\u00A0—").replace(" –", "\u00A0–")
 
 private fun alignFactor(a: TextAlign): Float = when (a) {
     TextAlign.Center -> 0.5f
@@ -165,8 +188,9 @@ fun noOrphanWidth(text: String, r: TextLayoutResult): Int? {
 }
 
 /** [TextMeasurer.measure] with iOS's line breaking (see [noOrphanText]) — for text drawn in a canvas. */
-fun TextMeasurer.luLayoutText(text: String, style: TextStyle, constraints: Constraints, maxLines: Int = Int.MAX_VALUE,
+fun TextMeasurer.luLayoutText(text0: String, style: TextStyle, constraints: Constraints, maxLines: Int = Int.MAX_VALUE,
                               density: androidx.compose.ui.unit.Density? = null): TextLayoutResult {
+    val text = iosBreaks(text0)
     fun m(t: String) = if (density != null)
         measure(AnnotatedString(t), style, maxLines = maxLines, constraints = constraints, density = density)
     else measure(AnnotatedString(t), style, maxLines = maxLines, constraints = constraints)

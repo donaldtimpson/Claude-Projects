@@ -565,12 +565,14 @@ private class FlagFrenzyModel : ArcadeModel(GameID.flagFrenzy.rawValue) {
         for (f in floaters) {
             val a = min(1f, max(0f, f.life))
             val style = luFont(20f).copy(color = colorHex(f.hex))
-            val m = LHFlags.measure(measurer, f.text, style)
+            // One layout sizes the pill AND is drawn in it: the tag can never outgrow its pill.
+            val lay = LHFlags.layout(measurer, f.text, style)
+            val m = Size(lay.size.width.toFloat(), lay.size.height.toFloat())
             val half = m.width / 2 + 10
             val p = Offset(min(max(f.x, half), area.width - half), f.y)
             drawRoundRect(Color.Black.opacity(0.45f), Offset(p.x - half, p.y - m.height / 2 - 4), Size(half * 2, m.height + 8),
                 CornerRadius(10f), alpha = a)
-            LHFlags.drawText(this, measurer, f.text, style, p, alpha = a)
+            LHFlags.drawLayout(this, lay, f.text, p, alpha = a)
         }
     }
 

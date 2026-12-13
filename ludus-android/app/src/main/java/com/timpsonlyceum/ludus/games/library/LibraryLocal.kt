@@ -90,10 +90,14 @@ internal fun LibRich(
         if (maxLines == 1) {
             // One line: shrink the natural width into the box.
             val natural = measurer.measure(text, st, softWrap = false, maxLines = 1)
+            r = natural
             if (c.hasBoundedWidth && natural.size.width > c.maxWidth) {
                 k = max(minimumScaleFactor, c.maxWidth.toFloat() / natural.size.width)
+                // Still too wide at the smallest scale: SwiftUI truncates the tail ("…").
+                if (natural.size.width * k > c.maxWidth + 0.5f)
+                    r = measurer.measure(text, st, overflow = TextOverflow.Ellipsis, softWrap = false, maxLines = 1,
+                        constraints = Constraints(maxWidth = (c.maxWidth / k).toInt()))
             }
-            r = natural
         } else {
             // Several lines: lay out at a wider measure (width / k) until it fits the line count.
             while ((r.didOverflowHeight || r.hasVisualOverflow || r.lineCount > maxLines || (r.didOverflowWidth)) && k > minimumScaleFactor && c.hasBoundedWidth) {
