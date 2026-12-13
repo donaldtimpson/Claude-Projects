@@ -7,9 +7,9 @@ import com.timpsonlyceum.ludus.games.GameScreen
 // nothing else edits it. Each entry is `GameID.x to { onClose -> MyGameView(onClose) }`; a game
 // left out shows the "not ported yet" placeholder (games/GameRegistry.kt).
 val colosseumGames: Map<GameID, GameScreen> = mapOf(
-    // TODO: GameID.whereLeo to { onClose -> WhereLeoView(onClose) },
-    // TODO: GameID.mosaicMender to { onClose -> MosaicMenderView(onClose) },
-    // TODO: GameID.chariotCode to { onClose -> ChariotCodeView(onClose) },
-    // TODO: GameID.portaCustos to { onClose -> PortaCustosView(onClose) },
-    // TODO: GameID.torches to { onClose -> ArenaSeatingView(onClose) },   // was Torches (id kept for laurels)
+    GameID.whereLeo to { onClose -> WhereLeoView(onClose) },
+    GameID.mosaicMender to { onClose -> MosaicMenderView(onClose) },
+    GameID.chariotCode to { onClose -> ChariotCodeView(onClose) },
+    GameID.portaCustos to { onClose -> PortaCustosView(onClose) },
+    GameID.torches to { onClose -> ArenaSeatingView(onClose) },   // was Torches (id kept for laurels)
 )
