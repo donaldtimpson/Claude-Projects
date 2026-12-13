@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.Role
@@ -532,3 +533,45 @@ internal fun Rect.grow(d: Float): Rect = Rect(left - d, top - d, right + d, bott
 
 /** Draw a list of pieces, each translated (points scope) — tiny helper. */
 internal inline fun DrawScope.at(o: Offset, block: DrawScope.() -> Unit) = translate(o.x, o.y, block)
+
+/** SwiftUI `ViewThatFits(in: .horizontal)`: the first option whose natural width fits. */
+@Composable
+internal fun ViewThatFitsH(vararg options: @Composable () -> Unit) {
+    androidx.compose.ui.layout.SubcomposeLayout { c ->
+        var chosen: androidx.compose.ui.layout.Placeable? = null
+        for ((i, o) in options.withIndex()) {
+            val ms = subcompose(i, o)
+            val free = ms.map { it.measure(androidx.compose.ui.unit.Constraints()) }
+            val w = free.maxOfOrNull { it.width } ?: 0
+            if (w <= c.maxWidth || i == options.size - 1) {
+                chosen = if (w <= c.maxWidth) free.firstOrNull() else subcompose("fit$i", o).firstOrNull()?.measure(c.copy(minWidth = 0))
+                break
+            }
+        }
+        val p = chosen
+        val w = (p?.width ?: 0).coerceIn(c.minWidth, c.maxWidth)
+        val h = (p?.height ?: 0).coerceIn(c.minHeight, c.maxHeight)
+        layout(w, h) { p?.place((w - p.width) / 2, (h - p.height) / 2) }
+    }
+}
+
+/** Negative padding at the bottom (SwiftUI `.padding(.bottom, -n)`): the view reports `n` points
+ *  less height, so what follows overlaps its bottom. */
+internal fun Modifier.negativeBottom(n: Float): Modifier = this.layout { m, c ->
+    val p = m.measure(c)
+    val cut = (n * density).toInt()
+    layout(p.width, (p.height - cut).coerceAtLeast(0)) { p.place(0, 0) }
+}
+
+/** A child laid out at its own height that reports no height to its parent (SwiftUI `.overlay`). */
+internal fun Modifier.overlayHeight(): Modifier = this.layout { m, c ->
+    val p = m.measure(c.copy(minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
+    layout(p.width, 0) { p.place(0, 0) }
+}
+
+/** A patience bar's fill (1 → 0) at time `now` (Main.now() seconds); full until the clock starts. */
+internal fun patienceLeft(deadline: Double?, patience: Double, now: Double): Float {
+    if (patience <= 0) return 0f
+    val left = if (deadline == null) patience else max(0.0, deadline - now)
+    return (left / patience).toFloat()
+}

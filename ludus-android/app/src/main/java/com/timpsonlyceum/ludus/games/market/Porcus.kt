@@ -555,11 +555,6 @@ fun PorcusView(onClose: () -> Unit) {
     DisposableEffect(Unit) { onDispose { LibraryVoice.stop() } }
 }
 
-/** A child laid out at its own height that reports no height to its parent (SwiftUI `.overlay`). */
-private fun Modifier.overlayHeight(): Modifier = layout { m, c ->
-    val p = m.measure(c.copy(minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
-    layout(p.width, 0) { p.place(0, 0) }
-}
 
 @Composable
 private fun PorcusPlay(model: PorcusModel) {
