@@ -479,7 +479,7 @@ private fun HowToSteps(steps: List<HowTo>, modifier: Modifier = Modifier, lit: I
             ) {
                 val d = if (big) 54f else 44f
                 Box(Modifier.size(d.dp).drawBehind { drawCircle(Color.White.opacity(if (on) 0.22f else 0.1f)) }, contentAlignment = Alignment.Center) {
-                    LuText(h.icon, sysFont(if (big) 32f else 26f))
+                    if (h.icon == "🎼") ScoreEmoji(if (big) 32f else 26f) else LuText(h.icon, sysFont(if (big) 32f else 26f))
                 }
                 LuText(h.text, luFont(if (big) 19f else 17f, FontWeight.Bold), colorHex(Lu.ink), Modifier.weight(1f))
             }
@@ -615,19 +615,19 @@ fun ArcadeIntroView(
                     }
                 }
             } else {
-                Column(Modifier.fillMaxSize().padding(start = 18.dp, end = 18.dp, top = 4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                // SwiftUI's VStack(spacing: 14) { bar; Spacer; title; steps; goal; start; Spacer; play }: when
+                // it's short of height, the title (lineLimit 2, minimumScaleFactor 0.6) is what gives —
+                // it shrinks, to one line if need be — so the title gets only the height the rest leaves.
+                IntroStack(Modifier.fillMaxSize().padding(start = 18.dp, end = 18.dp, top = 4.dp), gap = 14f) {
                     Row(Modifier.fillMaxWidth()) {
                         LudusCloseButton(onClick = onClose)
                         Spacer(Modifier.weight(1f))
                         SayAgainButton { speak() }
                     }
-                    Spacer(Modifier.weight(1f))
-                    title(64f, 32f)
+                    Box(contentAlignment = Alignment.Center) { title(64f, 32f) }
                     HowToSteps(spec.howTo, Modifier.luGlass(18.dp).padding(12.dp), lit)
-                    goalPanel()
-                    startRow()
-                    Spacer(Modifier.weight(1f))
+                    Box(contentAlignment = Alignment.Center) { goalPanel() }
+                    Box(contentAlignment = Alignment.Center) { startRow() }
                     Box(Modifier.padding(bottom = 8.dp)) { playButton() }
                 }
             }
@@ -711,6 +711,44 @@ fun PlayDisc(modifier: Modifier = Modifier, size: Float = 76f, label: String = "
     }
 }
 
+/**
+ * The portrait intro card's column (children: bar, title, steps, goal, start row, play), laid out as
+ * SwiftUI's VStack with a Spacer before the title and one before PLAY: every child but the title is
+ * measured first, the title gets the height left (so it shrinks rather than pushing the rest off), and
+ * the spare height is split between the two spacers. An empty child (no start row) takes no gap.
+ */
+@Composable
+private fun IntroStack(modifier: Modifier, gap: Float, content: @Composable () -> Unit) {
+    androidx.compose.ui.layout.Layout(content, modifier) { ms, c ->
+        val g = (gap * density).toInt()
+        val loose = c.copy(minWidth = 0, minHeight = 0)
+        val p = arrayOfNulls<androidx.compose.ui.layout.Placeable>(ms.size)
+        for (i in ms.indices) if (i != 1) p[i] = ms[i].measure(loose)
+        fun gaps(): Int {
+            // spacing between the visible children and the two spacers (bar | sp | title … start | sp | play)
+            val visible = p.indices.count { it == 1 || (p[it]?.height ?: 0) > 0 }
+            return (visible + 2 - 1) * g
+        }
+        val fixed = p.indices.filter { it != 1 }.sumOf { p[it]!!.height }
+        val titleMax = (c.maxHeight - fixed - gaps()).coerceAtLeast(0)
+        p[1] = ms[1].measure(loose.copy(maxHeight = titleMax))
+        val free = (c.maxHeight - fixed - p[1]!!.height - gaps()).coerceAtLeast(0)
+        layout(c.maxWidth, c.maxHeight) {
+            var y = 0
+            fun put(i: Int) {
+                val q = p[i]!!
+                q.place((c.maxWidth - q.width) / 2, y)
+                y += q.height + g
+            }
+            put(0)
+            y += free / 2 + g          // the first spacer
+            for (i in 1..4) if (i == 1 || p[i]!!.height > 0) put(i)
+            y += free - free / 2 + g   // the second spacer
+            put(5)
+        }
+    }
+}
+
 // MARK: 3-2-1
 
 @Composable
@@ -725,7 +763,8 @@ fun CountdownView(n: Int, beat: Int = 0, onClose: () -> Unit, onHelp: () -> Unit
             targetState = n,
             transitionSpec = {
                 (fadeIn(swiftSpring(0.3, 0.6)) + androidx.compose.animation.scaleIn(swiftSpring(0.3, 0.6), 1.8f)) togetherWith
-                    (fadeOut(swiftSpring(0.3, 0.6)) + androidx.compose.animation.scaleOut(swiftSpring(0.3, 0.6), 1.8f))
+                    (fadeOut(swiftSpring(0.3, 0.6)) + androidx.compose.animation.scaleOut(swiftSpring(0.3, 0.6), 1.8f)) using
+                    androidx.compose.animation.SizeTransform(clip = false)   // "1" → "Go!": never cut the wider word mid-grow
             },
             label = "countdown",
         ) { v ->
@@ -795,7 +834,7 @@ fun LaurelMoment(spec: GameSpec, medal: Medal, goal: GameGoal, maxWidth: Float, 
         Column(
             Modifier
                 .padding(horizontal = 16.dp)
-                .widthIn(max = maxWidth.dp)
+                .widthIn(max = maxWidth.dp).fillMaxWidth()   // SwiftUI .frame(maxWidth:) fills up to it
                 .shellPanel()
                 .padding(vertical = 20.dp, horizontal = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -807,6 +846,8 @@ fun LaurelMoment(spec: GameSpec, medal: Medal, goal: GameGoal, maxWidth: Float, 
                     scaleX = s; scaleY = s
                     rotationZ = -25f * (1 - v)
                     alpha = (0.2f + 0.8f * v).coerceIn(0f, 1f)
+                    // fade without an offscreen layer: that layer is the medal's box, and would cut its glow square
+                    compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
                 }, size = 96f)
             }
             LuText(medal.title.uppercase(), luFont(14f, Heavy).tracking(3f), colorHex(medal.hex))
@@ -873,7 +914,9 @@ fun Modifier.shellPanel(): Modifier = this
     .drawBehind {
         val r = CornerRadius(28.dp.toPx())
         drawRoundRect(com.timpsonlyceum.ludus.core.GlassMaterial, cornerRadius = r)
-        drawRoundRect(colorHex(Lu.ground).opacity(0.78f), cornerRadius = r)
+        // iOS: ultraThinMaterial (a blur: nothing behind stays legible) + ground at 0.78. With no backdrop
+        // blur here, the ground goes on at 0.9 — the same colour as iOS's panel, and no crisp text behind.
+        drawRoundRect(colorHex(Lu.ground).opacity(0.9f), cornerRadius = r)
         val w = 1.5.dp.toPx()
         drawRoundRect(colorHex(Lu.goldLine), Offset(w / 2, w / 2), Size(size.width - w, size.height - w), CornerRadius(r.x - w / 2), style = Stroke(w))
     }
@@ -997,7 +1040,7 @@ fun ArcadeOverView(
         Column(
             Modifier
                 .padding(horizontal = 16.dp)
-                .widthIn(max = maxWidth.dp)
+                .widthIn(max = maxWidth.dp).fillMaxWidth()   // SwiftUI .frame(maxWidth:) fills up to it
                 .shellPanel()
                 .padding(vertical = 22.dp, horizontal = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -1070,7 +1113,7 @@ fun ArcadePauseView(spec: GameSpec, model: ArcadeModel, maxWidth: Float, speakHo
         Column(
             Modifier
                 .padding(horizontal = 16.dp)
-                .widthIn(max = maxWidth.dp)
+                .widthIn(max = maxWidth.dp).fillMaxWidth()   // SwiftUI .frame(maxWidth:) fills up to it
                 .shellPanel()
                 .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp),

@@ -34,6 +34,10 @@ final class Router: ObservableObject {
     @Published var review = NavigationPath()
     @Published var drills = NavigationPath()
     @Published var progress = NavigationPath()
+    /// Bumped by every link. A drill runs in a full-screen cover above the tabs, so
+    /// screens that present one close it when this changes; otherwise the link's
+    /// screen opened underneath and the drill stayed on top (Android closes it).
+    @Published private(set) var linkCount = 0
 
     /// Opens a link to the site or the app's own scheme, mirroring the web's paths:
     ///   /courses/{id}, /courses/{id}/{videoId}, /courses/{id}/problems/{psId},
@@ -44,6 +48,7 @@ final class Router: ObservableObject {
         var parts = url.pathComponents.filter { $0 != "/" }
         if url.scheme == "lyceum", let host = url.host() { parts.insert(host, at: 0) }
         guard let head = parts.first else { return }
+        linkCount += 1
 
         switch head {
         case "courses":
@@ -69,10 +74,15 @@ final class Router: ObservableObject {
             }
             tab = .progress
             progress = path
+        // Like every other link (and Android's DeepLinks.follow), these land on the
+        // tab's root: a link to Drills opened from inside a category used to leave
+        // you in that category.
         case "review":
             tab = .review
+            review = NavigationPath()
         case "drills":
             tab = .drills
+            drills = NavigationPath()
         case "leaderboard":
             var path = NavigationPath()
             path.append(LeaderboardRoute())
@@ -97,6 +107,9 @@ final class Router: ObservableObject {
 
 struct LeaderboardRoute: Hashable {}
 struct CourseMapRoute: Hashable {}
+/// A value route (not a destination closure) so the stack path holds it and a
+/// lyceum:// link can pop it like any other screen.
+struct AchievementsRoute: Hashable { let badges: [Badge] }
 
 extension View {
     /// Registers every route the app can push. Apply once at the root of each tab's stack.
@@ -125,5 +138,6 @@ extension View {
             .navigationDestination(for: ScholarRoute.self) { ScholarProfileView(handle: $0.handle) }
             .navigationDestination(for: CourseMapRoute.self) { _ in CourseMapView() }
             .navigationDestination(for: SettingsRoute.self) { _ in SettingsView() }
+            .navigationDestination(for: AchievementsRoute.self) { AchievementsView(badges: $0.badges) }
     }
 }

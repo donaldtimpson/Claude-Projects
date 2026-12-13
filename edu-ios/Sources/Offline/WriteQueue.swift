@@ -44,7 +44,7 @@ final class WriteQueueManager: ObservableObject {
             let result: WriteResult = try await APIClient.shared.post(path, body: body)
             Celebrations.shared.celebrate(result.badges)
             return result
-        } catch let e as APIError where e.status >= 400 && e.status < 500 && e.status != 429 {
+        } catch let e as APIError where Self.isPermanent(e) {
             return nil // permanent client error — nothing to retry
         } catch {
             enqueue(path: path, body: body, clientId: clientId)
@@ -71,7 +71,7 @@ final class WriteQueueManager: ObservableObject {
             do {
                 try await APIClient.shared.postRaw(item.path, jsonBody: bodyData)
                 context.delete(item)
-            } catch let e as APIError where e.status >= 400 && e.status < 500 && e.status != 429 {
+            } catch let e as APIError where Self.isPermanent(e) {
                 context.delete(item) // permanent — drop
             } catch {
                 // transient — keep for the next flush
@@ -84,6 +84,14 @@ final class WriteQueueManager: ObservableObject {
     // Drop every queued write. Used when an account is deleted: unsent progress
     // belongs to an account that no longer exists, and replaying it under the next
     // sign-in on this device would attribute it to the wrong student.
+    // A 4xx is permanent (a replay can't fix it), except 429 and 401. A 401 means the
+    // session couldn't be renewed just then (an expired access token whose refresh hit
+    // a network still coming back); the write itself is fine and goes through once the
+    // student is signed in again. Dropping it silently lost progress made offline.
+    private static func isPermanent(_ e: APIError) -> Bool {
+        e.status >= 400 && e.status < 500 && e.status != 429 && e.status != 401
+    }
+
     func purgeAll() {
         try? context.delete(model: QueuedWrite.self)
         try? context.save()

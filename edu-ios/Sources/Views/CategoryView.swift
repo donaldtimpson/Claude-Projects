@@ -24,7 +24,7 @@ struct CategoryView: View {
         } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    CoverHero(imageURL: AppConfig.assetURL("/categories/\(category.slug).png")?.absoluteString, overlap: 0) {
+                    CoverHero(imageURL: AppConfig.categoryImageURL(category.slug)?.absoluteString, overlap: 0) {
                         VStack(alignment: .leading, spacing: 6) {
                             GiltEyebrow("Category")
                             Text(category.name).font(.serif(30, .bold, relativeTo: .largeTitle))

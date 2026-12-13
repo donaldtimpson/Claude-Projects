@@ -140,7 +140,7 @@ struct SessionView: View {
         case .draw: return DrawLibrary.next(for: progress)
         case .drawWord(let names):
             let pics = names.compactMap(DrawLibrary.find)
-            return pics.first { !progress.drawings.contains($0.name) } ?? pics.randomElement() ?? DrawLibrary.next(for: progress)
+            return pics.first { !progress.drawings.contains($0.name) } ?? pics.dealtElement("session.draw") ?? DrawLibrary.next(for: progress)
         default: return nil
         }
     }
@@ -216,7 +216,7 @@ struct StickerReward: View {
         .onAppear {
             Voice.shared.celebrate()
             let fresh = Self.pool.filter { !progress.stickers.contains($0) }
-            offer = Array((fresh.count >= 3 ? fresh : Self.pool).shuffled().prefix(3))
+            offer = Array((fresh.count >= 3 ? fresh : Self.pool).dealt("stickers").prefix(3))
         }
     }
 

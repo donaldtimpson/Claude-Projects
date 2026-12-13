@@ -320,11 +320,15 @@ struct MCQCard: View {
         VStack(alignment: .leading, spacing: 16) {
             if let progressFraction { QuizProgressBar(fraction: progressFraction) }
 
-            Text(progress)
-                .font(.ui(14, .medium))
-                .monospacedDigit()
-                .foregroundStyle(Theme.inkSoft)
-                .frame(maxWidth: .infinity, alignment: .center)
+            // Course review passes no counter; an empty Text would still take a row
+            // and two gaps between the bar and the question.
+            if !progress.isEmpty {
+                Text(progress)
+                    .font(.ui(14, .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.inkSoft)
+                    .frame(maxWidth: .infinity, alignment: .center)
+            }
 
             if prompt.contains("$") {
                 MathWebView(markdown: prompt, height: $promptHeight).frame(height: promptHeight)

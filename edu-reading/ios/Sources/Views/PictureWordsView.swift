@@ -105,7 +105,7 @@ struct PictureWordsView: View {
         // Freshest-first queue within each deck, then deal round-robin across decks.
         var queues: [[String]] = decks.map { d in
             c.words(in: d).map(\.word).filter { byWord[$0] != nil }
-                .shuffled().sorted { MixMemory.last($0) < MixMemory.last($1) }
+                .dealt("mix.deck").sorted { MixMemory.last($0) < MixMemory.last($1) }
         }
         var picked: [String] = []
         let deckOrder = Array(queues.indices).sorted {
@@ -116,7 +116,7 @@ struct PictureWordsView: View {
                 picked.append(queues[q].removeFirst())
             }
         }
-        return picked.shuffled().compactMap { w in
+        return picked.dealt("mix").compactMap { w in
             guard let cards = byWord[w], !cards.isEmpty else { return nil }
             return cards[MixMemory.nextVariant(w) % cards.count]
         }
@@ -153,9 +153,14 @@ struct PictureWordsView: View {
         // Dealt in rounds so every word appears once before any word appears twice.
         let byWord = Dictionary(grouping: cards, by: \.word)
         let deepest = byWord.values.map(\.count).max() ?? 1
+        // Words in content order (a Dictionary's own order changes every launch).
+        var seen = Set<String>()
+        let order = cards.map(\.word).filter { seen.insert($0).inserted }
         var out: [Card] = []
         for r in 0..<deepest {
-            out.append(contentsOf: byWord.values.compactMap { r < $0.count ? $0[r] : nil }.shuffled())
+            out.append(contentsOf: order.compactMap { w in
+                byWord[w].flatMap { r < $0.count ? $0[r] : nil }
+            }.dealt("pictures.round"))
         }
         return out
     }

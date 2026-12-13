@@ -210,7 +210,7 @@ struct SpellView: View {
         // endings are left out — "jumping" is a reading word, not a spelling one.
         let order = c.wordLevels
         let spellable = c.words.filter { $0.level != "Endings" && $0.parts != nil && (level == nil || $0.level == level) }
-        pool = shuffledWithin(spellable) { order.firstIndex(of: $0.level) ?? 9 }
+        pool = shuffledWithin(spellable, key: "spell") { order.firstIndex(of: $0.level) ?? 9 }
         setupRound()
     }
 
@@ -236,16 +236,16 @@ struct SpellView: View {
         let isVowel: (Sound) -> Bool = { $0.grapheme.allSatisfy { vowels.contains($0) } }
         var decoys: [Sound] = []
         let n = settings.spellDecoys
-        if n > 0, let v = bank.filter(isVowel).randomElement() { decoys.append(v) }
+        if n > 0, let v = bank.filter(isVowel).dealtElement("spell.vowel") { decoys.append(v) }
         if mine.contains(where: { $0.grapheme.count > 1 }),
-           let d = bank.filter({ $0.grapheme.count > 1 && !isVowel($0) }).randomElement() {
+           let d = bank.filter({ $0.grapheme.count > 1 && !isVowel($0) }).dealtElement("spell.digraph") {
             decoys.append(d)
         }
-        for s in bank.shuffled() where decoys.count < n && !decoys.contains(where: { $0.grapheme == s.grapheme }) {
+        for s in bank.dealt("spell.bank") where decoys.count < n && !decoys.contains(where: { $0.grapheme == s.grapheme }) {
             decoys.append(s)
         }
         tray = (mine + decoys.prefix(max(n, decoys.count > n ? n : decoys.count)))
-            .map { Tile(grapheme: $0.grapheme, phoneme: $0.phoneme) }.shuffled()
+            .map { Tile(grapheme: $0.grapheme, phoneme: $0.phoneme) }.dealt("spell.tray")
         say()
     }
 }

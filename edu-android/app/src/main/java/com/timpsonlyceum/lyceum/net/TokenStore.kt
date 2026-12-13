@@ -1,5 +1,7 @@
 package com.timpsonlyceum.lyceum.net
 
+import com.timpsonlyceum.lyceum.model.AuthUser
+
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.security.crypto.EncryptedSharedPreferences
@@ -18,6 +20,7 @@ object TokenStore {
     private const val FILE = "lyceum_tokens"
     private const val ACCESS = "accessToken"
     private const val REFRESH = "refreshToken"
+    private const val USER = "sessionUser"
 
     private lateinit var prefs: SharedPreferences
 
@@ -46,6 +49,19 @@ object TokenStore {
     }
 
     fun clear() {
-        prefs.edit().remove(ACCESS).remove(REFRESH).apply()
+        prefs.edit().remove(ACCESS).remove(REFRESH).remove(USER).apply()
     }
+
+    /**
+     * The last user /me (or sign-in) confirmed for these tokens. Opening the app with
+     * no connection can't ask /me, and treating that as "signed out" hid Review and
+     * Mark as watched (and their offline queue) from a student who never signed out.
+     */
+    var user: AuthUser?
+        get() = prefs.getString(USER, null)?.let {
+            try { ApiClient.json.decodeFromString(AuthUser.serializer(), it) } catch (e: Exception) { null }
+        }
+        set(value) {
+            if (value != null) prefs.edit().putString(USER, ApiClient.json.encodeToString(AuthUser.serializer(), value)).apply()
+        }
 }

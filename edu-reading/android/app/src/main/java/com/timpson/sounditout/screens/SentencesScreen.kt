@@ -1,5 +1,9 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.core.Dice
+import com.timpson.sounditout.core.dealt
+import com.timpson.sounditout.core.dealtElement
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -36,8 +40,8 @@ fun SentencesScreen(level: Int? = null) {
     // Ramp like Words: shuffle within a level, never across it, so the deck gets
     // harder as it goes. Unleveled sentences sort to the end.
     val pool = remember {
-        if (level != null) c.sentences.filter { it.level == level }.shuffled().take(4)
-        else shuffledWithin(c.sentences) { it.level ?: 99 }
+        if (level != null) c.sentences.filter { it.level == level }.dealt("sentences.level").take(4)
+        else shuffledWithin(c.sentences, "sentences") { it.level ?: 99 }
     }
     val index = remember { mutableStateOf(0) }
 

@@ -107,11 +107,16 @@ actor APIClient {
             req.httpMethod = "POST"
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
             req.httpBody = try? JSONEncoder().encode(["refreshToken": rt])
+            // No answer at all (offline, a network still coming up, a timeout) keeps
+            // the tokens for next time; only the server turning the refresh token down
+            // (a 4xx) ends the session. Clearing on any failure signed the student out
+            // the moment connectivity flickered.
             guard let (data, resp) = try? await URLSession.shared.data(for: req),
-                  let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode),
+                  let http = resp as? HTTPURLResponse else { return false }
+            guard (200..<300).contains(http.statusCode),
                   let pair = try? JSONDecoder().decode(TokenPair.self, from: data)
             else {
-                TokenStore.clear()
+                if (400..<500).contains(http.statusCode) { TokenStore.clear() }
                 return false
             }
             TokenStore.save(access: pair.accessToken, refresh: pair.refreshToken)

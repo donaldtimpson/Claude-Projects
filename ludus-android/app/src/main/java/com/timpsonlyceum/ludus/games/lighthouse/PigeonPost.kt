@@ -722,7 +722,7 @@ private fun PPMapArea(m: PigeonModel, cam: PPCamState, size: Size, onShell: (Rec
                         CustomAccessibilityAction("Send to $c") { m.send(LH.anchor(c), 12 / LH.Camera(camRect, size).scale); true }
                     }
                 }
-                .pointerInput(Unit) {
+                .pointerInput(size) {   // camRect is remembered per size: re-install with the new one
                     detectTapGestures { v ->
                         val c = LH.Camera(camRect, size)
                         m.send(c.map(Offset(v.x / density, v.y / density)), 12 / c.scale)

@@ -96,6 +96,12 @@ struct ReviewView: View {
                             GiltEyebrow("Daily Review")
                             if loading && deck == nil {
                                 ProgressView().tint(Theme.onLeather).padding(.vertical, 22)
+                            } else if deck == nil {
+                                // The deck didn't load (offline): claim nothing about it;
+                                // the card below says what happened.
+                                Text("Your deck")
+                                    .font(.serif(22, .semibold)).foregroundStyle(Theme.onLeather)
+                                    .padding(.vertical, 6)
                             } else if due > 0 {
                                 Text("\(due)")
                                     .font(.ui(58, .bold)).monospacedDigit()

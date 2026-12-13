@@ -52,8 +52,11 @@ private struct RootView: View {
     @ViewBuilder
     private var content: some View {
         #if DEBUG
+        // `-screen home` is exactly a normal launch: wrapped in the debug stack below,
+        // Home's own green tint lost to the theme accent in sheets and alerts.
         if let i = ProcessInfo.processInfo.arguments.firstIndex(of: "-screen"),
-           i + 1 < ProcessInfo.processInfo.arguments.count {
+           i + 1 < ProcessInfo.processInfo.arguments.count,
+           ProcessInfo.processInfo.arguments[i + 1] != "home" {
             let name = ProcessInfo.processInfo.arguments[i + 1]
             NavigationStack {
                 switch name {

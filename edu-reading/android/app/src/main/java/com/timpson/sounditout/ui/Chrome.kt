@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
@@ -88,6 +89,10 @@ fun BackChevron(
         modifier
             .size(diameter)      // a full touch target
             .glassCircle()
+            // Never takes input focus: when the gate's answer field goes away (or
+            // after a hardware key), focus landed here and Material's focus overlay
+            // greyed out the white disc. System Back and TalkBack still reach it.
+            .focusProperties { canFocus = false }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = ripple(bounded = true),
@@ -170,6 +175,44 @@ fun SpeakerCircleFill(diameter: androidx.compose.ui.unit.Dp, tint: Color, modifi
             }
             c.restore()
             c.restore()
+        }
+    }
+}
+
+/** SF `speaker.wave.3.fill` at 40pt, measured off the iOS Find It prompt: a rounded
+ *  box and a cone, then three arcs. Material's VolumeUp has two waves. Drawn in a
+ *  60 x 50 box; `scale` 1 is the 40pt glyph. */
+@Composable
+fun SpeakerWave3(tint: Color, modifier: Modifier = Modifier, scale: Float = 1f) {
+    androidx.compose.foundation.Canvas(modifier) {
+        val u = 1.dp.toPx() * scale
+        val cx = size.width / 2
+        val cy = size.height / 2
+        fun o(x: Float, y: Float) = androidx.compose.ui.geometry.Offset(cx + x * u, cy + y * u)
+        drawRoundRect(
+            tint, topLeft = o(-26.5f, -7.5f),
+            size = androidx.compose.ui.geometry.Size(11f * u, 15f * u),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.5f * u),
+        )
+        val cone = androidx.compose.ui.graphics.Path().apply {
+            moveTo(o(-16.5f, -7.5f).x, o(-16.5f, -7.5f).y)
+            lineTo(o(-5.2f, -16.6f).x, o(-5.2f, -16.6f).y)
+            lineTo(o(-3.4f, -15.4f).x, o(-3.4f, -15.4f).y)
+            lineTo(o(-3.4f, 15.4f).x, o(-3.4f, 15.4f).y)
+            lineTo(o(-5.2f, 16.6f).x, o(-5.2f, 16.6f).y)
+            lineTo(o(-16.5f, 7.5f).x, o(-16.5f, 7.5f).y)
+            close()
+        }
+        drawPath(cone, tint)
+        drawPath(cone, tint, style = Stroke(1.2f * u, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        val arcCx = -3.7f
+        for ((r, sweep) in listOf(9.9f to 59f, 19.2f to 43f, 28.5f to 38f)) {
+            drawArc(
+                tint, startAngle = -sweep, sweepAngle = 2 * sweep, useCenter = false,
+                topLeft = o(arcCx - r, -r),
+                size = androidx.compose.ui.geometry.Size(2 * r * u, 2 * r * u),
+                style = Stroke(3f * u, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+            )
         }
     }
 }

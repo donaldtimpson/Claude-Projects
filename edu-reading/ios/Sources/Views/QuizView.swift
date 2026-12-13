@@ -221,7 +221,7 @@ struct QuizView: View {
     private func deal() {
         let pool = Pictures.gameWords(settings.pictureStyle)
         guard pool.count > settings.quizChoices else { return }
-        let answer = pool.randomElement()!
+        let answer = pool.dealtElement("find.answer")!
         // Distractors come from the SAME deck where possible: a child choosing
         // between a dog and a rocket has learned nothing, and choosing between a
         // dog and a fox has.
@@ -238,8 +238,8 @@ struct QuizView: View {
         if others.count < settings.quizChoices - 1 {
             others += pool.filter { $0.word != answer.word && !others.contains($0) }
         }
-        let picks = Array(others.shuffled().prefix(settings.quizChoices - 1)).map(\.word)
-        round = Round(answer: answer.word, choices: (picks + [answer.word]).shuffled())
+        let picks = Array(others.dealt("find.decoys").prefix(settings.quizChoices - 1)).map(\.word)
+        round = Round(answer: answer.word, choices: (picks + [answer.word]).dealt("find.choices"))
         ruledOut = []
         armed = false
         dealt += 1

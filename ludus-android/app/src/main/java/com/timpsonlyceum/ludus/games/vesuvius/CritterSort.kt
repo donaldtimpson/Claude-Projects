@@ -499,6 +499,8 @@ private fun CritterPlay(model: CritterModel) {
         val promptTop = if (bleed > 0) 72f else 56f
         val minY = promptTop + promptH + 10 + size.height / 2
         val spots = houseSpots(n, w, h, center).map { Offset(it.x, max(it.y, minY)) }
+        // read by the once-installed drag below: this layout's spots, not its first composition's
+        val spotsNow = androidx.compose.runtime.rememberUpdatedState(spots to center)
         fun spot(id: String): Offset = model.houses.indexOfFirst { it.id == id }.let { if (it >= 0) spots[it] else center }
         /** Home, the animal (shrunk to 0.45) stands in the doorway, its tag just above the house's sign. */
         fun atHome(s: Offset): Offset {
@@ -551,7 +553,7 @@ private fun CritterPlay(model: CritterModel) {
                     val v = vt.calculateVelocity()
                     // SwiftUI's predictedEndTranslation: where the flick would coast to.
                     val pred = tr + Offset(v.x / k, v.y / k) * 0.25f
-                    val id = if (hypot(pred.x, pred.y) > 40) aim(model, pred.x, pred.y, spots, center) else null
+                    val id = if (hypot(pred.x, pred.y) > 40) spotsNow.value.let { (sp, c) -> aim(model, pred.x, pred.y, sp, c) } else null
                     if (id != null) { drag = Offset.Zero; model.send(id) }
                     else {
                         val from = drag

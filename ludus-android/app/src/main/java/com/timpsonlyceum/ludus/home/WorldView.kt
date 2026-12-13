@@ -231,8 +231,8 @@ private fun SideBySide(world: LudusWorld, key: String, wax: Int, games: List<Gam
         Column(Modifier.weight(1f).height(fullH.dp).verticalScroll(rememberScrollState())) {
             Box(Modifier.fillMaxWidth().heightIn(min = fullH.dp), contentAlignment = Alignment.Center) {
                 Tablets(world, games, wax, wide = true, compact = false, shown = shown, modifier = Modifier
-                    .widthIn(max = 580.dp)
-                    .padding(horizontal = 28.dp)
+                    .padding(horizontal = 28.dp)   // (outside the 580 frame, as on iOS)
+                    .widthIn(max = 580.dp).fillMaxWidth()
                     .padding(top = (top + 12).dp, bottom = (bottom + 12).dp))
             }
         }

@@ -42,8 +42,8 @@ final class Profiles {
         // player is made silently rather than gating a three-year-old behind a
         // setup screen; the picker only matters once there is a second child.
         if all.isEmpty {
-            let p = Profile(name: "Me", face: Self.faces.randomElement()!,
-                            colour: Self.colours.randomElement()!)
+            let p = Profile(name: "Me", face: Self.faces.dealtElement("profile.face")!,
+                            colour: Self.colours.dealtElement("profile.colour")!)
             all = [p]; currentID = p.id; save()
         }
     }

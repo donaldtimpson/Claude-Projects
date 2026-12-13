@@ -2,7 +2,9 @@ import Foundation
 
 @MainActor
 final class AuthViewModel: ObservableObject {
-    @Published var user: AuthUser?
+    @Published var user: AuthUser? {
+        didSet { if let user { TokenStore.user = user } }
+    }
     @Published var loading = true
 
     var isSignedIn: Bool { user != nil }
@@ -34,8 +36,14 @@ final class AuthViewModel: ObservableObject {
         do {
             let me: MeResponse = try await APIClient.shared.get("/me")
             user = me.user
+        } catch let e as APIError where (400..<500).contains(e.status) {
+            // A refresh the server turned down (a deleted account, a revoked session)
+            // has already cleared the tokens: signed out. A 401 with the tokens still
+            // here means the refresh never got an answer: keep the student.
+            user = (e.status == 401 && TokenStore.accessToken != nil) ? TokenStore.user : nil
         } catch {
-            user = nil
+            // No answer (offline, a server error): still the student who signed in.
+            user = TokenStore.user
         }
         loading = false
     }

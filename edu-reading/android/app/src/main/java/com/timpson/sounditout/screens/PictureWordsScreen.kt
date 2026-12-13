@@ -1,5 +1,9 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.core.Dice
+import com.timpson.sounditout.core.dealt
+import com.timpson.sounditout.core.dealtElement
+
 import android.content.Context
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -121,7 +125,7 @@ private fun makeMix(c: ReadingContent, style: Settings.PictureStyle, size: Int):
     val queues: List<ArrayDeque<String>> = decks.map { d ->
         ArrayDeque(
             c.words(inDeck = d).map { it.word }.filter { byWord[it] != null }
-                .shuffled().sortedBy { MixMemory.last(it) }
+                .dealt("mix.deck").sortedBy { MixMemory.last(it) }
         )
     }
     val picked = mutableListOf<String>()
@@ -131,7 +135,7 @@ private fun makeMix(c: ReadingContent, style: Settings.PictureStyle, size: Int):
             if (queues[q].isNotEmpty() && picked.size < size) picked += queues[q].removeFirst()
         }
     }
-    return picked.shuffled().mapNotNull { w ->
+    return picked.dealt("mix").mapNotNull { w ->
         val cards = byWord[w]
         if (cards.isNullOrEmpty()) null else cards[MixMemory.nextVariant(w) % cards.size]
     }
@@ -172,7 +176,7 @@ private fun makePool(
     val deepest = byWord.values.maxOfOrNull { it.size } ?: 1
     val out = mutableListOf<PicCard>()
     for (r in 0 until deepest) {
-        out += byWord.values.mapNotNull { it.getOrNull(r) }.shuffled()
+        out += byWord.values.mapNotNull { it.getOrNull(r) }.dealt("pictures.round")
     }
     return out
 }

@@ -182,6 +182,13 @@ private fun ReviewIdle(
                                     color = Leather.onLeather, strokeWidth = 2.dp,
                                     modifier = Modifier.padding(vertical = 22.dp).size(22.dp),
                                 )
+                                // The deck didn't load (offline): claim nothing about it;
+                                // the card below says what happened.
+                                deck == null -> Text(
+                                    "Your deck",
+                                    style = serif(22, FontWeight.SemiBold).copy(color = Leather.onLeather),
+                                    modifier = Modifier.padding(vertical = 6.dp),
+                                )
                                 due > 0 -> {
                                     Text(
                                         "$due",

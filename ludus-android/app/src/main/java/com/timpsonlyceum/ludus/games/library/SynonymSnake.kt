@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -689,7 +690,8 @@ private fun SSPlayArea(model: SynonymSnakeModel) {
                     },
             ) {
                 // hedge border + checker lawn
-                Box(Modifier.offset((ox - 8).dp, (-8).dp).size((w + 16).dp, (h + 16).dp)
+                // (unbounded: the hedge is 16 pt bigger than the play box, as SwiftUI's ZStack lets it be)
+                Box(Modifier.offset((ox - 8).dp, (-8).dp).wrapContentSize(Alignment.TopStart, unbounded = true).size((w + 16).dp, (h + 16).dp)
                     .dropShadow(RoundedCornerShape(22.dp), Color.Black.opacity(0.3f), 6.dp, y = 4.dp)
                     .drawBehind { drawRoundRect(colorHex(0x2f6b2a), cornerRadius = CornerRadius(22 * density)) })
                 PtCanvas(Modifier.size(gw.dp, h.dp)) {

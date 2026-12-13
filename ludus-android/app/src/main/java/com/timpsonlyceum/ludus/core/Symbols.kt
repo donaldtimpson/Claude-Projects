@@ -3,37 +3,6 @@ package com.timpsonlyceum.ludus.core
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Backspace
-import androidx.compose.material.icons.automirrored.filled.Undo
-import androidx.compose.material.icons.automirrored.filled.VolumeDown
-import androidx.compose.material.icons.automirrored.filled.VolumeOff
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.AccountBalance
-import androidx.compose.material.icons.filled.AddCircle
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.DirectionsBus
-import androidx.compose.material.icons.filled.Extension
-import androidx.compose.material.icons.filled.HourglassEmpty
-import androidx.compose.material.icons.filled.Lightbulb
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.PersonAddAlt1
-import androidx.compose.material.icons.filled.Sailing
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.SwapVert
-import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Hearing
-import androidx.compose.material.icons.filled.Chat
-import androidx.compose.material.icons.filled.Cancel
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,7 +26,6 @@ import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
@@ -71,7 +39,7 @@ import kotlin.math.sin
 //     → Symbol("heart.fill", 14f, color = c, weight = FontWeight.Bold)
 //
 // SF Symbols can't ship on Android (licence), so the shell's glyphs are drawn here in code (laurels,
-// hearts, stars, sparkles, marks, arrows, play/forward) and the rest map to the nearest Material icon.
+// hearts, stars, sparkles, marks, arrows, play/forward; SymbolsExtra.kt has the rest — no Material stand-ins).
 // The box is the glyph's: [symbolBox] (most are square at ~1.1× the point size; laurels are tall
 // and narrow, as SF's are). An unknown name draws nothing and logs once — add it here (report it).
 
@@ -91,14 +59,14 @@ fun symbolBox(name: String, size: Float): Size {
         "forward.end.fill" -> 1.32f to 1.04f
         "arrow.counterclockwise", "arrow.clockwise" -> 1.08f to 1.27f
         "building.columns.fill" -> 1.47f to 1.35f
-        "speaker.wave.2.fill", "speaker.wave.1.fill", "speaker.slash.fill" -> 1.6f to 1.09f
+        "speaker.wave.2.fill" -> 1.6f to 1.09f
         // measured from SF Symbols (bold) at 200 pt
         "sparkles" -> 1.145f to 1.315f
         "lock.shield.fill" -> 1.085f to 1.165f
         "exclamationmark.lock.fill" -> 0.99f to 1.175f
         "arrow.right", "arrow.left" -> 1.205f to 0.96f
         "arrow.up", "arrow.down" -> 1.035f to 1.11f
-        else -> 1.2f to 1.1f
+        else -> extraBoxes[name] ?: (1.2f to 1.1f)
     }
     return Size(size * w, size * h)
 }
@@ -112,42 +80,8 @@ private fun strokeW(size: Float, w: FontWeight): Float = size * when {
     else -> 0.085f
 }
 
-private val material: Map<String, ImageVector> by lazy {
-    mapOf(
-        "speaker.wave.2.fill" to Icons.AutoMirrored.Filled.VolumeUp,
-        "speaker.wave.1.fill" to Icons.AutoMirrored.Filled.VolumeDown,
-        "speaker.slash.fill" to Icons.AutoMirrored.Filled.VolumeOff,
-        "building.columns.fill" to Icons.Filled.AccountBalance,
-        "checkmark.circle.fill" to Icons.Filled.CheckCircle,
-        "xmark.circle.fill" to Icons.Filled.Cancel,
-        "plus.circle.fill" to Icons.Filled.AddCircle,
-        "plus" to Icons.Filled.Add,
-        "shield.fill" to Icons.Filled.Shield,
-        "shield" to Icons.Outlined.Shield,
-        "shield.lefthalf.filled" to Icons.Filled.Security,
-        "shield.righthalf.filled" to Icons.Filled.Security,
-        "lock.fill" to Icons.Filled.Lock,
-        "eye.fill" to Icons.Filled.Visibility,
-        "ear" to Icons.Filled.Hearing,
-        "pencil" to Icons.Filled.Edit,
-        "hourglass" to Icons.Filled.HourglassEmpty,
-        "bus.fill" to Icons.Filled.DirectionsBus,
-        "delete.left.fill" to Icons.AutoMirrored.Filled.Backspace,
-        "text.bubble.fill" to Icons.Filled.Chat,
-        "person.fill.badge.plus" to Icons.Filled.PersonAddAlt1,
-        "checkmark.seal.fill" to Icons.Filled.Verified,
-        "lightbulb.fill" to Icons.Filled.Lightbulb,
-        "books.vertical.fill" to Icons.Filled.MenuBook,
-        "puzzlepiece.fill" to Icons.Filled.Extension,
-        "sailboat.fill" to Icons.Filled.Sailing,
-        "hammer.fill" to Icons.Filled.Build,
-        "arrow.uturn.backward" to Icons.AutoMirrored.Filled.Undo,
-        "arrow.left.arrow.right" to Icons.Filled.SwapHoriz,
-        "arrow.up.and.down" to Icons.Filled.SwapVert,
-    )
-}
 
-/** The names drawn in code (anything else here falls back to [material]). */
+/** The names drawn in code here (plus [extraNames], in SymbolsExtra.kt). */
 private val drawn = setOf(
     "laurel.leading", "laurel.trailing", "heart", "heart.fill", "leaf.fill", "star.fill", "sparkle", "sparkles",
     "xmark", "checkmark", "questionmark", "play.fill", "forward.end.fill", "arrow.counterclockwise", "arrow.clockwise",
@@ -171,7 +105,7 @@ private val warned = HashSet<String>()
 fun Symbol(name: String, size: Float, color: Color, modifier: Modifier = Modifier, weight: FontWeight = FontWeight.Normal,
            glow: Color? = null, glowRadius: Float = 0f) {
     val box = symbolBox(name, size)
-    if (glow != null && glowRadius > 0f && android.os.Build.VERSION.SDK_INT >= 31 && name in drawn) {
+    if (glow != null && glowRadius > 0f && android.os.Build.VERSION.SDK_INT >= 31 && (name in drawn || name in extraNames)) {
         Box(modifier.size(box.width.dp, box.height.dp), contentAlignment = Alignment.Center) {
             val pad = glowRadius * 4f
             Canvas(Modifier.requiredSize((box.width + 2 * pad).dp, (box.height + 2 * pad).dp).graphicsLayer {
@@ -184,20 +118,13 @@ fun Symbol(name: String, size: Float, color: Color, modifier: Modifier = Modifie
         }
         return
     }
-    if (name in drawn) {
-        val layer = if (name in cutout) Modifier.cutouts() else Modifier
+    if (name in drawn || name in extraNames) {
+        val layer = if (name in cutout || name in extraCutout) Modifier.cutouts() else Modifier
         Canvas(modifier.size(box.width.dp, box.height.dp).then(layer)) { drawSymbol(name, color, weight) }
         return
     }
-    val v = material[name]
-    if (v == null) {
-        if (warned.add(name)) LudusDebug.log("Symbol: no drawing for \"$name\" (add it to Symbols.kt)")
-        Box(modifier.size(box.width.dp, box.height.dp))
-        return
-    }
-    Box(modifier.size(box.width.dp, box.height.dp), contentAlignment = Alignment.Center) {
-        Icon(v, contentDescription = null, tint = color, modifier = Modifier.size((size * 1.14f).dp))
-    }
+    if (warned.add(name)) LudusDebug.log("Symbol: no drawing for \"$name\" (add it to Symbols.kt)")
+    Box(modifier.size(box.width.dp, box.height.dp))
 }
 
 /** Draws a drawn-in-code symbol into a [box] (px) at the current origin — inside any Canvas. */
@@ -351,6 +278,7 @@ fun DrawScope.drawSymbol(name: String, color: Color, weight: FontWeight = FontWe
         "hexagon.fill" -> drawPath(polygon(w / 2, h / 2, s * 0.47f, 6), color)
         "octagon.fill" -> drawPath(polygon(w / 2, h / 2, s * 0.47f, 8, PI / 8), color)
         "seal.fill" -> drawPath(starPath(w / 2, h / 2, s * 0.48f, s * 0.41f, 12), color)
+        else -> drawSFExtra(name, color, weight)
     }
 }
 
@@ -401,24 +329,25 @@ fun sparklePath(cx: Float, cy: Float, r: Float, pinch: Float = 0.16f): Path = Pa
  *  from SF's "laurel.leading" (bold): a "(" of lens leaves rising from the bottom middle round the
  *  outside, each node an outer leaf (pointing up and out) and an inner one (up and in), the top open. */
 private val sfLaurelLeaves = listOf(
-    // outer leaves, top to bottom
-    floatArrayOf(0.42f, 0.15f, 10f), floatArrayOf(0.28f, 0.28f, 8f), floatArrayOf(0.22f, 0.44f, 5f),
-    floatArrayOf(0.23f, 0.60f, 22f), floatArrayOf(0.40f, 0.75f, 48f), floatArrayOf(0.62f, 0.87f, 82f),
-    // inner leaves, top to bottom
-    floatArrayOf(0.69f, 0.13f, 55f), floatArrayOf(0.57f, 0.26f, 65f), floatArrayOf(0.48f, 0.38f, 65f),
-    floatArrayOf(0.46f, 0.50f, 58f), floatArrayOf(0.51f, 0.62f, 45f), floatArrayOf(0.63f, 0.69f, 20f),
-    floatArrayOf(0.80f, 0.78f, 3f),
+    // Measured (image moments of each leaf) from SF "laurel.leading" bold rendered on the Mac.
+    // outer leaves, top to bottom (pointing up and OUT)
+    floatArrayOf(0.396f, 0.184f, -3f), floatArrayOf(0.257f, 0.311f, -11f), floatArrayOf(0.209f, 0.482f, -31f),
+    floatArrayOf(0.229f, 0.645f, -46f), floatArrayOf(0.405f, 0.785f, -70f), floatArrayOf(0.619f, 0.891f, -85f),
+    // inner leaves, top to bottom (pointing up and in)
+    floatArrayOf(0.661f, 0.131f, 45f), floatArrayOf(0.593f, 0.267f, 78f), floatArrayOf(0.472f, 0.378f, 70f),
+    floatArrayOf(0.452f, 0.503f, 50f), floatArrayOf(0.475f, 0.631f, 35f), floatArrayOf(0.620f, 0.717f, 11f),
+    floatArrayOf(0.796f, 0.797f, -4f),
 )
 
 /** Half a laurel wreath (SF "laurel.leading"; `mirror` = "laurel.trailing"). */
 private fun DrawScope.drawSFLaurel(color: Color, mirror: Boolean, weight: FontWeight) {
     val w = size.width
     val h = size.height
-    val len = w * 0.32f
+    val len = w * 0.335f
     val heavy = ((weight.weight - 700) / 200f).coerceIn(-1f, 1f)
     // a rounded lens; its width set so the wreath carries SF's ink (measured at 131 pt bold: the same
     // extents, and 14 % more ink before this 0.88 — the leaves read fatter than SF's)
-    val k = len * (0.28f + 0.03f * heavy) * 0.88f
+    val k = len * (0.30f + 0.03f * heavy)   // SF's leaf is ~0.46 as wide as long (moments)
     withTransform({ if (mirror) scale(-1f, 1f, pivot = Offset(w / 2, h / 2)) }) {
         for (l in sfLaurelLeaves) {
             val c = Offset(w * l[0], h * l[1])

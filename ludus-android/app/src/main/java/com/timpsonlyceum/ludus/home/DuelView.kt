@@ -35,10 +35,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -642,24 +638,16 @@ private fun SpinaRow(model: DuelModel, side: DuelSide, inSetup: Boolean) {
     }
 }
 
-/** SF `shield.fill` / `shield` (Material's shield, the same plain heater shape). */
+/** SF `shield.fill` / `shield` (drawn: core/SymbolsExtra.kt). */
 @Composable
 private fun ShieldGlyph(size: Float, color: Color, filled: Boolean, modifier: Modifier = Modifier) {
-    Icon(if (filled) Icons.Filled.Shield else Icons.Outlined.Shield, null, modifier.size((size * 1.1f).dp), tint = color)
+    Symbol(if (filled) "shield.fill" else "shield", size, color, modifier)
 }
 
 /** SF `shield.lefthalf.filled` / `shield.righthalf.filled`: an outlined shield, one half filled. */
 @Composable
 private fun HalfShield(size: Float, color: Color, leftHalf: Boolean) {
-    Box(Modifier.size((size * 1.1f).dp)) {
-        Icon(Icons.Outlined.Shield, null, Modifier.matchParentSize(), tint = color)
-        Icon(Icons.Filled.Shield, null, Modifier
-            .matchParentSize()
-            .drawWithContent {
-                clipRect(left = if (leftHalf) 0f else size.toFloat() * 0 + this.size.width / 2,
-                    right = if (leftHalf) this.size.width / 2 else this.size.width) { this@drawWithContent.drawContent() }
-            }, tint = color)
-    }
+    Symbol(if (leftHalf) "shield.lefthalf.filled" else "shield.righthalf.filled", size, color)
 }
 
 /** ✕ on the spina: are we really leaving? */
@@ -671,8 +659,7 @@ private fun DuelLeaveCard(onStay: () -> Unit, onLeave: () -> Unit) {
         .pointerInput(Unit) { awaitEachGesture { awaitFirstDown() } },
         contentAlignment = Alignment.Center) {
         Column(Modifier
-            .padding(horizontal = 24.dp)
-            .widthIn(max = 400.dp)
+            .widthIn(max = 400.dp).fillMaxWidth()   // iOS: .padding(24).frame(maxWidth: 400) — no outer margin
             .luGlass(24.dp)
             .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {

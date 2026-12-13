@@ -29,7 +29,14 @@ struct CourseDetailView: View {
         content
             .mastheadChrome(course?.shortTitle ?? course?.title ?? "Course")
             .task(id: auth.user?.id) { await load() }
+            // Coming back from a lecture re-reads the course, so a lecture just marked
+            // watched shows its check and the hero's count at once (as on Android).
+            .onAppear {
+                if appeared { Task { await load() } }
+                appeared = true
+            }
     }
+    @State private var appeared = false
 
     private func filteredVideos(_ course: CourseDetail) -> [VideoListItem] {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()

@@ -167,7 +167,13 @@ object WriteQueue {
 
     val pending: Int get() = items.size
 
-    /** A 4xx other than 429 is a permanent client error — a replay can't fix it. */
+    /**
+     * A 4xx is a permanent client error — a replay can't fix it — except 429 and
+     * 401. A 401 here means the session couldn't be renewed just then (an expired
+     * access token whose refresh hit a network still coming back): the write is
+     * fine and goes through once the student is signed in again. Treating it as
+     * permanent silently lost the progress made offline.
+     */
     private fun isPermanent(e: ApiException): Boolean =
-        e.status in 400..499 && e.status != 429
+        e.status in 400..499 && e.status != 429 && e.status != 401
 }

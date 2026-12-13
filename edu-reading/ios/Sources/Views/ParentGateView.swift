@@ -8,8 +8,8 @@ import SwiftUI
 // The gate is a written-out multiplication, which is the standard shape: solvable
 // by any adult, and not by the four-year-old the app is for.
 struct ParentGateView: View {
-    @State private var a = Int.random(in: 3...9)
-    @State private var b = Int.random(in: 4...9)
+    @State private var a = Dice.int(in: 3...9, "gate.a")
+    @State private var b = Dice.int(in: 4...9, "gate.b")
     @State private var entry = ""
     @State private var open = false
 
@@ -26,7 +26,7 @@ struct ParentGateView: View {
     private var gate: some View {
         VStack(spacing: 20) {
             Spacer()
-            Text("What is \(spell(a)) times \(spell(b))?")
+            Text("What is \(spelledDigit(a)) times \(spelledDigit(b))?")
                 .font(.andika(24, bold: true)).foregroundStyle(Theme.ink)
                 .multilineTextAlignment(.center)
             TextField("", text: $entry)
@@ -47,9 +47,12 @@ struct ParentGateView: View {
         .padding(24)
     }
 
-    private func spell(_ n: Int) -> String {
-        ["zero","one","two","three","four","five","six","seven","eight","nine"][n]
-    }
+}
+
+/// The gate's numbers are written out: "six times seven", not "6 × 7".
+/// Also asked before a player's card is removed (ProfileEditor).
+func spelledDigit(_ n: Int) -> String {
+    ["zero","one","two","three","four","five","six","seven","eight","nine"][n]
 }
 
 private struct AdultView: View {
@@ -172,7 +175,7 @@ private struct AdultView: View {
 
                 section("GAMES") {
                     gamePicker("Find It — how many pictures",
-                               "Two is a real question for a two-year-old; four is not.",
+                               "Two is plenty for a beginner; four is a real test.",
                                [2, 3, 4], get: { settings.quizChoices },
                                set: { settings.quizChoices = $0 })
 
@@ -218,7 +221,7 @@ private struct AdultView: View {
                         PhotoCreditsView()
                     } label: {
                         HStack {
-                            Text("The \(PhotoCredit.all.count) photographers")
+                            Text("The \(Set(PhotoCredit.all.map(\.creator)).count) photographers")
                                 .font(.andika(16, bold: true)).foregroundStyle(Theme.go)
                             Spacer()
                             Image(systemName: "chevron.right").foregroundStyle(Theme.inkSoft)

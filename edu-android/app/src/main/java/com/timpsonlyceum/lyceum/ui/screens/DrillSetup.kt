@@ -127,7 +127,12 @@ fun FullScreenCover(onBack: () -> Unit, content: @Composable () -> Unit) {
                     shown,
                     enter = slideInVertically(tween(320)) { it },
                 ) {
-                    Box(Modifier.fillMaxSize().background(Theme.page)) { latest.value() }
+                    Box(Modifier.fillMaxSize().background(Theme.page)) {
+                        latest.value()
+                        // The cover sits over the app's own toast; a badge the drill
+                        // earns (Warmed Up, In the Zone…) has to show up here.
+                        CelebrationToast()
+                    }
                 }
             }
         }

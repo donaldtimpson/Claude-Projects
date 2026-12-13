@@ -73,7 +73,7 @@ struct ProfileView: View {
 
                         SectionTitle("Your Achievements") {
                             if !badges.isEmpty {
-                                NavigationLink { AchievementsView(badges: badges) } label: {
+                                NavigationLink(value: AchievementsRoute(badges: badges)) {
                                     Text("See all").font(.ui(14, .semibold)).foregroundStyle(Theme.link)
                                 }
                             }
@@ -129,12 +129,14 @@ struct ProfileView: View {
             }
 
             HStack(spacing: 0) {
-                figure(icon: "flame.fill", value: me?.streak.count ?? 0, label: "day streak",
+                // Until the progress loads (or with no connection) the figures read "–",
+                // not a 0 that looks like a lost streak.
+                figure(icon: "flame.fill", value: me?.streak.count, label: "day streak",
                        bounce: me?.streak.activeToday == true)
                 giltDivider
-                figure(icon: "square.stack.3d.up.fill", value: me?.dueCount ?? 0, label: "cards due")
+                figure(icon: "square.stack.3d.up.fill", value: me?.dueCount, label: "cards due")
                 giltDivider
-                figure(icon: "rosette", value: earned.count, label: earned.count == 1 ? "badge" : "badges")
+                figure(icon: "rosette", value: me == nil ? nil : earned.count, label: earned.count == 1 ? "badge" : "badges")
             }
             .padding(.vertical, 12)
             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.black.opacity(0.18)))
@@ -142,20 +144,20 @@ struct ProfileView: View {
         }
     }
 
-    private func figure(icon: String, value: Int, label: String, bounce: Bool = false) -> some View {
+    private func figure(icon: String, value: Int?, label: String, bounce: Bool = false) -> some View {
         VStack(spacing: 4) {
             Image(systemName: icon)
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(Theme.gilt)
                 .symbolEffect(.bounce, value: bounce)
-            Text("\(value)").font(.ui(24, .bold)).monospacedDigit().foregroundStyle(Theme.onLeather)
+            Text(value.map(String.init) ?? "–").font(.ui(24, .bold)).monospacedDigit().foregroundStyle(Theme.onLeather)
                 .contentTransition(.numericText())
             Text(label.uppercased()).font(.ui(10.5, .semibold, relativeTo: .caption2)).kerning(0.8)
                 .foregroundStyle(Theme.onLeatherSoft)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(value) \(label)")
+        .accessibilityLabel(value.map { "\($0) \(label)" } ?? label)
     }
 
     private var giltDivider: some View {
@@ -262,7 +264,12 @@ struct ProfileView: View {
         async let badgesResult: BadgesResponse? = try? await APIClient.shared.get("/me/badges")
         async let progressResult: ProgressResponse? = try? await APIClient.shared.get("/me/progress")
         let (m, b, p) = await (meResult, badgesResult, progressResult)
-        if let m { me = m }
+        if let m {
+            me = m
+            // Adopt the server's user too: a handle chosen on another device (or the
+            // web) shows here on the next load instead of after the next sign-in.
+            if auth.user != nil { auth.user = m.user }
+        }
         if let b { badges = b.badges }
         if let p { progress = p }
         failed = m == nil && p == nil

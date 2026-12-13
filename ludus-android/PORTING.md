@@ -150,7 +150,7 @@ start it with `BoxWithConstraints(Modifier.fillMaxSize()) { val w = maxWidth.val
 | `VStack(spacing: 8)` / `HStack` | `Column(verticalArrangement = Arrangement.spacedBy(8.dp))` / `Row(horizontalArrangement = …)`; SwiftUI centres by default: add `horizontalAlignment = Alignment.CenterHorizontally` / `verticalAlignment = Alignment.CenterVertically` |
 | `Spacer()` | `Spacer(Modifier.weight(1f))` inside Row/Column |
 | `.padding(.horizontal, 16).background(luGlass(14))` | **`Modifier.luGlass(14.dp).padding(horizontal = 16.dp)`** — the order flips: the background modifier comes FIRST, then the padding it covers |
-| `.frame(maxWidth: 440)` | `Modifier.widthIn(max = 440.dp)` |
+| `.frame(maxWidth: 440)` | `Modifier.widthIn(max = 440.dp).fillMaxWidth()` — a SwiftUI max-width frame FILLS up to 440 (widthIn alone shrinks to the content) |
 | `.fixedSize()` | **`Modifier.fixedSize()`**, or just `LuText(…, maxLines = 1)` |
 | `Text(s).font(luFont(19)).foregroundStyle(c).lineLimit(1).minimumScaleFactor(0.6)` | **`LuText(s, luFont(19f), c, maxLines = 1, minimumScaleFactor = 0.6f, align = TextAlign.Center)`** |
 | `.monospacedDigit()`, `.tracking(2)`, text `.shadow(...)` | **`luFont(…).mono()`, `.tracking(2f)`, `.shadow(color, radius, x, y, density)`** |

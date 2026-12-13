@@ -45,6 +45,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
@@ -891,7 +892,12 @@ private fun DrawScope.glowRoundRect(size: Size, r: Float, color: Color, blur: Fl
         val k = drawContext.density.density
         fp.color = color.copy(alpha = 0.004f).toArgb()
         fp.setShadowLayer(blur * k, 0f, 0f, color.toArgb())
+        // Only AROUND the jug (as SwiftUI's .shadow behind the glass): the shadow layer is opaque gold,
+        // so keep it out of the jug's own shape or it floods the empty glass.
+        canvas.save()
+        canvas.clipPath(Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(r))) }, ClipOp.Difference)
         canvas.drawRoundRect(0f, 0f, size.width, size.height, r, r, paint)
+        canvas.restore()
     }
 }
 

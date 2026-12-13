@@ -304,7 +304,7 @@ fun PrizeBoard(album: AlbumBook, onClose: () -> Unit) {
                 Row(Modifier.fillMaxSize().padding(horizontal = 24.dp).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                     Column(Modifier.width((gw * 0.42f).dp), verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         GrownUpPIN.resetNotice?.let { PINResetNotice(it) }
-                        AlbumFrame(Modifier.fillMaxWidth().height(minOf(gh - 220, gw * 0.42f * 0.8f).dp)) { PrizeHall(book) }
+                        AlbumFrame(Modifier.fillMaxWidth().height((minOf(gh - 220, gw * 0.42f * 0.8f) + 12).dp)) { PrizeHall(book) }
                         GrownUpHold { manage = true }
                     }
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 4.dp, bottom = 30.dp)) {
@@ -318,7 +318,7 @@ fun PrizeBoard(album: AlbumBook, onClose: () -> Unit) {
                 ) {
                     Column(Modifier.widthIn(max = 640.dp), verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         GrownUpPIN.resetNotice?.let { PINResetNotice(it) }
-                        AlbumFrame(Modifier.fillMaxWidth().height(250.dp)) { PrizeHall(book) }
+                        AlbumFrame(Modifier.fillMaxWidth().height((250 + 12).dp)) { PrizeHall(book) }
                         PrizeList(book, album, wanting) { wanting = it }
                         GrownUpHold(Modifier.padding(top = 6.dp, bottom = 30.dp)) { manage = true }
                     }

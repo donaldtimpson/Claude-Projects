@@ -50,6 +50,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
@@ -711,7 +712,37 @@ fun IdleNudgeHand() {
 fun GameEmblem(icon: String, size: Float, modifier: Modifier = Modifier) {
     when (icon) {
         "draw:pharos" -> PharosEmblem(modifier.size((size * 1.15f).dp, (size * 1.2f).dp))
+        "🎼" -> ScoreEmoji(size, modifier)
         else -> LuText(icon, sysFont(size), modifier = modifier)
+    }
+}
+
+/**
+ * 🎼 as Apple draws it: a grey staff (with its end bar) and a glossy black treble clef. Noto's is a
+ * slate-blue line drawing that all but vanishes on the shell's dark discs, so it's drawn here
+ * (the clef is the musical-symbols font's 𝄞). `size` = the emoji's font size, as `sysFont(size)`.
+ */
+@Composable
+fun ScoreEmoji(size: Float, modifier: Modifier = Modifier) {
+    val tm = androidx.compose.ui.text.rememberTextMeasurer()
+    val box = size * 1.17f
+    PtCanvas(modifier.size(box.dp)) { sz ->
+        val w = sz.width
+        val h = sz.height
+        val top = h * 0.24f
+        val gap = h * 0.13f
+        for (i in 0 until 5) {
+            val y = top + i * gap
+            drawLine(colorHex(0x8e8e93), Offset(w * 0.13f, y), Offset(w * 0.9f, y), maxOf(0.8f, h * 0.022f))
+        }
+        drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(colorHex(0x2c2c2e), colorHex(0x8e8e93)), w * 0.11f, w * 0.17f),
+            Offset(w * 0.11f, top - h * 0.01f), androidx.compose.ui.geometry.Size(w * 0.06f, gap * 4 + h * 0.02f))
+        val st = androidx.compose.ui.text.TextStyle(fontSize = androidx.compose.ui.unit.TextUnit(h * 0.56f, androidx.compose.ui.unit.TextUnitType.Sp))
+        val r = tm.measure("\uD834\uDD1E", st, density = androidx.compose.ui.unit.Density(1f, 1f))
+        val at = Offset(w * 0.53f - r.size.width / 2f, h * 0.5f - r.size.height / 2f)
+        // a light rim first (the emoji's gloss), then the clef in near-black
+        drawText(r, color = Color.White.copy(alpha = 0.55f), topLeft = at + Offset(-h * 0.012f, -h * 0.012f))
+        drawText(r, color = colorHex(0x111113), topLeft = at)
     }
 }
 

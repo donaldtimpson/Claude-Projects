@@ -54,8 +54,20 @@ class ContentTest {
 
     @Test fun shuffledWithinKeepsGroupsInOrder() {
         val items = (1..30).toList()
-        val out = shuffledWithin(items) { it / 10 }
+        val out = shuffledWithin(items, "test") { it / 10 }
         assertEquals(items.toSet(), out.toSet())
         assertEquals(out.map { it / 10 }, out.map { it / 10 }.sorted())
+    }
+
+    /** `fixeddeal`: the same permutations as iOS's Dice (SplitMix64 seeded with FNV-1a
+     *  of "key#n", Fisher–Yates from the end), checked against a reference script. */
+    @Test fun fixedDealIsTheSharedSequence() {
+        Dice.fixed = true
+        try {
+            val items = (0..9).toList()
+            // "test#0", then "test#1": the second deal under a key is a new order.
+            assertEquals(listOf(9, 6, 4, 5, 7, 0, 8, 2, 1, 3), items.dealt("test"))
+            assertEquals(listOf(7, 3, 0, 1, 5, 2, 6, 9, 8, 4), items.dealt("test"))
+        } finally { Dice.fixed = false }
     }
 }

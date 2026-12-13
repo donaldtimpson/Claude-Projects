@@ -1,5 +1,9 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.core.Dice
+import com.timpson.sounditout.core.dealt
+import com.timpson.sounditout.core.dealtElement
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -248,7 +252,7 @@ private fun ActivityView(a: Activity, progress: Progress) {
         is Activity.DrawWord -> {
             val pic = remember {
                 val pics = a.names.mapNotNull { DrawLibrary.find(it) }
-                pics.firstOrNull { it.name !in progress.drawings } ?: pics.randomOrNull() ?: DrawLibrary.next(progress)
+                pics.firstOrNull { it.name !in progress.drawings } ?: pics.dealtElement("session.draw") ?: DrawLibrary.next(progress)
             }
             GuidedDrawScreen(pic)
         }
@@ -272,7 +276,7 @@ private fun StickerReward(done: () -> Unit) {
     var chosen by remember { mutableStateOf<String?>(null) }
     val offer = remember {
         val fresh = STICKER_POOL.filter { it !in progress.stickers }
-        (if (fresh.size >= 3) fresh else STICKER_POOL).shuffled().take(3)
+        (if (fresh.size >= 3) fresh else STICKER_POOL).dealt("stickers").take(3)
     }
     LaunchedEffect(Unit) { Voice.celebrate() }
     // iOS gives this screen no back chevron and no back-swipe: the only way on is to

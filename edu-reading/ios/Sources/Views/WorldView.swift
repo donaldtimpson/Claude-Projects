@@ -306,12 +306,15 @@ struct ProfileEditor: View {
     @State private var colour: UInt
     @State private var confirmDelete = false
     @State private var answer = ""
+    // The same kind of question as the main parental gate, asked afresh each time.
+    @State private var gateA = 6
+    @State private var gateB = 7
 
     init(editing: Profile? = nil) {
         self.editing = editing
         _name = State(initialValue: editing?.name ?? "")
-        _face = State(initialValue: editing?.face ?? Profiles.faces.randomElement()!)
-        _colour = State(initialValue: editing?.colour ?? Profiles.colours.randomElement()!)
+        _face = State(initialValue: editing?.face ?? Profiles.faces.dealtElement("profile.face")!)
+        _colour = State(initialValue: editing?.colour ?? Profiles.colours.dealtElement("profile.colour")!)
     }
 
     private let faceColumns = [GridItem(.adaptive(minimum: 52), spacing: 8)]
@@ -390,17 +393,22 @@ struct ProfileEditor: View {
     /// Removing a child's card wipes their progress and drawings, so it asks a
     /// grown-up question first — a sibling can't do it with two taps.
     private var deleteButton: some View {
-        Button("Remove this card") { answer = ""; confirmDelete = true }
+        Button("Remove this card") {
+            answer = ""
+            gateA = Dice.int(in: 3...9, "gate.a"); gateB = Dice.int(in: 4...9, "gate.b")
+            confirmDelete = true
+        }
         .font(.andika(16, bold: true))
         .foregroundStyle(Theme.vowel)
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
         .background(Theme.paper, in: RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.vowel, lineWidth: 1.5))
-        .alert("For grown-ups: what is six times seven?", isPresented: $confirmDelete) {
+        .alert("For grown-ups: what is \(spelledDigit(gateA)) times \(spelledDigit(gateB))?",
+               isPresented: $confirmDelete) {
             TextField("Answer", text: $answer).keyboardType(.numberPad)
             Button("Remove", role: .destructive) {
-                guard answer.trimmingCharacters(in: .whitespaces) == "42" else { return }
+                guard Int(answer.trimmingCharacters(in: .whitespaces)) == gateA * gateB else { return }
                 let wasCurrent = editing?.id == profiles.currentID
                 if let e = editing { profiles.remove(e) }
                 if wasCurrent { progress.load(profile: profiles.currentID) }

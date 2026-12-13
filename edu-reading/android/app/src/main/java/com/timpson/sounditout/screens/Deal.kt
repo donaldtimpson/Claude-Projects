@@ -1,5 +1,9 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.core.Dice
+import com.timpson.sounditout.core.dealt
+import com.timpson.sounditout.core.dealtElement
+
 import com.timpson.sounditout.core.ReadingContent
 import com.timpson.sounditout.core.Sound
 import com.timpson.sounditout.core.Voice
@@ -35,13 +39,13 @@ internal object Deal {
 
     fun soundRound(mode: SoundGameMode, only: List<String>?, quizChoices: Int): SoundRound? {
         val bank = soundBank()
-        val answer = (if (mode == SoundGameMode.FIRST) soundAnswers(bank, only) else bank).randomOrNull() ?: return null
+        val answer = (if (mode == SoundGameMode.FIRST) soundAnswers(bank, only) else bank).dealtElement("sound.answer") ?: return null
         val n = minOf(maxOf(quizChoices, 2), 3)
         val aSounds = c.sounds(answer).map { it.phoneme }
         val others = bank.filter { it != answer && it.image != answer.image }
         val decoys: List<ReadingContent.Word> = if (mode == SoundGameMode.FIRST) {
             // Decoys that start with a different sound, so exactly one choice is right.
-            others.filter { c.sounds(it).firstOrNull()?.phoneme != aSounds.firstOrNull() }.shuffled().take(n - 1)
+            others.filter { c.sounds(it).firstOrNull()?.phoneme != aSounds.firstOrNull() }.dealt("sound.decoys").take(n - 1)
         } else {
             // Blending: decoys that SHARE the first sound (dog / doll / duck), so the
             // first sound alone can't give it away — the whole word has to be put
@@ -49,11 +53,11 @@ internal object Deal {
             val same = others.filter { w ->
                 val s = c.sounds(w).map { it.phoneme }
                 s.firstOrNull() == aSounds.firstOrNull() && s != aSounds
-            }.shuffled()
-            val rest = others.filter { c.sounds(it).map { s -> s.phoneme } != aSounds && it !in same }.shuffled()
+            }.dealt("sound.same")
+            val rest = others.filter { c.sounds(it).map { s -> s.phoneme } != aSounds && it !in same }.dealt("sound.rest")
             (same + rest).take(n - 1)
         }
-        return SoundRound(answer, (decoys + answer).shuffled())
+        return SoundRound(answer, (decoys + answer).dealt("sound.choices"))
     }
 
     // MARK: Letter Sounds (LetterSoundView)
@@ -78,7 +82,7 @@ internal object Deal {
 
     fun letterRound(
         only: List<String>?, known: List<String>, lastAnswer: String?, soundHits: Map<String, Int>,
-        coin: () -> Int = { (0 until 3).random() },
+        coin: () -> Int = { Dice.int(0..2, "letter.coin") },
     ): LetterRound? {
         val targets = letterTargets(only)
         // Never the same answer twice running — it reads as the game being stuck.
@@ -87,12 +91,12 @@ internal object Deal {
         // step is waiting for — without ever making the game predictable.
         val needy = pool.filter { (soundHits[c.phoneme(it)] ?: 0) < 2 }
         val from = if (needy.isNotEmpty() && coin() > 0) needy else (if (pool.isEmpty()) targets else pool)
-        val answer = from.randomOrNull() ?: return null
+        val answer = from.dealtElement("letter.answer") ?: return null
         // Two choices while the set is new, three once the child has a few letters.
         val n = if (known.size + (only?.size ?: 26) >= 8) 3 else 2
         val ap = c.phoneme(answer)
-        val decoys = letterDecoyPool(only, known).filter { it != answer && c.phoneme(it) != ap }.shuffled().take(n - 1)
-        return LetterRound(answer, (decoys + answer).shuffled())
+        val decoys = letterDecoyPool(only, known).filter { it != answer && c.phoneme(it) != ap }.dealt("letter.decoys").take(n - 1)
+        return LetterRound(answer, (decoys + answer).dealt("letter.choices"))
     }
 
     // MARK: Rhyme Time (RhymeView)
@@ -101,13 +105,13 @@ internal object Deal {
 
     fun rhymeRound(rhymeChoices: Int): RhymeRound? {
         val sets = c.rhymeSets ?: emptyList()
-        val fam = sets.filter { it.words.size >= 2 }.randomOrNull() ?: return null
-        val pair = fam.words.shuffled().take(2)
+        val fam = sets.filter { it.words.size >= 2 }.dealtElement("rhyme.family") ?: return null
+        val pair = fam.words.dealt("rhyme.pair").take(2)
         // Decoys from OTHER families, so they share no rime with the target.
         val others = sets.filter { it != fam }.flatMap { it.words }
-        val n = minOf(maxOf(rhymeChoices, 2), 3)
-        val decoys = others.shuffled().take(n - 1)
-        return RhymeRound(pair[0], pair[1], (decoys + pair[1]).shuffled())
+        val n = minOf(maxOf(rhymeChoices, 2), 4)
+        val decoys = others.dealt("rhyme.decoys").take(n - 1)
+        return RhymeRound(pair[0], pair[1], (decoys + pair[1]).dealt("rhyme.choices"))
     }
 
     // MARK: Build a Word (SpellView)
@@ -117,7 +121,7 @@ internal object Deal {
     fun spellPool(level: String?): List<ReadingContent.Word> {
         val order = c.wordLevels
         val spellable = c.words.filter { it.level != "Endings" && it.parts != null && (level == null || it.level == level) }
-        return shuffledWithin(spellable) { w -> order.indexOf(w.level).let { if (it < 0) 9 else it } }
+        return shuffledWithin(spellable, "spell") { w -> order.indexOf(w.level).let { if (it < 0) 9 else it } }
     }
 
     /** The tray for a word: its own sounds plus `n` decoys. */
@@ -141,14 +145,14 @@ internal object Deal {
         val vowels = "aeiou".toSet()
         val isVowel: (Sound) -> Boolean = { s -> s.grapheme.all { it in vowels } }
         val decoys = mutableListOf<Sound>()
-        if (n > 0) bank.filter(isVowel).randomOrNull()?.let { decoys += it }
+        if (n > 0) bank.filter(isVowel).dealtElement("spell.vowel")?.let { decoys += it }
         if (mine.any { it.grapheme.length > 1 }) {
-            bank.filter { it.grapheme.length > 1 && !isVowel(it) }.randomOrNull()?.let { decoys += it }
+            bank.filter { it.grapheme.length > 1 && !isVowel(it) }.dealtElement("spell.digraph")?.let { decoys += it }
         }
-        for (s in bank.shuffled()) {
+        for (s in bank.dealt("spell.bank")) {
             if (decoys.size < n && decoys.none { it.grapheme == s.grapheme }) decoys += s
         }
         // Swift: decoys.prefix(max(n, decoys.count > n ? n : decoys.count)) — i.e. n.
-        return (mine + decoys.take(maxOf(n, 0))).shuffled()
+        return (mine + decoys.take(maxOf(n, 0))).dealt("spell.tray")
     }
 }
