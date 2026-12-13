@@ -98,6 +98,9 @@ internal object DrillGlyphs {
     /** character.cursor.ibeam */
     val characterCursor by lazy { glyph("characterCursor", 1.9f, "M2.5,19.5 L7.5,4.5 L12.5,19.5 M4.6,14 H10.4", "M18,4 V20 M15.8,4 H20.2 M15.8,20 H20.2") }
 
+    /** scope */
+    val scope by lazy { glyph("scope", 1.9f, "M4,12 a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0 Z", "M12,1.5 V8 M12,16 V22.5 M1.5,12 H8 M16,12 H22.5") }
+
     /** scalemass — comparison */
     val scaleMass by lazy { glyph("scaleMass", 1.9f, "M9.2,8 A2.8,2.8 0 1,1 14.8,8", "M6.5,8.5 H17.5 L20.5,20 H3.5 Z") }
 

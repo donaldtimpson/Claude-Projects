@@ -43,7 +43,7 @@ object DrillSymbols {
         // Geography
         "name-country" to Icons.Filled.Public,
         "name-state" to Icons.Filled.Map,
-        "locate-country" to Icons.Filled.GpsFixed,             // scope
+        "locate-country" to DrillGlyphs.scope,                 // scope
         "locate-state" to Icons.Filled.PinDrop,
         "capital-country" to Icons.Filled.AccountBalance,      // building.columns
         "capital-state" to Icons.Filled.Stars,                 // the capital star
