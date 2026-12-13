@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -927,7 +928,7 @@ private fun CCArena(model: ChariotModel, aw: Float, ah: Float) {
         Box(
             Modifier
                 .graphicsLayer { val s = 0.9f + 0.1f * appear.value; scaleX = s; scaleY = s; alpha = appear.value.coerceIn(0f, 1f) }
-                .size((gw + 16).dp, (gh + 16).dp)
+                .requiredSize((gw + 16).dp, (gh + 16).dp)
                 .dropShadow(RoundedCornerShape(18.dp), Color.Black.opacity(0.25f), 8.dp, y = 4.dp)
                 .drawBehind {
                     val k = density
