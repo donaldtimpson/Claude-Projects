@@ -11,6 +11,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.LastBaseline
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
@@ -39,6 +45,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotateRad
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -167,22 +174,68 @@ fun intervalName(n: Int): String = when (n) {
 private fun accSymbol(acc: Int): String = mapOf(-2 to "𝄫", -1 to "♭", 0 to "", 1 to "♯", 2 to "𝄪")[acc] ?: ""
 
 /**
- * A note name set as type: the letter in the serif face and its ♯/♭ from the system face, sized and
- * raised to sit snug against the letter like printed music.
+ * A note name set as type: the letter in the serif face and its ♯/♭ beside it, small and raised to
+ * sit snug against the letter like printed music. iOS sets the accidental from the system face; the
+ * Android fonts' ♯/♭ are thin and sit on the baseline, so the accidental is drawn here instead, in
+ * the size and place Apple's glyph takes (0.22 × 0.32 of the letter size, its foot 0.27 above the
+ * baseline). Double accidentals (never shown by these games) fall back to the font.
  */
 @Composable
 fun NoteName(note: Spelled, size: Float = 30f, color: Color = colorHex(Lu.ink), modifier: Modifier = Modifier) {
-    val sym = accSymbol(note.acc)
-    val s = buildAnnotatedString {
-        withStyle(luSerif(size, FontWeight.Black).toSpanStyle()) { append(Spelled.letters[note.letter]) }
-        if (sym.isNotEmpty()) {
-            val symSize = size * 0.74f
-            val raise = size * (if (note.acc < 0) 0.08f else 0.2f)
-            withStyle(SpanStyle(fontSize = symSize.sp, fontWeight = FontWeight.Bold, baselineShift = BaselineShift(raise / symSize))) { append(sym) }
+    val letterStyle = luSerif(size, FontWeight.Black).copy(color = color)
+    if (note.acc == 0 || abs(note.acc) > 1) {
+        val sym = accSymbol(note.acc)
+        val s = buildAnnotatedString {
+            append(Spelled.letters[note.letter])
+            if (sym.isNotEmpty()) withStyle(SpanStyle(fontSize = (size * 0.74f).sp, fontWeight = FontWeight.Bold)) { append(sym) }
+        }
+        BasicText(s, modifier.semantics { contentDescription = note.spokenName }, style = letterStyle, maxLines = 1, softWrap = false)
+        return
+    }
+    val sharp = note.acc > 0
+    Layout(
+        content = {
+            BasicText(Spelled.letters[note.letter], style = letterStyle, maxLines = 1, softWrap = false)
+            Canvas(Modifier) { drawAccidental(sharp, color, size * density) }
+        },
+        modifier = modifier.semantics { contentDescription = note.spokenName },
+    ) { ms, c ->
+        val k = density
+        val letter = ms[0].measure(c.copy(minWidth = 0, minHeight = 0))
+        val aw = ((if (sharp) 0.22f else 0.2f) * size * k).toInt()
+        val ah = (0.32f * size * k).toInt()
+        val acc = ms[1].measure(Constraints.fixed(aw, ah))
+        val base = letter[FirstBaseline].let { if (it == AlignmentLine.Unspecified) letter.height else it }
+        val gap = (0.03f * size * k).toInt()
+        val w = letter.width + gap + aw + (0.02f * size * k).toInt()
+        layout(w, letter.height, mapOf(FirstBaseline to base, LastBaseline to base)) {
+            letter.place(0, 0)
+            acc.place(letter.width + gap, base - (0.27f * size * k).toInt() - ah)
         }
     }
-    BasicText(s, modifier.semantics { contentDescription = note.spokenName }, style = luSerif(size, FontWeight.Black).copy(color = color),
-        maxLines = 1, softWrap = false)
+}
+
+/** A ♯ or ♭ filling this scope (`s` = the letter size in px, for the stroke weights). */
+internal fun DrawScope.drawAccidental(sharp: Boolean, color: Color, s: Float) {
+    val w = size.width
+    val h = size.height
+    if (sharp) {
+        val thin = 0.055f * s
+        val thick = 0.1f * s
+        drawLine(color, Offset(0.36f * w, 0.1f * h), Offset(0.36f * w, h), thin)
+        drawLine(color, Offset(0.64f * w, 0f), Offset(0.64f * w, 0.9f * h), thin)
+        drawLine(color, Offset(0.04f * w, 0.42f * h), Offset(0.96f * w, 0.28f * h), thick)
+        drawLine(color, Offset(0.04f * w, 0.78f * h), Offset(0.96f * w, 0.64f * h), thick)
+    } else {
+        val stem = 0.06f * s
+        drawLine(color, Offset(0.2f * w, 0f), Offset(0.2f * w, h), stem)
+        val bowl = Path().apply {
+            moveTo(0.2f * w, 0.58f * h)
+            cubicTo(0.5f * w, 0.36f * h, 1.02f * w, 0.4f * h, 0.86f * w, 0.66f * h)
+            cubicTo(0.74f * w, 0.84f * h, 0.42f * w, 0.92f * h, 0.2f * w, 0.99f * h)
+        }
+        drawPath(bowl, color, style = Stroke(0.075f * s, cap = StrokeCap.Round))
+    }
 }
 
 /** Spot-checks the theory helpers against hand-written spellings (LUDUS_SELFCHECK logs the result). */
@@ -451,10 +504,30 @@ internal fun DrawScope.noteHead(x: Float, y: Float, rx: Float, ry: Float, color:
     }
 }
 
-/** The G-clef glyph (𝄞) sized to a staff of line gap `gap`, centred at `at`. */
-internal fun DrawScope.drawGClef(measurer: androidx.compose.ui.text.TextMeasurer, at: Offset, gap: Float, ink: Color) {
-    drawTextPt(measurer, "𝄞", TextStyle(fontSize = (gap * 6.4f).sp, color = ink), at)
+/**
+ * The G-clef glyph (𝄞) on a staff of line gap `gap`; `at` is where iOS centres its `Text` (gap × 1.6
+ * in, 1.55 gaps above the bottom line). Fonts draw this glyph at very different sizes (Android's
+ * music font sets it about twice as tall as Apple's), so the glyph's own ink bounds are fitted to
+ * the box Apple's takes: from 3.47 gaps above the bottom line to 1.22 below it, centred on `at.x`.
+ */
+internal fun DrawScope.drawGClef(@Suppress("UNUSED_PARAMETER") measurer: androidx.compose.ui.text.TextMeasurer, at: Offset, gap: Float, ink: Color) {
+    val bottom = at.y + gap * 1.55f
+    val top = bottom - gap * 3.47f
+    val targetH = gap * (3.47f + 1.22f)
+    val p = clefPaint
+    p.color = android.graphics.Color.argb((ink.alpha * 255).toInt(), (ink.red * 255).toInt(), (ink.green * 255).toInt(), (ink.blue * 255).toInt())
+    p.textSize = 100f
+    val r = android.graphics.Rect()
+    p.getTextBounds("𝄞", 0, "𝄞".length, r)
+    if (r.height() <= 0) return
+    val k = targetH / r.height()
+    p.textSize = 100f * k
+    val left = r.left * k
+    val w = r.width() * k
+    drawContext.canvas.nativeCanvas.drawText("𝄞", at.x - (left + w / 2), top - r.top * k, p)
 }
+
+private val clefPaint by lazy { android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG) }
 
 // MARK: - TheatreSongs — the folk tunes children already carry in their heads
 //
