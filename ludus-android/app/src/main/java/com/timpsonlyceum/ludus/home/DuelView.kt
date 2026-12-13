@@ -221,7 +221,9 @@ private fun DuelSetup(model: DuelModel, side: DuelSide, wide: Boolean) {
                     val taken = model[side.other].profileID == p.id
                     val wax = LudusProfiles.waxes[p.wax % LudusProfiles.waxes.size]
                     Row(Modifier
-                        .graphicsLayer { alpha = if (taken) 0.35f else 1f }
+                        // .opacity(0.35) and .disabled: SwiftUI dims a disabled plain button's label
+                        // further, so the taken seat reads fainter than 0.35 alone.
+                        .graphicsLayer { alpha = if (taken) 0.24f else 1f }
                         .height(44.dp)
                         .drawBehind {
                             drawRoundRect(colorHex(Lu.ground).opacity(if (on) 0.9f else 0.6f), cornerRadius = CornerRadius(size.height / 2))
