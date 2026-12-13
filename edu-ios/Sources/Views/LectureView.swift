@@ -82,6 +82,8 @@ struct LectureView: View {
                 NavigationStack {
                     DrillRunnerView(slug: drill.id)
                 }
+                // The cover hides the root's toast; a badge earned by this drill shows here.
+                .overlay(alignment: .top) { CelebrationToast() }
             }
     }
 
