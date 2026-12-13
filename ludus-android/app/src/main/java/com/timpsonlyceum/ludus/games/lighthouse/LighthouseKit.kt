@@ -663,12 +663,21 @@ internal object LHFlags {
             style = Stroke(max(0.5f, h * 0.025f)))
     }
 
+    /** The laid-out text (flags as placeholders), points: measure once, then [drawLayout] the same result. */
+    fun layout(measurer: TextMeasurer, text: String, style: TextStyle): TextLayoutResult {
+        val (a, ph) = annotated(text)
+        return measurer.measure(a, style, placeholders = ph, density = Density(1f, 1f))
+    }
+
     /** Text with its flags drawn in place, centred at `at` (points scope, as `drawTextPt`). */
     fun drawText(ds: DrawScope, measurer: TextMeasurer, text: String, style: TextStyle, at: Offset,
-                 anchor: Offset = Offset(0.5f, 0.5f), alpha: Float = 1f): Size = with(ds) {
-        val (a, ph) = annotated(text)
+                 anchor: Offset = Offset(0.5f, 0.5f), alpha: Float = 1f): Size =
+        drawLayout(ds, layout(measurer, text, style), text, at, anchor, alpha)
+
+    /** Draws a [layout] result (the very one a pill behind it was sized from). */
+    fun drawLayout(ds: DrawScope, res: TextLayoutResult, text: String, at: Offset,
+                   anchor: Offset = Offset(0.5f, 0.5f), alpha: Float = 1f): Size = with(ds) {
         val isos = split(text).second
-        val res = measurer.measure(a, style, placeholders = ph, density = Density(1f, 1f))
         val w = res.size.width.toFloat()
         val h = res.size.height.toFloat()
         val tl = Offset(at.x - w * anchor.x, at.y - h * anchor.y)
@@ -751,20 +760,22 @@ internal fun LHText(
                 }
             },
     ) { _, c ->
-        fun measure(k: Float): TextLayoutResult {
+        fun measure(k: Float, overflow: TextOverflow = TextOverflow.Clip): TextLayoutResult {
             val s = if (k == 1f) st else st.copy(
                 fontSize = st.fontSize * k,
                 letterSpacing = if (st.letterSpacing.isSpecified) st.letterSpacing * k else st.letterSpacing,
             )
-            return measurer.measure(annotated, s, overflow = TextOverflow.Clip, softWrap = maxLines > 1, maxLines = maxLines,
+            return measurer.measure(annotated, s, overflow = overflow, softWrap = maxLines > 1, maxLines = maxLines,
                 placeholders = ph, constraints = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight))
         }
+        fun overflows(r: TextLayoutResult) = r.didOverflowWidth || r.didOverflowHeight || r.hasVisualOverflow
         var k = 1f
         var r = measure(k)
-        while ((r.didOverflowWidth || r.didOverflowHeight || r.hasVisualOverflow) && k > minimumScaleFactor) {
+        while (overflows(r) && k > minimumScaleFactor) {
             k = max(minimumScaleFactor, k - 0.04f)
             r = measure(k)
         }
+        if (overflows(r)) r = measure(k, TextOverflow.Ellipsis)   // SwiftUI truncates the tail, never clips
         if (holder.value !== r) holder.value = r
         val w = ceil(r.size.width.toFloat()).toInt().coerceIn(c.minWidth, c.maxWidth)
         val h = ceil(r.size.height.toFloat()).toInt().coerceIn(c.minHeight, c.maxHeight)

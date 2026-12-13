@@ -55,7 +55,8 @@ fun LuText(
 ) {
     val st = style.copy(color = if (color.isSpecified) color else style.color, textAlign = align)
     if (minimumScaleFactor >= 1f && maxLines <= 1) {
-        BasicText(text = text, modifier = modifier, style = st, maxLines = maxLines, overflow = TextOverflow.Clip, softWrap = false)
+        // SwiftUI truncates the tail ("…") when a line doesn't fit; it never clips mid-glyph.
+        BasicText(text = text, modifier = modifier, style = st, maxLines = maxLines, overflow = TextOverflow.Ellipsis, softWrap = false)
         return
     }
     val measurer = rememberTextMeasurer(cacheSize = 8)
@@ -76,20 +77,24 @@ fun LuText(
                 }
             },
     ) { _, c ->
-        fun measure(k: Float, cons: Constraints = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight)): TextLayoutResult {
+        fun measure(k: Float, overflow: TextOverflow = TextOverflow.Clip,
+                    cons: Constraints = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight)): TextLayoutResult {
             val s = if (k == 1f) st else st.copy(
                 fontSize = st.fontSize * k,
                 letterSpacing = if (st.letterSpacing.isSpecified) st.letterSpacing * k else st.letterSpacing,
             )
-            return measurer.measure(AnnotatedString(text), s, overflow = TextOverflow.Clip, softWrap = maxLines > 1,
+            return measurer.measure(AnnotatedString(text), s, overflow = overflow, softWrap = maxLines > 1,
                 maxLines = maxLines, constraints = cons)
         }
+        fun overflows(r: TextLayoutResult) = r.didOverflowWidth || r.didOverflowHeight || r.hasVisualOverflow
         var k = 1f
         var r = measure(k)
-        while (minimumScaleFactor < 1f && (r.didOverflowWidth || r.didOverflowHeight || r.hasVisualOverflow) && k > minimumScaleFactor) {
+        while (minimumScaleFactor < 1f && overflows(r) && k > minimumScaleFactor) {
             k = maxOf(minimumScaleFactor, k - 0.04f)
             r = measure(k)
         }
+        // Still too big at the smallest scale: SwiftUI truncates the tail with "…" (never a clip).
+        if (overflows(r)) r = measure(k, TextOverflow.Ellipsis)
         val w = ceil(r.size.width.toFloat()).toInt().coerceIn(c.minWidth, c.maxWidth)
         val h = ceil(r.size.height.toFloat()).toInt().coerceIn(c.minHeight, c.maxHeight)
         var dx = 0f
