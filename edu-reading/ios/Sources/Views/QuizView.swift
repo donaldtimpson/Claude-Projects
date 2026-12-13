@@ -168,15 +168,18 @@ struct QuizView: View {
                     }
                 }
                 .scaleEffect(isRight ? 1.05 : (out ? 0.94 : 1))
-                // Ruled out: dimmed and left on screen, so the child can see what
-                // they tried without it looking like a mistake to feel bad about.
-                .opacity(out && !isWrong ? 0.35 : (armed ? 1 : 0.55))
-                .grayscale(out && !isWrong ? 0.9 : 0)
                 .offset(x: isWrong ? -7 : 0)
                 .shadow(color: .black.opacity(0.07), radius: 5, y: 3)
         }
         .buttonStyle(.plain)
         .disabled(!armed || out || right != nil)
+        // Ruled out: dimmed and left on screen, so the child can see what
+        // they tried without it looking like a mistake to feel bad about.
+        // On the button, not inside its label: a disabled plain button's own
+        // dimming replaced an opacity set inside the label, so a ruled-out
+        // choice stayed at full strength.
+        .grayscale(out && !isWrong ? 0.9 : 0)
+        .opacity(out && !isWrong ? 0.35 : (armed ? 1 : 0.55))
         .accessibilityLabel(w)
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: armed)
     }

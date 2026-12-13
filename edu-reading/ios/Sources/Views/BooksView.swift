@@ -192,10 +192,11 @@ struct BookReader: View {
                             .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
                                 .stroke(right ? Color(hex: 0x3E9B4F) : Skin.live.cardInk.opacity(0.12),
                                         lineWidth: right ? 4 : 1))
-                            .opacity(out ? 0.35 : 1).grayscale(out ? 0.9 : 0)
                     }
                     .buttonStyle(.plain)
                     .disabled(out || picked != nil)
+                    // On the button, not inside its label: see QuizView.choice.
+                    .grayscale(out ? 0.9 : 0).opacity(out ? 0.35 : 1)
                 }
             }
             .padding(.horizontal, 18)

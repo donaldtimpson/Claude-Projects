@@ -102,13 +102,14 @@ struct RhymeView: View {
                                : (lit ? accent : Skin.live.cardInk.opacity(0.12))),
                             lineWidth: (isRight || isWrong || lit) ? 4 : 1))
                 .scaleEffect(lit || isRight ? 1.06 : 1)
-                .opacity(out && !isWrong ? 0.35 : (armed || lit ? 1 : 0.6))
-                .grayscale(out && !isWrong ? 0.9 : 0)
                 .offset(x: isWrong ? -7 : 0)
                 .shadow(color: .black.opacity(0.06), radius: 4, y: 2)
         }
         .buttonStyle(.plain)
         .disabled(!armed || out || right != nil)
+        // On the button, not inside its label: see QuizView.choice.
+        .grayscale(out && !isWrong ? 0.9 : 0)
+        .opacity(out && !isWrong ? 0.35 : (armed || lit ? 1 : 0.6))
         .accessibilityLabel(p.word)
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: lit)
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: armed)
