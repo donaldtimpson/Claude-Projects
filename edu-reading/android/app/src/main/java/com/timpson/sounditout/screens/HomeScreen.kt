@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -81,9 +84,15 @@ fun HomeScreen() {
             // the page fits on one screen as it does on iOS.
             val tight = wide && maxHeight < 1200.dp
             val gap = if (tight) 15.dp else 22.dp
+            // A phone on its side: the page scrolls ABOVE the gesture bar, as iOS keeps
+            // it clear of the home indicator, rather than under it — otherwise the bar
+            // crosses the tile labels of the first screen (Sound Hunt). Portrait and
+            // tablets keep the edge-to-edge scroll.
+            val phoneLandscape = maxWidth > maxHeight && maxHeight < 600.dp
             Column(
                 Modifier
                     .fillMaxSize()
+                    .then(if (phoneLandscape) Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)) else Modifier)
                     .verticalScroll(rememberScrollState())
                     .windowInsetsPadding(WindowInsets.safeDrawing),
                 horizontalAlignment = Alignment.CenterHorizontally,

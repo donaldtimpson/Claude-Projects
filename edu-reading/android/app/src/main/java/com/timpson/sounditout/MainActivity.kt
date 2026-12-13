@@ -39,6 +39,8 @@ class MainActivity : ComponentActivity() {
         val forcedWorld = if (debug) intent.getStringExtra("world") else null
         // `-fixeddeal`: every shuffle seeded as on iOS, so the two deal the same cards.
         if (debug && intent.getBooleanExtra("fixeddeal", false)) com.timpson.sounditout.core.Dice.fixed = true
+        // `-realunlocks`: places open only when earned, as in release, so locked ones can be photographed.
+        if (debug && intent.getBooleanExtra("realunlocks", false)) progress.debugUnlocksAllWorlds = false
 
         // RootView.onAppear. Also after process death: Android then restores the
         // activity (savedInstanceState != null) into a fresh process whose Progress
@@ -58,6 +60,8 @@ class MainActivity : ComponentActivity() {
                 }
             }
             if (debug && savedInstanceState == null) Seed.applyIfAsked(progress, intent.getIntExtra("seed", -1), intent.getBooleanExtra("seeddrawings", false))
+            // `-pathfloor n`: what "Start them at" does, for a session further along the path.
+            if (debug && savedInstanceState == null) intent.getIntExtra("pathfloor", -1).takeIf { it >= 0 }?.let { progress.setPathFloor(it) }
         }
 
         val start: Any = screen?.let { Route.forDebugScreen(it, arg) } ?: Route.Home

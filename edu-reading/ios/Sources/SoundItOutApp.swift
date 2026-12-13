@@ -30,6 +30,7 @@ struct SoundItOutApp: App {
                     }
                     #if DEBUG
                     Seed.applyIfAsked(progress)
+                    Seed.pathFloorIfAsked(progress)
                     #endif
                 }
         }
@@ -146,6 +147,14 @@ enum Seed {
             for s in ["🦄", "🚀", "🐬", "🌈", "🦖"] { p.keptSticker(s) }
             p.pending.removeAll()
         }
+    }
+
+    /// `-pathfloor n`: what "Start them at" does, so a session further along the
+    /// path can be opened straight away (after `-seed`, which resets).
+    static func pathFloorIfAsked(_ p: Progress) {
+        let a = ProcessInfo.processInfo.arguments
+        guard let i = a.firstIndex(of: "-pathfloor"), i + 1 < a.count, let n = Int(a[i + 1]) else { return }
+        p.setPathFloor(n)
     }
 }
 #endif
