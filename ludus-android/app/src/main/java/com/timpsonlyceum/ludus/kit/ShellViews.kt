@@ -846,6 +846,8 @@ fun LaurelMoment(spec: GameSpec, medal: Medal, goal: GameGoal, maxWidth: Float, 
                     scaleX = s; scaleY = s
                     rotationZ = -25f * (1 - v)
                     alpha = (0.2f + 0.8f * v).coerceIn(0f, 1f)
+                    // fade without an offscreen layer: that layer is the medal's box, and would cut its glow square
+                    compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
                 }, size = 96f)
             }
             LuText(medal.title.uppercase(), luFont(14f, Heavy).tracking(3f), colorHex(medal.hex))
