@@ -33,7 +33,16 @@ struct LectureView: View {
     /// Guideline 1.2 (a content filter, agreed terms, report, block). Report/block
     /// and the moderation queue are built; flip this to bring the tab back once a
     /// filter and terms exist. See APP_STORE.md §10 and §13.
-    private let commentsEnabled = false
+    /// Debug builds can switch it on for a look (LYCEUM_COMMENTS=1 in the launch
+    /// environment, e.g. SIMCTL_CHILD_LYCEUM_COMMENTS=1); Android's debug build has
+    /// the same switch. Release is always off.
+    private var commentsEnabled: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.environment["LYCEUM_COMMENTS"] == "1"
+        #else
+        return false
+        #endif
+    }
 
     enum QuizPhase { case idle, running, done }
     struct ScorePair { let score: Int; let total: Int }
