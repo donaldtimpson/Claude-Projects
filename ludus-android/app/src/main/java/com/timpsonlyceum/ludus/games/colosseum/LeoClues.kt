@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.games.colosseum
 
+import com.timpsonlyceum.ludus.core.fadeLayer
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
@@ -1362,7 +1363,7 @@ private fun LCHelmetSlot(model: LeoCluesModel, hh: HLHelmet, hs: Float, h: Float
                 val k = density
                 colOval(Offset(size.width / 2, size.height - hs * 0.07f * k + hs * 0.05f * k), hs * 0.9f * k, hs * 0.14f * k, Color.Black.opacity(0.3f))
             }
-            .colAnswerMark(verdict, max(24f, hs * 0.26f).dp, inset = 2.dp)
+            .answerMark(verdict, max(24f, hs * 0.26f).dp, inset = 2.dp)
             .testTag("leo.helmet.${hh.slot}")
             .semantics { contentDescription = label }
             .tap(label) { model.lift(hh.id) },
@@ -1381,7 +1382,7 @@ private fun LCHelmetSlot(model: LeoCluesModel, hh: HLHelmet, hs: Float, h: Float
         }
         // The helmet (lifted: up and tipped about where it sat).
         Box(Modifier.size(hs.dp)
-            .colLayer((hs * 0.3f).dp) { rotationZ = -8f * upT; alpha = outA }
+            .fadeLayer((hs * 0.3f).dp) { rotationZ = -8f * upT; alpha = outA }
             .graphicsLayer { translationY = -hs * 1.05f * upT * density }) {
             HLHelmetView(hs, crest, emblem, glow = model.stage == HLStage.reveal && isLeo && !model.right && up)
             AnimatedVisibility(out && !up, Modifier.align(Alignment.Center).offset(y = (hs * 0.08f).dp),

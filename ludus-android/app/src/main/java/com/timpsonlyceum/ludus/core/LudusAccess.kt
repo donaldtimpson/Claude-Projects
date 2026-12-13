@@ -129,13 +129,17 @@ fun Modifier.answerMark(
     alignment: Alignment = Alignment.TopEnd,
     inset: Dp = 6.dp,
 ): Modifier = composed {
-    val shown = remember { arrayOfNulls<AnswerVerdict>(1) }
-    if (verdict != null) shown[0] = verdict
+    // The last verdict (kept while it fades out), as state: a change redraws the mark.
+    val shown = remember { androidx.compose.runtime.mutableStateOf(verdict) }
+    if (verdict != null && shown.value != verdict) shown.value = verdict
     val a by animateFloatAsState(if (verdict != null) 1f else 0f, easeInOut(0.2), label = "answerMark")
     drawWithContent {
         drawContent()
-        val v = shown[0] ?: return@drawWithContent
-        if (a <= 0f) return@drawWithContent
+        // Read the animation BEFORE any early return: the draw must subscribe to it, or a verdict
+        // that arrives after the first draw never shows.
+        val av = a
+        val v = shown.value ?: return@drawWithContent
+        if (av <= 0f) return@drawWithContent
         val d = size.toPx()
         val b = alignment as? BiasAlignment
         val hb = b?.horizontalBias ?: 1f
@@ -146,7 +150,7 @@ fun Modifier.answerMark(
         val y = (this.size.height - d) * (vb + 1) / 2 + dy
         translate(x, y) {
             drawContext.canvas.saveLayer(androidx.compose.ui.geometry.Rect(0f, 0f, d, d),
-                androidx.compose.ui.graphics.Paint().apply { alpha = a })
+                androidx.compose.ui.graphics.Paint().apply { alpha = av })
             drawAnswerMark(v, d)
             drawContext.canvas.restore()
         }

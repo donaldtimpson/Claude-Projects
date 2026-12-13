@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.games.colosseum
 
+import com.timpsonlyceum.ludus.core.fadeLayer
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
@@ -913,8 +914,8 @@ private fun MEmperor(s: Float, mood: MMood) {
         val lw = s * 0.3f * 0.72f
         Row(Modifier.position(s * 0.5f, s * 0.2f).graphicsLayer { rotationZ = 180f },
             horizontalArrangement = Arrangement.spacedBy((-s * 0.06f).dp)) {
-            Symbol("laurel.leading", s * 0.3f * 0.87f, colorHex(0x4e8a3a), weight = FontWeight.Bold)
-            Symbol("laurel.trailing", s * 0.3f * 0.87f, colorHex(0x4e8a3a), weight = FontWeight.Bold)
+            Symbol("laurel.leading", s * 0.3f, colorHex(0x4e8a3a), weight = FontWeight.Bold)
+            Symbol("laurel.trailing", s * 0.3f, colorHex(0x4e8a3a), weight = FontWeight.Bold)
         }
         @Suppress("UNUSED_VARIABLE") val unused = lw
         PtCanvas(Modifier.size(s.dp)) {
@@ -1067,8 +1068,6 @@ private fun MBasket(model: MosaicModel) {
                 val rot by animateFloatAsState(if (model.bounced == t) 10f else 0f, swiftSpring(0.3, 0.5), label = "bounce")
                 val sc by animateFloatAsState(if (dragging) 1.15f else 1f, swiftSpring(0.3, 0.7), label = "lift")
                 val fade by animateFloatAsState(if (inGap) 0.25f else 1f, swiftSpring(0.3, 0.6), label = "inGap")
-                val glowState = remember { mutableStateOf(false) }
-                androidx.compose.runtime.SideEffect { glowState.value = glow }
                 Box(
                     Modifier
                         .zIndex(if (dragging) 2f else 1f)
@@ -1095,19 +1094,14 @@ private fun MBasket(model: MosaicModel) {
                             }
                         }
                         .graphicsLayer { rotationZ = rot }
-                        .colAnswerMark(if (glow) AnswerVerdict.right else if (model.bounced == t) AnswerVerdict.wrong else null, 24.dp, inset = 6.dp)
-                        .colLayer(16.dp) {
+                        .answerMark(if (glow) AnswerVerdict.right else if (model.bounced == t) AnswerVerdict.wrong else null, 24.dp, inset = 6.dp)
+                        .fadeLayer(16.dp) {
                             val o = if (dragging) drag!!.second else if (backIdx == idx) back.value else Offset.Zero
                             translationX = o.x * density; translationY = o.y * density
                             scaleX = sc; scaleY = sc; alpha = fade
                         }
-                        .drawBehind {
-                            // The tile's shadow — gold and wide on the right tile shown after a miss.
-                            val k = density
-                            val g = glowState.value
-                            val path = Path().apply { addRoundRect(RoundRect(Rect(Offset.Zero, size), CornerRadius(ts * 0.1f * k))) }
-                            colShadow(path, if (g) colorHex(Lu.gold) else Color.Black.opacity(0.35f), (if (g) 12f else 3f) * k, 0f, 2 * k)
-                        }
+                        .dropShadow(RoundedCornerShape((ts * 0.1f).dp), if (glow) colorHex(Lu.gold) else Color.Black.opacity(0.35f),
+                            (if (glow) 12 else 3).dp, y = 2.dp)
                 ) {
                     MTileView(t, ts, model.puzzle.hint)
                 }

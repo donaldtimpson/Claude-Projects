@@ -416,7 +416,9 @@ private fun DrawScope.drawSFLaurel(color: Color, mirror: Boolean, weight: FontWe
     val h = size.height
     val len = w * 0.32f
     val heavy = ((weight.weight - 700) / 200f).coerceIn(-1f, 1f)
-    val k = len * (0.28f + 0.03f * heavy)          // a rounded lens: about 0.42 as wide as it is long
+    // a rounded lens; its width set so the wreath carries SF's ink (measured at 131 pt bold: the same
+    // extents, and 14 % more ink before this 0.88 — the leaves read fatter than SF's)
+    val k = len * (0.28f + 0.03f * heavy) * 0.88f
     withTransform({ if (mirror) scale(-1f, 1f, pivot = Offset(w / 2, h / 2)) }) {
         for (l in sfLaurelLeaves) {
             val c = Offset(w * l[0], h * l[1])

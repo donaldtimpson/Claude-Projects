@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.games.colosseum
 
+import com.timpsonlyceum.ludus.core.fadeLayer
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -878,8 +879,8 @@ private fun CCFlag(s: Float, waving: Boolean, modifier: Modifier) {
     val w = colBreath(waving, 0.6)
     Box(modifier, contentAlignment = Alignment.Center) {
         Box(Modifier.size((s * 0.84f).dp).drawBehind { drawCircle(colorHex(Lu.gold).opacity(0.28f)) })
-        Symbol("laurel.leading", s * 0.42f * 0.87f, colorHex(0x4e8a3a), Modifier.offset((-s * 0.2f).dp, (s * 0.06f).dp), weight = FontWeight.Bold)
-        Symbol("laurel.trailing", s * 0.42f * 0.87f, colorHex(0x4e8a3a), Modifier.offset((s * 0.2f).dp, (s * 0.06f).dp), weight = FontWeight.Bold)
+        Symbol("laurel.leading", s * 0.42f, colorHex(0x4e8a3a), Modifier.offset((-s * 0.2f).dp, (s * 0.06f).dp), weight = FontWeight.Bold)
+        Symbol("laurel.trailing", s * 0.42f, colorHex(0x4e8a3a), Modifier.offset((s * 0.2f).dp, (s * 0.06f).dp), weight = FontWeight.Bold)
         LuText("🏁", sysFont(s * 0.46f), maxLines = 1, modifier = Modifier.graphicsLayer { rotationZ = 4f - 12f * w.value })
     }
 }
@@ -1139,7 +1140,7 @@ private fun CCSlot(model: ChariotModel, i: Int, steps: List<CCCmd>, inProc: Bool
         Box(
             Modifier
                 .graphicsLayer { scaleX = sc; scaleY = sc }
-                .colAnswerMark(if (wrong) AnswerVerdict.wrong else null, 18.dp, Alignment.TopStart, 5.dp)
+                .answerMark(if (wrong) AnswerVerdict.wrong else null, 18.dp, Alignment.TopStart, 5.dp)
                 .size(side.dp)
                 .drawBehind {
                     val k = density
@@ -1215,20 +1216,20 @@ private fun CCPad(model: ChariotModel) {
         }
         if (proc) {
             val en = editable && !(model.full && model.program.lastOrNull()?.proc != true)
-            Box(Modifier.colLayer(6.dp) { alpha = if (editable) 1f else 0.5f }.size(46.dp, 64.dp)
+            Box(Modifier.fadeLayer(6.dp) { alpha = if (editable) 1f else 0.5f }.size(46.dp, 64.dp)
                 .ccKey(Brush.verticalGradient(listOf(colorHex(0x8a5aaa), colorHex(0x6a3a8a))), colorHex(0x3a1a4a), 14f)
                 .testTag("cc.key.p").tap("Add P, the mini-plan", enabled = en) { model.addProc() }, contentAlignment = Alignment.Center) {
                 LuText("P", luFont(26f, FontWeight.Black), colorHex(0xfff4dc), maxLines = 1)
             }
         }
         val empty = if (model.editingProc) model.procProgram.isEmpty() else model.program.isEmpty()
-        Box(Modifier.colLayer(6.dp) { alpha = if (!editable || empty) 0.45f else 1f }.size((if (proc) 42 else 48).dp, 64.dp)
+        Box(Modifier.fadeLayer(6.dp) { alpha = if (!editable || empty) 0.45f else 1f }.size((if (proc) 42 else 48).dp, 64.dp)
             .drawBehind { drawRoundRect(colorHex(0x6a4a3a), cornerRadius = CornerRadius(14 * density)) }
             .testTag("cc.undo").tap("Delete the last step", enabled = editable && !empty) { model.undo() }, contentAlignment = Alignment.Center) {
             Symbol("delete.left.fill", 22f, colorHex(0xfff4dc), weight = FontWeight.Bold)
         }
         val goOK = editable && model.program.isNotEmpty()
-        Column(Modifier.weight(1f).heightIn(min = 64.dp).colLayer(6.dp) { alpha = if (goOK) 1f else 0.5f }
+        Column(Modifier.weight(1f).heightIn(min = 64.dp).fadeLayer(6.dp) { alpha = if (goOK) 1f else 0.5f }
             .ccKey(Brush.verticalGradient(listOf(colorHex(0x8fd987), colorHex(Lu.mint))), luShade(Lu.mint, -70), 16f)
             .testTag("cc.go").tap("GO", enabled = goOK) { model.go() },
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -1242,7 +1243,7 @@ private fun CCPad(model: ChariotModel) {
 private fun CCArrowKey(dir: CCDir, glow: Boolean, width: Float, enabled: Boolean, action: () -> Unit) {
     val pulse = colBreath(glow, 0.5)
     Box(
-        Modifier.colLayer(6.dp) { alpha = if (enabled) 1f else 0.5f }.size(width.dp, 64.dp)
+        Modifier.fadeLayer(6.dp) { alpha = if (enabled) 1f else 0.5f }.size(width.dp, 64.dp)
             .ccKey(Brush.verticalGradient(listOf(colorHex(0xb0643a), colorHex(0x8a4b2a))), colorHex(0x4a2a14), 14f)
             .drawWithGlow(glow) { pulse.value }
             .testTag("cc.key.${dir.name}")
