@@ -105,17 +105,20 @@ fun LectureScreen(
     }
 
     val d = detail
+    val scroll = rememberScrollState()
+    val webHost = rememberWebScrollHost(scroll)
     ChromeScreen(
         title = d?.video?.label ?: "Lecture",
         onBack = { nav.popBackStack() },
         masthead = false,
     ) {
         when {
-            d != null -> Column(
+            d != null -> CompositionLocalProvider(LocalWebScrollHost provides webHost) { Column(
                 Modifier
                     .fillMaxSize()
                     .background(Theme.page)
-                    .verticalScroll(rememberScrollState())
+                    .webScrollViewport(webHost)
+                    .verticalScroll(scroll)
                     .chromeTopPadding()
                     .padding(16.dp)
                     .testTag("lectureScreen"),
@@ -226,7 +229,7 @@ fun LectureScreen(
                         EmptyNote("No study notes for this lecture yet.")
                     }
                 }
-            }
+            } }
 
             failed -> LoadFailed(
                 title = "Couldn't load this lecture",
