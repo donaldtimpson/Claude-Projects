@@ -9,7 +9,7 @@ import com.timpsonlyceum.ludus.games.GameScreen
 val colosseumGames: Map<GameID, GameScreen> = mapOf(
     GameID.whereLeo to { onClose -> WhereLeoView(onClose) },
     GameID.mosaicMender to { onClose -> MosaicMenderView(onClose) },
-    // TODO: GameID.chariotCode to { onClose -> ChariotCodeView(onClose) },
+    GameID.chariotCode to { onClose -> ChariotCodeView(onClose) },
     // TODO: GameID.portaCustos to { onClose -> PortaCustosView(onClose) },
     // TODO: GameID.torches to { onClose -> ArenaSeatingView(onClose) },   // was Torches (id kept for laurels)
 )
