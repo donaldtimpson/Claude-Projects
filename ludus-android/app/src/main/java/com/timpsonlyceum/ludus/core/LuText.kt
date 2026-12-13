@@ -144,15 +144,16 @@ fun noOrphanText(text: String, r: TextLayoutResult): String? {
 
 /**
  * iOS keeps a push-out when nothing else moves (same line count, nothing clipped) and the new last
- * line stays within 3/4 of the width. Measured on iOS: "You won / Echo's Cave!" (0.64 of the
- * laurel card's width) and "You won / Rana's Editor!" (0.74) are pushed; "You won Minerva's / Owl!"
- * (0.78) and "You won Synonym / Snake!" (0.87) keep their lone word.
+ * line is at most 1.72 × the line it left. Measured on iOS (New York black): pushed "You won /
+ * Echo's Cave!" (1.45) and "You won / Rana's Editor!" (1.68); kept "You won Minerva's / Owl!" (1.77),
+ * "You won Synonym / Snake!" (1.96) and the pause card's "Times Table / Ninja" (2.3).
  */
-fun pushOutFits(r: TextLayoutResult, pushed: TextLayoutResult, width: Int): Boolean {
+fun pushOutFits(r: TextLayoutResult, pushed: TextLayoutResult, @Suppress("UNUSED_PARAMETER") width: Int): Boolean {
     if (pushed.lineCount != r.lineCount || pushed.didOverflowHeight || pushed.didOverflowWidth) return false
     val n = pushed.lineCount
     val lastW = pushed.getLineRight(n - 1) - pushed.getLineLeft(n - 1)
-    return lastW <= 0.75f * width
+    val prevW = pushed.getLineRight(n - 2) - pushed.getLineLeft(n - 2)
+    return lastW <= 1.72f * prevW
 }
 
 /** The width that carried a lone last word down (kept for older callers; LuText uses [noOrphanText]). */
