@@ -12,6 +12,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.timpsonlyceum.ludus.core.PtCanvas
+import com.timpsonlyceum.ludus.core.colorHex
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -157,3 +162,34 @@ internal val Int.f: Float get() = toFloat()
 
 @Suppress("unused")
 internal fun Color.o(a: Float): Color = opacity(a)
+
+/** An SF-style heavy arrow (`arrow.up` … in `.black` weight), centred in a `size` box. */
+@Composable
+internal fun ColArrowGlyph(quarterTurns: Int, size: Float, color: Color, modifier: Modifier = Modifier) {
+    PtCanvas(modifier.size(size.dp)) {
+        val c = Offset(size / 2, size / 2)
+        rotate(quarterTurns * 90f, c) {
+            val sw = size * 0.17f
+            val top = size * 0.12f
+            val bot = size * 0.9f
+            drawLine(color, Offset(c.x, top + sw * 0.3f), Offset(c.x, bot), sw, StrokeCap.Round)
+            val head = Path().apply {
+                moveTo(c.x - size * 0.34f, top + size * 0.34f); lineTo(c.x, top); lineTo(c.x + size * 0.34f, top + size * 0.34f)
+            }
+            drawPath(head, color, style = Stroke(sw, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    }
+}
+
+/** SF `xmark.circle.fill` in palette (white ✕ on a coloured disc), `size` = the font size. */
+@Composable
+internal fun ColXBadge(size: Float, disc: Int, modifier: Modifier = Modifier) {
+    PtCanvas(modifier.size(size.dp)) {
+        val c = Offset(size / 2, size / 2)
+        drawCircle(colorHex(disc), size * 0.48f, c)
+        val a = size * 0.17f
+        drawLine(Color.White, Offset(c.x - a, c.y - a), Offset(c.x + a, c.y + a), size * 0.11f, StrokeCap.Round)
+        drawLine(Color.White, Offset(c.x + a, c.y - a), Offset(c.x - a, c.y + a), size * 0.11f, StrokeCap.Round)
+    }
+}
+

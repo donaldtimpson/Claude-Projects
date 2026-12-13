@@ -10,6 +10,6 @@ val colosseumGames: Map<GameID, GameScreen> = mapOf(
     GameID.whereLeo to { onClose -> WhereLeoView(onClose) },
     GameID.mosaicMender to { onClose -> MosaicMenderView(onClose) },
     GameID.chariotCode to { onClose -> ChariotCodeView(onClose) },
-    // TODO: GameID.portaCustos to { onClose -> PortaCustosView(onClose) },
-    // TODO: GameID.torches to { onClose -> ArenaSeatingView(onClose) },   // was Torches (id kept for laurels)
+    GameID.portaCustos to { onClose -> PortaCustosView(onClose) },
+    GameID.torches to { onClose -> ArenaSeatingView(onClose) },   // was Torches (id kept for laurels)
 )

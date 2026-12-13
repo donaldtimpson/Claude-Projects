@@ -883,35 +883,11 @@ private fun CCFlag(s: Float, waving: Boolean, modifier: Modifier) {
     }
 }
 
-/** An SF-style heavy arrow (`arrow.up` … in `.black` weight), centred in a `size` box. */
 @Composable
-private fun CCArrowGlyph(dir: CCDir, size: Float, color: Color, modifier: Modifier = Modifier) {
-    PtCanvas(modifier.size(size.dp)) {
-        val c = Offset(size / 2, size / 2)
-        rotate(dir.ordinal * 90f, c) {
-            val sw = size * 0.17f
-            val top = size * 0.12f
-            val bot = size * 0.9f
-            drawLine(color, Offset(c.x, top + sw * 0.3f), Offset(c.x, bot), sw, StrokeCap.Round)
-            val head = Path().apply {
-                moveTo(c.x - size * 0.34f, top + size * 0.34f); lineTo(c.x, top); lineTo(c.x + size * 0.34f, top + size * 0.34f)
-            }
-            drawPath(head, color, style = Stroke(sw, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        }
-    }
-}
+private fun CCArrowGlyph(dir: CCDir, size: Float, color: Color, modifier: Modifier = Modifier) = ColArrowGlyph(dir.ordinal, size, color, modifier)
 
-/** SF `xmark.circle.fill` in palette (white ✕ on a coloured disc), `size` = the font size. */
 @Composable
-private fun CCXBadge(size: Float, disc: Int, modifier: Modifier = Modifier) {
-    PtCanvas(modifier.size(size.dp)) {
-        val c = Offset(size / 2, size / 2)
-        drawCircle(colorHex(disc), size * 0.48f, c)
-        val a = size * 0.17f
-        drawLine(Color.White, Offset(c.x - a, c.y - a), Offset(c.x + a, c.y + a), size * 0.11f, StrokeCap.Round)
-        drawLine(Color.White, Offset(c.x + a, c.y - a), Offset(c.x - a, c.y + a), size * 0.11f, StrokeCap.Round)
-    }
-}
+private fun CCXBadge(size: Float, disc: Int, modifier: Modifier = Modifier) = ColXBadge(size, disc, modifier)
 
 // MARK: - View
 
