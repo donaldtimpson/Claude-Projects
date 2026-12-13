@@ -83,8 +83,9 @@ object Sfx {
     private var next = 0
     private const val slots = 6
     private const val slotBase = 0
-    /** iOS mainMixerNode.outputVolume. */
-    private const val mixerLevel = 0.8f
+    /** iOS mainMixerNode.outputVolume (0.8), times the −3 dB AVAudioEngine gives a mono player on
+     *  its stereo mix (each channel 0.707×; Android's mono track plays the sample on both at 1×). */
+    private const val mixerLevel = 0.8f * 0.70710678f
 
     /** The instrument `.correct` plays on (the shell sets it from the game's world). */
     var timbre: SfxTimbre = SfxTimbre.bell
