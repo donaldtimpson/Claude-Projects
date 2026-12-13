@@ -1174,8 +1174,10 @@ private fun OBBus(g: OBGeo, fog: Boolean, model: OmnibusModel, busShift: () -> F
         PtCanvas(Modifier.fillMaxSize()) {
             drawLine(colorHex(0x6b4423), Offset(g.busRight - 4, g.busBottom - 34), Offset(g.busRight + 34, g.busBottom - 26), 5f)
         }
-        LuText("🫏", sysFont(54f), modifier = Modifier.position(g.busRight + 42, g.busBottom - 22)
-            .feelHop(model.cheer, height = 16f).graphicsLayer { scaleX = -1f })
+        // iOS draws the 🫏 emoji (mirrored, pulling to the right). Android's donkey emoji is a bucking
+        // donkey with its head on the road, so the donkey is drawn: standing, facing the way it pulls.
+        PtCanvas(Modifier.position(g.busRight + 42, g.busBottom - 22).size(62.dp, 56.dp)
+            .feelHop(model.cheer, height = 16f)) { drawDonkey() }
         PtCanvas(Modifier.fillMaxSize()) {
             // body
             drawRoundRect(Brush.verticalGradient(listOf(colorHex(Lu.coral), colorHex(0xa9452f)), g.busTop, g.busTop + g.busH),
@@ -1239,6 +1241,36 @@ private fun OBBus(g: OBGeo, fog: Boolean, model: OmnibusModel, busShift: () -> F
                     .padding(horizontal = 12.dp, vertical = 4.dp))
         }
     }
+}
+
+/** A small grey donkey standing side-on, facing right, in a 62 × 56 box (points). */
+private fun DrawScope.drawDonkey() {
+    val grey = colorHex(0x9a958e)
+    val dark = colorHex(0x6c6660)
+    val pale = colorHex(0xd8d2c8)
+    // tail
+    drawPath(Path().apply { moveTo(8f, 24f); quadraticTo(2f, 30f, 4f, 40f) }, dark, style = Stroke(2.5f, cap = StrokeCap.Round))
+    drawOval(dark, Offset(1f, 37f), Size(6f, 8f))
+    // legs (far pair darker)
+    for ((x, c) in listOf(14f to dark, 34f to dark, 18f to grey, 38f to grey)) {
+        drawRoundRect(c, Offset(x, 34f), Size(5f, 18f), CornerRadius(2.5f))
+        drawRoundRect(colorHex(0x3a3430), Offset(x - 0.5f, 49f), Size(6f, 4f), CornerRadius(1.5f))
+    }
+    // body
+    drawOval(grey, Offset(6f, 19f), Size(40f, 22f))
+    drawOval(pale, Offset(14f, 31f), Size(26f, 9f))
+    // neck + head
+    val neck = Path().apply { moveTo(36f, 24f); lineTo(44f, 10f); lineTo(52f, 13f); lineTo(46f, 30f); close() }
+    drawPath(neck, grey)
+    drawPath(Path().apply { moveTo(38f, 22f); lineTo(45f, 9f) }, dark, style = Stroke(3f, cap = StrokeCap.Round))   // mane
+    rotate(28f, Offset(52f, 16f)) {
+        drawRoundRect(grey, Offset(44f, 10f), Size(17f, 11f), CornerRadius(5.5f))
+        drawRoundRect(pale, Offset(54f, 11.5f), Size(7f, 8f), CornerRadius(4f))
+    }
+    // long ears
+    rotate(-18f, Offset(46f, 9f)) { drawOval(grey, Offset(43.5f, -3f), Size(5f, 14f)) }
+    rotate(8f, Offset(49f, 9f)) { drawOval(dark, Offset(47f, -2f), Size(4.5f, 13f)) }
+    drawCircle(colorHex(0x1e1a18), 1.6f, Offset(50.5f, 14.5f))
 }
 
 private fun DrawScope.drawWheel(r: Float) {

@@ -1063,7 +1063,7 @@ private fun Treasury() {
             val top = h * 0.165f - (cord + lamp.height) / 2
             drawRect(colorHex(0x2a140c), Offset(w * fx - 0.75f, top), Size(1.5f, cord))
             val lc = Offset(w * fx, top + cord + lamp.height / 2)
-            drawCircle(Brush.radialGradient(0f to colorHex(0xffcf6a).opacity(0.6f), 1f to colorHex(0xffcf6a).opacity(0f), center = lc, radius = 22f), 22f, lc)
+            drawCircle(Brush.radialGradient(0f to colorHex(0xffcf6a).opacity(0.5f), 1f to colorHex(0xffcf6a).opacity(0f), center = lc, radius = 16f), 16f, lc)
             drawTextPt(measurer, "🪔", sysFont(22f), lc)
         }
         // Mosaic floor
