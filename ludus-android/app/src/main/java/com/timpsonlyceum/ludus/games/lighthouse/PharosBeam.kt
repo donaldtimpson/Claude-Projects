@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -1046,20 +1047,21 @@ private fun PBSpot(m: PharosModel, i: Int, R: Float, bob: () -> Float) {
             if (shipShown) {
                 val appear = remember { Animatable(if (r.fog) 0f else 1f) }
                 LaunchedEffect(Unit) { appear.animateTo(1f, swiftSpring(0.35, 0.55)) }
-                Box(Modifier.position(0f, 0f).graphicsLayer {
+                // (A ZStack centred on the spot: unbounded, so the ring isn't squeezed to the 0-size anchor.)
+                Box(Modifier.wrapContentSize(Alignment.Center, unbounded = true).graphicsLayer {
                     val a = appear.value
                     val s = (0.3f + 0.7f * a) * (1 - 0.65f * sail.value)
                     scaleX = s; scaleY = s
                     alpha = a.coerceIn(0f, 1f) * (1 - sail.value)
-                }) {
-                    if (m.showAnswer) Canvas(Modifier.size((if (small) 46 else 54).dp).position(0f, 0f)) {
+                }, contentAlignment = Alignment.Center) {
+                    if (m.showAnswer) Canvas(Modifier.size((if (small) 46 else 54).dp)) {
                         drawCircle(colorHex(Lu.mint), size.minDimension / 2 - 2 * density, style = Stroke(4 * density))
                     }
                     if (aground) {
-                        LuText("🪨", sysFont(if (small) 24f else 28f), modifier = Modifier.fixedSize().position(12f, 12f))
-                        LuText("💥", sysFont(if (small) 20f else 24f), modifier = Modifier.fixedSize().position(-14f, -14f))
+                        LuText("🪨", sysFont(if (small) 24f else 28f), modifier = Modifier.fixedSize().offset(12.dp, 12.dp))
+                        LuText("💥", sysFont(if (small) 20f else 24f), modifier = Modifier.fixedSize().offset((-14).dp, (-14).dp))
                     }
-                    LuText(r.traveller, sysFont(if (small) 36f else (if (r.fog) 42f else 48f)), modifier = Modifier.fixedSize().position(0f, 0f)
+                    LuText(r.traveller, sysFont(if (small) 36f else (if (r.fog) 42f else 48f)), modifier = Modifier.fixedSize()
                         .graphicsLayer { rotationZ = if (aground) 32f else (if (reduced) 0f else 7f - 14f * bob()) }
                         // The ship shown after a miss wears a check mark (where she really was).
                         .answerMark(if (m.showAnswer) AnswerVerdict.right else null, (if (small) 20 else 24).dp, Alignment.TopEnd, 2.dp))
