@@ -973,12 +973,17 @@ private fun Patina(width: Float, radius: Float) {
 @Composable
 fun WonderArt(kind: String, modifier: Modifier = Modifier, dark: Boolean = false,   // dark: a silhouette still to win
               glowOnly: Boolean = false) {   // just the amber glow (an empty slot's: SwiftUI's colorMultiply leaves the shadow be)
-    Box(modifier) {
+    // glowOnly: the halo with the silhouette itself cut out, so the dark silhouette drawn over it stays dark
+    Box(if (glowOnly) modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen } else modifier) {
         if (!dark) Canvas(Modifier.fillMaxSize().graphicsLayer {
             val r = 6 * density
             renderEffect = RenderEffect.createBlurEffect(r * 0.6f, r * 0.6f, android.graphics.Shader.TileMode.DECAL).asComposeRenderEffect()
             compositingStrategy = CompositingStrategy.Offscreen
         }) { drawWonder(kind, null, colorHex(0xffd76a).opacity(0.5f)) }
+        if (glowOnly) Canvas(Modifier.fillMaxSize()) {
+            val (solids, _) = wonderParts(kind, Rect(Offset.Zero, size))
+            for (p in solids) drawPath(p, Color.Black, blendMode = BlendMode.DstOut)
+        }
         if (!glowOnly) Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
             if (dark) drawWonder(kind, null, colorHex(0x0c0820).opacity(0.75f))
             else drawWonder(kind, Brush.verticalGradient(listOf(colorHex(0xfff2b8), colorHex(0xf1c24c), colorHex(0xa8741c)), 0f, size.height), null)
