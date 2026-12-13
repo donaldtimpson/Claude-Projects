@@ -11,5 +11,5 @@ val forumGames: Map<GameID, GameScreen> = mapOf(
     GameID.dig to { onClose -> TheDigView(onClose) },
     GameID.timeGuard to { onClose -> TimeGuardView(onClose) },
     // TODO: GameID.chariot to { onClose -> ChariotRaceView(onClose) },
-    // TODO: GameID.caesarWheel to { onClose -> CaesarWheelView(onClose) },
+    GameID.caesarWheel to { onClose -> CaesarWheelView(onClose) },
 )
