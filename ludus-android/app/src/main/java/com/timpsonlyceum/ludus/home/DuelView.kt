@@ -659,8 +659,7 @@ private fun DuelLeaveCard(onStay: () -> Unit, onLeave: () -> Unit) {
         .pointerInput(Unit) { awaitEachGesture { awaitFirstDown() } },
         contentAlignment = Alignment.Center) {
         Column(Modifier
-            .padding(horizontal = 24.dp)
-            .widthIn(max = 400.dp).fillMaxWidth()
+            .widthIn(max = 400.dp).fillMaxWidth()   // iOS: .padding(24).frame(maxWidth: 400) — no outer margin
             .luGlass(24.dp)
             .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
