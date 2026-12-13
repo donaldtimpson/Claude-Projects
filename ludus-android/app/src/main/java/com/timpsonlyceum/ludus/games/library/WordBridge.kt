@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -438,10 +439,10 @@ private val wbRipple = AmbientArt(Size(38f, 10f)) { sz ->
 
 /** Far bank with reeds and hills, the flowing river, the near bank's grassy lip and pebbles. */
 @Composable
-private fun RiverBand(size: Size, top: Float, bottom: Float, paused: Boolean, bleed: Float) {
+private fun RiverBand(size: Size, top: Float, bottom: Float, paused: Boolean) {
     val measurer = rememberTextMeasurer()
     val w = size.width
-    Box(Modifier.fillMaxSize().graphicsLayer { translationX = -bleed * density }) {
+    Box(Modifier.fillMaxSize()) {
         PtCanvas(Modifier.size(w.dp, size.height.dp)) {
             drawOval(colorHex(0x9fcf86), Offset(w * 0.2f - w * 0.45f, top - 30 - 60), Size(w * 0.9f, 120f))
             drawOval(colorHex(0x8cc47a), Offset(w * 0.85f - w * 0.4f, top - 22 - 50), Size(w * 0.8f, 100f))
@@ -512,8 +513,11 @@ private fun BridgePlay(model: BridgeModel) {
 
         androidx.compose.runtime.key(model.roundID) {
             Box(Modifier.fillMaxSize()) {
-                Box(Modifier.size((size.width + bleed * 2).dp, size.height.dp)) {
-                    RiverBand(Size(size.width + bleed * 2, size.height), riverTop, riverBottom, model.phase != ArcadeModel.Phase.playing, bleed)
+                // The river runs on past the column's edges when sideways (centred, `bleed` each side).
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Box(Modifier.requiredSize((size.width + bleed * 2).dp, size.height.dp)) {
+                        RiverBand(Size(size.width + bleed * 2, size.height), riverTop, riverBottom, model.phase != ArcadeModel.Phase.playing)
+                    }
                 }
                 LilyPad(70f, Modifier.position(homeP))
                 LilyPad(56f, Modifier.position(start))
