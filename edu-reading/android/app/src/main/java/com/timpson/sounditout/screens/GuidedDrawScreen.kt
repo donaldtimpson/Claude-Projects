@@ -120,6 +120,7 @@ import com.timpson.sounditout.ui.theme.softShadow
 import com.timpson.sounditout.ui.theme.systemSize
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -531,9 +532,25 @@ private fun OptionPreview(path: String, ink: Long) {
         val k = min(size.width / w, size.height / h) * 0.75f
         val ox = size.width / 2 - (minX + w / 2) * k
         val oy = size.height / 2 - (minY + h / 2) * k
+        // Curves through the midpoints, not straight lines between the samples: a
+        // small option (the sun's "oh") is drawn many times bigger here, and its
+        // samples showed as a polygon. Corners stay sharp: the samples are close.
         val p = Path()
-        p.moveTo(ox + first.x * k, oy + first.y * k)
-        for (q in pts.drop(1)) p.lineTo(ox + q.x * k, oy + q.y * k)
+        val xs = pts.map { ox + it.x * k }; val ys = pts.map { oy + it.y * k }
+        val last = pts.last()
+        if (pts.size > 3 && hypot(last.x - first.x, last.y - first.y) < 0.001f) {
+            // Closed: smooth all the way round, so the join doesn't show.
+            val n = pts.size - 1
+            p.moveTo((xs[0] + xs[1]) / 2, (ys[0] + ys[1]) / 2)
+            for (i in 1..n) {
+                val c = i % n; val d = (i + 1) % n
+                p.quadraticTo(xs[c], ys[c], (xs[c] + xs[d]) / 2, (ys[c] + ys[d]) / 2)
+            }
+        } else {
+            p.moveTo(xs[0], ys[0])
+            for (i in 1 until pts.size - 1) p.quadraticTo(xs[i], ys[i], (xs[i] + xs[i + 1]) / 2, (ys[i] + ys[i + 1]) / 2)
+            if (pts.size > 1) p.lineTo(xs.last(), ys.last())
+        }
         drawPath(p, hex(ink), style = Stroke(7.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
