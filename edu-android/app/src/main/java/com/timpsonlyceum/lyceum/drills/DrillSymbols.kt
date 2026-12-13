@@ -3,41 +3,40 @@ package com.timpsonlyceum.lyceum.drills
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CallSplit
 import androidx.compose.material.icons.automirrored.filled.DirectionsRun
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /**
  * One brand icon for every drill: a leather medallion struck with a gilt glyph —
- * iOS `DrillSymbols`. iOS names SF Symbols; these are the nearest Material
- * Symbols, chosen for the same idea (the comment on each iOS entry says what it
- * stands for). Lessons aren't here: they show their lesson numeral.
+ * iOS `DrillSymbols`. iOS names SF Symbols; these are the matching Material
+ * icons, or [DrillGlyphs] drawn to the SF Symbol's shape where Material has none
+ * (the comment on each entry names the iOS symbol). Lessons aren't here: they show their lesson numeral.
  */
 object DrillSymbols {
     val bySlug: Map<String, ImageVector> = mapOf(
         // Mental Math
-        "arithmetic" to Icons.Filled.Exposure,                 // plus.slash.minus
+        "arithmetic" to DrillGlyphs.plusSlashMinus,           // plus.slash.minus
         "percentages" to Icons.Filled.Percent,
-        "order-of-operations" to Icons.Filled.DataObject,      // parentheses
-        "powers-of-two" to Icons.AutoMirrored.Filled.TrendingUp, // exponential growth
-        "squares" to Icons.Filled.Superscript,                 // x²
-        "gcd" to Icons.Filled.Calculate,                       // divide
-        "primes" to Icons.Filled.Science,                      // atom — indivisible
+        "order-of-operations" to DrillGlyphs.parentheses,     // parentheses
+        "powers-of-two" to DrillGlyphs.uptrendAxes,           // chart.line.uptrend.xyaxis — exponential growth
+        "squares" to DrillGlyphs.squareRoot,                  // x.squareroot
+        "gcd" to DrillGlyphs.divide,                          // divide
+        "primes" to DrillGlyphs.atom,                         // atom — indivisible
         "sequences" to Icons.Filled.MoreHoriz,                 // 1, 2, 3, …
-        "logarithms" to Icons.Filled.MultilineChart,
+        "logarithms" to DrillGlyphs.curveAxes,                // chart.xyaxis.line
 
         // Calculus
-        "derivative" to Icons.Filled.Timeline,                 // slope of the tangent
+        "derivative" to DrillGlyphs.lineDiagonal,             // line.diagonal — slope of the tangent
         "integral" to Icons.Filled.BarChart,                   // Riemann sum
 
         // Trigonometry
-        "unit-circle" to Icons.Filled.TripOrigin,
+        "unit-circle" to DrillGlyphs.circleAndLine,          // circle.and.line.horizontal
         "vectors" to Icons.Filled.NorthEast,                   // arrow.up.right
 
         // Linear Algebra
         "determinant" to Icons.Filled.GridView,                // 2×2
-        "solve-system" to Icons.Filled.DragHandle,             // equal
+        "solve-system" to DrillGlyphs.equal,                  // equal
         "matrix-vector" to Icons.Filled.Close,                 // multiply
         "dot-product" to Icons.Filled.RadioButtonChecked,
 
@@ -50,7 +49,7 @@ object DrillSymbols {
         "capital-state" to Icons.Filled.Stars,                 // the capital star
 
         // Grammar
-        "its-vs-its" to Icons.Filled.TextFields,
+        "its-vs-its" to DrillGlyphs.characterCursor,         // character.cursor.ibeam
         "your-youre" to Icons.Filled.TouchApp,                 // you
         "there-their-theyre" to Icons.Filled.Signpost,         // there
         "than-then" to Icons.Filled.Balance,                   // comparison
@@ -60,9 +59,9 @@ object DrillSymbols {
         "a-vs-an" to Icons.AutoMirrored.Filled.VolumeUp,       // the sound, not the letter
         "me-vs-i" to Icons.Filled.AccountCircle,
         "confusables-mixed" to Icons.Filled.Shuffle,
-        "one-word-or-two" to Icons.Filled.VerticalSplit,
+        "one-word-or-two" to DrillGlyphs.rectangleSplit,      // rectangle.split.2x1
         "apostrophes" to Icons.Filled.FormatQuote,
-        "irregular-plurals" to Icons.Filled.FilterNone,        // a stack
+        "irregular-plurals" to Icons.Filled.Layers,           // square.stack.3d.up
         "irregular-verbs" to Icons.AutoMirrored.Filled.DirectionsRun,
         "subject-verb-agreement" to Icons.Filled.ThumbUp,
         "comma-sense" to Icons.Filled.PauseCircle,
@@ -72,7 +71,7 @@ object DrillSymbols {
         "active-passive" to Icons.Filled.SwapHoriz,
         "subject-predicate-copula" to Icons.Filled.Link,       // the copula links
         "verb-classes" to Icons.AutoMirrored.Filled.CallSplit,
-        "predicate-nominative-case" to Icons.Filled.DragIndicator,     // equal.circle — renames the subject
+        "predicate-nominative-case" to DrillGlyphs.equalCircle, // equal.circle — renames the subject
         "grammar-gauntlet" to Icons.Filled.EmojiEvents,        // trophy
     )
 
