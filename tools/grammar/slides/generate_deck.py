@@ -221,6 +221,12 @@ PH_DX, PH_DY = int(Inches(0.36)), int(Inches(0.55))   # phrase slant run / drop
 MOD_DX, MOD_GAP, MOD_LEAD = int(Inches(0.24)), int(Inches(0.14)), int(Inches(0.10))
 
 
+def _ph_dx(m):
+    """A phrase slant's run:  long enough that its preposition label (16pt) fits along it."""
+    need = len(m.get("prep") or "") * DIAG_CHW * 0.9 + Inches(0.3)
+    return int(max(PH_DX, math.sqrt(max(0, need * need - PH_DY * PH_DY))))
+
+
 def _is_phrase(m):
     # Any dict but a word-with-modifier (compound modifiers are tested for first).
     return isinstance(m, dict) and "word" not in m
@@ -306,7 +312,7 @@ def _mod_plan(items):
         elif _is_wmod(m):
             end = _wmod_geom(a, m)[1]
         elif _is_phrase(m):
-            hx = a + PH_DX
+            hx = a + _ph_dx(m)
             wobj = _slot_w(m["obj"])
             end = hx + wobj + (_slot_w(m["o"]) if m.get("o") else 0)
             end = max(end, _mods_right(hx + wobj / 2, _mlist(m.get("mod"))))
@@ -376,7 +382,7 @@ def _draw_slot_mods(slide, left, width, base_y, mods, word=None, plan=False):
             _line(slide, int(a), base_y, int(c), base_y + Inches(0.34))
             _diag_word(slide, int(c - w / 2), base_y + Inches(0.64), w, m)
             continue
-        hx, hy = a + PH_DX, base_y + PH_DY
+        hx, hy = a + _ph_dx(m), base_y + PH_DY
         wobj = _slot_w(m["obj"])
         wo = _slot_w(m["o"]) if m.get("o") else 0
         _line(slide, int(a), base_y, int(hx), hy)                 # slant
@@ -398,7 +404,7 @@ def _draw_slot_mods(slide, left, width, base_y, mods, word=None, plan=False):
             _line(slide, int(anchor), int(hy), int(anchor), int(ctop + Inches(0.02)), dashed=True)
         if m.get("prep"):
             # The preposition written along its slant, just above-right of the line.
-            ang = math.atan2(PH_DY, PH_DX)
+            ang = math.atan2(PH_DY, hx - a)
             off = Inches(0.13)
             mx = (a + hx) / 2 + math.sin(ang) * off
             my = (base_y + hy) / 2 - math.cos(ang) * off

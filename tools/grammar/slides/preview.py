@@ -240,6 +240,12 @@ def _w(t):
 _PH_DX, _PH_DY, _MOD_DX, _MOD_GAP, _MOD_LEAD = 26, 38, 15, 10, 7
 
 
+def _ph_dx(m):
+    """A phrase slant's run:  long enough that its preposition label (16px) fits along it."""
+    need = len(m.get("prep") or "") * _CH * 0.9 + 20
+    return max(_PH_DX, math.sqrt(max(0, need * need - _PH_DY * _PH_DY)))
+
+
 def _is_phrase(m):
     # Any dict but a word-with-modifier (compound modifiers are tested for first).
     return isinstance(m, dict) and "word" not in m
@@ -319,7 +325,7 @@ def _mod_plan(items):
         elif _is_wmod(m):
             end = _wmod_geom(a, m)[1]
         elif _is_phrase(m):
-            hx, wobj = a + _PH_DX, _w(m["obj"])
+            hx, wobj = a + _ph_dx(m), _w(m["obj"])
             end = hx + wobj + (_w(m["o"]) if m.get("o") else 0)
             end = max(end, _mods_right(hx + wobj / 2, _mlist(m.get("mod"))))
             if m.get("o"):
@@ -537,7 +543,7 @@ def _slot_mods_svg(left, width, base, mods, word=None, plan=False):
                     f'<text x="{c:.0f}" y="{base + 37}" text-anchor="middle">{esc(m)}</text>']
             right, low = max(right, c + wd / 2), max(low, base + 37)
             continue
-        hx, hy = a + _PH_DX, base + _PH_DY
+        hx, hy = a + _ph_dx(m), base + _PH_DY
         wobj = _w(m["obj"])
         wo = _w(m["o"]) if m.get("o") else 0
         out += [f'<line x1="{a:.0f}" y1="{base}" x2="{hx:.0f}" y2="{hy}"/>',
@@ -566,7 +572,7 @@ def _slot_mods_svg(left, width, base, mods, word=None, plan=False):
             right, low = max(right, r2), max(low, cbase + (hm2 + 6 if hm2 else 16))
         if m.get("prep"):
             # The preposition written along its slant, just above-right of the line.
-            ang = math.atan2(_PH_DY, _PH_DX)
+            ang = math.atan2(_PH_DY, hx - a)
             mx = (a + hx) / 2 + math.sin(ang) * 4
             my = (base + hy) / 2 - math.cos(ang) * 4
             out.append(f'<text class="prep" x="{mx:.1f}" y="{my:.1f}" text-anchor="middle" '
