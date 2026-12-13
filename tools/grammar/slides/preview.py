@@ -407,7 +407,8 @@ def _ww(word):
     if _is_ncl(word):
         return _ncl_w(word)
     if _is_comp(word):
-        return 2 * (_FSTUB + _FDX) + max(_w(p) for p in word["parts"])
+        # The fork is wide enough for its parts and for the conjunction written inside it.
+        return 2 * (_FSTUB + _FDX) + max(max(_w(p) for p in word["parts"]), _w(word.get("conj", "and")) + 12)
     return _w(word)
 
 

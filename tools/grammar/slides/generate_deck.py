@@ -443,7 +443,10 @@ def _ww(word):
     if _is_ncl(word):
         return _ncl_w(word)
     if _is_comp(word):
-        return 2 * (FORK_STUB + FORK_DX) + max(_slot_w(p) for p in word["parts"])
+        # The fork is wide enough for its parts and for the conjunction written inside it.
+        inner = max(max(_slot_w(p) for p in word["parts"]),
+                    _slot_w(word.get("conj", "and")) + int(Inches(0.12)))
+        return 2 * (FORK_STUB + FORK_DX) + inner
     return _slot_w(word)
 
 

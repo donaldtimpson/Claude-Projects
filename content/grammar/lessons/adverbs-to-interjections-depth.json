@@ -55,7 +55,7 @@
         },
         {
           "label": "Caution VI",
-          "text": "Do not use *isn’t* or *ain’t* for *is not*, *haven’t* or *haint* for *have not*, *’taint* for *it is not*, *might of* for *might have*.",
+          "text": "Do not use *isn’t* or *ain’t* for *is not*, *haven’t* or *haint* for *have not*, *’taint* for *it is not*, *might of* for *might have*.  Today *isn’t* and *haven’t* are fine in speech;  write them out in formal work.",
           "examples": "Not “Samuel might of done his task,” but “Samuel might **have** done his task.”"
         }
       ]
