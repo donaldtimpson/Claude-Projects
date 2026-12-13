@@ -59,6 +59,14 @@ Both generators read the same file.
 fractions of the frame; `\n` breaks lines) or `{"stamp": true, "x", "y"}`. A `label` stands in
 the column right of the frame, level with its part.
 
+A `table` with `"columns"` (and optional `"widths"`) is a grid: a header row, then rows of
+`{"label"?, "cells"}`; a labeled row opens a group with a heavier rule above it (declensions,
+conjugations). Its second column is a muted italic sub-label unless `"subColumn": false`.
+
+An `analysis` row with `"parse"` is a parsing model; `"parseAs"` picks the columns — `noun`
+(default), `pronoun`, `adjective`, `verb`, `participle`, `adverb`, `preposition`, `conjunction`,
+`interjection`.
+
 ## Shared slides
 A slide used in many lessons lives once in `content/grammar/shared/<name>.json`; a lesson pulls it
 in with `{"type": "include", "ref": "<name>"}` (expanded by `shared.py` in both generators).

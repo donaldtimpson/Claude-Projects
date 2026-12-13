@@ -1016,7 +1016,8 @@ def render_table(slide, s, source):
 def _grid_table(slide, s):
     """A table slide with "columns": a header row, then rows of cells.  A row
     with a "label" opens a group (a heavier rule above it); rows without one
-    continue the group above — e.g. a declension, person by person."""
+    continue the group above — e.g. a declension, person by person.  The second
+    column is a muted italic sub-label unless "subColumn": false."""
     cols, rows = s["columns"], s["rows"]
     total = SLIDE_W - 2 * MARGIN
     widths = s.get("widths") or [1] * len(cols)
@@ -1040,7 +1041,7 @@ def _grid_table(slide, s):
             tf.vertical_anchor = MSO_ANCHOR.MIDDLE
             if j == 0:
                 _run(tf.paragraphs[0], c, size=23, color=ACCENT, bold=True, font=HEAD_FONT)
-            elif j == 1:
+            elif j == 1 and s.get("subColumn", True):
                 _richrun(tf.paragraphs[0], c, size=18, color=MUTED, italic=True, font=BODY_FONT)
             else:
                 _richrun(tf.paragraphs[0], c, size=22, color=INK, font=BODY_FONT)

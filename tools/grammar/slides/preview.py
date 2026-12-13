@@ -121,6 +121,8 @@ ol.q.tight li { font-size: 22px; line-height: 1.2; margin-bottom: 5px; }
 .gtable tr.grp td { border-top:1.5px solid color-mix(in srgb, var(--muted) 60%, transparent); }
 .gtable td.glabel { color:var(--accent); font-family:var(--head-font); font-weight:700; font-size:23px; }
 .gtable td:nth-child(2) { color:var(--muted); font-style:italic; font-size:18px; }
+.gtable { table-layout:fixed; }
+.gtable.nosub td:nth-child(2) { color:inherit; font-style:normal; font-size:inherit; }
 .ctable { width:100%; border-collapse:collapse; margin-top:6px; }
 .ctable td { border-bottom:1px solid var(--rule); padding:16px 0; vertical-align:top; }
 .ctable tr:last-child td { border-bottom:0; }
@@ -928,8 +930,11 @@ def render(slide, source, show_answers=False):
             cls = ' class="grp"' if r.get("label") and i else ""
             cells = "".join(f"<td>{fmt(c)}</td>" for c in r["cells"])
             body += f'<tr{cls}><td class="glabel">{esc(r.get("label", ""))}</td>{cells}</tr>'
+        ws = slide.get("widths") or [1] * len(slide["columns"])
+        cg = "".join(f'<col style="width:{100 * w / sum(ws):.2f}%">' for w in ws)
+        sub = "" if slide.get("subColumn", True) else " nosub"
         return (f'<section class="slide"><h2 class="h">{esc(slide["heading"])}</h2><hr class="dbl">'
-                f'<table class="gtable"><tr>{head}</tr>{body}</table>{foot}</section>')
+                f'<table class="gtable{sub}"><colgroup>{cg}</colgroup><tr>{head}</tr>{body}</table>{foot}</section>')
     if t == "table":
         rows = ""
         for r in slide["rows"]:
