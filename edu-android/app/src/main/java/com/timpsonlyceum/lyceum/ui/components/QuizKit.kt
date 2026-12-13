@@ -355,6 +355,9 @@ fun NumericKeypad(
                     Box(
                         Modifier
                             .weight(1f)
+                            // A disabled SwiftUI plain button dims its label again on
+                            // top of the pad's 0.55, so the keys fade well past the well.
+                            .alpha(if (enabled) 1f else 0.5f)
                             .heightIn(min = 54.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(Theme.field)
