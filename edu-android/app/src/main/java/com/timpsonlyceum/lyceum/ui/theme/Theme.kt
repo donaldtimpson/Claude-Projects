@@ -234,3 +234,11 @@ fun Modifier.lyceumCard(padding: Dp = 16.dp, radius: Dp = 14.dp): Modifier {
 
 /** Older signature (radius in Int dp). */
 fun Modifier.lyceumCard(radius: Int): Modifier = lyceumCard(radius = radius.dp)
+
+/**
+ * The dimming behind a modal sheet, measured off iOS's sheet presentation: the
+ * page under it falls to about half its brightness in dark mode and four fifths
+ * in light (Material's flat 32% all but vanishes on the dark page).
+ */
+val sheetScrim: androidx.compose.ui.graphics.Color
+    get() = androidx.compose.ui.graphics.Color.Black.copy(alpha = if (ThemeState.dark) 0.48f else 0.20f)
