@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
@@ -191,7 +192,9 @@ fun SpellScreen(level: String? = null) {
             val round = m.round
             val trayWidth = maxWidth.value - 40
             if (round != null) {
-                Box(Modifier.fillMaxSize().padding(20.dp)) {
+                // In a Play session, clear of its skip button and dots along the bottom
+                // edge (skip covered the last letter tile).
+                Box(Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = if (m.session == null) 20.dp else 44.dp)) {
                     Column(
                         Modifier.fillMaxSize(),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -269,7 +272,10 @@ private fun Tray(m: SpellModel, k: Float, width: Float, short: Boolean, accent: 
     val gap = 12 * k
     val tw = minOf(72 * k, (width - gap * (cols - 1)) / cols)
     Column(
-        Modifier.padding(horizontal = 6.dp).width((tw * cols + gap * (cols - 1)).dp),
+        // requiredWidth, not width: the row is exactly the space available, and with
+        // the 6dp padding a plain width() was squeezed — the last tile came out narrower
+        // than the rest. SwiftUI lets the padded grid overflow evenly; so does this.
+        Modifier.padding(horizontal = 6.dp).requiredWidth((tw * cols + gap * (cols - 1)).dp),
         verticalArrangement = Arrangement.spacedBy(gap.dp),
     ) {
         for (row in tray.chunked(cols)) {

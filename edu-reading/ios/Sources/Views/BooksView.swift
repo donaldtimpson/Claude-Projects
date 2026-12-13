@@ -100,7 +100,9 @@ struct BookReader: View {
                         .background(tint, in: Circle())
                         .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
                 }
-                .buttonStyle(.plain).padding(.trailing, 20).padding(.bottom, 34)
+                // In a Play session it sits above the session's skip button, which it overlapped.
+                .buttonStyle(.plain).padding(.trailing, 20).padding(.bottom, session == nil ? 34 : 54)
+                .accessibilityLabel("Next page")
             }
         }
         .toolbar(.hidden, for: .navigationBar)

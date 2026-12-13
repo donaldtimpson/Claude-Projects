@@ -195,7 +195,8 @@ fun BookReaderScreen(book: ReadingContent.Book) {
                 Modifier
                     .align(Alignment.BottomEnd)
                     .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(end = 20.dp, bottom = 34.dp)
+                    // In a Play session it sits above the session's skip button, which it overlapped.
+                    .padding(end = 20.dp, bottom = if (session == null) 34.dp else 54.dp)
                     .plainButton("Next page") { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } }
                     .size(54.dp)
                     .softShadow(Color.Black.copy(alpha = 0.15f), 4.dp, 2.dp, cornerRadius = 27.dp)

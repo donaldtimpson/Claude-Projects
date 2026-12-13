@@ -66,12 +66,15 @@ struct SpellView: View {
                         }
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("Hear the word")
 
                     slots(k)
                     Spacer(minLength: 0)
                     trayView(k, width: geo.size.width - 40, short: short)
                 }
-                .padding(20)
+                // In a Play session, clear of its skip button and dots along the
+                // bottom edge (skip covered the last letter tile).
+                .padding(.horizontal, 20).padding(.top, 20).padding(.bottom, session == nil ? 20 : 44)
                 .overlay { if done { ReadItCelebration(accent: accent).allowsHitTesting(false) } }
             }
         }
@@ -85,6 +88,7 @@ struct SpellView: View {
                     .foregroundStyle(Skin.live.cardInk).frame(width: 42, height: 42).contentShape(Circle())
             }
             .buttonStyle(.plain).modifier(GlassCircle()).padding(.trailing, 10).padding(.top, 6)
+            .accessibilityLabel("Next word")
         }
         .toolbar(.hidden, for: .navigationBar)
         .noBackSwipe()
@@ -112,6 +116,7 @@ struct SpellView: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(!next)
+                .accessibilityLabel(next ? "Hear the next sound" : (i < placed ? s.grapheme : ""))
             }
         }
     }
