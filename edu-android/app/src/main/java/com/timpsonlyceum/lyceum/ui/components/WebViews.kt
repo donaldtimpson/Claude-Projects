@@ -237,6 +237,9 @@ internal object NoteWeb {
      * reports that reliably with algorithmic darkening, so the palette is chosen
      * here from the app's own appearance and the page reloads when it flips.
      */
+    // h3 and strong are 700 here, not the 600 / 650 the iOS stylesheet asks for:
+    // WKWebView has only the app's static Source Serif cuts and draws both as Bold,
+    // while this variable font would honour them and come out visibly lighter.
     fun css(dark: Boolean): String {
         val vars = if (dark)
             ":root{--ink:#f5ecd8;--soft:#c9b596;--rule:#4a1a1a;--tint:#2d1212;--accent:#ddb954;--link:#cfa135;--ornament:#cfa135;--card:#1a0909}"
@@ -248,9 +251,9 @@ body{font:17px/1.6 'Source Serif 4',Georgia,serif;padding:2px}
 p,li{margin:.55em 0}
 h1{font-size:20px;font-weight:700;margin:1em 0 .4em}
 h2{font:600 13px/1.4 'Inter',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);margin:1.6em 0 .5em}
-h3{font-size:17px;font-weight:600;margin:1.2em 0 .3em}
+h3{font-size:17px;font-weight:700;margin:1.2em 0 .3em}
 h1:first-child,h2:first-child,h3:first-child{margin-top:0}
-strong{font-weight:650}
+strong{font-weight:700}
 a{color:var(--link)}
 code{background:var(--tint);padding:1px 4px;border-radius:4px;font-size:.9em}
 pre{background:var(--tint);padding:10px;border-radius:8px;overflow-x:auto}
