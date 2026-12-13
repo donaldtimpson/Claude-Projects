@@ -54,6 +54,7 @@ fun LuText(
     align: TextAlign = TextAlign.Start,
 ) {
     val st = style.copy(color = if (color.isSpecified) color else style.color, textAlign = align)
+    val text = iosBreaks(text)
     if (minimumScaleFactor >= 1f && maxLines <= 1) {
         // SwiftUI truncates the tail ("…") when a line doesn't fit; it never clips mid-glyph.
         BasicText(text = text, modifier = modifier, style = st, maxLines = maxLines, overflow = TextOverflow.Ellipsis, softWrap = false)
@@ -118,6 +119,14 @@ fun LuText(
     }
 }
 
+/**
+ * Break opportunities iOS doesn't take: CoreText never starts a line with a spaced dash ("alone — then"
+ * wraps as "alone —" / "then", where ICU would put "— then" on the new line). The space before a dash
+ * becomes a no-break space (same width), so the dash stays with the word before it.
+ */
+fun iosBreaks(s: String): String =
+    if (s.indexOf(" —") < 0 && s.indexOf(" –") < 0) s else s.replace(" —", "\u00A0—").replace(" –", "\u00A0–")
+
 private fun alignFactor(a: TextAlign): Float = when (a) {
     TextAlign.Center -> 0.5f
     TextAlign.End, TextAlign.Right -> 1f
@@ -170,8 +179,9 @@ fun noOrphanWidth(text: String, r: TextLayoutResult): Int? {
 }
 
 /** [TextMeasurer.measure] with iOS's line breaking (see [noOrphanText]) — for text drawn in a canvas. */
-fun TextMeasurer.luLayoutText(text: String, style: TextStyle, constraints: Constraints, maxLines: Int = Int.MAX_VALUE,
+fun TextMeasurer.luLayoutText(text0: String, style: TextStyle, constraints: Constraints, maxLines: Int = Int.MAX_VALUE,
                               density: androidx.compose.ui.unit.Density? = null): TextLayoutResult {
+    val text = iosBreaks(text0)
     fun m(t: String) = if (density != null)
         measure(AnnotatedString(t), style, maxLines = maxLines, constraints = constraints, density = density)
     else measure(AnnotatedString(t), style, maxLines = maxLines, constraints = constraints)

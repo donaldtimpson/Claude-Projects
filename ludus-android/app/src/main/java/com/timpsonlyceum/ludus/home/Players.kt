@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -334,6 +335,8 @@ fun ProfilePickerView(onClose: () -> Unit = { LudusProfiles.showPicker = false }
         val w = maxWidth.value
         val h = maxHeight.value
         val wide = w > h
+        val dd = androidx.compose.ui.platform.LocalDensity.current
+        val imeH = WindowInsets.ime.getBottom(dd) / dd.density
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             // the back button (not while a choice is required)
             Row(Modifier.padding(horizontal = 16.dp).padding(top = 6.dp).height(44.dp)) {
@@ -355,7 +358,9 @@ fun ProfilePickerView(onClose: () -> Unit = { LudusProfiles.showPicker = false }
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
                 Column(Modifier
                     .fillMaxWidth()
-                    .heightIn(min = (h - 140 - 60).dp)       // centred when it fits
+                    // centred when it fits — in the space above the keyboard, as iOS's keyboard-avoiding
+                    // GeometryReader is (else the seals sit low and peek out under an open editor)
+                    .heightIn(min = (h - imeH - 140 - 60).coerceAtLeast(0f).dp)
                     .padding(bottom = 12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(if (wide) 14.dp else 18.dp, Alignment.CenterVertically)) {
