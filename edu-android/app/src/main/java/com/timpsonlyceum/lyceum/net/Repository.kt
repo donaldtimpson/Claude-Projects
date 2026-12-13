@@ -56,7 +56,7 @@ object Repository {
 
     /** One scholar's page, the web /leaderboard/[handle] (ScholarProfileView). */
     suspend fun scholar(handle: String): ScholarProfileResponse =
-        ApiClient.get("/scholars/${enc(handle).replace("+", "%20")}", ScholarProfileResponse.serializer(), auth = false)
+        ApiClient.get("/scholars/${enc(handle).replace("+", "%20")}", ScholarProfileResponse.serializer())
 
     suspend fun courseTest(courseId: String): QuizResponse =
         ApiClient.get("/quiz?courseId=$courseId", QuizResponse.serializer(), auth = false)
@@ -67,8 +67,9 @@ object Repository {
     suspend fun courseMap(): CourseMapResponse =
         ApiClient.get("/map", CourseMapResponse.serializer(), auth = false)
 
+    /** Signed in, the token goes along so the server ranks this student's own row live. */
     suspend fun leaderboard(): LeaderboardResponse =
-        ApiClient.get("/leaderboard", LeaderboardResponse.serializer(), auth = false)
+        ApiClient.get("/leaderboard", LeaderboardResponse.serializer())
 
     // ---- account ----
 
@@ -93,7 +94,10 @@ object Repository {
         auth = false,
     )
 
-    suspend fun me(): MeResponse = ApiClient.get("/me", MeResponse.serializer())
+    suspend fun me(): MeResponse = ApiClient.get("/me", MeResponse.serializer()).also { me ->
+        // Remembered so Progress still shows the assigned @handle with no connection.
+        me.handlePlaceholder?.let { TokenStore.saveHandlePlaceholder(it, me.user.id) }
+    }
 
     /**
      * Permanently deletes the account, server-side. No body: Guideline 5.1.1(v)

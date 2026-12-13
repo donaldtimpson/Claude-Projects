@@ -280,7 +280,8 @@ private fun OptionTile(
     val (flag, rest) = flagSplit(label)
     Column(
         modifier
-            .heightIn(min = if (flag == null) 76.dp else 92.dp)
+            // iOS's minHeight is the label's, inside its 8pt padding: 76 + 16 overall.
+            .heightIn(min = if (flag == null) 92.dp else 108.dp)
             .clip(shape)
             .background(fill)
             .border(2.dp, border, shape)
@@ -355,6 +356,9 @@ fun NumericKeypad(
                     Box(
                         Modifier
                             .weight(1f)
+                            // A disabled SwiftUI plain button dims its label again on
+                            // top of the pad's 0.55, so the keys fade well past the well.
+                            .alpha(if (enabled) 1f else 0.5f)
                             .heightIn(min = 54.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(Theme.field)

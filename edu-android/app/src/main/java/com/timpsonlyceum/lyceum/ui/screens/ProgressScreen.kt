@@ -106,8 +106,10 @@ private fun ProgressSignedIn(auth: AuthViewModel, nav: NavHostController) {
     LaunchedEffect(user?.id) { load() }
 
     val earned = badges.filter { it.unlocked && it.tier != "omniscient" }
-    // The public name: the chosen handle, or the server's placeholder until one is picked.
-    val publicHandle = user?.handle ?: me?.handlePlaceholder ?: "Scholar"
+    // The public name: the chosen handle, or the server's placeholder until one is
+    // picked (remembered from the last load, so it still shows offline).
+    val assignedHandle = me?.handlePlaceholder ?: user?.id?.let { com.timpsonlyceum.lyceum.net.TokenStore.handlePlaceholder(it) }
+    val publicHandle = user?.handle ?: assignedHandle ?: "Scholar"
 
     PullToRefreshBox(
         isRefreshing = refreshing,
@@ -118,7 +120,7 @@ private fun ProgressSignedIn(auth: AuthViewModel, nav: NavHostController) {
                 ProgressHeader(
                     name = user?.name ?: "Scholar",
                     handle = publicHandle,
-                    assigned = user?.handle == null && me?.handlePlaceholder != null,
+                    assigned = user?.handle == null && assignedHandle != null,
                     // Until the progress loads (or offline) the figures read "–", not a
                     // 0 that looks like a lost streak.
                     streak = me?.streak?.count,

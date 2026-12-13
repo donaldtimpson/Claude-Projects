@@ -7,6 +7,7 @@ enum TokenStore {
     private static let accessKey = "accessToken"
     private static let refreshKey = "refreshToken"
     private static let userKey = "sessionUser"
+    private static let placeholderKey = "handlePlaceholder"
 
     static var accessToken: String? { read(accessKey) }
     static var refreshToken: String? { read(refreshKey) }
@@ -20,6 +21,19 @@ enum TokenStore {
         delete(accessKey)
         delete(refreshKey)
         delete(userKey)
+        delete(placeholderKey)
+    }
+
+    // The handle the server assigned (shown until the student picks one), kept with
+    // the user it belongs to so Progress still says who you are with no connection.
+    static func handlePlaceholder(for userId: String) -> String? {
+        guard let stored = read(placeholderKey) else { return nil }
+        let parts = stored.split(separator: "|", maxSplits: 1).map(String.init)
+        return parts.count == 2 && parts[0] == userId ? parts[1] : nil
+    }
+
+    static func saveHandlePlaceholder(_ handle: String, for userId: String) {
+        write(placeholderKey, "\(userId)|\(handle)")
     }
 
     // The last user /me (or sign-in) confirmed for these tokens. Opening the app with

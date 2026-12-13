@@ -33,9 +33,14 @@ struct ProfileView: View {
 
     private var earned: [Badge] { badges.filter { $0.unlocked && $0.tier != "omniscient" } }
 
-    /// The public name: the chosen handle, or the server's placeholder until one is picked.
+    /// The public name: the chosen handle, or the server's placeholder until one is
+    /// picked (remembered from the last load, so it still shows offline).
     private var publicHandle: String {
-        auth.user?.handle ?? me?.handlePlaceholder ?? "Scholar"
+        auth.user?.handle ?? assignedHandle ?? "Scholar"
+    }
+
+    private var assignedHandle: String? {
+        me?.handlePlaceholder ?? auth.user.flatMap { TokenStore.handlePlaceholder(for: $0.id) }
     }
 
     @ViewBuilder private var signedIn: some View {
@@ -118,7 +123,7 @@ struct ProfileView: View {
                             Text("@\(publicHandle)").font(.ui(15, .medium)).foregroundStyle(Theme.onLeatherSoft)
                             Image(systemName: "pencil").font(.ui(12, .bold)).foregroundStyle(Theme.giltText)
                         }
-                        if auth.user?.handle == nil && me?.handlePlaceholder != nil {
+                        if auth.user?.handle == nil && assignedHandle != nil {
                             Text("Assigned for you. Tap to choose your own.")
                                 .font(.ui(13)).foregroundStyle(Theme.giltText)
                         }
@@ -266,6 +271,7 @@ struct ProfileView: View {
         let (m, b, p) = await (meResult, badgesResult, progressResult)
         if let m {
             me = m
+            if let placeholder = m.handlePlaceholder { TokenStore.saveHandlePlaceholder(placeholder, for: m.user.id) }
             // Adopt the server's user too: a handle chosen on another device (or the
             // web) shows here on the next load instead of after the next sign-in.
             if auth.user != nil { auth.user = m.user }

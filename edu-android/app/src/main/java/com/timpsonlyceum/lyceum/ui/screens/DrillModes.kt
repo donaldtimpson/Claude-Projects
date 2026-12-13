@@ -203,11 +203,7 @@ fun RapidFireView(
                     verticalArrangement = Arrangement.spacedBy(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(
-                        p.prompt,
-                        style = ui(28, FontWeight.Bold).copy(color = Theme.ink, textAlign = TextAlign.Center),
-                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                    )
+                    DrillPrompt(p.prompt, 12.dp)
                     p.diagram?.let { DrillDiagramView(it) }
                     DrillOptions(input.options, input.correctIndex, null, false, grid = true, optionImages = p.optionImages) { i ->
                         submit(i == input.correctIndex)
@@ -401,11 +397,7 @@ fun LearnDrillView(def: DrillDef, level: Int, userId: String, auth: AuthViewMode
                 // iOS leaves the prompt out here, which drops the sentence from a grammar
                 // item and the "Capital of…" from a capitals one; it's shown when there is one.
                 if (p.prompt.isNotEmpty()) {
-                    Text(
-                        p.prompt,
-                        style = ui(28, FontWeight.Bold).copy(color = Theme.ink, textAlign = TextAlign.Center),
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    )
+                    DrillPrompt(p.prompt, 8.dp)
                 }
                 p.diagram?.let { DrillDiagramView(it) }
                 if (input is DrillInput.Choice) {

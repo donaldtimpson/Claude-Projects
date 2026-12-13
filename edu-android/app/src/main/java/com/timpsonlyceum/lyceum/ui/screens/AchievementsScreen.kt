@@ -182,6 +182,7 @@ private fun BadgeDetailSheet(badge: Badge, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = Theme.page,
+        scrimColor = com.timpsonlyceum.lyceum.ui.theme.sheetScrim,
     ) {
         Column(
             Modifier.fillMaxWidth().padding(bottom = 40.dp),

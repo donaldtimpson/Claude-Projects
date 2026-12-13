@@ -20,8 +20,16 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.webkit.WebViewAssetLoader
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.Constraints
+import kotlin.math.roundToInt
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -322,10 +330,80 @@ internal fun WebView.loadAssetPage(html: String) =
     loadDataWithBaseURL("$ASSET_ORIGIN/assets/page.html", html, "text/html", "utf-8", null)
 
 /**
+ * The scrolling column a long page sits in. A note or problem set can be tens of
+ * thousands of pixels tall; a WebView sized to all of that is one giant surface,
+ * and scrolling it up and down blows the render thread's tile memory and kills the
+ * app (SIGSEGV in RenderThread). With a host, a page is laid out at its full
+ * height as before — same card, same column, same scrolling — but the WebView
+ * itself is only as tall as the viewport, slides along inside that space to stay
+ * on screen, and scrolls its own document to match. Nothing on screen changes.
+ */
+class WebScrollHost(val scroll: ScrollState) {
+    internal var viewportTop by mutableFloatStateOf(0f)
+    internal var viewportHeight by mutableIntStateOf(0)
+}
+
+val LocalWebScrollHost = staticCompositionLocalOf<WebScrollHost?> { null }
+
+/** Remembers a [WebScrollHost] for [scroll]. */
+@Composable
+fun rememberWebScrollHost(scroll: ScrollState): WebScrollHost = remember(scroll) { WebScrollHost(scroll) }
+
+/** Marks the viewport of [host]'s scroll; put it before `verticalScroll(host.scroll)`. */
+fun Modifier.webScrollViewport(host: WebScrollHost): Modifier = onGloballyPositioned {
+    host.viewportTop = it.positionInRoot().y
+    host.viewportHeight = it.size.height
+}
+
+/**
+ * A content-height box for a page-length WebView. Within a [WebScrollHost] the view
+ * is the visible window of the box (see the host); without one it is the whole box.
+ */
+@Composable
+private fun WindowedWebView(
+    heightDp: Int,
+    modifier: Modifier,
+    factory: (Context) -> WebView,
+    update: (WebView) -> Unit,
+) {
+    val host = LocalWebScrollHost.current
+    // The box's top in root coordinates at scroll 0 — constant while scrolling.
+    var anchor by remember { mutableFloatStateOf(Float.NaN) }
+    val web = remember { arrayOfNulls<WebView>(1) }
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(heightDp.dp)
+            .onPlaced { if (host != null) anchor = it.positionInRoot().y + host.scroll.value },
+    ) {
+        AndroidView(
+            modifier = Modifier.layout { measurable, constraints ->
+                val full = constraints.maxHeight
+                val width = constraints.maxWidth
+                if (host == null || host.viewportHeight <= 0) {
+                    val p = measurable.measure(Constraints.fixed(width, full))
+                    return@layout layout(width, full) { p.place(0, 0) }
+                }
+                val window = minOf(full, host.viewportHeight)
+                // Reading the scroll here re-runs only this layout as the page moves.
+                val boxTop = if (anchor.isNaN()) host.viewportTop else anchor - host.scroll.value
+                val start = (host.viewportTop - boxTop).roundToInt().coerceIn(0, full - window)
+                val p = measurable.measure(Constraints.fixed(width, window))
+                web[0]?.let { if (it.scrollY != start) it.scrollTo(0, start) }
+                layout(width, full) { p.place(0, start) }
+            },
+            factory = { context -> factory(context).also { web[0] = it } },
+            update = update,
+            onRelease = { web[0] = null; it.destroy() },
+        )
+    }
+}
+
+/**
  * Renders Markdown + KaTeX math (the same `${'$'}…${'$'}` / `${'$'}${'$'}…${'$'}${'$'}`
- * content as the web app) and sizes itself to its content, so it sits inside a
- * scrolling parent instead of scrolling within a scroll. Follows the app's light
- * or dark appearance.
+ * content as the web app) at its full height, so it sits inside a scrolling parent
+ * instead of scrolling within a scroll (drawn through a window when the parent
+ * provides a [WebScrollHost]). Follows the app's light or dark appearance.
  */
 @Composable
 fun MathWebView(markdown: String, modifier: Modifier = Modifier) {
@@ -333,8 +411,9 @@ fun MathWebView(markdown: String, modifier: Modifier = Modifier) {
     val dark = ThemeState.dark
     val visible = webContentVisible()
 
-    AndroidView(
-        modifier = modifier.fillMaxWidth().height(height.dp),
+    WindowedWebView(
+        heightDp = height,
+        modifier = modifier,
         factory = { context ->
             assetWebView(context).apply {
                 addJavascriptInterface(object {
@@ -353,7 +432,6 @@ fun MathWebView(markdown: String, modifier: Modifier = Modifier) {
                 web.loadAssetPage(noteHtml(markdown, dark))
             }
         },
-        onRelease = { it.destroy() },
     )
 }
 
@@ -361,7 +439,8 @@ private fun noteHtml(markdown: String, dark: Boolean): String = """
 <!doctype html><html><head>
 <meta name='viewport' content='width=device-width, initial-scale=1'>
 ${NoteWeb.head}
-<style>${NoteWeb.css(dark)}</style></head>
+<style>${NoteWeb.css(dark)}
+html{touch-action:pan-x}</style></head>
 <body><div id='c'></div>
 ${NoteWeb.script(jsString(markdown), "AndroidNote", 250)}
 </body></html>
@@ -382,11 +461,14 @@ fun ProblemSetWebView(
 ) {
     var height by remember(parts) { mutableIntStateOf(400) }
     val dark = ThemeState.dark
-    val signature = parts.joinToString("|") { it.key } + "|$dark"
+    // The theme isn't part of the signature: flipping it restyles the loaded page in
+    // place, so a solution the student opened stays open (iOS keeps it too).
+    val signature = parts.joinToString("|") { it.key }
     val visible = webContentVisible()
 
-    AndroidView(
-        modifier = modifier.fillMaxWidth().height(height.dp),
+    WindowedWebView(
+        heightDp = height,
+        modifier = modifier,
         factory = { context ->
             assetWebView(context).apply {
                 addJavascriptInterface(object {
@@ -403,17 +485,25 @@ fun ProblemSetWebView(
             if (state.signature != signature) {
                 state.signature = signature
                 state.revealAll = revealAll
+                state.dark = dark
                 web.loadAssetPage(problemSetHtml(parts, problemsPreamble, dark, revealAll))
-            } else if (state.revealAll != revealAll) {
+            } else if (state.dark != dark) {
+                state.dark = dark
+                web.evaluateJavascript("document.getElementById('theme').textContent=${jsString(problemSetThemeCss(dark))}", null)
+            }
+            if (state.revealAll != revealAll) {
                 state.revealAll = revealAll
                 web.evaluateJavascript("setAll(${if (revealAll) "true" else "false"})", null)
             }
         },
-        onRelease = { it.destroy() },
     )
 }
 
-private class PsState(var signature: String? = null, var revealAll: Boolean = false)
+private class PsState(var signature: String? = null, var revealAll: Boolean = false, var dark: Boolean = false)
+
+/** The parts of a problem set's stylesheet that follow light / dark. */
+private fun problemSetThemeCss(dark: Boolean): String =
+    NoteWeb.css(dark) + if (dark) "" else ".part{box-shadow:0 1px 2px rgba(60,40,20,.05),0 2px 8px rgba(60,40,20,.04)}"
 
 private fun problemSetHtml(parts: List<ProblemPart>, preamble: String?, dark: Boolean, openAll: Boolean): String {
     val blocks = parts.mapIndexed { idx, part ->
@@ -433,18 +523,17 @@ private fun problemSetHtml(parts: List<ProblemPart>, preamble: String?, dark: Bo
         if (!preamble.isNullOrEmpty()) add("pre:${jsString(preamble)}")
     }
     val preambleDiv = if (!preamble.isNullOrEmpty()) "<div class='preamble' data-md='pre'></div>" else ""
-    val shadow = if (dark) "" else ".part{box-shadow:0 1px 2px rgba(60,40,20,.05),0 2px 8px rgba(60,40,20,.04)}"
 
     return """
 <!doctype html><html><head>
 <meta name='viewport' content='width=device-width, initial-scale=1'>
 ${NoteWeb.head}
+<style id='theme'>${problemSetThemeCss(dark)}</style>
 <style>
-${NoteWeb.css(dark)}
+html{touch-action:pan-x}
 body{padding:1px 0}
 .preamble{margin-bottom:14px;color:var(--soft)}
 .part{border:1px solid var(--rule);background:var(--card);border-radius:12px;padding:2px 16px 14px;margin:0 0 16px}
-$shadow
 .part.section{border-color:var(--ornament);margin-top:26px}
 details.sol{margin-top:4px}
 details.sol summary{cursor:pointer;list-style:none;display:inline-block;font:600 15px/1.2 'Inter',sans-serif;color:var(--link);padding:6px 0;-webkit-tap-highlight-color:transparent}

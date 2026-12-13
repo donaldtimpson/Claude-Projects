@@ -1,5 +1,11 @@
 package com.timpsonlyceum.lyceum.ui.screens
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.background
@@ -201,10 +207,7 @@ fun PracticeRunner(
                         style = ui(46, FontWeight.Bold).copy(color = Theme.ink, textAlign = TextAlign.Center, lineHeight = 52.sp),
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    if (revealed) {
-                        DrillFeedback(wasCorrect, p.explanation)
-                        TapHint(answered >= count)
-                    }
+                    if (revealed) RevealedFeedback(wasCorrect, p.explanation, answered >= count, 16.dp) { next() }
                     Spacer(Modifier.weight(1f))
                     NumericKeypad(entry, input.unit, enabled = !revealed) { v ->
                         entry = v
@@ -217,11 +220,7 @@ fun PracticeRunner(
                     verticalArrangement = Arrangement.spacedBy(22.dp),
                 ) {
                     if (p.prompt.isNotEmpty()) {
-                        Text(
-                            p.prompt,
-                            style = ui(28, FontWeight.Bold).copy(color = Theme.ink, textAlign = TextAlign.Center),
-                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                        )
+                        DrillPrompt(p.prompt, 8.dp)
                     }
                     p.diagram?.let { DrillDiagramView(it) }
                     // Layout is fixed per drill so it doesn't flip question to question.
@@ -236,10 +235,7 @@ fun PracticeRunner(
                             reveal(i == input.correctIndex)
                         }
                     }
-                    if (revealed) {
-                        DrillFeedback(wasCorrect, p.explanation)
-                        TapHint(answered >= count)
-                    }
+                    if (revealed) RevealedFeedback(wasCorrect, p.explanation, answered >= count, 22.dp) { next() }
                 }
                 is DrillInput.MapTap -> Column(
                     Modifier.fillMaxWidth().weight(1f).padding(horizontal = 24.dp).padding(bottom = 12.dp),
@@ -262,13 +258,43 @@ fun PracticeRunner(
             }
         }
         // Tap-anywhere-to-advance exists only AFTER answering (the options are inert then).
+        // A bare tap detector, not a clickable: a full-screen semantics node would
+        // cover — and so drop — the problem and its feedback from the accessibility
+        // tree. TalkBack continues from the feedback, which is the button for it.
         if (revealed) {
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { next() },
-            )
+            val advance by rememberUpdatedState { next() }
+            Box(Modifier.matchParentSize().pointerInput(p.id) { detectTapGestures { advance() } })
         }
+    }
+}
+
+/**
+ * The verdict, the worked line and "Tap to continue", read by TalkBack as one
+ * button that advances — the screen-wide tap target's accessible stand-in.
+ */
+@Composable
+private fun RevealedFeedback(correct: Boolean, explanation: String?, last: Boolean, spacing: androidx.compose.ui.unit.Dp, onContinue: () -> Unit) {
+    Column(
+        Modifier.semantics(mergeDescendants = true) {
+            role = Role.Button
+            onClick(label = if (last) "Finish" else "Continue") { onContinue(); true }
+        },
+        verticalArrangement = Arrangement.spacedBy(spacing),
+    ) {
+        DrillFeedback(correct, explanation)
+        TapHint(last)
+    }
+}
+
+/**
+ * A choice drill's question — iOS `Text(prompt).frame(maxWidth: .infinity)`: one line
+ * sits centred; a sentence that wraps reads left-aligned as a centred block, not as
+ * ragged centred lines.
+ */
+@Composable
+internal fun DrillPrompt(prompt: String, top: androidx.compose.ui.unit.Dp) {
+    Box(Modifier.fillMaxWidth().padding(top = top), contentAlignment = Alignment.Center) {
+        Text(prompt, style = ui(28, FontWeight.Bold).copy(color = Theme.ink))
     }
 }
 
@@ -381,7 +407,7 @@ internal fun DrillOptions(
                         Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .heightIn(min = 76.dp)
+                            .heightIn(min = 92.dp)
                             .clip(shape)
                             .background(bg)
                             .border(2.dp, edge, shape)

@@ -345,6 +345,60 @@ export type ScholarEntry = {
   note?: string;
 };
 
+// One real user's board entry from their history.
+function scholarEntry(
+  u: { id: string; handle: string | null; createdAt: Date },
+  progress: ProgressRow[],
+  attempts: AttemptRow[],
+  granted: Set<string>,
+  reviewStamps: Date[],
+  drillStamps: Date[],
+  structure: Awaited<ReturnType<typeof fetchStructure>>,
+): ScholarEntry {
+  const { breakdown, badges } = evaluate(progress, attempts, granted, u.createdAt, structure, reviewStamps, drillStamps);
+  return {
+    scholar: {
+      userId: u.id,
+      handle: u.handle ?? generateHandle(u.id),
+      lectures: breakdown.lectures,
+      quizPts: breakdown.quizPts,
+      completions: breakdown.completions,
+      badgePts: breakdown.badgePts,
+      standing: breakdown.lectures + breakdown.quizPts + breakdown.completions + breakdown.badgePts,
+      house: false,
+    },
+    badges,
+    house: false,
+  };
+}
+
+// The viewer's own entry, computed live (a handful of per-user queries).
+async function buildOne(userId: string): Promise<ScholarEntry | null> {
+  const [user, progress, attempts, granted, reviews, drills, structure] = await Promise.all([
+    db.user.findUnique({ where: { id: userId }, select: { id: true, handle: true, createdAt: true } }),
+    db.videoProgress.findMany({ where: { userId }, select: { userId: true, videoId: true, watchedAt: true } }),
+    db.quizAttempt.findMany({
+      where: { userId },
+      select: { userId: true, videoId: true, courseId: true, score: true, totalQuestions: true, completedAt: true },
+      orderBy: { completedAt: "asc" },
+    }),
+    db.userAchievement.findMany({ where: { userId }, select: { key: true } }),
+    db.questionReview.findMany({ where: { userId }, select: { lastReviewedAt: true } }),
+    db.drillAttempt.findMany({ where: { userId }, select: { completedAt: true } }),
+    fetchStructure(),
+  ]);
+  if (!user) return null;
+  return scholarEntry(
+    user,
+    progress,
+    attempts,
+    new Set(granted.map((g) => g.key)),
+    reviews.map((r) => r.lastReviewedAt),
+    drills.map((d) => d.completedAt),
+    structure,
+  );
+}
+
 // Build every entry (real users with activity + house scholars), badges included, sorted.
 async function buildAll(): Promise<ScholarEntry[]> {
   const [users, allProgress, allAttempts, allGranted, allReviews, allDrills, structure] = await Promise.all([
@@ -373,28 +427,18 @@ async function buildAll(): Promise<ScholarEntry[]> {
 
   const real: ScholarEntry[] = [];
   for (const u of users) {
-    const progress = progressByUser.get(u.id) ?? [];
-    const attempts = attemptsByUser.get(u.id) ?? [];
-    const granted = grantedByUser.get(u.id) ?? new Set<string>();
-    const reviewStamps = reviewsByUser.get(u.id) ?? [];
-    const drillStamps = drillsByUser.get(u.id) ?? [];
     // Show everyone — even brand-new accounts with 0 standing (they sort to the bottom).
-
-    const { breakdown, badges } = evaluate(progress, attempts, granted, u.createdAt, structure, reviewStamps, drillStamps);
-    real.push({
-      scholar: {
-        userId: u.id,
-        handle: u.handle ?? generateHandle(u.id),
-        lectures: breakdown.lectures,
-        quizPts: breakdown.quizPts,
-        completions: breakdown.completions,
-        badgePts: breakdown.badgePts,
-        standing: breakdown.lectures + breakdown.quizPts + breakdown.completions + breakdown.badgePts,
-        house: false,
-      },
-      badges,
-      house: false,
-    });
+    real.push(
+      scholarEntry(
+        u,
+        progressByUser.get(u.id) ?? [],
+        attemptsByUser.get(u.id) ?? [],
+        grantedByUser.get(u.id) ?? new Set<string>(),
+        reviewsByUser.get(u.id) ?? [],
+        drillsByUser.get(u.id) ?? [],
+        structure,
+      ),
+    );
   }
 
   // House scholars (static pace-setters) keep their derived badge sets.
@@ -409,17 +453,31 @@ async function buildAll(): Promise<ScholarEntry[]> {
 }
 
 // The leaderboard scans every user's whole history, and it's viewed far more often
-// than it changes meaningfully — a few minutes' lag is fine.
+// than it changes meaningfully — a few minutes' lag is fine for everyone else.
 const cachedBuildAll = cachedRead("leaderboard", buildAll, { revalidate: 5 * 60 });
 
-export async function getLeaderboard(): Promise<ScholarEntry[]> {
-  return cachedBuildAll();
+// The cached board with the viewer's own row recomputed live and re-ranked: a
+// student who just took a quiz (or just signed up) must see it count at once,
+// not be told they're "not on the board yet" for five minutes.
+async function boardFor(viewerId?: string | null): Promise<ScholarEntry[]> {
+  const cached = await cachedBuildAll();
+  if (!viewerId) return cached;
+  const mine = await buildOne(viewerId);
+  if (!mine) return cached;
+  return [...cached.filter((e) => e.scholar.userId !== viewerId), mine].sort(
+    (a, b) => b.scholar.standing - a.scholar.standing,
+  );
+}
+
+export async function getLeaderboard(viewerId?: string | null): Promise<ScholarEntry[]> {
+  return boardFor(viewerId);
 }
 
 export async function getScholarByHandle(
   handle: string,
+  viewerId?: string | null,
 ): Promise<(ScholarEntry & { rank: number; total: number }) | null> {
-  const all = await cachedBuildAll();
+  const all = await boardFor(viewerId);
   const target = handle.toLowerCase();
   const idx = all.findIndex((e) => e.scholar.handle.toLowerCase() === target);
   if (idx === -1) return null;

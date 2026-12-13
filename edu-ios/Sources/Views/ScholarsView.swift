@@ -149,7 +149,7 @@ struct ScholarsView: View {
 
     private func load() async {
         do {
-            let res: LeaderboardResponse = try await APIClient.shared.get("/leaderboard", auth: false)
+            let res: LeaderboardResponse = try await APIClient.shared.get("/leaderboard")
             entries = res.scholars
             scoring = res.scoring
             failed = false
@@ -402,7 +402,7 @@ struct ScholarProfileView: View {
     private func load() async {
         let encoded = handle.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? handle
         do {
-            let res: ScholarProfileResponse = try await APIClient.shared.get("/scholars/\(encoded)", auth: false)
+            let res: ScholarProfileResponse = try await APIClient.shared.get("/scholars/\(encoded)")
             entry = res.scholar
             failed = false
         } catch {

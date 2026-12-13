@@ -29,14 +29,14 @@ object DrillCategories {
         get() = listOf(
             DrillCategoryRoute("Grammar Lessons", Icons.Filled.School, GrammarDrills.lessonSlugs),
             DrillCategoryRoute(
-                "Mental Math", Icons.Filled.Exposure,
+                "Mental Math", DrillGlyphs.plusSlashMinus,
                 listOf(
                     "arithmetic", "percentages", "order-of-operations",
                     "powers-of-two", "squares", "gcd", "primes", "sequences", "logarithms",
                 ),
             ),
-            DrillCategoryRoute("Trigonometry", Icons.Filled.SquareFoot, listOf("unit-circle", "vectors")),
-            DrillCategoryRoute("Calculus", Icons.Filled.Functions, listOf("derivative", "integral")),
+            DrillCategoryRoute("Trigonometry", DrillGlyphs.angle, listOf("unit-circle", "vectors")),
+            DrillCategoryRoute("Calculus", DrillGlyphs.function, listOf("derivative", "integral")),
             DrillCategoryRoute(
                 "Linear Algebra", Icons.Filled.GridOn,
                 listOf("determinant", "solve-system", "matrix-vector", "dot-product"),

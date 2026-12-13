@@ -206,6 +206,7 @@ internal fun LyceumSheet(
         onDismissRequest = onDismiss,
         sheetState = state,
         containerColor = Theme.page,
+        scrimColor = com.timpsonlyceum.lyceum.ui.theme.sheetScrim,
         dragHandle = null,
         shape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp),
     ) {

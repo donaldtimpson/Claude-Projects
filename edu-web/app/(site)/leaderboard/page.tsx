@@ -13,7 +13,7 @@ export default async function LeaderboardPage() {
   const session = await getServerSession(authOptions);
   const myId = session?.user?.id;
 
-  const entries = await getLeaderboard();
+  const entries = await getLeaderboard(myId);
   const total = entries.length;
   const meIndex = myId ? entries.findIndex((e) => e.scholar.userId === myId) : -1;
   const me = meIndex >= 0 ? entries[meIndex] : null;

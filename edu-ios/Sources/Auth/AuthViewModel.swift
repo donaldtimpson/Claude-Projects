@@ -36,6 +36,7 @@ final class AuthViewModel: ObservableObject {
         do {
             let me: MeResponse = try await APIClient.shared.get("/me")
             user = me.user
+            if let placeholder = me.handlePlaceholder { TokenStore.saveHandlePlaceholder(placeholder, for: me.user.id) }
         } catch let e as APIError where (400..<500).contains(e.status) {
             // A refresh the server turned down (a deleted account, a revoked session)
             // has already cleared the tokens: signed out. A 401 with the tokens still

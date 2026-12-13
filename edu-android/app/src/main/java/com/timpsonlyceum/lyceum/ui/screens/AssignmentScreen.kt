@@ -60,15 +60,14 @@ fun AssignmentScreen(
     var assignment by remember { mutableStateOf(payload.assignment) }
     var activeDrill by remember { mutableStateOf<String?>(null) }
     val scroll = rememberScrollState()
-    var headerBottom by remember { mutableIntStateOf(Int.MAX_VALUE) }
 
     // A lesson-drill homework runs full screen, as it does from the drills hub.
     activeDrill?.let { slug ->
         DrillCover(slug, auth, onDismiss = { activeDrill = null })
     }
 
-    // The title moves into the bar once the header has scrolled under it.
-    ChromeScreen(if (scroll.value > headerBottom) assignment.title else "", onBack = onBack, masthead = false) {
+    // The bar always carries the title, as iOS's `.leatherBar(assignment.title)`.
+    ChromeScreen(assignment.title, onBack = onBack, masthead = false) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -79,10 +78,7 @@ fun AssignmentScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Column(
-                Modifier.onGloballyPositioned { headerBottom = it.size.height },
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(assignment.title, style = serif(24, FontWeight.Bold))
                 Text(payload.courseTitle, style = ui(14).copy(color = Theme.inkSoft))
                 Text(metaLine(assignment), style = ui(14).copy(color = Theme.inkSoft))

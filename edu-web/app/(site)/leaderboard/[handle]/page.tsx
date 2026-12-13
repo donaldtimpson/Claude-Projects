@@ -10,10 +10,10 @@ export const dynamic = "force-dynamic";
 
 export default async function ScholarPage({ params }: { params: Promise<{ handle: string }> }) {
   const { handle } = await params;
-  const entry = await getScholarByHandle(decodeURIComponent(handle));
+  const session = await getServerSession(authOptions);
+  const entry = await getScholarByHandle(decodeURIComponent(handle), session?.user?.id);
   if (!entry) notFound();
 
-  const session = await getServerSession(authOptions);
   const isMe = !!session?.user?.id && entry.scholar.userId === session.user.id;
   const { scholar, badges, house, note, rank, total } = entry;
 

@@ -94,8 +94,8 @@ fun ProblemSetScreen(
     var revealAll by remember(problemSetId) { mutableStateOf(false) }
     var showBlockSolutions by remember(problemSetId) { mutableStateOf(false) }
     var generatingPDF by remember(problemSetId) { mutableStateOf(false) }
-    var titleBottom by remember { mutableIntStateOf(0) }
     val scroll = rememberScrollState()
+    val webHost = rememberWebScrollHost(scroll)
     val pull = rememberPullToRefreshState()
     val chromeInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + ChromeBarHeight
 
@@ -110,13 +110,9 @@ fun ProblemSetScreen(
 
     val d = detail
     ChromeScreen(
-        // Before load the bar carries the title the row knew; once loaded it fills in
-        // when the page's own title has scrolled under it.
-        title = when {
-            d == null -> routeTitle.orEmpty()
-            scroll.value > titleBottom -> d.title
-            else -> ""
-        },
+        // Before load the bar carries the title the row knew, then the set's own —
+        // always shown, as iOS's `.leatherBar(detail?.title ?? route.title)`.
+        title = d?.title ?: routeTitle.orEmpty(),
         onBack = nav?.let { { it.popBackStack(); Unit } },
         masthead = false,
         actions = if (d != null) listOf(
@@ -145,9 +141,10 @@ fun ProblemSetScreen(
                 },
                 modifier = Modifier.fillMaxSize().background(Theme.page),
             ) {
-                Column(
+                CompositionLocalProvider(LocalWebScrollHost provides webHost) { Column(
                     Modifier
                         .fillMaxSize()
+                        .webScrollViewport(webHost)
                         .verticalScroll(scroll)
                         .chromeTopPadding()
                         .padding(16.dp),
@@ -158,7 +155,6 @@ fun ProblemSetScreen(
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.onGloballyPositioned { titleBottom = it.size.height },
                         ) {
                             Text(
                                 d.title,
@@ -256,7 +252,7 @@ fun ProblemSetScreen(
                             }
                         }
                     }
-                }
+                } }
             }
 
             failed -> LoadFailed(

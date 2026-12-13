@@ -21,6 +21,7 @@ object TokenStore {
     private const val ACCESS = "accessToken"
     private const val REFRESH = "refreshToken"
     private const val USER = "sessionUser"
+    private const val PLACEHOLDER = "handlePlaceholder"
 
     private lateinit var prefs: SharedPreferences
 
@@ -49,7 +50,7 @@ object TokenStore {
     }
 
     fun clear() {
-        prefs.edit().remove(ACCESS).remove(REFRESH).remove(USER).apply()
+        prefs.edit().remove(ACCESS).remove(REFRESH).remove(USER).remove(PLACEHOLDER).apply()
     }
 
     /**
@@ -64,4 +65,15 @@ object TokenStore {
         set(value) {
             if (value != null) prefs.edit().putString(USER, ApiClient.json.encodeToString(AuthUser.serializer(), value)).apply()
         }
+
+    /**
+     * The handle the server assigned (shown until the student picks one), kept with
+     * the user it belongs to so Progress still says who you are with no connection.
+     */
+    fun handlePlaceholder(userId: String): String? =
+        prefs.getString(PLACEHOLDER, null)?.split("|", limit = 2)?.takeIf { it.size == 2 && it[0] == userId }?.get(1)
+
+    fun saveHandlePlaceholder(handle: String, userId: String) {
+        prefs.edit().putString(PLACEHOLDER, "$userId|$handle").apply()
+    }
 }
