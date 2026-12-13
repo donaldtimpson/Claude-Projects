@@ -11,5 +11,5 @@ val vesuviusGames: Map<GameID, GameScreen> = mapOf(
     GameID.dressMarcus to { onClose -> EurekaBathView(onClose) },   // id kept from the game it replaced
     GameID.seesaw to { onClose -> SeesawView(onClose) },
     GameID.zookeeper to { onClose -> ZookeeperView(onClose) },
-    // TODO: GameID.critterSort to { onClose -> CritterSwipeView(onClose) },
+    GameID.critterSort to { onClose -> CritterSwipeView(onClose) },
 )
