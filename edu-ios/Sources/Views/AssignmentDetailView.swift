@@ -24,7 +24,6 @@ struct AssignmentDetailView: View {
     @State private var submitting = false
     @State private var submitError: String?
     @State private var justSubmitted = false
-    @State private var activeDrill: ActiveDrill?
 
     init(route: AssignmentRoute) {
         self.route = route
@@ -47,16 +46,6 @@ struct AssignmentDetailView: View {
         .background(Theme.page)
         .titleRevealsOnScroll(assignment.title)
         .leatherBar(assignment.title)
-        // Same presentation the drills hub and lecture screen use, so a lesson-drill
-        // homework opened here behaves identically to one opened elsewhere.
-        .fullScreenCover(item: $activeDrill) { drill in
-            NavigationStack {
-                DrillRunnerView(slug: drill.id)
-            }
-            // The cover hides the root's toast; a badge earned by this drill shows here.
-            .overlay(alignment: .top) { CelebrationToast() }
-        }
-        .onChange(of: router.linkCount) { activeDrill = nil }
     }
 
     // MARK: - Header (shared)
@@ -108,7 +97,7 @@ struct AssignmentDetailView: View {
 
             if let slug = assignment.lessonSlug, DrillCatalog.drill(slug: slug) != nil {
                 PrimaryButton(title: aced ? "Practice again" : "Do the homework drill") {
-                    activeDrill = ActiveDrill(id: slug)
+                    router.activeDrill = ActiveDrill(id: slug)
                 }
             } else {
                 Text("This lesson isn't available in this version of the app. Update the app to do it here.")

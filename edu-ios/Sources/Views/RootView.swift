@@ -31,6 +31,15 @@ struct RootView: View {
             }
             .tabViewStyle(.sidebarAdaptable)
             .overlay(alignment: .top) { CelebrationToast() }
+            // Every drill opens here, above the tabs (see Router.activeDrill for why not
+            // from the screen that opened it).
+            .fullScreenCover(item: $router.activeDrill) { drill in
+                NavigationStack {
+                    DrillRunnerView(slug: drill.id)
+                }
+                // The cover hides the root's toast; a badge earned by this drill shows here.
+                .overlay(alignment: .top) { CelebrationToast() }
+            }
             .environmentObject(router)
             .onOpenURL { router.open($0) }
             #if DEBUG && targetEnvironment(simulator)

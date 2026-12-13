@@ -34,10 +34,12 @@ final class Router: ObservableObject {
     @Published var review = NavigationPath()
     @Published var drills = NavigationPath()
     @Published var progress = NavigationPath()
-    /// Bumped by every link. A drill runs in a full-screen cover above the tabs, so
-    /// screens that present one close it when this changes; otherwise the link's
-    /// screen opened underneath and the drill stayed on top (Android closes it).
-    @Published private(set) var linkCount = 0
+    /// The drill running in the full-screen cover above the tabs, wherever it was opened
+    /// from (the Drills tab, a lecture, an assignment). RootView presents it from OUTSIDE
+    /// the TabView: a cover presented from inside a tab was torn down and re-presented
+    /// when the appearance changed (light ↔ dark, from Settings or the system), and the
+    /// re-created DrillRunnerView started over at its setup screen mid-drill.
+    @Published var activeDrill: ActiveDrill?
 
     /// Opens a link to the site or the app's own scheme, mirroring the web's paths:
     ///   /courses/{id}, /courses/{id}/{videoId}, /courses/{id}/problems/{psId},
@@ -48,7 +50,9 @@ final class Router: ObservableObject {
         var parts = url.pathComponents.filter { $0 != "/" }
         if url.scheme == "lyceum", let host = url.host() { parts.insert(host, at: 0) }
         guard let head = parts.first else { return }
-        linkCount += 1
+        // A link closes a running drill; otherwise the link's screen opened underneath
+        // and the drill stayed on top (Android closes it too).
+        activeDrill = nil
 
         switch head {
         case "courses":

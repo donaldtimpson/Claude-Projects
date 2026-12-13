@@ -24,7 +24,6 @@ struct LectureView: View {
     @State private var pendingReport: CommentItem?
     @State private var pendingBlock: CommentItem?
     @State private var moderationNotice: String?
-    @State private var activeDrill: ActiveDrill?
     @State private var watched = false
     @State private var markingWatched = false
 
@@ -77,16 +76,6 @@ struct LectureView: View {
                 onReport: { comment, reason in Task { await reportComment(comment, reason: reason) } },
                 onBlock: { comment in Task { await blockUser(comment) } }
             ))
-            // Same presentation the drills hub uses, so a drill opened from a
-            // lecture behaves identically to one opened from Practice Drills.
-            .fullScreenCover(item: $activeDrill) { drill in
-                NavigationStack {
-                    DrillRunnerView(slug: drill.id)
-                }
-                // The cover hides the root's toast; a badge earned by this drill shows here.
-                .overlay(alignment: .top) { CelebrationToast() }
-            }
-            .onChange(of: router.linkCount) { activeDrill = nil }
     }
 
     @ViewBuilder private var content: some View {
@@ -239,7 +228,7 @@ struct LectureView: View {
                 }
                 // From a student's side "practice this lecture" is one idea, whatever form it takes.
                 ForEach(drills) { d in
-                    Button { activeDrill = ActiveDrill(id: d.slug) } label: {
+                    Button { router.activeDrill = ActiveDrill(id: d.slug) } label: {
                         HStack(spacing: 12) {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(d.title).font(.serif(17, .semibold)).foregroundStyle(Theme.ink)
