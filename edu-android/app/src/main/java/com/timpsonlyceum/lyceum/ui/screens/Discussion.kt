@@ -439,7 +439,10 @@ private val systemRed: Color
 private val floatSurface: Color
     get() = if (com.timpsonlyceum.lyceum.ui.theme.ThemeState.dark) Color(0xFF3A2424) else Theme.card
 
-/** Above the anchor when it fits, else below; centred on it and kept inside the window. */
+/**
+ * Where iOS puts a popover: above the anchor, centred on it, when it fits; otherwise
+ * beside it (to the right, vertically centred on it), kept inside the window.
+ */
 private class PopoverPosition(private val margin: Int, private val gap: Int) : androidx.compose.ui.window.PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: androidx.compose.ui.unit.IntRect,
@@ -447,10 +450,15 @@ private class PopoverPosition(private val margin: Int, private val gap: Int) : a
         layoutDirection: androidx.compose.ui.unit.LayoutDirection,
         popupContentSize: androidx.compose.ui.unit.IntSize,
     ): androidx.compose.ui.unit.IntOffset {
-        val x = (anchorBounds.center.x - popupContentSize.width / 2)
-            .coerceIn(margin, maxOf(margin, windowSize.width - popupContentSize.width - margin))
+        val maxX = maxOf(margin, windowSize.width - popupContentSize.width - margin)
+        val maxY = maxOf(margin * 4, windowSize.height - popupContentSize.height - margin * 4)
         val above = anchorBounds.top - gap - popupContentSize.height
-        val y = if (above >= margin * 4) above else anchorBounds.bottom + gap
+        if (above >= margin * 8) {
+            val x = (anchorBounds.center.x - popupContentSize.width / 2).coerceIn(margin, maxX)
+            return androidx.compose.ui.unit.IntOffset(x, above)
+        }
+        val x = (anchorBounds.right + gap).coerceIn(margin, maxX)
+        val y = (anchorBounds.center.y - popupContentSize.height / 2).coerceIn(margin * 4, maxY)
         return androidx.compose.ui.unit.IntOffset(x, y)
     }
 }
