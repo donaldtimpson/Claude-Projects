@@ -8,6 +8,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.LastBaseline
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
@@ -23,6 +25,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.graphics.isSpecified
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 /**
  * SwiftUI `Text` with its modifiers in one call:
@@ -101,7 +104,8 @@ fun LuText(
         }
         val v = r to dx
         if (Snapshot.withoutReadObservation { holder.value } != v) holder.value = v
-        layout(w, h) {}
+        // Report the baselines, as BasicText does, so `Modifier.alignByBaseline()` works on wrapping/shrinking text.
+        layout(w, h, mapOf(FirstBaseline to r.firstBaseline.roundToInt(), LastBaseline to r.lastBaseline.roundToInt())) {}
     }
 }
 
