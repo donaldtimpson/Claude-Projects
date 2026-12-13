@@ -443,8 +443,9 @@ private fun DigPlay(model: DigModel) {
                 }
             },
             onEnd = { loc ->
+                // (read live: this lambda is held by the find's once-installed drag)
                 val s = slotAt(Offset(loc.x - trenchOrigin.x, loc.y - trenchOrigin.y),
-                    digLayout(model.layers.size, slotsOpen, trenchSize.width, trenchSize.height))
+                    digLayout(model.layers.size, model.stage == DigModel.Stage.waiting, trenchSize.width, trenchSize.height))
                 dragPoint = null
                 drag = Offset.Zero
                 if (s != null && loc.y > trenchOrigin.y - 30) model.drop(s)

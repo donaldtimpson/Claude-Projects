@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -594,6 +595,10 @@ private fun OwlPlay(model: OwlModel) {
             return Offset(p.x + dr * sin(tt * 0.9 + p.y * 0.05).toFloat(), p.y + b * sin(tt * 2.1 + i * 0.9).toFloat())
         }
         fun live(tt: Double) = base.indices.map { moving(base[it], it, tt) }
+        // The gesture below is installed once (pointerInput(Unit)): it must read this round's moths
+        // and perch through updated state, never the values captured at its first composition.
+        val liveNow = rememberUpdatedState { tt: Double -> live(tt) }
+        val perchNow = rememberUpdatedState(perch)
 
         // The owl's place: on the branch (pulled back while aiming), or flying to `owlAt`.
         val owl = remember { Animatable(perch, Offset.VectorConverter) }
@@ -608,6 +613,7 @@ private fun OwlPlay(model: OwlModel) {
                 .pointerInput(Unit) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
+                        val perch = perchNow.value
                         val start = down.position
                         var lastPos = start
                         fun change(pos: Offset) {
@@ -640,7 +646,7 @@ private fun OwlPlay(model: OwlModel) {
                             if (model.owlAt == null) scope.launch { owl.animateTo(perch, swiftSpring(0.3, 0.5)) }
                         }
                         if (model.phase != ArcadeModel.Phase.playing) { release(); return@awaitEachGesture }
-                        val lv = live(Main.now())
+                        val lv = liveNow.value(Main.now())
                         val toks = model.tokens
                         fun mothAt(skipCaught: Boolean) = lv.indices.firstOrNull { j ->
                             (!skipCaught || j !in model.caught) && j < toks.size &&

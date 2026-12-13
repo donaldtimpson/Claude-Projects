@@ -868,7 +868,7 @@ private fun CRTrack(model: CircusModel, w: Float, h: Float) {
             .shellFrame { model.trackFrame = it }
             .feelBump(dy = -6f, grow = 0.045f) { bump.value }
             .testTag("cr.track")
-            .pointerInput(Unit) {
+            .pointerInput(w, h) {   // laneIndex / the gate test use the track's size: re-install when it changes
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val start = down.position / density
