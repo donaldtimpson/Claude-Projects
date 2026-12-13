@@ -7,6 +7,9 @@ import androidx.compose.runtime.Composable
 import com.timpsonlyceum.ludus.album.Album
 import com.timpsonlyceum.ludus.album.AlbumCheck
 import com.timpsonlyceum.ludus.album.AlbumView
+import com.timpsonlyceum.ludus.album.AlbumWelcomeCard
+import com.timpsonlyceum.ludus.album.homeBadge
+import com.timpsonlyceum.ludus.home.HomeAlbum
 import com.timpsonlyceum.ludus.album.EconomyGoalView
 import com.timpsonlyceum.ludus.album.GrownUpPIN
 import com.timpsonlyceum.ludus.core.Ludus
@@ -42,6 +45,11 @@ fun installAlbum() {
     }
     if (LudusDebug.has("LUDUS_MIGRATE_DEMO")) AlbumCheck.seedOldVilla()
     Album.migrateAll()                  // once per player: the Villa becomes the Album (economy v2)
+    // The home bar's gold dot and the one-time "Your villa became an album" card (home/AlbumLink.kt).
+    HomeAlbum.homeBadge = { Album.homeBadge }
+    HomeAlbum.welcomeDue = { Album.load().welcome == true }
+    HomeAlbum.clearWelcome = { Album.store(Album.load().copy(welcome = null)) }
+    HomeAlbum.welcomeCard = { onOpen, onClose -> AlbumWelcomeCard(onOpen, onClose) }
     // The game-over card's goal: what the child is saving for, as a picture and a fill bar.
     ArcadeHooks.goalView = { _ -> EconomyGoalView() }
     if (LudusDebug.has("LUDUS_SELFCHECK")) AlbumCheck.run()
