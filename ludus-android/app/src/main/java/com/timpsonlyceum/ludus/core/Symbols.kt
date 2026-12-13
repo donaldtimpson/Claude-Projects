@@ -4,8 +4,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.automirrored.filled.VolumeDown
@@ -13,12 +11,9 @@ import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.AddCircle
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DirectionsBus
-import androidx.compose.material.icons.filled.EnhancedEncryption
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.Lightbulb
@@ -98,6 +93,12 @@ fun symbolBox(name: String, size: Float): Size {
         "arrow.counterclockwise" -> 1.08f to 1.27f
         "building.columns.fill" -> 1.47f to 1.35f
         "speaker.wave.2.fill", "speaker.wave.1.fill", "speaker.slash.fill" -> 1.6f to 1.09f
+        // measured from SF Symbols (bold) at 200 pt
+        "sparkles" -> 1.145f to 1.315f
+        "lock.shield.fill" -> 1.085f to 1.165f
+        "exclamationmark.lock.fill" -> 0.99f to 1.175f
+        "arrow.right", "arrow.left" -> 1.205f to 0.96f
+        "arrow.up", "arrow.down" -> 1.035f to 1.11f
         else -> 1.2f to 1.1f
     }
     return Size(size * w, size * h)
@@ -127,8 +128,6 @@ private val material: Map<String, ImageVector> by lazy {
         "shield.lefthalf.filled" to Icons.Filled.Security,
         "shield.righthalf.filled" to Icons.Filled.Security,
         "lock.fill" to Icons.Filled.Lock,
-        "lock.shield.fill" to Icons.Filled.EnhancedEncryption,
-        "exclamationmark.lock.fill" to Icons.Filled.Lock,
         "eye.fill" to Icons.Filled.Visibility,
         "ear" to Icons.Filled.Hearing,
         "pencil" to Icons.Filled.Edit,
@@ -147,10 +146,6 @@ private val material: Map<String, ImageVector> by lazy {
         "arrow.uturn.backward" to Icons.AutoMirrored.Filled.Undo,
         "arrow.left.arrow.right" to Icons.Filled.SwapHoriz,
         "arrow.up.and.down" to Icons.Filled.SwapVert,
-        "arrow.left" to Icons.AutoMirrored.Filled.ArrowBack,
-        "arrow.right" to Icons.AutoMirrored.Filled.ArrowForward,
-        "arrow.up" to Icons.Filled.ArrowUpward,
-        "arrow.down" to Icons.Filled.ArrowDownward,
     )
 }
 
@@ -161,7 +156,11 @@ private val drawn = setOf(
     "chevron.left", "chevron.right", "chevron.compact.down", "arrowtriangle.down.fill", "crown.fill",
     "circle.fill", "square.fill", "triangle.fill", "seal.fill", "circle.dashed", "hexagon.fill",
     "pentagon.fill", "octagon.fill", "square.split.diagonal.fill",
+    "lock.shield.fill", "exclamationmark.lock.fill", "arrow.right", "arrow.left", "arrow.up", "arrow.down",
 )
+
+/** Drawn names that knock holes out of themselves (need an offscreen layer). */
+private val cutout = setOf("leaf.fill", "lock.shield.fill", "exclamationmark.lock.fill")
 
 private val warned = HashSet<String>()
 
@@ -188,7 +187,7 @@ fun Symbol(name: String, size: Float, color: Color, modifier: Modifier = Modifie
         return
     }
     if (name in drawn) {
-        val layer = if (name == "leaf.fill") Modifier.cutouts() else Modifier
+        val layer = if (name in cutout) Modifier.cutouts() else Modifier
         Canvas(modifier.size(box.width.dp, box.height.dp).then(layer)) { drawSymbol(name, color, weight) }
         return
     }
@@ -220,8 +219,8 @@ fun DrawScope.drawSymbol(name: String, color: Color, weight: FontWeight = FontWe
     val sw = strokeW(s, weight)
     val round = Stroke(width = sw, cap = StrokeCap.Round, join = StrokeJoin.Round)
     when (name) {
-        "laurel.leading" -> drawLaurel(color, mirror = false, weight)
-        "laurel.trailing" -> drawLaurel(color, mirror = true, weight)
+        "laurel.leading" -> drawSFLaurel(color, mirror = false, weight)
+        "laurel.trailing" -> drawSFLaurel(color, mirror = true, weight)
         "heart.fill" -> drawPath(heartPath(w, h), color)
         "heart" -> drawPath(heartPath(w, h), color, style = Stroke(width = sw * 0.85f, join = StrokeJoin.Round))
         "leaf.fill" -> {
@@ -240,9 +239,27 @@ fun DrawScope.drawSymbol(name: String, color: Color, weight: FontWeight = FontWe
         "star.fill" -> drawPath(starPath(w / 2, h / 2, s * 0.5f, s * 0.21f, 5), color)
         "sparkle" -> drawPath(sparklePath(w / 2, h / 2, s * 0.5f), color)
         "sparkles" -> {
-            drawPath(sparklePath(w * 0.42f, h * 0.58f, s * 0.4f), color)
-            drawPath(sparklePath(w * 0.8f, h * 0.2f, s * 0.18f), color)
-            drawPath(sparklePath(w * 0.82f, h * 0.82f, s * 0.13f), color)
+            // SF's: the big star low on the right, a middle one on the left, a small one on top
+            drawPath(sparklePath(w * 0.561f, h * 0.632f, w * 0.345f, 0.24f), color)
+            drawPath(sparklePath(w * 0.256f, h * 0.370f, w * 0.168f, 0.24f), color)
+            drawPath(sparklePath(w * 0.463f, h * 0.156f, w * 0.105f, 0.24f), color)
+        }
+        "lock.shield.fill" -> drawLockShield(color)
+        "exclamationmark.lock.fill" -> drawExclamationLock(color)
+        "arrow.right" -> drawArrow(color, weight)
+        "arrow.left" -> withTransform({ scale(-1f, 1f, Offset(w / 2, h / 2)) }) { drawArrow(color, weight) }
+        "arrow.up", "arrow.down" -> {
+            // the sideways arrow's drawing turned a quarter (its box is the turned one)
+            val up = name == "arrow.up"
+            withTransform({
+                translate(w / 2, h / 2); rotate(if (up) -90f else 90f, Offset.Zero); translate(-h / 2, -w / 2)
+            }) {
+                val dc = drawContext
+                val old = dc.size
+                dc.size = Size(h, w)
+                drawArrow(color, weight)
+                dc.size = old
+            }
         }
         "xmark" -> {
             val a = s * 0.3f
@@ -370,8 +387,8 @@ fun starPath(cx: Float, cy: Float, outer: Float, inner: Float, points: Int): Pat
 }
 
 /** SF's "sparkle": a four-pointed star with concave sides. */
-fun sparklePath(cx: Float, cy: Float, r: Float): Path = Path().apply {
-    val k = r * 0.16f
+fun sparklePath(cx: Float, cy: Float, r: Float, pinch: Float = 0.16f): Path = Path().apply {
+    val k = r * pinch
     moveTo(cx, cy - r)
     quadraticTo(cx + k, cy - k, cx + r, cy)
     quadraticTo(cx + k, cy + k, cx, cy + r)
@@ -380,54 +397,117 @@ fun sparklePath(cx: Float, cy: Float, r: Float): Path = Path().apply {
     close()
 }
 
-/**
- * Half a laurel wreath (SF "laurel.leading"; `mirror` = "laurel.trailing"): a stem curving up the
- * left like "(", with leaves alternating out and in along it, the top leaf pointing up-right.
- */
-private fun DrawScope.drawLaurel(color: Color, mirror: Boolean, weight: FontWeight) {
+/** Leaf centres (fractions of the glyph box) and headings (degrees clockwise from straight up), measured
+ *  from SF's "laurel.leading" (bold): a "(" of lens leaves rising from the bottom middle round the
+ *  outside, each node an outer leaf (pointing up and out) and an inner one (up and in), the top open. */
+private val sfLaurelLeaves = listOf(
+    // outer leaves, top to bottom
+    floatArrayOf(0.42f, 0.15f, 10f), floatArrayOf(0.28f, 0.28f, 8f), floatArrayOf(0.22f, 0.44f, 5f),
+    floatArrayOf(0.23f, 0.60f, 22f), floatArrayOf(0.40f, 0.75f, 48f), floatArrayOf(0.62f, 0.87f, 82f),
+    // inner leaves, top to bottom
+    floatArrayOf(0.69f, 0.13f, 55f), floatArrayOf(0.57f, 0.26f, 65f), floatArrayOf(0.48f, 0.38f, 65f),
+    floatArrayOf(0.46f, 0.50f, 58f), floatArrayOf(0.51f, 0.62f, 45f), floatArrayOf(0.63f, 0.69f, 20f),
+    floatArrayOf(0.80f, 0.78f, 3f),
+)
+
+/** Half a laurel wreath (SF "laurel.leading"; `mirror` = "laurel.trailing"). */
+private fun DrawScope.drawSFLaurel(color: Color, mirror: Boolean, weight: FontWeight) {
     val w = size.width
     val h = size.height
+    val len = w * 0.32f
+    val heavy = ((weight.weight - 700) / 200f).coerceIn(-1f, 1f)
+    val k = len * (0.28f + 0.03f * heavy)          // a rounded lens: about 0.42 as wide as it is long
     withTransform({ if (mirror) scale(-1f, 1f, pivot = Offset(w / 2, h / 2)) }) {
-        // An unseen spine from the bottom (the middle of a wreath) round the outside to the top;
-        // pairs of lens leaves along it, splayed out and in, pointing toward the tip (SF draws no
-        // stem).
-        val p0 = Offset(w * 0.74f, h * 0.9f)
-        val c1 = Offset(w * 0.1f, h * 0.78f)
-        val c2 = Offset(w * 0.06f, h * 0.3f)
-        val p3 = Offset(w * 0.5f, h * 0.1f)
-        fun at(t: Float): Offset {
-            val u = 1 - t
-            return Offset(
-                u * u * u * p0.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t * t * t * p3.x,
-                u * u * u * p0.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t * t * t * p3.y,
-            )
-        }
-        val heavy = ((weight.weight - 400) / 500f).coerceIn(0f, 1f)
-        val leafL = w * 0.42f
-        val leafW = w * (0.15f + 0.04f * heavy)
-        val ts = floatArrayOf(0.0f, 0.2f, 0.4f, 0.6f, 0.8f, 1.0f)
-        for (t in ts) {
-            val a = at(t)
-            val b = at(minOf(1f, t + 0.02f))
-            val q = at(maxOf(0f, t - 0.02f))
-            val dir = atan2(b.y - q.y, b.x - q.x)
-            drawLeaf(a, dir - 0.62f, leafL, leafW, color)          // out of the wreath
-            drawLeaf(a, dir + 0.55f, leafL * 0.86f, leafW, color)  // into it
+        for (l in sfLaurelLeaves) {
+            val c = Offset(w * l[0], h * l[1])
+            rotate(l[2], pivot = c) {
+                val p = Path().apply {
+                    moveTo(c.x, c.y + len / 2)
+                    cubicTo(c.x + k, c.y + len * 0.3f, c.x + k, c.y - len * 0.3f, c.x, c.y - len / 2)
+                    cubicTo(c.x - k, c.y - len * 0.3f, c.x - k, c.y + len * 0.3f, c.x, c.y + len / 2)
+                    close()
+                }
+                drawPath(p, color)
+            }
         }
     }
 }
 
-private fun DrawScope.drawLeaf(base: Offset, angle: Float, len: Float, wid: Float, color: Color, fromBase: Boolean = true) {
-    val deg = angle * 180f / PI.toFloat()
-    rotate(deg, pivot = base) {
-        val p = Path().apply {
-            moveTo(base.x, base.y)
-            quadraticTo(base.x + len * 0.45f, base.y - wid, base.x + len, base.y)
-            quadraticTo(base.x + len * 0.45f, base.y + wid, base.x, base.y)
-            close()
-        }
-        drawPath(p, color)
+/** SF "arrow.right" (round-capped shaft and head), filling this DrawScope's box. */
+private fun DrawScope.drawArrow(color: Color, weight: FontWeight) {
+    val w = size.width
+    val h = size.height
+    val sw = h * 0.156f * strokeW(1f, weight) / strokeW(1f, FontWeight.Bold)
+    val x0 = w * 0.104f + sw / 2
+    val tip = w * 0.888f - sw / 2
+    val arm = h * 0.5f - (h * 0.089f + sw / 2)
+    val st = Stroke(sw, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    drawLine(color, Offset(x0, h / 2), Offset(tip, h / 2), sw, StrokeCap.Round)
+    drawPath(Path().apply {
+        moveTo(tip - arm, h / 2 - arm); lineTo(tip, h / 2); lineTo(tip - arm, h / 2 + arm)
+    }, color, style = st)
+}
+
+/** SF "lock.shield.fill": a filled shield with a padlock knocked out of it (needs [cutouts]). */
+private fun DrawScope.drawLockShield(color: Color) {
+    val w = size.width
+    val h = size.height
+    val l = w * 0.115f; val r = w * 0.88f; val t = h * 0.073f; val b = h * 0.923f
+    val cx = (l + r) / 2
+    val shield = Path().apply {
+        moveTo(cx, t)
+        cubicTo(cx + (r - cx) * 0.4f, t + h * 0.035f, r - w * 0.12f, t + h * 0.045f, r - w * 0.03f, t + h * 0.05f)
+        quadraticTo(r, t + h * 0.055f, r, t + h * 0.1f)
+        lineTo(r, h * 0.47f)
+        cubicTo(r, h * 0.7f, cx + w * 0.2f, h * 0.84f, cx + w * 0.04f, b - h * 0.01f)
+        quadraticTo(cx, b + h * 0.005f, cx - w * 0.04f, b - h * 0.01f)
+        cubicTo(cx - w * 0.2f, h * 0.84f, l, h * 0.7f, l, h * 0.47f)
+        lineTo(l, t + h * 0.1f)
+        quadraticTo(l, t + h * 0.055f, l + w * 0.03f, t + h * 0.05f)
+        cubicTo(l + w * 0.12f, t + h * 0.045f, cx - (cx - l) * 0.4f, t + h * 0.035f, cx, t)
+        close()
     }
+    drawPath(shield, color)
+    // the padlock, cut out: its body, and the shackle as a thick arch whose hole is x .433….558, top .309
+    val clear = BlendMode.Clear
+    drawRoundRect(Color.Black, Offset(w * 0.332f, h * 0.445f), Size(w * 0.332f, h * 0.246f),
+        androidx.compose.ui.geometry.CornerRadius(w * 0.045f), blendMode = clear)
+    val sw = w * 0.062f
+    val cxl = w * 0.433f - sw / 2
+    val cxr = w * 0.558f + sw / 2
+    val top = h * 0.309f - sw / 2
+    val d = cxr - cxl
+    drawPath(Path().apply {
+        moveTo(cxl, h * 0.47f)
+        lineTo(cxl, top + d / 2)
+        arcTo(androidx.compose.ui.geometry.Rect(cxl, top, cxr, top + d), 180f, 180f, false)
+        lineTo(cxr, h * 0.47f)
+    }, Color.Black, style = Stroke(sw), blendMode = clear)
+}
+
+/** SF "exclamationmark.lock.fill": a padlock with a "!" knocked out of its body (needs [cutouts]). */
+private fun DrawScope.drawExclamationLock(color: Color) {
+    val w = size.width
+    val h = size.height
+    val l = w * 0.136f; val r = w * 0.859f
+    val bodyTop = h * 0.4f
+    drawRoundRect(color, Offset(l, bodyTop), Size(r - l, h * 0.923f - bodyTop), androidx.compose.ui.geometry.CornerRadius(w * 0.11f))
+    // the shackle: a thick arch whose hole is x .354….641, top .17
+    val sw = w * 0.125f
+    val cxl = w * 0.354f - sw / 2
+    val cxr = w * 0.641f + sw / 2
+    val top = h * 0.072f + sw / 2
+    val d = cxr - cxl
+    drawPath(Path().apply {
+        moveTo(cxl, bodyTop + h * 0.02f)
+        lineTo(cxl, top + d / 2)
+        arcTo(androidx.compose.ui.geometry.Rect(cxl, top, cxr, top + d), 180f, 180f, false)
+        lineTo(cxr, bodyTop + h * 0.02f)
+    }, color, style = Stroke(sw))
+    val clear = BlendMode.Clear
+    drawRoundRect(Color.Black, Offset(w * 0.449f, h * 0.511f), Size(w * 0.091f, h * 0.191f),
+        androidx.compose.ui.geometry.CornerRadius(w * 0.045f), blendMode = clear)
+    drawCircle(Color.Black, w * 0.0535f, Offset(w * 0.4955f, h * 0.7785f), blendMode = clear)
 }
 
 /** A `Modifier` that lets a child draw with `BlendMode.Clear`/`DstOut` cut-outs (an offscreen layer). */

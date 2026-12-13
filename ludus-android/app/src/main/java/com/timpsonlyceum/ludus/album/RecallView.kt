@@ -317,7 +317,7 @@ fun RecallView(book: AlbumBook, request: RecallRequest, onDone: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
             ) {
                 LuText(if (request.polish) "POLISH IT" else "MAKE IT GOLD!", luCinzel(17f, bold = true).tracking(1f), Fr.frameDeep, maxLines = 1)
-                AlbumSymbol("arrow.right", 15f, Fr.frameDeep, weight = Heavy)
+                Symbol("arrow.right", 15f, Fr.frameDeep, weight = Heavy)
             }
             LuText("Answer its question to turn it gold.", luGaramond(15f, semibold = true), Fr.gold.opacity(0.9f), align = TextAlign.Center)
         }
@@ -388,7 +388,7 @@ fun RecallView(book: AlbumBook, request: RecallRequest, onDone: () -> Unit) {
             if (finished) {
                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
                     horizontalAlignment = Alignment.CenterHorizontally) {
-                    AlbumSymbol("sparkles", 44f, colorHex(0xffe07a), weight = FontWeight.Bold)
+                    Symbol("sparkles", 44f, colorHex(0xffe07a), weight = FontWeight.Bold)
                     LuText(if (right == 0) "Good try!" else "You polished $polishedWords!", luCinzel(22f, bold = true), Fr.parchment)
                     if (right > 0) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         LudusImage("CoinSilver", Modifier.size(26.dp))

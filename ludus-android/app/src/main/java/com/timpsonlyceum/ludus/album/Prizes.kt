@@ -553,7 +553,7 @@ fun PINResetNotice(date: Double) {
             .padding(10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
     ) {
-        AlbumSymbol("exclamationmark.lock.fill", 17f, Fr.gold)
+        Symbol("exclamationmark.lock.fill", 17f, Fr.gold)
         LuText("Grown-ups: the prizes PIN was reset on ${abbreviatedDateTime(date)}.", luGaramond(14f, semibold = true), Fr.parchment,
             Modifier.weight(1f, fill = false))
     }
@@ -619,7 +619,7 @@ fun GrownUpGate(dismiss: () -> Unit, content: @Composable () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             cancel()
-            AlbumSymbol("lock.shield.fill", 40f, Fr.frame)
+            Symbol("lock.shield.fill", 40f, Fr.frame)
             LuText("GROWN-UP MODE", luCinzel(22f, bold = true).tracking(2f), Fr.ink)
             LuText("Grown-up mode lets you write prizes, hand them out and give refunds. You'll choose a 4-digit PIN that only grown-ups know.\n\nChildren: please go and fetch a grown-up!",
                 luGaramond(18f), Fr.ink.opacity(0.85f), Modifier.padding(horizontal = 28.dp), align = TextAlign.Center)

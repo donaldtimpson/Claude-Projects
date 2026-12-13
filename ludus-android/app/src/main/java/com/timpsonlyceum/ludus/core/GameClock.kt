@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Canvas as GCanvas
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -127,7 +128,16 @@ fun DrawScope.drawTextPt(
     val r = measurer.measure(text, style, density = Density(1f, 1f))
     val w = r.size.width.toFloat()
     val h = r.size.height.toFloat()
-    drawText(r, topLeft = Offset(at.x - w * anchor.x, at.y - h * anchor.y), alpha = alpha)
+    val tl = Offset(at.x - w * anchor.x, at.y - h * anchor.y)
+    if (alpha >= 0.999f) { drawText(r, topLeft = tl); return Size(w, h) }
+    if (alpha <= 0.001f) return Size(w, h)
+    // Colour emoji are bitmaps that ignore the paint's alpha: fade the text through a layer instead.
+    drawIntoCanvas { cv ->
+        cv.saveLayer(androidx.compose.ui.geometry.Rect(tl.x - 2f, tl.y - 2f, tl.x + w + 2f, tl.y + h + 2f),
+            androidx.compose.ui.graphics.Paint().apply { this.alpha = alpha })
+        drawText(r, topLeft = tl)
+        cv.restore()
+    }
     return Size(w, h)
 }
 
