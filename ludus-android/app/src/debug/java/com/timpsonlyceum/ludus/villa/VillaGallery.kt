@@ -146,7 +146,7 @@ private fun CardThumbs() {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 row.forEach { id ->
                     Box(Modifier.size(62.dp).background(hex(0x3d6a95)), contentAlignment = Alignment.Center) {
-                        wingThumb(id, Modifier.size((62f * 0.94f).dp))
+                        wingThumb(id, Modifier.size((62f * 0.81f).dp))   // as large as on a card at the reveal
                     }
                 }
             }
