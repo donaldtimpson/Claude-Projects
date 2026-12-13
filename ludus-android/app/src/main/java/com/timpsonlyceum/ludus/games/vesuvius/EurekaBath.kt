@@ -745,7 +745,7 @@ fun EurekaBathView(onClose: () -> Unit) {
         GameID.dressMarcus.spec ?: GameSpec("Eureka! Archimedes' Bath", "", "", GameID.dressMarcus),
         accent = Lu.tangerine,
         onClose = onClose,
-        backdrop = { BathHall() },
+        backdrop = { BathHall(paused = model.phase != ArcadeModel.Phase.playing) },
     ) {
         EurekaPlay(model)
     }
@@ -1371,7 +1371,7 @@ private fun DrawScope.drawArchimedes(mood: ArchMood, dressed: Boolean, submerged
 /** A Roman bath hall: warm plaster, a red frieze, an arched window onto smoking Vesuvius, columns,
  *  and a mosaic floor. */
 @Composable
-private fun BathHall() {
+private fun BathHall(paused: Boolean) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val w = maxWidth.value
         val h = maxHeight.value
@@ -1395,7 +1395,8 @@ private fun BathHall() {
             }
             // The mountain, clipped to the arch.
             Box(Modifier.fillMaxSize().drawWithArchClip(arch)) {
-                VesMountain(Modifier.position(70f + 10, 85f + 52).size(150.dp, 90.dp), smoke = true)
+                // (iOS leaves this smoke to Core Animation even while paused; here a paused game draws nothing.)
+                VesMountain(Modifier.position(70f + 10, 85f + 52).size(150.dp, 90.dp), smoke = true, paused = paused)
             }
             PtCanvas(Modifier.fillMaxSize()) { sz -> drawPath(arch(sz), colorHex(0xb0814a), style = Stroke(6f)) }
         }
