@@ -220,11 +220,7 @@ fun PracticeRunner(
                     verticalArrangement = Arrangement.spacedBy(22.dp),
                 ) {
                     if (p.prompt.isNotEmpty()) {
-                        Text(
-                            p.prompt,
-                            style = ui(28, FontWeight.Bold).copy(color = Theme.ink, textAlign = TextAlign.Center),
-                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                        )
+                        DrillPrompt(p.prompt, 8.dp)
                     }
                     p.diagram?.let { DrillDiagramView(it) }
                     // Layout is fixed per drill so it doesn't flip question to question.
@@ -287,6 +283,18 @@ private fun RevealedFeedback(correct: Boolean, explanation: String?, last: Boole
     ) {
         DrillFeedback(correct, explanation)
         TapHint(last)
+    }
+}
+
+/**
+ * A choice drill's question — iOS `Text(prompt).frame(maxWidth: .infinity)`: one line
+ * sits centred; a sentence that wraps reads left-aligned as a centred block, not as
+ * ragged centred lines.
+ */
+@Composable
+internal fun DrillPrompt(prompt: String, top: androidx.compose.ui.unit.Dp) {
+    Box(Modifier.fillMaxWidth().padding(top = top), contentAlignment = Alignment.Center) {
+        Text(prompt, style = ui(28, FontWeight.Bold).copy(color = Theme.ink))
     }
 }
 
@@ -399,7 +407,7 @@ internal fun DrillOptions(
                         Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .heightIn(min = 76.dp)
+                            .heightIn(min = 92.dp)
                             .clip(shape)
                             .background(bg)
                             .border(2.dp, edge, shape)

@@ -280,7 +280,8 @@ private fun OptionTile(
     val (flag, rest) = flagSplit(label)
     Column(
         modifier
-            .heightIn(min = if (flag == null) 76.dp else 92.dp)
+            // iOS's minHeight is the label's, inside its 8pt padding: 76 + 16 overall.
+            .heightIn(min = if (flag == null) 92.dp else 108.dp)
             .clip(shape)
             .background(fill)
             .border(2.dp, border, shape)
