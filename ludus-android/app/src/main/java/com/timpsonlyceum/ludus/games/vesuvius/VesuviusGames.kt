@@ -9,7 +9,7 @@ import com.timpsonlyceum.ludus.games.GameScreen
 val vesuviusGames: Map<GameID, GameScreen> = mapOf(
     GameID.forge to { onClose -> ForgeView(onClose) },
     GameID.dressMarcus to { onClose -> EurekaBathView(onClose) },   // id kept from the game it replaced
-    // TODO: GameID.seesaw to { onClose -> SeesawView(onClose) },
+    GameID.seesaw to { onClose -> SeesawView(onClose) },
     // TODO: GameID.zookeeper to { onClose -> ZookeeperView(onClose) },
     // TODO: GameID.critterSort to { onClose -> CritterSwipeView(onClose) },
 )
