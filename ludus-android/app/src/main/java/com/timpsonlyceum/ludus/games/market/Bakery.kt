@@ -438,8 +438,15 @@ private class BakeryModel : ArcadeModel(GameID.bakery.rawValue) {
 
     private var resuming = false
 
+    companion object { @Volatile private var selfTested = false }
+
     override fun onBegin() {
-        if (LudusDebug.has("LUDUS_SELFCHECK") || LudusDebug.has("LUDUS_SELFTEST")) selfTest()
+        // 35,000 brute-checked steps take seconds: on Android that blocks input long enough for an ANR,
+        // so the sweep runs once, on a throwaway model, off the main thread (iOS runs it inline).
+        if ((LudusDebug.has("LUDUS_SELFCHECK") || LudusDebug.has("LUDUS_SELFTEST")) && !selfTested) {
+            selfTested = true
+            Thread { BakeryModel().selfTest() }.start()
+        }
         // A resumed run keeps its cooling rack; a fresh run (or a laurel's "Keep going") starts empty.
         if (!resuming) bakes = emptyList()
         resuming = false

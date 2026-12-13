@@ -749,7 +749,7 @@ fun EurekaBathView(onClose: () -> Unit) {
     ) {
         EurekaPlay(model)
     }
-    LaunchedEffect(Unit) { if (LudusDebug.has("LUDUS_SELFCHECK")) ebSelfCheck() }
+    LaunchedEffect(Unit) { if (LudusDebug.has("LUDUS_SELFCHECK")) Thread { ebSelfCheck() }.start() }
 }
 
 @Composable
