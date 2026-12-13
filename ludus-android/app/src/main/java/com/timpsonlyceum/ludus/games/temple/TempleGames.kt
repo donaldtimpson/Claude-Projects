@@ -8,8 +8,8 @@ import com.timpsonlyceum.ludus.games.GameScreen
 // "not ported yet" placeholder (games/GameRegistry.kt).
 val templeGames: Map<GameID, GameScreen> = mapOf(
     GameID.ballista to { onClose -> TempleBallistaView(onClose) },
-    // TODO: GameID.omnibus to { onClose -> OmnibusView(onClose) },
-    // TODO: GameID.timesTableNinja to { onClose -> TimesTableNinjaView(onClose) },
-    // TODO: GameID.fountain to { onClose -> TempleFountainView(onClose) },
-    // TODO: GameID.libra to { onClose -> TempleLibraView(onClose) },
+    GameID.omnibus to { onClose -> OmnibusView(onClose) },
+    GameID.timesTableNinja to { onClose -> TimesTableNinjaView(onClose) },
+    GameID.fountain to { onClose -> TempleFountainView(onClose) },
+    GameID.libra to { onClose -> TempleLibraView(onClose) },
 )
