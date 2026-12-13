@@ -134,10 +134,13 @@ fun LivePill() = Pill("Live", PillTone.Accent)
 fun searchHighlighted(text: String, query: String?, color: Color = Theme.accentText): AnnotatedString {
     val q = query?.trim().orEmpty()
     if (q.isEmpty()) return AnnotatedString(text)
+    // Titles carry non-breaking spaces around their math (keepMathTogether); a
+    // typed query has plain ones. Same length, so match on a plain copy.
+    val plain = text.replace('\u00A0', ' ')
     return buildAnnotatedString {
         var idx = 0
         while (true) {
-            val found = text.indexOf(q, idx, ignoreCase = true)
+            val found = plain.indexOf(q, idx, ignoreCase = true)
             if (found < 0) break
             append(text.substring(idx, found))
             withStyle(SpanStyle(color = color, fontWeight = FontWeight.Bold)) { append(text.substring(found, found + q.length)) }
@@ -161,7 +164,8 @@ fun formatDuration(seconds: Int): String {
  */
 fun displayTitle(title: String): String {
     val stripped = title.replace(Regex("""\s*[–—-]\s*(Lecture|Lesson)\s+\d+[A-Za-z]?\s*(\([^)]*\))?\s*$"""), "")
-    return stripped.ifEmpty { title }
+    // "Ax = b" never splits at its = (a search result broke before "= b").
+    return keepMathTogether(stripped.ifEmpty { title })
 }
 
 /** The course named in a review card's source, "… (University Physics II)". */
