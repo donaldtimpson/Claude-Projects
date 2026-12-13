@@ -1036,21 +1036,6 @@ private fun ASToken(model: SeatModel, v: Int, size: Float, onDrag: (Int, Offset)
     Box(
         Modifier
             .size(size.dp)
-            .colLayer(12.dp) {
-                alpha = if (left > 0) 1f else 0.35f
-                val s = 1f + 0.1f * lift
-                scaleX = s; scaleY = s
-                translationY = -6f * lift * density
-            }
-            .dropShadow(RoundedCornerShape(14.dp), if (armed) colorHex(Lu.gold).opacity(0.7f) else Color.Black.opacity(0.3f), (if (armed) 8 else 3).dp, y = 2.dp)
-            .drawBehind {
-                val k = density
-                drawRoundRect(Brush.verticalGradient(listOf(colorHex(if (armed) 0x8a6a2a else 0x5a3e2a), colorHex(if (armed) 0x5a4218 else 0x3a281c))),
-                    cornerRadius = CornerRadius(14 * k))
-                val lw = (if (armed) 3.5f else 1.5f) * k
-                drawRoundRect(colorHex(if (armed) Lu.gold else 0xb89060), Offset(lw / 2, lw / 2), Size(size.toFloat() * k - lw, size.toFloat() * k - lw),
-                    CornerRadius(14 * k - lw / 2), style = Stroke(lw))
-            }
             .onGloballyPositioned { origin = it.positionInRoot() }
             .testTag("as.token.$v")
             .semantics { contentDescription = "Fan ${v + 1}, $left left" }
@@ -1071,6 +1056,21 @@ private fun ASToken(model: SeatModel, v: Int, size: Float, onDrag: (Int, Offset)
                     }
                     if (dragging) onDrop(v) else model.tapToken(v)
                 }
+            }
+            .colLayer(12.dp) {
+                alpha = if (left > 0) 1f else 0.35f
+                val s = 1f + 0.1f * lift
+                scaleX = s; scaleY = s
+                translationY = -6f * lift * density
+            }
+            .dropShadow(RoundedCornerShape(14.dp), if (armed) colorHex(Lu.gold).opacity(0.7f) else Color.Black.opacity(0.3f), (if (armed) 8 else 3).dp, y = 2.dp)
+            .drawBehind {
+                val k = density
+                drawRoundRect(Brush.verticalGradient(listOf(colorHex(if (armed) 0x8a6a2a else 0x5a3e2a), colorHex(if (armed) 0x5a4218 else 0x3a281c))),
+                    cornerRadius = CornerRadius(14 * k))
+                val lw = (if (armed) 3.5f else 1.5f) * k
+                drawRoundRect(colorHex(if (armed) Lu.gold else 0xb89060), Offset(lw / 2, lw / 2), Size(size.toFloat() * k - lw, size.toFloat() * k - lw),
+                    CornerRadius(14 * k - lw / 2), style = Stroke(lw))
             },
         contentAlignment = Alignment.Center,
     ) {

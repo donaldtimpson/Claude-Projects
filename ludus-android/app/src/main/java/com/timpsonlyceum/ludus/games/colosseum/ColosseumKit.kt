@@ -151,8 +151,11 @@ internal fun DrawScope.colOval(c: Offset, w: Float, h: Float, color: Color, alph
 @Composable
 internal fun colBreath(active: Boolean, half: Double): State<Float> {
     val a = remember { Animatable(0f) }
-    LaunchedEffect(active) {
+    // Frozen (not parked) while the game isn't playing: a paused game draws nothing new.
+    val playing = com.timpsonlyceum.ludus.kit.ArcadeModel.live?.phase?.let { it == com.timpsonlyceum.ludus.kit.ArcadeModel.Phase.playing } ?: true
+    LaunchedEffect(active, playing) {
         if (!active) { a.snapTo(0f); return@LaunchedEffect }
+        if (!playing) return@LaunchedEffect
         while (true) {
             a.animateTo(1f, easeInOut(half))
             a.animateTo(0f, easeInOut(half))

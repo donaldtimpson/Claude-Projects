@@ -1070,15 +1070,6 @@ private fun MBasket(model: MosaicModel) {
                 Box(
                     Modifier
                         .zIndex(if (dragging) 2f else 1f)
-                        .graphicsLayer { rotationZ = rot }
-                        .colAnswerMark(if (glow) AnswerVerdict.right else if (model.bounced == t) AnswerVerdict.wrong else null, 24.dp, inset = 6.dp)
-                        .colLayer(16.dp) {
-                            val o = if (dragging) drag!!.second else if (backIdx == idx) back.value else Offset.Zero
-                            translationX = o.x * density; translationY = o.y * density
-                            scaleX = sc; scaleY = sc; alpha = fade
-                        }
-                        .dropShadow(RoundedCornerShape((ts * 0.1f).dp), if (glow) colorHex(Lu.gold) else Color.Black.opacity(0.35f),
-                            (if (glow) 12 else 3).dp, y = 2.dp)
                         .testTag("mosaic.tile.$idx")
                         .semantics { contentDescription = mSpoken(t) }
                         .pointerInput(idx, t) {
@@ -1100,7 +1091,16 @@ private fun MBasket(model: MosaicModel) {
                                 drag = null
                                 scope.launch { back.snapTo(last); back.animateTo(Offset.Zero, swiftSpring(0.3, 0.7)) }
                             }
-                        },
+                        }
+                        .graphicsLayer { rotationZ = rot }
+                        .colAnswerMark(if (glow) AnswerVerdict.right else if (model.bounced == t) AnswerVerdict.wrong else null, 24.dp, inset = 6.dp)
+                        .colLayer(16.dp) {
+                            val o = if (dragging) drag!!.second else if (backIdx == idx) back.value else Offset.Zero
+                            translationX = o.x * density; translationY = o.y * density
+                            scaleX = sc; scaleY = sc; alpha = fade
+                        }
+                        .dropShadow(RoundedCornerShape((ts * 0.1f).dp), if (glow) colorHex(Lu.gold) else Color.Black.opacity(0.35f),
+                            (if (glow) 12 else 3).dp, y = 2.dp)
                 ) {
                     MTileView(t, ts, model.puzzle.hint)
                 }
