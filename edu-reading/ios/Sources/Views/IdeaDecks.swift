@@ -163,7 +163,8 @@ struct NumbersView: View {
                         // The numeral means nothing to a pre-reader, so the count
                         // leads and the numeral supports it.
                         VStack(spacing: geo.size.height * 0.05) {
-                            Grouped(n: n, token: tokens[n % tokens.count], size: geo.size)
+                            Grouped(n: n, token: tokens[n % tokens.count],
+                                    size: CGSize(width: geo.size.width, height: geo.size.height * 0.62))
                                 .frame(height: geo.size.height * 0.62)
                             Text("\(n)")
                                 .font(.andika(min(geo.size.height * 0.26, 84), bold: true))
@@ -171,6 +172,9 @@ struct NumbersView: View {
                         }
                         .frame(width: geo.size.width, height: geo.size.height)
                     }
+                    // Listening puts a pill at the top of the card; keep the
+                    // counters (a full hundred-square reaches the top) clear of it.
+                    .padding(.top, settings.listenForVoice ? 40 : 0)
                 }
             } caption: {
                 phonics(c.numbers.words[n - 1], size: 40)
@@ -216,12 +220,15 @@ struct NumbersView: View {
         var body: some View {
             let cols = n <= 5 ? n : (n <= 20 ? 5 : 10)
             let rows = Int(ceil(Double(n) / Double(cols)))
-            let cell = min(size.width / CGFloat(cols + 1), size.height / CGFloat(rows + 1))
+            // Sized to fit the box it is given: each row is 0.9 of a cell with 0.16
+            // between, so ten rows of the hundred-square stay inside it (an emoji's
+            // own line height used to push them out past the card's top).
+            let cell = min(size.width / CGFloat(cols + 1), size.height / (CGFloat(rows) * 1.06 + 0.2))
             VStack(spacing: cell * 0.16) {
                 ForEach(0..<rows, id: \.self) { r in
                     HStack(spacing: cell * 0.16) {
                         ForEach(0..<min(cols, n - r * cols), id: \.self) { _ in
-                            Text(token).font(.system(size: cell * 0.78))
+                            Text(token).font(.system(size: cell * 0.78)).frame(height: cell * 0.9)
                         }
                     }
                 }

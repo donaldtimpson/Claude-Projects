@@ -98,7 +98,13 @@ fun NumbersScreen(start: Int = 0) {
                 AdaptiveCard(
                     Modifier.fillMaxSize(),
                     art = {
-                        BoxWithConstraints(Modifier.fillMaxSize().background(Skin.live.card), contentAlignment = Alignment.Center) {
+                        // Listening puts a pill at the top of the card; keep the
+                        // counters (a full hundred-square reaches the top) clear of it.
+                        BoxWithConstraints(
+                            Modifier.fillMaxSize().background(Skin.live.card)
+                                .padding(top = if (LocalSettings.current.listenForVoice) 40.dp else 0.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
                             val w = maxWidth
                             val h = maxHeight
                             val density = LocalDensity.current
@@ -109,7 +115,7 @@ fun NumbersScreen(start: Int = 0) {
                                 verticalArrangement = Arrangement.spacedBy(h * 0.05f),
                             ) {
                                 Box(Modifier.height(h * 0.62f), contentAlignment = Alignment.Center) {
-                                    Grouped(n, tokens[n % tokens.size], w, h)
+                                    Grouped(n, tokens[n % tokens.size], w, h * 0.62f)
                                 }
                                 val numeral = with(density) { minOf(h * 0.26f, 84.dp).toSp() }
                                 Text("$n", style = andika(numeral.value, bold = true), color = accent)
@@ -133,12 +139,16 @@ fun NumbersScreen(start: Int = 0) {
 private fun Grouped(n: Int, token: String, w: Dp, h: Dp) {
     val cols = if (n <= 5) n else if (n <= 20) 5 else 10
     val rows = ceil(n.toDouble() / cols).toInt()
-    val cell = minOf(w / (cols + 1), h / (rows + 1))
+    // Sized to fit the box it is given (h): each row is 0.9 of a cell with 0.16
+    // between, so ten rows of the hundred-square stay inside it.
+    val cell = minOf(w / (cols + 1), h / (rows * 1.06f + 0.2f))
     val sp = with(LocalDensity.current) { (cell * 0.78f).toSp() }
     Column(verticalArrangement = Arrangement.spacedBy(cell * 0.16f), horizontalAlignment = Alignment.CenterHorizontally) {
         for (r in 0 until rows) {
-            Row(horizontalArrangement = Arrangement.spacedBy(cell * 0.16f)) {
-                for (k in 0 until minOf(cols, n - r * cols)) Text(token, style = systemSize(sp.value))
+            Row(horizontalArrangement = Arrangement.spacedBy(cell * 0.16f), verticalAlignment = Alignment.CenterVertically) {
+                for (k in 0 until minOf(cols, n - r * cols)) Box(Modifier.height(cell * 0.9f), contentAlignment = Alignment.Center) {
+                    Text(token, style = systemSize(sp.value))
+                }
             }
         }
     }
