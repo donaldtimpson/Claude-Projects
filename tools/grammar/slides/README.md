@@ -51,8 +51,13 @@ and default conversion on — it lands as an editable Google Slides deck.
 
 ## Adding a lesson
 Copy `lessons/the-verb.json` and edit. Slide `type`s available:
-`title`, `definition`, `concept`, `practice`, `questions`, `table`, `analysis`, `grid`. Both
-generators read the same file.
+`title`, `definition`, `concept`, `practice`, `questions`, `table`, `analysis`, `grid`, `layout`.
+Both generators read the same file.
+
+`layout` draws a model page or envelope (Harvey's model letter, the superscription):
+`"frame": "page" | "envelope"` and `"items"`, each `{"text", "x", "y", "label"?}` (x, y are
+fractions of the frame; `\n` breaks lines) or `{"stamp": true, "x", "y"}`. A `label` stands in
+the column right of the frame, level with its part.
 
 ## Shared slides
 A slide used in many lessons lives once in `content/grammar/shared/<name>.json`; a lesson pulls it

@@ -108,6 +108,12 @@ ol.q li { counter-increment: q; font-size: 24px; line-height: 1.4; margin-bottom
 ol.q li:before { content: counter(q) "."; color: var(--accent); font-weight: 700;
                  position: absolute; left: 0; }
 ol.q.tight li { font-size: 22px; line-height: 1.2; margin-bottom: 5px; }
+.lframe { position:absolute; border:1.25px solid var(--muted); }
+.litem { position:absolute; font-style:italic; font-size:17px; line-height:1.45; padding-top:3px; }
+.lstamp { position:absolute; width:54px; height:61px; border:1px solid var(--accent); color:var(--muted);
+  font-size:10px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+.llabel { position:absolute; color:var(--accent); font-weight:700; font-size:13px; letter-spacing:.06em;
+  text-transform:uppercase; padding-top:6px; }
 .gtable { width:100%; border-collapse:collapse; margin-top:4px; font-size:22px; }
 .gtable th { color:var(--accent); font-weight:700; text-align:left; font-size:14px; letter-spacing:.08em;
   text-transform:uppercase; padding:4px 12px 6px 0; border-bottom:2px solid var(--muted); }
@@ -891,6 +897,23 @@ def render(slide, source, show_answers=False):
         qcls = "q tight" if show_answers else "q"
         return (f'<section class="slide">{tag}<h2 class="h">Questions</h2><hr class="dbl">'
                 f'<ol class="{qcls}">{lis}</ol>{foot}</section>')
+    if t == "layout":
+        # A model letter or envelope; geometry in inches (1 in = 72 px on the 960-px slide).
+        fx, fy, fw, fh = {"page": (0.9, 2.05, 8.6, 5.05), "envelope": (0.9, 2.15, 8.4, 4.6)}[slide.get("frame", "page")]
+        px = lambda v: f"{v * 72:.1f}px"
+        parts = f'<div class="lframe" style="left:{px(fx)};top:{px(fy)};width:{px(fw)};height:{px(fh)}"></div>'
+        for it in slide["items"]:
+            x, y = fx + fw * it["x"], fy + fh * it["y"]
+            if it.get("stamp"):
+                parts += f'<div class="lstamp" style="left:{px(x)};top:{px(y)}">STAMP</div>'
+            else:
+                body = "<br>".join(fmt(l) for l in it["text"].split("\n"))
+                parts += (f'<div class="litem" style="left:{px(x)};top:{px(y)};'
+                          f'width:{px(fx + fw - x - 0.15)}">{body}</div>')
+            if it.get("label"):
+                parts += f'<div class="llabel" style="left:{px(fx + fw + 0.3)};top:{px(y)}">{esc(it["label"])}</div>'
+        return (f'<section class="slide"><h2 class="h">{esc(slide["heading"])}</h2><hr class="dbl">'
+                f'{parts}{foot}</section>')
     if t == "table" and slide.get("columns"):
         # A grid table: a header row; a labeled row opens a group (heavier rule above it).
         head = "".join(f"<th>{esc(h)}</th>" for h in slide["columns"])

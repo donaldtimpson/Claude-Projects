@@ -1041,6 +1041,47 @@ def _grid_table(slide, s):
         y += row_h
 
 
+# A layout slide: a model page or envelope drawn to scale-ish, each part set where Harvey places it.
+# Frame and item geometry is shared with preview.py (inches on the 13.333 x 7.5 slide).
+LAYOUT_FRAMES = {"page": (0.9, 2.05, 8.6, 5.05), "envelope": (0.9, 2.15, 8.4, 4.6)}
+
+
+def render_layout(slide, s, source):
+    """A model letter or superscription:  "frame" ("page" | "envelope") and "items", each
+    {"text" (lines split on newline), "x", "y" (fractions of the frame), "label"?} or
+    {"stamp": true, "x", "y"}.  Labels stand in the column right of the frame, level with
+    their part, as Harvey labels his model letter."""
+    _bg(slide)
+    _heading(slide, s["heading"])
+    fx, fy, fw, fh = LAYOUT_FRAMES[s.get("frame", "page")]
+    frame = slide.shapes.add_shape(1, Inches(fx), Inches(fy), Inches(fw), Inches(fh))
+    frame.fill.background()
+    frame.line.color.rgb = MUTED
+    frame.line.width = Pt(1.25)
+    frame.shadow.inherit = False
+    for it in s["items"]:
+        x, y = fx + fw * it["x"], fy + fh * it["y"]
+        if it.get("stamp"):
+            st = slide.shapes.add_shape(1, Inches(x), Inches(y), Inches(0.75), Inches(0.85))
+            st.fill.background()
+            st.line.color.rgb = ACCENT
+            st.line.width = Pt(1)
+            st.shadow.inherit = False
+            _, tf = _box(slide, Inches(x), Inches(y + 0.25), Inches(0.75), Inches(0.4))
+            tf.paragraphs[0].alignment = PP_ALIGN.CENTER
+            _run(tf.paragraphs[0], "STAMP", size=10, color=MUTED, bold=True)
+        else:
+            lines = it["text"].split("\n")
+            _, tf = _box(slide, Inches(x), Inches(y), Inches(fx + fw - x - 0.15), Inches(0.36 * len(lines)))
+            for k, line in enumerate(lines):
+                _richrun(tf.paragraphs[0] if k == 0 else tf.add_paragraph(), line, size=17,
+                         color=INK, italic=True)
+        if it.get("label"):
+            _, tl = _box(slide, Inches(fx + fw + 0.3), Inches(y), Inches(13.333 - 0.9 - fx - fw - 0.3), Inches(0.4))
+            _run(tl.paragraphs[0], it["label"].upper(), size=13, color=ACCENT, bold=True)
+    _footer(slide, source)
+
+
 def render_analysis(slide, s, source):
     """A single teaching slide: each sentence's diagram beside a note naming how
     its pronouns function — no prompt/answer split."""
@@ -1285,6 +1326,7 @@ RENDERERS = {
     "table": render_table,
     "analysis": render_analysis,
     "grid": render_grid,
+    "layout": render_layout,
 }
 
 
