@@ -96,7 +96,7 @@ fun LuText(
         }
         // Still too big at the smallest scale: SwiftUI truncates the tail with "…" (never a clip).
         if (overflows(r)) r = measure(k, TextOverflow.Ellipsis)
-        val w = ceil(r.size.width.toFloat()).toInt().coerceIn(c.minWidth, c.maxWidth)
+        var w = ceil(r.size.width.toFloat()).toInt().coerceIn(c.minWidth, c.maxWidth)
         val h = ceil(r.size.height.toFloat()).toInt().coerceIn(c.minHeight, c.maxHeight)
         var dx = 0f
         if (maxLines > 1 && c.hasBoundedWidth) {
@@ -106,9 +106,18 @@ fun LuText(
                     letterSpacing = if (st.letterSpacing.isSpecified) st.letterSpacing * k else st.letterSpacing)
                 val r2 = measurer.measure(AnnotatedString(pushed), s2, overflow = TextOverflow.Clip, softWrap = true,
                     maxLines = maxLines, constraints = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight))
-                if (pushOutFits(r, r2, c.maxWidth)) {
-                    r = r2
-                    dx = (w - r2.size.width) * alignFactor(align)   // laid out only as wide as its lines
+                if (pushOutFits(r, r2, c.maxWidth)) r = r2
+            }
+            // A wrapped SwiftUI Text is as wide as its longest line (Compose's paragraph is the full
+            // width): report the lines' own width, so a card that hugs its text hugs it as on iOS.
+            if (r.lineCount > 1) {
+                var l = Float.MAX_VALUE
+                var rt = -Float.MAX_VALUE
+                for (i in 0 until r.lineCount) { l = minOf(l, r.getLineLeft(i)); rt = maxOf(rt, r.getLineRight(i)) }
+                if (rt > l) {
+                    val tight = rt - l
+                    w = ceil(tight).toInt().coerceIn(c.minWidth, c.maxWidth)
+                    dx = -l + (w - tight) * alignFactor(align)
                 }
             }
         }

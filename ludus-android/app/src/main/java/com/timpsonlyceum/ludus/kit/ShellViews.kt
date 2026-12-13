@@ -479,7 +479,7 @@ private fun HowToSteps(steps: List<HowTo>, modifier: Modifier = Modifier, lit: I
             ) {
                 val d = if (big) 54f else 44f
                 Box(Modifier.size(d.dp).drawBehind { drawCircle(Color.White.opacity(if (on) 0.22f else 0.1f)) }, contentAlignment = Alignment.Center) {
-                    LuText(h.icon, sysFont(if (big) 32f else 26f))
+                    if (h.icon == "🎼") ScoreEmoji(if (big) 32f else 26f) else LuText(h.icon, sysFont(if (big) 32f else 26f))
                 }
                 LuText(h.text, luFont(if (big) 19f else 17f, FontWeight.Bold), colorHex(Lu.ink), Modifier.weight(1f))
             }
@@ -615,19 +615,19 @@ fun ArcadeIntroView(
                     }
                 }
             } else {
-                Column(Modifier.fillMaxSize().padding(start = 18.dp, end = 18.dp, top = 4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                // SwiftUI's VStack(spacing: 14) { bar; Spacer; title; steps; goal; start; Spacer; play }: when
+                // it's short of height, the title (lineLimit 2, minimumScaleFactor 0.6) is what gives —
+                // it shrinks, to one line if need be — so the title gets only the height the rest leaves.
+                IntroStack(Modifier.fillMaxSize().padding(start = 18.dp, end = 18.dp, top = 4.dp), gap = 14f) {
                     Row(Modifier.fillMaxWidth()) {
                         LudusCloseButton(onClick = onClose)
                         Spacer(Modifier.weight(1f))
                         SayAgainButton { speak() }
                     }
-                    Spacer(Modifier.weight(1f))
-                    title(64f, 32f)
+                    Box(contentAlignment = Alignment.Center) { title(64f, 32f) }
                     HowToSteps(spec.howTo, Modifier.luGlass(18.dp).padding(12.dp), lit)
-                    goalPanel()
-                    startRow()
-                    Spacer(Modifier.weight(1f))
+                    Box(contentAlignment = Alignment.Center) { goalPanel() }
+                    Box(contentAlignment = Alignment.Center) { startRow() }
                     Box(Modifier.padding(bottom = 8.dp)) { playButton() }
                 }
             }
@@ -708,6 +708,44 @@ fun PlayDisc(modifier: Modifier = Modifier, size: Float = 76f, label: String = "
             Symbol("play.fill", size * 0.4f, colorHex(0x3a2708), Modifier.offset(x = (size * 0.04f).dp), weight = FontWeight.Black)
         }
         LuText(label, luFont(15f, Heavy), colorHex(Lu.ink))
+    }
+}
+
+/**
+ * The portrait intro card's column (children: bar, title, steps, goal, start row, play), laid out as
+ * SwiftUI's VStack with a Spacer before the title and one before PLAY: every child but the title is
+ * measured first, the title gets the height left (so it shrinks rather than pushing the rest off), and
+ * the spare height is split between the two spacers. An empty child (no start row) takes no gap.
+ */
+@Composable
+private fun IntroStack(modifier: Modifier, gap: Float, content: @Composable () -> Unit) {
+    androidx.compose.ui.layout.Layout(content, modifier) { ms, c ->
+        val g = (gap * density).toInt()
+        val loose = c.copy(minWidth = 0, minHeight = 0)
+        val p = arrayOfNulls<androidx.compose.ui.layout.Placeable>(ms.size)
+        for (i in ms.indices) if (i != 1) p[i] = ms[i].measure(loose)
+        fun gaps(): Int {
+            // spacing between the visible children and the two spacers (bar | sp | title … start | sp | play)
+            val visible = p.indices.count { it == 1 || (p[it]?.height ?: 0) > 0 }
+            return (visible + 2 - 1) * g
+        }
+        val fixed = p.indices.filter { it != 1 }.sumOf { p[it]!!.height }
+        val titleMax = (c.maxHeight - fixed - gaps()).coerceAtLeast(0)
+        p[1] = ms[1].measure(loose.copy(maxHeight = titleMax))
+        val free = (c.maxHeight - fixed - p[1]!!.height - gaps()).coerceAtLeast(0)
+        layout(c.maxWidth, c.maxHeight) {
+            var y = 0
+            fun put(i: Int) {
+                val q = p[i]!!
+                q.place((c.maxWidth - q.width) / 2, y)
+                y += q.height + g
+            }
+            put(0)
+            y += free / 2 + g          // the first spacer
+            for (i in 1..4) if (i == 1 || p[i]!!.height > 0) put(i)
+            y += free - free / 2 + g   // the second spacer
+            put(5)
+        }
     }
 }
 
