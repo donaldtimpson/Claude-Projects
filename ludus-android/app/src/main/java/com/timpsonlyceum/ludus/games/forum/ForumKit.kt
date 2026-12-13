@@ -290,14 +290,14 @@ fun ForumBubble(modifier: Modifier = Modifier, fill: Int = 0xfdf6e3, tailX: Floa
 
 /** `ForumShake`: a side-to-side shake (amount · sin(shakes·4π)) re-run each time [trigger] bumps
  *  (a 0.45 s linear run, as the Swift callers animate it). Still under Reduce Motion. */
-fun Modifier.forumShake(trigger: Int, amount: Float = 9f, duration: Double = 0.45): Modifier = composed {
+fun Modifier.forumShake(trigger: Int, amount: Float = 9f, duration: Double = 0.45, cycles: Float = 4f): Modifier = composed {
     val a = remember { Animatable(trigger.toFloat()) }
     LaunchedEffect(trigger) {
         if (a.value.toInt() == trigger && a.targetValue == trigger.toFloat()) return@LaunchedEffect
         a.animateTo(trigger.toFloat(), linear(duration))
     }
     graphicsLayer {
-        translationX = if (LudusMotion.reduced) 0f else amount * sin(a.value * PI.toFloat() * 4) * density
+        translationX = if (LudusMotion.reduced) 0f else amount * sin(a.value * PI.toFloat() * cycles) * density
     }
 }
 
