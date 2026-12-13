@@ -271,7 +271,7 @@ itself (bursts come from the last touch; the idle nudge) — you don't have to r
 | `LibraryVoice.say(s, rate: 0.45) { … }` | `LibraryVoice.say(s, rate = 0.45f) { … }` (AVSpeech rate numbers; `/k/` sounds work) |
 | `LibraryVoice.speaking` / `.stop()` | same |
 | `ShellVoice.say/sayLines/sayAfterCurrent/expectLine/sayExpected/stop` | same |
-| `ToneSynth.shared.start()/stop()/silence()/play([ToneEvent(…)])/playTimed(…, lead:)/note/chord/sequence` | same; `ToneEvent(at = , midi = , vel = , dur = , voice = ToneVoice.chime)` |
+| `ToneSynth.shared.start()/stop()/silence()/play([ToneEvent(…)])/playTimed(…, lead:)/note/chord/sequence` | same; `ToneEvent(at = , midi = , vel = , dur = , voice = ToneVoice.chime)`. Rendering runs on the synth's own thread and every event list is cached: `ToneSynth.shared.prepare(events)` renders a sound you'll need at once (a rhythm game's tap) ahead of time |
 | `NotificationCenter … ToneSynth.disrupted` | `val off = ToneSynth.shared.onDisrupted { … }` (call `off()` on dispose) |
 | `CACurrentMediaTime()` vs `playTimed`'s return | `Main.now()` (same clock as `playTimed`'s return and as touch handling) |
 
@@ -332,3 +332,11 @@ Tapping by id: every `testTag` is a resource-id (`intro.play`, `start.3`, `pause
 * Emoji: Noto Color Emoji differs from Apple's art; size is matched (`sysFont`), the pictures are not.
 * Every `Random`: Kotlin `Random.nextInt(a, b)` excludes `b`; Swift `Int.random(in: a...b)` includes it.
 * Never read `LudusStore.defaults` in a static initializer: the save is chosen in `MainActivity`.
+* A `graphicsLayer` with alpha < 1 draws offscreen and CLIPS what hangs outside the view (SwiftUI's
+  `.opacity` never clips): use `Modifier.fadeLayer(room) { alpha = … }` (core/Placement) for a faded
+  view with a badge, shadow or base sticking out.
+* A draw lambda must read every animated value BEFORE any early `return`, or it never subscribes to
+  it (an `answerMark` that appeared mid-play never drew).
+* A model that overrides Swift's `resume()` overrides `ArcadeModel.resume()` (it's open).
+* Paused games draw 0 frames: a `rememberInfiniteTransition` must only exist while
+  `phase == playing` (create it conditionally; read its value in the draw/layer lambda).
