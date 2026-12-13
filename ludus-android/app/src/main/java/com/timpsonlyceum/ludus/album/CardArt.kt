@@ -177,7 +177,7 @@ internal fun GradientSymbol(name: String, size: Float, brush: Brush, weight: Fon
     Box(modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
         drawContent()
         drawRect(brush, blendMode = BlendMode.SrcIn)
-    }) { AlbumSymbol(name, size, Color.White, weight = weight) }
+    }) { Symbol(name, size, Color.White, weight = weight) }
 }
 
 // MARK: - CardArt
@@ -613,7 +613,7 @@ internal fun DrawScope.drawGem(tier: CardTier, center: Offset, d: Float, hair: F
 @Composable
 fun RarityGems(tier: CardTier, size: Float = 8f, modifier: Modifier = Modifier) {
     if (tier == CardTier.l) {
-        AlbumSymbol("laurel.leading", size * 1.6f, colorHex(0xfff2b8), modifier, weight = FontWeight.Bold)
+        Symbol("laurel.leading", size * 1.6f, colorHex(0xfff2b8), modifier, weight = FontWeight.Bold)
     } else {
         val n = if (tier == CardTier.c) 1 else if (tier == CardTier.u) 2 else 3
         Row(modifier, horizontalArrangement = Arrangement.spacedBy((size * 0.3f).dp)) {
@@ -802,8 +802,8 @@ private fun Medallion(modifier: Modifier) {
             Row(Modifier.offset(y = (d * 0.08f).dp),
                 horizontalArrangement = Arrangement.spacedBy((d * 0.36f).dp), verticalAlignment = Alignment.CenterVertically) {
                 val c = colorHex(0xfff0b0).opacity(0.45f)
-                AlbumSymbol("laurel.leading", d * 0.42f, c, weight = FontWeight.Bold)
-                AlbumSymbol("laurel.trailing", d * 0.42f, c, weight = FontWeight.Bold)
+                Symbol("laurel.leading", d * 0.42f, c, weight = FontWeight.Bold)
+                Symbol("laurel.trailing", d * 0.42f, c, weight = FontWeight.Bold)
             }
         }
     }
@@ -957,7 +957,7 @@ private fun Patina(width: Float, radius: Float) {
         Box(Modifier.offset(x = (width * 0.84f).dp, y = (width * 0.14f).dp).requiredSize(0.dp), contentAlignment = Alignment.Center) {
             Box(Modifier.requiredSize((s * 1.2f + 10).dp)
                 .drawBehind { drawCircle(colorHex(0x6a5a30).opacity(0.85f)) }, contentAlignment = Alignment.Center) {
-                AlbumSymbol("sparkles", s, Color.White.opacity(0.9f), weight = FontWeight.Bold)
+                Symbol("sparkles", s, Color.White.opacity(0.9f), weight = FontWeight.Bold)
             }
         }
     }
