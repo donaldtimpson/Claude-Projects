@@ -3,6 +3,12 @@ package com.timpsonlyceum.ludus.core
 import androidx.compose.runtime.snapshots.Snapshot
 
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -53,6 +59,20 @@ fun LuText(
     minimumScaleFactor: Float = 1f,
     align: TextAlign = TextAlign.Start,
 ) {
+    // A gradient (brush) text with a shadow: Android paints the shadow with the text's shader — the
+    // gradient's colours — where iOS paints it in the shadow's colour (the 3-2-1's digits got a gold
+    // shadow instead of a dark one). Draw the shadow as its own pass: the same text in the shadow's
+    // colour, offset (and blurred), under the gradient text drawn without one.
+    val sh = style.shadow
+    if (style.brush != null && sh != null && sh.color.isSpecified && sh.color.alpha > 0f) {
+        Box(modifier) {
+            LuText(text, style.copy(color = sh.color, shadow = if (sh.blurRadius > 0f) Shadow(sh.color, Offset.Zero, sh.blurRadius) else null),
+                Color.Unspecified, Modifier.clearAndSetSemantics {}.offset { IntOffset(sh.offset.x.roundToInt(), sh.offset.y.roundToInt()) },
+                maxLines, minimumScaleFactor, align)
+            LuText(text, style.copy(shadow = null), color, Modifier, maxLines, minimumScaleFactor, align)
+        }
+        return
+    }
     val st = style.copy(color = if (color.isSpecified) color else style.color, textAlign = align)
     val text = iosBreaks(text)
     if (minimumScaleFactor >= 1f && maxLines <= 1) {
@@ -170,13 +190,16 @@ fun noOrphanText(text: String, r: TextLayoutResult): String? {
  * line is at most 1.72 × the line it left. Measured on iOS (New York black): pushed "You won /
  * Echo's Cave!" (1.45) and "You won / Rana's Editor!" (1.68); kept "You won Minerva's / Owl!" (1.77),
  * "You won Synonym / Snake!" (1.96) and the pause card's "Times Table / Ninja" (2.3).
+ * The cut sits between Rana (1.68) and Minerva (1.77) at 1.69, not at the top of that gap: the
+ * same ratios are smaller in the Android serif (Source Serif 4 Black, opsz 8: Rana 1.61, Minerva 1.71),
+ * and at 1.72 Android pushed "Minerva's Owl!" down where iOS doesn't.
  */
 fun pushOutFits(r: TextLayoutResult, pushed: TextLayoutResult, @Suppress("UNUSED_PARAMETER") width: Int): Boolean {
     if (pushed.lineCount != r.lineCount || pushed.didOverflowHeight || pushed.didOverflowWidth) return false
     val n = pushed.lineCount
     val lastW = pushed.getLineRight(n - 1) - pushed.getLineLeft(n - 1)
     val prevW = pushed.getLineRight(n - 2) - pushed.getLineLeft(n - 2)
-    return lastW <= 1.72f * prevW
+    return lastW <= 1.69f * prevW
 }
 
 /** The width that carried a lone last word down (kept for older callers; LuText uses [noOrphanText]). */
