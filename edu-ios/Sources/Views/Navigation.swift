@@ -34,6 +34,14 @@ final class Router: ObservableObject {
     @Published var review = NavigationPath()
     @Published var drills = NavigationPath()
     @Published var progress = NavigationPath()
+    /// Each tab's stack identity. A link (or signing out on Settings) replaces a tab's
+    /// whole stack, and it does so by building a new NavigationStack rather than
+    /// rewriting the live one's path. Rewritten in place, SwiftUI kept the destinations
+    /// it already had at each depth and handed them the new route: a link from one
+    /// lecture to another left the old lecture on screen (its @State, its loaded
+    /// detail), and now and then the screen came up blank under a bare system title
+    /// until the link was opened again.
+    @Published private(set) var stackID: [AppTab: Int] = [:]
     /// The drill running in the full-screen cover above the tabs, wherever it was opened
     /// from (the Drills tab, a lecture, an assignment). RootView presents it from OUTSIDE
     /// the TabView: a cover presented from inside a tab was torn down and re-presented
@@ -56,7 +64,7 @@ final class Router: ObservableObject {
 
         switch head {
         case "courses":
-            guard parts.count >= 2 else { tab = .courses; courses = NavigationPath(); return }
+            guard parts.count >= 2 else { replace(.courses, with: NavigationPath()); return }
             let courseId = parts[1]
             var path = NavigationPath()
             path.append(CourseRoute(courseId: courseId))
@@ -69,42 +77,63 @@ final class Router: ObservableObject {
             } else if parts.count >= 3 {
                 path.append(LectureRoute(courseId: courseId, videoId: parts[2], title: "Lecture"))
             }
-            tab = .courses
-            courses = path
+            replace(.courses, with: path)
         case "dashboard":
             var path = NavigationPath()
             if parts.count >= 3, parts[1] == "class" {
                 path.append(ClassRoute(sectionId: parts[2], sectionName: "Class", courseTitle: ""))
             }
-            tab = .progress
-            progress = path
+            replace(.progress, with: path)
         // Like every other link (and Android's DeepLinks.follow), these land on the
         // tab's root: a link to Drills opened from inside a category used to leave
         // you in that category.
         case "review":
-            tab = .review
-            review = NavigationPath()
+            replace(.review, with: NavigationPath())
         case "drills":
-            tab = .drills
-            drills = NavigationPath()
+            replace(.drills, with: NavigationPath())
         case "leaderboard":
             var path = NavigationPath()
             path.append(LeaderboardRoute())
             if parts.count >= 2 { path.append(ScholarRoute(handle: parts[1])) }
-            tab = .courses
-            courses = path
+            replace(.courses, with: path)
         case "map":
             var path = NavigationPath()
             path.append(CourseMapRoute())
-            tab = .courses
-            courses = path
+            replace(.courses, with: path)
         case "settings":
             var path = NavigationPath()
             path.append(SettingsRoute())
-            tab = .progress
-            progress = path
+            replace(.progress, with: path)
         default:
             break
+        }
+    }
+
+    /// Shows `tab` with exactly `path`. An unchanged path is left alone (a second tap on
+    /// the same link keeps its scroll position); any other gets a fresh stack.
+    func replace(_ tab: AppTab, with path: NavigationPath) {
+        self.tab = tab
+        guard self[tab] != path else { return }
+        stackID[tab, default: 0] += 1
+        self[tab] = path
+    }
+
+    private subscript(tab: AppTab) -> NavigationPath {
+        get {
+            switch tab {
+            case .courses: courses
+            case .review: review
+            case .drills: drills
+            case .progress: progress
+            }
+        }
+        set {
+            switch tab {
+            case .courses: courses = newValue
+            case .review: review = newValue
+            case .drills: drills = newValue
+            case .progress: progress = newValue
+            }
         }
     }
 }
