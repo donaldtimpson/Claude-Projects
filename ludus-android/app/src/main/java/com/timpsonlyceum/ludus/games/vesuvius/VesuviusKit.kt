@@ -47,7 +47,7 @@ import kotlin.random.Random
 //
 // A delayed step for a run, a one-shot emoji puff, a side-to-side shake, a speech bubble, and the
 // scenery the Vesuvius games compose their places from (the mountain, a mosaic band, a column).
-// The drag-to-a-zone pieces (VesDragToken, vesZoneHit) live with Zookeeper, their only user.
+// The drag-to-a-zone pieces (VesDragToken, vesDropZone, vesZoneHit) are in VesDrag.kt.
 
 /** A delayed step for a run: dropped if the run it belongs to has ended or restarted. */
 class VesRunClock {
