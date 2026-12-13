@@ -2,6 +2,7 @@ import groovy.json.JsonSlurper
 import java.awt.RenderingHints
 import java.awt.image.BufferedImage
 import java.io.File
+import java.util.Properties
 import javax.imageio.ImageIO
 
 plugins {
@@ -146,11 +147,28 @@ android {
         versionName = "0.1.0"   // matches iOS MARKETING_VERSION
     }
 
+    // Play upload key. It lives OUTSIDE the repo (the repo is public):
+    // ~/.android-keys/ludus-upload.properties points at the .jks and holds its password
+    // (see PLAY_STORE.md). With Play App Signing this key only signs uploads; Google holds the
+    // real app-signing key, and a lost upload key can be reset from the Play Console.
+    // Without the file, release builds come out unsigned (and Play would refuse them).
+    val uploadProps = File(System.getProperty("user.home"), ".android-keys/ludus-upload.properties")
+    signingConfigs {
+        if (uploadProps.exists()) create("upload") {
+            val p = Properties().apply { uploadProps.inputStream().use { load(it) } }
+            storeFile = File(p.getProperty("storeFile"))
+            storePassword = p.getProperty("storePassword")
+            keyAlias = p.getProperty("keyAlias")
+            keyPassword = p.getProperty("keyPassword")
+        }
+    }
+
     buildTypes {
         debug {
             isMinifyEnabled = false
         }
         release {
+            if (uploadProps.exists()) signingConfig = signingConfigs.getByName("upload")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
