@@ -27,7 +27,7 @@ export const CONTENT_PACKS: ContentPack[] = Object.entries(SOURCES).map(([name, 
 });
 
 export const FLAG_FILES: { name: string; version: string; bytes: number; url: string }[] =
-  flags.map((f) => ({ ...f, url: `/flags/${f.name}` }));
+  flags.map((f) => ({ ...f, url: `/api/mobile/v1/asset/flags/${f.name}` }));
 
 export function contentPack(name: string): ContentPack | undefined {
   return CONTENT_PACKS.find((p) => p.name === name);

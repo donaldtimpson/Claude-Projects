@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // The mobile asset route reads these from disk; ship them with its function.
+  outputFileTracingIncludes: {
+    "/api/mobile/v1/asset/[...path]": ["./public/categories/*.png", "./public/flags/*.png"],
+  },
   images: {
     // Serve images directly instead of through Vercel's image optimizer. The
     // catalog is almost entirely YouTube thumbnails, which are already
