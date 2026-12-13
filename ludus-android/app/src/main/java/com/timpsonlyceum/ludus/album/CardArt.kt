@@ -177,7 +177,7 @@ internal fun GradientSymbol(name: String, size: Float, brush: Brush, weight: Fon
     Box(modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
         drawContent()
         drawRect(brush, blendMode = BlendMode.SrcIn)
-    }) { Symbol(name, size, Color.White, weight = weight) }
+    }) { AlbumSymbol(name, size, Color.White, weight = weight) }
 }
 
 // MARK: - CardArt
@@ -613,7 +613,7 @@ internal fun DrawScope.drawGem(tier: CardTier, center: Offset, d: Float, hair: F
 @Composable
 fun RarityGems(tier: CardTier, size: Float = 8f, modifier: Modifier = Modifier) {
     if (tier == CardTier.l) {
-        Symbol("laurel.leading", size * 1.6f, colorHex(0xfff2b8), modifier, weight = FontWeight.Bold)
+        AlbumSymbol("laurel.leading", size * 1.6f, colorHex(0xfff2b8), modifier, weight = FontWeight.Bold)
     } else {
         val n = if (tier == CardTier.c) 1 else if (tier == CardTier.u) 2 else 3
         Row(modifier, horizontalArrangement = Arrangement.spacedBy((size * 0.3f).dp)) {
@@ -802,8 +802,8 @@ private fun Medallion(modifier: Modifier) {
             Row(Modifier.offset(y = (d * 0.08f).dp),
                 horizontalArrangement = Arrangement.spacedBy((d * 0.36f).dp), verticalAlignment = Alignment.CenterVertically) {
                 val c = colorHex(0xfff0b0).opacity(0.45f)
-                Symbol("laurel.leading", d * 0.42f, c, weight = FontWeight.Bold)
-                Symbol("laurel.trailing", d * 0.42f, c, weight = FontWeight.Bold)
+                AlbumSymbol("laurel.leading", d * 0.42f, c, weight = FontWeight.Bold)
+                AlbumSymbol("laurel.trailing", d * 0.42f, c, weight = FontWeight.Bold)
             }
         }
     }
@@ -916,7 +916,9 @@ private fun Foil(radius: Float, holo: Boolean) {
                 val tt = t % period
                 val c = Offset((0.5 + 0.3 * cos(tt * 0.5)).toFloat() * w, (0.5 + 0.3 * sin(tt * 0.4)).toFloat() * h)
                 val cols = listOf(0xff3b30, 0xffcc00, 0x34c759, 0x32ade6, 0x007aff, 0xaf52de, 0xff3b30).map { colorHex(it, 0.22f) }
-                drawRect(Brush.sweepGradient(cols, c), blendMode = BlendMode.Overlay)
+                // (iOS asks Core Animation for an overlay blend, but inside SwiftUI the layer has nothing
+                // beneath it to blend with, so what a child sees is a plain 22% rainbow wash: drawn so here.)
+                drawRect(Brush.sweepGradient(cols, c))
             }
             // the glint: a 0.35w × 1.6h band tilted 20°, centred 0.2h down the card, a sweep every 6 s
             val ph = ((t * 0.3) % 1.8).toFloat() - 0.3f
@@ -925,8 +927,7 @@ private fun Foil(radius: Float, holo: Boolean) {
             rotate(20f, pivot = Offset(gx, h * 0.2f)) {
                 val bw = w * 0.35f
                 drawRect(Brush.horizontalGradient(listOf(Color.White.opacity(0f), Color.White.opacity(a), Color.White.opacity(0f)),
-                    startX = gx - bw / 2, endX = gx + bw / 2), Offset(gx - bw / 2, h * 0.2f - h * 0.8f), Size(bw, h * 1.6f),
-                    blendMode = BlendMode.Overlay)
+                    startX = gx - bw / 2, endX = gx + bw / 2), Offset(gx - bw / 2, h * 0.2f - h * 0.8f), Size(bw, h * 1.6f))
             }
         }
     })
@@ -956,7 +957,7 @@ private fun Patina(width: Float, radius: Float) {
         Box(Modifier.offset(x = (width * 0.84f).dp, y = (width * 0.14f).dp).requiredSize(0.dp), contentAlignment = Alignment.Center) {
             Box(Modifier.requiredSize((s * 1.2f + 10).dp)
                 .drawBehind { drawCircle(colorHex(0x6a5a30).opacity(0.85f)) }, contentAlignment = Alignment.Center) {
-                Symbol("sparkles", s, Color.White.opacity(0.9f), weight = FontWeight.Bold)
+                AlbumSymbol("sparkles", s, Color.White.opacity(0.9f), weight = FontWeight.Bold)
             }
         }
     }

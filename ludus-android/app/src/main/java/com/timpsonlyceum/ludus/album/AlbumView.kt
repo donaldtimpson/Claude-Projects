@@ -293,7 +293,7 @@ private fun Polish(book: AlbumBook, recall: (RecallRequest) -> Unit) {
             .padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Symbol("sparkles", 22f, colorHex(0xfff0a8), weight = FontWeight.Bold)
+        AlbumSymbol("sparkles", 22f, colorHex(0xfff0a8), weight = FontWeight.Bold)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             LuText("Polish ${min(5, dull.size)} card${if (dull.size == 1) "" else "s"}", luCinzel(15f, bold = true), Fr.parchment)
             LuText("Some gold has gone dull. One right answer makes it shine — 2 silver each.", luGaramond(13f, semibold = true), Fr.parchment.opacity(0.8f))

@@ -11,6 +11,7 @@ import com.timpsonlyceum.ludus.album.EconomyGoalView
 import com.timpsonlyceum.ludus.album.GrownUpPIN
 import com.timpsonlyceum.ludus.core.Ludus
 import com.timpsonlyceum.ludus.core.LudusDebug
+import com.timpsonlyceum.ludus.core.Main
 import com.timpsonlyceum.ludus.kit.ArcadeHooks
 
 // MARK: - The Album port's entry points (Album + Prizes; the code lives in album/).
@@ -47,6 +48,23 @@ fun installAlbum() {
     // LUDUS_ALBUM=empty|starter|half|full|tarnish sets the album (once per launch)
     val m = LudusDebug.env("LUDUS_ALBUM")
     if (m != null && !seeded) { seeded = true; AlbumCheck.seed(m) }
+    // Android-only DEBUG hook, for side-by-side captures: LUDUS_STALL=id,id,id stocks the stall with
+    // exactly these cards (the iOS stall is random; read it from the simulator's save and pass it here).
+    LudusDebug.env("LUDUS_STALL")?.let { ids ->
+        val s = Album.load()
+        Album.store(s.copy(stall = ids.split(",").map { it.trim() }.filter { it.isNotEmpty() }, stallRun = Album.runs))
+    }
+    // …and LUDUS_GOAL=<card id | prize:id> sets the saving goal.
+    LudusDebug.env("LUDUS_GOAL")?.let { g -> Album.store(Album.load().copy(goal = g)) }
+    // …and LUDUS_TARNISH_ONLY=id,id: every other tarnished card is bright again (a small polishing round).
+    LudusDebug.env("LUDUS_TARNISH_ONLY")?.let { ids ->
+        val keep = ids.split(",").map { it.trim() }.toSet()
+        val s = Album.load()
+        val now = Main.wallMillis() / 1000.0
+        Album.store(s.copy(cards = s.cards.mapValues { (id, st) ->
+            if (id !in keep && st.gilded != null && Album.look(st) == com.timpsonlyceum.ludus.album.CardLook.tarnished) st.copy(gilded = now) else st
+        }))
+    }
 }
 
 @Composable

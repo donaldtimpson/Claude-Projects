@@ -257,6 +257,7 @@ fun SaveForThis(saving: Boolean, need: Int, gold: Boolean = false, modifier: Mod
         }
         Row(
             Modifier
+                .graphicsLayer { alpha = if (saving) 0.5f else 1f }      // SwiftUI .disabled(saving) fades the button
                 .height(30.dp)
                 .drawBehind { drawRoundRect(if (saving) Fr.gold else colorHex(0x3f7a4a), cornerRadius = CornerRadius(size.height / 2)) }
                 .then(if (saving) Modifier else Modifier.clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClick = onSave))
@@ -397,6 +398,15 @@ fun AlbumCover(onDismiss: () -> Unit, content: @Composable () -> Unit) {
             (view.parent as? DialogWindowProvider)?.window?.let { w ->
                 w.setDimAmount(0f)
                 w.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
+                // over the camera cutout too (as the activity is, edge to edge), or the game shows through
+                // a band at the top while the status bar is hidden
+                if (android.os.Build.VERSION.SDK_INT >= 28) {
+                    w.attributes = w.attributes.apply {
+                        layoutInDisplayCutoutMode = if (android.os.Build.VERSION.SDK_INT >= 30)
+                            android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                        else android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                    }
+                }
             }
             onDispose {}
         }

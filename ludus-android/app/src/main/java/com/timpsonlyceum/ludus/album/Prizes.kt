@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -552,7 +553,7 @@ fun PINResetNotice(date: Double) {
             .padding(10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Symbol("exclamationmark.lock.fill", 17f, Fr.gold)
+        AlbumSymbol("exclamationmark.lock.fill", 17f, Fr.gold)
         LuText("Grown-ups: the prizes PIN was reset on ${abbreviatedDateTime(date)}.", luGaramond(14f, semibold = true), Fr.parchment,
             Modifier.weight(1f, fill = false))
     }
@@ -618,7 +619,7 @@ fun GrownUpGate(dismiss: () -> Unit, content: @Composable () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             cancel()
-            Symbol("lock.shield.fill", 40f, Fr.frame)
+            AlbumSymbol("lock.shield.fill", 40f, Fr.frame)
             LuText("GROWN-UP MODE", luCinzel(22f, bold = true).tracking(2f), Fr.ink)
             LuText("Grown-up mode lets you write prizes, hand them out and give refunds. You'll choose a 4-digit PIN that only grown-ups know.\n\nChildren: please go and fetch a grown-up!",
                 luGaramond(18f), Fr.ink.opacity(0.85f), Modifier.padding(horizontal = 28.dp), align = TextAlign.Center)
@@ -685,7 +686,7 @@ fun GrownUpGate(dismiss: () -> Unit, content: @Composable () -> Unit) {
                 }
                 Column(Modifier.graphicsLayer { alpha = if (locked == null) 1f else 0.4f }, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     for (row in listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("", "0", "⌫"))) {
-                        Row {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {     // GridItem(.fixed(84)): 8 pt between columns
                             for (k in row) Box(Modifier.width(84.dp).height(64.dp), contentAlignment = Alignment.Center) {
                                 if (k.isNotEmpty()) Box(
                                     Modifier.size(76.dp, 64.dp)
@@ -699,8 +700,8 @@ fun GrownUpGate(dismiss: () -> Unit, content: @Composable () -> Unit) {
                                         },
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    if (k == "⌫") Symbol("delete.left.fill", 17f, Fr.ink)
-                                    else LuText(k, luCinzel(28f), Fr.ink)
+                                    // ⌫ falls back to the system font, as on iOS (Android's fallback glyph draws ~1.5× bigger)
+                                    LuText(k, luCinzel(if (k == "⌫") 19f else 28f), Fr.ink)
                                 }
                             }
                         }
@@ -725,7 +726,8 @@ private fun GrownUpSection(header: String?, rows: List<@Composable () -> Unit>) 
         if (header != null) GrownUpHeader(header)
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.White)) {
             rows.forEachIndexed { i, r ->
-                Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) { r() }
+                // iOS inset-grouped rows: ~14 pt above and below, never shorter than 53 pt with 17 pt Garamond
+                Box(Modifier.fillMaxWidth().heightIn(min = 53.dp).padding(horizontal = 20.dp, vertical = 14.dp), contentAlignment = Alignment.CenterStart) { r() }
                 if (i < rows.size - 1) Box(Modifier.padding(start = 20.dp).fillMaxWidth().height(0.5.dp).background(Color.Black.opacity(0.15f)))
             }
         }
@@ -763,7 +765,7 @@ private fun PrizeManager(dismiss: () -> Unit) {
 
     Column(Modifier.fillMaxSize()) {
         // the toolbar: PRIZES in the middle, Done on the right
-        Box(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 16.dp)) {
+        Box(Modifier.fillMaxWidth().height(72.dp).padding(horizontal = 16.dp)) {
             LuText("PRIZES", luCinzel(18f, bold = true).tracking(2f), Fr.frame, Modifier.align(Alignment.Center))
             LuText("Done", luGaramond(18f, semibold = true), Fr.ink,
                 Modifier.align(Alignment.CenterEnd)
@@ -894,7 +896,7 @@ private fun FamilyPrizeRow(p: FamilyPrize, book: PrizeBook, body: TextStyle) {
             LuText("Delete", TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Medium), Color.White)
         }
     }) {
-        Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 20.dp, vertical = 10.dp),
+        Row(Modifier.fillMaxWidth().heightIn(min = 53.dp).background(Color.White).padding(horizontal = 20.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             LuText(p.emoji, sysFont(17f))
             LuText(p.name, body, Fr.ink, Modifier.weight(1f))
@@ -928,7 +930,9 @@ fun GrownUpHold(modifier: Modifier = Modifier, action: () -> Unit) {
             // the PIN, not the hold, keeps it in grown-up hands.
             .semantics(mergeDescendants = true) {
                 contentDescription = "Grown-ups"
-                onClick { action(); true }
+                // iOS's hint: "Opens grown-up mode to manage prizes. Needs the grown-up PIN." (TalkBack
+                // reads an action label as "double-tap to …")
+                onClick(label = "open grown-up mode to manage prizes. Needs the grown-up PIN") { action(); true }
             }
             .testTag("prize-grownups")
             .pointerInput(Unit) {
