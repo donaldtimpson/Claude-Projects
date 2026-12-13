@@ -20,7 +20,6 @@ import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.PersonAddAlt1
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Sailing
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.SwapHoriz
@@ -90,7 +89,7 @@ fun symbolBox(name: String, size: Float): Size {
         "questionmark" -> 0.87f to 1.11f
         "play.fill" -> 0.99f to 1.11f
         "forward.end.fill" -> 1.32f to 1.04f
-        "arrow.counterclockwise" -> 1.08f to 1.27f
+        "arrow.counterclockwise", "arrow.clockwise" -> 1.08f to 1.27f
         "building.columns.fill" -> 1.47f to 1.35f
         "speaker.wave.2.fill", "speaker.wave.1.fill", "speaker.slash.fill" -> 1.6f to 1.09f
         // measured from SF Symbols (bold) at 200 pt
@@ -142,7 +141,6 @@ private val material: Map<String, ImageVector> by lazy {
         "puzzlepiece.fill" to Icons.Filled.Extension,
         "sailboat.fill" to Icons.Filled.Sailing,
         "hammer.fill" to Icons.Filled.Build,
-        "arrow.clockwise" to Icons.Filled.Refresh,
         "arrow.uturn.backward" to Icons.AutoMirrored.Filled.Undo,
         "arrow.left.arrow.right" to Icons.Filled.SwapHoriz,
         "arrow.up.and.down" to Icons.Filled.SwapVert,
@@ -152,7 +150,7 @@ private val material: Map<String, ImageVector> by lazy {
 /** The names drawn in code (anything else here falls back to [material]). */
 private val drawn = setOf(
     "laurel.leading", "laurel.trailing", "heart", "heart.fill", "leaf.fill", "star.fill", "sparkle", "sparkles",
-    "xmark", "checkmark", "questionmark", "play.fill", "forward.end.fill", "arrow.counterclockwise",
+    "xmark", "checkmark", "questionmark", "play.fill", "forward.end.fill", "arrow.counterclockwise", "arrow.clockwise",
     "chevron.left", "chevron.right", "chevron.compact.down", "arrowtriangle.down.fill", "crown.fill",
     "circle.fill", "square.fill", "triangle.fill", "seal.fill", "circle.dashed", "hexagon.fill",
     "pentagon.fill", "octagon.fill", "square.split.diagonal.fill",
@@ -297,6 +295,8 @@ fun DrawScope.drawSymbol(name: String, color: Color, weight: FontWeight = FontWe
             drawRoundRect(color, Offset(w * 0.74f, h * 0.17f), Size(w * 0.14f, h * 0.66f),
                 androidx.compose.ui.geometry.CornerRadius(w * 0.04f))
         }
+        // SF's "arrow.clockwise" is "arrow.counterclockwise" mirrored left to right (rendered on the Mac).
+        "arrow.clockwise" -> withTransform({ scale(-1f, 1f, Offset(w / 2, h / 2)) }) { drawSymbol("arrow.counterclockwise", color, weight) }
         "arrow.counterclockwise" -> {
             // From the left, down round the bottom and up the right to the top, then a short run
             // left into a chevron head pointing left.

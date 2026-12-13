@@ -61,7 +61,7 @@ fun ProfileSelfTestView() {
 private val galleryNames = listOf(
     "laurel.leading", "laurel.trailing", "sparkles", "sparkle", "lock.shield.fill", "exclamationmark.lock.fill",
     "arrow.right", "arrow.left", "arrow.up", "arrow.down", "heart.fill", "heart", "leaf.fill", "star.fill",
-    "xmark", "checkmark", "questionmark", "play.fill", "forward.end.fill", "arrow.counterclockwise",
+    "xmark", "checkmark", "questionmark", "play.fill", "forward.end.fill", "arrow.counterclockwise", "arrow.clockwise",
     "chevron.left", "chevron.right", "crown.fill", "seal.fill", "lock.fill", "building.columns.fill",
 )
 
