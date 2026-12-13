@@ -971,7 +971,7 @@ private fun ASRuleStrip(model: SeatModel) {
 private fun ASChip(icon: String, text: String) {
     Row(Modifier.luGlass(10.dp).padding(horizontal = 8.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        LuText(icon, sysFont(14f, FontWeight.Bold), colorHex(Lu.gold), maxLines = 1)
+        LuText(icon, if (icon == "👁") sysFont(14f, FontWeight.Bold) else colSymFont(14f, FontWeight.Bold), colorHex(Lu.gold), maxLines = 1)
         LuText(text, luFont(13f, Heavy), colorHex(Lu.ink), maxLines = 1)
     }
 }
@@ -1036,7 +1036,7 @@ private fun ASToken(model: SeatModel, v: Int, size: Float, onDrag: (Int, Offset)
     Box(
         Modifier
             .size(size.dp)
-            .graphicsLayer {
+            .colLayer(12.dp) {
                 alpha = if (left > 0) 1f else 0.35f
                 val s = 1f + 0.1f * lift
                 scaleX = s; scaleY = s

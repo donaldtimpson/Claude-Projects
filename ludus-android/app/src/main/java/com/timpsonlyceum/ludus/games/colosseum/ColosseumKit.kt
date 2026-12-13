@@ -26,6 +26,13 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.composed
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.offset
+import androidx.compose.ui.graphics.drawscope.translate
 import com.timpsonlyceum.ludus.core.SwatchPattern
 import com.timpsonlyceum.ludus.core.easeInOut
 import com.timpsonlyceum.ludus.core.opacity
@@ -193,3 +200,85 @@ internal fun ColXBadge(size: Float, disc: Int, modifier: Modifier = Modifier) {
     }
 }
 
+
+/** Swift's "✗" in SF Rounded falls back to a symmetric heavy cross; Android's fallback font draws a
+ *  hand-written ballot X. Shown text uses "✕" (the same picture as iOS); spoken text is untouched. */
+internal fun colX(s: String): String = s.replace("✗", "✕")
+
+/** A plain system glyph at its point size (`.font(.system(size:weight:))` on a non-emoji symbol). */
+internal fun colSymFont(size: Float, weight: androidx.compose.ui.text.font.FontWeight = androidx.compose.ui.text.font.FontWeight.Normal) =
+    androidx.compose.ui.text.TextStyle(fontSize = androidx.compose.ui.unit.TextUnit(size, androidx.compose.ui.unit.TextUnitType.Sp), fontWeight = weight)
+
+/**
+ * `.answerMark(_:)` for a badge that comes and goes during play. (The kit's `Modifier.answerMark`
+ * draws a verdict that is there on first composition, but not one that appears later — reported.)
+ * Same picture (the kit's `AnswerMark`), same placement rules, a 0.2 s ease-in-out fade.
+ */
+internal fun Modifier.colAnswerMark(
+    verdict: com.timpsonlyceum.ludus.core.AnswerVerdict?,
+    size: androidx.compose.ui.unit.Dp = 24.dp,
+    alignment: androidx.compose.ui.Alignment = androidx.compose.ui.Alignment.TopEnd,
+    inset: androidx.compose.ui.unit.Dp = 6.dp,
+): Modifier = composed {
+    val last = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(verdict) }
+    if (verdict != null && last.value != verdict) last.value = verdict
+    val a = androidx.compose.runtime.remember { Animatable(if (verdict != null) 1f else 0f) }
+    LaunchedEffect(verdict != null) { a.animateTo(if (verdict != null) 1f else 0f, com.timpsonlyceum.ludus.core.easeInOut(0.2)) }
+    val b = alignment as? androidx.compose.ui.BiasAlignment
+    val hb = b?.horizontalBias ?: 1f
+    val vb = b?.verticalBias ?: -1f
+    this.drawWithContent {
+        drawContent()
+        val v = last.value
+        val av = a.value
+        if (v != null && av > 0f) {
+            val d = size.toPx()
+            val dx = when { hb < 0 -> -inset.toPx(); hb > 0 -> inset.toPx(); else -> 0f }
+            val dy = when { vb < 0 -> -inset.toPx(); vb > 0 -> inset.toPx(); else -> 0f }
+            val x = (this.size.width - d) * (hb + 1) / 2 + dx
+            val y = (this.size.height - d) * (vb + 1) / 2 + dy
+            translate(x, y) {
+                drawContext.canvas.saveLayer(Rect(0f, 0f, d, d), androidx.compose.ui.graphics.Paint().apply { alpha = av })
+                colDrawAnswerMark(v, d)
+                drawContext.canvas.restore()
+            }
+        }
+    }
+}
+
+/** The kit's ✓ / ✗ badge picture (`AnswerMark`), drawn in a d × d px box. */
+internal fun DrawScope.colDrawAnswerMark(verdict: com.timpsonlyceum.ludus.core.AnswerVerdict, d: Float) {
+    drawCircle(Color.Black.opacity(0.18f), d / 2, Offset(d / 2, d / 2 + d * 0.05f))
+    drawCircle(Color.White, d / 2, Offset(d / 2, d / 2))
+    drawCircle(colorHex(verdict.fill), d / 2 - d * 0.09f, Offset(d / 2, d / 2))
+    val g = d * 0.5f
+    val w = g * 1.12f
+    val h = g * 1.08f
+    translate((d - w) / 2, (d - h) / 2) {
+        val sw = min(w, h) * 0.17f
+        if (verdict == com.timpsonlyceum.ludus.core.AnswerVerdict.right) {
+            val p = Path().apply { moveTo(w * 0.2f, h * 0.54f); lineTo(w * 0.42f, h * 0.76f); lineTo(w * 0.82f, h * 0.24f) }
+            drawPath(p, Color.White, style = Stroke(sw, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        } else {
+            val a = min(w, h) * 0.26f
+            drawLine(Color.White, Offset(w / 2 - a, h / 2 - a), Offset(w / 2 + a, h / 2 + a), sw, StrokeCap.Round)
+            drawLine(Color.White, Offset(w / 2 + a, h / 2 - a), Offset(w / 2 - a, h / 2 + a), sw, StrokeCap.Round)
+        }
+    }
+}
+
+/**
+ * A graphics layer with [room] to spare on every side. A Compose layer whose alpha is below 1 is
+ * drawn offscreen and CLIPPED to its bounds; SwiftUI's `.opacity` never clips, so badges, shadows
+ * and key bases that hang outside a faded view would be cut off. The layer is grown by [room] and
+ * the content put back where it was — the parent still lays out the original size.
+ */
+internal fun Modifier.colLayer(room: androidx.compose.ui.unit.Dp, block: androidx.compose.ui.graphics.GraphicsLayerScope.() -> Unit): Modifier =
+    this
+        .layout { m, c ->
+            val r = room.roundToPx()
+            val p = m.measure(c.offset(2 * r, 2 * r))
+            layout(maxOf(0, p.width - 2 * r), maxOf(0, p.height - 2 * r)) { p.place(-r, -r) }
+        }
+        .graphicsLayer(block)
+        .padding(room)

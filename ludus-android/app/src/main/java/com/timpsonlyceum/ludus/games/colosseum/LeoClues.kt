@@ -1362,7 +1362,7 @@ private fun LCHelmetSlot(model: LeoCluesModel, hh: HLHelmet, hs: Float, h: Float
                 val k = density
                 colOval(Offset(size.width / 2, size.height - hs * 0.07f * k + hs * 0.05f * k), hs * 0.9f * k, hs * 0.14f * k, Color.Black.opacity(0.3f))
             }
-            .answerMark(verdict, max(24f, hs * 0.26f).dp, inset = 2.dp)
+            .colAnswerMark(verdict, max(24f, hs * 0.26f).dp, inset = 2.dp)
             .testTag("leo.helmet.${hh.slot}")
             .semantics { contentDescription = label }
             .tap(label) { model.lift(hh.id) },
@@ -1381,7 +1381,7 @@ private fun LCHelmetSlot(model: LeoCluesModel, hh: HLHelmet, hs: Float, h: Float
         }
         // The helmet (lifted: up and tipped about where it sat).
         Box(Modifier.size(hs.dp)
-            .graphicsLayer { rotationZ = -8f * upT; alpha = outA }
+            .colLayer((hs * 0.3f).dp) { rotationZ = -8f * upT; alpha = outA }
             .graphicsLayer { translationY = -hs * 1.05f * upT * density }) {
             HLHelmetView(hs, crest, emblem, glow = model.stage == HLStage.reveal && isLeo && !model.right && up)
             AnimatedVisibility(out && !up, Modifier.align(Alignment.Center).offset(y = (hs * 0.08f).dp),
@@ -1415,8 +1415,8 @@ private fun LCTagBadge(tags: List<Int>, lie: Boolean) {
             .padding(horizontal = 6.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (lie) LuText("✗", luFont(13f, FontWeight.Black), Color.White, maxLines = 1)
-        LuText(tags.joinToString(if (lie) " ✗ " else " ") { lcRoman[it] }, luSerif(13f, FontWeight.Black), Color.White, maxLines = 1)
+        if (lie) LuText(colX("✗"), luFont(13f, FontWeight.Black), Color.White, maxLines = 1)
+        LuText(colX(tags.joinToString(if (lie) " ✗ " else " ") { lcRoman[it] }), luSerif(13f, FontWeight.Black), Color.White, maxLines = 1)
     }
 }
 
@@ -1442,7 +1442,7 @@ private fun LCPebble(model: LeoCluesModel, c: LCCell, size: Float, modifier: Mod
             LuText(if (c.who == LCWho.leo) "🦁" else "🐭", sysFont(size * 0.55f), maxLines = 1,
                 modifier = Modifier.graphicsLayer { alpha = if (auto || mine) 0.4f else 1f })
         } else if (!mine) {
-            LuText("✗", luFont(size * 0.5f, FontWeight.Black), colorHex(Lu.ink).opacity(0.75f), maxLines = 1)
+            LuText(colX("✗"), luFont(size * 0.5f, FontWeight.Black), colorHex(Lu.ink).opacity(0.75f), maxLines = 1)
         }
         AnimatedVisibility(auto || mine, enter = fadeIn(swiftSpring(0.25, 0.6)), exit = fadeOut(swiftSpring(0.25, 0.6))) {
             HLCross(size * 0.72f, chalk = !auto)
@@ -1467,7 +1467,7 @@ private fun LCFooter(model: LeoCluesModel, w: Float, h: Float, floorY: Float, sl
         Box(Modifier.position(w / 2, y).widthIn(max = (w - 20).dp)
             .drawBehind { drawRoundRect(Color.Black.opacity(0.35f), cornerRadius = CornerRadius(size.height / 2)) }
             .padding(horizontal = 12.dp, vertical = 5.dp)) {
-            LuText(text, luFont(15f, Heavy), colorHex(Lu.ink).opacity(0.9f), maxLines = 1, minimumScaleFactor = 0.7f)
+            LuText(colX(text), luFont(15f, Heavy), colorHex(Lu.ink).opacity(0.9f), maxLines = 1, minimumScaleFactor = 0.7f)
         }
     }
     if (!model.bonus) {

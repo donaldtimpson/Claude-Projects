@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -1131,7 +1132,7 @@ private fun PCStrip(model: PortaModel) {
             LuText(if (o.shouldEnter) "🚪 IN" else "⛔ OUT", luFont(22f), colorHex(Lu.inkDark), maxLines = 1, minimumScaleFactor = 0.7f,
                 modifier = Modifier
                     .graphicsLayer { val s = if (o.right) 1f else 1.08f; scaleX = s; scaleY = s }
-                    .answerMark(if (o.timedOut) null else (if (o.right) AnswerVerdict.right else AnswerVerdict.wrong), 24.dp, inset = 8.dp)
+                    .colAnswerMark(if (o.timedOut) null else (if (o.right) AnswerVerdict.right else AnswerVerdict.wrong), 24.dp, inset = 8.dp)
                     .drawBehind { drawRoundRect(colorHex(tint), cornerRadius = CornerRadius(size.height / 2)) }
                     .padding(horizontal = 12.dp, vertical = 8.dp))
         }
@@ -1150,7 +1151,7 @@ private fun PCButtons(model: PortaModel) {
 @Composable
 private fun PCBigButton(icon: String, title: String, hex: Int, enabled: Boolean, label: String, tag: String, modifier: Modifier, action: () -> Unit) {
     Row(
-        modifier.heightIn(min = 84.dp).graphicsLayer { alpha = if (enabled) 1f else 0.45f }
+        modifier.heightIn(min = 84.dp).colLayer(8.dp) { alpha = if (enabled) 1f else 0.45f }
             .drawBehind {
                 val k = density
                 val r = CornerRadius(20 * k)
@@ -1193,7 +1194,7 @@ private fun PCArena(model: PortaModel, modifier: Modifier) {
         val stop = gateX - gateW / 2 - fig * 0.36f
         // The sand: from the gladiator's feet down past the buttons to the screen's edge.
         val sandH = h * 0.28f + 420
-        Box(Modifier.position(w / 2, h * 0.72f + sandH / 2).size((w + 60 + bleed * 2).dp, sandH.dp).drawBehind {
+        Box(Modifier.position(w / 2, h * 0.72f + sandH / 2).requiredSize((w + 60 + bleed * 2).dp, sandH.dp).drawBehind {
             drawRect(Brush.verticalGradient(listOf(colorHex(0xe6c98f), colorHex(0xc99e62))))
             drawRect(colorHex(0x9c7444), Offset.Zero, Size(size.width, 4 * density))
         })

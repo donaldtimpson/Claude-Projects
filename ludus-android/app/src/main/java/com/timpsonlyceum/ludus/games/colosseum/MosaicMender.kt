@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -974,8 +975,8 @@ private fun MMosaic(model: MosaicModel, aw: Float, ah: Float) {
                         if (isGap) MGap(model, p, i, s) else MTileView(p.tiles[i], s, p.hint)
                     }
                 }
-                if (p.mirror) Box(Modifier.position(w / 2, h / 2).size(2.dp, (h + 10).dp).drawBehind { drawRect(colorHex(Lu.gold).opacity(0.85f)) })
-                if (p.rule == MRule.quad) Box(Modifier.position(w / 2, h / 2).size((w + 10).dp, 2.dp).drawBehind { drawRect(colorHex(Lu.gold).opacity(0.85f)) })
+                if (p.mirror) Box(Modifier.position(w / 2, h / 2).requiredSize(2.dp, (h + 10).dp).drawBehind { drawRect(colorHex(Lu.gold).opacity(0.85f)) })
+                if (p.rule == MRule.quad) Box(Modifier.position(w / 2, h / 2).requiredSize((w + 10).dp, 2.dp).drawBehind { drawRect(colorHex(Lu.gold).opacity(0.85f)) })
                 val lg = p.gaps.lastOrNull()
                 if (lg != null) {
                     AnimatedVisibility(model.sparkle, Modifier.position((lg % p.cols) * (s + gap) + s / 2, (lg / p.cols).toFloat() * (s + gap)),
@@ -1070,8 +1071,8 @@ private fun MBasket(model: MosaicModel) {
                     Modifier
                         .zIndex(if (dragging) 2f else 1f)
                         .graphicsLayer { rotationZ = rot }
-                        .answerMark(if (glow) AnswerVerdict.right else if (model.bounced == t) AnswerVerdict.wrong else null, 24.dp, inset = 6.dp)
-                        .graphicsLayer {
+                        .colAnswerMark(if (glow) AnswerVerdict.right else if (model.bounced == t) AnswerVerdict.wrong else null, 24.dp, inset = 6.dp)
+                        .colLayer(16.dp) {
                             val o = if (dragging) drag!!.second else if (backIdx == idx) back.value else Offset.Zero
                             translationX = o.x * density; translationY = o.y * density
                             scaleX = sc; scaleY = sc; alpha = fade
