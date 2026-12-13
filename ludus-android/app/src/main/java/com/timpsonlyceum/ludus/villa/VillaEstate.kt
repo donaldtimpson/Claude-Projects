@@ -1,6 +1,8 @@
 package com.timpsonlyceum.ludus.villa
 
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -25,6 +27,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.compose.runtime.key
+import androidx.compose.ui.graphics.Canvas as GCanvas
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import com.timpsonlyceum.ludus.core.AmbientArt
 import com.timpsonlyceum.ludus.core.AmbientLayer
 import com.timpsonlyceum.ludus.core.AmbientSprite
@@ -333,18 +343,21 @@ fun WingSprites(modifier: Modifier = Modifier, count: Int = 1, period: Double, s
 
 /**
  * Places a thing by its FEET at canvas fractions (x, y) with a box `size` canvas-widths wide.
- * `lift` is the bounce when bought or tapped (animated here: the album's spring).
+ * `lift` is the bounce when bought or tapped (springs up as the album animates it; drops back at once).
  */
 @Composable
 fun WingSpot(x: Float, y: Float, size: Float, w: Float, h: Float, lift: Float = 1f, modifier: Modifier = Modifier,
              thing: @Composable () -> Unit) {
     val s = w * size
-    val l by animateFloatAsState(lift, swiftSpring(0.25, 0.5), label = "lift")
+    // the album springs a thing up (`withAnimation(.spring(response: 0.25, dampingFraction: 0.5))`)
+    // and lets it drop back without an animation
+    val anim = remember { Animatable(lift) }
+    LaunchedEffect(lift) { if (lift > anim.value) anim.animateTo(lift, swiftSpring(0.25, 0.5)) else anim.snapTo(lift) }
     Box(
         modifier
             .offset((x * w - s / 2).dp, (y * h - s).dp)
             .size(s.dp)
-            .graphicsLayer { scaleX = l; scaleY = l; transformOrigin = TransformOrigin(0.5f, 1f) },
+            .graphicsLayer { val l = anim.value; scaleX = l; scaleY = l; transformOrigin = TransformOrigin(0.5f, 1f) },
     ) { thing() }
 }
 
@@ -359,28 +372,77 @@ data class WingState(
     fun lift(id: String): Float = if (justBought == id || poke == id) 1.14f else 1f
 }
 
-/** One tappable thing in a room: its box (points on the canvas), the part of it that takes a tap
- *  (unit rect of the box; SwiftUI hit-tests the drawing, `contentShape(Rectangle())` the whole box)
- *  and its stacking order. */
-internal class WingHit(val id: String, val box: Rect, val hit: Rect, val z: Float)
+/**
+ * One thing standing in a room: its spot (feet at canvas fractions, box `size` canvas-widths), its
+ * stacking order (`zIndex`; things of equal z keep list order), whether its whole box takes a tap
+ * (`contentShape(Rectangle())`; otherwise, as SwiftUI, only where it is drawn), whether it is being
+ * played with (`moving` → its `t` runs) and its drawing (in its square box, points).
+ */
+internal class WingPlaced(
+    val id: String, val x: Float, val y: Float, val size: Float,
+    val z: Float = 0f,
+    val wholeBox: Boolean = false,
+    val moving: Boolean = false,
+    val draw: WD.(Size) -> Unit,
+)
 
-/** The room's taps: the front-most thing whose picture is under the finger. */
-internal fun Modifier.wingTaps(hits: List<WingHit>, onTap: (String) -> Unit): Modifier = composed {
-    val hs by rememberUpdatedState(hits)
+/**
+ * The content of a room: [backdrop] (drawn first, takes no taps) and the [things] on their spots
+ * (each its own layer, lifted when bought/tapped). A tap goes to the front-most thing drawn under
+ * the finger, as SwiftUI hit-tests shapes.
+ */
+@Composable
+internal fun WingStage(s: WingState, w: Float, h: Float, things: List<WingPlaced>, onTap: (String) -> Unit = s.onTap,
+                       backdrop: @Composable () -> Unit) {
+    val tm = rememberTextMeasurer()
+    Box(Modifier.fillMaxSize().wingTaps(things, w, h, tm, onTap)) {
+        backdrop()
+        for (p in things) {
+            key(p.id) {
+                WingSpot(p.x, p.y, p.size, w, h, s.lift(p.id), Modifier.zIndex(p.z)) {
+                    WingCanvas(Modifier.fillMaxSize(), moving = p.moving) { sz -> p.draw(this, sz) }
+                }
+            }
+        }
+    }
+}
+
+private fun Modifier.wingTaps(things: List<WingPlaced>, w: Float, h: Float, tm: TextMeasurer, onTap: (String) -> Unit): Modifier = composed {
+    val ts by rememberUpdatedState(things)
+    val geo by rememberUpdatedState(Size(w, h))
     val tap by rememberUpdatedState(onTap)
     pointerInput(Unit) {
         detectTapGestures { p ->
             val x = p.x / density
             val y = p.y / density
-            val hit = hs.withIndex().sortedWith(compareByDescending<IndexedValue<WingHit>> { it.value.z }.thenByDescending { it.index })
-                .firstOrNull { (_, h) ->
-                    val b = h.box
-                    val r = Rect(b.left + h.hit.left * b.width, b.top + h.hit.top * b.height, b.left + h.hit.right * b.width, b.top + h.hit.bottom * b.height)
-                    r.contains(Offset(x, y))
-                }
+            val front = ts.withIndex().sortedWith(compareByDescending<IndexedValue<WingPlaced>> { it.value.z }.thenByDescending { it.index })
+            val hit = front.firstOrNull { (_, t) ->
+                val b = spotBox(t.x, t.y, t.size, geo.width, geo.height)
+                if (!b.contains(Offset(x, y))) false
+                else t.wholeBox || drawnAt(t, (x - b.left) / b.width, (y - b.top) / b.height, tm)
+            }
             hit?.let { tap(it.value.id) }
         }
     }
+}
+
+/** Is the thing drawn at unit point (u, v) of its box? (A small still render, alpha-tested.) */
+private fun drawnAt(t: WingPlaced, u: Float, v: Float, tm: TextMeasurer): Boolean {
+    val n = 96
+    val bmp = ImageBitmap(n, n)
+    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, GCanvas(bmp), Size(n.toFloat(), n.toFloat())) {
+        wingStill(tm) { t.draw(this, Size(n.toFloat(), n.toFloat())) }
+    }
+    val px = IntArray(n * n)
+    bmp.readPixels(px)
+    val cx = (u * n).toInt()
+    val cy = (v * n).toInt()
+    for (dy in -2..2) for (dx in -2..2) {
+        val xx = cx + dx
+        val yy = cy + dy
+        if (xx in 0 until n && yy in 0 until n && (px[yy * n + xx] ushr 24) > 24) return true
+    }
+    return false
 }
 
 /** A thing's box on the canvas (WingSpot's frame). */
@@ -456,6 +518,3 @@ fun GildOverlay(modifier: Modifier = Modifier) {
 /** Unused-import guard for LudusMotion (Reduce Motion is read through `wingIsLive`). */
 @Suppress("unused")
 private val motionRef = LudusMotion
-
-@Suppress("unused")
-private fun zRef(m: Modifier) = m.zIndex(0f)

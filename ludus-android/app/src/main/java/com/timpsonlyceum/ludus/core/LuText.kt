@@ -1,5 +1,7 @@
 package com.timpsonlyceum.ludus.core
 
+import androidx.compose.runtime.snapshots.Snapshot
+
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -72,7 +74,7 @@ fun LuText(
             k = maxOf(minimumScaleFactor, k - 0.04f)
             r = measure(k)
         }
-        if (holder.value !== r) holder.value = r
+        if (Snapshot.withoutReadObservation { holder.value } !== r) holder.value = r
         val w = ceil(r.size.width.toFloat()).toInt().coerceIn(c.minWidth, c.maxWidth)
         val h = ceil(r.size.height.toFloat()).toInt().coerceIn(c.minHeight, c.maxHeight)
         layout(w, h) {}
