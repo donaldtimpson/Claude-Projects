@@ -1,0 +1,34 @@
+package com.timpsonlyceum.lyceum.net
+
+import android.content.Context
+import android.content.Intent
+import com.timpsonlyceum.lyceum.BuildConfig
+
+/**
+ * Debug-build-only switches, set from the launch intent and kept until changed,
+ * so later deep links (which carry no extras) still see them. The iOS debug build
+ * reads the same two from its launch environment (API_BASE_URL, LYCEUM_COMMENTS).
+ *
+ *   adb shell am start -n com.timpsonlyceum.lyceum/.MainActivity \
+ *       --es apiBase http://10.0.2.2:3000 --ez comments true
+ *
+ * `--es apiBase ""` goes back to production. Release builds ignore all of it.
+ */
+object DebugOverrides {
+    /** Lecture discussion on (off in every release build, as on iOS). */
+    var commentsEnabled: Boolean = false
+        private set
+
+    fun apply(context: Context, intent: Intent?) {
+        if (!BuildConfig.DEBUG) return
+        val prefs = context.getSharedPreferences("debug_overrides", Context.MODE_PRIVATE)
+        intent?.let {
+            val e = prefs.edit()
+            if (it.hasExtra("apiBase")) e.putString("apiBase", it.getStringExtra("apiBase").orEmpty())
+            if (it.hasExtra("comments")) e.putBoolean("comments", it.getBooleanExtra("comments", false))
+            e.apply()
+        }
+        AppConfig.override = prefs.getString("apiBase", null)?.takeIf { it.isNotBlank() }
+        commentsEnabled = prefs.getBoolean("comments", false)
+    }
+}

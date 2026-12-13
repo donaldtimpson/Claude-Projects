@@ -321,12 +321,14 @@ fun SecondaryButton(
 fun SignInPrompt(
     message: String,
     actionTitle: String = "Sign in to save it",
+    /** Hug its text (iOS's VStack sizing) so a leading parent sets it at the start. */
+    hug: Boolean = false,
     onSignIn: () -> Unit,
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = if (hug) Modifier else Modifier.fillMaxWidth(),
     ) {
         Text(message, style = ui(14).copy(color = Theme.inkSoft, textAlign = TextAlign.Center))
         Text(

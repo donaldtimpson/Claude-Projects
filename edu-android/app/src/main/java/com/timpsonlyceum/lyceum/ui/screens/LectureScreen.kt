@@ -60,9 +60,10 @@ private enum class QuizPhase { Idle, Running, Done }
  * watched mark and the quiz score — which is why the sign-in prompt lives on the
  * result card rather than in front of the screen.
  *
- * Lecture discussion is deliberately absent, as on iOS: comments are
- * user-generated content and Guideline 1.2 wants a content filter and agreed
- * terms first. The endpoints are in [Repository] ready for when it does.
+ * Lecture discussion is off in release, as on iOS: comments are user-generated
+ * content and Guideline 1.2 wants a content filter and agreed terms first. The
+ * tab, compose, delete, Report and Block are all here (Discussion.kt); a debug
+ * build switches it on with [DebugOverrides] for a look.
  */
 @Composable
 fun LectureScreen(
@@ -90,6 +91,15 @@ fun LectureScreen(
     var markingWatched by remember(videoId) { mutableStateOf(false) }
     var generatingPDF by remember(videoId) { mutableStateOf(false) }
     var activeDrill by remember(videoId) { mutableStateOf<String?>(null) }
+    val commentsEnabled = com.timpsonlyceum.lyceum.net.DebugOverrides.commentsEnabled
+    var comments by remember(videoId) { mutableStateOf<List<CommentItem>>(emptyList()) }
+    var showCompose by remember(videoId) { mutableStateOf(false) }
+    var composeReplyTo by remember(videoId) { mutableStateOf<CommentItem?>(null) }
+    var moderationNotice by remember(videoId) { mutableStateOf<String?>(null) }
+    suspend fun reloadComments() {
+        val id = detail?.video?.id ?: return
+        runCatching { Repository.comments(id) }.onSuccess { comments = it.comments }
+    }
 
     // Reloads when the account changes, as iOS's `.task(id: auth.user?.id)`: the
     // watched mark is per student.
@@ -100,6 +110,7 @@ fun LectureScreen(
                 aces = it.aces.orEmpty()
                 watched = it.watched ?: false
                 failed = false
+                if (commentsEnabled) reloadComments()
             }
             .onFailure { if (detail == null) failed = true }
     }
@@ -173,12 +184,49 @@ fun LectureScreen(
                 PracticeSection(d, courseId, nav, userId = user?.id ?: "guest") { activeDrill = it }
 
                 LectureSegmented(
-                    options = listOf("Notes", "Quiz (${d.quiz.size})"),
+                    options = listOf("Notes", "Quiz (${d.quiz.size})") +
+                        (if (commentsEnabled) listOf("Discussion (${liveCommentCount(comments)})") else emptyList()),
                     selected = tab,
                     onSelect = { tab = it },
                 )
 
-                if (tab == 1) {
+                if (tab == 2 && commentsEnabled) {
+                    DiscussionSection(
+                        comments = comments,
+                        signedIn = signedIn,
+                        currentUserId = user?.id,
+                        onSignIn = { nav.navigate(Routes.signIn("Join the discussion on this lecture.")) },
+                        onAdd = { composeReplyTo = null; showCompose = true },
+                        onReply = { composeReplyTo = it; showCompose = true },
+                        onDelete = { target ->
+                            scope.launch {
+                                // A failed delete just leaves the comment in place.
+                                runCatching { Repository.deleteComment(target.id) }
+                                reloadComments()
+                            }
+                        },
+                        onReport = { target, reason ->
+                            scope.launch {
+                                moderationNotice = runCatching { Repository.reportComment(target.id, reason) }
+                                    .fold({ "Reported. Thank you — we'll review it." }, { "Couldn't send the report. Please try again." })
+                            }
+                        },
+                        onBlock = { target ->
+                            scope.launch {
+                                runCatching { Repository.blockUser(target.user.id) }
+                                    .onSuccess {
+                                        // The listing also drops them server-side; pruning here makes it immediate.
+                                        val blocked = target.user.id
+                                        comments = comments.mapNotNull { top ->
+                                            if (!top.deleted && top.user.id == blocked) null
+                                            else top.copy(replies = top.replies.filter { it.deleted || it.user.id != blocked })
+                                        }
+                                    }
+                                    .onFailure { moderationNotice = "Couldn't block this user. Please try again." }
+                            }
+                        },
+                    )
+                } else if (tab == 1) {
                     QuizSection(
                         d = d,
                         phase = quizPhase,
@@ -240,6 +288,16 @@ fun LectureScreen(
             else -> LoadingScreen()
         }
     }
+
+    if (showCompose) {
+        CommentComposeSheet(replyingTo = composeReplyTo, onDismiss = { showCompose = false }) { text ->
+            val vid = detail?.video?.id ?: return@CommentComposeSheet false
+            runCatching { Repository.addComment(NewCommentBody(vid, text, composeReplyTo?.id)) }
+                .onSuccess { reloadComments() }
+                .isSuccess
+        }
+    }
+    moderationNotice?.let { NoticeAlert("Moderation", it) { moderationNotice = null } }
 
     // A lesson drill opened from the lecture covers it, as iOS's full-screen cover
     // does, so it behaves exactly like one opened from Practice Drills.

@@ -25,8 +25,9 @@ struct DiscussionSection: View {
     let currentUserId: String?
     let onAdd: () -> Void
     let onReply: (CommentItem) -> Void
+    /// Each fires once the student has confirmed it (the dialogs live on the buttons).
     let onDelete: (CommentItem) -> Void
-    let onReport: (CommentItem) -> Void
+    let onReport: (CommentItem, String) -> Void
     let onBlock: (CommentItem) -> Void
 
     var body: some View {
@@ -66,8 +67,9 @@ private struct CommentThread: View {
     let isSignedIn: Bool
     let currentUserId: String?
     let onReply: (CommentItem) -> Void
+    /// Each fires once the student has confirmed it (the dialogs live on the buttons).
     let onDelete: (CommentItem) -> Void
-    let onReport: (CommentItem) -> Void
+    let onReport: (CommentItem, String) -> Void
     let onBlock: (CommentItem) -> Void
 
     var body: some View {
@@ -79,7 +81,7 @@ private struct CommentThread: View {
                 canReply: isSignedIn,
                 onReply: { onReply(comment) },
                 onDelete: { onDelete(comment) },
-                onReport: { onReport(comment) },
+                onReport: { onReport(comment, $0) },
                 onBlock: { onBlock(comment) }
             )
             if !comment.replies.isEmpty {
@@ -92,7 +94,7 @@ private struct CommentThread: View {
                             canReply: false,
                             onReply: {},
                             onDelete: { onDelete(reply) },
-                            onReport: { onReport(reply) },
+                            onReport: { onReport(reply, $0) },
                             onBlock: { onBlock(reply) }
                         )
                     }
@@ -112,8 +114,14 @@ private struct CommentBody: View {
     let canReply: Bool
     let onReply: () -> Void
     let onDelete: () -> Void
-    let onReport: () -> Void
+    let onReport: (String) -> Void
     let onBlock: () -> Void
+
+    // Confirmations, presented from the button that asked so iOS's popover points at
+    // this comment rather than at the middle of the lecture.
+    @State private var confirmDelete = false
+    @State private var confirmReport = false
+    @State private var confirmBlock = false
 
     private var isOwn: Bool {
         !comment.deleted && currentUserId != nil && comment.user.id == currentUserId
@@ -148,19 +156,35 @@ private struct CommentBody: View {
                             .font(.ui(14, .semibold)).foregroundStyle(Theme.link)
                     }
                     if isOwn {
-                        Button("Delete", role: .destructive, action: onDelete)
+                        Button("Delete", role: .destructive) { confirmDelete = true }
                             .font(.ui(14, .semibold))
+                            .confirmationDialog("Delete this comment?", isPresented: $confirmDelete) {
+                                Button("Delete", role: .destructive, action: onDelete)
+                                Button("Cancel", role: .cancel) {}
+                            }
                     }
                     if canModerate {
                         // A small overflow menu keeps Report/Block discoverable
                         // without cluttering the row.
                         Menu {
-                            Button("Report comment", systemImage: "flag", role: .destructive, action: onReport)
-                            Button("Block \(comment.user.name)", systemImage: "hand.raised", role: .destructive, action: onBlock)
+                            Button("Report comment", systemImage: "flag", role: .destructive) { confirmReport = true }
+                            Button("Block \(comment.user.name)", systemImage: "hand.raised", role: .destructive) { confirmBlock = true }
                         } label: {
                             Image(systemName: "ellipsis")
                                 .font(.ui(13)).foregroundStyle(Theme.inkSoft)
                                 .accessibilityLabel("More actions")
+                        }
+                        .confirmationDialog("Report this comment", isPresented: $confirmReport, titleVisibility: .visible) {
+                            ForEach(ReportReason.all) { reason in
+                                Button(reason.label, role: .destructive) { onReport(reason.value) }
+                            }
+                            Button("Cancel", role: .cancel) {}
+                        }
+                        .confirmationDialog("Block \(comment.user.name)?", isPresented: $confirmBlock, titleVisibility: .visible) {
+                            Button("Block", role: .destructive, action: onBlock)
+                            Button("Cancel", role: .cancel) {}
+                        } message: {
+                            Text("You won't see this person's comments anymore.")
                         }
                     }
                     Spacer(minLength: 0)

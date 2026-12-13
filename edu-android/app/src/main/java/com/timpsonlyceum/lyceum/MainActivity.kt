@@ -23,6 +23,8 @@ class MainActivity : ComponentActivity() {
         // tap-to-locate map turns to landscape, and puts this back when it closes.
         // Tablets turn freely everywhere, as iPadOS does for a multitasking app.
         if (!isTablet()) requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        // Debug builds only: a local API base and the discussion switch (no-op in release).
+        com.timpsonlyceum.lyceum.net.DebugOverrides.apply(applicationContext, intent)
         TokenStore.init(applicationContext)
         com.timpsonlyceum.lyceum.net.ApiClient.init(applicationContext)
         // Debug builds expose their WebViews (player, notes) to chrome://inspect.
