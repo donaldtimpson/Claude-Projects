@@ -58,6 +58,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -941,7 +942,7 @@ private fun APSlot(m: AgrippaModel, p: APPiece, big: Boolean, w: Float, ctl: APC
                 drawRoundRect(Color.Black.opacity(if (isPicked) 0.35f else 0.18f), cornerRadius = r)
                 if (isPicked) drawRoundRect(colorHex(Lu.gold), cornerRadius = r, style = Stroke(3.dp.toPx()))
             }
-            .semantics { contentDescription = "${p.name}, map piece" }
+            .semantics { contentDescription = "${p.name}, map piece"; stateDescription = if (isPicked) "Picked up — tap its place on the map" else "" }
             .apGestures(p, ctl, m)
             .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -961,7 +962,7 @@ private fun APTagSlot(m: AgrippaModel, p: APPiece, ctl: APControls) {
     val isPicked = ctl.picked() == p.id
     APTag(p, lifted = isPicked, picked = isPicked, modifier = Modifier
         .graphicsLayer { alpha = if (ctl.gone(p)) 0.15f else 1f }
-        .semantics { contentDescription = "Name tag: ${p.name}" }
+        .semantics { contentDescription = "Name tag: ${p.name}"; stateDescription = if (isPicked) "Picked up — tap its land on the map" else "" }
         .apGestures(p, ctl, m))
 }
 

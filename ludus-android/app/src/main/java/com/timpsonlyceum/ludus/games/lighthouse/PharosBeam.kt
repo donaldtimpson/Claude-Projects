@@ -59,6 +59,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -911,7 +914,15 @@ private fun PBDisc(m: PharosModel, R: Float, bob: () -> Float, modifier: Modifie
     Box(
         modifier.size((R * 2).dp)
             .shellFrame { m.discFrame = it }
-            .semantics { contentDescription = "The lamp's beam" }
+            // TalkBack: one action per spot of sea ("Shine NORTH", "Shine 45 degrees").
+            .semantics {
+                contentDescription = "The lamp's beam"
+                onClick(label = "Choose an action to shine the beam on a spot of sea") { false }
+                val r = m.round
+                customActions = r.bearings.indices.map { i ->
+                    CustomAccessibilityAction("Shine ${pbSpotName(r, i)}") { m.aim(r.screen(i), r.radius(i)); m.release(); true }
+                }
+            }
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -1056,4 +1067,11 @@ private fun PBSpot(m: PharosModel, i: Int, R: Float, bob: () -> Float) {
             }
         }
     }
+}
+
+/** A spot's name for TalkBack: its compass point, or its bearing in degrees. */
+private fun pbSpotName(r: PBRound, i: Int): String {
+    val b = r.bearings[i]
+    if (r.nav || r.degrees || r.bearings.size > 8 || b % 45 != 0.0) return "${b.toInt()} degrees"
+    return pbNames8[(b / 45).rounded().toInt() % 8]
 }

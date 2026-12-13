@@ -68,6 +68,9 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -1254,7 +1257,29 @@ private fun EMTrayAnimal(m: MenagerieModel, a: EMAnimal, big: Boolean, drag: EMD
     Column(
         Modifier.widthIn(max = (if (big) 120 else 88).dp)
             .graphicsLayer { alpha = if (gone) 0.15f else 1f }
-            .semantics { contentDescription = a.name }
+            // TalkBack: the animal, with an action for each place it can be sent (where that's a short list).
+            .semantics {
+                contentDescription = a.name
+                onClick(label = "Drag onto the map") { false }
+                val r = m.round
+                val places = when (r.kind) {
+                    EMKind.pair -> r.pair
+                    EMKind.continent -> LH.continents
+                    EMKind.reverse -> listOf(EM.place(r.place?.name ?: ""))
+                    else -> emptyList()
+                }
+                customActions = places.map { c ->
+                    CustomAccessibilityAction("Send to $c") {
+                        if (m.stage == MenagerieModel.Stage.waiting && m.phase == ArcadeModel.Phase.playing) {
+                            val rr = m.round
+                            val place = rr.place
+                            if (rr.kind == EMKind.reverse && place != null) m.drop(a, m.placePin(place, rr.animal), 3f)
+                            else m.drop(a, m.placePin(EMPlace.Continent(c), a), 3f)
+                        }
+                        true
+                    }
+                }
+            }
             .emDrag(a, drag),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

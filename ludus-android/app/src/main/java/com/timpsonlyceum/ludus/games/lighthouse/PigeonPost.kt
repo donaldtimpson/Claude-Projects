@@ -51,6 +51,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -711,7 +714,14 @@ private fun PPMapArea(m: PigeonModel, cam: PPCamState, size: Size, onShell: (Rec
                 .drawBehind { drawRoundRect(colorHex(0x3f87b3), cornerRadius = CornerRadius(18.dp.toPx())) }
                 .clip(RoundedCornerShape(18.dp))
                 .shellFrame(onShell)
-                .semantics { contentDescription = "World map" }
+                // TalkBack: the map is one element; a continent letter can be sent from its actions.
+                .semantics {
+                    contentDescription = "World map"
+                    onClick(label = "Tap the map where the letter goes") { false }
+                    if (m.task.target is PPTarget.Continent) customActions = LH.continents.map { c ->
+                        CustomAccessibilityAction("Send to $c") { m.send(LH.anchor(c), 12 / LH.Camera(camRect, size).scale); true }
+                    }
+                }
                 .pointerInput(Unit) {
                     detectTapGestures { v ->
                         val c = LH.Camera(camRect, size)
@@ -760,7 +770,7 @@ private fun PPMapArea(m: PigeonModel, cam: PPCamState, size: Size, onShell: (Rec
                     val v = c.view(LH.anchor(k))
                     val ts = measureTextPt(measurer, LH.icon(k), sysFont(22f))
                     drawCircle(Color.White.opacity(0.75f), max(ts.width, ts.height) / 2 + 3, v, alpha = a.toFloat())
-                    drawTextPt(measurer, LH.icon(k), sysFont(22f), v, alpha = a.toFloat())
+                    lhTextPt(measurer, LH.icon(k), sysFont(22f), v, alpha = a.toFloat())
                 }
             }
         }

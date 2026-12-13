@@ -48,7 +48,7 @@ internal fun EMAnimalPic(look: EMLook, size: Float, modifier: Modifier = Modifie
 /** Draws an animal's picture centred at `c`, `size` points square (points scope). */
 internal fun DrawScope.drawEMPic(look: EMLook, c: Offset, size: Float, measurer: TextMeasurer, alpha: Float = 1f) {
     when (look) {
-        is EMLook.Emoji -> drawTextPt(measurer, look.e, sysFont(size * 0.86f), c, alpha = alpha)
+        is EMLook.Emoji -> lhTextPt(measurer, look.e, sysFont(size * 0.86f), c, alpha = alpha)
         is EMLook.Tint -> {
             val f = ColorFilter.colorMatrix(emTint(look.how))
             drawIntoCanvas { cv ->

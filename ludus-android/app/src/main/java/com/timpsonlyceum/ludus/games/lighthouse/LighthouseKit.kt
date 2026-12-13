@@ -26,6 +26,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import com.timpsonlyceum.ludus.core.drawTextPt
+import com.timpsonlyceum.ludus.core.measureTextPt
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -33,6 +36,7 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.Placeholder
@@ -562,12 +566,38 @@ const val lhInkSoft = 0x7a5a36
 /** A countdown sliver for a card's bottom edge (`LHPatienceBar`). */
 @Composable
 internal fun LHPatienceBar(left: () -> Double, total: Double, modifier: Modifier = Modifier) {
-    Canvas(modifier.fillMaxWidth().height(6.dp)) {
+    Canvas(modifier.fillMaxWidth().height(6.dp).semantics { contentDescription = "Time left" }) {
         val f = if (total > 0) max(0.0, min(1.0, left() / total)).toFloat() else 0f
         val r = CornerRadius(size.height / 2)
         drawRoundRect(Color.Black.opacity(0.12f), cornerRadius = r)
         if (f > 0) drawRoundRect(colorHex(if (f < 0.3f) Lu.coral else 0x4f8f5a), size = Size(size.width * f, size.height), cornerRadius = r)
     }
+}
+
+/**
+ * Draws `block` at `alpha` through a layer. Colour emoji and bitmaps ignore a text/paint alpha on
+ * Android (`drawText(alpha =)` fades only plain glyphs), so anything that may hold an emoji or a flag
+ * fades this way — as SwiftUI's `.opacity` fades the whole picture. `bounds` in the current space.
+ */
+internal inline fun DrawScope.lhFaded(alpha: Float, bounds: Rect, block: DrawScope.() -> Unit) {
+    if (alpha >= 0.999f) { block(); return }
+    if (alpha <= 0.001f) return
+    drawIntoCanvas { cv ->
+        cv.saveLayer(bounds, androidx.compose.ui.graphics.Paint().apply { this.alpha = alpha })
+        block()
+        cv.restore()
+    }
+}
+
+/** `drawTextPt` whose alpha also fades colour emoji (see [lhFaded]). */
+internal fun DrawScope.lhTextPt(measurer: TextMeasurer, text: String, style: TextStyle, at: Offset,
+                                anchor: Offset = Offset(0.5f, 0.5f), alpha: Float = 1f): Size {
+    val sz = measureTextPt(measurer, text, style)
+    lhFaded(alpha, Rect(at.x - sz.width * anchor.x - 2, at.y - sz.height * anchor.y - 2,
+        at.x + sz.width * (1 - anchor.x) + 2, at.y + sz.height * (1 - anchor.y) + 2)) {
+        drawTextPt(measurer, text, style, at, anchor)
+    }
+    return sz
 }
 
 // MARK: - Flags (Android has no flag emoji: draw the real flag, as iOS shows it)
@@ -668,9 +698,11 @@ internal object LHFlags {
         val w = res.size.width.toFloat()
         val h = res.size.height.toFloat()
         val tl = Offset(at.x - w * anchor.x, at.y - h * anchor.y)
-        drawText(res, topLeft = tl, alpha = alpha)
-        res.placeholderRects.forEachIndexed { i, pr ->
-            if (pr != null && i < isos.size) draw(this, isos[i], pr.translate(tl))
+        lhFaded(alpha, Rect(tl.x - 2, tl.y - 2, tl.x + w + 2, tl.y + h + 2)) {
+            drawText(res, topLeft = tl)
+            res.placeholderRects.forEachIndexed { i, pr ->
+                if (pr != null && i < isos.size) draw(this, isos[i], pr.translate(tl))
+            }
         }
         Size(w, h)
     }

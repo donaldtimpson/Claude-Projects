@@ -508,18 +508,21 @@ internal suspend fun emSelfCheck() {
     LudusDebug.log("SELFCHECK menagerie ${if (fails == 0) "OK" else "FAILED ($fails)"}: ${deck.size} animals, biome grid $agree/$total")
 }
 
-/** `Path.contains` for the boolean-op biome regions (Compose paths can't be hit-tested): each region is
- *  turned into an android Region once, at 4 px per map unit. */
+/** `Path.contains` for the boolean-op biome regions (Compose paths can't be hit-tested): the region is
+ *  rasterised into an android Region in a tiny window around the point, at 1024 px per map unit (so a
+ *  point a hair from an edge is judged as CoreGraphics judges it). */
 private class EMRegionProbe {
-    private val k = 4f
-    private val regions = HashMap<EMBiome, android.graphics.Region>()
+    private val k = 1024f
+    private val paths = HashMap<EMBiome, android.graphics.Path>()
+    private val clip = android.graphics.Region(-2, -2, 2, 2)
+    private val reg = android.graphics.Region()
     fun contains(b: EMBiome, p: Offset): Boolean {
-        val reg = regions.getOrPut(b) {
-            val ap = android.graphics.Path(EM.biomeRegion[b]?.let { (it as androidx.compose.ui.graphics.AndroidPath).internalPath })
-            val m = android.graphics.Matrix().apply { setScale(k, k); postTranslate(60 * k, 60 * k) }
-            ap.transform(m)
-            android.graphics.Region().apply { setPath(ap, android.graphics.Region(0, 0, (1120 * k).toInt(), ((LH.iceTop + 120) * k).toInt())) }
+        val base = paths.getOrPut(b) {
+            android.graphics.Path(EM.biomeRegion[b]?.let { (it as androidx.compose.ui.graphics.AndroidPath).internalPath })
         }
-        return reg.contains(floor((p.x + 60) * k).toInt(), floor((p.y + 60) * k).toInt())
+        val ap = android.graphics.Path(base)
+        ap.transform(android.graphics.Matrix().apply { setTranslate(-p.x, -p.y); postScale(k, k) })
+        reg.setPath(ap, clip)
+        return reg.contains(0, 0)
     }
 }
