@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.requiredHeightIn
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -922,7 +923,9 @@ private fun BKRecipeCard(model: BakeryModel, modifier: Modifier) {
             if (t.picture) BKAmountPicture(t.target, ing.color)
         }
         Spacer(Modifier.weight(1f))
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        // Never squeezed: when a two-line step and its picture fill the card, SwiftUI lets this row
+        // overflow at its own height (nothing in it can shrink); Compose would crush the speaker to a dot.
+        Row(Modifier.fillMaxWidth().requiredHeightIn(min = 34.dp), verticalAlignment = Alignment.CenterVertically) {
             val b = t.budget
             if (b != null && t.kind == BKTask.Kind.scoop && model.stage == BakeryModel.Stage.working) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
