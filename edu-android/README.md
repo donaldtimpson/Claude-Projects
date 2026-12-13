@@ -27,7 +27,7 @@ Or just open the folder in Android Studio and press Run.
 
 The app talks to **production** by default, so it works from an emulator with no
 LAN address to keep in sync. To point it at `npm run dev` on this Mac, set
-`AppConfig.override = "http://10.0.2.2:3000"` — `10.0.2.2` is the host as seen
+`AppConfig.override = "http://10.0.2.2:3000"` (a debug build takes it at launch: `am start -n com.timpsonlyceum.lyceum/.MainActivity --es apiBase http://10.0.2.2:3000`) — `10.0.2.2` is the host as seen
 from inside the emulator.
 
 Versions are pinned: Gradle 8.11.1, AGP 8.7.3, Kotlin 2.0.21, compileSdk 35,
@@ -51,7 +51,7 @@ by side screenshots against the iOS design tour (`edu-ios/tools/audit.sh`).
 | Drills: all 63, Practice / Learn / Rapid Fire, tap-to-locate in landscape | Done |
 | `lyceum://` deep links (same paths as iOS `Router.open`) | Done |
 | Offline write queue | Done (same four writes as iOS) |
-| Lecture discussion | Deliberately absent, as on iOS |
+| Lecture discussion | Ported (thread, compose, reply, delete, Report, Block); off in release as on iOS, debug builds turn it on with `--ez comments true` |
 
 Signed-out behaviour matches iOS and is the thing not to regress: the app opens
 on the catalog, and lectures, notes, quizzes, and drills all work with no
