@@ -307,6 +307,7 @@ private fun <M : ArcadeModel> ShellStage(model: M, spec: GameSpec, showHearts: B
 
     fun show(n: HUDNotice) {
         s.notice = n
+        if (LudusDebug.has("LUDUS_BOT")) LudusDebug.log("[Notice] ${n.text}")   // the bot runs check the order
         Main.after(n.duration * ArcadeFX.hold) {
             if (s.notice?.id != n.id) return@after
             if (s.noticeQueue.isEmpty() || model.phase != ArcadeModel.Phase.playing) {
@@ -361,11 +362,26 @@ private fun <M : ArcadeModel> ShellStage(model: M, spec: GameSpec, showHearts: B
 
     LaunchedEffect(model) {
         launch { snapshotFlow { model.pays }.drop(1).collect { flyCoins() } }
+        // The notice sources in ONE collector, handled in iOS's `.onChange` order (levelUps, then
+        // streakMarks, then level): a 5th answer in a row that also climbs a level shows "Level 2!"
+        // first, then "On fire ×5", then "Now hearts count!" — separate collectors raced for the slot.
         launch {
-            snapshotFlow { model.levelUps }.drop(1).collect {
-                s.levelPulse += 1
-                // A laurel's level-up has its own moment; a plain one gets the ribbon.
-                if (model.phase == ArcadeModel.Phase.playing) post(HUDNotice.level(model.level))
+            var last = Triple(model.levelUps, model.streakMarks, model.level)
+            snapshotFlow { Triple(model.levelUps, model.streakMarks, model.level) }.drop(1).collect { now ->
+                val was = last
+                last = now
+                if (now.first != was.first) {
+                    s.levelPulse += 1
+                    // A laurel's level-up has its own moment; a plain one gets the ribbon.
+                    if (model.phase == ArcadeModel.Phase.playing) post(HUDNotice.level(model.level))
+                }
+                if (now.second != was.second) streakMoment()
+                if (now.third != was.third) {
+                    // Level 1 was practice; from 2 a miss costs a heart — say so, once per run.
+                    if (now.third == 2 && model.startLevel == 1 && showHearts && model.phase == ArcadeModel.Phase.playing) {
+                        Main.async { post(HUDNotice.hearts) }
+                    }
+                }
             }
         }
         launch {
@@ -374,7 +390,6 @@ private fun <M : ArcadeModel> ShellStage(model: M, spec: GameSpec, showHearts: B
                 Main.async { if (model.shellBurst) fireBurst(hitPoint(), false) }
             }
         }
-        launch { snapshotFlow { model.streakMarks }.drop(1).collect { streakMoment() } }
         launch {
             snapshotFlow { model.praiseSeq }.drop(1).collect {
                 Main.async { floatPraise(model.praiseText, hitPoint() + Offset(0f, -50f)) }
@@ -382,14 +397,6 @@ private fun <M : ArcadeModel> ShellStage(model: M, spec: GameSpec, showHearts: B
         }
         launch { snapshotFlow { model.score }.drop(1).collect { s.lastAct = Main.now() } }
         launch { snapshotFlow { model.lastMiss }.drop(1).collect { s.lastAct = Main.now(); missReaction() } }
-        launch {
-            snapshotFlow { model.level }.drop(1).collect { lv ->
-                // Level 1 was practice; from 2 a miss costs a heart — say so, once per run.
-                if (lv == 2 && model.startLevel == 1 && showHearts && model.phase == ArcadeModel.Phase.playing) {
-                    Main.async { post(HUDNotice.hearts) }
-                }
-            }
-        }
         launch {
             snapshotFlow { model.phase }.drop(1).collect { p ->
                 if (p != ArcadeModel.Phase.playing) clearNotices()
