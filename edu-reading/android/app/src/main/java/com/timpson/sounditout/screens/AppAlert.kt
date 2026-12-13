@@ -69,18 +69,20 @@ internal fun AppAlert(
                 .background(Color(0xFFF7F8F9).copy(alpha = 0.97f), shape)
                 .border(0.5.dp, Color.White.copy(alpha = 0.7f), shape)
                 .padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            horizontalAlignment = if (field != null) Alignment.Start else Alignment.CenterHorizontally,
         ) {
+            // iOS 26 sets an alert with a text field ranged left, the rest centred.
+            val align = if (field != null) TextAlign.Start else TextAlign.Center
             Text(
                 title,
                 style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp),
-                color = Color(0xFF1C1C1E), textAlign = TextAlign.Center,
+                color = Color(0xFF1C1C1E), textAlign = align,
                 modifier = Modifier.padding(horizontal = 8.dp),
             )
             if (message != null) Text(
                 message,
-                style = TextStyle(fontSize = 13.sp, lineHeight = 18.sp),
-                color = Color(0xFF3C3C43), textAlign = TextAlign.Center,
+                style = TextStyle(fontSize = 15.sp, lineHeight = 20.sp),
+                color = Color(0xFF3C3C43).copy(alpha = 0.6f), textAlign = align,
                 modifier = Modifier.padding(top = 6.dp, start = 8.dp, end = 8.dp),
             )
             if (field != null) {
@@ -88,19 +90,18 @@ internal fun AppAlert(
                 LaunchedEffect(Unit) { focus.requestFocus() }
                 BasicTextField(
                     value = field.first, onValueChange = field.second, singleLine = true,
-                    textStyle = TextStyle(fontSize = 15.sp, color = Color(0xFF1C1C1E)),
+                    textStyle = TextStyle(fontSize = 17.sp, color = Color(0xFF1C1C1E)),
                     cursorBrush = SolidColor(barTint),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     modifier = Modifier.padding(top = 14.dp).fillMaxWidth().focusRequester(focus),
                     decorationBox = { inner ->
                         Box(
-                            Modifier.fillMaxWidth().height(36.dp)
-                                .background(Color.White, RoundedCornerShape(10.dp))
-                                .border(0.5.dp, Color(0x33787880), RoundedCornerShape(10.dp))
-                                .padding(horizontal = 10.dp),
+                            Modifier.fillMaxWidth().height(44.dp)
+                                .background(Color(0x1F787880), RoundedCornerShape(50))
+                                .padding(horizontal = 14.dp),
                             contentAlignment = Alignment.CenterStart,
                         ) {
-                            if (field.first.isEmpty()) Text(fieldHint, style = TextStyle(fontSize = 15.sp), color = Color(0x993C3C43))
+                            if (field.first.isEmpty()) Text(fieldHint, style = TextStyle(fontSize = 17.sp), color = Color(0x993C3C43))
                             inner()
                         }
                     },
@@ -120,7 +121,8 @@ internal fun AppAlert(
                         Text(
                             b.label,
                             style = TextStyle(fontSize = 17.sp, fontWeight = if (b === cancel) FontWeight.Medium else FontWeight.Normal),
-                            color = if (b.destructive) Color(0xFFFF3B30) else Color(0xFF3C3C43).copy(alpha = 0.75f),
+                            // The cancel button wears the app's tint (Home's go green), as on iOS.
+                            color = if (b.destructive) Color(0xFFFF3B30) else barTint,
                         )
                     }
                 }
