@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -816,7 +817,8 @@ private fun MMReadout(model: MasonModel, width: Float) {
             val parts = romanParts(o.n)
             val st = luFont(width * 0.085f, Heavy)
             val c = colorHex(0x8a2a1a)
-            Column(Modifier.padding(horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            // (SwiftUI lets the two lines overflow the read-out's frame rather than shrink them.)
+            Column(Modifier.wrapContentHeight(unbounded = true).padding(horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (parts.size > 1) {
                     LuText(parts.joinToString(" + ") { it.first }, st, c, maxLines = 1, minimumScaleFactor = 0.6f)
                     LuText(parts.joinToString("+") { "${it.second}" } + " = ${o.n}", st, c, maxLines = 1, minimumScaleFactor = 0.6f)
