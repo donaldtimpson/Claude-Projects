@@ -11,6 +11,7 @@ import com.timpsonlyceum.ludus.core.LibraryVoice
 import com.timpsonlyceum.ludus.core.LudusDebug
 import com.timpsonlyceum.ludus.core.LudusProfiles
 import com.timpsonlyceum.ludus.core.Sfx
+import com.timpsonlyceum.ludus.core.ToneSynth
 import com.timpsonlyceum.ludus.kit.ArcadeModel
 import com.timpsonlyceum.ludus.kit.ArcadePraise
 import com.timpsonlyceum.ludus.nav.LudusNav
@@ -34,6 +35,7 @@ class MainActivity : ComponentActivity() {
         installAlbum()
         LibraryVoice.warm()            // the speech engine takes a moment to wake
         if (LudusDebug.has("LUDUS_SELFCHECK")) { Sfx.selfCheck(); ArcadePraise.selfCheck() }
+        if (LudusDebug.has("LUDUS_SYNTH_TEST")) ToneSynth.shared.selfTest()
         if (savedInstanceState == null) LudusNav.startFromDebug()
         setContent {
             // A new player = a fresh tree, so every screen re-reads that player's save.

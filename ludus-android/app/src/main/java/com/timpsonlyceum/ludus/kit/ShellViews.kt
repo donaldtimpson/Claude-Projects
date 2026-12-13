@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -126,7 +128,8 @@ fun ShellToastView(modifier: Modifier = Modifier) {
     val n = ShellToast.coins
     val last = remember { intArrayOf(0) }
     if (n != null) last[0] = n
-    Box(modifier.fillMaxSize().padding(top = 54.dp), contentAlignment = Alignment.TopCenter) {
+    Box(modifier.fillMaxSize().windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing).padding(top = 54.dp),
+        contentAlignment = Alignment.TopCenter) {
         AnimatedVisibility(
             visible = n != null,
             enter = slideInVertically(swiftSpring(0.4, 0.7)) { -it } + fadeIn(swiftSpring(0.4, 0.7)),

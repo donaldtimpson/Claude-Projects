@@ -210,6 +210,23 @@ class ToneSynth private constructor() {
     /** Is something (that this synth scheduled) still sounding? */
     val isSounding: Boolean get() = Main.now() < busyUntil
 
+    /** LUDUS_SYNTH_TEST (the iOS self-test's phrase: A4, a C-major chord, a drum): renders it and
+     *  logs its RMS, the hall's tail RMS and the loudness trims — the numbers iOS logs. */
+    fun selfTest() {
+        val events = listOf(ToneEvent(at = 0.0, midi = 69, vel = 0.8f, dur = 0.9)) +
+            listOf(60, 64, 67).map { ToneEvent(at = 1.2, midi = it, vel = 0.6f, dur = 1.0) } +
+            listOf(ToneEvent(at = 2.6, midi = 0, vel = 1f, dur = 0.3, voice = ToneVoice.drum))
+        val s = render(events)
+        val dryN = ((events.maxOf { it.at + it.dur } + 0.08) * sr).toInt().coerceAtMost(s.size)
+        fun rms(a: Int, b: Int): Double {
+            var sum = 0.0
+            for (i in a until b) sum += s[i] * s[i]
+            return kotlin.math.sqrt(sum / maxOf(1, b - a))
+        }
+        LudusDebug.log("ToneSynth self-test: rendered %d frames, RMS %.4f, reverb tail RMS %.4f, trim C4 %.2f C6 %.2f".format(
+            s.size, rms(0, s.size), rms(dryN, s.size), loudnessTrim(60), loudnessTrim(84)))
+    }
+
     /** Plays a list of events as one sound. Returns the musical length in seconds. */
     fun play(events: List<ToneEvent>): Double {
         val length = events.maxOfOrNull { it.at + it.dur } ?: 0.0

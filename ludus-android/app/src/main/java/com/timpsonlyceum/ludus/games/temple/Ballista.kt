@@ -613,8 +613,8 @@ private fun BallistaPlay(model: BallistaModel) {
                         while (true) {
                             val e = awaitPointerEvent()
                             val c = e.changes.firstOrNull { it.id == down.id } ?: break
+                            move(c.position.x)   // (the lift carries the last position too)
                             if (!c.pressed) break
-                            move(c.position.x)
                         }
                         if (dragging) {
                             dragging = false
