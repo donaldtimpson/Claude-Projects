@@ -73,7 +73,7 @@ struct ProfileView: View {
 
                         SectionTitle("Your Achievements") {
                             if !badges.isEmpty {
-                                NavigationLink { AchievementsView(badges: badges) } label: {
+                                NavigationLink(value: AchievementsRoute(badges: badges)) {
                                     Text("See all").font(.ui(14, .semibold)).foregroundStyle(Theme.link)
                                 }
                             }

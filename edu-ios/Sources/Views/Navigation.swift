@@ -102,6 +102,9 @@ final class Router: ObservableObject {
 
 struct LeaderboardRoute: Hashable {}
 struct CourseMapRoute: Hashable {}
+/// A value route (not a destination closure) so the stack path holds it and a
+/// lyceum:// link can pop it like any other screen.
+struct AchievementsRoute: Hashable { let badges: [Badge] }
 
 extension View {
     /// Registers every route the app can push. Apply once at the root of each tab's stack.
@@ -130,5 +133,6 @@ extension View {
             .navigationDestination(for: ScholarRoute.self) { ScholarProfileView(handle: $0.handle) }
             .navigationDestination(for: CourseMapRoute.self) { _ in CourseMapView() }
             .navigationDestination(for: SettingsRoute.self) { _ in SettingsView() }
+            .navigationDestination(for: AchievementsRoute.self) { AchievementsView(badges: $0.badges) }
     }
 }
