@@ -78,9 +78,12 @@ fun SymbolGalleryView() {
                 androidx.compose.foundation.text.BasicText(libMarked(w, 0x2a1608, 0xb2442e), style = st, maxLines = 1, softWrap = false)
             }
         }
-        Box(Modifier.width(335.dp).background(Color(0xffdddddd))) {
-            com.timpsonlyceum.ludus.core.LuText("You won Echo's Cave!", com.timpsonlyceum.ludus.core.luSerif(32f, FontWeight.Black), Color.Black,
-                maxLines = 2, minimumScaleFactor = 0.6f, align = androidx.compose.ui.text.style.TextAlign.Center)
+        // The laurel card's headline at its width: iOS pushes out "Echo's" and "Rana's", not "Minerva's"/"Synonym".
+        for (t in listOf("You won Echo's Cave!", "You won Rana's Editor!", "You won Minerva's Owl!", "You won Synonym Snake!")) {
+            Box(Modifier.width(335.dp).background(Color(0xffdddddd))) {
+                com.timpsonlyceum.ludus.core.LuText(t, com.timpsonlyceum.ludus.core.luSerif(32f, FontWeight.Black), Color.Black,
+                    maxLines = 2, minimumScaleFactor = 0.6f, align = androidx.compose.ui.text.style.TextAlign.Center)
+            }
         }
         for (n in galleryNames) {
             Box(Modifier.size(88.dp).background(Color(0xffeeeeee)), contentAlignment = Alignment.Center) {

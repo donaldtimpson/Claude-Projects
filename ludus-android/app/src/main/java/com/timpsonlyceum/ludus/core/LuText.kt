@@ -93,13 +93,16 @@ fun LuText(
         val w = ceil(r.size.width.toFloat()).toInt().coerceIn(c.minWidth, c.maxWidth)
         val h = ceil(r.size.height.toFloat()).toInt().coerceIn(c.minHeight, c.maxHeight)
         var dx = 0f
-        if (maxLines > 1) {
-            val narrow = noOrphanWidth(text, r)
-            if (narrow != null) {
-                val r2 = measure(k, Constraints(maxWidth = narrow, maxHeight = c.maxHeight))
-                if (r2.lineCount == r.lineCount && !r2.didOverflowHeight && !r2.didOverflowWidth) {
+        if (maxLines > 1 && c.hasBoundedWidth) {
+            val pushed = noOrphanText(text, r)
+            if (pushed != null) {
+                val s2 = if (k == 1f) st else st.copy(fontSize = st.fontSize * k,
+                    letterSpacing = if (st.letterSpacing.isSpecified) st.letterSpacing * k else st.letterSpacing)
+                val r2 = measurer.measure(AnnotatedString(pushed), s2, overflow = TextOverflow.Clip, softWrap = true,
+                    maxLines = maxLines, constraints = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight))
+                if (pushOutFits(r, r2, c.maxWidth)) {
                     r = r2
-                    dx = (w - r2.size.width) * alignFactor(align)
+                    dx = (w - r2.size.width) * alignFactor(align)   // laid out only as wide as its lines
                 }
             }
         }
@@ -117,10 +120,11 @@ private fun alignFactor(a: TextAlign): Float = when (a) {
 }
 
 /**
- * iOS's "no lone last word": when the last line of a wrapped paragraph is one word, the width (px)
- * that carries the line before's last word down to it — or null when there's nothing to do.
+ * iOS's "no lone last word" (TextKit's push-out): when the last line of a wrapped paragraph is one
+ * word, the line before's last word moves down to join it — the text with a line break there, or
+ * null when there's nothing to do. [pushOutFits] says whether iOS keeps it.
  */
-fun noOrphanWidth(text: String, r: TextLayoutResult): Int? {
+fun noOrphanText(text: String, r: TextLayoutResult): String? {
     val n = r.lineCount
     if (n < 2) return null
     val lastStart = r.getLineStart(n - 1)
@@ -132,24 +136,42 @@ fun noOrphanWidth(text: String, r: TextLayoutResult): Int? {
     if (lastStart > 0 && text[lastStart - 1] == '\n') return null
     val prevStart = r.getLineStart(n - 2)
     val prev = text.substring(prevStart, minOf(r.getLineEnd(n - 2), text.length)).trimEnd()
-    if (!prev.any { it.isWhitespace() }) return null       // a one-word line before it: leave it
-    val prevWidth = r.getLineRight(n - 2) - r.getLineLeft(n - 2)
-    // Narrower than that line by half its last word: "width − 1 px" sat on a rounding edge (the
-    // breaker still fitted the word: "You won Echo's / Cave!" where iOS has "You won / Echo's Cave!").
-    val wordStart = prevStart + prev.lastIndexOfAny(charArrayOf(' ', '\t')) + 1
-    val lastChar = (prevStart + prev.length - 1).coerceIn(wordStart, text.length - 1)
-    val wordW = abs(r.getBoundingBox(lastChar).right - r.getBoundingBox(wordStart).left)
-    return (prevWidth - maxOf(2f, wordW / 2)).toInt().coerceAtLeast(1)
+    val space = prev.lastIndexOfAny(charArrayOf(' ', '\t'))
+    if (space < 0) return null                              // a one-word line before it: leave it
+    val at = prevStart + space
+    return text.substring(0, at) + "\n" + text.substring(at + 1)
 }
 
-/** [TextMeasurer.measure] with iOS's line breaking (see [noOrphanWidth]) — for text drawn in a canvas. */
+/**
+ * iOS keeps a push-out when nothing else moves (same line count, nothing clipped) and the new last
+ * line stays within 3/4 of the width. Measured on iOS: "You won / Echo's Cave!" (0.64 of the
+ * laurel card's width) and "You won / Rana's Editor!" (0.74) are pushed; "You won Minerva's / Owl!"
+ * (0.78) and "You won Synonym / Snake!" (0.87) keep their lone word.
+ */
+fun pushOutFits(r: TextLayoutResult, pushed: TextLayoutResult, width: Int): Boolean {
+    if (pushed.lineCount != r.lineCount || pushed.didOverflowHeight || pushed.didOverflowWidth) return false
+    val n = pushed.lineCount
+    val lastW = pushed.getLineRight(n - 1) - pushed.getLineLeft(n - 1)
+    return lastW <= 0.75f * width
+}
+
+/** The width that carried a lone last word down (kept for older callers; LuText uses [noOrphanText]). */
+fun noOrphanWidth(text: String, r: TextLayoutResult): Int? {
+    if (noOrphanText(text, r) == null) return null
+    val n = r.lineCount
+    val prevWidth = r.getLineRight(n - 2) - r.getLineLeft(n - 2)
+    return (prevWidth - 1f).toInt().coerceAtLeast(1)
+}
+
+/** [TextMeasurer.measure] with iOS's line breaking (see [noOrphanText]) — for text drawn in a canvas. */
 fun TextMeasurer.luLayoutText(text: String, style: TextStyle, constraints: Constraints, maxLines: Int = Int.MAX_VALUE,
                               density: androidx.compose.ui.unit.Density? = null): TextLayoutResult {
-    fun m(c: Constraints) = if (density != null)
-        measure(AnnotatedString(text), style, maxLines = maxLines, constraints = c, density = density)
-    else measure(AnnotatedString(text), style, maxLines = maxLines, constraints = c)
-    val r = m(constraints)
-    val narrow = noOrphanWidth(text, r) ?: return r
-    val r2 = m(Constraints(maxWidth = narrow, maxHeight = constraints.maxHeight))
-    return if (r2.lineCount == r.lineCount && !r2.didOverflowHeight) r2 else r
+    fun m(t: String) = if (density != null)
+        measure(AnnotatedString(t), style, maxLines = maxLines, constraints = constraints, density = density)
+    else measure(AnnotatedString(t), style, maxLines = maxLines, constraints = constraints)
+    val r = m(text)
+    if (!constraints.hasBoundedWidth) return r
+    val pushed = noOrphanText(text, r) ?: return r
+    val r2 = m(pushed)
+    return if (pushOutFits(r, r2, constraints.maxWidth)) r2 else r
 }
