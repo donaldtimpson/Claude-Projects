@@ -724,7 +724,7 @@ private fun SSPlayArea(model: SynonymSnakeModel) {
                         enter = fadeIn(swiftSpring(0.3, 0.7)) + scaleIn(swiftSpring(0.3, 0.7)),
                         exit = fadeOut(swiftSpring(0.3, 0.7)) + scaleOut(swiftSpring(0.3, 0.7))) {
                         Box(Modifier.graphicsLayer { val s = 1 + 0.12f * ask; scaleX = s; scaleY = s }) {
-                            SSFoodView(f, model.pictures, cell)
+                            SSFoodView(f, model.pictures, cell, paused = model.phase != ArcadeModel.Phase.playing)
                             if (ask > 0.01f) Canvas(Modifier.matchParentSize()) {
                                 val k = density
                                 val r = CornerRadius(size.height / 2)
@@ -884,11 +884,11 @@ private fun SSBanner(model: SynonymSnakeModel) {
 }
 
 @Composable
-private fun SSFoodView(food: SSFood, picture: Boolean, cell: Float) {
-    val bob = if (!LudusMotion.reduced) rememberInfiniteTransition(label = "bob").animateFloat(0f, 1f,
-        infiniteRepeatable(tween(900, easing = com.timpsonlyceum.ludus.core.SwiftEaseInOut), RepeatMode.Reverse), label = "b").value else 0f
-    val s = 0.96f + 0.08f * bob
-    Box(Modifier.graphicsLayer { scaleX = s; scaleY = s }) {
+private fun SSFoodView(food: SSFood, picture: Boolean, cell: Float, paused: Boolean) {
+    // The bob runs only in play (a paused game draws no frames); read in the layer, not composition.
+    val bob = if (!LudusMotion.reduced && !paused) rememberInfiniteTransition(label = "bob").animateFloat(0f, 1f,
+        infiniteRepeatable(tween(900, easing = com.timpsonlyceum.ludus.core.SwiftEaseInOut), RepeatMode.Reverse), label = "b") else null
+    Box(Modifier.graphicsLayer { val s = 0.96f + 0.08f * (bob?.value ?: 0f); scaleX = s; scaleY = s }) {
         if (picture) {
             Box(Modifier.size((cell * 0.96f).dp)
                 .dropShadow(androidx.compose.foundation.shape.CircleShape, Color.Black.opacity(0.25f), 2.dp, y = 2.dp)
