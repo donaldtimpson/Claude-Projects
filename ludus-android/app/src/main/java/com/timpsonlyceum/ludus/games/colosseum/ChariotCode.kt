@@ -877,8 +877,8 @@ private fun CCFlag(s: Float, waving: Boolean, modifier: Modifier) {
     val w = colBreath(waving, 0.6)
     Box(modifier, contentAlignment = Alignment.Center) {
         Box(Modifier.size((s * 0.84f).dp).drawBehind { drawCircle(colorHex(Lu.gold).opacity(0.28f)) })
-        Symbol("laurel.leading", s * 0.42f, colorHex(0x4e8a3a), Modifier.offset((-s * 0.2f).dp, (s * 0.06f).dp), weight = FontWeight.Bold)
-        Symbol("laurel.trailing", s * 0.42f, colorHex(0x4e8a3a), Modifier.offset((s * 0.2f).dp, (s * 0.06f).dp), weight = FontWeight.Bold)
+        Symbol("laurel.leading", s * 0.42f * 0.87f, colorHex(0x4e8a3a), Modifier.offset((-s * 0.2f).dp, (s * 0.06f).dp), weight = FontWeight.Bold)
+        Symbol("laurel.trailing", s * 0.42f * 0.87f, colorHex(0x4e8a3a), Modifier.offset((s * 0.2f).dp, (s * 0.06f).dp), weight = FontWeight.Bold)
         LuText("🏁", sysFont(s * 0.46f), maxLines = 1, modifier = Modifier.graphicsLayer { rotationZ = 4f - 12f * w.value })
     }
 }

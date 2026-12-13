@@ -913,8 +913,8 @@ private fun MEmperor(s: Float, mood: MMood) {
         val lw = s * 0.3f * 0.72f
         Row(Modifier.position(s * 0.5f, s * 0.2f).graphicsLayer { rotationZ = 180f },
             horizontalArrangement = Arrangement.spacedBy((-s * 0.06f).dp)) {
-            Symbol("laurel.leading", s * 0.3f, colorHex(0x4e8a3a), weight = FontWeight.Bold)
-            Symbol("laurel.trailing", s * 0.3f, colorHex(0x4e8a3a), weight = FontWeight.Bold)
+            Symbol("laurel.leading", s * 0.3f * 0.87f, colorHex(0x4e8a3a), weight = FontWeight.Bold)
+            Symbol("laurel.trailing", s * 0.3f * 0.87f, colorHex(0x4e8a3a), weight = FontWeight.Bold)
         }
         @Suppress("UNUSED_VARIABLE") val unused = lw
         PtCanvas(Modifier.size(s.dp)) {
