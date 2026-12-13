@@ -50,9 +50,9 @@ object DrillSymbols {
 
         // Grammar
         "its-vs-its" to DrillGlyphs.characterCursor,         // character.cursor.ibeam
-        "your-youre" to Icons.Filled.TouchApp,                 // you
+        "your-youre" to DrillGlyphs.handPointRight,          // hand.point.right — you
         "there-their-theyre" to Icons.Filled.Signpost,         // there
-        "than-then" to Icons.Filled.Balance,                   // comparison
+        "than-then" to DrillGlyphs.scaleMass,                 // scalemass — comparison
         "affect-effect" to Icons.Filled.AutoFixHigh,
         "who-whom" to Icons.Filled.PersonSearch,
         "fewer-less" to Icons.Filled.Tag,                      // countable

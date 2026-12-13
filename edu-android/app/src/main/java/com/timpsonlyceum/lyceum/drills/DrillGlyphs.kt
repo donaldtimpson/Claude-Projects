@@ -1,5 +1,7 @@
 package com.timpsonlyceum.lyceum.drills
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PanToolAlt
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -95,4 +97,26 @@ internal object DrillGlyphs {
 
     /** character.cursor.ibeam */
     val characterCursor by lazy { glyph("characterCursor", 1.9f, "M2.5,19.5 L7.5,4.5 L12.5,19.5 M4.6,14 H10.4", "M18,4 V20 M15.8,4 H20.2 M15.8,20 H20.2") }
+
+    /** scalemass — comparison */
+    val scaleMass by lazy { glyph("scaleMass", 1.9f, "M9.2,8 A2.8,2.8 0 1,1 14.8,8", "M6.5,8.5 H17.5 L20.5,20 H3.5 Z") }
+
+    /** hand.point.right — Material's pointing hand, turned to point right. */
+    val handPointRight by lazy { rotated("handPointRight", Icons.Filled.PanToolAlt, 90f) }
+
+    private fun rotated(name: String, icon: ImageVector, degrees: Float): ImageVector =
+        ImageVector.Builder(name, 24.dp, 24.dp, icon.viewportWidth, icon.viewportHeight).apply {
+            group(rotate = degrees, pivotX = icon.viewportWidth / 2, pivotY = icon.viewportHeight / 2) {
+                fun copy(g: androidx.compose.ui.graphics.vector.VectorGroup) {
+                    g.forEach { node ->
+                        when (node) {
+                            is androidx.compose.ui.graphics.vector.VectorPath ->
+                                addPath(pathData = node.pathData, pathFillType = node.pathFillType, fill = node.fill ?: SolidColor(Color.Black))
+                            is androidx.compose.ui.graphics.vector.VectorGroup -> copy(node)
+                        }
+                    }
+                }
+                copy(icon.root)
+            }
+        }.build()
 }
