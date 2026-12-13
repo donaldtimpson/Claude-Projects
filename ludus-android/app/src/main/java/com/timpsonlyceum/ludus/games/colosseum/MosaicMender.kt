@@ -1067,6 +1067,8 @@ private fun MBasket(model: MosaicModel) {
                 val rot by animateFloatAsState(if (model.bounced == t) 10f else 0f, swiftSpring(0.3, 0.5), label = "bounce")
                 val sc by animateFloatAsState(if (dragging) 1.15f else 1f, swiftSpring(0.3, 0.7), label = "lift")
                 val fade by animateFloatAsState(if (inGap) 0.25f else 1f, swiftSpring(0.3, 0.6), label = "inGap")
+                val glowState = remember { mutableStateOf(false) }
+                androidx.compose.runtime.SideEffect { glowState.value = glow }
                 Box(
                     Modifier
                         .zIndex(if (dragging) 2f else 1f)
@@ -1099,8 +1101,13 @@ private fun MBasket(model: MosaicModel) {
                             translationX = o.x * density; translationY = o.y * density
                             scaleX = sc; scaleY = sc; alpha = fade
                         }
-                        .dropShadow(RoundedCornerShape((ts * 0.1f).dp), if (glow) colorHex(Lu.gold) else Color.Black.opacity(0.35f),
-                            (if (glow) 12 else 3).dp, y = 2.dp)
+                        .drawBehind {
+                            // The tile's shadow — gold and wide on the right tile shown after a miss.
+                            val k = density
+                            val g = glowState.value
+                            val path = Path().apply { addRoundRect(RoundRect(Rect(Offset.Zero, size), CornerRadius(ts * 0.1f * k))) }
+                            colShadow(path, if (g) colorHex(Lu.gold) else Color.Black.opacity(0.35f), (if (g) 12f else 3f) * k, 0f, 2 * k)
+                        }
                 ) {
                     MTileView(t, ts, model.puzzle.hint)
                 }
