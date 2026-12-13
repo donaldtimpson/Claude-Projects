@@ -489,8 +489,19 @@ fun TrebleStaff(
         if (pos < 4) drawLine(noteColor, Offset(x + gap * 0.62f, y - gap * 0.1f), Offset(x + gap * 0.62f, y - gap * 3.4f), 1.8f)
         else drawLine(noteColor, Offset(x - gap * 0.62f, y + gap * 0.1f), Offset(x - gap * 0.62f, y + gap * 3.4f), 1.8f)
         if (accidental != 0) {
-            drawTextPt(measurer, if (accidental > 0) "♯" else "♭", TextStyle(fontSize = (gap * 2.2f).sp, fontWeight = FontWeight.Bold, color = noteColor),
-                Offset(x - gap * 1.9f, y - (if (accidental < 0) gap * 0.5f else 0f)))
+            // iOS sets a bold system ♯/♭ at gap × 2.2 here; drawn in that glyph's box and place.
+            val f = gap * 2.2f
+            val sharp = accidental > 0
+            val bw = f * (if (sharp) 0.42f else 0.33f)
+            val bh = f * (if (sharp) 0.61f else 0.55f)
+            val cy = if (sharp) y else y - gap * 0.5f - 0.07f * f
+            translate(x - gap * 1.9f - bw / 2, cy - bh / 2) {
+                val dc = drawContext
+                val old = dc.size
+                dc.size = Size(bw, bh)
+                drawAccidental(sharp, noteColor, f / 0.74f)
+                dc.size = old
+            }
         }
     }
 }

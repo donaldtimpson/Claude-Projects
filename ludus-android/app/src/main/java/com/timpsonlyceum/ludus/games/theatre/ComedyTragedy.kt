@@ -86,6 +86,7 @@ import com.timpsonlyceum.ludus.core.drawTextPt
 import com.timpsonlyceum.ludus.core.easeIn
 import com.timpsonlyceum.ludus.core.easeInOut
 import com.timpsonlyceum.ludus.core.easeOut
+import com.timpsonlyceum.ludus.core.fullBleed
 import com.timpsonlyceum.ludus.core.luFont
 import com.timpsonlyceum.ludus.core.luSerif
 import com.timpsonlyceum.ludus.core.opacity
@@ -587,7 +588,7 @@ fun ComedyTragedyView(onClose: () -> Unit) {
                 }
                 Spacer(Modifier.height(6.dp))
             }
-            CTCurtain(model.curtain, Modifier.fillMaxSize())
+            CTCurtain(model.curtain, Modifier.fillMaxSize().fullBleed())
         }
     }
     TheatreSound(playing)
