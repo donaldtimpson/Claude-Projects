@@ -42,6 +42,23 @@ object ApiClient {
 
     private val jsonMedia = "application/json".toMediaType()
 
+    private var connectivity: android.net.ConnectivityManager? = null
+
+    /** Lets requests fail at once with no network, as iOS's URLSession does. */
+    fun init(context: android.content.Context) {
+        connectivity = context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
+    }
+
+    /**
+     * With no network at all, an app's lookups and connects don't fail — they wait
+     * out the connect timeout, leaving a spinner up for twenty seconds. iOS answers
+     * "not connected" immediately (NSURLErrorNotConnectedToInternet); so do we.
+     */
+    private fun requireNetwork() {
+        val cm = connectivity ?: return
+        if (cm.activeNetwork == null) throw java.net.UnknownHostException("The Internet connection appears to be offline.")
+    }
+
     private val refreshLock = Mutex()
     private var refreshInFlight: Deferred<Boolean>? = null
 
@@ -76,6 +93,7 @@ object ApiClient {
         }
         if (auth) TokenStore.accessToken?.let { builder.header("Authorization", "Bearer $it") }
 
+        requireNetwork()
         val response = http.newCall(builder.build()).execute()
         val text = response.body?.string().orEmpty()
         val code = response.code
