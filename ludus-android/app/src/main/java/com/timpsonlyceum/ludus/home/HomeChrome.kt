@@ -114,7 +114,9 @@ internal fun Modifier.plaqueButton(label: String? = null, enabled: Boolean = tru
         .graphicsLayer {
             val k = 1f - 0.03f * p
             scaleX = k; scaleY = k
-            compositingStrategy = CompositingStrategy.Offscreen
+            // Offscreen (for the SrcAtop darkening) clips to the button's bounds, so only while
+            // pressed: at rest an overlay may hang outside it (the album hint over the coin corner).
+            compositingStrategy = if (p > 0f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
         }
         .drawWithContent {
             drawContent()

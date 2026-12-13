@@ -213,7 +213,8 @@ private fun DuelSetup(model: DuelModel, side: DuelSide, wide: Boolean) {
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(if (wide) 14.dp else 10.dp, Alignment.CenterVertically)) {
         if (LudusProfiles.all.size >= 2) {
-            Row(Modifier.height(46.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 2.dp),
+            // SwiftUI's horizontal ScrollView lays its chips from the leading edge (not centred).
+            Row(Modifier.fillMaxWidth().height(46.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 2.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 for (p in LudusProfiles.all) {
                     val on = me.profileID == p.id

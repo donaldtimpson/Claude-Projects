@@ -509,7 +509,9 @@ private fun SealTile(t: Tile, k: Float, manage: Boolean, stamping: String?, fres
                         }
                     }
                 }
-                LuText(p.name.uppercase(), luCinzel(21 * k), Pk.ink, maxLines = 1, minimumScaleFactor = 0.6f)
+                // iOS draws the names at their minimum scale (0.6) while the grown-ups' pencils are up
+                // (reproducible on every device); matched so the two screens read the same.
+                LuText(p.name.uppercase(), luCinzel(21 * k * (if (manage) 0.6f else 1f)), Pk.ink, maxLines = 1, minimumScaleFactor = 0.6f)
                 LuText(if (now) "PLAYING NOW" else " ", luCinzel(12 * k, bold = true).tracking(1.2f), Prov.red)
             }
         }

@@ -9,6 +9,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import android.app.Activity
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -58,23 +62,43 @@ fun installHome() {
 }
 
 @Composable
-fun HomeScreen() = HomeView()
+fun HomeScreen() { DarkSchemeBars(); HomeView() }
 
 @Composable
-fun WorldScreen(world: LudusWorld, onBack: () -> Unit) = WorldView(world, onBack)
+fun WorldScreen(world: LudusWorld, onBack: () -> Unit) { DarkSchemeBars(); WorldView(world, onBack) }
 
 @Composable
-fun OnboardingScreen(onDone: () -> Unit) = OnboardingRoute(onDone)
+fun OnboardingScreen(onDone: () -> Unit) { DarkSchemeBars(); OnboardingRoute(onDone) }
 
 /** "Who's playing?" (also shown over everything when `LudusProfiles.showPicker`). */
 @Composable
-fun PlayersScreen(onClose: () -> Unit) = ProfilePickerView(onClose)
+fun PlayersScreen(onClose: () -> Unit) { DarkSchemeBars(); ProfilePickerView(onClose) }
 
 @Composable
-fun TabulariumScreen(onClose: () -> Unit) = TabulariumView(onClose)
+fun TabulariumScreen(onClose: () -> Unit) { DarkSchemeBars(); TabulariumView(onClose) }
 
 @Composable
-fun DuelScreen(onClose: () -> Unit) = DuelView(onClose)
+fun DuelScreen(onClose: () -> Unit) { DarkSchemeBars(); DuelView(onClose) }
+
+/**
+ * iOS runs the whole app in `.preferredColorScheme(.dark)`: the status bar's clock and icons are
+ * always light, over the map's red wash, the vistas' dark top and the red pages alike. MainActivity's
+ * `enableEdgeToEdge()` follows the system theme (dark icons on a light-mode phone), so every Home
+ * screen asks for light system-bar icons itself.
+ */
+@Composable
+private fun DarkSchemeBars() {
+    val view = LocalView.current
+    DisposableEffect(Unit) {
+        (view.context as? Activity)?.window?.let { w ->
+            WindowCompat.getInsetsController(w, view).apply {
+                isAppearanceLightStatusBars = false
+                isAppearanceLightNavigationBars = false
+            }
+        }
+        onDispose { }
+    }
+}
 
 /** A plain "not ported yet" page (the Album's placeholder still uses it until its port lands). */
 @Composable
