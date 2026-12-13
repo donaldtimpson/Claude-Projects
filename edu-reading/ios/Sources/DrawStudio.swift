@@ -469,7 +469,9 @@ struct GuidedDrawView: View {
                     Spacer(minLength: 4)
                     tray.frame(minHeight: 120)
                 }
-                .padding(.horizontal, 16).padding(.bottom, 12)
+                // In a Play session the session's skip button and dots sit along the
+                // bottom edge; without room for them, skip covered the ✓ (Finished).
+                .padding(.horizontal, 16).padding(.bottom, session == nil ? 12 : 40)
             }
         }
         .overlay(alignment: .topLeading) { BackChevron { dismiss() }.padding(.leading, 10).padding(.top, 6) }
@@ -938,9 +940,27 @@ private struct OptionPreview: View {
             let w = max(xs.max()! - xs.min()!, 0.05), h = max(ys.max()! - ys.min()!, 0.05)
             let k = min(size.width / w, size.height / h) * 0.75
             let ox = size.width / 2 - (xs.min()! + w / 2) * k, oy = size.height / 2 - (ys.min()! + h / 2) * k
+            // Curves through the midpoints, not straight lines between the samples:
+            // a small option (the sun's "oh") is drawn many times bigger here, and
+            // its samples showed as a polygon. Corners (a cat's pointed ear) stay sharp,
+            // since the samples are close together.
+            let at = { (q: CGPoint) in CGPoint(x: ox + q.x * k, y: oy + q.y * k) }
+            let mid = { (a: CGPoint, b: CGPoint) in CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2) }
             var p = Path()
-            p.move(to: CGPoint(x: ox + first.x * k, y: oy + first.y * k))
-            for q in pts.dropFirst() { p.addLine(to: CGPoint(x: ox + q.x * k, y: oy + q.y * k)) }
+            let last = pts[pts.count - 1]
+            if pts.count > 3, hypot(last.x - first.x, last.y - first.y) < 0.001 {
+                // Closed: smooth all the way round, so the join doesn't show.
+                let q = pts.dropLast().map(at)
+                p.move(to: mid(q[0], q[1]))
+                for i in 1..<q.count { p.addQuadCurve(to: mid(q[i], q[(i + 1) % q.count]), control: q[i]) }
+                p.addQuadCurve(to: mid(q[0], q[1]), control: q[0])
+            } else {
+                p.move(to: at(first))
+                for i in pts.indices.dropFirst().dropLast() {
+                    p.addQuadCurve(to: mid(at(pts[i]), at(pts[i + 1])), control: at(pts[i]))
+                }
+                if pts.count > 1 { p.addLine(to: at(last)) }
+            }
             ctx.stroke(p, with: .color(Color(hex: ink)), style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
         }
     }

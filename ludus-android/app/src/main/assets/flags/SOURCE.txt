@@ -1,0 +1,11 @@
+Country flags for the Lighthouse games (Android has no flag emoji; iOS shows Apple's flag emoji).
+
+Source:     google/region-flags, png/<ISO>.png at commit 0e84c211b1aa531d829867aab35bed35822796ff
+            (https://github.com/google/region-flags). Licence: public domain — the flags were
+            downloaded from Wikimedia Commons and checked to be in the public domain or otherwise
+            exempt from copyright (see that repository's COPYING file).
+Updated:    mr.png, kg.png and sy.png replace region-flags' 2017 images with the current designs
+            from Wikimedia Commons (Flag_of_Mauritania.svg, Flag_of_Kyrgyzstan.svg,
+            Flag_of_Syria.svg; public domain), matching the current Apple emoji.
+Processing: resampled to 144 px high (macOS sips). File name = lower-case ISO 3166-1 alpha-2
+            code (xk = Kosovo). Drawn by games/lighthouse/LighthouseKit.kt (LHFlags).

@@ -113,11 +113,12 @@ struct LetterSoundView: View {
                             lineWidth: (isRight || isWrong) ? 4 : 1))
                 .shadow(color: .black.opacity(0.06), radius: 5, y: 3)
                 .scaleEffect(isRight ? 1.08 : 1)
-                .opacity(out && !isWrong ? 0.3 : (armed ? 1 : 0.6))
                 .offset(x: isWrong ? -7 : 0)
         }
         .buttonStyle(.plain)
         .disabled(!armed || out || right != nil)
+        // On the button, not inside its label: see QuizView.choice.
+        .opacity(out && !isWrong ? 0.3 : (armed ? 1 : 0.6))
         .accessibilityLabel("Letter \(l.lower)")
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: armed)
     }
@@ -134,6 +135,8 @@ struct LetterSoundView: View {
             session?.scored()
             later(0.35) { Voice.shared.phoneme(c.phoneme(of: l)) }
             later(1.6) {
+                // That was the step's last: the session moves on, so no next question.
+                guard session?.finished != true else { return }
                 withAnimation(.easeInOut(duration: 0.25)) { right = nil; deal() }
             }
         } else {
