@@ -1270,8 +1270,10 @@ private fun CRTeamPick(model: CircusModel) {
                             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             CRMiniChariot(t.hex, Modifier.size(70.dp, 44.dp))
-                            LuText(t.name, luSerif(22f, FontWeight.Black), colorHex(t.ink))
-                            LuText(t.latin, luFont(12f, Heavy).tracking(1.5f), colorHex(t.ink).opacity(0.8f))
+                            // (The card's shadow falls on its words too, as SwiftUI's `.shadow` on the label does.)
+                            val dd = LocalDensity.current.density
+                            LuText(t.name, luSerif(22f, FontWeight.Black).shadow(Color.Black.opacity(0.35f), 4f, 0f, 3f, dd), colorHex(t.ink))
+                            LuText(t.latin, luFont(12f, Heavy).tracking(1.5f).shadow(Color.Black.opacity(0.35f), 4f, 0f, 3f, dd), colorHex(t.ink).opacity(0.8f))
                         }
                     }
                 }
