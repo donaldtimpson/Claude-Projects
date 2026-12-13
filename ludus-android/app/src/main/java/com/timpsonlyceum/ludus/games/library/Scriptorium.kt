@@ -1215,7 +1215,7 @@ private fun SoundBoxes(model: ScriptModel, rootRef: Array<androidx.compose.ui.la
 @Composable
 private fun LessonCard(lesson: SCLesson) {
     Column(
-        Modifier.widthIn(max = 380.dp).parchment(14f).padding(horizontal = 16.dp, vertical = 14.dp),
+        Modifier.widthIn(max = 380.dp).fillMaxWidth().parchment(14f).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -801,7 +801,7 @@ private fun CardZoom(card: AlbumCard, look: CardLook, onClose: () -> Unit) {
     BackHandler { onClose() }
     Box(Modifier.fillMaxSize().background(Color.Black.opacity(0.75f)).clickable(remember { MutableInteractionSource() }, null, onClick = onClose),
         contentAlignment = Alignment.Center) {
-        Column(Modifier.widthIn(max = 520.dp), verticalArrangement = Arrangement.spacedBy(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.widthIn(max = 520.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             AlbumCardView(card, look, Modifier.graphicsLayer { rotationY = 70f * (1 - shown.value); cameraDistance = 14 * density }, width = 220f)
             LuText(card.fact, luGaramond(20f, semibold = true), Fr.parchment, Modifier.padding(horizontal = 30.dp), align = TextAlign.Center)
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -852,7 +852,7 @@ fun AlbumWelcomeCard(onOpen: () -> Unit, onClose: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color.Black.opacity(0.6f)).clickable(remember { MutableInteractionSource() }, null) {},
         contentAlignment = Alignment.Center) {
         Column(
-            Modifier.padding(24.dp).widthIn(max = 360.dp)
+            Modifier.padding(24.dp).widthIn(max = 360.dp).fillMaxWidth()
                 .drawBehind {
                     val r = CornerRadius(20.dp.toPx())
                     drawRoundRect(Fr.parchment, cornerRadius = r)

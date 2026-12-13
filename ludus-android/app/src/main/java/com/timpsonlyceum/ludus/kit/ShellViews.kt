@@ -725,7 +725,8 @@ fun CountdownView(n: Int, beat: Int = 0, onClose: () -> Unit, onHelp: () -> Unit
             targetState = n,
             transitionSpec = {
                 (fadeIn(swiftSpring(0.3, 0.6)) + androidx.compose.animation.scaleIn(swiftSpring(0.3, 0.6), 1.8f)) togetherWith
-                    (fadeOut(swiftSpring(0.3, 0.6)) + androidx.compose.animation.scaleOut(swiftSpring(0.3, 0.6), 1.8f))
+                    (fadeOut(swiftSpring(0.3, 0.6)) + androidx.compose.animation.scaleOut(swiftSpring(0.3, 0.6), 1.8f)) using
+                    androidx.compose.animation.SizeTransform(clip = false)   // "1" → "Go!": never cut the wider word mid-grow
             },
             label = "countdown",
         ) { v ->
@@ -795,7 +796,7 @@ fun LaurelMoment(spec: GameSpec, medal: Medal, goal: GameGoal, maxWidth: Float, 
         Column(
             Modifier
                 .padding(horizontal = 16.dp)
-                .widthIn(max = maxWidth.dp)
+                .widthIn(max = maxWidth.dp).fillMaxWidth()   // SwiftUI .frame(maxWidth:) fills up to it
                 .shellPanel()
                 .padding(vertical = 20.dp, horizontal = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -997,7 +998,7 @@ fun ArcadeOverView(
         Column(
             Modifier
                 .padding(horizontal = 16.dp)
-                .widthIn(max = maxWidth.dp)
+                .widthIn(max = maxWidth.dp).fillMaxWidth()   // SwiftUI .frame(maxWidth:) fills up to it
                 .shellPanel()
                 .padding(vertical = 22.dp, horizontal = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -1070,7 +1071,7 @@ fun ArcadePauseView(spec: GameSpec, model: ArcadeModel, maxWidth: Float, speakHo
         Column(
             Modifier
                 .padding(horizontal = 16.dp)
-                .widthIn(max = maxWidth.dp)
+                .widthIn(max = maxWidth.dp).fillMaxWidth()   // SwiftUI .frame(maxWidth:) fills up to it
                 .shellPanel()
                 .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp),
