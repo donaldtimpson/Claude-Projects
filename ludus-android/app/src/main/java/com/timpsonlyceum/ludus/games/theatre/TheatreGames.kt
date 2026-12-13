@@ -8,7 +8,7 @@ import com.timpsonlyceum.ludus.games.GameScreen
 // the "not ported yet" placeholder (games/GameRegistry.kt).
 val theatreGames: Map<GameID, GameScreen> = mapOf(
     GameID.echoCave to { onClose -> EchoCaveView(onClose) },
-    // TODO: GameID.galleyDrum to { onClose -> GalleyDrumView(onClose) },
+    GameID.galleyDrum to { onClose -> GalleyDrumView(onClose) },
     // TODO: GameID.maestroMouse to { onClose -> MaestroMouseView(onClose) },
     // TODO: GameID.pianoMouse to { onClose -> PianoMouseView(onClose) },
     // TODO: GameID.comedyTragedy to { onClose -> ComedyTragedyView(onClose) },

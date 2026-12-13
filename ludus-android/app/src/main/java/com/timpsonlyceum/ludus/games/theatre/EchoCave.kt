@@ -583,7 +583,7 @@ private fun ECCave() {
     PtCanvas(Modifier.fillMaxSize()) { s ->
         val w = s.width
         val h = s.height
-        drawRect(thtRadial(listOf(colorHex(0x2a3a7a), colorHex(0x141a40), colorHex(0x080a1c)), Offset(w * 0.5f, h * 0.45f), 20f, h * 0.7f))
+        drawRect(thtRadial(listOf(colorHex(0x2a3a7a), colorHex(0x141a40), colorHex(0x080a1c)), Offset(w * 0.5f, h * 0.45f), 20f, h * 0.7f), Offset.Zero, s)
         // Stalactites
         val tips = listOf(Triple(0.04f, 0.1f, 0.16f), Triple(0.14f, 0.06f, 0.24f), Triple(0.27f, 0.08f, 0.13f), Triple(0.38f, 0.05f, 0.19f),
             Triple(0.52f, 0.07f, 0.1f), Triple(0.63f, 0.06f, 0.21f), Triple(0.75f, 0.09f, 0.14f), Triple(0.86f, 0.05f, 0.26f), Triple(0.96f, 0.08f, 0.12f))
