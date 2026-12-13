@@ -891,7 +891,7 @@ fun EmptySlotView(card: AlbumCard, width: Float = 84f, showArt: Boolean = true, 
             val pad = Modifier.fillMaxSize().padding(start = (width * 0.16f).dp, end = (width * 0.16f).dp, top = (width * 0.16f).dp,
                 bottom = (width * 0.36f).dp)
             // A wonder's amber glow survives iOS's colorMultiply (the shadow is outside it): a silhouette that glows.
-            if (card.art.startsWith("w:")) BoxWithConstraints(pad.graphicsLayer { alpha = 0.5f }, contentAlignment = Alignment.Center) {
+            if (card.art.startsWith("w:")) BoxWithConstraints(pad, contentAlignment = Alignment.Center) {
                 WonderArt(card.art.drop(2), Modifier.size((min(maxWidth.value, maxHeight.value) * 0.84f).dp), glowOnly = true)
             }
             CardArt(card.art, pad.colorMultiply(Color.Black).graphicsLayer { alpha = 0.5f })

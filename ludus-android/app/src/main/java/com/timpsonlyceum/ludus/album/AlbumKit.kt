@@ -343,6 +343,7 @@ private fun Purse(img: String, v: Int) {
 
 /** The red-and-gold fresco frame around a cover (`.albumFrame(radius:)`): wrap the content. */
 @Composable
+// (iOS's `.frame(height: h).albumFrame()` pads 6 OUTSIDE the h-tall content: callers pass h + 12.)
 fun AlbumFrame(modifier: Modifier = Modifier, radius: Float = 8f, content: @Composable () -> Unit) {
     Box(
         modifier

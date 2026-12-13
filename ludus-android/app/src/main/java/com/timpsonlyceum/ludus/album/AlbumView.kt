@@ -674,7 +674,7 @@ private fun AlbumPageView(book: AlbumBook, page: AlbumPage, onBack: () -> Unit, 
         val shown = wing?.furnished(gilded.toDouble() / max(1, cards.size))?.size ?: 0
         val all = wing?.furnishings?.size ?: 0
         Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            AlbumFrame(Modifier.fillMaxWidth().height(height.dp)) {
+            AlbumFrame(Modifier.fillMaxWidth().height((height + 12).dp)) {
                 PageCover(page, gilded, cards.size, WingState(owned = emptySet(), poke = poke, onTap = { id ->
                     val item = wing?.furnishings?.firstOrNull { it.id == id } ?: return@WingState
                     Sfx.play(SfxKind.tick)
