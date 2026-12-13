@@ -1,5 +1,8 @@
 package com.timpsonlyceum.ludus.album
 
+import androidx.compose.ui.unit.Density
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
@@ -576,13 +579,31 @@ private fun GrownUpSheet(onDismiss: () -> Unit, content: @Composable (dismiss: (
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = up.value }.background(Color.Black.opacity(0.4f))
             .clickable(remember { MutableInteractionSource() }, null) { dismiss() })
         val top = with(LocalDensity.current) { WindowInsets.safeDrawing.getTop(this).toDp() }
-        Box(
-            Modifier.fillMaxSize().padding(top = maxOf(top, 24.dp) + 10.dp)
-                .graphicsLayer { translationY = (1 - up.value) * size.height }
-                .clip(RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp))
-                .background(Fr.parchment)
-                .clickable(remember { MutableInteractionSource() }, null) {},
-        ) { content(::dismiss) }
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            // A regular-width screen (a tablet): SwiftUI's `.sheet` is a form sheet — a card of about
+            // 580 × 660 pt centred on the screen (measured on the iPad Pro 11" simulator), not a
+            // full-width sheet from the top. It slides up from below the screen all the same.
+            // The form sheet is presented by the system in real points, outside LudusStage's scaled
+            // stage: test the real screen, and size the card in stage points (÷ the stage's scale).
+            val cfg = LocalConfiguration.current
+            val form = cfg.screenWidthDp >= 700 && cfg.screenHeightDp >= 700
+            val k = if (maxWidth.value > 0f) cfg.screenWidthDp / maxWidth.value else 1f
+            val screenH = constraints.maxHeight.toFloat()
+            Box(
+                (if (form) Modifier.align(Alignment.Center).size(minOf(580.dp / k, maxWidth - 20.dp), minOf(660.dp / k, maxHeight - 40.dp))
+                else Modifier.fillMaxSize().padding(top = maxOf(top, 24.dp) + 10.dp))
+                    .graphicsLayer { translationY = (1 - up.value) * (if (form) screenH else size.height) }
+                    .clip(if (form) RoundedCornerShape(26.dp) else RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp))
+                    .background(Fr.parchment)
+                    .clickable(remember { MutableInteractionSource() }, null) {},
+            ) {
+                // …and its contents are laid out in real points too (UIKit's sheet isn't scaled).
+                if (form) {
+                    val d = LocalDensity.current
+                    CompositionLocalProvider(LocalDensity provides Density(d.density / k, d.fontScale)) { content(::dismiss) }
+                } else content(::dismiss)
+            }
+        }
     }
 }
 

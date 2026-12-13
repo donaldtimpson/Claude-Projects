@@ -29,6 +29,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -345,11 +348,18 @@ internal fun NameField(
     onboarding: Boolean = true, requester: FocusRequester? = null,
 ) {
     val style = luCinzel(if (onboarding) 26f else 22f).copy(color = Prov.ink, textAlign = TextAlign.Center)
+    // iOS (a centred UITextField with a prompt): while empty, the caret sits at the START of the
+    // centred placeholder, not in the middle of it. The empty field is laid out from the left,
+    // inset by the placeholder's own left edge; the first letter re-centres, as on iOS.
+    val measurer = rememberTextMeasurer()
+    val promptW = remember(prompt, style) { measurer.measure(prompt, style, maxLines = 1, softWrap = false).size.width }
+    var boxW by remember { mutableIntStateOf(0) }
+    val empty = value.isEmpty()
     BasicTextField(
         value = value,
         onValueChange = onChange,
         singleLine = true,
-        textStyle = style,
+        textStyle = if (empty) style.copy(textAlign = TextAlign.Start) else style,
         cursorBrush = SolidColor(colorHex(0x2f6fd0)),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, autoCorrectEnabled = false, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { onDone() }),
@@ -372,9 +382,12 @@ internal fun NameField(
             }
             .padding(horizontal = 14.dp),
         decorationBox = { inner ->
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                if (value.isEmpty()) LuText(prompt, style, Prov.ink.opacity(0.35f), align = TextAlign.Center, maxLines = 1)
-                inner()
+            Box(Modifier.fillMaxSize().onSizeChanged { boxW = it.width }, contentAlignment = Alignment.Center) {
+                if (empty) {
+                    LuText(prompt, style, Prov.ink.opacity(0.35f), align = TextAlign.Center, maxLines = 1)
+                    val inset = with(LocalDensity.current) { ((boxW - promptW) / 2).coerceAtLeast(0).toDp() }
+                    Box(Modifier.fillMaxSize().padding(start = inset), contentAlignment = Alignment.CenterStart) { inner() }
+                } else inner()
             }
         },
     )

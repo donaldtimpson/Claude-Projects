@@ -109,6 +109,11 @@ private fun variable(res: Int, weights: List<Int>, bump: Int, vararg extra: Font
 // tuned to take the same room and colour on the page.
 private const val roundedScale = 1.03f
 private const val serifScale = 1.04f
+// …except at Black (900), where New York and Source Serif already take the same room: measured on
+// iOS captures, "Where's Leo? Tap his helmet!" (22) is 335 pt wide on iOS and 334.8 in Source
+// Serif Black at 1.00; "Silver laurel!" (32) 215 × 24.7 pt on iOS vs 221 × 25.5 at 1.04. At 1.04 the
+// Black lines ran ~3 % wide, and tight ones wrapped where iOS doesn't ("You won Minerva's / Owl!").
+private const val serifBlackScale = 1.0f
 
 /** SF Pro Rounded's stand-in (Nunito, weights nudged +60 on its 200–1000 axis). */
 val NunitoFamily: FontFamily by lazy { variable(R.font.nunito, listOf(400, 500, 600, 700, 800, 900), 60) }
@@ -133,7 +138,8 @@ fun luFont(size: Float, weight: FontWeight = FontWeight.Black): TextStyle =
 
 /** Chiseled serif — the imperial branding voice (titles, banners). */
 fun luSerif(size: Float, weight: FontWeight = Heavy): TextStyle =
-    TextStyle(fontFamily = SerifFamily, fontWeight = weight, fontSize = (size * serifScale).sp,
+    TextStyle(fontFamily = SerifFamily, fontWeight = weight,
+        fontSize = (size * (if (weight >= FontWeight.Black) serifBlackScale else serifScale)).sp,
         lineHeight = (size * 1.2f).sp, lineHeightStyle = luLine)
 
 /** The home map's inscription voice: bundled Cinzel at a fixed size. */
