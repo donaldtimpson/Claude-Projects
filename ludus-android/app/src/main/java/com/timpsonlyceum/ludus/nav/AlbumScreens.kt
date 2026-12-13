@@ -1,16 +1,53 @@
 package com.timpsonlyceum.ludus.nav
 
+import android.app.Activity
+import android.app.Application
+import android.os.Bundle
 import androidx.compose.runtime.Composable
+import com.timpsonlyceum.ludus.album.Album
+import com.timpsonlyceum.ludus.album.AlbumCheck
+import com.timpsonlyceum.ludus.album.AlbumView
+import com.timpsonlyceum.ludus.album.EconomyGoalView
+import com.timpsonlyceum.ludus.album.GrownUpPIN
+import com.timpsonlyceum.ludus.core.Ludus
+import com.timpsonlyceum.ludus.core.LudusDebug
+import com.timpsonlyceum.ludus.kit.ArcadeHooks
 
-// MARK: - PLACEHOLDERS owned by the Album port (Album + Prizes). Replace the bodies with the real
-// port; keep the signatures (LudusNav and MainActivity call them).
+// MARK: - The Album port's entry points (Album + Prizes; the code lives in album/).
+
+private var installed = false
+private var seeded = false
 
 /**
  * Called once at launch (MainActivity), after the player's save is chosen: the Album's start-up
- * work — `Album.migrateAll()`, the prizes-PIN reset, the DEBUG album seeds (LUDUS_ALBUM, …) and
- * `ArcadeHooks.goalView = { result -> EconomyGoalView() }` (the game-over card's saving goal).
+ * work (LudusApp.swift's init) — the prizes-PIN reset, the DEBUG old-villa demo, `Album.migrateAll()`,
+ * `ArcadeHooks.goalView = { EconomyGoalView() }` (the game-over card's saving goal), the Album
+ * self-check, and the DEBUG album seeds (LUDUS_ALBUM, LUDUS_GIFT).
  */
-fun installAlbum() {}
+fun installAlbum() {
+    GrownUpPIN.honourSettingsReset()    // Settings → Apps → Ludus → Additional settings → "Reset prizes PIN"
+    if (!installed) {
+        installed = true
+        // …and on every return to the app (iOS: scenePhase .active)
+        (Ludus.context as? Application)?.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
+            override fun onActivityStarted(activity: Activity) = GrownUpPIN.honourSettingsReset()
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
+            override fun onActivityResumed(activity: Activity) {}
+            override fun onActivityPaused(activity: Activity) {}
+            override fun onActivityStopped(activity: Activity) {}
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+            override fun onActivityDestroyed(activity: Activity) {}
+        })
+    }
+    if (LudusDebug.has("LUDUS_MIGRATE_DEMO")) AlbumCheck.seedOldVilla()
+    Album.migrateAll()                  // once per player: the Villa becomes the Album (economy v2)
+    // The game-over card's goal: what the child is saving for, as a picture and a fill bar.
+    ArcadeHooks.goalView = { _ -> EconomyGoalView() }
+    if (LudusDebug.has("LUDUS_SELFCHECK")) AlbumCheck.run()
+    // LUDUS_ALBUM=empty|starter|half|full|tarnish sets the album (once per launch)
+    val m = LudusDebug.env("LUDUS_ALBUM")
+    if (m != null && !seeded) { seeded = true; AlbumCheck.seed(m) }
+}
 
 @Composable
-fun AlbumScreen(onClose: () -> Unit) = PlaceholderScreen("Album", onClose)
+fun AlbumScreen(onClose: () -> Unit) = AlbumView(onClose)
