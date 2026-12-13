@@ -634,18 +634,19 @@ private fun CTSeeStrip(item: CTItem) {
     val names = listOf("C", "C sharp", "D", "E flat", "E", "F", "F sharp", "G", "A flat", "A", "B flat", "B")
     Column(
         Modifier
+            .fillMaxWidth()
             .semantics { contentDescription = "The notes: " + item.events.map { it.midi }.sorted().joinToString(", ") { names[pitchClass(it)] } }
             .drawBehind { drawRoundRect(Color.Black.opacity(0.4f), cornerRadius = CornerRadius(12.dp.toPx())) }
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             for ((i, g) in groups.withIndex()) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.weight(1f, fill = false)) {
+                    modifier = Modifier.weight(1f)) {
                     if (groups.size > 1) LuText("${i + 1}", luFont(14f), colorHex(Lu.ink))
-                    CTKeys(ctChordShape(item, g), g.minOfOrNull { it.midi }, Modifier.widthIn(min = 150.dp).height(54.dp))
+                    CTKeys(ctChordShape(item, g), g.minOfOrNull { it.midi }, Modifier.fillMaxWidth().widthIn(min = 150.dp).height(54.dp))
                 }
             }
         }
@@ -1002,7 +1003,7 @@ private fun CTPeg() {
     PtCanvas(Modifier.size(12.dp)) { s ->
         // (its little shadow, radius 1, y 1: a soft disc just below)
         drawCircle(Color.Black.opacity(0.3f), s.width / 2 + 0.5f, Offset(s.width / 2, s.height / 2 + 1))
-        drawCircle(thtRadial(listOf(colorHex(0xf0c870), colorHex(0x7a5418)), Offset(s.width * 0.35f, s.height * 0.35f), 0f, 7f), s.width / 2)
+        drawCircle(thtRadial(listOf(colorHex(0xf0c870), colorHex(0x7a5418)), Offset(s.width * 0.35f, s.height * 0.35f), 0f, 7f), s.width / 2, Offset(s.width / 2, s.height / 2))
     }
 }
 
