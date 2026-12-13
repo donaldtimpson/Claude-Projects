@@ -32,10 +32,15 @@ struct CourseTestView: View {
             } else {
                 switch phase {
                 case .running:
-                    QuizView(questions: questions) { s, t, answers in
-                        score = ScorePair(score: s, total: t)
-                        phase = .done
-                        record(score: s, total: t, answers: answers)
+                    // Top-aligned and inset like the lecture quiz; bare, the card sat
+                    // mid-screen and ran to the screen edges.
+                    ScrollView {
+                        QuizView(questions: questions) { s, t, answers in
+                            score = ScorePair(score: s, total: t)
+                            phase = .done
+                            record(score: s, total: t, answers: answers)
+                        }
+                        .padding()
                     }
                 default:
                     ScrollView { summary }

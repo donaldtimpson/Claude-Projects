@@ -495,7 +495,7 @@ fun CategoryScreen(slug: String, name: String, onOpenCourse: (String) -> Unit, o
                 Text("No courses in this category yet.", style = serif(16).copy(color = Theme.inkSoft))
             }
             else -> Column(Modifier.fillMaxSize().background(Theme.page).verticalScroll(rememberScrollState())) {
-                CoverHero(imageUrl = AppConfig.assetUrl("/categories/$slug.png"), overlap = 0.dp) {
+                CoverHero(imageUrl = AppConfig.categoryImage(slug), overlap = 0.dp) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         GiltEyebrow("Category")
                         Text(name, style = serif(30, FontWeight.Bold).copy(color = Leather.onLeather, lineHeight = 34.sp))

@@ -79,7 +79,7 @@ struct CategoryRow: View {
     var highlight: String? = nil
     var body: some View {
         HStack(spacing: 12) {
-            AsyncImage(url: AppConfig.assetURL("/categories/\(category.slug).png")) { image in
+            AsyncImage(url: AppConfig.categoryImageURL(category.slug)) { image in
                 image.resizable().aspectRatio(contentMode: .fill)
             } placeholder: {
                 Rectangle().fill(Theme.tint)
@@ -149,7 +149,10 @@ struct LectureRow: View {
                         .font(.ui(12.5)).monospacedDigit().foregroundStyle(Theme.inkSoft)
                 }
             }
-            Spacer(minLength: 0)
+            // Fill the row rather than share it with a Spacer: an HStack offers a
+            // wrapping title only half the free width when a Spacer sits beside it,
+            // so long titles wrapped early and truncated with room to spare.
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .codexRow()
         .accessibilityIdentifier("lectureRow")

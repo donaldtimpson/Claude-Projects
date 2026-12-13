@@ -6,6 +6,7 @@ enum TokenStore {
     private static let service = "com.timpsonlyceum.Lyceum"
     private static let accessKey = "accessToken"
     private static let refreshKey = "refreshToken"
+    private static let userKey = "sessionUser"
 
     static var accessToken: String? { read(accessKey) }
     static var refreshToken: String? { read(refreshKey) }
@@ -18,6 +19,19 @@ enum TokenStore {
     static func clear() {
         delete(accessKey)
         delete(refreshKey)
+        delete(userKey)
+    }
+
+    // The last user /me (or sign-in) confirmed for these tokens. Opening the app with
+    // no connection can't ask /me, and treating that as "signed out" hid Review and
+    // Mark as watched (and their offline queue) from a student who never signed out.
+    static var user: AuthUser? {
+        get { read(userKey).flatMap { try? JSONDecoder().decode(AuthUser.self, from: Data($0.utf8)) } }
+        set {
+            guard let newValue, let data = try? JSONEncoder().encode(newValue),
+                  let text = String(data: data, encoding: .utf8) else { return }
+            write(userKey, text)
+        }
     }
 
     private static func baseQuery(_ key: String) -> [String: Any] {

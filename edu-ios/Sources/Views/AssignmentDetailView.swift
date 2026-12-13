@@ -18,6 +18,7 @@ struct AssignmentDetailView: View {
     let route: AssignmentRoute
 
     @EnvironmentObject private var auth: AuthViewModel
+    @EnvironmentObject private var router: Router
     @State private var assignment: AssignmentItem
     @State private var urlText: String = ""
     @State private var submitting = false
@@ -52,7 +53,10 @@ struct AssignmentDetailView: View {
             NavigationStack {
                 DrillRunnerView(slug: drill.id)
             }
+            // The cover hides the root's toast; a badge earned by this drill shows here.
+            .overlay(alignment: .top) { CelebrationToast() }
         }
+        .onChange(of: router.linkCount) { activeDrill = nil }
     }
 
     // MARK: - Header (shared)

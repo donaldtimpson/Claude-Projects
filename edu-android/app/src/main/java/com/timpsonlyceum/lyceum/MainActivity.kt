@@ -20,6 +20,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         TokenStore.init(applicationContext)
+        // Debug builds expose their WebViews (player, notes) to chrome://inspect.
+        if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+            android.webkit.WebView.setWebContentsDebuggingEnabled(true)
+        }
         com.timpsonlyceum.lyceum.ui.theme.ThemeState.init(applicationContext)
         // The offline write queue registers a reconnect flush here and replays any
         // writes stranded from a previous offline session on app start (below).

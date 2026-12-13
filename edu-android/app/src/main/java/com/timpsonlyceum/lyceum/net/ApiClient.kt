@@ -130,14 +130,18 @@ object ApiClient {
             val code = resp.code
             resp.close()
             if (code !in 200..299) {
-                TokenStore.clear()
+                // Only the server turning the refresh token down ends the session. A
+                // 5xx (or a captive portal) is not a verdict on the token.
+                if (code in 400..499) TokenStore.clear()
                 return false
             }
             val pair = json.decodeFromString(TokenPair.serializer(), text)
             TokenStore.save(pair.accessToken, pair.refreshToken)
             true
         } catch (e: Exception) {
-            TokenStore.clear()
+            // No answer at all (offline, a network still coming up after airplane
+            // mode, a timeout): keep the tokens and try again next time. Clearing here
+            // signed the student out the moment connectivity flickered.
             false
         }
     }

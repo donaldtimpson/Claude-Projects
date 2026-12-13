@@ -375,9 +375,7 @@ struct ScholarProfileView: View {
                             SectionTitle("Achievements")
                             let earned = badges.filter { $0.unlocked && $0.tier != "omniscient" }
                             Codex {
-                                NavigationLink {
-                                    AchievementsView(badges: badges)
-                                } label: {
+                                NavigationLink(value: AchievementsRoute(badges: badges)) {
                                     LinkRow(icon: "rosette",
                                             title: "\(earned.count) of \(badges.filter { $0.tier != "omniscient" }.count) earned",
                                             subtitle: "See every achievement")

@@ -9,6 +9,7 @@ struct DrillCategoryRoute: Hashable {
 
 struct DrillsView: View {
     @EnvironmentObject private var auth: AuthViewModel
+    @EnvironmentObject private var router: Router
     @State private var active: ActiveDrill?
     @State private var query = ""
     @State private var acedRefresh = false   // bumped after /me/lessons load to re-render the ✦
@@ -53,7 +54,10 @@ struct DrillsView: View {
             NavigationStack {
                 DrillRunnerView(slug: drill.id)
             }
+            // The cover hides the root's toast; a badge earned by this drill shows here.
+            .overlay(alignment: .top) { CelebrationToast() }
         }
+        .onChange(of: router.linkCount) { active = nil }
     }
 
     // Server-derived ✦: fetch the user's aced lesson slugs and merge them into
