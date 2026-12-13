@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.requiredHeightIn
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -438,8 +439,15 @@ private class BakeryModel : ArcadeModel(GameID.bakery.rawValue) {
 
     private var resuming = false
 
+    companion object { @Volatile private var selfTested = false }
+
     override fun onBegin() {
-        if (LudusDebug.has("LUDUS_SELFCHECK") || LudusDebug.has("LUDUS_SELFTEST")) selfTest()
+        // 35,000 brute-checked steps take seconds: on Android that blocks input long enough for an ANR,
+        // so the sweep runs once, on a throwaway model, off the main thread (iOS runs it inline).
+        if ((LudusDebug.has("LUDUS_SELFCHECK") || LudusDebug.has("LUDUS_SELFTEST")) && !selfTested) {
+            selfTested = true
+            Thread { BakeryModel().selfTest() }.start()
+        }
         // A resumed run keeps its cooling rack; a fresh run (or a laurel's "Keep going") starts empty.
         if (!resuming) bakes = emptyList()
         resuming = false
@@ -915,7 +923,9 @@ private fun BKRecipeCard(model: BakeryModel, modifier: Modifier) {
             if (t.picture) BKAmountPicture(t.target, ing.color)
         }
         Spacer(Modifier.weight(1f))
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        // Never squeezed: when a two-line step and its picture fill the card, SwiftUI lets this row
+        // overflow at its own height (nothing in it can shrink); Compose would crush the speaker to a dot.
+        Row(Modifier.fillMaxWidth().requiredHeightIn(min = 34.dp), verticalAlignment = Alignment.CenterVertically) {
             val b = t.budget
             if (b != null && t.kind == BKTask.Kind.scoop && model.stage == BakeryModel.Stage.working) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {

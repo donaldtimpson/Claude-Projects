@@ -823,9 +823,17 @@ private fun Tray(model: PorcusModel, pigFrame: Array<Rect>, setHover: (Boolean) 
                     }
                 }
             } else {
+                // SwiftUI's HStack gives each stack an equal share but never less than its minWidth:
+                // the bill keeps its 110 pt and the coins share the rest (equal weights squeezed
+                // the bill to a fifth and pushed it out past the tray's edge).
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val total = maxWidth.value - 8f * (t.tray.size - 1)
+                val bills = t.tray.count { it.isBill }
+                val billW = if (bills > 0) kotlin.math.max(110f, total / t.tray.size) else 0f
+                val coinW = (total - billW * bills) / kotlin.math.max(1, t.tray.size - bills)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
                     for (k in t.tray) {
-                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        Box(Modifier.width((if (k.isBill) billW else coinW).dp), contentAlignment = Alignment.Center) {
                             Box(Modifier.widthIn(min = if (k.isBill) 110.dp else 52.dp).heightIn(min = 64.dp), contentAlignment = Alignment.Center) {
                                 if (!k.isBill) {
                                     for (i in 0 until 3) USMoneyView(k, 58f, false, Modifier.offset(y = ((3 - i) * 3).dp).graphicsLayer { alpha = 0.9f })
@@ -841,6 +849,7 @@ private fun Tray(model: PorcusModel, pigFrame: Array<Rect>, setHover: (Boolean) 
                             }
                         }
                     }
+                }
                 }
             }
         }
