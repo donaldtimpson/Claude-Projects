@@ -205,8 +205,8 @@ fun QuizScreen() {
                                 .background(Skin.live.card),
                             contentAlignment = Alignment.Center,
                         ) {
-                            // SF speaker.wave.3.fill at 40pt stands 38pt tall; VolumeUp's glyph is 0.7 of its box.
-                            Icon(Icons.AutoMirrored.Rounded.VolumeUp, null, tint = accent, modifier = Modifier.size(54.dp))
+                            // SF speaker.wave.3.fill at 40pt: three waves (VolumeUp has two).
+                            com.timpson.sounditout.ui.SpeakerWave3(accent, Modifier.size(66.dp, 56.dp), scale = 1.12f)
                         }
                     }
                 }
