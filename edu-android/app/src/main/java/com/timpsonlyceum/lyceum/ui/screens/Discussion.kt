@@ -1,0 +1,456 @@
+package com.timpsonlyceum.lyceum.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.PanTool
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.timpsonlyceum.lyceum.model.CommentItem
+import com.timpsonlyceum.lyceum.ui.components.SecondaryButton
+import com.timpsonlyceum.lyceum.ui.components.SignInPrompt
+import com.timpsonlyceum.lyceum.ui.theme.Theme
+import com.timpsonlyceum.lyceum.ui.theme.lyceumCard
+import com.timpsonlyceum.lyceum.ui.theme.serif
+import com.timpsonlyceum.lyceum.ui.theme.ui
+import kotlinx.coroutines.launch
+import java.time.Duration
+import java.time.Instant
+
+/**
+ * Lecture discussion — iOS `CommentsView.swift` and the dialogs in `LectureView`.
+ * Off in release on both platforms (Guideline 1.2: a content filter and agreed
+ * terms first); a debug build turns it on with [com.timpsonlyceum.lyceum.net.DebugOverrides].
+ */
+
+/** "2h ago" from the API's ISO-8601 createdAt — iOS `RelativeDateTimeFormatter`, abbreviated, en_US. */
+fun relativeTime(iso: String): String {
+    val then = runCatching { Instant.parse(iso) }.getOrNull() ?: return ""
+    val s = Duration.between(then, Instant.now()).seconds
+    val past = s >= 0
+    val a = kotlin.math.abs(s)
+    val (n, unit) = when {
+        a < 60 -> a to "s"
+        a < 3600 -> a / 60 to "m"
+        a < 86_400 -> a / 3600 to "h"
+        a < 7 * 86_400 -> a / 86_400 to "d"
+        a < 30 * 86_400 -> a / (7 * 86_400) to "w"
+        a < 365 * 86_400 -> a / (30 * 86_400) to "mo"
+        else -> a / (365 * 86_400) to "y"
+    }
+    return if (past) "$n$unit ago" else "in $n$unit"
+}
+
+/** Total non-deleted comments across both levels — the "Discussion (N)" label. */
+fun liveCommentCount(comments: List<CommentItem>): Int =
+    comments.sumOf { c -> (if (c.deleted) 0 else 1) + c.replies.count { !it.deleted } }
+
+/** The Discussion segment body: a compose affordance (or sign-in nudge) and the thread. */
+@Composable
+internal fun DiscussionSection(
+    comments: List<CommentItem>,
+    signedIn: Boolean,
+    currentUserId: String?,
+    onSignIn: () -> Unit,
+    onAdd: () -> Unit,
+    onReply: (CommentItem) -> Unit,
+    /** Each fires once the student has confirmed it (the confirmations sit on the buttons, as on iOS). */
+    onDelete: (CommentItem) -> Unit,
+    onReport: (CommentItem, String) -> Unit,
+    onBlock: (CommentItem) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (signedIn) {
+            SecondaryButton("Add a comment", onClick = onAdd)
+        } else {
+            SignInPrompt("Sign in to join the discussion.", actionTitle = "Sign in", hug = true, onSignIn = onSignIn)
+        }
+        if (comments.isEmpty()) {
+            Text(
+                "No comments yet. Be the first!",
+                style = serif(16).copy(color = Theme.inkSoft, textAlign = TextAlign.Center),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            )
+        } else {
+            comments.forEach { c ->
+                CommentThread(c, signedIn, currentUserId, onReply, onDelete, onReport, onBlock)
+            }
+        }
+    }
+}
+
+/** A top-level comment with its (single-level) replies indented beneath it. */
+@Composable
+private fun CommentThread(
+    comment: CommentItem,
+    signedIn: Boolean,
+    currentUserId: String?,
+    onReply: (CommentItem) -> Unit,
+    onDelete: (CommentItem) -> Unit,
+    onReport: (CommentItem, String) -> Unit,
+    onBlock: (CommentItem) -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().lyceumCard(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        CommentBody(comment, signedIn, currentUserId, canReply = signedIn,
+            onReply = { onReply(comment) }, onDelete = { onDelete(comment) },
+            onReport = { onReport(comment, it) }, onBlock = { onBlock(comment) })
+        if (comment.replies.isNotEmpty()) {
+            val line = Theme.line
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .drawBehind { drawRect(line, Offset.Zero, androidx.compose.ui.geometry.Size(1.dp.toPx(), size.height)) }
+                    .padding(start = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                comment.replies.forEach { r ->
+                    CommentBody(r, signedIn, currentUserId, canReply = false,
+                        onReply = {}, onDelete = { onDelete(r) },
+                        onReport = { onReport(r, it) }, onBlock = { onBlock(r) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CommentBody(
+    comment: CommentItem,
+    signedIn: Boolean,
+    currentUserId: String?,
+    canReply: Boolean,
+    onReply: () -> Unit,
+    onDelete: () -> Unit,
+    onReport: (String) -> Unit,
+    onBlock: () -> Unit,
+) {
+    // Confirmations, anchored to the button that asked (iOS's popover points at it).
+    var confirmDelete by remember { mutableStateOf(false) }
+    var confirmReport by remember { mutableStateOf(false) }
+    var confirmBlock by remember { mutableStateOf(false) }
+    val isOwn = !comment.deleted && currentUserId != null && comment.user.id == currentUserId
+    // Report + Block on other people's live comments once signed in (Guideline 1.2);
+    // never on your own comment or a deleted placeholder.
+    val canModerate = !comment.deleted && signedIn && currentUserId != null && comment.user.id != currentUserId
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                if (comment.deleted) "deleted" else comment.user.name,
+                style = ui(14, FontWeight.SemiBold).copy(color = if (comment.deleted) Theme.inkSoft else Theme.ink),
+            )
+            Text(relativeTime(comment.createdAt), style = ui(13).copy(color = Theme.inkSoft))
+        }
+        Text(
+            comment.body,
+            style = serif(16).copy(
+                color = if (comment.deleted) Theme.inkSoft else Theme.ink,
+                fontStyle = if (comment.deleted) FontStyle.Italic else FontStyle.Normal,
+            ),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (!comment.deleted && (canReply || isOwn || canModerate)) {
+            Row(
+                Modifier.padding(top = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(18.dp),
+            ) {
+                if (canReply) TextAction("Reply", Theme.link, onReply)
+                if (isOwn) Box {
+                    TextAction("Delete", systemRed) { confirmDelete = true }
+                    if (confirmDelete) ActionSheet(
+                        // "Delete this comment?" stays unseen, as iOS hides the title (automatic visibility).
+                        title = null,
+                        actions = listOf(SheetAction("Delete", destructive = true) { confirmDelete = false; onDelete() }),
+                        onCancel = { confirmDelete = false },
+                    )
+                }
+                if (canModerate) {
+                    var open by remember { mutableStateOf(false) }
+                    Box {
+                        Icon(
+                            Icons.Filled.MoreHoriz, contentDescription = "More actions", tint = Theme.inkSoft,
+                            modifier = Modifier.size(20.dp).clip(RoundedCornerShape(4.dp)).clickable { open = true },
+                        )
+                        DropdownMenu(
+                            expanded = open,
+                            onDismissRequest = { open = false },
+                            // iOS's menu floats on frosted glass: lifted off the card in dark too.
+                            containerColor = floatSurface,
+                            shape = RoundedCornerShape(22.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Theme.line),
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Report comment", style = ui(16).copy(color = systemRed)) },
+                                leadingIcon = { Icon(Icons.Outlined.Flag, null, tint = systemRed) },
+                                onClick = { open = false; confirmReport = true },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Block ${comment.user.name}", style = ui(16).copy(color = systemRed)) },
+                                leadingIcon = { Icon(Icons.Outlined.PanTool, null, tint = systemRed) },
+                                onClick = { open = false; confirmBlock = true },
+                            )
+                        }
+                        if (confirmReport) ActionSheet(
+                            title = "Report this comment",
+                            actions = com.timpsonlyceum.lyceum.model.ReportReason.all.map { reason ->
+                                SheetAction(reason.label, destructive = true) { confirmReport = false; onReport(reason.value) }
+                            },
+                            onCancel = { confirmReport = false },
+                        )
+                        if (confirmBlock) ActionSheet(
+                            title = "Block ${comment.user.name}?",
+                            message = "You won't see this person's comments anymore.",
+                            actions = listOf(SheetAction("Block", destructive = true) { confirmBlock = false; onBlock() }),
+                            onCancel = { confirmBlock = false },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TextAction(title: String, color: Color, onClick: () -> Unit) {
+    Text(
+        title,
+        style = ui(14, FontWeight.SemiBold).copy(color = color),
+        modifier = Modifier.clip(RoundedCornerShape(4.dp)).clickable(onClick = onClick),
+    )
+}
+
+/**
+ * The compose sheet for a new comment or a reply — iOS `CommentComposeSheet`:
+ * Cancel and Post either side of the title, a serif editor, an inline error.
+ * The draft is saveable, so an appearance change keeps it.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun CommentComposeSheet(
+    replyingTo: CommentItem?,
+    onDismiss: () -> Unit,
+    onSubmit: suspend (String) -> Boolean,
+) {
+    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    var text by rememberSaveable { mutableStateOf("") }
+    var submitting by remember { mutableStateOf(false) }
+    var errorText by remember { mutableStateOf<String?>(null) }
+    val trimmed = text.trim()
+    val focus = remember { FocusRequester() }
+    val close: () -> Unit = { scope.launch { state.hide() }.invokeOnCompletion { if (!state.isVisible) onDismiss() } }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = state,
+        containerColor = Theme.page,
+        scrimColor = com.timpsonlyceum.lyceum.ui.theme.sheetScrim,
+        dragHandle = null,
+        shape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp),
+    ) {
+        Column(Modifier.fillMaxWidth().fillMaxHeight(0.94f)) {
+            // iOS's sheet bar: the page itself, Cancel and Post in capsules either side.
+            Box(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 12.dp)) {
+                BarCapsule("Cancel", enabled = true, Modifier.align(Alignment.CenterStart), close)
+                Text(
+                    if (replyingTo == null) "New comment" else "Reply",
+                    style = serif(17).copy(color = Theme.ink),
+                    modifier = Modifier.align(Alignment.Center),
+                )
+                BarCapsule("Post", enabled = trimmed.isNotEmpty() && !submitting, Modifier.align(Alignment.CenterEnd)) {
+                    submitting = true
+                    errorText = null
+                    scope.launch {
+                        val ok = onSubmit(trimmed)
+                        submitting = false
+                        if (ok) close() else errorText = "Couldn't post your comment. Try again."
+                    }
+                }
+            }
+            Column(Modifier.weight(1f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                replyingTo?.let {
+                    Text("Replying to ${it.user.name}", style = serif(15).copy(color = Theme.inkSoft))
+                }
+                BasicTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    textStyle = serif(17).copy(color = Theme.ink),
+                    cursorBrush = SolidColor(Theme.link),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .heightIn(min = 150.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Theme.parchmentDeep)
+                        .padding(13.dp)
+                        .focusRequester(focus)
+                        .semantics { contentDescription = "Comment" },
+                )
+                errorText?.let { Text(it, style = ui(14).copy(color = Theme.danger)) }
+            }
+        }
+    }
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+}
+
+@Composable
+private fun BarCapsule(title: String, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier
+            .height(44.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(Theme.button)
+            .border(1.dp, Theme.line, RoundedCornerShape(22.dp))
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(title, style = ui(17).copy(color = Theme.link.copy(alpha = if (enabled) 1f else 0.4f)))
+    }
+}
+
+/** One choice of an [ActionSheet]. */
+internal class SheetAction(val title: String, val destructive: Boolean = false, val onClick: () -> Unit)
+
+/**
+ * iOS `.confirmationDialog`, which iOS 26+ draws on iPhone as a small floating
+ * card of pill buttons (a popover) pointing at the button that asked, rather than
+ * the old bottom sheet: an optional title (and message) over the choices; a tap
+ * outside, or Back, cancels — there is no Cancel row, as on iOS. Call it from
+ * inside the asking button's Box: it is placed against that anchor.
+ */
+@Composable
+internal fun ActionSheet(
+    title: String?,
+    message: String? = null,
+    actions: List<SheetAction>,
+    onCancel: () -> Unit,
+) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    androidx.compose.ui.window.Popup(
+        popupPositionProvider = remember(density) { PopoverPosition(with(density) { 12.dp.roundToPx() }, with(density) { 10.dp.roundToPx() }) },
+        onDismissRequest = onCancel,
+        properties = androidx.compose.ui.window.PopupProperties(focusable = true),
+    ) {
+        Column(
+            Modifier
+                .width(if (message != null) 250.dp else 236.dp)
+                .clip(RoundedCornerShape(28.dp))
+                .background(floatSurface)
+                .border(1.dp, Theme.line, RoundedCornerShape(28.dp))
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (title != null) {
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
+                    horizontalAlignment = if (message != null) Alignment.Start else Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        title,
+                        style = if (message != null) ui(16, FontWeight.SemiBold).copy(color = Theme.ink)
+                        else ui(15).copy(color = Theme.ink, textAlign = TextAlign.Center),
+                    )
+                    message?.let { Text(it, style = ui(14).copy(color = Theme.inkSoft)) }
+                }
+            }
+            actions.forEach { a ->
+                PillButton(a.title, if (a.destructive) systemRed else Theme.link, FontWeight.Normal, 46.dp, a.onClick)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PillButton(title: String, color: Color, weight: FontWeight, height: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(height)
+            .clip(RoundedCornerShape(height / 2))
+            .background(Theme.tint)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(title, style = ui(17, weight).copy(color = color))
+    }
+}
+
+/** iOS `.alert` (iOS 26+): a title and a message set at the start, one wide OK pill. */
+@Composable
+internal fun NoticeAlert(title: String, message: String, onDismiss: () -> Unit) {
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            Modifier
+                .width(320.dp)
+                .clip(RoundedCornerShape(34.dp))
+                .background(floatSurface)
+                .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(title, style = ui(20, FontWeight.SemiBold).copy(color = Theme.ink), modifier = Modifier.padding(horizontal = 14.dp))
+            Text(message, style = ui(16).copy(color = Theme.inkSoft), modifier = Modifier.padding(horizontal = 14.dp))
+            Spacer(Modifier.height(14.dp))
+            PillButton("OK", Theme.link, FontWeight.Medium, 48.dp, onDismiss)
+        }
+    }
+}
+
+/** iOS system red (role: .destructive), which Delete, Report and Block use there, not the app danger ink. */
+private val systemRed: Color
+    get() = if (com.timpsonlyceum.lyceum.ui.theme.ThemeState.dark) Color(0xFFFF4245) else Color(0xFFFF383C)
+
+/** A floating menu or dialog: the card in light, lifted off the dark page in dark (iOS frosted glass). */
+private val floatSurface: Color
+    get() = if (com.timpsonlyceum.lyceum.ui.theme.ThemeState.dark) Color(0xFF3A2424) else Theme.card
+
+/** Above the anchor when it fits, else below; centred on it and kept inside the window. */
+private class PopoverPosition(private val margin: Int, private val gap: Int) : androidx.compose.ui.window.PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: androidx.compose.ui.unit.IntRect,
+        windowSize: androidx.compose.ui.unit.IntSize,
+        layoutDirection: androidx.compose.ui.unit.LayoutDirection,
+        popupContentSize: androidx.compose.ui.unit.IntSize,
+    ): androidx.compose.ui.unit.IntOffset {
+        val x = (anchorBounds.center.x - popupContentSize.width / 2)
+            .coerceIn(margin, maxOf(margin, windowSize.width - popupContentSize.width - margin))
+        val above = anchorBounds.top - gap - popupContentSize.height
+        val y = if (above >= margin * 4) above else anchorBounds.bottom + gap
+        return androidx.compose.ui.unit.IntOffset(x, y)
+    }
+}

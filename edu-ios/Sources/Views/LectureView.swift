@@ -20,9 +20,6 @@ struct LectureView: View {
     @State private var comments: [CommentItem] = []
     @State private var showCompose = false
     @State private var composeReplyTo: CommentItem?
-    @State private var pendingDelete: CommentItem?
-    @State private var pendingReport: CommentItem?
-    @State private var pendingBlock: CommentItem?
     @State private var moderationNotice: String?
     @State private var watched = false
     @State private var markingWatched = false
@@ -65,26 +62,18 @@ struct LectureView: View {
                 CommentComposeSheet(replyingTo: composeReplyTo, onSubmit: postComment)
             }
             .sheet(item: $shareItem) { ShareSheet(url: $0.url) }
-            .confirmationDialog(
-                "Delete this comment?",
-                isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
-                presenting: pendingDelete
-            ) { target in
-                Button("Delete", role: .destructive) {
-                    Task { await deleteComment(target) }
-                    pendingDelete = nil
-                }
-                Button("Cancel", role: .cancel) { pendingDelete = nil }
+            // The Delete / Report / Block confirmations live on the buttons that ask for
+            // them (CommentsView), so iOS's popover points at the comment; this alert
+            // relays the outcome. (App Store Guideline 1.2 moderation affordances.)
+            .alert(
+                "Moderation",
+                isPresented: Binding(get: { moderationNotice != nil }, set: { if !$0 { moderationNotice = nil } }),
+                presenting: moderationNotice
+            ) { _ in
+                Button("OK", role: .cancel) { moderationNotice = nil }
+            } message: { note in
+                Text(note)
             }
-            // Report / Block / notice dialogs (App Store Guideline 1.2). Extracted
-            // into one modifier so the body stays inside the type-checker's budget.
-            .modifier(ModerationDialogs(
-                pendingReport: $pendingReport,
-                pendingBlock: $pendingBlock,
-                moderationNotice: $moderationNotice,
-                onReport: { comment, reason in Task { await reportComment(comment, reason: reason) } },
-                onBlock: { comment in Task { await blockUser(comment) } }
-            ))
     }
 
     @ViewBuilder private var content: some View {
@@ -359,9 +348,9 @@ struct LectureView: View {
             currentUserId: auth.user?.id,
             onAdd: { composeReplyTo = nil; showCompose = true },
             onReply: { composeReplyTo = $0; showCompose = true },
-            onDelete: { pendingDelete = $0 },
-            onReport: { pendingReport = $0 },
-            onBlock: { pendingBlock = $0 }
+            onDelete: { comment in Task { await deleteComment(comment) } },
+            onReport: { comment, reason in Task { await reportComment(comment, reason: reason) } },
+            onBlock: { comment in Task { await blockUser(comment) } }
         )
     }
 
@@ -473,58 +462,5 @@ struct LectureView: View {
             self.error = error.localizedDescription
         }
         loading = false
-    }
-}
-
-// The comment Report / Block / notice dialogs, factored out of LectureView.body so
-// the lecture screen's view expression stays inside the Swift type-checker's time
-// budget. Report offers a reason picker; Block confirms; a shared alert relays the
-// outcome. (App Store Guideline 1.2 moderation affordances.)
-private struct ModerationDialogs: ViewModifier {
-    @Binding var pendingReport: CommentItem?
-    @Binding var pendingBlock: CommentItem?
-    @Binding var moderationNotice: String?
-    let onReport: (CommentItem, String) -> Void
-    let onBlock: (CommentItem) -> Void
-
-    func body(content: Content) -> some View {
-        content
-            .confirmationDialog(
-                "Report this comment",
-                isPresented: Binding(get: { pendingReport != nil }, set: { if !$0 { pendingReport = nil } }),
-                titleVisibility: .visible,
-                presenting: pendingReport
-            ) { target in
-                ForEach(ReportReason.all) { reason in
-                    Button(reason.label, role: .destructive) {
-                        onReport(target, reason.value)
-                        pendingReport = nil
-                    }
-                }
-                Button("Cancel", role: .cancel) { pendingReport = nil }
-            }
-            .confirmationDialog(
-                pendingBlock.map { "Block \($0.user.name)?" } ?? "Block user?",
-                isPresented: Binding(get: { pendingBlock != nil }, set: { if !$0 { pendingBlock = nil } }),
-                titleVisibility: .visible,
-                presenting: pendingBlock
-            ) { target in
-                Button("Block", role: .destructive) {
-                    onBlock(target)
-                    pendingBlock = nil
-                }
-                Button("Cancel", role: .cancel) { pendingBlock = nil }
-            } message: { _ in
-                Text("You won't see this person's comments anymore.")
-            }
-            .alert(
-                "Moderation",
-                isPresented: Binding(get: { moderationNotice != nil }, set: { if !$0 { moderationNotice = nil } }),
-                presenting: moderationNotice
-            ) { _ in
-                Button("OK", role: .cancel) { moderationNotice = nil }
-            } message: { note in
-                Text(note)
-            }
     }
 }
