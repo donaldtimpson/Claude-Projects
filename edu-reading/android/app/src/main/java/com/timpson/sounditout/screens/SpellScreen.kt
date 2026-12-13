@@ -245,8 +245,9 @@ private fun Slots(m: SpellModel, k: Float, accent: Color) {
             Box(
                 Modifier
                     .plainButton(if (next) "Hear the next sound" else null) { if (next) Voice.phoneme(s.phoneme) }
-                    // `.disabled(!next)`: SwiftUI dims a disabled button to about half.
-                    .alpha(if (next) 1f else DISABLED_ALPHA)
+                    // Only the empty slots waiting their turn are dimmed: a placed letter
+                    // (and the finished word as it is sounded out) stays at full strength.
+                    .alpha(if (next || i < m.placed) 1f else DISABLED_ALPHA)
                     .size(((if (wide) 78 else 56) * k).dp, (64 * k).dp)
                     .background(if (isActive) Theme.go.copy(alpha = 0.18f) else Skin.live.card, shape)
                     .border(

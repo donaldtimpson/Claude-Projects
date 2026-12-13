@@ -115,7 +115,11 @@ struct SpellView: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .disabled(!next)
+                // Not `.disabled`: a disabled button is dimmed, and a placed letter (and
+                // the finished word as it is sounded out) must stay at full strength.
+                // Only the empty slots waiting their turn are dimmed.
+                .allowsHitTesting(next)
+                .opacity(next || i < placed ? 1 : 0.54)
                 .accessibilityLabel(next ? "Hear the next sound" : (i < placed ? s.grapheme : ""))
             }
         }
