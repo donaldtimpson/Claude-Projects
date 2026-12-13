@@ -10,7 +10,6 @@ struct DrillCategoryRoute: Hashable {
 struct DrillsView: View {
     @EnvironmentObject private var auth: AuthViewModel
     @EnvironmentObject private var router: Router
-    @State private var active: ActiveDrill?
     @State private var query = ""
     @State private var acedRefresh = false   // bumped after /me/lessons load to re-render the ✦
     @AppStorage("drill_recents") private var recentsCSV = ""   // most-recent-first slugs
@@ -50,14 +49,6 @@ struct DrillsView: View {
         .navigationDestination(for: DrillCategoryRoute.self) { route in
             CategoryDrillsView(route: route, userId: userId, open: open)
         }
-        .fullScreenCover(item: $active) { drill in
-            NavigationStack {
-                DrillRunnerView(slug: drill.id)
-            }
-            // The cover hides the root's toast; a badge earned by this drill shows here.
-            .overlay(alignment: .top) { CelebrationToast() }
-        }
-        .onChange(of: router.linkCount) { active = nil }
     }
 
     // Server-derived ✦: fetch the user's aced lesson slugs and merge them into
@@ -198,7 +189,7 @@ struct DrillsView: View {
         var r = recents.map(\.slug).filter { $0 != slug }
         r.insert(slug, at: 0)
         recentsCSV = r.prefix(5).joined(separator: ",")
-        active = ActiveDrill(id: slug)
+        router.activeDrill = ActiveDrill(id: slug)
     }
 
     private func matches(_ d: DrillDef, _ q: String) -> Bool {
