@@ -385,7 +385,7 @@ open class ArcadeModel(val key: String, goal: GameGoal? = null) {
     }
 
     /** Back into the run on a fresh board at the same level; score, hearts and progress stay. */
-    fun resume() {
+    open fun resume() {
         if (phase != Phase.paused) return
         combo = 0
         phase = Phase.playing

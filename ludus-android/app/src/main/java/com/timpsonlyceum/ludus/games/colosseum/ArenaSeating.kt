@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.games.colosseum
 
+import com.timpsonlyceum.ludus.core.fadeLayer
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -191,8 +192,7 @@ private class SeatModel : ArcadeModel(GameID.torches.rawValue) {
     private var fetchGen = 0
     private var ready: ASPuzzle? = null
     private var waiting = false
-    /** The phase as the view last saw it (Swift overrides `resume()`; the kit's isn't open). */
-    var seenPhase = Phase.intro
+    private var resuming = false
 
     init {
         // Hundreds of proved puzzles: off the main thread, so the splash isn't held.
@@ -202,8 +202,13 @@ private class SeatModel : ArcadeModel(GameID.torches.rawValue) {
     /** One right seat = one answer: 6 seats at I, one more a level, 10 from V on. */
     override fun perLevel(level: Int): Int = min(10, 5 + level)
 
+    override fun resume() {
+        resuming = true
+        super.resume()
+        resuming = false
+    }
+
     override fun onBegin() {
-        val resuming = seenPhase == Phase.paused
         gen += 1
         // Back from the pause card mid-puzzle: keep the part-filled board (a 6 × 6 is a lot to lose).
         val cur = p
@@ -227,7 +232,6 @@ private class SeatModel : ArcadeModel(GameID.torches.rawValue) {
 
     /** A puzzle that arrived while play was frozen is dealt the moment play resumes. */
     fun phaseChanged(ph: Phase) {
-        seenPhase = ph
         if (ph == Phase.playing && waiting && ready != null) show()
     }
 
@@ -1057,7 +1061,7 @@ private fun ASToken(model: SeatModel, v: Int, size: Float, onDrag: (Int, Offset)
                     if (dragging) onDrop(v) else model.tapToken(v)
                 }
             }
-            .colLayer(12.dp) {
+            .fadeLayer(12.dp) {
                 alpha = if (left > 0) 1f else 0.35f
                 val s = 1f + 0.1f * lift
                 scaleX = s; scaleY = s

@@ -30,9 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -579,7 +577,6 @@ private fun MMLabel(s: String) = LuText(s, luFont(12f, Heavy).tracking(1.4f), co
 @Composable
 private fun MMOrderBubble(model: MasonModel) {
     val o = model.order
-    var sumRowW by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     Box(Modifier.fillMaxWidth().heightIn(min = 84.dp), contentAlignment = Alignment.Center) {
         ForumBubble(Modifier.fillMaxWidth(), fill = 0xfdf6e3, tailX = 0.82f) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -601,15 +598,10 @@ private fun MMOrderBubble(model: MasonModel) {
                     }
                     MMKind.sum -> Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         MMLabel("ADD THE TWO STONES")
-                        // (A one-line text keeps its baseline; the sum shrinks to fit, down to 0.7, as iOS.)
-                        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
-                        Row(Modifier.onSizeChangedPt { sumRowW = it }, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             o.sum?.let { s ->
-                                val txt = "${romanStandard(s.first)} + ${romanStandard(s.second)}"
-                                val full = com.timpsonlyceum.ludus.core.measureTextPt(measurer, txt, luSerif(30f, FontWeight.Black)).width
-                                val milesW = com.timpsonlyceum.ludus.core.measureTextPt(measurer, "miles", luFont(16f, Heavy)).width
-                                val k = if (sumRowW > 0f) (max(0.7f, min(1f, (sumRowW - milesW - 6) / full))) else 1f
-                                LuText(txt, luSerif(30f * k, FontWeight.Black), colorHex(Lu.inkDark), Modifier.alignByBaseline(), maxLines = 1)
+                                LuText("${romanStandard(s.first)} + ${romanStandard(s.second)}", luSerif(30f, FontWeight.Black),
+                                    colorHex(Lu.inkDark), Modifier.alignByBaseline().weight(1f, fill = false), maxLines = 1, minimumScaleFactor = 0.7f)
                             }
                             LuText("miles", luFont(16f, Heavy), colorHex(0x5a4a3a), Modifier.alignByBaseline(), maxLines = 1)
                         }
@@ -1113,8 +1105,3 @@ private fun MMRoadScene() {
     }
 }
 
-/** Fills the width and reports it in points (the space a row may fill). */
-private fun Modifier.onSizeChangedPt(set: (Float) -> Unit): Modifier = composed {
-    val d = androidx.compose.ui.platform.LocalDensity.current.density
-    this.fillMaxWidth().onSizeChanged { set(it.width / d) }
-}

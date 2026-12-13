@@ -195,6 +195,7 @@ private class GalleyModel : ArcadeModel(GameID.galleyDrum.rawValue) {
     override fun perLevel(level: Int): Int = 8
 
     override fun onBegin() {
+        ToneSynth.shared.prepare(gdTapSound)      // the drum answers the very first tap at once
         // (Swift overrides `begin` to flag a fresh run; here a new `runID` says the same.)
         val freshRun = runID != lastRun
         lastRun = runID
@@ -303,7 +304,7 @@ private class GalleyModel : ArcadeModel(GameID.galleyDrum.rawValue) {
     /** A tap on the drum (touch-down time on the `Main.now()` clock). */
     fun tap(t: Double) {
         if (phase != Phase.playing) return
-        ToneSynth.shared.play(listOf(ToneEvent(midi = 45, vel = 0.95f, dur = 0.5, voice = ToneVoice.tom)))
+        ToneSynth.shared.play(gdTapSound)
         skin += 1
         Haptics.tap(0.7)
         if (LudusDebug.has("LUDUS_GD_LOG")) LudusDebug.log("GD tap stage=$stage err=" + expected.map { String.format(java.util.Locale.US, "%.3f", t - it) }.minByOrNull { abs(it.toDouble()) } + " win=" + String.format(java.util.Locale.US, "%.3f", window) + " late=" + String.format(java.util.Locale.US, "%.3f", Main.now() - t))
@@ -1017,3 +1018,6 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.gdLighthouse(s: Siz
     drawRect(colorHex(0xd8c8a0), Offset(w * 0.3f, h * 0.36f), Size(w * 0.4f, h * 0.26f))
     drawRect(colorHex(0xc8b488), Offset(w * 0.2f, h * 0.62f), Size(w * 0.6f, h * 0.38f))
 }
+
+/** The child's drum stroke (rendered ahead: ToneSynth.prepare). */
+private val gdTapSound = listOf(ToneEvent(midi = 45, vel = 0.95f, dur = 0.5, voice = ToneVoice.tom))

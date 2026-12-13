@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.games.colosseum
 
+import com.timpsonlyceum.ludus.core.fadeLayer
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -1132,7 +1133,7 @@ private fun PCStrip(model: PortaModel) {
             LuText(if (o.shouldEnter) "🚪 IN" else "⛔ OUT", luFont(22f), colorHex(Lu.inkDark), maxLines = 1, minimumScaleFactor = 0.7f,
                 modifier = Modifier
                     .graphicsLayer { val s = if (o.right) 1f else 1.08f; scaleX = s; scaleY = s }
-                    .colAnswerMark(if (o.timedOut) null else (if (o.right) AnswerVerdict.right else AnswerVerdict.wrong), 24.dp, inset = 8.dp)
+                    .answerMark(if (o.timedOut) null else (if (o.right) AnswerVerdict.right else AnswerVerdict.wrong), 24.dp, inset = 8.dp)
                     .drawBehind { drawRoundRect(colorHex(tint), cornerRadius = CornerRadius(size.height / 2)) }
                     .padding(horizontal = 12.dp, vertical = 8.dp))
         }
@@ -1151,7 +1152,7 @@ private fun PCButtons(model: PortaModel) {
 @Composable
 private fun PCBigButton(icon: String, title: String, hex: Int, enabled: Boolean, label: String, tag: String, modifier: Modifier, action: () -> Unit) {
     Row(
-        modifier.heightIn(min = 84.dp).colLayer(8.dp) { alpha = if (enabled) 1f else 0.45f }
+        modifier.heightIn(min = 84.dp).fadeLayer(8.dp) { alpha = if (enabled) 1f else 0.45f }
             .drawBehind {
                 val k = density
                 val r = CornerRadius(20 * k)

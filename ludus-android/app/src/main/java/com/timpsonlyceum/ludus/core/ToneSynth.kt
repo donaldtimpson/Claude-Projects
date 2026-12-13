@@ -187,6 +187,7 @@ class ToneSynth private constructor() {
     fun stop() {
         if (!active) return
         active = false
+        generation++
         LudusMixer.stop(slots)
         reserved.clear()
         busyUntil = 0.0
@@ -196,6 +197,7 @@ class ToneSynth private constructor() {
 
     /** Cut off whatever is sounding (the hall's ring-out too). */
     fun silence() {
+        generation++
         LudusMixer.stop(slots)
         reserved.clear()
         busyUntil = 0.0
@@ -211,47 +213,105 @@ class ToneSynth private constructor() {
     val isSounding: Boolean get() = Main.now() < busyUntil
 
     /** LUDUS_SYNTH_TEST (the iOS self-test's phrase: A4, a C-major chord, a drum): renders it and
-     *  logs its RMS, the hall's tail RMS and the loudness trims — the numbers iOS logs. */
+     *  logs its RMS, the hall's tail RMS and the loudness trims — the numbers iOS logs, over the same
+     *  span (the phrase + 1.5 s of ring-out; the tail = everything after the phrase).
+     *  Reference (Apple's graph: the mono player at −3 dB on the stereo mix + .mediumHall, rendered
+     *  on the Mac): RMS 0.0316, tail 0.0025; Android: 0.0317, 0.0029. (The iOS simulator's own self-test logs 0.0312 / 0.0020:
+     *  its offline render leaves the hall silent — the split player connection feeds no reverb there
+     *  — and its "tail" is the last chunk of the dry phrase.) */
     fun selfTest() {
         val events = listOf(ToneEvent(at = 0.0, midi = 69, vel = 0.8f, dur = 0.9)) +
             listOf(60, 64, 67).map { ToneEvent(at = 1.2, midi = it, vel = 0.6f, dur = 1.0) } +
             listOf(ToneEvent(at = 2.6, midi = 0, vel = 1f, dur = 0.3, voice = ToneVoice.drum))
-        val s = render(events)
-        val dryN = ((events.maxOf { it.at + it.dur } + 0.08) * sr).toInt().coerceAtMost(s.size)
+        val t0 = Main.now()
+        val s = synchronized(lock) { render(events) }
+        val ms = (Main.now() - t0) * 1000
+        val dryN = synchronized(lock) { dryLength(events) }
+        val n = minOf(s.size, dryN + (sr * 1.5).toInt())
         fun rms(a: Int, b: Int): Double {
             var sum = 0.0
-            for (i in a until b) sum += s[i] * s[i]
+            for (i in a until b) sum += s[i].toDouble() * s[i]
             return kotlin.math.sqrt(sum / maxOf(1, b - a))
         }
-        LudusDebug.log("ToneSynth self-test: rendered %d frames, RMS %.4f, reverb tail RMS %.4f, trim C4 %.2f C6 %.2f".format(
-            s.size, rms(0, s.size), rms(dryN, s.size), loudnessTrim(60), loudnessTrim(84)))
+        LudusDebug.log("ToneSynth self-test: rendered %d frames, RMS %.4f, reverb tail RMS %.4f, trim C4 %.2f C6 %.2f (render %.0f ms)".format(
+            n, rms(0, n), rms(dryN, n), loudnessTrim(60), loudnessTrim(84), ms))
+    }
+
+    // Rendering runs on its own thread, never the main one (a drum tap took up to 1.7 s on a loaded
+    // emulator), and every rendered event list is kept: a rhythm game's click, drum and tom repeat,
+    // so after the first time a sound starts at once. (iOS caches each voice's samples the same way —
+    // a tom's noise is the same every time there too.)
+    private val lock = Any()
+    private val worker = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+        Thread(r, "ToneSynth").apply { priority = Thread.MAX_PRIORITY; isDaemon = true }
+    }
+    private val rendered = object : LinkedHashMap<List<ToneEvent>, FloatArray>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<List<ToneEvent>, FloatArray>?): Boolean = size > 48
+    }
+    @Volatile private var generation = 0
+    private val logging: Boolean get() = LudusDebug.has("LUDUS_SYNTH_LOG")
+
+    private fun cached(events: List<ToneEvent>): FloatArray? = synchronized(lock) { rendered[events] }
+
+    private fun renderCached(events: List<ToneEvent>): FloatArray = synchronized(lock) {
+        rendered[events] ?: render(events).also { rendered[events] = it }
+    }
+
+    /** Renders `events` ahead of time on the synth's thread, so their first `play` starts at once
+     *  (call it when a game knows what it will play next — a click track, its drums). */
+    fun prepare(events: List<ToneEvent>) {
+        if (events.isEmpty() || cached(events) != null) return
+        worker.execute { renderCached(events) }
     }
 
     /** Plays a list of events as one sound. Returns the musical length in seconds. */
     fun play(events: List<ToneEvent>): Double {
         val length = events.maxOfOrNull { it.at + it.dur } ?: 0.0
         if (!active || events.isEmpty()) return length
-        val samples = render(events)
         val i = playerIndex()
-        LudusMixer.play(samples, volume, slotBase + i)
+        val vol = volume
         busyUntil = max(busyUntil, Main.now() + length)
+        val t0 = Main.now()
+        val ready = cached(events)
+        if (ready != null) {
+            LudusMixer.play(ready, vol, slotBase + i)
+            if (logging) LudusDebug.log("ToneSynth play: cached, handed to the mixer in %.1f ms".format((Main.now() - t0) * 1000))
+        } else {
+            val g = generation
+            worker.execute {
+                val s = renderCached(events)
+                if (generation == g && active) LudusMixer.play(s, vol, slotBase + i)
+                if (logging) LudusDebug.log("ToneSynth play: rendered off the main thread, handed to the mixer after %.1f ms".format((Main.now() - t0) * 1000))
+            }
+            if (logging) LudusDebug.log("ToneSynth play: main thread free after %.1f ms".format((Main.now() - t0) * 1000))
+        }
         return length
     }
 
     /** Starts the sound `lead` seconds from now, sample-accurately; returns WHEN its first sample
-     *  reaches the speaker (in `Main.now()` seconds, latency included). */
+     *  reaches the speaker (in `Main.now()` seconds, latency included). A sound not rendered yet is
+     *  rendered on the synth's thread meanwhile (`lead` is its budget; `prepare` it to be sure). */
     fun playTimed(events: List<ToneEvent>, lead: Double = 0.12): Double {
         val now = Main.now()
         if (!active || events.isEmpty()) return now + lead
         val frame = LudusMixer.writeHead + (lead * sr).toLong()
         val at = LudusMixer.timeOf(frame)
-
-        val samples = render(events)
         val idx = playerIndex()
-        LudusMixer.play(samples, volume, slotBase + idx, atFrame = frame)
+        val vol = volume
         val length = events.maxOfOrNull { it.at + it.dur } ?: 0.0
-        reserved[idx] = now + lead + samples.size / sr
+        val ready = cached(events)
+        val n = ready?.size ?: ((length + 0.08 + 1.5) * sr).toInt()
+        reserved[idx] = now + lead + n / sr
         busyUntil = max(busyUntil, now + lead + length)
+        if (ready != null) {
+            LudusMixer.play(ready, vol, slotBase + idx, atFrame = frame)
+        } else {
+            val g = generation
+            worker.execute {
+                val s = renderCached(events)
+                if (generation == g && active) LudusMixer.play(s, vol, slotBase + idx, atFrame = frame)
+            }
+        }
         return at
     }
 
@@ -269,7 +329,7 @@ class ToneSynth private constructor() {
         return play(ev)
     }
 
-    // MARK: Synthesis
+    // MARK: Synthesis (on the synth's thread, under `lock`)
 
     private fun samples(voice: ToneVoice, midi: Int): FloatArray {
         val k = voice.ordinal * 1000 + midi
@@ -285,8 +345,23 @@ class ToneSynth private constructor() {
         return s
     }
 
-    /** Mixes events into one mono buffer (each note cut at its `dur` with a short damper fade), then
-     *  adds the hall at the events' send level. */
+    private fun dryLength(events: List<ToneEvent>): Int {
+        var total = 0
+        for (e in events) {
+            val n = min(samples(e.voice, e.midi).size, ((e.dur + 0.08) * sr).toInt())
+            total = max(total, (e.at * sr).toInt() + n)
+        }
+        return total
+    }
+
+    /**
+     * What iOS's graph puts out for `events`, as one mono buffer: the notes mixed (each cut at its
+     * `dur` with a short damper fade) and peak-limited to 0.95 as Swift's `render`, then
+     *  - the dry path at −3 dB: AVAudioEngine pans the mono player to the centre of its stereo mix
+     *    (each channel 0.707×); Android's mono track plays the same sample on both channels, so the
+     *    0.707 is applied here;
+     *  - the hall (.mediumHall, 100 % wet, at the events' send level) and its 1.5 s ring-out.
+     */
     fun render(events: List<ToneEvent>): FloatArray {
         val release = 0.08
         var total = 0
@@ -299,43 +374,55 @@ class ToneSynth private constructor() {
             parts.add(Part(start, n, src, e.vel.coerceIn(0f, 1f) * 0.32f))
             total = max(total, start + n)
         }
-        val send = sendLevel(events)
-        val tail = (sr * 1.5 * send / 0.62).toInt()
-        val out = FloatArray(total + tail)
+        val dry = FloatArray(total)
         val fadeN = (release * sr).toInt()
         for (p in parts) {
             val f0 = max(0, p.n - fadeN)
             for (i in 0 until p.n) {
                 var v = p.src[i]
                 if (p.n < p.src.size && i >= f0) v *= (p.n - i).toFloat() / (p.n - f0)
-                out[p.start + i] += v * p.gain
+                dry[p.start + i] += v * p.gain
             }
         }
-        if (send > 0.05f) hall(out, total, send)
         var peak = 0f
-        for (x in out) peak = max(peak, abs(x))
-        if (peak > 0.95f) { val k = 0.95f / peak; for (i in out.indices) out[i] *= k }
+        for (x in dry) peak = max(peak, abs(x))
+        if (peak > 0.95f) { val k = 0.95f / peak; for (i in dry.indices) dry[i] *= k }
+        val send = sendLevel(events)
+        val out = FloatArray(total + (sr * 1.5).toInt())
+        hall(dry, out, send * HALL_GAIN)
+        for (i in 0 until total) out[i] += dry[i] * DRY_PAN
         return out
     }
 
-    /** A Schroeder hall (4 damped combs → 2 allpasses) mixed in at `send` (≈ .mediumHall). */
-    private fun hall(buf: FloatArray, dryLen: Int, send: Float) {
+    /**
+     * A Schroeder hall (4 damped combs → 2 allpasses) standing in for AVAudioUnitReverb .mediumHall,
+     * written into `out` at `gain`. Feedback, damping, comb lengths and gain were fitted to Apple's
+     * hall rendered on the Mac (the iOS self-test phrase, wet only, at the piano's, chime's and drum's
+     * sends): the same level and ring-out (tail RMS 0.0029 vs 0.0025), its 250 ms envelope within
+     * ~2 dB on most windows (Apple answers a low drum a little sooner — its early reflections).
+     */
+    private fun hall(dry: FloatArray, out: FloatArray, gain: Float) {
+        if (gain <= 0f) return
         val k = sr / 44_100.0
-        val combs = intArrayOf(1557, 1617, 1491, 1422).map { (it * k * 1.25).toInt() }
+        val combs = intArrayOf(1557, 1617, 1491, 1422).map { (it * k * 0.85).toInt() }
         val aps = intArrayOf(556, 441).map { (it * k).toInt() }
-        val wet = FloatArray(buf.size)
-        val fb = 0.83f
-        val damp = 0.3f
+        // Apple's hall rings less in the bass: a one-pole high-pass (200 Hz) on what goes in.
+        val a = exp(-2 * PI * 200 / sr).toFloat()
+        var lp = 0f
+        val input = FloatArray(dry.size) { i -> lp = (1 - a) * dry[i] + a * lp; dry[i] - lp }
+        val wet = FloatArray(out.size)
+        val fb = 0.90f
+        val damp = 0.15f
         for (d in combs) {
             val line = FloatArray(d)
             var idx = 0
             var store = 0f
-            for (i in buf.indices) {
-                val x = if (i < dryLen) buf[i] else 0f
+            for (i in wet.indices) {
+                val x = if (i < input.size) input[i] else 0f
                 val y = line[idx]
                 store = y * (1 - damp) + store * damp
                 line[idx] = x * 0.12f + store * fb
-                idx = (idx + 1) % d
+                idx++; if (idx == d) idx = 0
                 wet[i] += y
             }
         }
@@ -347,9 +434,16 @@ class ToneSynth private constructor() {
                 val x = wet[i]
                 line[idx] = x + b * 0.5f
                 wet[i] = b - x
-                idx = (idx + 1) % d
+                idx++; if (idx == d) idx = 0
             }
         }
-        for (i in buf.indices) buf[i] += wet[i] * send * 1.6f
+        // Inverted: Apple's hall comes out of phase with the dry note at its low end (its mix with the
+        // dry is 0.0316 RMS, not 0.0350): this one, flipped, sums with the dry the same way (0.0317).
+        for (i in out.indices) out[i] -= wet[i] * gain
     }
 }
+
+/** iOS's mono player on the stereo main mix: −3 dB per channel (equal-power centre pan). */
+private const val DRY_PAN = 0.70710678f
+/** The hall's output per unit of send (fitted to .mediumHall, see `hall`). */
+private const val HALL_GAIN = 0.792f

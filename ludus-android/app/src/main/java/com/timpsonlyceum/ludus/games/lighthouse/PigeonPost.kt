@@ -770,7 +770,7 @@ private fun PPMapArea(m: PigeonModel, cam: PPCamState, size: Size, onShell: (Rec
                     val v = c.view(LH.anchor(k))
                     val ts = measureTextPt(measurer, LH.icon(k), sysFont(22f))
                     drawCircle(Color.White.opacity(0.75f), max(ts.width, ts.height) / 2 + 3, v, alpha = a.toFloat())
-                    lhTextPt(measurer, LH.icon(k), sysFont(22f), v, alpha = a.toFloat())
+                    drawTextPt(measurer, LH.icon(k), sysFont(22f), v, alpha = a.toFloat())
                 }
             }
         }

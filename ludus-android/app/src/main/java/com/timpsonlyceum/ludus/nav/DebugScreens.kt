@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -61,7 +62,7 @@ fun ProfileSelfTestView() {
 private val galleryNames = listOf(
     "laurel.leading", "laurel.trailing", "sparkles", "sparkle", "lock.shield.fill", "exclamationmark.lock.fill",
     "arrow.right", "arrow.left", "arrow.up", "arrow.down", "heart.fill", "heart", "leaf.fill", "star.fill",
-    "xmark", "checkmark", "questionmark", "play.fill", "forward.end.fill", "arrow.counterclockwise",
+    "xmark", "checkmark", "questionmark", "play.fill", "forward.end.fill", "arrow.counterclockwise", "arrow.clockwise",
     "chevron.left", "chevron.right", "crown.fill", "seal.fill", "lock.fill", "building.columns.fill",
 )
 
@@ -75,6 +76,13 @@ fun SymbolGalleryView() {
             for ((w, st) in listOf("*c*up" to luSerif(34f, FontWeight.Bold), "*sh*ip" to luSerif(20f, FontWeight.Bold),
                     "*c*up" to luSerif(34f), "*c*up" to luSerif(34f, FontWeight.Black), "*k*ite" to luFont(34f))) {
                 androidx.compose.foundation.text.BasicText(libMarked(w, 0x2a1608, 0xb2442e), style = st, maxLines = 1, softWrap = false)
+            }
+        }
+        // The laurel card's headline at its width: iOS pushes out "Echo's" and "Rana's", not "Minerva's"/"Synonym".
+        for (t in listOf("You won Echo's Cave!", "You won Rana's Editor!", "You won Minerva's Owl!", "You won Synonym Snake!")) {
+            Box(Modifier.width(335.dp).background(Color(0xffdddddd))) {
+                com.timpsonlyceum.ludus.core.LuText(t, com.timpsonlyceum.ludus.core.luSerif(32f, FontWeight.Black), Color.Black,
+                    maxLines = 2, minimumScaleFactor = 0.6f, align = androidx.compose.ui.text.style.TextAlign.Center)
             }
         }
         for (n in galleryNames) {

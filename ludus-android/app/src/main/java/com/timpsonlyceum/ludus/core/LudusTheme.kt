@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -194,7 +196,16 @@ fun Modifier.luPanel(radius: Dp): Modifier = drawBehind {
  * `.shadow(color:radius:x:y:)` on a shape: a blurred copy of [shape] drawn behind (API 28+ blurs;
  * 26–27 draw it sharp at half strength). Put it BEFORE the background it shadows.
  */
-fun Modifier.dropShadow(shape: Shape, color: Color, radius: Dp, x: Dp = 0.dp, y: Dp = 0.dp): Modifier = drawBehind {
+fun Modifier.dropShadow(shape: Shape, color: Color, radius: Dp, x: Dp = 0.dp, y: Dp = 0.dp): Modifier = composed {
+    // The parameters as state read in the draw: a colour or radius that changes by recomposition alone
+    // (Mosaic's tile turning gold under its graphics layer) must redraw the shadow.
+    val sColor = androidx.compose.runtime.rememberUpdatedState(color)
+    val sRadius = androidx.compose.runtime.rememberUpdatedState(radius)
+    val sShape = androidx.compose.runtime.rememberUpdatedState(shape)
+    drawBehind { drawDropShadow(sShape.value, sColor.value, sRadius.value, x, y) }
+}
+
+private fun DrawScope.drawDropShadow(shape: Shape, color: Color, radius: Dp, x: Dp, y: Dp) {
     val outline = shape.createOutline(size, layoutDirection, this)
     val dx = x.toPx()
     val dy = y.toPx()

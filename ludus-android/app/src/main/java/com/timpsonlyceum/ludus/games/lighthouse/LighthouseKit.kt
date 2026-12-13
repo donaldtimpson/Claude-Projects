@@ -574,32 +574,6 @@ internal fun LHPatienceBar(left: () -> Double, total: Double, modifier: Modifier
     }
 }
 
-/**
- * Draws `block` at `alpha` through a layer. Colour emoji and bitmaps ignore a text/paint alpha on
- * Android (`drawText(alpha =)` fades only plain glyphs), so anything that may hold an emoji or a flag
- * fades this way — as SwiftUI's `.opacity` fades the whole picture. `bounds` in the current space.
- */
-internal inline fun DrawScope.lhFaded(alpha: Float, bounds: Rect, block: DrawScope.() -> Unit) {
-    if (alpha >= 0.999f) { block(); return }
-    if (alpha <= 0.001f) return
-    drawIntoCanvas { cv ->
-        cv.saveLayer(bounds, androidx.compose.ui.graphics.Paint().apply { this.alpha = alpha })
-        block()
-        cv.restore()
-    }
-}
-
-/** `drawTextPt` whose alpha also fades colour emoji (see [lhFaded]). */
-internal fun DrawScope.lhTextPt(measurer: TextMeasurer, text: String, style: TextStyle, at: Offset,
-                                anchor: Offset = Offset(0.5f, 0.5f), alpha: Float = 1f): Size {
-    val sz = measureTextPt(measurer, text, style)
-    lhFaded(alpha, Rect(at.x - sz.width * anchor.x - 2, at.y - sz.height * anchor.y - 2,
-        at.x + sz.width * (1 - anchor.x) + 2, at.y + sz.height * (1 - anchor.y) + 2)) {
-        drawTextPt(measurer, text, style, at, anchor)
-    }
-    return sz
-}
-
 // MARK: - Flags (Android has no flag emoji: draw the real flag, as iOS shows it)
 
 internal object LHFlags {
@@ -698,11 +672,17 @@ internal object LHFlags {
         val w = res.size.width.toFloat()
         val h = res.size.height.toFloat()
         val tl = Offset(at.x - w * anchor.x, at.y - h * anchor.y)
-        lhFaded(alpha, Rect(tl.x - 2, tl.y - 2, tl.x + w + 2, tl.y + h + 2)) {
+        if (alpha <= 0.001f) return@with Size(w, h)
+        // The flags are bitmaps, which ignore a text alpha: fade text and flags together through a
+        // layer (as `drawTextPt(alpha =)` does for emoji).
+        drawIntoCanvas { cv ->
+            if (alpha < 0.999f) cv.saveLayer(Rect(tl.x - 2, tl.y - 2, tl.x + w + 2, tl.y + h + 2),
+                androidx.compose.ui.graphics.Paint().apply { this.alpha = alpha })
             drawText(res, topLeft = tl)
             res.placeholderRects.forEachIndexed { i, pr ->
                 if (pr != null && i < isos.size) draw(this, isos[i], pr.translate(tl))
             }
+            if (alpha < 0.999f) cv.restore()
         }
         Size(w, h)
     }

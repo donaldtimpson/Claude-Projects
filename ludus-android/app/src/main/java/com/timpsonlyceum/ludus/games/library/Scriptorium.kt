@@ -1161,8 +1161,9 @@ private fun SoundBoxes(model: ScriptModel, rootRef: Array<androidx.compose.ui.la
     val segs = model.word.segs
     val n = segs.size
     val density = LocalDensity.current.density
-    val pulse by rememberInfiniteTransition(label = "pulse").animateFloat(0f, 1f,
-        infiniteRepeatable(tween(700, easing = com.timpsonlyceum.ludus.core.SwiftEaseInOut), RepeatMode.Reverse), label = "p")
+    // The pulse runs only in play: a paused game draws no frames (it holds full strength meanwhile).
+    val pulseT = if (model.phase == ArcadeModel.Phase.playing) rememberInfiniteTransition(label = "pulse").animateFloat(0f, 1f,
+        infiniteRepeatable(tween(700, easing = com.timpsonlyceum.ludus.core.SwiftEaseInOut), RepeatMode.Reverse), label = "p") else null
     BoxWithConstraints(Modifier.fillMaxWidth().height(54.dp), contentAlignment = Alignment.Center) {
         val bw = min(64f, (maxWidth.value - (n - 1) * 5) / n)
         val frames = remember(model.wordID) { HashMap<Int, Rect>() }
@@ -1190,7 +1191,7 @@ private fun SoundBoxes(model: ScriptModel, rootRef: Array<androidx.compose.ui.la
                             val k = density
                             drawRoundRect(colorHex(if (isFilled) (if (model.done) 0xd9e7b8 else 0xf1d98c) else 0xefe2bf), cornerRadius = CornerRadius(7 * k))
                             val lw = (if (isNow) 3f else 1.5f) * k
-                            drawRoundRect(colorHex(if (isNow) 0xb2442e else 0xa88a5a).opacity(if (isNow) 0.4f + 0.6f * pulse else 1f),
+                            drawRoundRect(colorHex(if (isNow) 0xb2442e else 0xa88a5a).opacity(if (isNow) 0.4f + 0.6f * (pulseT?.value ?: 1f) else 1f),
                                 Offset(lw / 2, lw / 2), Size(size.width - lw, size.height - lw), CornerRadius(7 * k - lw / 2), style = Stroke(lw))
                         }
                         .padding(horizontal = 2.dp),
@@ -1221,7 +1222,7 @@ private fun LessonCard(lesson: SCLesson) {
             Box(Modifier.drawBehind { drawRoundRect(colorHex(Lu.gold), cornerRadius = CornerRadius(8 * density)) }.padding(horizontal = 14.dp, vertical = 4.dp)) {
                 LuText(lesson.spell, luSerif(30f, FontWeight.Bold), colorHex(0x2a1608))
             }
-            MarkedRow(lesson.marked, 0x2a1608, 0xb2442e, luSerif(34f, FontWeight.Bold))
+            androidx.compose.foundation.text.BasicText(libMarked(lesson.marked, 0x2a1608, 0xb2442e), style = luSerif(34f, FontWeight.Bold), maxLines = 1, softWrap = false)
         }
         LuText(lesson.rule, luSerif(16f, FontWeight.SemiBold), colorHex(0x4a2a12), align = TextAlign.Center)
     }
