@@ -3,6 +3,7 @@ package com.timpsonlyceum.ludus.album
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -51,6 +52,9 @@ import com.timpsonlyceum.ludus.villa.Fr
 class PinResetActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // a light page: dark status-bar and navigation icons
+        val light = androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+        enableEdgeToEdge(light, light)
         val d = LudusDefaults.standard
         setContent {
             var on by remember { mutableStateOf(d.bool(GrownUpPIN.resetKey)) }
