@@ -50,11 +50,20 @@ object LudusStage {
     /** A game held sideways plays on a shorter stage still (≈1.2× on an 11" tablet). */
     const val arcadeLandscapeHeight = 680f
     val arcadeMinWidth: Float get() = ArcadeLayout.columnWidth + 2 * ArcadeLayout.minRail
+    /**
+     * An upright tablet's stage is never narrower than this (Android only). Android tablets are
+     * taller for their width than an iPad (a Pixel Tablet is 800 × 1280 dp, 1.6 : 1, against an 11"
+     * iPad's 834 × 1194, 1.43 : 1), so scaling to the 900-pt height alone left a 563-pt stage — under
+     * the 600-pt "wide" cut-off the world page and Tabularium use — and they fell back to the phone
+     * arrangement an iPad never shows. Capping the scale by the width keeps every tablet wide (a
+     * Pixel Tablet: 620 × 992); an iPad's shape never reaches the cap, phones are never scaled.
+     */
+    const val tabletMinWidth = 620f
 
     /** 1 on phones (and narrow windows); height ÷ the design height on wider screens. */
     fun scale(width: Float, height: Float, arcade: Boolean = false): Float {
         if (width < 600) return 1f
-        if (height >= width) return max(1f, height / designHeight)
+        if (height >= width) return max(1f, min(height / designHeight, width / tabletMinWidth))
         if (arcade) return max(1f, min(height / arcadeLandscapeHeight, width / arcadeMinWidth))
         return max(1f, height / landscapeDesignHeight)
     }
