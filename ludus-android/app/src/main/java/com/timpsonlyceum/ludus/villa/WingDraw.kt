@@ -154,9 +154,17 @@ fun capsuleP(r: Rect): Path = rrectP(r, min(r.width, r.height) / 2)
 /** SwiftUI `Circle()` in a frame: the largest circle centred in it. */
 fun circleP(r: Rect): Path = Path().apply {
     val d = min(r.width, r.height)
-    addOval(Rect(r.center.x - d / 2, r.center.y - d / 2, r.center.x + d / 2, r.center.y + d / 2))
+    addSwiftOval(Rect(r.center.x - d / 2, r.center.y - d / 2, r.center.x + d / 2, r.center.y + d / 2))
 }
-fun ellipseP(r: Rect): Path = Path().apply { addOval(r) }
+fun ellipseP(r: Rect): Path = Path().apply { addSwiftOval(r) }
+
+/** An oval as SwiftUI/Core Graphics draws it: starting at the right-hand point and running
+ *  clockwise on screen (so `.trim(from: 0.5, to: 1)` is the TOP half, as on iOS). */
+fun Path.addSwiftOval(r: Rect) {
+    arcTo(r, 0f, 180f, true)
+    arcTo(r, 180f, 180f, false)
+    close()
+}
 /** A closed polygon of unit points in `r` (each `(x, y)` a fraction of the rect). */
 fun polyP(r: Rect, vararg pts: Pair<Float, Float>): Path = Path().apply {
     pts.forEachIndexed { i, q ->
@@ -254,6 +262,7 @@ internal class WingPart(
     val count: Int = 0,
     val period: Double = 1.0,
     val pose: ((Int, Double) -> WingPose)? = null,
+    val clip: Path? = null,
 ) {
     private var cache: Pair<Float, ImageBitmap>? = null
     fun image(density: Float, tm: TextMeasurer): ImageBitmap {
@@ -286,6 +295,16 @@ class WD internal constructor(
 ) : DrawScope by ds {
     /** The tracked transform (piece coordinates ← current coordinates). */
     @PublishedApi internal val m = Matrix()
+
+    /** The tracked clip, in piece coordinates (so a lifted-out moving part stays clipped). */
+    @PublishedApi internal var clipNow: Path? = null
+
+    @PublishedApi internal fun pushClip(p: Path): Path? {
+        val old = clipNow
+        val pc = p.transformed(m)
+        clipNow = if (old == null) pc else Path.combine(androidx.compose.ui.graphics.PathOperation.Intersect, old, pc)
+        return old
+    }
 
     // ---- fills and strokes ----
 
@@ -346,17 +365,29 @@ class WD internal constructor(
      */
     fun text(s: String, r: Rect, style: TextStyle, c: Color, minScale: Float = 1f, alpha: Float = 1f) {
         if (collect) return
-        var st = style.copy(color = c)
+        // SwiftUI shrinks a one-line Text (down to minimumScaleFactor) until it fits its frame both
+        // ways, measuring the font's natural line (ascent + descent), not a set line height.
+        var st = style.copy(color = c, lineHeight = androidx.compose.ui.unit.TextUnit.Unspecified)
         var res = tm.measure(s, st, maxLines = 1, softWrap = false, density = Density(1f, 1f))
         val w = res.size.width.toFloat()
-        if (w > r.width && r.width > 0f) {
-            val k = max(minScale, r.width / w)
+        val h = res.size.height.toFloat()
+        var k = 1f
+        if (w > r.width && r.width > 0f) k = min(k, r.width / w)
+        if (h > r.height && r.height > 0f) k = min(k, r.height / h)
+        if (k < 1f) {
+            k = max(minScale, k)
             st = st.copy(fontSize = (st.fontSize.value * k).sp, letterSpacing = if (st.letterSpacing.isSp) (st.letterSpacing.value * k).sp else st.letterSpacing)
             res = tm.measure(s, st, maxLines = 1, softWrap = false, overflow = TextOverflow.Clip, density = Density(1f, 1f))
         }
         val tw = res.size.width.toFloat()
         val th = res.size.height.toFloat()
         drawText(res, topLeft = Offset(r.center.x - tw / 2, r.center.y - th / 2), alpha = alpha)
+    }
+
+    /** A one-line Text's natural size in points (ascent + descent high), as SwiftUI lays it out. */
+    fun textSize(s: String, style: TextStyle): Size {
+        val res = tm.measure(s, style.copy(lineHeight = androidx.compose.ui.unit.TextUnit.Unspecified), maxLines = 1, softWrap = false, density = Density(1f, 1f))
+        return Size(res.size.width.toFloat(), res.size.height.toFloat())
     }
 
     // ---- tracked transforms ----
@@ -389,13 +420,15 @@ class WD internal constructor(
 
     /** `.clipShape(path)` / `.mask(shape)` / `.clipped()`. */
     inline fun clipped(p: Path, block: WD.() -> Unit) {
-        if (collect) { block(); return }
-        clipPath(p) { this@WD.block() }
+        val old = pushClip(p)
+        if (collect) block() else clipPath(p) { this@WD.block() }
+        clipNow = old
     }
 
     inline fun clipped(r: Rect, block: WD.() -> Unit) {
-        if (collect) { block(); return }
-        clipRect(r.left, r.top, r.right, r.bottom, ClipOp.Intersect) { this@WD.block() }
+        val old = pushClip(rectP(r))
+        if (collect) block() else clipRect(r.left, r.top, r.right, r.bottom, ClipOp.Intersect) { this@WD.block() }
+        clipNow = old
     }
 
     /** A group drawn at `alpha` as one (`ZStack { … }.opacity(a)`). */
@@ -432,7 +465,7 @@ class WD internal constructor(
         val bw = max(1f, 2 * (max(ax - frame.left, frame.right - ax) + px))
         val bh = max(1f, 2 * (max(ay - frame.top, frame.bottom - ay) + py))
         val region = art ?: Rect(ax - bw / 2, ay - bh / 2, ax + bw / 2, ay + bh / 2)
-        parts?.add(WingPart(Matrix(m.values.copyOf()), region, draw, fps, frame, Offset(ax, ay), tracks(frame.size)))
+        parts?.add(WingPart(Matrix(m.values.copyOf()), region, draw, fps, frame, Offset(ax, ay), tracks(frame.size), clip = clipNow))
     }
 
     /**
@@ -462,7 +495,7 @@ class WD internal constructor(
         }
         if (!collect) return
         parts?.add(WingPart(Matrix(m.values.copyOf()), Rect(0f, 0f, pw, ph), { picture(psz) }, fps, frame, Offset.Zero,
-            count = count, period = period, pose = pose))
+            count = count, period = period, pose = pose, clip = clipNow))
     }
 }
 
@@ -550,6 +583,11 @@ private fun stepTime(now: Double, period: Double, fps: Double): Double {
 }
 
 private fun DrawScope.drawPart(p: WingPart, img: ImageBitmap, now: Double, k: Float) {
+    val c = p.clip
+    if (c != null) clipPath(c) { drawPartIn(p, img, now, k) } else drawPartIn(p, img, now, k)
+}
+
+private fun DrawScope.drawPartIn(p: WingPart, img: ImageBitmap, now: Double, k: Float) {
     val pose = p.pose
     if (pose != null) {
         val ts = stepTime(now, p.period, p.fps)
