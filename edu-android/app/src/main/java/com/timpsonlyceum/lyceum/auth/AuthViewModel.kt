@@ -34,7 +34,11 @@ class AuthViewModel : ViewModel() {
 
     val isSignedIn: Boolean get() = _user.value != null
 
-    init { bootstrap() }
+    init {
+        bootstrap()
+        // Remember each user the server confirms, for an offline start (TokenStore.user).
+        viewModelScope.launch { _user.collect { u -> if (u != null) TokenStore.user = u } }
+    }
 
     /**
      * Resolves the stored token to a user, or to nobody. An access token is a
@@ -54,8 +58,21 @@ class AuthViewModel : ViewModel() {
                 _user.value = me.user
                 _streak.value = me.streak
                 _dueCount.value = me.dueCount
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: com.timpsonlyceum.lyceum.net.ApiException) {
+                // A refresh the server turned down (a deleted account, a revoked
+                // session) has already cleared the tokens: signed out. A 401 with the
+                // tokens still here means the refresh never got an answer, and a 5xx
+                // is the server's trouble: keep the student either way.
+                _user.value = when {
+                    e.status == 401 && TokenStore.accessToken != null -> TokenStore.user
+                    e.status in 400..499 -> null
+                    else -> TokenStore.user
+                }
             } catch (e: Exception) {
-                _user.value = null
+                // No answer (offline): still the student who signed in.
+                _user.value = TokenStore.user
             }
             _loading.value = false
         }
