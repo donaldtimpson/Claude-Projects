@@ -24,6 +24,10 @@ import com.timpsonlyceum.ludus.core.LudusDebug
 import com.timpsonlyceum.ludus.core.LudusProfiles
 import com.timpsonlyceum.ludus.core.Symbol
 import com.timpsonlyceum.ludus.core.sysFont
+import com.timpsonlyceum.ludus.core.luFont
+import com.timpsonlyceum.ludus.core.luGaramond
+import com.timpsonlyceum.ludus.core.luSerif
+import com.timpsonlyceum.ludus.kit.libMarked
 
 // MARK: - DEBUG screens (LudusApp.swift's DEBUG roots)
 
@@ -66,6 +70,13 @@ private val galleryNames = listOf(
 fun SymbolGalleryView() {
     FlowRow(Modifier.fillMaxSize().background(Color.White).padding(top = 40.dp, start = 8.dp, end = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // marked words on one line, unconstrained (Scriptorium's lesson word): every letter must draw
+        androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            for ((w, st) in listOf("*c*up" to luSerif(34f, FontWeight.Bold), "*sh*ip" to luSerif(20f, FontWeight.Bold),
+                    "*c*up" to luSerif(34f), "*c*up" to luSerif(34f, FontWeight.Black), "*k*ite" to luFont(34f))) {
+                androidx.compose.foundation.text.BasicText(libMarked(w, 0x2a1608, 0xb2442e), style = st, maxLines = 1, softWrap = false)
+            }
+        }
         for (n in galleryNames) {
             Box(Modifier.size(88.dp).background(Color(0xffeeeeee)), contentAlignment = Alignment.Center) {
                 Symbol(n, 50f, Color.Black, Modifier.wrapContentSize().background(Color(0x22ff0000)), weight = FontWeight.Bold)
