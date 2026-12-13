@@ -461,7 +461,9 @@ fun ProblemSetWebView(
 ) {
     var height by remember(parts) { mutableIntStateOf(400) }
     val dark = ThemeState.dark
-    val signature = parts.joinToString("|") { it.key } + "|$dark"
+    // The theme isn't part of the signature: flipping it restyles the loaded page in
+    // place, so a solution the student opened stays open (iOS keeps it too).
+    val signature = parts.joinToString("|") { it.key }
     val visible = webContentVisible()
 
     WindowedWebView(
@@ -483,8 +485,13 @@ fun ProblemSetWebView(
             if (state.signature != signature) {
                 state.signature = signature
                 state.revealAll = revealAll
+                state.dark = dark
                 web.loadAssetPage(problemSetHtml(parts, problemsPreamble, dark, revealAll))
-            } else if (state.revealAll != revealAll) {
+            } else if (state.dark != dark) {
+                state.dark = dark
+                web.evaluateJavascript("document.getElementById('theme').textContent=${jsString(problemSetThemeCss(dark))}", null)
+            }
+            if (state.revealAll != revealAll) {
                 state.revealAll = revealAll
                 web.evaluateJavascript("setAll(${if (revealAll) "true" else "false"})", null)
             }
@@ -492,7 +499,11 @@ fun ProblemSetWebView(
     )
 }
 
-private class PsState(var signature: String? = null, var revealAll: Boolean = false)
+private class PsState(var signature: String? = null, var revealAll: Boolean = false, var dark: Boolean = false)
+
+/** The parts of a problem set's stylesheet that follow light / dark. */
+private fun problemSetThemeCss(dark: Boolean): String =
+    NoteWeb.css(dark) + if (dark) "" else ".part{box-shadow:0 1px 2px rgba(60,40,20,.05),0 2px 8px rgba(60,40,20,.04)}"
 
 private fun problemSetHtml(parts: List<ProblemPart>, preamble: String?, dark: Boolean, openAll: Boolean): String {
     val blocks = parts.mapIndexed { idx, part ->
@@ -512,19 +523,17 @@ private fun problemSetHtml(parts: List<ProblemPart>, preamble: String?, dark: Bo
         if (!preamble.isNullOrEmpty()) add("pre:${jsString(preamble)}")
     }
     val preambleDiv = if (!preamble.isNullOrEmpty()) "<div class='preamble' data-md='pre'></div>" else ""
-    val shadow = if (dark) "" else ".part{box-shadow:0 1px 2px rgba(60,40,20,.05),0 2px 8px rgba(60,40,20,.04)}"
 
     return """
 <!doctype html><html><head>
 <meta name='viewport' content='width=device-width, initial-scale=1'>
 ${NoteWeb.head}
+<style id='theme'>${problemSetThemeCss(dark)}</style>
 <style>
-${NoteWeb.css(dark)}
 html{touch-action:pan-x}
 body{padding:1px 0}
 .preamble{margin-bottom:14px;color:var(--soft)}
 .part{border:1px solid var(--rule);background:var(--card);border-radius:12px;padding:2px 16px 14px;margin:0 0 16px}
-$shadow
 .part.section{border-color:var(--ornament);margin-top:26px}
 details.sol{margin-top:4px}
 details.sol summary{cursor:pointer;list-style:none;display:inline-block;font:600 15px/1.2 'Inter',sans-serif;color:var(--link);padding:6px 0;-webkit-tap-highlight-color:transparent}
