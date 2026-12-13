@@ -3,6 +3,7 @@ import SwiftUI
 struct LectureView: View {
     let route: LectureRoute
     @EnvironmentObject private var auth: AuthViewModel
+    @EnvironmentObject private var router: Router
     @EnvironmentObject private var queue: WriteQueueManager
 
     @State private var detail: VideoDetailResponse?
@@ -85,6 +86,7 @@ struct LectureView: View {
                 // The cover hides the root's toast; a badge earned by this drill shows here.
                 .overlay(alignment: .top) { CelebrationToast() }
             }
+            .onChange(of: router.linkCount) { activeDrill = nil }
     }
 
     @ViewBuilder private var content: some View {
