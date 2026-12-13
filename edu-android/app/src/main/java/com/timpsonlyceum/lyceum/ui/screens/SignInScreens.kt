@@ -151,7 +151,12 @@ fun AuthView(auth: AuthViewModel, reason: String? = null, onDone: (() -> Unit)? 
                     password, { password = it }, "Password",
                     keyboardType = KeyboardType.Password, secure = true, imeAction = ImeAction.Done, onDone = { submit() },
                 )
-                error?.let { Text(it, style = ui(15).copy(color = Theme.danger)) }
+                // Centred under the fields, as iOS's VStack places it.
+                error?.let {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Text(it, style = ui(15).copy(color = Theme.danger))
+                    }
+                }
                 PrimaryButton(if (!register) "Sign in" else "Create account", enabled = canSubmit, loading = busy) { submit() }
             }
             Text(
