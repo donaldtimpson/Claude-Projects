@@ -19,7 +19,12 @@ import com.timpsonlyceum.lyceum.ui.theme.display
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Phones stay portrait, as on iOS (Views/Orientation.swift): only the
+        // tap-to-locate map turns to landscape, and puts this back when it closes.
+        // Tablets turn freely everywhere, as iPadOS does for a multitasking app.
+        if (!isTablet()) requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         TokenStore.init(applicationContext)
+        com.timpsonlyceum.lyceum.net.ApiClient.init(applicationContext)
         // Debug builds expose their WebViews (player, notes) to chrome://inspect.
         if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) {
             android.webkit.WebView.setWebContentsDebuggingEnabled(true)
@@ -49,3 +54,6 @@ class MainActivity : ComponentActivity() {
         intent.data?.let { com.timpsonlyceum.lyceum.ui.DeepLinks.open(it) }
     }
 }
+
+/** A tablet-class screen (smallest width 600dp or more), where iPadOS-style free rotation applies. */
+fun android.content.Context.isTablet(): Boolean = resources.configuration.smallestScreenWidthDp >= 600

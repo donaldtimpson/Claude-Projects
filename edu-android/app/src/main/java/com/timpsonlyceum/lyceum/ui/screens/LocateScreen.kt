@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
+import com.timpsonlyceum.lyceum.isTablet
 import android.graphics.BitmapFactory
 import android.view.Window
 import androidx.compose.animation.AnimatedVisibility
@@ -174,7 +175,9 @@ fun LandscapeWhilePresented() {
     val window = currentWindow()
     val view = LocalView.current
     DisposableEffect(Unit) {
-        val activity = context.findActivity()
+        // On a phone, the one place the app leaves portrait. A tablet already turns
+        // freely, and iPadOS ignores the landscape request for a multitasking app.
+        val activity = context.findActivity()?.takeIf { !it.isTablet() }
         val prior = activity?.requestedOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         val controller = window?.let { WindowCompat.getInsetsController(it, view) }
