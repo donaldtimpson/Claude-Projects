@@ -41,13 +41,14 @@ struct RhymeView: View {
     var body: some View {
         GeometryReader { geo in
         // Choice pictures sized from the screen: big on an iPad, never lost in space.
-        let cols = CGFloat(max(round?.choices.count ?? 2, 2) > 2 ? 3 : 2)
+        // Three in a row; two or four as one or two rows of two.
+        let cols = CGFloat(round?.choices.count == 3 ? 3 : 2)
         let tile = min((geo.size.width - 36 - 12 * (cols - 1)) / cols, compact ? 130 : 260)
         VStack(spacing: 0) {
             if let round {
                 target(round).padding(.top, compact ? 6 : 54)
                 Spacer(minLength: 18)
-                let cols = round.choices.count > 2 ? 3 : 2
+                let cols = round.choices.count == 3 ? 3 : 2
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: cols),
                           spacing: 12) {
                     ForEach(round.choices, id: \.word) { choice($0, in: round, size: tile * 0.58) }
@@ -149,7 +150,7 @@ struct RhymeView: View {
         let pair = Array(fam.words.dealt("rhyme.pair").prefix(2))
         // Decoys from OTHER families, so they share no rime with the target.
         let others = sets.filter { $0 != fam }.flatMap(\.words)
-        let n = min(max(settings.rhymeChoices, 2), 3)
+        let n = min(max(settings.rhymeChoices, 2), 4)
         let decoys = Array(others.dealt("rhyme.decoys").prefix(n - 1))
         let r = Round(target: pair[0], answer: pair[1], choices: (decoys + [pair[1]]).dealt("rhyme.choices"))
         round = r

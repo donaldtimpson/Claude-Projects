@@ -109,7 +109,7 @@ internal object Deal {
         val pair = fam.words.dealt("rhyme.pair").take(2)
         // Decoys from OTHER families, so they share no rime with the target.
         val others = sets.filter { it != fam }.flatMap { it.words }
-        val n = minOf(maxOf(rhymeChoices, 2), 3)
+        val n = minOf(maxOf(rhymeChoices, 2), 4)
         val decoys = others.dealt("rhyme.decoys").take(n - 1)
         return RhymeRound(pair[0], pair[1], (decoys + pair[1]).dealt("rhyme.choices"))
     }
