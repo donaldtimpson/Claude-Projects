@@ -12,6 +12,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -1006,7 +1007,10 @@ private fun ASMessage(model: SeatModel) {
                 drawRoundRect(Color.White.opacity(0.2f), Offset(0.5f * k, 0.5f * k), Size(size.width - k, size.height - k), CornerRadius(15.5f * k), style = Stroke(k))
             }
             .padding(horizontal = 14.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
-            LuText(model.text, luFont(if (model.text.length > 70) 14f else 16f, Heavy), colorHex(hex), maxLines = 3,
+            // Nunito's line height is taller than SF Rounded's: three lines of 14 pt overflow the 48 pt
+            // inside by a hair and would shrink to 70 %. iOS keeps them full size (as here, unbounded).
+            LuText(model.text, luFont(if (model.text.length > 70) 14f else 16f, Heavy), colorHex(hex),
+                Modifier.wrapContentHeight(unbounded = true), maxLines = 3,
                 minimumScaleFactor = 0.7f, align = TextAlign.Center)
         }
         val density = LocalDensity.current.density
