@@ -428,10 +428,10 @@ private val pink = listOf(colorHex(0xffc4d6), colorHex(0xf28aa8), colorHex(0xc95
 /** A pink ceramic piggy bank, side-on, facing left: coin slot on his back, curly tail, blushing
  *  cheeks. `fat` (0…1) rounds him out as coins go in. Drawn in a 280 × 220 box. */
 @Composable
-private fun PorcusPig(mood: PorcusModel.Mood, fat: Float, modifier: Modifier = Modifier) {
+private fun PorcusPig(playing: Boolean, mood: PorcusModel.Mood, fat: Float, modifier: Modifier = Modifier) {
     var blink by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        while (true) {
+    LaunchedEffect(playing) {
+        while (playing) {
             delay((Random.nextDouble(2.2, 4.5) * 1000).toLong())
             blink = true
             delay(140)
@@ -694,7 +694,7 @@ private fun PigZone(model: PorcusModel, k: Float, hover: Boolean, plunk: Boolean
             .semantics { contentDescription = "Porcus the piggy bank" }
             .tap("Porcus the piggy bank") { model.shakeOut() }
             .testTag("porcus")) {
-            PorcusPig(model.mood, fat)
+            PorcusPig(model.phase == ArcadeModel.Phase.playing, model.mood, fat)
         }
         // Coins coughed back out
         if (model.mood == PorcusModel.Mood.cough && !LudusMotion.reduced) {

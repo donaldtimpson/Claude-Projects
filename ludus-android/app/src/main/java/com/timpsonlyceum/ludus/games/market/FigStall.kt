@@ -607,7 +607,7 @@ private fun FSQueue(model: FigStallModel) {
                         }
                         Box(Modifier.size((130 * kk).dp, (150 * kk).dp), contentAlignment = Alignment.Center) {
                             Box(Modifier.requiredSize(130.dp, 150.dp).graphicsLayer { scaleX = kk; scaleY = kk }) {
-                                FSCustomerView(c, FigStallModel.Mood.waiting)
+                                FSCustomerView(c, FigStallModel.Mood.waiting, model.phase == ArcadeModel.Phase.playing)
                             }
                         }
                     }
@@ -656,9 +656,10 @@ private fun FSCrate(fruit: List<String>) {
 
 /** The customer: a face over a tunic, arms resting on the counter (a 130 × 150 box). */
 @Composable
-private fun FSCustomerView(c: FSCustomer, mood: FigStallModel.Mood, modifier: Modifier = Modifier) {
-    val bob = rememberInfiniteTransition(label = "bob").animateFloat(0f, 1f,
-        infiniteRepeatable(tween(1100, easing = com.timpsonlyceum.ludus.core.SwiftEaseInOut), RepeatMode.Reverse), label = "bob")
+private fun FSCustomerView(c: FSCustomer, mood: FigStallModel.Mood, playing: Boolean, modifier: Modifier = Modifier) {
+    // The idle bob (SwiftUI easeInOut 1.1 s, autoreversing), on the game clock: still while paused.
+    val clock = rememberGameTime(!playing, fps = 30.0)
+    val bob = object { val value: Float get() = ((1 - kotlin.math.cos(clock.value * Math.PI / 1.1)) / 2).toFloat() }
     val happy by animateFloatAsState(if (mood == FigStallModel.Mood.happy) 1f else 0f, swiftSpring(0.3, 0.45), label = "happy")
     val cross by animateFloatAsState(if (mood == FigStallModel.Mood.cross) 1f else 0f, swiftSpring(0.3, 0.45), label = "cross")
     val badge = remember { arrayOf("😍") }
@@ -819,7 +820,7 @@ private fun FSCustomerRow(model: FigStallModel) {
             AnimatedContent(model.serial, transitionSpec = {
                 (slideInVertically(swiftSpring(0.45, 0.75)) { -it } + fadeIn(swiftSpring(0.45, 0.75))) togetherWith fadeOut(swiftSpring(0.45, 0.75))
             }, label = "customer") { _ ->
-                FSCustomerView(model.customer, model.mood)
+                FSCustomerView(model.customer, model.mood, model.phase == ArcadeModel.Phase.playing)
             }
             MarketSparks(model.sparks, Modifier.size(130.dp, 150.dp), glyphs = listOf("✨", "⭐️", "🪙"))
         }

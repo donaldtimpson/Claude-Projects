@@ -747,10 +747,10 @@ private fun BKKitchen() {
 
 /** Ursa: a round brown bear in a baker's hat and apron (130 × 180). `mood` drives her face. */
 @Composable
-private fun UrsaBear(mood: BakeryModel.Mood, modifier: Modifier = Modifier) {
+private fun UrsaBear(playing: Boolean, mood: BakeryModel.Mood, modifier: Modifier = Modifier) {
     var blink by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        while (true) {
+    LaunchedEffect(playing) {
+        while (playing) {
             delay((Random.nextDouble(2.5, 4.5) * 1000).toLong())
             blink = true; delay(140); blink = false
         }
@@ -847,7 +847,7 @@ private fun BKPlay(model: BakeryModel) {
         HUDSpace(54f)
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             Box(Modifier.size(116.dp, 166.dp), contentAlignment = Alignment.Center) {
-                UrsaBear(model.mood, Modifier.requiredSize(130.dp, 180.dp).graphicsLayer { scaleX = 0.88f; scaleY = 0.88f })
+                UrsaBear(model.phase == ArcadeModel.Phase.playing, model.mood, Modifier.requiredSize(130.dp, 180.dp).graphicsLayer { scaleX = 0.88f; scaleY = 0.88f })
                 MarketSparks(model.bakes.size, Modifier.size(116.dp, 166.dp), glyphs = listOf("✨", "⭐️", model.bakes.lastOrNull() ?: "🥧"))
             }
             BKRecipeCard(model, Modifier.weight(1f))
