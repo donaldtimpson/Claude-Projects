@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.graphics.isSpecified
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
@@ -133,7 +134,12 @@ fun noOrphanWidth(text: String, r: TextLayoutResult): Int? {
     val prev = text.substring(prevStart, minOf(r.getLineEnd(n - 2), text.length)).trimEnd()
     if (!prev.any { it.isWhitespace() }) return null       // a one-word line before it: leave it
     val prevWidth = r.getLineRight(n - 2) - r.getLineLeft(n - 2)
-    return (prevWidth - 1f).toInt().coerceAtLeast(1)
+    // Narrower than that line by half its last word: "width − 1 px" sat on a rounding edge (the
+    // breaker still fitted the word: "You won Echo's / Cave!" where iOS has "You won / Echo's Cave!").
+    val wordStart = prevStart + prev.lastIndexOfAny(charArrayOf(' ', '\t')) + 1
+    val lastChar = (prevStart + prev.length - 1).coerceIn(wordStart, text.length - 1)
+    val wordW = abs(r.getBoundingBox(lastChar).right - r.getBoundingBox(wordStart).left)
+    return (prevWidth - maxOf(2f, wordW / 2)).toInt().coerceAtLeast(1)
 }
 
 /** [TextMeasurer.measure] with iOS's line breaking (see [noOrphanWidth]) — for text drawn in a canvas. */

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -76,6 +77,10 @@ fun SymbolGalleryView() {
                     "*c*up" to luSerif(34f), "*c*up" to luSerif(34f, FontWeight.Black), "*k*ite" to luFont(34f))) {
                 androidx.compose.foundation.text.BasicText(libMarked(w, 0x2a1608, 0xb2442e), style = st, maxLines = 1, softWrap = false)
             }
+        }
+        Box(Modifier.width(335.dp).background(Color(0xffdddddd))) {
+            com.timpsonlyceum.ludus.core.LuText("You won Echo's Cave!", com.timpsonlyceum.ludus.core.luSerif(32f, FontWeight.Black), Color.Black,
+                maxLines = 2, minimumScaleFactor = 0.6f, align = androidx.compose.ui.text.style.TextAlign.Center)
         }
         for (n in galleryNames) {
             Box(Modifier.size(88.dp).background(Color(0xffeeeeee)), contentAlignment = Alignment.Center) {
