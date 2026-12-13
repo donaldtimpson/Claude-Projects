@@ -119,10 +119,12 @@ private fun ProgressSignedIn(auth: AuthViewModel, nav: NavHostController) {
                     name = user?.name ?: "Scholar",
                     handle = publicHandle,
                     assigned = user?.handle == null && me?.handlePlaceholder != null,
-                    streak = me?.streak?.count ?: 0,
+                    // Until the progress loads (or offline) the figures read "–", not a
+                    // 0 that looks like a lost streak.
+                    streak = me?.streak?.count,
                     activeToday = me?.streak?.activeToday == true,
-                    due = me?.dueCount ?: 0,
-                    badges = earned.size,
+                    due = me?.dueCount,
+                    badges = if (me == null) null else earned.size,
                     onEditHandle = { showHandleEditor = true },
                 )
             }
@@ -207,10 +209,10 @@ private fun ProgressHeader(
     name: String,
     handle: String,
     assigned: Boolean,
-    streak: Int,
+    streak: Int?,
     activeToday: Boolean,
-    due: Int,
-    badges: Int,
+    due: Int?,
+    badges: Int?,
     onEditHandle: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -253,14 +255,14 @@ private fun ProgressHeader(
 }
 
 @Composable
-private fun RowScope.Figure(icon: ImageVector, value: Int, label: String) {
+private fun RowScope.Figure(icon: ImageVector, value: Int?, label: String) {
     Column(
-        Modifier.weight(1f).clearAndSetSemantics { contentDescription = "$value $label" },
+        Modifier.weight(1f).clearAndSetSemantics { contentDescription = if (value != null) "$value $label" else label },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         GiltIcon(icon, 19.dp)
-        Text("$value", style = ui(24, FontWeight.Bold).copy(color = Leather.onLeather, fontFeatureSettings = "tnum"))
+        Text(value?.toString() ?: "–", style = ui(24, FontWeight.Bold).copy(color = Leather.onLeather, fontFeatureSettings = "tnum"))
         Text(
             label.uppercase(),
             style = ui(10.5f, FontWeight.SemiBold).copy(color = Leather.onLeatherSoft, letterSpacing = 0.8.sp),
