@@ -1,5 +1,7 @@
 package com.timpsonlyceum.lyceum.ui.screens
 
+import androidx.compose.runtime.LaunchedEffect
+import com.timpsonlyceum.lyceum.content.ContentStore
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -334,8 +336,8 @@ private fun TurnRow(icon: ImageVector, eyebrow: String, title: String, onClick: 
 
 /**
  * Problem sets and lesson drills for this lecture. From a student's side
- * "practice this lecture" is one idea, whatever form it takes. A drill slug this
- * build doesn't carry is dropped — better no row than a row that can't open.
+ * "practice this lecture" is one idea, whatever form it takes. A drill slug the app
+ * doesn't have yet is dropped — better no row than a row that can't open.
  */
 @Composable
 private fun PracticeSection(
@@ -345,8 +347,13 @@ private fun PracticeSection(
     userId: String,
     onDrill: (String) -> Unit,
 ) {
+    @Suppress("UNUSED_VARIABLE") val contentRevision = ContentStore.revision   // recompose when content lands
     val sets = d.problemSets.orEmpty()
     val drills = d.lessonSlugs.orEmpty().mapNotNull { DrillEngine.drill(it) }
+    // A linked lesson this device doesn't have yet: check for new content now (once).
+    val missing = d.lessonSlugs.orEmpty().size > drills.size
+    val appContext = LocalContext.current.applicationContext
+    LaunchedEffect(missing) { if (missing) ContentStore.refreshInBackground(appContext, force = true) }
     if (sets.isEmpty() && drills.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionTitle("Practice")

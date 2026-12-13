@@ -83,7 +83,10 @@ struct DrillRunnerView: View {
     @State private var recentPrompts: [String] = []
 
     @State private var count = 10
-    private var def: DrillDef? { DrillCatalog.drill(slug: slug) }
+    // Snapshotted when the runner opens, so a content update can't swap the drill out from
+    // under a session (ContentStore also holds updates while any runner is open).
+    @State private var snapshot: DrillDef?? = nil
+    private var def: DrillDef? { snapshot ?? DrillCatalog.drill(slug: slug) }
 
     var body: some View {
         ZStack {
@@ -95,6 +98,13 @@ struct DrillRunnerView: View {
         // as everything else.
         .leatherBar(def?.title ?? "Drill", leading: ChromeAction(systemImage: "xmark", label: "Close") { dismiss() })
         .task { await syncBests() }
+        // Hold downloaded content for the whole time the runner is open (setup, every mode,
+        // the summary) — its pool and items can't change mid-session; it applies on close.
+        .onAppear {
+            ContentStore.shared.beginSession()
+            if snapshot == nil { snapshot = .some(DrillCatalog.drill(slug: slug)) }
+        }
+        .onDisappear { ContentStore.shared.endSession() }
     }
 
     @ViewBuilder private var content: some View {

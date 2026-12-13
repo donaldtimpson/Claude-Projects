@@ -1,5 +1,7 @@
 package com.timpsonlyceum.lyceum.ui.screens
 
+import androidx.compose.runtime.DisposableEffect
+import com.timpsonlyceum.lyceum.content.ContentStore
 import android.os.Build
 import android.view.HapticFeedbackConstants
 import android.view.View
@@ -74,6 +76,12 @@ fun DrillCover(
     // `AuthSheet` over the `.fullScreenCover` — so the drill (and its result) stays
     // put underneath and the student returns to it. [onSignIn] is no longer called.
     var authReason by remember(slug) { mutableStateOf<String?>(null) }
+    // New drill content waits while a drill is open, and lands when it closes.
+    val appContext = LocalContext.current.applicationContext
+    DisposableEffect(slug) {
+        ContentStore.drillOpened()
+        onDispose { ContentStore.drillClosed(appContext) }
+    }
     FullScreenCover(onBack = onDismiss) {
         Box(Modifier.fillMaxSize()) {
             DrillRunnerView(slug, auth, onClose = onDismiss, onSignIn = { authReason = it })

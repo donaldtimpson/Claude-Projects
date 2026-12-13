@@ -81,18 +81,52 @@ private func sampleDistinct<T>(_ pool: [T], _ n: Int) -> [T] {
 }
 
 enum DrillCatalog {
-    static let all: [DrillDef] = [
-        arithmetic, percentages, orderOfOps, powersOfTwo, squares, gcdDrill, primes,
-        sequences, logarithms, derivative, integral,
-        determinant, solveSystem, matrixVector, dotProduct, unitCircle, vectors,
-        nameCountry, nameState, locateCountry, locateState,
-        capitalCountry, capitalState,
-    ] + grammarDrills + lessonDrills
-    // Slug → drill. A linear scan over 60+ drills was fine at three, but every row and
-    // every recents chip resolves by slug during layout.
-    private static let bySlug: [String: DrillDef] = Dictionary(all.map { ($0.slug, $0) },
-                                                              uniquingKeysWith: { a, _ in a })
-    static func drill(slug: String) -> DrillDef? { bySlug[slug] }
+    // The catalog as one snapshot: the coded drills plus the grammar and lesson drills built
+    // from ContentStore's packs. Built on first use (DrillStore.warm does it off the main
+    // thread at launch); when downloaded content is applied — never under a running drill —
+    // a new snapshot is built off the main thread and swapped in with install().
+    struct Content {
+        let all: [DrillDef]
+        let bySlug: [String: DrillDef]
+        let grammar: [DrillDef]
+        let lessons: [DrillDef]
+    }
+    private static let contentLock = NSRecursiveLock()
+    private static var cached: Content?
+    static var content: Content {
+        contentLock.withLock {
+            if let cached { return cached }
+            let built = buildContent()
+            cached = built
+            return built
+        }
+    }
+    /// Build a fresh snapshot from the current packs without installing it.
+    static func buildContent() -> Content {
+        let grammar = makeGrammarDrills()
+        let lessons = makeLessonDrills()
+        let all: [DrillDef] = [
+            arithmetic, percentages, orderOfOps, powersOfTwo, squares, gcdDrill, primes,
+            sequences, logarithms, derivative, integral,
+            determinant, solveSystem, matrixVector, dotProduct, unitCircle, vectors,
+            nameCountry, nameState, locateCountry, locateState,
+            capitalCountry, capitalState,
+        ] + grammar + lessons
+        // Slug → drill. A linear scan over 60+ drills was fine at three, but every row and
+        // every recents chip resolves by slug during layout.
+        return Content(all: all,
+                       bySlug: Dictionary(all.map { ($0.slug, $0) }, uniquingKeysWith: { a, _ in a }),
+                       grammar: grammar, lessons: lessons)
+    }
+    /// Install a snapshot built by buildContent(), and clear every shuffle bag — a bag holds
+    /// indices into a pool that may have changed size.
+    static func install(_ content: Content) {
+        contentLock.withLock { cached = content }
+        bagLock.withLock { bags = [:] }
+    }
+
+    static var all: [DrillDef] { content.all }
+    static func drill(slug: String) -> DrillDef? { content.bySlug[slug] }
 
     private static func gcd(_ a: Int, _ b: Int) -> Int { b == 0 ? a : gcd(b, a % b) }
 
@@ -102,14 +136,18 @@ enum DrillCatalog {
     // `draw` is internal (not private) so the grammar catalog in GrammarDrills.swift can
     // share the exact same coverage machinery (and resetBag below clears it uniformly).
     private static var bags: [String: [Int]] = [:]
+    private static let bagLock = NSRecursiveLock()
     static func draw(_ key: String, _ domain: () -> [Int]) -> Int {
-        if bags[key]?.isEmpty ?? true { bags[key] = domain().shuffled() }
-        return bags[key]!.removeLast()
+        bagLock.withLock {
+            if bags[key]?.isEmpty ?? true { bags[key] = domain().shuffled() }
+            // An empty domain (no items) still returns an index; callers guard their pools.
+            return bags[key]?.popLast() ?? 0
+        }
     }
     // Clear a map drill's bag so a new session starts a fresh full permutation — makes
     // Practice's "All" cover every region exactly once. Key matches the map drills' bag
     // key ("<slug>-L<level>"); a no-op for drills that key their bag differently.
-    static func resetBag(slug: String, level: Int) { bags["\(slug)-L\(level)"] = nil }
+    static func resetBag(slug: String, level: Int) { bagLock.withLock { bags["\(slug)-L\(level)"] = nil } }
 
     // Difficulty pools for the map drills, shared by generate() and poolSize().
     static func countryPool(_ level: Int) -> [GeoRegion] {

@@ -24,6 +24,7 @@ struct AssignmentDetailView: View {
     @State private var submitError: String?
     @State private var justSubmitted = false
     @State private var activeDrill: ActiveDrill?
+    @ObservedObject private var content = ContentRevision.shared   // the drill may download while open
 
     init(route: AssignmentRoute) {
         self.route = route
@@ -107,8 +108,10 @@ struct AssignmentDetailView: View {
                     activeDrill = ActiveDrill(id: slug)
                 }
             } else {
-                Text("This lesson isn't available in this version of the app. Update the app to do it here.")
+                Text("This lesson hasn't downloaded yet. Connect to the internet and reopen the app.")
                     .font(.serif(16)).foregroundStyle(Theme.inkSoft)
+                    // Ask for it now rather than waiting out the 15-minute check interval.
+                    .onAppear { ContentStore.shared.refreshIfDue(force: true) }
             }
         }
     }

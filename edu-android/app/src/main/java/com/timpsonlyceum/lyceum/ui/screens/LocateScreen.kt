@@ -1,5 +1,6 @@
 package com.timpsonlyceum.lyceum.ui.screens
 
+import com.timpsonlyceum.lyceum.content.ContentStore
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -51,16 +52,19 @@ import com.timpsonlyceum.lyceum.ui.theme.ui
 // small pieces the drill screens share: the flag images, the green/red flash, the
 // result card, and the glass close disc.
 
-/** U.S. state flags, bundled as PNGs under assets/drills/flags ("us-ca"). Cached. */
+/** U.S. state flags ("us-ca"): downloaded or bundled PNGs (see ContentStore). Cached. */
 object FlagImages {
     private val cache = HashMap<String, ImageBitmap?>()
     fun load(context: Context, name: String): ImageBitmap? = synchronized(cache) {
         cache.getOrPut(name) {
             runCatching {
-                context.assets.open("drills/flags/$name.png").use { BitmapFactory.decodeStream(it) }?.asImageBitmap()
+                ContentStore.openFlag(context, name).use { BitmapFactory.decodeStream(it) }?.asImageBitmap()
             }.getOrNull()
         }
     }
+
+    /** Drops decoded flags so new ones are read after a content update. */
+    fun clear() = synchronized(cache) { cache.clear() }
 }
 
 /** A bundled flag image at a fixed height, with a rounded hairline edge. */

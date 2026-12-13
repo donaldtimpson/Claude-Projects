@@ -1,5 +1,6 @@
 package com.timpsonlyceum.lyceum.drills
 
+import com.timpsonlyceum.lyceum.content.ContentStore
 import android.content.Context
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Path
@@ -121,16 +122,23 @@ object GeoAtlas {
 
     val loaded: Boolean get() = world.regions.isNotEmpty()
 
-    fun load(context: Context) {
-        if (loaded) return
-        world = runCatching {
-            val text = context.assets.open("drills/world-countries.json").bufferedReader().use { it.readText() }
-            val w = json.decodeFromString(WorldJson.serializer(), text)
-            GeoMapData(rect(w.viewBox), w.countries.map { it.toRegion() })
-        }.getOrElse { world }
+    /** Loads the maps (downloaded or bundled, see ContentStore); [force] reloads after new content lands. */
+    fun load(context: Context, force: Boolean = false) {
+        if (loaded && !force) return
+        prepare(context)()
+    }
 
-        usStates = runCatching {
-            val text = context.assets.open("drills/us-states.json").bufferedReader().use { it.readText() }
+    /**
+     * Parses both maps without touching the live ones (safe off the main thread) and returns
+     * the swap that installs them. Each map comes from the downloaded copy if it has
+     * regions, else the bundled one; if neither parses, the current map stays.
+     */
+    fun prepare(context: Context): () -> Unit {
+        val newWorld = ContentStore.read(context, "drills/world-countries.json") { text ->
+            val w = json.decodeFromString(WorldJson.serializer(), text)
+            GeoMapData(rect(w.viewBox), w.countries.map { it.toRegion() }).takeIf { it.regions.isNotEmpty() }
+        }
+        val newStates = ContentStore.read(context, "drills/us-states.json") { text ->
             val s = json.decodeFromString(StatesJson.serializer(), text)
             GeoMapData(
                 rect(s.viewBox),
@@ -138,8 +146,12 @@ object GeoAtlas {
                 s.rivers.map { it.name to it.path },
                 s.lakes.map { it.path },
                 s.neighbors.map { it.path },
-            )
-        }.getOrElse { usStates }
+            ).takeIf { it.regions.isNotEmpty() }
+        }
+        return {
+            newWorld?.let { world = it }
+            newStates?.let { usStates = it }
+        }
     }
 
     private fun rect(v: List<Float>): Rect =
@@ -172,13 +184,21 @@ object GeoCapitals {
     var state: Map<String, String> = emptyMap()
         private set
 
-    fun load(context: Context) {
-        if (country.isNotEmpty()) return
-        runCatching {
-            val text = context.assets.open("drills/capitals.json").bufferedReader().use { it.readText() }
-            val c = json.decodeFromString(CapitalsJson.serializer(), text)
-            country = c.country
-            state = c.state
+    fun load(context: Context, force: Boolean = false) {
+        if (country.isNotEmpty() && !force) return
+        prepare(context)()
+    }
+
+    /** Parses the capitals (downloaded if usable, else bundled) and returns the swap. */
+    fun prepare(context: Context): () -> Unit {
+        val c = ContentStore.read(context, "drills/capitals.json") { text ->
+            json.decodeFromString(CapitalsJson.serializer(), text).takeIf { it.country.isNotEmpty() }
+        }
+        return {
+            if (c != null) {
+                country = c.country
+                state = c.state
+            }
         }
     }
 }

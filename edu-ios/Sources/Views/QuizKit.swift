@@ -10,17 +10,18 @@ enum Haptics {
     static func tap() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
 }
 
-// Loads a bundled flag PNG by resource name (e.g. "us-ca"), cached. Used for option
-// tiles whose "flag" is an image rather than an emoji (US states have no flag emoji).
+// Loads a state flag PNG by resource name (e.g. "us-ca"), cached — the downloaded copy
+// if ContentStore has one, else the bundled one. Used for option tiles whose "flag" is an
+// image rather than an emoji (US states have no flag emoji).
 enum FlagImage {
     private static var cache: [String: UIImage?] = [:]
     static func load(_ name: String) -> UIImage? {
         if let hit = cache[name] { return hit }
-        let img = Bundle.main.url(forResource: name, withExtension: "png")
-            .flatMap { UIImage(contentsOfFile: $0.path) }
+        let img = ContentStore.shared.flagURL(name).flatMap { UIImage(contentsOfFile: $0.path) }
         cache[name] = img
         return img
     }
+    static func clearCache() { cache = [:] }
 }
 
 // A slim gold progress bar (0...1).

@@ -79,7 +79,7 @@ struct CategoryRow: View {
     var highlight: String? = nil
     var body: some View {
         HStack(spacing: 12) {
-            AsyncImage(url: AppConfig.assetURL("/categories/\(category.slug).png")) { image in
+            AsyncImage(url: AppConfig.imageURL("/categories/\(category.slug).png")) { image in
                 image.resizable().aspectRatio(contentMode: .fill)
             } placeholder: {
                 Rectangle().fill(Theme.tint)

@@ -13,7 +13,14 @@ describe("mobile content packs", () => {
       ["geo-capitals", "geo-us-states", "geo-world", "grammar-lessons", "grammar-practice"],
     );
     expect(body.flags).toHaveLength(50);
-    for (const f of body.flags) expect(existsSync(join(process.cwd(), "public", f.url.replace("/api/mobile/v1/asset", "")))).toBe(true);
+    // Each flag's version must be its PNG's real hash — regenerate with scripts/gen-flags-manifest.ts
+    // after editing a flag, or every device downloads it, fails the check, and retries forever.
+    const { readFileSync } = await import("node:fs");
+    for (const f of body.flags) {
+      const path = join(process.cwd(), "public", f.url.replace("/api/mobile/v1/asset", ""));
+      expect(existsSync(path)).toBe(true);
+      expect(createHash("sha256").update(readFileSync(path)).digest("hex").slice(0, 16), f.name).toBe(f.version);
+    }
   });
 
   it("serves each pack with a body that matches its version, and 304s on a matching ETag", async () => {
@@ -56,6 +63,26 @@ describe("mobile asset route", () => {
   it("refuses other folders, traversal, and non-PNGs", async () => {
     for (const p of [["..", "package.json"], ["flags", "..", "x.png"], ["jr", "a.png"], ["flags", "us-ca.svg"], ["flags", "missing.png"]]) {
       expect((await get(p)).status).toBe(404);
+    }
+  });
+});
+
+// The apps ship a copy of every pack as their offline fallback. If a bundled copy differs
+// from the served body, every fresh install re-downloads it — so they must stay byte-identical
+// (tools/grammar/build_app_content.py writes them all).
+describe("bundled app copies", () => {
+  it("match the served pack byte for byte on iOS and Android", async () => {
+    const { readFileSync } = await import("node:fs");
+    const body = await (await manifest()).json();
+    const ios: Record<string, string> = { "lessons.json": "Grammar", "grammar.json": "Grammar" };
+    for (const p of body.packs) {
+      for (const path of [
+        join(process.cwd(), "../edu-ios/Resources", ios[p.file] ?? "Geo", p.file),
+        join(process.cwd(), "../edu-android/app/src/main/assets/drills", p.file),
+      ]) {
+        const v = createHash("sha256").update(readFileSync(path)).digest("hex").slice(0, 16);
+        expect(v, path).toBe(p.version);
+      }
     }
   });
 });

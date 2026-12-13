@@ -2,8 +2,7 @@ package com.timpsonlyceum.lyceum.net
 
 /**
  * Single source of truth for the backend base URL, shared by [ApiClient] (which
- * appends /api/mobile/v1) and by screens that load site assets from the site
- * root (/categories/<slug>.png).
+ * appends /api/mobile/v1) and by screens that load site pages and images.
  *
  * The iOS app keys off the simulator and points at the Mac's dev server; here we
  * default to production instead, because it works from an emulator, a physical
@@ -22,6 +21,12 @@ object AppConfig {
      */
     const val siteOrigin = "https://timpson-lyceum.vercel.app"
 
-    /** URL for a static asset served from the site root, e.g. "/categories/history.png". */
+    /** URL for a page served from the site root, e.g. "/privacy". */
     fun assetUrl(path: String): String = baseUrl + path
+
+    /**
+     * URL for a site image the app shows, e.g. "/categories/history.png". Served through the
+     * mobile API: the site's bot protection challenges app requests for static files.
+     */
+    fun imageUrl(path: String): String = baseUrl + "/api/mobile/v1/asset" + path
 }

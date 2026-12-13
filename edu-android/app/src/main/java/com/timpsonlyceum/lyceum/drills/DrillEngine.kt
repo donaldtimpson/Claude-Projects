@@ -145,6 +145,10 @@ object DrillEngine {
     @Synchronized
     fun resetBag(slug: String, level: Int) { bags.remove("$slug-L$level") }
 
+    /** Empties every bag, so drills draw from freshly downloaded content. */
+    @Synchronized
+    fun resetAllBags() { bags.clear() }
+
     /** Unicode superscripts for exponents (x⁴). */
     private fun sup(n: Int): String {
         val m = mapOf(

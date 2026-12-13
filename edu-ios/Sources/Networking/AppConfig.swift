@@ -1,8 +1,7 @@
 import Foundation
 
 // Single source of truth for the backend base URL, shared by APIClient (which
-// appends /api/mobile/v1) and by views that load site assets like category
-// images from the site root (/categories/<slug>.png).
+// appends /api/mobile/v1) and by views that load site pages and images.
 enum AppConfig {
     static let baseURL: String = {
         if let env = ProcessInfo.processInfo.environment["API_BASE_URL"], !env.isEmpty {
@@ -24,8 +23,14 @@ enum AppConfig {
     /// against it even in development, because YouTube checks the embedding origin.
     static let siteOrigin = "https://timpson-lyceum.vercel.app"
 
-    /// URL for a static asset served from the site root, e.g. "/categories/history.png".
+    /// URL for a page served from the site root, e.g. "/privacy".
     static func assetURL(_ path: String) -> URL? {
         URL(string: baseURL + path)
+    }
+
+    /// URL for a site image the app shows, e.g. "/categories/history.png". Served through
+    /// the mobile API: the site's bot protection challenges app requests for static files.
+    static func imageURL(_ path: String) -> URL? {
+        URL(string: baseURL + "/api/mobile/v1/asset" + path)
     }
 }

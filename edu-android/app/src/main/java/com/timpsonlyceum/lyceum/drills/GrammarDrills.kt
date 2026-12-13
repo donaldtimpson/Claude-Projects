@@ -1,5 +1,6 @@
 package com.timpsonlyceum.lyceum.drills
 
+import com.timpsonlyceum.lyceum.content.ContentStore
 import android.content.Context
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -58,34 +59,60 @@ object GrammarDrills {
         private set
 
     /**
-     * Loads the bundled catalogues. Safe to call more than once; a malformed item
-     * is dropped rather than taking the whole catalogue down with it.
+     * Loads the catalogues — the downloaded copy if there is one, else the bundled
+     * asset (see ContentStore). Safe to call more than once; [force] reloads after new
+     * content lands. A malformed item is dropped rather than taking the whole
+     * catalogue down with it.
      */
-    fun load(context: Context) {
-        if (all.isNotEmpty()) return
-        specs = read(context, "drills/grammar.json")
-        lessonSpecs = read(context, "drills/lessons.json")
-        val concepts = specs.map { makeDrill(it) }
-        val gauntlet = gauntlet()
-        val lessons = lessonSpecs.map { makeDrill(it, lesson = true) }
-        all = concepts + listOf(gauntlet) + lessons
-        grammarSlugs = (concepts + gauntlet).map { it.slug }
-        lessonSlugs = lessons.map { it.slug }
+    fun load(context: Context, force: Boolean = false) {
+        if (all.isNotEmpty() && !force) return
+        prepare(context)()
     }
 
-    private fun read(context: Context, path: String): List<GrammarDrillSpec> = try {
-        val text = context.assets.open(path).bufferedReader().use { it.readText() }
-        json.decodeFromString(GrammarFile.serializer(), text).drills.mapNotNull { spec ->
-            val items = spec.items.filter {
-                it.options.size >= 2 &&
-                    it.answer in it.options.indices &&
-                    it.options.toSet().size == it.options.size   // shuffling keys on the text
+    /**
+     * Parses the catalogues without touching the live ones (safe off the main thread) and
+     * returns the swap that installs them. The gauntlet samples [specs], so it is built in
+     * the swap, after they're installed.
+     */
+    fun prepare(context: Context): () -> Unit {
+        val newSpecs = read(context, "drills/grammar.json")
+        val newLessonSpecs = read(context, "drills/lessons.json")
+        val concepts = newSpecs.map { makeDrill(it) }
+        val lessons = newLessonSpecs.map { makeDrill(it, lesson = true) }
+        return {
+            // If neither copy of a bank parses, keep the one already loaded rather than
+            // emptying the catalogue (as GeoAtlas keeps its maps).
+            val conceptDrills = if (newSpecs.isEmpty() && specs.isNotEmpty()) {
+                specs.map { makeDrill(it) }
+            } else {
+                specs = newSpecs
+                concepts
             }
-            if (items.isEmpty()) null else spec.copy(items = items)
+            val lessonDrills = if (newLessonSpecs.isEmpty() && lessonSpecs.isNotEmpty()) {
+                lessonSpecs.map { makeDrill(it, lesson = true) }
+            } else {
+                lessonSpecs = newLessonSpecs
+                lessons
+            }
+            val gauntlet = gauntlet()
+            all = conceptDrills + listOf(gauntlet) + lessonDrills
+            grammarSlugs = (conceptDrills + gauntlet).map { it.slug }
+            lessonSlugs = lessonDrills.map { it.slug }
         }
-    } catch (e: Exception) {
-        emptyList()
     }
+
+    /** One bank — the downloaded copy if it yields any drills, else the bundled one. */
+    private fun read(context: Context, path: String): List<GrammarDrillSpec> =
+        ContentStore.read(context, path) { text ->
+            json.decodeFromString(GrammarFile.serializer(), text).drills.mapNotNull { spec ->
+                val items = spec.items.filter {
+                    it.options.size >= 2 &&
+                        it.answer in it.options.indices &&
+                        it.options.toSet().size == it.options.size   // shuffling keys on the text
+                }
+                if (items.isEmpty()) null else spec.copy(items = items)
+            }.ifEmpty { null }
+        }.orEmpty()
 
     /**
      * One problem from one item, honouring its drill's layout and order.

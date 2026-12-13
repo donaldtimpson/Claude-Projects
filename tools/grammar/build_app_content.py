@@ -11,6 +11,11 @@ answer, unique ids) and emitted to every app that bundles them:
   edu-web/lib/drills/grammar/data/{lessons,grammar}.json  (imported at build time)
   edu-android/app/src/main/assets/drills/{lessons,grammar}.json  (bundled assets)
 
+It also copies the geography data (edu-web/lib/drills/geo/data/*.json) byte-for-byte into
+both apps. Every file is written exactly as the mobile content API serves it — compact JSON,
+JSON.stringify's form — so a fresh install's bundled copy already matches the server's
+version hash and nothing is re-downloaded (see edu-web/lib/mobile/content-packs.ts).
+
 Run from anywhere: `python3 tools/grammar/build_app_content.py`.
 """
 import json
@@ -28,6 +33,12 @@ def repo_root() -> Path:
 ROOT = repo_root()
 CONTENT = ROOT / "content" / "grammar"
 # Dirs each get both lessons.json and grammar.json written into them.
+GEO_SOURCE = ROOT / "edu-web" / "lib" / "drills" / "geo" / "data"
+GEO_FILES = ["capitals.json", "us-states.json", "world-countries.json"]
+GEO_TARGETS = [
+    ROOT / "edu-ios" / "Resources" / "Geo",
+    ROOT / "edu-android" / "app" / "src" / "main" / "assets" / "drills",
+]
 TARGET_DIRS = [
     ROOT / "edu-ios" / "Resources" / "Grammar",
     ROOT / "edu-web" / "lib" / "drills" / "grammar" / "data",
@@ -97,10 +108,15 @@ def main():
             print("  -", e)
         sys.exit(1)
     for name, payload in banks.items():
-        text = json.dumps(payload, indent=1, ensure_ascii=False) + "\n"
+        # Compact, no trailing newline: byte-identical to JSON.stringify on the server.
+        text = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
         for d in TARGET_DIRS:
             d.mkdir(parents=True, exist_ok=True)
             (d / name).write_text(text)
+    for name in GEO_FILES:
+        data = (GEO_SOURCE / name).read_bytes()
+        for d in GEO_TARGETS:
+            (d / name).write_bytes(data)
     for name, payload in banks.items():
         total = sum(len(x["items"]) for x in payload["drills"])
         print(f"{name}: {len(payload['drills'])} drills, {total} items "

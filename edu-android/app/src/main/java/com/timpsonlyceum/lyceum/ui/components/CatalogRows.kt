@@ -162,7 +162,7 @@ fun CategoryRow(category: CategoryItem, highlight: String? = null, onClick: () -
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         AsyncImage(
-            model = AppConfig.assetUrl("/categories/${category.slug}.png"),
+            model = AppConfig.imageUrl("/categories/${category.slug}.png"),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.size(width = 96.dp, height = 60.dp).clip(ThumbShape).background(Theme.tint),

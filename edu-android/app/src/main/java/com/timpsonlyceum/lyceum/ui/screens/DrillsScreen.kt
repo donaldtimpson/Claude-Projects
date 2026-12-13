@@ -1,5 +1,6 @@
 package com.timpsonlyceum.lyceum.ui.screens
 
+import com.timpsonlyceum.lyceum.content.ContentStore
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -51,6 +52,8 @@ fun DrillsScreen(
 ) {
     val user by auth.user.collectAsState()
     val userId = user?.id ?: "guest"
+    // Recompose when new drill content lands (ContentStore).
+    @Suppress("UNUSED_VARIABLE") val contentRevision = ContentStore.revision
     var query by rememberSaveable { mutableStateOf("") }
     var searchFocused by remember { mutableStateOf(false) }
     val searching = searchFocused || query.isNotEmpty()
@@ -315,6 +318,8 @@ fun CategoryDrillsScreen(title: String, auth: AuthViewModel, onBack: () -> Unit)
     val userId = user?.id ?: "guest"
     var active by rememberSaveable { mutableStateOf<String?>(null) }
     @Suppress("UNUSED_VARIABLE") val version = DrillStore.version.intValue
+    // Recompose when new drill content lands (ContentStore).
+    @Suppress("UNUSED_VARIABLE") val contentRevision = ContentStore.revision
     val route = DrillCategories.byTitle(title)
 
     ChromeScreen(title = title, onBack = onBack, masthead = false) {
