@@ -142,7 +142,7 @@ struct QuizView: View {
         let isWrong = flash == w
         let out = ruledOut.contains(w)
         return Button { pick(w, in: round) } label: {
-            WordPicture(word: w)
+            WordPicture(word: w, preferPhoto: settings.pictureStyle != .drawings)
                 .frame(maxWidth: .infinity)
                 .frame(height: max(height - 20, 80))
                 .padding(10)
@@ -168,15 +168,18 @@ struct QuizView: View {
                     }
                 }
                 .scaleEffect(isRight ? 1.05 : (out ? 0.94 : 1))
-                // Ruled out: dimmed and left on screen, so the child can see what
-                // they tried without it looking like a mistake to feel bad about.
-                .opacity(out && !isWrong ? 0.35 : (armed ? 1 : 0.55))
-                .grayscale(out && !isWrong ? 0.9 : 0)
                 .offset(x: isWrong ? -7 : 0)
                 .shadow(color: .black.opacity(0.07), radius: 5, y: 3)
         }
         .buttonStyle(.plain)
         .disabled(!armed || out || right != nil)
+        // Ruled out: dimmed and left on screen, so the child can see what
+        // they tried without it looking like a mistake to feel bad about.
+        // On the button, not inside its label: a disabled plain button's own
+        // dimming replaced an opacity set inside the label, so a ruled-out
+        // choice stayed at full strength.
+        .grayscale(out && !isWrong ? 0.9 : 0)
+        .opacity(out && !isWrong ? 0.35 : (armed ? 1 : 0.55))
         .accessibilityLabel(w)
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: armed)
     }
@@ -195,6 +198,8 @@ struct QuizView: View {
             asked += 1
             // Long enough to see the green and the tick before the next question.
             later(1.3) {
+                // That was the step's last: the session moves on, so no next question.
+                guard session?.finished != true else { return }
                 withAnimation(.easeInOut(duration: 0.25)) { right = nil; deal() }
             }
         } else {
@@ -214,7 +219,7 @@ struct QuizView: View {
     @State private var prompted = false
 
     private func deal() {
-        let pool = Pictures.showable
+        let pool = Pictures.gameWords(settings.pictureStyle)
         guard pool.count > settings.quizChoices else { return }
         let answer = pool.randomElement()!
         // Distractors come from the SAME deck where possible: a child choosing
@@ -222,8 +227,10 @@ struct QuizView: View {
         // dog and a fox has.
         // …and of the same KIND: a lone photo among drawings (or the reverse) is a
         // giveaway that has nothing to do with the word.
-        let photo = Pictures.photo(answer.word) != nil
-        let sameKind = pool.filter { $0.word != answer.word && (Pictures.photo($0.word) != nil) == photo }
+        // (With Photos or Drawings chosen, every word in the pool is already that kind.)
+        let isPhoto = { (w: String) in settings.pictureStyle == .both ? Pictures.photo(w) != nil : true }
+        let photo = isPhoto(answer.word)
+        let sameKind = pool.filter { $0.word != answer.word && isPhoto($0.word) == photo }
         var others = sameKind.filter { $0.category == answer.category }
         if others.count < settings.quizChoices - 1 {
             others += sameKind.filter { !others.contains($0) }

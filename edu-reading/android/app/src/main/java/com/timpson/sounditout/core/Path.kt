@@ -262,7 +262,11 @@ class SessionStep(val rounds: Int, private val onFinish: () -> Unit) {
     fun finish() {
         if (finished) return
         finished = true
-        Main.after(0.9) { onFinish() }
+        // A beat to see the green, then wait for the game's last line ("cat, bat",
+        // the word sounded out) to finish: "up next" speaking over it cut it off.
+        // whenIdle can call back twice; the session's own guard (only the step on
+        // screen may advance it) makes the second a no-op.
+        Main.after(0.9) { Voice.whenIdle { onFinish() } }
     }
 
     /** Convenience for games: report one more success; finishes at `rounds`. */

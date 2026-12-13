@@ -90,7 +90,8 @@ private class RhymeModel {
             session?.scored()
             // Say the pair together — "cat, bat" — so the rhyme itself is the reward.
             later(0.35) { Voice.say("${r.target.word}, ${p.word}") }
-            later(2.2) { right = null; deal() }
+            // After the step's last right answer the session moves on: no next question.
+            later(2.2) { if (session?.finished != true) { right = null; deal() } }
         } else {
             Voice.say(p.word)
             Buzz.no()

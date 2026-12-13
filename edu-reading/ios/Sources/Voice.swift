@@ -1,6 +1,17 @@
 import AVFoundation
 import AudioToolbox
 import UIKit
+import os
+
+/// Debug-only voice trace, the iOS twin of Android's logcat tag SIOVoice:
+/// `xcrun simctl spawn booted log stream --level debug --predicate 'category == "Voice"'`.
+/// Release builds compile it out.
+@inline(__always) func voiceTrace(_ msg: @autoclosure () -> String) {
+    #if DEBUG
+    let m = msg()
+    Logger(subsystem: "com.timpson.SoundItOut", category: "Voice").debug("\(m, privacy: .public)")
+    #endif
+}
 
 // Speech has two tiers, and the order matters.
 //
@@ -24,6 +35,8 @@ final class Voice: NSObject {
     /// the old one's "cancelled" would run the NEW one's completion straight away
     /// (choices unlocking while the prompt is still being said).
     private var owner: AnyObject?
+    /// What `owner` is saying, for the debug trace.
+    private var ownerLabel: String?
     /// How to say what `owner` is saying again from the start — for coming back
     /// from the background (see `background()`).
     private var ownerReplay: (() -> Void)?
@@ -51,6 +64,9 @@ final class Voice: NSObject {
     func say(_ text: String, then done: (() -> Void)? = nil) {
         if backgrounded { hold(done) { [weak self] in self?.say(text, then: done) }; return }
         let key = text.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ".!?, "))
+        if owner != nil { voiceTrace("cancel \(ownerLabel ?? "?") (interrupted by say \"\(text)\")") }
+        ownerLabel = "say \"\(text)\""
+        voiceTrace("start say \"\(text)\"")
         if let url = Bundle.main.url(forResource: key, withExtension: "m4a") {
             player = try? AVAudioPlayer(contentsOf: url)
             player?.delegate = self
@@ -70,8 +86,9 @@ final class Voice: NSObject {
     }
 
     private func finish(from source: AnyObject?) {
-        guard source == nil || source === owner else { return }
-        let d = onDone; onDone = nil; owner = nil; ownerReplay = nil
+        guard source == nil || source === owner else { voiceTrace("ignored stale callback"); return }
+        voiceTrace("finish \(ownerLabel ?? "(nothing)")")
+        let d = onDone; onDone = nil; owner = nil; ownerReplay = nil; ownerLabel = nil
         DispatchQueue.main.async { d?() }
     }
 
@@ -126,6 +143,7 @@ final class Voice: NSObject {
     /// A short rising tone for "you read it". Deliberately not a voice saying
     /// "well done" — that gets old by the fifth card, and it talks over the child.
     func chime() {
+        voiceTrace("effect chime")
         let n = 1
         AudioServicesPlaySystemSound(SystemSoundID(1103 + n))
     }
@@ -136,6 +154,7 @@ final class Voice: NSObject {
     /// beginning reader often has their mouth at the speaker with eyes off the screen,
     /// so the reward has to be heard, not only seen.
     func celebrate() {
+        voiceTrace("effect celebrate")
         AudioServicesPlaySystemSound(SystemSoundID(1322))
     }
 
@@ -254,6 +273,7 @@ final class Voice: NSObject {
     /// plays nothing and finishes straight away.
     func phoneme(_ id: String, then done: (() -> Void)? = nil) {
         let clips = id.split(separator: "+").map(String.init).filter { $0 != "_" }
+        voiceTrace("phoneme \(id)")
         playClips(clips, gap: 0, then: done)
     }
 
@@ -271,6 +291,9 @@ final class Voice: NSObject {
             hold(done) { [weak self] in self?.playClips(clips, gap: gap, then: done) }
             return
         }
+        if owner != nil { voiceTrace("cancel \(ownerLabel ?? "?") (interrupted by clip ph_\(first))") }
+        ownerLabel = "clip ph_\(first)"
+        voiceTrace("start clip ph_\(first)")
         player = try? AVAudioPlayer(contentsOf: url)
         player?.delegate = self
         owner = player
@@ -318,6 +341,7 @@ final class Voice: NSObject {
                   onStep: @escaping (Int?) -> Void, then done: (() -> Void)? = nil) {
         soundOutRun += 1
         let run = soundOutRun
+        voiceTrace("soundOut \"\(word)\" run \(run): \(sounds.map { "\($0.grapheme)/\($0.phoneme)" }.joined(separator: " "))")
         endSequence(sequence)
         // Only sound a word out when every sound in it has a real recording. A word
         // with a sound we have no clip for (sh, ee …) is simply said whole: better
@@ -340,6 +364,7 @@ final class Voice: NSObject {
                 return
             }
             if sounds[i].phoneme == "_" { step(i + 1); return }
+            voiceTrace("soundOut \"\(word)\" step \(i) \(sounds[i].grapheme)")
             onStep(i)
             phoneme(sounds[i].phoneme) {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) { step(i + 1) }
@@ -350,6 +375,7 @@ final class Voice: NSObject {
 
     /// Stop any sounding-out in progress (leaving a card, starting another).
     func cancelSoundOut() {
+        voiceTrace("soundOut cancel (run \(soundOutRun))")
         soundOutRun += 1
         endSequence(sequence)
     }

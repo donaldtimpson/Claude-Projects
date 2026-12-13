@@ -90,7 +90,8 @@ private class LetterSoundModel(val only: List<String>?, val known: List<String>)
             progress.answeredQuiz()
             session?.scored()
             later(0.35) { Voice.phoneme(c.phoneme(l)) }
-            later(1.6) { right = null; deal() }
+            // After the step's last right answer the session moves on: no next question.
+            later(1.6) { if (session?.finished != true) { right = null; deal() } }
         } else {
             // Say what the tapped letter DOES say, so the miss still teaches.
             Voice.phoneme(c.phoneme(l))

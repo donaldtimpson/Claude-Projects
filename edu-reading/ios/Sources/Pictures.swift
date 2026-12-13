@@ -21,6 +21,18 @@ enum Pictures {
             photoCount($0.word) > 0 || !$0.images.isEmpty
         }
     }
+
+    /// The words a game may picture under Settings → Pictures. "Photos" and
+    /// "Drawings" are separate decks there, and the games keep to the one chosen:
+    /// a parent who picked drawings because the photos confuse their child must not
+    /// meet photos in Find It or Match Up.
+    static func gameWords(_ style: Settings.PictureStyle) -> [ReadingContent.PictureWord] {
+        switch style {
+        case .photos: return ReadingContent.shared.pictureWords.filter { photoCount($0.word) > 0 }
+        case .drawings: return ReadingContent.shared.pictureWords.filter { !$0.images.isEmpty }
+        case .both: return showable
+        }
+    }
 }
 
 /// One word's picture, drawn the way the decks draw it.

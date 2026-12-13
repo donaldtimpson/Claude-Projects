@@ -87,7 +87,8 @@ private class SoundGameModel(val mode: SoundGameMode, val only: List<String>?) {
             if (mode == SoundGameMode.FIRST) progress.heardFirstSound(Deal.firstSound(w)) else progress.blended()
             session?.scored()
             later(0.3) { Voice.say(w.word) }
-            later(1.8) { right = null; deal() }
+            // After the step's last right answer the session moves on: no next question.
+            later(1.8) { if (session?.finished != true) { right = null; deal() } }
         } else {
             Voice.say(w.word)
             Buzz.no()

@@ -383,10 +383,15 @@ private fun PathSummary() {
                     style = andika(14, bold = true), color = Theme.go,
                     modifier = Modifier.plainButton { menu = true },
                 )
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                // A white menu in the app's typeface, as iOS draws it — Material's
+                // default container is a lavender tint that belongs to no palette here.
+                DropdownMenu(
+                    expanded = menu, onDismissRequest = { menu = false },
+                    containerColor = Theme.paper, shape = RoundedCornerShape(16.dp),
+                ) {
                     steps.forEachIndexed { i, s ->
                         DropdownMenuItem(
-                            text = { Text(s.title, style = TextStyle(color = Theme.ink)) },
+                            text = { Text(s.title, style = andika(16), color = Theme.ink) },
                             onClick = { progress.setPathFloor(i); menu = false },
                         )
                     }

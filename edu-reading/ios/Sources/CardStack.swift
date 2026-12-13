@@ -406,7 +406,9 @@ struct CardTag: View {
     @Environment(Settings.self) private var settings
     var body: some View {
         if settings.showCardIds {
-            Text("\(id)")
+            // Verbatim: an interpolated Int is formatted for the locale, so 1010 showed
+            // as "1,010" — not the number in card-index.md (Android shows 1010).
+            Text(verbatim: String(id))
                 .font(.system(size: 11, weight: .medium, design: .monospaced))
                 .foregroundStyle(Theme.inkSoft.opacity(0.55))
                 .padding(.horizontal, 7).padding(.vertical, 3)

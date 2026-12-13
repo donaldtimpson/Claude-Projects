@@ -66,6 +66,9 @@ struct LettersView: View {
                     .font(.andika(13)).foregroundStyle(Skin.live.cardInkSoft)
             }
             .padding(24)
+            // Full width, so the card number sits in the card's corner as on every
+            // other card (hugging the text, it landed against the teacher's note).
+            .frame(maxWidth: .infinity)
             .overlay(alignment: .bottomTrailing) {
                 CardTag(id: CardIds.letters + letterId(l)).padding(14)
             }

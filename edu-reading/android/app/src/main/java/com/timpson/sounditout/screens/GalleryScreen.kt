@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -126,7 +127,12 @@ fun GalleryScreen() {
         ModalBottomSheet(
             onDismissRequest = { open = null },
             sheetState = sheet,
+            // iOS's large sheet stops just below the status bar, with the screen it
+            // came from showing (dimmed) above it, and has no grabber (one detent).
+            // Material's default ran up under the status bar with its handle there.
+            modifier = Modifier.statusBarsPadding().padding(top = 10.dp),
             containerColor = hex(0xEDEFF2),
+            dragHandle = null,
         ) {
             // The first time they drew this same picture, if there was one — then and
             // now, side by side, is progress a child (and a parent) can see.

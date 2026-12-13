@@ -46,6 +46,9 @@ sealed interface Route {
     data object Onboarding : Route
     data object Players : Route
     data object Duel : Route
+    /** DEBUG: LUDUS_PROFILE_SELFTEST (the profile self-test verdict) and LUDUS_SCREEN=symbols. */
+    data object ProfileSelfTest : Route
+    data object Symbols : Route
 }
 
 object LudusNav {
@@ -78,6 +81,8 @@ object LudusNav {
         val game = GameID.of(LudusDebug.env("LUDUS_GAME"))
         val world = LudusDebug.env("LUDUS_WORLD")?.let { world(it) }
         when {
+            LudusDebug.has("LUDUS_PROFILE_SELFTEST") -> reset(Route.ProfileSelfTest)
+            LudusDebug.env("LUDUS_SCREEN") == "symbols" -> reset(Route.Symbols)
             LudusDebug.env("LUDUS_SCREEN") == "album" -> reset(Route.Album)
             LudusDebug.env("LUDUS_SCREEN") == "records" -> reset(Route.Tabularium)
             LudusDebug.env("LUDUS_SCREEN") == "duel" -> reset(Route.Duel)
@@ -107,6 +112,8 @@ fun LudusRoot() {
         ) { r ->
             when (r) {
                 is Route.Game -> LudusGame(r.id) { LudusNav.pop() }
+                Route.ProfileSelfTest -> ProfileSelfTestView()
+                Route.Symbols -> SymbolGalleryView()
                 else -> LudusStage { RouteScreen(r) }
             }
         }
@@ -125,6 +132,6 @@ private fun RouteScreen(r: Route) {
         Route.Onboarding -> OnboardingScreen(onDone = { LudusNav.pop() })
         Route.Players -> PlayersScreen(onClose = { LudusNav.pop() })
         Route.Duel -> DuelScreen(onClose = { LudusNav.pop() })
-        is Route.Game -> {}
+        is Route.Game, Route.ProfileSelfTest, Route.Symbols -> {}
     }
 }

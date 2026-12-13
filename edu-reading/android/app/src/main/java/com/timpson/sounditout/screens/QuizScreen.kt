@@ -118,7 +118,8 @@ private class QuizModel {
             session?.scored()
             asked += 1
             // Long enough to see the green and the tick before the next question.
-            later(1.3) { right = null; deal() }
+            // After the step's last right answer the session moves on: no next question.
+            later(1.3) { if (session?.finished != true) { right = null; deal() } }
         } else {
             Buzz.no()
             flash = w
@@ -127,7 +128,7 @@ private class QuizModel {
     }
 
     fun deal() {
-        val pool = Pictures.showable
+        val pool = Pictures.gameWords(settings.pictureStyle)
         val k = settings.quizChoices
         if (pool.size <= k) return
         val answer = pool.random()
@@ -136,8 +137,10 @@ private class QuizModel {
         // dog and a fox has.
         // …and of the same KIND: a lone photo among drawings (or the reverse) is a
         // giveaway that has nothing to do with the word.
-        val photo = Pictures.photo(answer.word) != null
-        val sameKind = pool.filter { it.word != answer.word && (Pictures.photo(it.word) != null) == photo }
+        // (With Photos or Drawings chosen, every word in the pool is already that kind.)
+        val isPhoto = { w: String -> if (settings.pictureStyle == Settings.PictureStyle.BOTH) Pictures.photo(w) != null else true }
+        val photo = isPhoto(answer.word)
+        val sameKind = pool.filter { it.word != answer.word && isPhoto(it.word) == photo }
         val others = sameKind.filter { it.category == answer.category }.toMutableList()
         if (others.size < k - 1) others += sameKind.filter { it !in others }
         if (others.size < k - 1) others += pool.filter { it.word != answer.word && it !in others }
@@ -268,7 +271,8 @@ private fun QuizChoice(m: QuizModel, w: String, height: Dp, modifier: Modifier) 
             )
             .padding(10.dp),
     ) {
-        WordPicture(w, Modifier.fillMaxWidth().height(maxOf(height - 20.dp, 80.dp)))
+        WordPicture(w, Modifier.fillMaxWidth().height(maxOf(height - 20.dp, 80.dp)),
+            preferPhoto = m.settings.pictureStyle != Settings.PictureStyle.DRAWINGS)
         AnimatedVisibility(
             isRight, Modifier.align(Alignment.TopEnd),
             enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut(),

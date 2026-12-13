@@ -66,12 +66,15 @@ struct SpellView: View {
                         }
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("Hear the word")
 
                     slots(k)
                     Spacer(minLength: 0)
                     trayView(k, width: geo.size.width - 40, short: short)
                 }
-                .padding(20)
+                // In a Play session, clear of its skip button and dots along the
+                // bottom edge (skip covered the last letter tile).
+                .padding(.horizontal, 20).padding(.top, 20).padding(.bottom, session == nil ? 20 : 44)
                 .overlay { if done { ReadItCelebration(accent: accent).allowsHitTesting(false) } }
             }
         }
@@ -85,6 +88,7 @@ struct SpellView: View {
                     .foregroundStyle(Skin.live.cardInk).frame(width: 42, height: 42).contentShape(Circle())
             }
             .buttonStyle(.plain).modifier(GlassCircle()).padding(.trailing, 10).padding(.top, 6)
+            .accessibilityLabel("Next word")
         }
         .toolbar(.hidden, for: .navigationBar)
         .noBackSwipe()
@@ -111,7 +115,12 @@ struct SpellView: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .disabled(!next)
+                // Not `.disabled`: a disabled button is dimmed, and a placed letter (and
+                // the finished word as it is sounded out) must stay at full strength.
+                // Only the empty slots waiting their turn are dimmed.
+                .allowsHitTesting(next)
+                .opacity(next || i < placed ? 1 : 0.54)
+                .accessibilityLabel(next ? "Hear the next sound" : (i < placed ? s.grapheme : ""))
             }
         }
     }
@@ -175,7 +184,7 @@ struct SpellView: View {
                 Buzz.yes()
                 Voice.shared.celebrate()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) {
-                    if live && token == roundToken { index += 1; setupRound() }
+                    if live && token == roundToken && session?.finished != true { index += 1; setupRound() }
                 }
             }
             if Voice.shared.hasAnyLetterAudio {

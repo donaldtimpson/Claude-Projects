@@ -24,7 +24,7 @@ struct SessionView: View {
     /// `plan[at]` it would turn into the NEXT activity mid-exit (a drawing step
     /// saying "Let's draw…" over "Drawing time!"). As on Android, where the
     /// exiting content keeps its own phase.
-    @State private var onScreen: (activity: Activity, step: SessionStep?)?
+    @State private var onScreen: (activity: Activity, step: SessionStep?, picture: DrawPicture?)?
 
     var body: some View {
         ZStack {
@@ -37,7 +37,7 @@ struct SessionView: View {
                     upNext(plan[at])
                         .transition(.opacity)
                 } else if let onScreen {
-                    activity(onScreen.activity)
+                    activity(onScreen.activity, picture: onScreen.picture)
                         .environment(\.session, onScreen.step)
                         .id(stepToken)
                         .transition(.move(edge: .trailing).combined(with: .opacity))
@@ -107,7 +107,7 @@ struct SessionView: View {
     private func start() {
         guard at < plan.count else { return }
         current = SessionStep(rounds: rounds(plan[at])) { advance() }
-        onScreen = (plan[at], current)
+        onScreen = (plan[at], current, picture(for: plan[at]))
         stepToken += 1
         withAnimation(.easeInOut(duration: 0.3)) { showingNext = false }
     }
@@ -132,14 +132,24 @@ struct SessionView: View {
         }
     }
 
-    @ViewBuilder private func activity(_ a: Activity) -> some View {
+    /// A drawing step's picture, chosen once when the step starts. Built in the view
+    /// it changed as soon as the picture was kept (progress moved on to the NEXT
+    /// undrawn one): the finished rain said "rain" under the word "fence".
+    private func picture(for a: Activity) -> DrawPicture? {
+        switch a {
+        case .draw: return DrawLibrary.next(for: progress)
+        case .drawWord(let names):
+            let pics = names.compactMap(DrawLibrary.find)
+            return pics.first { !progress.drawings.contains($0.name) } ?? pics.randomElement() ?? DrawLibrary.next(for: progress)
+        default: return nil
+        }
+    }
+
+    @ViewBuilder private func activity(_ a: Activity, picture: DrawPicture?) -> some View {
         switch a {
         case .lookMix(let n): PictureWordsView(mix: true, mixSize: n)
         case .find: QuizView()
-        case .draw: GuidedDrawView(picture: DrawLibrary.next(for: progress))
-        case .drawWord(let names):
-            let pics = names.compactMap(DrawLibrary.find)
-            GuidedDrawView(picture: pics.first { !progress.drawings.contains($0.name) } ?? pics.randomElement() ?? DrawLibrary.next(for: progress))
+        case .draw, .drawWord: GuidedDrawView(picture: picture ?? DrawLibrary.next(for: progress))
         case .rhyme: RhymeView()
         case .soundHunt: SoundGameView(mode: .blend)
         case .firstSound(_, let ls): SoundGameView(mode: .first, only: ls)
