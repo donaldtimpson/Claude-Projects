@@ -436,17 +436,19 @@ private class BakeryModel : ArcadeModel(GameID.bakery.rawValue) {
     val band: Double get() = ramp(4.5, 3.0, from = 3.0, to = 9.0)
     val pourSpeed: Double get() = ramp(12.0, 16.0, from = 3.0, to = 9.0)   // tsp a second
 
-    /** Set by the view when the run is paused (iOS overrides `resume()` to know; ours isn't open). */
-    var sawPause = false
-    private var bakesRun = -1
+    private var resuming = false
 
     override fun onBegin() {
         if (LudusDebug.has("LUDUS_SELFCHECK") || LudusDebug.has("LUDUS_SELFTEST")) selfTest()
         // A resumed run keeps its cooling rack; a fresh run (or a laurel's "Keep going") starts empty.
-        if (!(sawPause && bakesRun == runID)) bakes = emptyList()
-        sawPause = false
-        bakesRun = runID
+        if (!resuming) bakes = emptyList()
+        resuming = false
         newRecipe()
+    }
+
+    override fun resume() {
+        resuming = phase == Phase.paused
+        super.resume()
     }
 
     fun newRecipe() {
@@ -842,7 +844,6 @@ fun BakeryView(onClose: () -> Unit) {
 
 @Composable
 private fun BKPlay(model: BakeryModel) {
-    LaunchedEffect(model.phase) { if (model.phase == ArcadeModel.Phase.paused) model.sawPause = true }
     Column(Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         HUDSpace(54f)
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -1410,8 +1411,7 @@ private fun BKOven(glow: Boolean, open: Boolean, w: Float, h: Float, modifier: M
         if (glow || open) {
             val st = sysFont(w * 0.2f)
             val sz = com.timpsonlyceum.ludus.core.measureTextPt(measurer, "💨", st)
-            // (Full strength: a faded layer outside the canvas bounds is clipped away on Android.)
-            drawTextPt(measurer, "💨", st, Offset(w / 2 + w * 0.22f, h - h * 1.02f - sz.height / 2))
+            drawTextPt(measurer, "💨", st, Offset(w / 2 + w * 0.22f, h - h * 1.02f - sz.height / 2), alpha = 0.8f)
         }
     }
 }

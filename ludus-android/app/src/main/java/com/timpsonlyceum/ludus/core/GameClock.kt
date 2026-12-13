@@ -131,14 +131,32 @@ fun DrawScope.drawTextPt(
     val tl = Offset(at.x - w * anchor.x, at.y - h * anchor.y)
     if (alpha >= 0.999f) { drawText(r, topLeft = tl); return Size(w, h) }
     if (alpha <= 0.001f) return Size(w, h)
-    // Colour emoji are bitmaps that ignore the paint's alpha: fade the text through a layer instead.
-    drawIntoCanvas { cv ->
-        cv.saveLayer(androidx.compose.ui.geometry.Rect(tl.x - 2f, tl.y - 2f, tl.x + w + 2f, tl.y + h + 2f),
-            androidx.compose.ui.graphics.Paint().apply { this.alpha = alpha })
-        drawText(r, topLeft = tl)
-        cv.restore()
+    // Colour emoji ignore a text alpha, and a fade layer (saveLayer) is clipped to the canvas, so a
+    // faded label hanging outside it vanished. Instead: the text rendered once into a bitmap (at the
+    // screen's resolution) and drawn with the alpha, which draws wherever it lands.
+    val k = density.coerceAtLeast(1f)
+    val img = fadedTextBitmap(measurer, text, style, k)
+    translate(tl.x, tl.y) {
+        scale(1 / k, 1 / k, pivot = Offset.Zero) { drawImage(img, Offset.Zero, alpha = alpha) }
     }
     return Size(w, h)
+}
+
+private val fadedText = object : LinkedHashMap<Any, ImageBitmap>(32, 0.75f, true) {
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Any, ImageBitmap>?): Boolean = size > 48
+}
+
+/** The text drawn into a bitmap at k pixels a point (cached: a fading label redraws only its alpha). */
+private fun fadedTextBitmap(measurer: androidx.compose.ui.text.TextMeasurer, text: String,
+                            style: androidx.compose.ui.text.TextStyle, k: Float): ImageBitmap {
+    val key = Triple(text, style, k)
+    fadedText[key]?.let { return it }
+    val r = measurer.measure(text, style, density = Density(k, 1f))
+    val bmp = ImageBitmap(maxOf(1, r.size.width), maxOf(1, r.size.height))
+    CanvasDrawScope().draw(Density(k, 1f), androidx.compose.ui.unit.LayoutDirection.Ltr, GCanvas(bmp),
+        Size(r.size.width.toFloat(), r.size.height.toFloat())) { drawText(r) }
+    fadedText[key] = bmp
+    return bmp
 }
 
 /** Measures text in points (see [drawTextPt]). */
