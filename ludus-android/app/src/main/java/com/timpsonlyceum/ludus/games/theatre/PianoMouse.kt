@@ -944,8 +944,8 @@ private fun PMWhiteKey(model: PianoMouseModel, k: Int, pressed: Int?, modifier: 
             drawRoundRect(colorHex(0x5a4a3a), Offset.Zero, s, CornerRadius(9f), style = Stroke(1.5f))
             drawRect(Color.Black.opacity(0.08f), Offset(0f, s.height - 10), Size(s.width, 10f))
         }
-        if (pmIsGlow(model, k)) PMGlowRing(9f, 5f)
-        if (pmIsCandidate(model, k)) PMGlowRing(9f, 5f, Lu.sky)
+        if (pmIsGlow(model, k)) PMGlowRing(9f, 5f, running = model.phase == ArcadeModel.Phase.playing)
+        if (pmIsCandidate(model, k)) PMGlowRing(9f, 5f, Lu.sky, model.phase == ArcadeModel.Phase.playing)
         Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp)) {
             AnimatedVisibility(model.cheeseKey == k, enter = scaleIn(), exit = scaleOut()) { LuText("🧀", sysFont(30f)) }
@@ -964,8 +964,8 @@ private fun PMBlackKey(model: PianoMouseModel, k: Int, pressed: Int?, modifier: 
             drawRoundRect(fill, Offset.Zero, s, CornerRadius(5f))
             drawRect(Color.White.opacity(0.12f), Offset(3f, s.height - 10), Size(s.width - 6, 6f))
         }
-        if (pmIsGlow(model, k)) PMGlowRing(5f, 4f)
-        if (pmIsCandidate(model, k)) PMGlowRing(5f, 4f, Lu.sky)
+        if (pmIsGlow(model, k)) PMGlowRing(5f, 4f, running = model.phase == ArcadeModel.Phase.playing)
+        if (pmIsCandidate(model, k)) PMGlowRing(5f, 4f, Lu.sky, model.phase == ArcadeModel.Phase.playing)
         Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             if (model.cheeseKey == k) LuText("🧀", sysFont(20f))
             if (lbl != null) LuText(lbl, luFont(13f), colorHex(Lu.inkDark), align = TextAlign.Center)
@@ -976,12 +976,19 @@ private fun PMBlackKey(model: PianoMouseModel, k: Int, pressed: Int?, modifier: 
 
 /** The shiny key's pulsing ring (its glow drawn once; only its strength pulses). */
 @Composable
-private fun PMGlowRing(radius: Float, width: Float, hex: Int = Lu.gold) {
-    val tr = rememberInfiniteTransition(label = "glowRing")
-    val on by tr.animateFloat(0f, 1f, infiniteRepeatable(tween(600, easing = androidx.compose.animation.core.CubicBezierEasing(0.42f, 0f, 0.58f, 1f)), RepeatMode.Reverse), label = "on")
+private fun PMGlowRing(radius: Float, width: Float, hex: Int = Lu.gold, running: Boolean = true) {
+    // (Stops while the run is paused: a paused game draws nothing.)
+    val anim = remember { Animatable(0f) }
+    LaunchedEffect(running) {
+        if (!running) return@LaunchedEffect
+        while (true) {
+            anim.animateTo(1f, easeInOut(0.6))
+            anim.animateTo(0f, easeInOut(0.6))
+        }
+    }
     Box(
         Modifier.fillMaxSize()
-            .graphicsLayer { alpha = 0.4f + 0.6f * on }
+            .graphicsLayer { alpha = 0.4f + 0.6f * anim.value }
             .drawBehind {
                 val k = density
                 val col = colorHex(hex)

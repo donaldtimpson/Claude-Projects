@@ -177,8 +177,8 @@ private fun accSymbol(acc: Int): String = mapOf(-2 to "𝄫", -1 to "♭", 0 to 
  * A note name set as type: the letter in the serif face and its ♯/♭ beside it, small and raised to
  * sit snug against the letter like printed music. iOS sets the accidental from the system face; the
  * Android fonts' ♯/♭ are thin and sit on the baseline, so the accidental is drawn here instead, in
- * the size and place Apple's glyph takes (0.22 × 0.32 of the letter size, its foot 0.27 above the
- * baseline). Double accidentals (never shown by these games) fall back to the font.
+ * the size and place Apple's glyph takes (about 0.3 × 0.45 of the letter size, its foot a fifth of
+ * it above the baseline). Double accidentals (never shown by these games) fall back to the font.
  */
 @Composable
 fun NoteName(note: Spelled, size: Float = 30f, color: Color = colorHex(Lu.ink), modifier: Modifier = Modifier) {
@@ -193,24 +193,26 @@ fun NoteName(note: Spelled, size: Float = 30f, color: Color = colorHex(Lu.ink), 
         return
     }
     val sharp = note.acc > 0
+    val S = size
     Layout(
         content = {
             BasicText(Spelled.letters[note.letter], style = letterStyle, maxLines = 1, softWrap = false)
-            Canvas(Modifier) { drawAccidental(sharp, color, size * density) }
+            Canvas(Modifier) { drawAccidental(sharp, color, S * density) }
         },
         modifier = modifier.semantics { contentDescription = note.spokenName },
     ) { ms, c ->
         val k = density
         val letter = ms[0].measure(c.copy(minWidth = 0, minHeight = 0))
-        val aw = ((if (sharp) 0.22f else 0.2f) * size * k).toInt()
-        val ah = (0.32f * size * k).toInt()
+        val aw = ((if (sharp) 0.31f else 0.245f) * S * k).toInt()
+        val ah = ((if (sharp) 0.45f else 0.41f) * S * k).toInt()
+        val foot = ((if (sharp) 0.245f else 0.19f) * S * k).toInt()
         val acc = ms[1].measure(Constraints.fixed(aw, ah))
         val base = letter[FirstBaseline].let { if (it == AlignmentLine.Unspecified) letter.height else it }
-        val gap = (0.03f * size * k).toInt()
-        val w = letter.width + gap + aw + (0.02f * size * k).toInt()
+        val gap = (0.03f * S * k).toInt()
+        val w = letter.width + gap + aw + (0.02f * S * k).toInt()
         layout(w, letter.height, mapOf(FirstBaseline to base, LastBaseline to base)) {
             letter.place(0, 0)
-            acc.place(letter.width + gap, base - (0.27f * size * k).toInt() - ah)
+            acc.place(letter.width + gap, base - foot - ah)
         }
     }
 }
@@ -220,21 +222,20 @@ internal fun DrawScope.drawAccidental(sharp: Boolean, color: Color, s: Float) {
     val w = size.width
     val h = size.height
     if (sharp) {
-        val thin = 0.055f * s
-        val thick = 0.1f * s
-        drawLine(color, Offset(0.36f * w, 0.1f * h), Offset(0.36f * w, h), thin)
-        drawLine(color, Offset(0.64f * w, 0f), Offset(0.64f * w, 0.9f * h), thin)
-        drawLine(color, Offset(0.04f * w, 0.42f * h), Offset(0.96f * w, 0.28f * h), thick)
-        drawLine(color, Offset(0.04f * w, 0.78f * h), Offset(0.96f * w, 0.64f * h), thick)
+        val v = 0.07f * s
+        val bar = 0.08f * s
+        drawLine(color, Offset(0.26f * w, 0.06f * h), Offset(0.26f * w, h), v)
+        drawLine(color, Offset(0.77f * w, 0f), Offset(0.77f * w, 0.94f * h), v)
+        drawLine(color, Offset(0f, 0.40f * h), Offset(w, 0.30f * h), bar)
+        drawLine(color, Offset(0f, 0.69f * h), Offset(w, 0.59f * h), bar)
     } else {
-        val stem = 0.06f * s
-        drawLine(color, Offset(0.2f * w, 0f), Offset(0.2f * w, h), stem)
+        drawLine(color, Offset(0.16f * w, 0f), Offset(0.16f * w, h), 0.08f * s)
         val bowl = Path().apply {
-            moveTo(0.2f * w, 0.58f * h)
-            cubicTo(0.5f * w, 0.36f * h, 1.02f * w, 0.4f * h, 0.86f * w, 0.66f * h)
-            cubicTo(0.74f * w, 0.84f * h, 0.42f * w, 0.92f * h, 0.2f * w, 0.99f * h)
+            moveTo(0.16f * w, 0.52f * h)
+            cubicTo(0.45f * w, 0.33f * h, 1.0f * w, 0.38f * h, 0.88f * w, 0.62f * h)
+            cubicTo(0.78f * w, 0.82f * h, 0.45f * w, 0.92f * h, 0.16f * w, 1.0f * h)
         }
-        drawPath(bowl, color, style = Stroke(0.075f * s, cap = StrokeCap.Round))
+        drawPath(bowl, color, style = Stroke(0.065f * s, cap = StrokeCap.Round))
     }
 }
 
