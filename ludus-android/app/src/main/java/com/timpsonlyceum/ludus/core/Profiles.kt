@@ -166,6 +166,51 @@ object LudusProfiles {
 
     private fun save() = root.set(listKey, json.encodeToString(all))
 
+    /**
+     * Proves the saves are separate (Profiles.swift `selfTest`). Runs only in the sandbox, on a fresh
+     * one (LUDUS_DEMO_PLAYERS=0) whose pre-profiles save holds LUDUS_DEMO_BANK. Returns the failures
+     * (empty = pass). Shown by `ProfileSelfTestView` (LUDUS_PROFILE_SELFTEST=1).
+     */
+    fun selfTest(): List<String> {
+        val fails = mutableListOf<String>()
+        fun check(ok: Boolean, what: String) { if (!ok) fails.add(what) }
+        if (!sandboxed || all.isNotEmpty()) return listOf("needs LUDUS_DEMO_PLAYERS=0")
+        val preBank = LudusStore.denarii
+        check(preBank > 0, "pre-existing bank seeded (LUDUS_DEMO_BANK)")
+
+        val one = add("  Prima   Ludens ", 0, 0)
+        check(one.id == firstID, "player one takes the pre-profiles save")
+        check(one.name == "Prima Ludens", "name cleaned")
+        check(LudusStore.denarii == preBank, "player one still has the pre-existing bank")
+        LudusProgress.record(3, "ballista")
+        com.timpsonlyceum.ludus.album.Album.store(com.timpsonlyceum.ludus.album.AlbumSave(
+            cards = mapOf("num_i" to com.timpsonlyceum.ludus.album.CardState(got = Main.wallMillis() / 1000.0))))
+
+        val two = add("Secunda", 1, 1)
+        select(two.id)
+        check(LudusStore.defaults !== root, "player two has a separate store")
+        check(LudusStore.denarii == 0, "player two starts with an empty bank (got ${LudusStore.denarii})")
+        check(LudusProgress.maxLevel("ballista") == 0 && com.timpsonlyceum.ludus.album.Album.load().cards.isEmpty(), "player two starts fresh")
+        LudusStore.award(50)
+        check(LudusStore.denarii == 50, "award lands in player two's bank")
+
+        select(one.id)
+        check(LudusStore.denarii == preBank, "player one's bank untouched by player two's award")
+        check(LudusProgress.maxLevel("ballista") == 3, "player one's level survives")
+        LudusStore.award(5)
+        select(two.id)
+        check(LudusStore.denarii == 50, "player two's bank untouched by player one's award")
+
+        remove(two.id)
+        check(all.size == 1 && currentID == one.id, "erasing the current player falls back to player one")
+        check(LudusDefaults(suiteName(two.id)).integer(LudusStore.denariiKey) == 0, "erased player's save is gone")
+        check(LudusStore.denarii == preBank + 5, "player one's save survives erasing player two")
+        remove(one.id)
+        check(all.size == 1, "the last player can't be erased")
+        select(one.id)
+        return fails
+    }
+
     /** Wipes the sandbox and seeds it (DEBUG `LUDUS_DEMO_PLAYERS=n`). */
     private fun seedDemo() {
         if (!sandboxed) return
