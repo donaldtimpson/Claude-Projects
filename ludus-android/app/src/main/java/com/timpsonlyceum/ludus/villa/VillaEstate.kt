@@ -1,6 +1,8 @@
 package com.timpsonlyceum.ludus.villa
 
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -341,18 +343,21 @@ fun WingSprites(modifier: Modifier = Modifier, count: Int = 1, period: Double, s
 
 /**
  * Places a thing by its FEET at canvas fractions (x, y) with a box `size` canvas-widths wide.
- * `lift` is the bounce when bought or tapped (animated here: the album's spring).
+ * `lift` is the bounce when bought or tapped (springs up as the album animates it; drops back at once).
  */
 @Composable
 fun WingSpot(x: Float, y: Float, size: Float, w: Float, h: Float, lift: Float = 1f, modifier: Modifier = Modifier,
              thing: @Composable () -> Unit) {
     val s = w * size
-    val l by animateFloatAsState(lift, swiftSpring(0.25, 0.5), label = "lift")
+    // the album springs a thing up (`withAnimation(.spring(response: 0.25, dampingFraction: 0.5))`)
+    // and lets it drop back without an animation
+    val anim = remember { Animatable(lift) }
+    LaunchedEffect(lift) { if (lift > anim.value) anim.animateTo(lift, swiftSpring(0.25, 0.5)) else anim.snapTo(lift) }
     Box(
         modifier
             .offset((x * w - s / 2).dp, (y * h - s).dp)
             .size(s.dp)
-            .graphicsLayer { scaleX = l; scaleY = l; transformOrigin = TransformOrigin(0.5f, 1f) },
+            .graphicsLayer { val l = anim.value; scaleX = l; scaleY = l; transformOrigin = TransformOrigin(0.5f, 1f) },
     ) { thing() }
 }
 

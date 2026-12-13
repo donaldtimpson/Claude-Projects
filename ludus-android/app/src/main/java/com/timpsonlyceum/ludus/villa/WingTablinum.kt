@@ -285,78 +285,118 @@ private fun tabTwins(r: Rect): Path {
     return a
 }
 
-/** Raised relief on a coin: a cast shadow, a lit face and a dark edge. */
-private fun WD.tabRelief(shape: (Rect) -> Path, r: Rect, metal: TabMetal, d: Float) {
-    fill(shape(r.translate(d * 0.012f, d * 0.018f)), metal.dark.copy(alpha = 0.7f))
-    fill(shape(r), lg(metal.light, metal.mid, start = UP.topLeading, end = UP.bottomTrailing), r)
-    stroke(shape(r), metal.dark.copy(alpha = 0.8f), max(0.5f, d * 0.009f))
+/**
+ * SwiftUI's `.shadow(color:radius:x:y:)` on the coin (no `.compositingGroup()`) is not one shadow of
+ * the whole coin: SwiftUI hands it down to EVERY shape and text inside, so each part casts its own
+ * soft shadow onto the parts drawn before it — which is what makes the coins read darker on iOS.
+ * `CoinSh` carries that shadow through the coin's drawing; each piece draws its shadow, then itself.
+ */
+private class CoinSh(val a: Float, val r: Float, val dx: Float, val dy: Float) {
+    fun flippedX() = CoinSh(a, r, -dx, dy)
 }
 
-private fun WD.tabPortrait(r: Rect, beard: Boolean, diadem: Boolean, plump: Float, metal: TabMetal, d: Float) {
-    tabRelief({ tabHead(it, plump) }, r, metal, d)
-    if (beard) {
-        fill(tabBeard(r), metal.mid.copy(alpha = 0.9f))
-        stroke(tabBeard(r), metal.dark.copy(alpha = 0.6f), max(0.5f, d * 0.008f))
+private fun WD.shFill(sh: CoinSh?, p: Path, alpha: Float) {
+    if (sh == null || alpha <= 0f) return
+    blurFill(Path().apply { addPath(p, Offset(sh.dx, sh.dy)) }, Color.Black, sh.r, sh.a * alpha)
+}
+
+private fun WD.cFill(sh: CoinSh?, p: Path, c: Color) { shFill(sh, p, c.alpha); fill(p, c) }
+private fun WD.cFill(sh: CoinSh?, p: Path, ink: Ink, frame: Rect, shAlpha: Float = 1f) { shFill(sh, p, shAlpha); fill(p, ink, frame) }
+private fun WD.cStroke(sh: CoinSh?, p: Path, c: Color, width: Float, cap: StrokeCap = StrokeCap.Butt) {
+    if (sh != null) shFill(sh, strokedPath(p, width, cap), c.alpha)
+    stroke(p, c, width, cap = cap)
+}
+
+/** A text with its (blurred) shadow — the blur approximated by a few faint offset copies. */
+private fun WD.textShadow(sh: CoinSh, s: String, r: Rect, style: androidx.compose.ui.text.TextStyle, alpha: Float) {
+    val k = sh.r * 0.5f
+    for ((ox, oy) in listOf(-k to -k, k to -k, -k to k, k to k, 0f to 0f)) {
+        text(s, r.translate(sh.dx + ox, sh.dy + oy), style, Color.Black, alpha = sh.a * alpha * 0.22f)
     }
-    stroke(tabHeadLines(r), metal.dark.copy(alpha = 0.75f), max(0.5f, d * 0.01f), cap = StrokeCap.Round)
-    if (diadem) tabRelief(::tabDiadem, r, metal, d) else tabRelief(::tabLaurel, r, metal, d)
+}
+
+private fun WD.cText(sh: CoinSh?, s: String, r: Rect, style: androidx.compose.ui.text.TextStyle, c: Color) {
+    if (sh != null) textShadow(sh, s, r, style, c.alpha)
+    text(s, r, style, c)
+}
+
+/** Raised relief on a coin: a cast shadow, a lit face and a dark edge. */
+private fun WD.tabRelief(shape: (Rect) -> Path, r: Rect, metal: TabMetal, d: Float, sh: CoinSh? = null) {
+    cFill(sh, shape(r.translate(d * 0.012f, d * 0.018f)), metal.dark.copy(alpha = 0.7f))
+    cFill(sh, shape(r), lg(metal.light, metal.mid, start = UP.topLeading, end = UP.bottomTrailing), r)
+    cStroke(sh, shape(r), metal.dark.copy(alpha = 0.8f), max(0.5f, d * 0.009f))
+}
+
+private fun WD.tabPortrait(r: Rect, beard: Boolean, diadem: Boolean, plump: Float, metal: TabMetal, d: Float, sh: CoinSh? = null) {
+    tabRelief({ tabHead(it, plump) }, r, metal, d, sh)
+    if (beard) {
+        cFill(sh, tabBeard(r), metal.mid.copy(alpha = 0.9f))
+        cStroke(sh, tabBeard(r), metal.dark.copy(alpha = 0.6f), max(0.5f, d * 0.008f))
+    }
+    cStroke(sh, tabHeadLines(r), metal.dark.copy(alpha = 0.75f), max(0.5f, d * 0.01f), cap = StrokeCap.Round)
+    if (diadem) tabRelief(::tabDiadem, r, metal, d, sh) else tabRelief(::tabLaurel, r, metal, d, sh)
 }
 
 /** One Roman coin, face up, filling the square `r` (d = its side). */
-private fun WD.tabCoin(spec: TabCoinSpec, r0: Rect) {
+private fun WD.tabCoin(spec: TabCoinSpec, r0: Rect, sh: CoinSh? = null) {
     val d = min(r0.width, r0.height)
     val r = ctr(r0.center.x, r0.center.y, d, d)
     val m = spec.metal
     val c = r.center
     // the coin's thickness, then the face
-    fill(tabFlan(r.translate(0f, d * 0.022f), spec.seed), m.dark)
-    fill(tabFlan(r, spec.seed), RadialInk(listOf(m.light, m.mid, m.dark), Offset(0.36f, 0.30f), 0f, d * 0.78f), r)
+    cFill(sh, tabFlan(r.translate(0f, d * 0.022f), spec.seed), m.dark)
+    cFill(sh, tabFlan(r, spec.seed), RadialInk(listOf(m.light, m.mid, m.dark), Offset(0.36f, 0.30f), 0f, d * 0.78f), r)
     // the struck field sits a little lower than the rim
     val field = ctr(c.x, c.y, d * 0.86f, d * 0.86f)
-    fill(circleP(field), RadialInk(listOf(m.dark.copy(alpha = 0.16f), m.dark.copy(alpha = 0.32f)), Offset(0.4f, 0.35f), 0f, d * 0.45f), field)
-    fill(tabBeads(field), m.dark.copy(alpha = 0.55f))
-    tabDevice(spec, c, d)
-    tabLegend(spec, c, d)
+    cFill(sh, circleP(field), RadialInk(listOf(m.dark.copy(alpha = 0.16f), m.dark.copy(alpha = 0.32f)), Offset(0.4f, 0.35f), 0f, d * 0.45f), field, shAlpha = 0.26f)
+    cFill(sh, tabBeads(field), m.dark.copy(alpha = 0.55f))
+    tabDevice(spec, c, d, sh)
+    tabLegend(spec, c, d, sh)
     if (spec.top.isNotEmpty()) {
         val st = luCinzel(d * 0.15f, bold = true)
         val sz = textSize(spec.top, st)
-        text(spec.top, ctr(c.x, c.y - d * 0.31f, sz.width + 2, sz.height + 2), st, m.dark.copy(alpha = 0.85f))
+        cText(sh, spec.top, ctr(c.x, c.y - d * 0.31f, sz.width + 2, sz.height + 2), st, m.dark.copy(alpha = 0.85f))
     }
     if (spec.exergue.isNotEmpty()) {
-        fill(rectP(ctr(c.x, c.y + d * 0.215f, d * 0.56f, max(0.6f, d * 0.012f))), m.dark.copy(alpha = 0.6f))
+        cFill(sh, rectP(ctr(c.x, c.y + d * 0.215f, d * 0.56f, max(0.6f, d * 0.012f))), m.dark.copy(alpha = 0.6f))
         val st = luCinzel(d * 0.105f, bold = true)
         val sz = textSize(spec.exergue, st)
-        text(spec.exergue, ctr(c.x, c.y + d * 0.30f, sz.width + 2, sz.height + 2), st, m.dark.copy(alpha = 0.85f))
+        cText(sh, spec.exergue, ctr(c.x, c.y + d * 0.30f, sz.width + 2, sz.height + 2), st, m.dark.copy(alpha = 0.85f))
     }
     // a soft shine on the upper left, and the worn rim
     val shine = ctr(c.x - d * 0.17f, c.y - d * 0.22f, d * 0.42f, d * 0.22f)
+    if (sh != null) {
+        // the shine's own shadow, offset on the screen (the shadow sits outside the rotation)
+        val ss = ctr(shine.center.x + sh.dx, shine.center.y + sh.dy, shine.width, shine.height)
+        rotated(-35f, ss.center) { blurFill(ellipseP(ss), Color.Black, d * 0.03f + sh.r, sh.a * 0.30f) }
+    }
     rotated(-35f, shine.center) { blurFill(ellipseP(shine), Color.White.copy(alpha = 0.30f), d * 0.03f) }
-    stroke(tabFlan(r, spec.seed), m.dark.copy(alpha = 0.7f), max(0.6f, d * 0.018f))
+    cStroke(sh, tabFlan(r, spec.seed), m.dark.copy(alpha = 0.7f), max(0.6f, d * 0.018f))
 }
 
-private fun WD.tabDevice(spec: TabCoinSpec, c: Offset, d: Float) {
+private fun WD.tabDevice(spec: TabCoinSpec, c: Offset, d: Float, sh: CoinSh?) {
     val m = spec.metal
     when (val dev = spec.device) {
         is TabDevice.head ->
-            tabPortrait(ctr(c.x - d * 0.02f, c.y + d * 0.01f, d * 0.66f, d * 0.66f), dev.beard, dev.diadem, dev.plump, m, d)
+            tabPortrait(ctr(c.x - d * 0.02f, c.y + d * 0.01f, d * 0.66f, d * 0.66f), dev.beard, dev.diadem, dev.plump, m, d, sh)
         TabDevice.janus -> {
             val b = d * 0.54f
             val cy = c.y + d * 0.06f
             val left = ctr(c.x - b * 0.30f, cy, b, b)
-            scaled(-1f, 1f, left.center) { tabPortrait(left, beard = true, diadem = false, plump = 0f, metal = m, d = d) }
-            tabPortrait(ctr(c.x + b * 0.30f, cy, b, b), beard = true, diadem = false, plump = 0f, metal = m, d = d)
+            scaled(-1f, 1f, left.center) { tabPortrait(left, beard = true, diadem = false, plump = 0f, metal = m, d = d, sh = sh?.flippedX()) }
+            tabPortrait(ctr(c.x + b * 0.30f, cy, b, b), beard = true, diadem = false, plump = 0f, metal = m, d = d, sh = sh)
         }
         TabDevice.wolf -> {
             val r = ctr(c.x, c.y - d * 0.07f, d * 0.74f, d * 0.74f)
-            tabRelief(::tabWolf, r, m, d)
-            stroke(tabWolfLines(r), m.dark.copy(alpha = 0.8f), max(0.5f, d * 0.01f), cap = StrokeCap.Round)
-            tabRelief(::tabTwins, r, m, d)
+            tabRelief(::tabWolf, r, m, d, sh)
+            cStroke(sh, tabWolfLines(r), m.dark.copy(alpha = 0.8f), max(0.5f, d * 0.01f), cap = StrokeCap.Round)
+            tabRelief(::tabTwins, r, m, d, sh)
         }
     }
 }
 
 /** The legend runs clockwise around the rim, starting at the lower left. */
-private fun WD.tabLegend(spec: TabCoinSpec, c: Offset, d: Float) {
+private fun WD.tabLegend(spec: TabCoinSpec, c: Offset, d: Float, sh: CoinSh?) {
     val chars = spec.legend.toList()
     if (chars.isEmpty()) return
     val span = 290.0
@@ -368,8 +408,16 @@ private fun WD.tabLegend(spec: TabCoinSpec, c: Offset, d: Float) {
         val s = chars[i].toString()
         val sz = textSize(s, st)
         val at = Offset(c.x + sin(a).toFloat() * d * 0.355f, c.y - cos(a).toFloat() * d * 0.355f)
+        val col = m(spec).dark.copy(alpha = 0.9f)
+        if (sh != null) {
+            // the letter's shadow: offset on the screen, so drawn as its own rotated letter
+            val so = Offset(at.x + sh.dx, at.y + sh.dy)
+            rotated((a * 180 / PI).toFloat(), so) {
+                textShadow(CoinSh(sh.a, sh.r, 0f, 0f), s, ctr(so.x, so.y, sz.width + 2, sz.height + 2), st, col.alpha)
+            }
+        }
         rotated((a * 180 / PI).toFloat(), at) {
-            text(s, ctr(at.x, at.y, sz.width + 2, sz.height + 2), st, m(spec).dark.copy(alpha = 0.9f))
+            text(s, ctr(at.x, at.y, sz.width + 2, sz.height + 2), st, col)
         }
     }
 }
@@ -410,11 +458,8 @@ internal fun TablinumRoom(s: WingState) {
                 val p = Offset(slot.x, slot.y - (if (spec.big) 0.01f else 0f))      // big coins sit a little higher, clear of their plates
                 things.add(WingPlaced(spec.id, p.x, p.y + size * w / 2 / h, size) { sz ->
                     val box = Rect(0f, 0f, sz.width, sz.height)
-                    // .shadow(color: .black.opacity(0.45), radius: 1.5, x: 0.5, y: 1.5) on the coin's silhouette
-                    val d = min(sz.width, sz.height)
-                    val sil = tabFlan(box.translate(0.5f, 1.5f), spec.seed).also { it.addPath(tabFlan(box.translate(0.5f, 1.5f + d * 0.022f), spec.seed)) }
-                    blurFill(sil, Color.Black.copy(alpha = 0.45f), 1.5f)
-                    tabCoin(spec, box)
+                    // .shadow(color: .black.opacity(0.45), radius: 1.5, x: 0.5, y: 1.5) — cast by every part (see CoinSh)
+                    tabCoin(spec, box, CoinSh(0.45f, 1.5f, 0.5f, 1.5f))
                     tabGlint(box, i * 0.83, spec.metal == TabMetal.gold)
                 })
             }
@@ -462,13 +507,14 @@ private fun WD.tabSlot(c: Offset, label: String, w: Float, d: Float, drop: Float
     fill(circleP(ring), RadialInk(listOf(Color.Black.copy(alpha = 0.42f), Color.Black.copy(alpha = 0.18f)), Offset(0.45f, 0.4f), 0f, d * 0.55f), ring)
     stroke(circleP(ctr(c.x, c.y, d * 0.92f, d * 0.92f)), Fr.gold.copy(alpha = 0.4f), max(0.6f, w * 0.0025f), dash = floatArrayOf(w * 0.008f, w * 0.006f))
     stroke(trimmed(circleP(ring), 0.05f, 0.45f), Color.White.copy(alpha = 0.12f), max(0.6f, w * 0.003f))
-    // the plate: the label's own size plus padding, at most w·0.13 wide
+    // the plate: `.frame(maxWidth: w·0.13)` on a view proposed the whole room (it is `.position`ed)
+    // takes the full w·0.13, so every plate is the same width; the label shrinks to fit inside
     val st = luCinzel(w * 0.017f, bold = true)
     val s = label.uppercase()
     val ts = textSize(s, st)
     val padH = w * 0.008f
     val padV = w * 0.002f
-    val pw = min(ts.width + 2 * padH, w * 0.13f)
+    val pw = w * 0.13f
     val ph = ts.height + 2 * padV
     val plate = ctr(c.x, c.y + w * 0.074f + drop, pw, ph)
     fill(rrectP(plate, 1f), lg(hex(0xf3d27a), hex(0xb98a2e)), plate)
@@ -832,10 +878,8 @@ fun TablinumThumb(id: String, modifier: Modifier = Modifier) {
         if (spec != null) {
             val d = min(w, h) * (if (spec.big) 0.86f else 0.78f)
             val box = ctr(w / 2, h / 2, d, d)
-            // .shadow(color: .black.opacity(0.35), radius: 2, x: 1, y: 2)
-            val sil = tabFlan(box.translate(1f, 2f), spec.seed).also { it.addPath(tabFlan(box.translate(1f, 2f + d * 0.022f), spec.seed)) }
-            blurFill(sil, Color.Black.copy(alpha = 0.35f), 2f)
-            tabCoin(spec, box)
+            // .shadow(color: .black.opacity(0.35), radius: 2, x: 1, y: 2) — cast by every part (see CoinSh)
+            tabCoin(spec, box, CoinSh(0.35f, 2f, 1f, 2f))
         } else if (id == "tab_masks") {
             // two of the shrines, joined by the family-tree line
             val sh = min(h * 0.76f, w * 0.42f / 0.7f)

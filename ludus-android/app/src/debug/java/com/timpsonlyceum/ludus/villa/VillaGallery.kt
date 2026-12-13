@@ -35,9 +35,10 @@ import kotlinx.coroutines.delay
 //   am start -n com.timpsonlyceum.ludus/.villa.VillaGalleryActivity --es LUDUS_VILLA <wing>
 //       one room (as an album page's cover frame) with its card pictures below.
 //       LUDUS_VILLA_FILL=0…1 (furnished share, default 1) · LUDUS_VILLA_GILD=0|1 (default: gilded
-//       when full) · LUDUS_VILLA_H=<pt> (cover height, default 283) · LUDUS_VILLA_POKE=<id> (lifted)
+//       when full) · LUDUS_VILLA_W×_H=<pt> (cover, default 358 × 270 as the album page) · LUDUS_VILLA_POKE=<id> (lifted)
 //       · LUDUS_VILLA_STILL=1 (a grid cover: parts at rest) · LUDUS_REDUCE_MOTION=1
 //   --es LUDUS_VILLA thumbs   every card picture of every room
+//   --es LUDUS_VILLA cards    the 58 drawings the album's cards show (`t:` art), in cards.json order
 //   --es LUDUS_VILLA covers   the eight covers as the album grid shows them (still)
 
 class VillaGalleryActivity : ComponentActivity() {
@@ -55,6 +56,7 @@ private fun VillaGallery(what: String) {
     Box(Modifier.fillMaxSize().background(bg).padding(top = 40.dp)) {
         when (what) {
             "thumbs" -> AllThumbs()
+            "cards" -> CardThumbs()
             "covers" -> Covers()
             else -> villaWings.firstOrNull { it.id == what }?.let { OneRoom(it) }
         }
@@ -65,8 +67,8 @@ private fun VillaGallery(what: String) {
 private fun OneRoom(wing: VillaWing) {
     val fill = LudusDebug.double("LUDUS_VILLA_FILL") ?: 1.0
     val gild = LudusDebug.env("LUDUS_VILLA_GILD")?.let { it == "1" } ?: (fill >= 1.0)
-    val coverH = (LudusDebug.double("LUDUS_VILLA_H") ?: 272.0).toFloat()
-    val coverW = (LudusDebug.double("LUDUS_VILLA_W") ?: 359.0).toFloat()
+    val coverH = (LudusDebug.double("LUDUS_VILLA_H") ?: 270.0).toFloat()
+    val coverW = (LudusDebug.double("LUDUS_VILLA_W") ?: 358.0).toFloat()
     val still = LudusDebug.has("LUDUS_VILLA_STILL")
     var poke by remember { mutableStateOf<String?>(LudusDebug.env("LUDUS_VILLA_POKE")) }
     var log by remember { mutableStateOf("") }
@@ -119,6 +121,32 @@ private fun Covers() {
                                 }
                             }
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The drawings used as card pictures, in cards.json order (6 a row, on a card-blue ground). */
+private val cardArt = listOf(
+    "cnt_mosaic", "cnt_abacus", "cnt_pebbles", "cnt_chest", "cnt_scale", "cnt_groma", "cnt_archimedes", "har_map",
+    "har_lighthouse", "har_ship", "har_dolphin", "har_anchor", "har_nets", "lib_homer", "lib_virgil", "lib_shelf",
+    "lib_tablet", "lib_desk", "lib_lamp", "lib_couch", "pal_maze", "pal_board", "pal_tali", "pal_horse", "pal_discus",
+    "pal_dummy", "pal_weights", "pal_sand", "wrk_anvil", "wrk_glass", "wrk_screw", "wrk_steam", "wrk_clock", "wrk_wheel",
+    "coin_wolf", "coin_janus", "coin_caesar", "coin_augustus", "coin_nero", "coin_trajan", "coin_hadrian",
+    "coin_constantine", "tab_masks", "kit_oven", "kit_honey", "kit_amphorae", "kit_quern", "kit_hearth", "kit_table",
+    "kit_garum", "ode_drum", "ode_lyre", "ode_pipes", "ode_organ", "ode_cornu", "ode_masks", "ode_cymbals", "ode_aulos",
+)
+
+@Composable
+private fun CardThumbs() {
+    Column(Modifier.fillMaxSize().padding(horizontal = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        cardArt.chunked(6).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                row.forEach { id ->
+                    Box(Modifier.size(62.dp).background(hex(0x3d6a95)), contentAlignment = Alignment.Center) {
+                        wingThumb(id, Modifier.size((62f * 0.94f).dp))
                     }
                 }
             }

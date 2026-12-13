@@ -196,8 +196,10 @@ private fun WD.libGarlands(w: Float, h: Float) {
             fill(libRibbon(rr, s), ribbon)
             stroke(libRibbon(rr, s), ribbonDk, 0.6f)
         }
+        // Swift `.frame(width: h * 0.016)` only: the Circle's frame keeps the room's full height `h`,
+        // so its diagonal gradient spans that tall thin frame (the boss shows its middle tone).
         val boss = ctr(x0, y, h * 0.016f, h * 0.016f)
-        fill(circleP(boss), lg(hex(0xf1cf74), hex(0xb58a37), start = UP.topLeading, end = UP.bottomTrailing), boss)
+        fill(circleP(boss), lg(hex(0xf1cf74), hex(0xb58a37), start = UP.topLeading, end = UP.bottomTrailing), ctr(x0, y, h * 0.016f, h))
     }
 }
 
