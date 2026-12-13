@@ -199,7 +199,8 @@ internal object LHAtlasRings {
     }
 }
 
-internal val AtlasCountry.rings: List<LHRing> get() = LHAtlasRings.rings[name].orEmpty()
+private val ringsByCountry = java.util.concurrent.ConcurrentHashMap<String, List<LHRing>>()
+internal val AtlasCountry.rings: List<LHRing> get() = ringsByCountry.getOrPut(name) { LHAtlasRings.rings[name].orEmpty() }
 /** `Path.contains` for an atlas country. */
 internal fun AtlasCountry.contains(p: Offset): Boolean = windingContains(rings, p.x, p.y)
 
@@ -359,8 +360,15 @@ internal object LH {
     }
 
     // MARK: Hit testing
-    fun country(at: Offset): AtlasCountry? =
-        GeoAtlas.countries.firstOrNull { it.box.insetBy(-1f, -1f).containsP(at) && it.contains(at) }
+    fun country(at: Offset): AtlasCountry? {
+        val x = at.x
+        val y = at.y
+        for (c in GeoAtlas.countries) {
+            val b = c.box
+            if (x >= b.left - 1 && x < b.right + 1 && y >= b.top - 1 && y < b.bottom + 1 && windingContains(c.rings, x, y)) return c
+        }
+        return null
+    }
 
     /** The country under `p`, or failing that the nearest one within `tol` map units (coast taps). */
     fun countryNear(p: Offset, tol: Float): AtlasCountry? {
@@ -374,7 +382,7 @@ internal object LH {
         return null
     }
 
-    private val mainBoxCache = HashMap<String, Rect>()
+    private val mainBoxCache = java.util.concurrent.ConcurrentHashMap<String, Rect>()
     /** The biggest piece of a country's outline (its mainland), for pins and labels. */
     fun mainBox(c: AtlasCountry): Rect = mainBoxCache.getOrPut(c.name) {
         var best: Rect? = null
@@ -385,7 +393,7 @@ internal object LH {
         best ?: c.box
     }
 
-    private val pinCache = HashMap<String, Offset>()
+    private val pinCache = java.util.concurrent.ConcurrentHashMap<String, Offset>()
     fun pin(c: AtlasCountry): Offset = pinCache.getOrPut(c.name) {
         val b = mainBox(c)
         val mid = Offset(b.midX, b.midY)

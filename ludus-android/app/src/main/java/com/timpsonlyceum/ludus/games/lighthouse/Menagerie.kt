@@ -806,9 +806,12 @@ fun MenagerieView(onClose: () -> Unit) {
         val t0 = Main.now()
         LH.selfCheckContinents()
         delay(50)
-        emSelfCheck()
-        delay(50)
-        MenagerieModel(probe = true).selfCheckRounds()
+        // (Android: off the main thread — the emulator can't afford iOS's main-actor slices.)
+        val probe = MenagerieModel(probe = true)
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            emSelfCheck()
+            probe.selfCheckRounds()
+        }
         LudusDebug.log(String.format(Locale.US, "SELFCHECK menagerie took %.1f s (in slices, after launch)", Main.now() - t0))
     }
 }

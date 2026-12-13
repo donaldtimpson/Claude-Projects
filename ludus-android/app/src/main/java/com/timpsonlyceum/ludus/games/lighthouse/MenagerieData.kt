@@ -283,7 +283,8 @@ internal object EM {
                 if (part.lat != null && LH.lat(q.y) !in part.lat) return false
                 if (part.lon != null && LH.lon(q.x) !in part.lon) return false
                 val c = GeoAtlas.named(part.name) ?: return false
-                c.box.insetBy(-1f, -1f).containsP(q) && c.contains(q)
+                val b = c.box
+                q.x >= b.left - 1 && q.x < b.right + 1 && q.y >= b.top - 1 && q.y < b.bottom + 1 && c.contains(q)
             }
         }
     }
@@ -320,7 +321,7 @@ internal object EM {
     }
 
     /** The whole range as one outline (countries cut to their boxes, the zones, the Galápagos). */
-    private val rangeCache = HashMap<String, Path>()
+    private val rangeCache = java.util.concurrent.ConcurrentHashMap<String, Path>()
     fun rangePath(a: EMAnimal): Path = rangeCache.getOrPut(a.id) {
         var out = Path()
         for (part in a.parts) {
@@ -342,13 +343,13 @@ internal object EM {
     }
 
     // MARK: Range stats (sampled once per animal)
-    private val statsCache = HashMap<String, EMRangeStats>()
+    private val statsCache = java.util.concurrent.ConcurrentHashMap<String, EMRangeStats>()
     private var warming = false
     /** Fills the stats cache a few animals at a time, so no round ever waits on it. */
     fun warmUp() {
         if (warming) return
         warming = true
-        val todo = deck.filter { it.id !in statsCache }.toMutableList()
+        val todo = deck.filter { !statsCache.containsKey(it.id) }.toMutableList()
         fun step() {
             val a = todo.removeFirstOrNull() ?: run { warming = false; return }
             stats(a)
