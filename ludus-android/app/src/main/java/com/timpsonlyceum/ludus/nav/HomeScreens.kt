@@ -3,131 +3,104 @@ package com.timpsonlyceum.ludus.nav
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import android.app.Activity
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.timpsonlyceum.ludus.core.Heavy
 import com.timpsonlyceum.ludus.core.Lu
 import com.timpsonlyceum.ludus.core.LuText
 import com.timpsonlyceum.ludus.core.LudusBackground
-import com.timpsonlyceum.ludus.core.LudusButton
 import com.timpsonlyceum.ludus.core.LudusCloseButton
-import com.timpsonlyceum.ludus.core.LudusEconomy
-import com.timpsonlyceum.ludus.core.LudusProgress
-import com.timpsonlyceum.ludus.core.LudusStore
-import com.timpsonlyceum.ludus.core.LudusWorld
 import com.timpsonlyceum.ludus.core.colorHex
 import com.timpsonlyceum.ludus.core.luFont
-import com.timpsonlyceum.ludus.core.luGlass
 import com.timpsonlyceum.ludus.core.luSerif
-import com.timpsonlyceum.ludus.core.ludusWorlds
-import com.timpsonlyceum.ludus.core.tap
-import com.timpsonlyceum.ludus.games.GameRegistry
-import com.timpsonlyceum.ludus.kit.GameEmblem
-import com.timpsonlyceum.ludus.kit.LaurelPath
-import com.timpsonlyceum.ludus.kit.LaurelPathStyle
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.platform.AndroidUiDispatcher
+import com.timpsonlyceum.ludus.core.LudusProfiles
+import com.timpsonlyceum.ludus.core.LudusWorld
+import com.timpsonlyceum.ludus.home.DuelView
+import com.timpsonlyceum.ludus.home.HomeView
+import com.timpsonlyceum.ludus.home.Onboarding
+import com.timpsonlyceum.ludus.home.OnboardingRoute
+import com.timpsonlyceum.ludus.home.ProfilePickerView
+import com.timpsonlyceum.ludus.home.TabulariumView
+import com.timpsonlyceum.ludus.home.WorldView
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 
-// MARK: - PLACEHOLDERS owned by the Home port (Home/map, World page, Onboarding, profile picker,
-// Tabularium, Duel). Replace each body with the real port; keep the signatures (LudusNav calls
-// them). Until then: plain lists that reach every world and game.
+// MARK: - The Home port's screens (HomeView, WorldView, Onboarding, ProfilePickerView, TabulariumView,
+// DuelView — all in the `home` package). LudusNav calls these by route.
+
+private var homeInstalled = false
 
 /** Called once at launch (MainActivity), after the player's save is chosen: the Home port's
- *  start-up work (onboarding check, settings reset …). */
-fun installHome() {}
-
-@Composable
-fun HomeScreen() {
-    Box(Modifier.fillMaxSize()) {
-        LudusBackground()
-        Column(
-            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            LuText("LUDUS", luSerif(40f, FontWeight.Black), colorHex(Lu.gold))
-            LuText("${LudusEconomy.rank.name} · ${LudusStore.denarii} silver · ${LudusEconomy.laurels} laurels",
-                luFont(15f, Heavy), colorHex(Lu.inkDim))
-            for (w in ludusWorlds) {
-                Row(
-                    Modifier.fillMaxWidth().luGlass(16.dp).tap(w.place.name) { LudusNav.push(Route.World(w.subject)) }
-                        .testTag("world.${w.place.key}").padding(14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    LuText(w.emoji, com.timpsonlyceum.ludus.core.sysFont(30f))
-                    Column(Modifier.weight(1f)) {
-                        LuText(w.place.name, luSerif(22f, FontWeight.Black), colorHex(Lu.ink))
-                        LuText("${w.subject} · ${w.games.count { GameRegistry.isPorted(it.game!!) }} of ${w.games.size} ported",
-                            luFont(13f, Heavy), colorHex(Lu.inkDim))
-                    }
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                LudusButton("Album") { LudusNav.push(Route.Album) }
-                LudusButton("Records") { LudusNav.push(Route.Tabularium) }
-            }
-        }
+ *  start-up work. iOS runs `Onboarding.start()` when the root appears (once per player tree) and
+ *  again whenever "Who's playing?" closes. */
+fun installHome() {
+    if (homeInstalled) return
+    homeInstalled = true
+    Onboarding.start()
+    CoroutineScope(AndroidUiDispatcher.Main + SupervisorJob()).launch {
+        // A new player (or a new session) = a fresh tree on iOS, which re-decides the tour; so does
+        // the picker going away.
+        snapshotFlow { Triple(LudusProfiles.currentID, LudusProfiles.session, LudusProfiles.showPicker) }
+            .drop(1)
+            .collect { (_, _, picker) -> if (!picker) Onboarding.start() }
     }
 }
 
 @Composable
-fun WorldScreen(world: LudusWorld, onBack: () -> Unit) {
-    Box(Modifier.fillMaxSize()) {
-        LudusBackground()
-        Column(
-            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                LudusCloseButton(onClick = onBack)
-                LuText(world.place.name, luSerif(30f, FontWeight.Black), colorHex(Lu.ink))
-            }
-            for (g in world.games) {
-                val id = g.game ?: continue
-                Column(
-                    Modifier.fillMaxWidth().luGlass(16.dp).tap(g.title) { LudusNav.push(Route.Game(id)) }
-                        .testTag("game.${id.rawValue}").padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        GameEmblem(g.icon, 34f)
-                        Column(Modifier.weight(1f)) {
-                            LuText(g.title, luSerif(20f, FontWeight.Black), colorHex(Lu.ink))
-                            LuText(g.premise, luFont(13f, FontWeight.Bold), colorHex(Lu.inkDim))
-                        }
-                    }
-                    LaurelPath(g.goal, 0, best = LudusProgress.maxLevel(id.rawValue), style = LaurelPathStyle.card, showMarker = false)
-                }
-            }
-            Spacer(Modifier.padding(8.dp))
-        }
-    }
-}
+fun HomeScreen() { DarkSchemeBars(); HomeView() }
 
 @Composable
-fun OnboardingScreen(onDone: () -> Unit) = PlaceholderScreen("First launch", onDone)
+fun WorldScreen(world: LudusWorld, onBack: () -> Unit) { DarkSchemeBars(); WorldView(world, onBack) }
+
+@Composable
+fun OnboardingScreen(onDone: () -> Unit) { DarkSchemeBars(); OnboardingRoute(onDone) }
 
 /** "Who's playing?" (also shown over everything when `LudusProfiles.showPicker`). */
 @Composable
-fun PlayersScreen(onClose: () -> Unit) = PlaceholderScreen("Who's playing?", onClose)
+fun PlayersScreen(onClose: () -> Unit) { DarkSchemeBars(); ProfilePickerView(onClose) }
 
 @Composable
-fun TabulariumScreen(onClose: () -> Unit) = PlaceholderScreen("Tabularium", onClose)
+fun TabulariumScreen(onClose: () -> Unit) { DarkSchemeBars(); TabulariumView(onClose) }
 
 @Composable
-fun DuelScreen(onClose: () -> Unit) = PlaceholderScreen("Duel", onClose)
+fun DuelScreen(onClose: () -> Unit) { DarkSchemeBars(); DuelView(onClose) }
 
+/**
+ * iOS runs the whole app in `.preferredColorScheme(.dark)`: the status bar's clock and icons are
+ * always light, over the map's red wash, the vistas' dark top and the red pages alike. MainActivity's
+ * `enableEdgeToEdge()` follows the system theme (dark icons on a light-mode phone), so every Home
+ * screen asks for light system-bar icons itself.
+ */
+@Composable
+private fun DarkSchemeBars() {
+    val view = LocalView.current
+    DisposableEffect(Unit) {
+        (view.context as? Activity)?.window?.let { w ->
+            WindowCompat.getInsetsController(w, view).apply {
+                isAppearanceLightStatusBars = false
+                isAppearanceLightNavigationBars = false
+            }
+        }
+        onDispose { }
+    }
+}
+
+/** A plain "not ported yet" page (the Album's placeholder still uses it until its port lands). */
 @Composable
 internal fun PlaceholderScreen(title: String, onClose: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
