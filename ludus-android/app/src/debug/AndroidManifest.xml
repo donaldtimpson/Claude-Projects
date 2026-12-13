@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- DEBUG builds only: the Villa port's preview of every room and card picture
+             (src/debug/.../villa/VillaGallery.kt). Launch it with
+             am start -n com.timpsonlyceum.ludus/.villa.VillaGalleryActivity plus the extra LUDUS_VILLA. -->
+        <activity
+            android:name=".villa.VillaGalleryActivity"
+            android:exported="true"
+            android:screenOrientation="portrait" />
+    </application>
+</manifest>
