@@ -94,9 +94,10 @@ struct SettingsView: View {
         .leatherBar("Settings")
         .sheet(isPresented: $showDelete) { DeleteAccountSheet() }
         // Signing out or deleting the account here returns to the Progress tab's
-        // root, which is the sign-in form when signed out.
+        // root, which is the sign-in form when signed out: a fresh stack, not a pop
+        // racing the root's own switch from My Progress to the sign-in form.
         .onChange(of: auth.isSignedIn) { _, signedIn in
-            if !signedIn { router.progress = NavigationPath() }
+            if !signedIn { router.replace(.progress, with: NavigationPath()) }
         }
     }
 

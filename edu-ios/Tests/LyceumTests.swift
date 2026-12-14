@@ -1,4 +1,5 @@
 import XCTest
+import SwiftUI
 @testable import Lyceum
 
 final class LyceumTests: XCTestCase {
@@ -167,5 +168,30 @@ final class LyceumTests: XCTestCase {
         let p = try XCTUnwrap(res.inProgress.first)
         XCTAssertEqual(p.fraction, 2.0 / 11.0, accuracy: 1e-9)
         XCTAssertTrue(res.completed.isEmpty)
+    }
+
+    /// A link that changes a tab's stack builds a new one (fresh destinations, not the
+    /// old lecture handed a new route); the same link again leaves it alone.
+    @MainActor
+    func testLinksReplaceTheStackOnlyWhenThePathChanges() throws {
+        let router = Router()
+        let course = "cmr6plbkh0000jg044yr526qd"
+        router.open(try XCTUnwrap(URL(string: "lyceum://courses/\(course)/lectureA")))
+        XCTAssertEqual(router.tab, .courses)
+        XCTAssertEqual(router.courses.count, 2)
+        let first = router.stackID[.courses, default: 0]
+
+        router.open(try XCTUnwrap(URL(string: "lyceum://courses/\(course)/lectureA")))
+        XCTAssertEqual(router.stackID[.courses, default: 0], first, "same link, same stack")
+
+        router.open(try XCTUnwrap(URL(string: "lyceum://courses/\(course)/lectureB")))
+        XCTAssertEqual(router.stackID[.courses, default: 0], first + 1, "another lecture, new stack")
+
+        router.open(try XCTUnwrap(URL(string: "lyceum://settings")))
+        XCTAssertEqual(router.tab, .progress)
+        XCTAssertEqual(router.progress.count, 1)
+        router.replace(.progress, with: NavigationPath())  // signing out on Settings
+        XCTAssertTrue(router.progress.isEmpty)
+        XCTAssertEqual(router.stackID[.progress, default: 0], 2)
     }
 }

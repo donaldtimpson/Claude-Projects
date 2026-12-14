@@ -15,18 +15,23 @@ struct RootView: View {
             //
             // A bottom tab bar on iPhone and a sidebar on iPad, from one TabView.
             TabView(selection: $router.tab) {
-                // "Courses" and "Progress" match the web nav's names.
+                // "Courses" and "Progress" match the web nav's names. Each stack's id
+                // changes when a link replaces it (Router.replace).
                 Tab("Courses", systemImage: "books.vertical", value: AppTab.courses) {
                     NavigationStack(path: $router.courses) { LearnView().lyceumDestinations() }
+                        .id(router.stackID[.courses, default: 0])
                 }
                 Tab("Review", systemImage: "square.stack.3d.up", value: AppTab.review) {
                     NavigationStack(path: $router.review) { ReviewView().lyceumDestinations() }
+                        .id(router.stackID[.review, default: 0])
                 }
                 Tab("Drills", systemImage: "figure.strengthtraining.traditional", value: AppTab.drills) {
                     NavigationStack(path: $router.drills) { DrillsView().lyceumDestinations() }
+                        .id(router.stackID[.drills, default: 0])
                 }
                 Tab("Progress", systemImage: "chart.line.uptrend.xyaxis", value: AppTab.progress) {
                     NavigationStack(path: $router.progress) { ProfileView().lyceumDestinations() }
+                        .id(router.stackID[.progress, default: 0])
                 }
             }
             .tabViewStyle(.sidebarAdaptable)
