@@ -60,8 +60,8 @@ hub (categories → drills) with client-side search and a device-local "Continue
 one generic player that grades any drill via a discriminated union on the input mode
 (`numeric | choice | fields`). Categories: Mental Math (9), Trigonometry (2), Calculus (2), Linear
 Algebra (4), Geography (6). Math renders through KaTeX, diagrams are inline SVG, and unit-circle
-answers are matched by canonical key rather than float comparison. The other 39 are **bundled
-banks** built from `content/grammar/`: 19 lesson-homework drills and 20 grammar practice drills.
+answers are matched by canonical key rather than float comparison. The other 40 are **bundled
+banks** built from `content/grammar/`: 20 lesson-homework drills and 20 grammar practice drills.
 Finishing a session writes a `DrillAttempt`, which drives drill badges and the streak. Drills are
 fully playable signed out.
 
@@ -168,7 +168,7 @@ is load-bearing typography, and vowels are red everywhere.
 ## Shared content and tooling
 
 `content/grammar/` is the single source for the Grammar course, drawn from Harvey's *Elementary
-Grammar & Composition* (1880): 19 lesson JSONs (the teaching content), 19 homework banks of 40–45
+Grammar & Composition* (1880): 20 lesson JSONs (the teaching content), 20 homework banks of 40–45
 items, and a 20-drill practice bank. `tools/grammar/build_app_content.py` emits byte-identical JSON
 into both `edu-web/lib/drills/grammar/data/` and `edu-ios/Resources/Grammar/`, and
 `tools/grammar/slides/` renders the same lesson JSON into `.pptx` decks that convert cleanly to

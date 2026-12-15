@@ -1,0 +1,691 @@
+{
+  "lesson": "conjunctions-analysis",
+  "title": "Conjunctions & Advanced Analysis",
+  "source": "Harvey's Elementary Grammar & Composition (1880), pp. 128-137",
+  "slides": [
+    {
+      "type": "title",
+      "title": "Conjunctions & Advanced Analysis",
+      "subtitle": "Lesson 17 · Conjunction, Interjection, Ellipsis & Abridgment"
+    },
+    {
+      "type": "table",
+      "heading": "The Classes of Conjunctions",
+      "rows": [
+        {
+          "label": "Coordinate",
+          "text": "Join elements of the same rank or name.",
+          "examples": "and, also, moreover, but, still, or, nor, however, therefore, for"
+        },
+        {
+          "label": "Subordinate",
+          "text": "Join elements of different rank or name.",
+          "examples": "that, if, unless, as, because, since, though, lest (for fear that), ere (before), until, than"
+        },
+        {
+          "label": "Correlative",
+          "text": "Coordinates or subordinates used in pairs, one referring or answering to the other.",
+          "examples": "both — and · as — as · so — that · either — or · neither — nor · though — yet · not only — but also"
+        },
+        {
+          "label": "Rem.",
+          "text": "*as if*, *as though*, *as well as*, *as soon as*, *not only* may be parsed as single conjunctions or conjunctive adverbs.  Some coordinates also serve as subordinates."
+        }
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Same Rank or Different Rank?",
+      "bullets": [
+        "Coordinate — the parts are equals:  two subjects, two predicates, two members.",
+        "Subordinate — one part depends on the other:  the clause it introduces is an element of the sentence.",
+        "“The sun set, **and** the stars appeared.” — two members, each affirmed by itself.",
+        "“We stayed in **because** it rained.” — *because it rained* modifies *stayed*:  a clause, not a member."
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Which Class of Conjunction?",
+      "instruction": "Tell the class of each marked conjunction —  coordinate,  subordinate,  or correlative.",
+      "answerInline": true,
+      "items": [
+        "I will wait **until** you come.",
+        "**Either** finish the work or go home.",
+        "He is poor, **but** he is honest.",
+        "Study, **lest** you fail.",
+        "I know **that** he is here.",
+        "The night was cold;  **therefore** we built a fire.",
+        "**Both** the farmer and his sons were saved.",
+        "He is taller **than** his brother."
+      ],
+      "answers": [
+        "subordinate",
+        "correlative (either … or)",
+        "coordinate",
+        "subordinate",
+        "subordinate",
+        "coordinate",
+        "correlative (both … and)",
+        "subordinate"
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Order of Parsing a Conjunction",
+      "rows": [
+        {
+          "label": "Conjunction",
+          "text": "A conjunction, and why?"
+        },
+        {
+          "label": "Class",
+          "text": "Coordinate, subordinate, or correlative, and why?"
+        },
+        {
+          "label": "Connects",
+          "text": "What does it connect?"
+        },
+        {
+          "label": "Rule XIX",
+          "text": "Conjunctions connect words, phrases, clauses, and members."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Model I — A Conjunction",
+      "rows": [
+        {
+          "sentence": "Ellen and Mary study algebra.",
+          "s": {
+            "parts": [
+              "Ellen",
+              "Mary"
+            ],
+            "conj": "and"
+          },
+          "p": "study",
+          "o": "algebra",
+          "parseAs": "conjunction",
+          "parse": [
+            [
+              "and",
+              "coordinate",
+              "the words *Ellen* and *Mary*",
+              "XIX"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Model II — Correlatives",
+      "rows": [
+        {
+          "sentence": "Neither Ellen nor Mary learned the lesson.",
+          "s": {
+            "parts": [
+              "Ellen",
+              "Mary"
+            ],
+            "conj": "neither … nor"
+          },
+          "p": "learned",
+          "o": "lesson",
+          "omod": "the",
+          "parseAs": "conjunction",
+          "parse": [
+            [
+              "neither … nor",
+              "correlative",
+              "the words *Ellen* and *Mary*",
+              "XIX"
+            ]
+          ],
+          "note": "*neither* introduces the subject;  *nor* connects *Ellen* and *Mary*."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Conjunctions — 1",
+      "rows": [
+        {
+          "sentence": "1.  Wisdom is the principal thing;  therefore get wisdom.",
+          "conj": "therefore",
+          "members": [
+            {
+              "s": "Wisdom",
+              "c": "is",
+              "p": "thing",
+              "pmod": [
+                "the",
+                "principal"
+              ]
+            },
+            {
+              "s": "(thou)",
+              "p": "get",
+              "o": "wisdom"
+            }
+          ],
+          "note": "*therefore* and *then* serve both as adverbs of cause and as coordinate conjunctions;  joining two members, parse them as conjunctions.  (*principal* = chief)",
+          "parseAs": "conjunction",
+          "parse": [
+            [
+              "therefore",
+              "coordinate",
+              "the two members",
+              "XIX"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Conjunctions — 2",
+      "rows": [
+        {
+          "sentence": "2.  We can not thrive unless we are industrious.",
+          "s": "We",
+          "p": "can thrive",
+          "pmod": "not",
+          "pclause": {
+            "s": "we",
+            "c": "are",
+            "p": "industrious",
+            "rel": "p",
+            "link": "unless"
+          },
+          "parseAs": "conjunction",
+          "parse": [
+            [
+              "unless",
+              "subordinate",
+              "the clause *we are industrious* to *can thrive*",
+              "XIX"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Parse the Conjunctions",
+      "instruction": "Parse each conjunction — its class (coordinate, subordinate, or correlative), and what it connects.",
+      "items": [
+        "Cold and hunger awake not her care.",
+        "He came and went like a pleasant thought.",
+        "Though he slay me, yet will I trust in him.",
+        "He was not only proud, but vain also."
+      ],
+      "answers": [
+        "and — coordinate;  connects *cold* and *hunger*",
+        "and — coordinate;  connects *came* and *went*",
+        "though … yet — correlative;  *though* introduces the clause *he slay me*, which modifies *will trust*",
+        "not only … but (also) — correlative;  connects *proud* and *vain*"
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "The Interjection",
+      "bullets": [
+        "Interjections are expressions of emotion only.",
+        "They are called interjections because they are thrown in between connected parts of discourse (Latin *interjicere*, to throw between), though generally found at the commencement of a sentence.",
+        "Most words when used as exclamations may be treated as interjections:  “**What!** are you mad?”  “**Revenge!**” cried he.",
+        "An interjection asserts nothing:  *Alas!* is neither true nor false.",
+        "Parse:  An interjection, and why?  Rule.",
+        "Rule XX. — Interjections have no dependence upon other words."
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Model — An Interjection",
+      "rows": [
+        {
+          "sentence": "Eh! are you sure of it?",
+          "interj": "Eh",
+          "s": "you",
+          "c": "are",
+          "p": "sure",
+          "pmod": [
+            {
+              "prep": "of",
+              "obj": "it"
+            }
+          ],
+          "parseAs": "interjection",
+          "parse": [
+            [
+              "Eh",
+              "some sudden emotion — here, doubt",
+              "XX"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Find the Interjections  (Set 1)",
+      "instruction": "Find each interjection.  Tell which are other words used as exclamations.",
+      "items": [
+        "Hah! it is a sight to freeze one!",
+        "O excellent young man!",
+        "Alas, what have I seen or known!",
+        "Mercy, how it burns!"
+      ],
+      "answers": [
+        "Hah",
+        "O",
+        "Alas",
+        "Mercy — a noun used as an exclamation"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Find the Interjections  (Set 2)",
+      "instruction": "Find each interjection.  Tell which are other words used as exclamations.",
+      "items": [
+        "Fie upon thee!",
+        "Soft! I did but dream.",
+        "Tush! tush! man, I made no reference to you.",
+        "Hush! look! In my tree / I’m as happy as happy can be!"
+      ],
+      "answers": [
+        "Fie  (an expression of disgust or shame)",
+        "Soft — another word used as an exclamation (= hush! wait!)",
+        "Tush, tush  (impatience).  *man* is not an interjection:  it is absolute, by direct address.",
+        "Hush, look — both verbs (imperatives) used as exclamations"
+      ]
+    },
+    {
+      "type": "questions",
+      "items": [
+        "Into what classes are conjunctions divided?  What are correlatives?",
+        "Repeat Rule XIX.",
+        "What is an interjection?  Why is it so called?",
+        "Repeat Rule XX."
+      ],
+      "answers": [
+        "Coordinate and subordinate.  Correlatives are coordinates or subordinates used in pairs.",
+        "Conjunctions connect words, phrases, clauses, and members.",
+        "An expression of emotion only;  it is thrown in between connected parts of discourse.",
+        "Interjections have no dependence upon other words."
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Ellipsis",
+      "bullets": [
+        "Ellipsis is the omission of one or more words of a sentence.  The words omitted are said to be understood.",
+        "Rem. — If required in analysis or parsing, the words omitted must be supplied.",
+        "All but the most important part of a sentence may be omitted."
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "What May Be Omitted — 1",
+      "rows": [
+        {
+          "label": "Nouns",
+          "text": "Ye are Christ’s [disciples]."
+        },
+        {
+          "label": "Pronouns",
+          "text": "Come [thou]."
+        },
+        {
+          "label": "Adjectives",
+          "text": "That kind of exercise may be good for you, but not [good] for me."
+        },
+        {
+          "label": "Articles",
+          "text": "Henry has a slate and [a] pencil."
+        },
+        {
+          "label": "Participles",
+          "text": "This [being] done, we resumed our journey."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "What May Be Omitted — 2",
+      "rows": [
+        {
+          "label": "Verbs",
+          "text": "I’ll [go] hence to London.",
+          "examples": "[To be] England’s friend [is to be] Ireland’s foe."
+        },
+        {
+          "label": "Adverbs",
+          "text": "He acted honorably, but you did not [act honorably]."
+        },
+        {
+          "label": "Prepositions",
+          "text": "He gave [to] me an orange."
+        },
+        {
+          "label": "Conjunctions",
+          "text": "A good, [and] wise, and truthful friend."
+        },
+        {
+          "label": "Phrases, Clauses",
+          "text": "You have more to do than you can accomplish;  I, less [to do than I can accomplish]."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Model — Ellipsis",
+      "rows": [
+        {
+          "sentence": "Forward!",
+          "s": "(ye)",
+          "p": "(march)",
+          "pmod": "forward",
+          "note": "Exclamatory.  Its subject and predicate are omitted by ellipsis:  = *March ye forward*.  *Ye* is the subject;  *march*, the predicate, modified by *forward*, an adverbial element."
+        }
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Supply the Words Understood",
+      "instruction": "Supply the words understood.  (The wording may vary.)",
+      "items": [
+        "Attention!",
+        "On, Stanley, on!",
+        "Magnificent!",
+        "A rope to the side!",
+        "How now, my old friend?",
+        "Are you cold? — Somewhat.",
+        "Honest, my lord?",
+        "Better late than never."
+      ],
+      "answers": [
+        "[Give ye] attention!",
+        "[Go thou] on, Stanley, [go thou] on!",
+        "[That is] magnificent!",
+        "[Throw ye] a rope to the side!",
+        "How [is it] now, my old friend?",
+        "[I am] somewhat [cold].",
+        "[Is he] honest, my lord?",
+        "[To come] late [is] better than [to come] never."
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — What Is Omitted?",
+      "instruction": "Supply the words understood, and name what is omitted — noun, pronoun, adjective, article, participle, verb, adverb, preposition, or conjunction.",
+      "items": [
+        "She sings better than I.",
+        "Mother bought him a book.",
+        "My coat is warmer than Mary’s.",
+        "Thank you.",
+        "Dinner over, the guests departed.",
+        "She bought a hat and cloak.",
+        "His answer was clever, but yours was not.",
+        "A long, dark, and narrow road.",
+        "She worked faithfully, but he did not."
+      ],
+      "answers": [
+        "than I [sing] — verb",
+        "bought [for] him — preposition",
+        "Mary’s [coat] — noun",
+        "[I] thank you — pronoun",
+        "Dinner [being] over — participle",
+        "a hat and [a] cloak — article",
+        "yours was not [clever] — adjective",
+        "long, [and] dark — conjunction",
+        "he did not [work faithfully] — adverb (with its verb)"
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Abridgment",
+      "bullets": [
+        "Complex sentences are often changed into simple ones by abridging their subordinate clauses.",
+        "Rem. — This is done by dropping the subject or changing its case, and by changing the copula or verbal predicate to an infinitive, a participial noun, or a participle.",
+        "A subordinate clause thus changed is called an Abridged Proposition.",
+        "Its predicate no longer asserts:  *it was he* affirms something;  *it to be him* does not."
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Abridging a Clause",
+      "rows": [
+        {
+          "label": "Infinitive",
+          "text": "Subject, and a noun or pronoun used as predicate, → the objective case.",
+          "examples": "I knew that it was he.  →  I knew it to be him."
+        },
+        {
+          "label": "Participial noun",
+          "text": "Subject → the possessive;  a noun or pronoun used as predicate stays nominative.",
+          "examples": "I was not aware that it was he.  →  I was not aware of its being he."
+        },
+        {
+          "label": "Participle",
+          "text": "Subject → the nominative case absolute.",
+          "examples": "The fair was not held, because the weather was unfavorable.  →  The weather being unfavorable, the fair was not held."
+        },
+        {
+          "label": "Subject dropped",
+          "text": "When it is the same as the subject of the principal clause.",
+          "examples": "When he had finished his work, he went home.  →  Having finished his work, he went home."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Model I — Abridged to an Infinitive",
+      "rows": [
+        {
+          "sentence": "I knew it to be him.",
+          "s": "I",
+          "p": "knew",
+          "o": "it",
+          "omod": [
+            {
+              "obj": "to be",
+              "o": "him"
+            }
+          ],
+          "note": "Simple.  *I* is the subject;  *knew*, the predicate, modified by the abridged proposition *it to be him* (= *that it was he*), an objective element.  *It* is modified by *to be him*, an adjective element.  *It* and *him* are objective."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Model II — Abridged to a Participial Noun",
+      "rows": [
+        {
+          "sentence": "I was aware of its being he.",
+          "s": "I",
+          "c": "was",
+          "p": "aware",
+          "pmod": [
+            {
+              "prep": "of",
+              "obj": "being",
+              "o": "he",
+              "mod": "its"
+            }
+          ],
+          "note": "Simple.  *I* is the subject;  *aware*, the predicate;  *was*, the copula.  *Aware* is modified by the abridged proposition *of its being he* (= *that it was he*), an adverbial element.  *Being* is modified by *its*, an adjective element;  *he* stays nominative."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Model III — Abridged to a Participle",
+      "rows": [
+        {
+          "sentence": "The snow being deep, we could not proceed.",
+          "s": "we",
+          "p": "could proceed",
+          "pmod": [
+            "not",
+            {
+              "word": "snow",
+              "mod": [
+                "The",
+                "being deep"
+              ]
+            }
+          ],
+          "note": "Simple.  *We* is the subject;  *could proceed*, the predicate, modified by *not* and by the abridged proposition *the snow being deep* (= *because the snow was deep*), adverbial elements.  *Snow* — nominative absolute — is modified by *the* and *being deep*, adjective elements."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze — 1",
+      "rows": [
+        {
+          "sentence": "I wished him to be a farmer.",
+          "s": "I",
+          "p": "wished",
+          "o": "him",
+          "omod": [
+            {
+              "obj": "to be",
+              "o": "farmer",
+              "omod": "a"
+            }
+          ],
+          "note": "Simple.  *I* is the subject;  *wished*, the predicate, modified by the abridged proposition *him to be a farmer* (= *that he might be a farmer*), an objective element.  *Him* is modified by *to be a farmer*, an adjective element.  *Him* and *farmer* are objective."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze — 2",
+      "rows": [
+        {
+          "sentence": "Having led an active life, he could not endure confinement.",
+          "s": "he",
+          "smod": [
+            {
+              "obj": "Having led",
+              "o": "life",
+              "omod": [
+                "an",
+                "active"
+              ]
+            }
+          ],
+          "p": "could endure",
+          "pmod": "not",
+          "o": "confinement",
+          "note": "Simple.  *He* is the subject;  *could endure*, the predicate, modified by *not*, an adverbial element, and by *confinement*, an objective element.  *He* is modified by the abridged proposition *having led an active life* (= *since he had led an active life*), an adjective element — its subject dropped, being the same as *he*."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze — 3",
+      "rows": [
+        {
+          "sentence": "Honor being lost, all is lost.",
+          "s": "all",
+          "p": "is lost",
+          "pmod": [
+            {
+              "word": "Honor",
+              "mod": [
+                "being lost"
+              ]
+            }
+          ],
+          "note": "Simple.  *All* is the subject;  *is lost*, the predicate, modified by the abridged proposition *honor being lost* (= *when honor is lost*), an adverbial element.  *Honor* — nominative absolute — is modified by *being lost*, an adjective element."
+        }
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Abridged Propositions",
+      "instruction": "Name the abridged proposition;  tell its form — infinitive, participial noun, or participle;  and give the clause it stands for.",
+      "items": [
+        "No rain having fallen, the crops were destroyed.",
+        "His being a foreigner is no disgrace.",
+        "Being human, he is not perfect.",
+        "They believed the stranger to be a spy.",
+        "The storm continuing, we dropped anchor.",
+        "There is no danger of his falling."
+      ],
+      "answers": [
+        "*no rain having fallen* — participle (*rain*, absolute);  = *because no rain had fallen*",
+        "*his being a foreigner* — participial noun;  = *that he is a foreigner*",
+        "*being human* — participle, subject dropped;  = *because he is human*",
+        "*the stranger to be a spy* — infinitive;  = *that the stranger was a spy*",
+        "*the storm continuing* — participle (*storm*, absolute);  = *as the storm continued*",
+        "*of his falling* — participial noun;  = *that he will fall*"
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Grammatical & Logical Subject",
+      "bullets": [
+        "The Grammatical Subject of a proposition is the unmodified subject:  “A great **storm** is raging.”",
+        "The Complex or Logical Subject is the grammatical subject taken with all its modifiers:  “**A great storm** is raging.”  “**He who runs** may read.”",
+        "The logical subject is the whole notion spoken of;  the grammatical subject is that notion without its modifiers."
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Grammatical & Logical Predicate",
+      "bullets": [
+        "The Grammatical Predicate is the unmodified predicate:  “The storm **rages** furiously.”",
+        "The Complex or Logical Predicate is the grammatical predicate taken with all its modifiers:  “The wind **blows with great violence**.”",
+        "With a copula, the predicate is the notion affirmed, and the copula stands apart:  *Iron* | *is* : *very heavy* — grammatical, *heavy*;  logical, *very heavy*.",
+        "Rem. — All the parts of a sentence may be simple or complex;  the distinction need be observed only with the subject and the predicate."
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Grammatical & Logical",
+      "instruction": "From *A Hurricane in the West Indies*:  name the grammatical and logical subject, the grammatical and logical predicate, and the copula, if there is one.",
+      "items": [
+        "The mercury in the barometer falls rapidly.",
+        "The coming storm is first observed on the sea.",
+        "The sun is red.",
+        "Land-birds are driven by the wind far out to sea.",
+        "The rain descends in torrents.",
+        "Darkness extends over the earth."
+      ],
+      "answers": [
+        "*mercury*, *the mercury in the barometer*  ·  *falls*, *falls rapidly*",
+        "*storm*, *the coming storm*  ·  *is observed*, *is first observed on the sea*  (no copula)",
+        "*sun*, *the sun*  ·  *red*, *red*  ·  copula *is*",
+        "*land-birds*, *land-birds*  ·  *are driven*, *are driven by the wind far out to sea*  (no copula)",
+        "*rain*, *the rain*  ·  *descends*, *descends in torrents*",
+        "*darkness*, *darkness*  ·  *extends*, *extends over the earth*"
+      ]
+    },
+    {
+      "type": "questions",
+      "items": [
+        "What is ellipsis?  When are words said to be understood?",
+        "What parts of a sentence may be omitted?",
+        "How are complex sentences changed into simple ones?",
+        "What is an abridged proposition?",
+        "Abridged to an infinitive, in what case is its subject?  To a participial noun?  To a participle?",
+        "What is the grammatical subject?  The complex or logical subject?",
+        "What is the grammatical predicate?  The complex or logical predicate?"
+      ],
+      "answers": [
+        "The omission of one or more words of a sentence;  the words omitted are said to be understood.",
+        "All but the most important part.",
+        "By abridging their subordinate clauses.",
+        "A subordinate clause changed to an infinitive, a participial noun, or a participle.",
+        "Objective;  possessive;  nominative absolute.",
+        "The unmodified subject;  the grammatical subject taken with all its modifiers.",
+        "The unmodified predicate;  the grammatical predicate taken with all its modifiers."
+      ]
+    }
+  ]
+}

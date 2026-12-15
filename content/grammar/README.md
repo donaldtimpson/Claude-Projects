@@ -1,15 +1,15 @@
 # Grammar course content
 
 Single source of truth for the Grammar course, shared by both apps and the slide decks.
-Source: *Harvey's Elementary Grammar & Composition* (1880). 19 lessons, ordered by the
-book's page sequence (L1 Foundations … L19 Irregular Verbs & Capitals).
+Source: *Harvey's Elementary Grammar & Composition* (1880). 20 lessons, ordered by the
+book's page sequence (L1 Foundations … L20 Irregular Verbs & Capitals).
 
 ## What's here
 
-- **`lessons/lesson-01..19.json`** — the *teaching* content of each lesson (concept slides +
+- **`lessons/<topic>.json`** — the *teaching* content of each lesson (concept slides +
   worked practice with answers). This is the origin: it drives the slide decks **and** grounds
   the drill banks (every drill item was authored from, and audited against, its lesson).
-- **`drills/lesson-01..19.json`** — the *homework* MC banks (40–45 items each). Each runs as a
+- **`drills/lesson-01..20.json`** — the *homework* MC banks (40–45 items each). Each runs as a
   30-question homework set in the apps; a flawless run earns the lesson's ✦. Same item schema
   the app loaders expect: `{slug,lesson,title,blurb,icon,layout,order,tier,items:[{id,level,
   prompt,options,answer,explain}]}`. Options must be **distinct per item** (the players shuffle

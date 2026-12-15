@@ -1,0 +1,522 @@
+{
+  "slug": "lesson-20",
+  "lesson": 20,
+  "title": "Lesson 20 · Irregular Verbs & Capitals",
+  "blurb": "Principal parts and the three patterns of irregular verbs, R verbs and old forms, lie and lay, unipersonal verbs, and the capital-letter rules.",
+  "icon": "📖",
+  "layout": "auto",
+  "order": "shuffle",
+  "tier": 1,
+  "items": [
+    {
+      "id": "l20-pp-01",
+      "level": 1,
+      "prompt": "Which gives the past and the perfect participle?\n\n“give”",
+      "options": [
+        "gived, given",
+        "gave, gave",
+        "gave, given"
+      ],
+      "answer": 2,
+      "explain": "give → gave → given."
+    },
+    {
+      "id": "l20-pp-02",
+      "level": 1,
+      "prompt": "Which gives the past and the perfect participle?\n\n“know”",
+      "options": [
+        "knew, known",
+        "knowed, known",
+        "known, knew"
+      ],
+      "answer": 0,
+      "explain": "know → knew → known."
+    },
+    {
+      "id": "l20-pp-03",
+      "level": 1,
+      "prompt": "Which gives the past and the perfect participle?\n\n“fall”",
+      "options": [
+        "fell, fell",
+        "fell, fallen",
+        "falled, fallen"
+      ],
+      "answer": 1,
+      "explain": "fall → fell → fallen."
+    },
+    {
+      "id": "l20-pp-04",
+      "level": 1,
+      "prompt": "Which gives the past and the perfect participle?\n\n“eat”",
+      "options": [
+        "ate, eaten",
+        "eated, eaten",
+        "ate, ate"
+      ],
+      "answer": 0,
+      "explain": "eat → ate → eaten."
+    },
+    {
+      "id": "l20-pp-05",
+      "level": 1,
+      "prompt": "Which gives the past and the perfect participle?\n\n“grow”",
+      "options": [
+        "growed, grown",
+        "grew, grew",
+        "grew, grown"
+      ],
+      "answer": 2,
+      "explain": "grow → grew → grown."
+    },
+    {
+      "id": "l20-pp-06",
+      "level": 1,
+      "prompt": "Which gives the past and the perfect participle?\n\n“speak”",
+      "options": [
+        "spoke, spoke",
+        "spoke, spoken",
+        "speaked, spoken"
+      ],
+      "answer": 1,
+      "explain": "speak → spoke → spoken."
+    },
+    {
+      "id": "l20-pp-07",
+      "level": 2,
+      "prompt": "Which gives the past and the perfect participle?\n\n“come”",
+      "options": [
+        "came, come",
+        "came, came",
+        "comed, come"
+      ],
+      "answer": 0,
+      "explain": "come → came → come: the participle is the present form again."
+    },
+    {
+      "id": "l20-pp-08",
+      "level": 2,
+      "prompt": "Which gives the past and the perfect participle?\n\n“run”",
+      "options": [
+        "ran, ran",
+        "runned, run",
+        "ran, run"
+      ],
+      "answer": 2,
+      "explain": "run → ran → run."
+    },
+    {
+      "id": "l20-pp-09",
+      "level": 2,
+      "prompt": "Which gives the past and the perfect participle?\n\n“forsake”",
+      "options": [
+        "forsook, forsaken",
+        "forsaked, forsaken",
+        "forsook, forsook"
+      ],
+      "answer": 0,
+      "explain": "forsake → forsook → forsaken."
+    },
+    {
+      "id": "l20-pp-10",
+      "level": 2,
+      "prompt": "Which gives the past and the perfect participle?\n\n“arise”",
+      "options": [
+        "arose, arose",
+        "arose, arisen",
+        "arised, arisen"
+      ],
+      "answer": 1,
+      "explain": "arise → arose → arisen."
+    },
+    {
+      "id": "l20-pp-11",
+      "level": 2,
+      "prompt": "Which gives the past and the perfect participle?\n\n“win”",
+      "options": [
+        "winned, winned",
+        "won, won",
+        "won, winned"
+      ],
+      "answer": 1,
+      "explain": "win → won → won."
+    },
+    {
+      "id": "l20-pp-12",
+      "level": 3,
+      "prompt": "Which gives the past and the perfect participle?\n\n“sting”",
+      "options": [
+        "stung, stinged",
+        "stinged, stung",
+        "stung, stung"
+      ],
+      "answer": 2,
+      "explain": "sting → stung → stung."
+    },
+    {
+      "id": "l20-pat-01",
+      "level": 1,
+      "prompt": "Which pattern does this verb follow?\n\n“hit”",
+      "options": [
+        "All three parts alike",
+        "Past and participle alike",
+        "Participle in -en or -n"
+      ],
+      "answer": 0,
+      "explain": "hit → hit → hit: all three alike."
+    },
+    {
+      "id": "l20-pat-02",
+      "level": 2,
+      "prompt": "Which pattern does this verb follow?\n\n“cost”",
+      "options": [
+        "All three parts alike",
+        "Past and participle alike",
+        "Participle in -en or -n"
+      ],
+      "answer": 0,
+      "explain": "cost → cost → cost: all three alike."
+    },
+    {
+      "id": "l20-pat-03",
+      "level": 1,
+      "prompt": "Which pattern does this verb follow?\n\n“sleep”",
+      "options": [
+        "All three parts alike",
+        "Past and participle alike",
+        "Participle in -en or -n"
+      ],
+      "answer": 1,
+      "explain": "sleep → slept → slept: past and participle alike."
+    },
+    {
+      "id": "l20-pat-04",
+      "level": 2,
+      "prompt": "Which pattern does this verb follow?\n\n“meet”",
+      "options": [
+        "All three parts alike",
+        "Past and participle alike",
+        "Participle in -en or -n"
+      ],
+      "answer": 1,
+      "explain": "meet → met → met: past and participle alike."
+    },
+    {
+      "id": "l20-pat-05",
+      "level": 2,
+      "prompt": "Which pattern does this verb follow?\n\n“draw”",
+      "options": [
+        "All three parts alike",
+        "Past and participle alike",
+        "Participle in -en or -n"
+      ],
+      "answer": 2,
+      "explain": "draw → drew → drawn: the participle ends in -n."
+    },
+    {
+      "id": "l20-pat-06",
+      "level": 3,
+      "prompt": "Which pattern does this verb follow?\n\n“throw”",
+      "options": [
+        "All three parts alike",
+        "Past and participle alike",
+        "Participle in -en or -n"
+      ],
+      "answer": 2,
+      "explain": "throw → threw → thrown: the participle ends in -n."
+    },
+    {
+      "id": "l20-reg-01",
+      "level": 1,
+      "prompt": "In Harvey’s list, what does R after a form mean?  (burn, burnt R)",
+      "options": [
+        "The form is rare",
+        "The verb has also the regular forms",
+        "The form is old-fashioned",
+        "The verb is always regular"
+      ],
+      "answer": 1,
+      "explain": "R marks a verb that has also the regular forms — so burned is right too."
+    },
+    {
+      "id": "l20-reg-02",
+      "level": 2,
+      "prompt": "Which past of “learn” is right?",
+      "options": [
+        "learnt only",
+        "learned only",
+        "either learnt or learned"
+      ],
+      "answer": 2,
+      "explain": "Learn is an R verb: learnt or learned."
+    },
+    {
+      "id": "l20-reg-03",
+      "level": 1,
+      "prompt": "Which of these verbs is regular?",
+      "options": [
+        "seek",
+        "call",
+        "sit",
+        "sing"
+      ],
+      "answer": 1,
+      "explain": "call → called → called adds -ed; the others change form."
+    },
+    {
+      "id": "l20-reg-04",
+      "level": 2,
+      "prompt": "A verb with more than one form for the past or the perfect participle is called ___.",
+      "options": [
+        "defective",
+        "unipersonal",
+        "redundant",
+        "copulative"
+      ],
+      "answer": 2,
+      "explain": "Redundant verbs have more than one form: cleave — clove or clave."
+    },
+    {
+      "id": "l20-old-01",
+      "level": 3,
+      "prompt": "Harvey lists “durst” as an old past.  Of which verb?",
+      "options": [
+        "dare",
+        "dress",
+        "draw",
+        "do"
+      ],
+      "answer": 0,
+      "explain": "durst is the old past of dare; today, dared."
+    },
+    {
+      "id": "l20-old-02",
+      "level": 2,
+      "prompt": "Harvey lists “brake” as an old past of “break”.  What is today’s past?",
+      "options": [
+        "braked",
+        "broken",
+        "broke"
+      ],
+      "answer": 2,
+      "explain": "Today: break → broke → broken."
+    },
+    {
+      "id": "l20-old-03",
+      "level": 2,
+      "prompt": "“Sung” was once used as a past of “sing”.  Today it is only the ___.",
+      "options": [
+        "present",
+        "perfect participle",
+        "past"
+      ],
+      "answer": 1,
+      "explain": "Today: sing → sang → sung; sung is only the participle."
+    },
+    {
+      "id": "l20-lie-01",
+      "level": 2,
+      "prompt": "Choose the right verb:\n\n“Yesterday I ___ down for a nap.”",
+      "options": [
+        "laid",
+        "lain",
+        "lay"
+      ],
+      "answer": 2,
+      "explain": "Lie (recline) → lay → lain; yesterday calls for the past, lay."
+    },
+    {
+      "id": "l20-lie-02",
+      "level": 3,
+      "prompt": "Choose the right verb:\n\n“She has ___ her books on the desk.”",
+      "options": [
+        "laid",
+        "lain",
+        "lay"
+      ],
+      "answer": 0,
+      "explain": "Lay (place) → laid → laid; she placed the books."
+    },
+    {
+      "id": "l20-use-01",
+      "level": 1,
+      "prompt": "Choose the right verb:\n\n“He ___ us the whole story.”",
+      "options": [
+        "telled",
+        "told",
+        "tole"
+      ],
+      "answer": 1,
+      "explain": "tell → told → told."
+    },
+    {
+      "id": "l20-use-02",
+      "level": 2,
+      "prompt": "Choose the right verb:\n\n“The bell has ___ three times.”",
+      "options": [
+        "rung",
+        "rang",
+        "ringed"
+      ],
+      "answer": 0,
+      "explain": "After has, the perfect participle: rung."
+    },
+    {
+      "id": "l20-uni-01",
+      "level": 1,
+      "prompt": "Which sentence has a unipersonal verb?",
+      "options": [
+        "It slid off the roof.",
+        "It belongs to Mary.",
+        "It snowed all morning."
+      ],
+      "answer": 2,
+      "explain": "Snowed asserts the act of no particular subject; the others say something of a particular thing."
+    },
+    {
+      "id": "l20-uni-02",
+      "level": 2,
+      "prompt": "In “It snows,” the word “it” represents ___.",
+      "options": [
+        "an indefinite subject",
+        "the snow",
+        "something named earlier"
+      ],
+      "answer": 0,
+      "explain": "In a unipersonal verb, it stands for an indefinite subject."
+    },
+    {
+      "id": "l20-uni-03",
+      "level": 2,
+      "prompt": "A unipersonal verb stands only in the ___.",
+      "options": [
+        "first person singular",
+        "third person singular",
+        "third person plural",
+        "second person"
+      ],
+      "answer": 1,
+      "explain": "Unipersonal — of one person: third person singular."
+    },
+    {
+      "id": "l20-cap-01",
+      "level": 1,
+      "prompt": "Which sentence is capitalized correctly?",
+      "options": [
+        "We crossed the rocky mountains on Tuesday.",
+        "We crossed the Rocky Mountains on tuesday.",
+        "We crossed the Rocky Mountains on Tuesday."
+      ],
+      "answer": 2,
+      "explain": "Proper names of places and days take capitals (Rule III)."
+    },
+    {
+      "id": "l20-cap-02",
+      "level": 2,
+      "prompt": "In “a letter from President Lincoln,” why does “President” take a capital?",
+      "options": [
+        "It is a title of honor",
+        "It begins the sentence",
+        "It names a race or nation"
+      ],
+      "answer": 0,
+      "explain": "Titles of honor or distinction take capitals (Rule IV)."
+    },
+    {
+      "id": "l20-cap-03",
+      "level": 2,
+      "prompt": "Why does “Spaniards” begin with a capital?",
+      "options": [
+        "It is a title of honor",
+        "It denotes a race or nation",
+        "It begins a line of poetry"
+      ],
+      "answer": 1,
+      "explain": "Words denoting races or nations take capitals (Rule VI)."
+    },
+    {
+      "id": "l20-cap-04",
+      "level": 1,
+      "prompt": "Which is written correctly?",
+      "options": [
+        "a shakespearean play",
+        "a Shakespearean Play",
+        "a Shakespearean play"
+      ],
+      "answer": 2,
+      "explain": "A word derived from a proper name takes a capital (Rule VII); play is common."
+    },
+    {
+      "id": "l20-cap-05",
+      "level": 2,
+      "prompt": "In “we praise the creator of all things,” which word besides the first needs a capital?",
+      "options": [
+        "praise",
+        "creator",
+        "things",
+        "all"
+      ],
+      "answer": 1,
+      "explain": "Names of the Deity take capitals (Rule V): the Creator."
+    },
+    {
+      "id": "l20-cap-06",
+      "level": 1,
+      "prompt": "“Hear, o Israel.”  What needs correcting?",
+      "options": [
+        "Capitalize O",
+        "Lowercase Israel",
+        "Lowercase Hear"
+      ],
+      "answer": 0,
+      "explain": "I and O, used as single words, are capitals (Rule IX)."
+    },
+    {
+      "id": "l20-cap-07",
+      "level": 1,
+      "prompt": "Which correction of “My Uncle lives in boston.” is right?",
+      "options": [
+        "My Uncle lives in Boston.",
+        "My uncle lives in Boston.",
+        "my uncle lives in boston."
+      ],
+      "answer": 1,
+      "explain": "Rule III: Boston is a proper name; “uncle” here is a common noun — no rule."
+    },
+    {
+      "id": "l20-cap-08",
+      "level": 3,
+      "prompt": "Why is “china” in “china dishes” written with a small letter?",
+      "options": [
+        "Rule VII covers most, not all, words from proper names; “china” has become a common word",
+        "Words before a noun never take capitals",
+        "China is not a proper name"
+      ],
+      "answer": 0,
+      "explain": "Rule VII says most words derived from proper names — china has become a common word."
+    },
+    {
+      "id": "l20-ital-01",
+      "level": 2,
+      "prompt": "In handwriting, two lines under a word tell the printer to use ___.",
+      "options": [
+        "italics",
+        "small capitals",
+        "capitals"
+      ],
+      "answer": 1,
+      "explain": "One line, italics;  two lines, small capitals;  three lines, capitals."
+    },
+    {
+      "id": "l20-ital-02",
+      "level": 2,
+      "prompt": "What are the italicized words in the Bible?",
+      "options": [
+        "Words supplied by the translators to explain the original",
+        "The most important words",
+        "Quotations from other books"
+      ],
+      "answer": 0,
+      "explain": "They were supplied by the translators to explain the original."
+    }
+  ]
+}

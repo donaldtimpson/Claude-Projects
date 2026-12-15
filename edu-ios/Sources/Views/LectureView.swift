@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct LectureView: View {
+    @ObservedObject private var contentRevision = ContentRevision.shared   // lesson rows appear once their drill downloads
     let route: LectureRoute
     @EnvironmentObject private var auth: AuthViewModel
     @EnvironmentObject private var router: Router
@@ -202,9 +203,9 @@ struct LectureView: View {
         .codexRow()
     }
 
-    /// Lesson drills tagged as covering this lecture, resolved against the bundled
-    /// catalog. A slug this build doesn't carry is dropped — better no row than a
-    /// row that can't open.
+    /// Lesson drills tagged as covering this lecture, resolved against the drill catalog
+    /// (downloaded content, else bundled). A slug not on the device yet is dropped —
+    /// better no row than a row that can't open; it appears when the content lands.
     private func lessonDrills(_ detail: VideoDetailResponse) -> [DrillDef] {
         (detail.lessonSlugs ?? []).compactMap { DrillCatalog.drill(slug: $0) }
     }
@@ -454,6 +455,12 @@ struct LectureView: View {
             let res: VideoDetailResponse = try await APIClient.shared.get(
                 "/courses/\(route.courseId)/videos/\(route.videoId)")
             detail = res
+            // A lesson tagged on this lecture that isn't on the device yet: fetch now rather
+            // than waiting out the 15-minute check interval (once per appearance); its row
+            // appears when the content lands (ContentRevision).
+            if (res.lessonSlugs ?? []).contains(where: { DrillCatalog.drill(slug: $0) == nil }) {
+                ContentStore.shared.refreshIfDue(force: true)
+            }
             aces = res.aces ?? []
             error = nil
             watched = res.watched ?? false

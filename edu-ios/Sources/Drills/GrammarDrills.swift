@@ -1,8 +1,9 @@
 import Foundation
 
 // Grammar drills — a wide catalog of multiple-choice grammar practice, loaded from the
-// bundled Resources/Grammar/grammar.json (authored + reviewed content, so adding or editing
-// questions never touches code). Each drill is a finite pool of items, so all three modes
+// grammar-practice content pack (ContentStore: downloaded from edu-web, else the bundled
+// Resources/Grammar/grammar.json — authored + reviewed content, so adding or editing
+// questions never touches code or needs a release). Each drill is a finite pool of items, so all three modes
 // come for free: Practice (10/20/All), Learn (spaced-repetition mastery), and Rapid Fire.
 //
 // Item model: a prompt (the question/sentence, usually with a "___" blank), a small set of
@@ -33,12 +34,18 @@ private struct GrammarDrillSpec {
 }
 
 extension DrillCatalog {
-    // Loaded once. The focused per-topic drills, plus a "Gauntlet" capstone that mixes every
-    // grammar item together (so you can't lean on "this is the its/it's drill" pattern-matching).
-    private static let grammarSpecs: [GrammarDrillSpec] = loadGrammar()
-    static let grammarDrills: [DrillDef] = grammarSpecs.map(makeGrammarDrill) + [grammarGauntlet]
+    // Built with the rest of the catalog (DrillCatalog's content snapshot) and rebuilt when
+    // ContentStore applies new content. The focused per-topic drills, plus a "Gauntlet"
+    // capstone that mixes every grammar item together (so you can't lean on "this is the
+    // its/it's drill" pattern-matching).
+    static var grammarDrills: [DrillDef] { content.grammar }
     // Slugs in catalog order — populates the Grammar category row in DrillsView.
-    static let grammarSlugs: [String] = grammarDrills.map(\.slug)
+    static var grammarSlugs: [String] { content.grammar.map(\.slug) }
+
+    static func makeGrammarDrills() -> [DrillDef] {
+        let specs = loadDrills(.grammarPractice)
+        return specs.map(makeGrammarDrill) + [grammarGauntlet(specs)]
+    }
 
     // Build one problem from an item, honoring its source drill's layout + order:
     //  order "fixed"   → stable content-derived (case-insensitive alphabetical) slots, so a
@@ -92,9 +99,9 @@ extension DrillCatalog {
     // drill's layout/order. Mixing topics defeats the "I recognize this drill's questions"
     // shortcut and makes a true test of the underlying rules. Supports all modes, incl. Learn
     // (mastery over the whole grammar set) and Practice "All" (literally every question once).
-    private static var grammarGauntlet: DrillDef {
+    private static func grammarGauntlet(_ specs: [GrammarDrillSpec]) -> DrillDef {
         struct Tagged { let item: GrammarItem; let layout: String; let order: String; let tier: Int }
-        let all: [Tagged] = grammarSpecs.flatMap { s in
+        let all: [Tagged] = specs.flatMap { s in
             s.items.map { Tagged(item: $0, layout: s.layout, order: s.order, tier: s.tier) }
         }
         let byId = Dictionary(all.map { ($0.item.id, $0) }, uniquingKeysWith: { a, _ in a })
@@ -121,33 +128,38 @@ extension DrillCatalog {
         }
     }
 
-    // MARK: - Lesson homework drills (bundled Resources/Grammar/lessons.json)
+    // MARK: - Lesson homework drills (the grammar-lessons pack; bundled Resources/Grammar/lessons.json)
     // One drill per course lecture (Lesson 1 … Lesson N), authored to mirror that lesson's
     // slide practices with fresh examples. Same item schema as grammar.json, but each runs a
     // fixed 30-question homework set (sampled from a larger pool) and a flawless run earns a ✦.
-    private static let lessonSpecs: [GrammarDrillSpec] = loadDrills(resource: "lessons")
-    static let lessonDrills: [DrillDef] = lessonSpecs.map { spec in
-        var def = makeGrammarDrill(spec)
-        def.homeworkLength = 30      // 30 of the ~45 pool; the draw bag deals them distinct
-        return def
-    }
+    static var lessonDrills: [DrillDef] { content.lessons }
     // Slugs in lesson order (the file is already sorted by lesson number at build time).
-    static let lessonSlugs: [String] = lessonDrills.map(\.slug)
+    static var lessonSlugs: [String] { content.lessons.map(\.slug) }
 
-    private static func loadGrammar() -> [GrammarDrillSpec] { loadDrills(resource: "grammar") }
-
-    // Decode + validate a bundled drills JSON. Skips any malformed item rather than crashing, so
-    // a single bad row can never take down the whole catalog. Fails loud (DEBUG) if the file
-    // itself is missing/unreadable — that's a build mistake, not a runtime condition.
-    private static func loadDrills(resource: String) -> [GrammarDrillSpec] {
-        guard let url = Bundle.main.url(forResource: resource, withExtension: "json"),
-              let data = try? Data(contentsOf: url),
-              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let drills = root["drills"] as? [[String: Any]]
-        else {
-            assertionFailure("GrammarDrills: could not load \(resource).json")
-            return []
+    static func makeLessonDrills() -> [DrillDef] {
+        loadDrills(.grammarLessons).map { spec in
+            var def = makeGrammarDrill(spec)
+            def.homeworkLength = 30      // 30 of the ~45 pool; the draw bag deals them distinct
+            return def
         }
+    }
+
+    // Decode + validate a drills pack. Skips any malformed item rather than crashing, so a
+    // single bad row can never take down the whole catalog. Fails loud (DEBUG) if no copy
+    // is readable at all — the bundled one missing is a build mistake, not a runtime condition.
+    // A downloaded pack that won't decode, or decodes to no drills, falls back to the bundled
+    // copy — a bad download must never empty the catalog.
+    private static func loadDrills(_ pack: ContentStore.Pack) -> [GrammarDrillSpec] {
+        let store = ContentStore.shared
+        if let specs = store.data(pack).map(parseDrills), !specs.isEmpty { return specs }
+        if let specs = store.bundledData(pack).map(parseDrills), !specs.isEmpty { return specs }
+        assertionFailure("GrammarDrills: could not load \(pack.rawValue)")
+        return []
+    }
+
+    private static func parseDrills(_ data: Data) -> [GrammarDrillSpec] {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let drills = root["drills"] as? [[String: Any]] else { return [] }
         return drills.compactMap { d in
             guard let slug = d["slug"] as? String,
                   let title = d["title"] as? String,

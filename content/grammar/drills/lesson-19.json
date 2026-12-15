@@ -1,59 +1,521 @@
 {
   "slug": "lesson-19",
   "lesson": 19,
-  "title": "Lesson 19 · Irregular Verbs & Capitals",
-  "blurb": "Principal parts of common irregular verbs, how they change, unipersonal verbs, and the capital-letter rules.",
-  "icon": "📖",
+  "title": "Lesson 19 · Punctuation",
+  "blurb": "Harvey's points and marks: the four degrees of separation, the twelve comma rules, semicolon and colon, end marks, dash, curves, brackets, and the other marks.",
+  "icon": "❔",
   "layout": "auto",
   "order": "shuffle",
   "tier": 1,
   "items": [
-    { "id": "l19-a-01", "level": 1, "prompt": "Which gives the correct past and perfect participle?\n\n“go”", "options": ["goed, gone", "went, gone", "went, went"], "answer": 1, "explain": "go → went → gone." },
-    { "id": "l19-a-02", "level": 1, "prompt": "Which gives the correct past and perfect participle?\n\n“eat”", "options": ["ate, eaten", "eat, eaten", "ate, ate"], "answer": 0, "explain": "eat → ate → eaten." },
-    { "id": "l19-a-03", "level": 1, "prompt": "Which gives the correct past and perfect participle?\n\n“take”", "options": ["taked, taken", "took, taken", "took, took"], "answer": 1, "explain": "take → took → taken." },
-    { "id": "l19-a-04", "level": 1, "prompt": "Which gives the correct past and perfect participle?\n\n“sing”", "options": ["singed, sung", "sang, sung", "sung, sang"], "answer": 1, "explain": "sing → sang → sung." },
-    { "id": "l19-a-05", "level": 1, "prompt": "Which gives the correct past and perfect participle?\n\n“break”", "options": ["broke, broken", "breaked, broken", "broke, broke"], "answer": 0, "explain": "break → broke → broken." },
-    { "id": "l19-a-06", "level": 1, "prompt": "Which gives the correct past and perfect participle?\n\n“run”", "options": ["runned, run", "ran, run", "ran, ran"], "answer": 1, "explain": "run → ran → run." },
-    { "id": "l19-a-07", "level": 1, "prompt": "Which gives the correct past and perfect participle?\n\n“drink”", "options": ["drinked, drunk", "drank, drunk", "drunk, drank"], "answer": 1, "explain": "drink → drank → drunk." },
-    { "id": "l19-a-08", "level": 1, "prompt": "Which gives the correct past and perfect participle?\n\n“throw”", "options": ["throwed, thrown", "threw, thrown", "threw, throwed"], "answer": 1, "explain": "throw → threw → thrown." },
-
-    { "id": "l19-b-01", "level": 1, "prompt": "Which gives the correct past and perfect participle?\n\n“give”", "options": ["gived, given", "gave, given", "gave, gave"], "answer": 1, "explain": "give → gave → given." },
-    { "id": "l19-b-02", "level": 1, "prompt": "Which gives the correct past and perfect participle?\n\n“know”", "options": ["knowed, known", "knew, known", "known, knew"], "answer": 1, "explain": "know → knew → known." },
-    { "id": "l19-b-03", "level": 1, "prompt": "Which gives the correct past and perfect participle?\n\n“write”", "options": ["writed, written", "wrote, written", "wrote, wrote"], "answer": 1, "explain": "write → wrote → written." },
-    { "id": "l19-b-04", "level": 1, "prompt": "Which gives the correct past and perfect participle?\n\n“freeze”", "options": ["freezed, frozen", "froze, frozen", "froze, froze"], "answer": 1, "explain": "freeze → froze → frozen." },
-    { "id": "l19-b-05", "level": 1, "prompt": "Which gives the correct past and perfect participle?\n\n“begin”", "options": ["beginned, begun", "began, begun", "begun, began"], "answer": 1, "explain": "begin → began → begun." },
-    { "id": "l19-b-06", "level": 1, "prompt": "Which gives the correct past and perfect participle?\n\n“speak”", "options": ["speaked, spoken", "spoke, spoken", "spoke, spoke"], "answer": 1, "explain": "speak → spoke → spoken." },
-    { "id": "l19-b-07", "level": 1, "prompt": "Which gives the correct past and perfect participle?\n\n“choose”", "options": ["choosed, chosen", "chose, chosen", "chose, chose"], "answer": 1, "explain": "choose → chose → chosen." },
-    { "id": "l19-b-08", "level": 1, "prompt": "Which gives the correct past and perfect participle?\n\n“ride”", "options": ["rided, ridden", "rode, ridden", "rode, rode"], "answer": 1, "explain": "ride → rode → ridden." },
-
-    { "id": "l19-chg-01", "level": 1, "prompt": "How does this irregular verb change through present → past → participle?\n\n“cut”", "options": ["No change at all", "Same past and participle", "All three different"], "answer": 0, "explain": "cut → cut → cut: no change at all." },
-    { "id": "l19-chg-02", "level": 1, "prompt": "How does this irregular verb change through present → past → participle?\n\n“bring”", "options": ["No change at all", "Same past and participle", "All three different"], "answer": 1, "explain": "bring → brought → brought: same past and participle." },
-    { "id": "l19-chg-03", "level": 1, "prompt": "How does this irregular verb change through present → past → participle?\n\n“go”", "options": ["No change at all", "Same past and participle", "All three different"], "answer": 2, "explain": "go → went → gone: all three different." },
-    { "id": "l19-chg-04", "level": 1, "prompt": "How does this irregular verb change through present → past → participle?\n\n“put”", "options": ["No change at all", "Same past and participle", "All three different"], "answer": 0, "explain": "put → put → put: no change at all." },
-    { "id": "l19-chg-05", "level": 1, "prompt": "How does this irregular verb change through present → past → participle?\n\n“buy”", "options": ["No change at all", "Same past and participle", "All three different"], "answer": 1, "explain": "buy → bought → bought: same past and participle." },
-    { "id": "l19-chg-06", "level": 1, "prompt": "How does this irregular verb change through present → past → participle?\n\n“see”", "options": ["No change at all", "Same past and participle", "All three different"], "answer": 2, "explain": "see → saw → seen: all three different." },
-
-    { "id": "l19-cap-01", "level": 1, "prompt": "Should this word begin with a capital or a small letter?\n\n“monday”", "options": ["Capital", "Small"], "answer": 0, "explain": "A day of the week is a proper name — capital." },
-    { "id": "l19-cap-02", "level": 1, "prompt": "Should this word begin with a capital or a small letter?\n\n“dog”", "options": ["Capital", "Small"], "answer": 1, "explain": "A common noun takes a small letter." },
-    { "id": "l19-cap-03", "level": 1, "prompt": "Should this word begin with a capital or a small letter?\n\n“chicago”", "options": ["Capital", "Small"], "answer": 0, "explain": "A place name is a proper name — capital." },
-    { "id": "l19-cap-04", "level": 1, "prompt": "Should this word begin with a capital or a small letter?\n\n“river”", "options": ["Capital", "Small"], "answer": 1, "explain": "A common noun takes a small letter." },
-    { "id": "l19-cap-05", "level": 1, "prompt": "Should this word begin with a capital or a small letter?\n\n“july”", "options": ["Capital", "Small"], "answer": 0, "explain": "A month is a proper name — capital." },
-    { "id": "l19-cap-06", "level": 1, "prompt": "Should this word begin with a capital or a small letter?\n\n“american”", "options": ["Capital", "Small"], "answer": 0, "explain": "A word made from a proper name takes a capital." },
-    { "id": "l19-cap-07", "level": 1, "prompt": "Should this word begin with a capital or a small letter?\n\n“happiness”", "options": ["Capital", "Small"], "answer": 1, "explain": "A common noun takes a small letter." },
-    { "id": "l19-cap-08", "level": 1, "prompt": "Should this word begin with a capital or a small letter?\n\n“maria”", "options": ["Capital", "Small"], "answer": 0, "explain": "A person’s name is a proper name — capital." },
-
-    { "id": "l19-rule-01", "level": 1, "prompt": "What begins every sentence?", "options": ["A capital letter", "A small letter", "A comma", "A number"], "answer": 0, "explain": "Every sentence begins with a capital letter." },
-    { "id": "l19-rule-02", "level": 1, "prompt": "Which single words are always capitals?", "options": ["I and O", "a and the", "he and she", "it and me"], "answer": 0, "explain": "The single words “I” and “O” are always capitals." },
-    { "id": "l19-rule-03", "level": 1, "prompt": "A unipersonal verb (as in “It snows”) has what kind of subject?", "options": ["The indefinite “it”", "A proper noun", "No subject word at all", "A plural subject"], "answer": 0, "explain": "“it” stands in as an indefinite subject that names nothing in particular." },
-    { "id": "l19-rule-04", "level": 1, "prompt": "In “It rains,” what kind of verb is “rains”?", "options": ["Unipersonal", "Transitive", "Passive", "Copulative"], "answer": 0, "explain": "It asserts an act with no real subject — a unipersonal verb." },
-    { "id": "l19-rule-05", "level": 1, "prompt": "An irregular verb does NOT form its past by doing what?", "options": ["Adding -ed", "Changing the word", "Staying the same", "Using a helper"], "answer": 0, "explain": "Irregular verbs never add -ed; they change or stay the same instead." },
-    { "id": "l19-rule-06", "level": 1, "prompt": "Words made from proper names (American, French) take a ___.", "options": ["Capital", "Small letter", "Comma", "Hyphen"], "answer": 0, "explain": "Words made from proper names take a capital letter." }
-,
-    { "id": "l19-c-01", "level": 1, "prompt": "Which gives the correct past and perfect participle?\n\n“fly”", "options": ["flied, flown", "flew, flown", "flew, flew"], "answer": 1, "explain": "fly → flew → flown." },
-    { "id": "l19-c-02", "level": 1, "prompt": "Which gives the correct past and perfect participle?\n\n“grow”", "options": ["growed, grown", "grew, grown", "grew, grew"], "answer": 1, "explain": "grow → grew → grown." },
-    { "id": "l19-c-03", "level": 1, "prompt": "Which gives the correct past and perfect participle?\n\n“swim”", "options": ["swimmed, swum", "swam, swum", "swum, swam"], "answer": 1, "explain": "swim → swam → swum." },
-    { "id": "l19-c-04", "level": 1, "prompt": "Which gives the correct past and perfect participle?\n\n“steal”", "options": ["stealed, stolen", "stole, stolen", "stole, stole"], "answer": 1, "explain": "steal → stole → stolen." },
-    { "id": "l19-cap-09", "level": 1, "prompt": "Should this word begin with a capital or a small letter?\n\n“france”", "options": ["Capital", "Small"], "answer": 0, "explain": "A country name is a proper name — capital." },
-    { "id": "l19-cap-10", "level": 1, "prompt": "Should this word begin with a capital or a small letter?\n\n“book”", "options": ["Capital", "Small"], "answer": 1, "explain": "A common noun takes a small letter." }
+    {
+      "id": "l19-deg-01",
+      "level": 1,
+      "prompt": "Punctuation is the art of dividing written discourse into sentences and parts of sentences by means of ___.",
+      "options": [
+        "sounds and pauses",
+        "points and marks",
+        "capitals and spaces"
+      ],
+      "answer": 1,
+      "explain": "Harvey: punctuation divides discourse “by means of points and marks.”"
+    },
+    {
+      "id": "l19-deg-02",
+      "level": 1,
+      "prompt": "Which mark denotes the slightest degree of separation?",
+      "options": [
+        "Semicolon",
+        "Colon",
+        "Period",
+        "Comma"
+      ],
+      "answer": 3,
+      "explain": "The comma marks the slightest separation; the period, the greatest."
+    },
+    {
+      "id": "l19-deg-03",
+      "level": 2,
+      "prompt": "Which mark denotes the greatest degree of separation?",
+      "options": [
+        "Colon",
+        "Semicolon",
+        "Period",
+        "Comma"
+      ],
+      "answer": 2,
+      "explain": "The four, from slightest to greatest: comma, semicolon, colon, period."
+    },
+    {
+      "id": "l19-deg-04",
+      "level": 2,
+      "prompt": "Which list runs from the slightest separation to the greatest?",
+      "options": [
+        "comma, semicolon, colon, period",
+        "comma, colon, semicolon, period",
+        "semicolon, comma, colon, period"
+      ],
+      "answer": 0,
+      "explain": "Comma, semicolon, colon, period — each a greater separation than the last."
+    },
+    {
+      "id": "l19-deg-05",
+      "level": 1,
+      "prompt": "Harvey’s “curves” are what we now call ___.",
+      "options": [
+        "parentheses",
+        "brackets",
+        "quotation marks",
+        "dashes"
+      ],
+      "answer": 0,
+      "explain": "Curves ( ) = parentheses; the interrogation point is the question mark."
+    },
+    {
+      "id": "l19-com-01",
+      "level": 1,
+      "prompt": "Which is punctuated correctly?",
+      "options": [
+        "The fields were green fresh and fragrant.",
+        "The fields were green, fresh, and fragrant.",
+        "The fields were, green fresh and fragrant."
+      ],
+      "answer": 1,
+      "explain": "Rule I: words in the same construction are separated by commas."
+    },
+    {
+      "id": "l19-com-02",
+      "level": 2,
+      "prompt": "Which is punctuated correctly?",
+      "options": [
+        "The rain fell, and the river rose.",
+        "The rain fell and, the river rose.",
+        "The rain, fell and the river rose."
+      ],
+      "answer": 0,
+      "explain": "Rule II: short members of a compound sentence joined by a conjunction take a comma before it."
+    },
+    {
+      "id": "l19-com-03",
+      "level": 3,
+      "prompt": "“As the twig is bent, so the tree is inclined.”  Which rule calls for the comma?",
+      "options": [
+        "Rule V — opposition",
+        "Rule II — short members",
+        "Rule VI — omitted verb",
+        "Rule III — correlative clauses"
+      ],
+      "answer": 3,
+      "explain": "“As … so” are correlatives; Rule III separates correlative clauses."
+    },
+    {
+      "id": "l19-com-04",
+      "level": 2,
+      "prompt": "“Win or lose, rain or shine, we will play.”  Which rule calls for these commas?",
+      "options": [
+        "Rule I — a series",
+        "Rule XII — repetition",
+        "Rule IV — words in pairs"
+      ],
+      "answer": 2,
+      "explain": "Rule IV: each couplet (pair) of words is set off by commas."
+    },
+    {
+      "id": "l19-com-05",
+      "level": 2,
+      "prompt": "Which is punctuated correctly?",
+      "options": [
+        "He was firm, not harsh.",
+        "He was firm not harsh.",
+        "He was, firm not harsh."
+      ],
+      "answer": 0,
+      "explain": "Rule V: words placed in opposition are separated by commas."
+    },
+    {
+      "id": "l19-com-06",
+      "level": 3,
+      "prompt": "“Wisdom is the gift of age; folly, of youth.”  What does the comma after “folly” stand for?",
+      "options": [
+        "a pause for breath",
+        "words in a series",
+        "the omitted verb “is the gift”",
+        "a transposed phrase"
+      ],
+      "answer": 2,
+      "explain": "Rule VI: when a verb is omitted, a comma usually supplies its place."
+    },
+    {
+      "id": "l19-com-07",
+      "level": 2,
+      "prompt": "Which is punctuated correctly?",
+      "options": [
+        "Under the old bridge the boys, found a turtle.",
+        "Under, the old bridge the boys found a turtle.",
+        "Under the old bridge, the boys found a turtle."
+      ],
+      "answer": 2,
+      "explain": "Rule VII: a transposed phrase (one moved out of its usual place) is usually set off by a comma."
+    },
+    {
+      "id": "l19-com-08",
+      "level": 2,
+      "prompt": "Which is punctuated correctly?",
+      "options": [
+        "However, the train was late.",
+        "However the train was late.",
+        "However the train, was late."
+      ],
+      "answer": 0,
+      "explain": "Rule VIII: an adverb modifying the whole proposition is set off by a comma. Without it, “however” would mean “in whatever way.”"
+    },
+    {
+      "id": "l19-com-09",
+      "level": 1,
+      "prompt": "Which is punctuated correctly?",
+      "options": [
+        "Mary come here.",
+        "Mary, come here.",
+        "Mary come, here."
+      ],
+      "answer": 1,
+      "explain": "Rule IX: a noun in direct address is set off by a comma."
+    },
+    {
+      "id": "l19-com-10",
+      "level": 3,
+      "prompt": "“The hills, how blue they look!”  Why the comma after “hills”?",
+      "options": [
+        "“hills” is in apposition",
+        "a verb is omitted",
+        "“hills” is nominative absolute by pleonasm"
+      ],
+      "answer": 2,
+      "explain": "Rule IX: a noun absolute by pleonasm — named, then spoken of again (“they”) — is set off by a comma."
+    },
+    {
+      "id": "l19-com-11",
+      "level": 2,
+      "prompt": "Which sentence correctly sets off its appositive with commas?",
+      "options": [
+        "Milton, the great English poet, was blind.",
+        "The poet Milton was blind.",
+        "The river Thames is broad."
+      ],
+      "answer": 0,
+      "explain": "Rule X: an appositive modified by words other than “the” is set off; “the poet Milton” needs none."
+    },
+    {
+      "id": "l19-com-12",
+      "level": 3,
+      "prompt": "“My cousin Henry is here.”  Why no commas around “Henry”?",
+      "options": [
+        "It is not in apposition.",
+        "It is modified by no other words.",
+        "It is a pair of words."
+      ],
+      "answer": 1,
+      "explain": "Rule X sets off only appositives modified by other words than “the”; “Henry” has no modifiers."
+    },
+    {
+      "id": "l19-com-13",
+      "level": 2,
+      "prompt": "Which is punctuated correctly?",
+      "options": [
+        "The teacher said “Close your books.”",
+        "The teacher, said “Close your books.”",
+        "The teacher said, “Close your books.”"
+      ],
+      "answer": 2,
+      "explain": "Rule XI: a direct quotation is set off by a comma."
+    },
+    {
+      "id": "l19-com-14",
+      "level": 1,
+      "prompt": "“Go, go, before it is too late!”  Which rule calls for the commas?",
+      "options": [
+        "Rule XII — words repeated for emphasis",
+        "Rule I — words in a series",
+        "Rule IX — direct address"
+      ],
+      "answer": 0,
+      "explain": "Rule XII: words repeated for emphasis are set off by commas."
+    },
+    {
+      "id": "l19-sc-01",
+      "level": 2,
+      "prompt": "Which is punctuated correctly?",
+      "options": [
+        "Some sow, others reap.",
+        "Some sow; others reap.",
+        "Some sow: others reap."
+      ],
+      "answer": 1,
+      "explain": "Semicolon III: members of a compound sentence with the connective omitted take a semicolon."
+    },
+    {
+      "id": "l19-sc-02",
+      "level": 3,
+      "prompt": "Harvey puts which mark before “namely” introducing an illustration — “Three cities were named ___ namely, Boston, Albany, and Troy”?",
+      "options": [
+        "comma",
+        "period",
+        "semicolon"
+      ],
+      "answer": 2,
+      "explain": "Semicolon I: before “as”, “namely”, etc. introducing an example. (Today a colon is often used.)"
+    },
+    {
+      "id": "l19-sc-03",
+      "level": 3,
+      "prompt": "When should the members of a compound sentence be separated by a semicolon even though a connective joins them?",
+      "options": [
+        "When their parts contain commas",
+        "When they are short",
+        "When the second is a question"
+      ],
+      "answer": 0,
+      "explain": "Semicolon III: if the connective is omitted, or if their parts contain commas."
+    },
+    {
+      "id": "l19-sc-04",
+      "level": 2,
+      "prompt": "Which mark should precede a lengthy quotation: “Washington closed with these words ___ ‘…’”?",
+      "options": [
+        "semicolon",
+        "colon",
+        "dash"
+      ],
+      "answer": 1,
+      "explain": "Colon I: the colon precedes an example or a lengthy quotation, and follows the introduction to a speech."
+    },
+    {
+      "id": "l19-sc-05",
+      "level": 3,
+      "prompt": "By Harvey’s Colon Rule II, members of a compound sentence are separated by colons when ___.",
+      "options": [
+        "they are very short",
+        "their parts are already set off by semicolons",
+        "they are joined by “and”"
+      ],
+      "answer": 1,
+      "explain": "Colon II: when the parts are set off by semicolons, the members take colons. (Rare today.)"
+    },
+    {
+      "id": "l19-sc-06",
+      "level": 2,
+      "prompt": "Clauses having a common dependence — all hanging on the same words — are separated by ___.",
+      "options": [
+        "commas",
+        "semicolons",
+        "dashes"
+      ],
+      "answer": 1,
+      "explain": "Semicolon II: clauses having a common dependence are separated by semicolons."
+    },
+    {
+      "id": "l19-end-01",
+      "level": 1,
+      "prompt": "Which mark ends the sentence “Close the shutters”?",
+      "options": [
+        "?",
+        ".",
+        "!"
+      ],
+      "answer": 1,
+      "explain": "Period I: a declarative or an imperative sentence ends with a period."
+    },
+    {
+      "id": "l19-end-02",
+      "level": 2,
+      "prompt": "“He wondered why the bell had stopped ___”  Which mark belongs here?",
+      "options": [
+        "?",
+        "!",
+        "."
+      ],
+      "answer": 2,
+      "explain": "It tells of a question but does not ask one: a declarative sentence takes a period."
+    },
+    {
+      "id": "l19-end-03",
+      "level": 1,
+      "prompt": "“How bright the moon is ___”  Which mark belongs here?",
+      "options": [
+        "?",
+        ".",
+        "!"
+      ],
+      "answer": 2,
+      "explain": "The exclamation point denotes passion or emotion."
+    },
+    {
+      "id": "l19-end-04",
+      "level": 2,
+      "prompt": "By Harvey’s Period Rule II, which is written correctly?",
+      "options": [
+        "Gen Lee arrived on Mon",
+        "Gen. Lee arrived on Mon.",
+        "Gen Lee. arrived on Mon"
+      ],
+      "answer": 1,
+      "explain": "A period follows every abbreviated word: “Gen.”, “Mon.”"
+    },
+    {
+      "id": "l19-end-05",
+      "level": 3,
+      "prompt": "Which sentence is a question, and so takes the interrogation point?",
+      "options": [
+        "She asked if we were tired",
+        "Ask him where he lives",
+        "Where does he live"
+      ],
+      "answer": 2,
+      "explain": "Only a sentence that asks a question takes ?; the others report a question or give a command."
+    },
+    {
+      "id": "l19-dcb-01",
+      "level": 2,
+      "prompt": "“I was about to say — but let it pass.”  Why the dash?",
+      "options": [
+        "The sentence breaks off abruptly.",
+        "A word is in apposition.",
+        "Letters are omitted."
+      ],
+      "answer": 0,
+      "explain": "Dash I: where a sentence breaks off abruptly or changes its construction."
+    },
+    {
+      "id": "l19-dcb-02",
+      "level": 2,
+      "prompt": "Which mark encloses words that may be left out without injury to the sense?",
+      "options": [
+        "Brackets",
+        "Curves",
+        "Quotation marks"
+      ],
+      "answer": 1,
+      "explain": "Curves I: curves include words that may be omitted without injury to the sense."
+    },
+    {
+      "id": "l19-dcb-03",
+      "level": 3,
+      "prompt": "An editor inserts his own explanation into a quoted sentence: “It [the treaty] was signed in May.”  Which mark?",
+      "options": [
+        "Curves",
+        "Brackets",
+        "Dashes"
+      ],
+      "answer": 1,
+      "explain": "Brackets include words explaining what precedes them, or correcting an error."
+    },
+    {
+      "id": "l19-dcb-04",
+      "level": 3,
+      "prompt": "In “Gen. W—n crossed the river,” the dash shows ___.",
+      "options": [
+        "omitted letters",
+        "an abrupt break",
+        "a parenthesis"
+      ],
+      "answer": 0,
+      "explain": "Dash Rem.: the dash is used where letters or figures are omitted."
+    },
+    {
+      "id": "l19-dcb-05",
+      "level": 3,
+      "prompt": "Harvey’s Dash Rule II: the dash is often used before and after a parenthesis, in place of ___.",
+      "options": [
+        "the curves",
+        "the commas",
+        "the brackets"
+      ],
+      "answer": 0,
+      "explain": "The dashes take the place of the curves around a parenthesis."
+    },
+    {
+      "id": "l19-mk-01",
+      "level": 1,
+      "prompt": "Which mark joins the parts of a compound word, as in “home-made”?",
+      "options": [
+        "Dash",
+        "Apostrophe",
+        "Hyphen"
+      ],
+      "answer": 2,
+      "explain": "The hyphen joins compound words, divides syllables, and carries a word over."
+    },
+    {
+      "id": "l19-mk-02",
+      "level": 1,
+      "prompt": "What does the apostrophe in “’tis” denote?",
+      "options": [
+        "An omitted letter",
+        "The possessive case",
+        "A quotation"
+      ],
+      "answer": 0,
+      "explain": "The apostrophe denotes the omission of letters, or marks the possessive."
+    },
+    {
+      "id": "l19-mk-03",
+      "level": 2,
+      "prompt": "What does the caret ‸ show in writing?",
+      "options": [
+        "That something has been omitted",
+        "A new subject",
+        "A division of a treatise"
+      ],
+      "answer": 0,
+      "explain": "The caret shows where something omitted is to be inserted."
+    },
+    {
+      "id": "l19-mk-04",
+      "level": 2,
+      "prompt": "What does the cedilla do in “façade”?",
+      "options": [
+        "Gives “c” the sound of “s”",
+        "Gives “n” the sound of “y”",
+        "Separates two vowels"
+      ],
+      "answer": 0,
+      "explain": "The cedilla gives to “c” the sound of “s”."
+    },
+    {
+      "id": "l19-mk-05",
+      "level": 2,
+      "prompt": "The two dots over the second vowel in “aërial” — what are they called, and what do they do?",
+      "options": [
+        "Macron — a long sound",
+        "Dieresis — two vowels, two syllables",
+        "Tilde — “n” sounds “y”"
+      ],
+      "answer": 1,
+      "explain": "The dieresis separates two vowels into two syllables."
+    },
+    {
+      "id": "l19-mk-06",
+      "level": 3,
+      "prompt": "Which mark denotes the beginning of a new subject?",
+      "options": [
+        "Section §",
+        "Paragraph ¶",
+        "Brace {"
+      ],
+      "answer": 1,
+      "explain": "The paragraph ¶ denotes a new subject; the section §, a division of a treatise."
+    },
+    {
+      "id": "l19-mk-07",
+      "level": 3,
+      "prompt": "Which mark connects a number of words with a common term?",
+      "options": [
+        "Brace",
+        "Caret",
+        "Asterisk"
+      ],
+      "answer": 0,
+      "explain": "The brace { connects a number of words with a common term."
+    }
   ]
 }

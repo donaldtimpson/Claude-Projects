@@ -4,7 +4,7 @@
 
 ### The Course
 
-Grammar is the study of how words are put together to say true and exact things. Over four quarters we work straight through the parts of speech — first meeting each one, then returning to study it in depth — and finish with sentence analysis, syntax, and punctuation. Nineteen lessons, one per week, each drawn from a single classic text and paired with a recorded lecture, an in-app drill, and its own place in the schedule below.
+Grammar is the study of how words are put together to say true and exact things. Over four quarters we work straight through the parts of speech — first meeting each one, then returning to study it in depth — and finish with sentence analysis, syntax, and punctuation. Twenty lessons, one per week, each drawn from a single classic text and paired with a recorded lecture, an in-app drill, and its own place in the schedule below.
 
 The aim is not to memorize rules but to apply them: to look at any sentence and name what every word is doing in it.
 
@@ -12,7 +12,7 @@ The aim is not to memorize rules but to apply them: to look at any sentence and 
 
 | Category | What it is | Weight |
 | :--- | :--- | ---: |
-| Homework | Acing the 19 lesson drills (pass / no-credit) | 25% |
+| Homework | Acing the 20 lesson drills (pass / no-credit) | 25% |
 | Midterm | Papers I &amp; II | 25% |
 | Final | Papers III &amp; IV | 25% |
 | Attendance | Watching the lecture videos | 10% |
@@ -20,13 +20,13 @@ The aim is not to memorize rules but to apply them: to look at any sentence and 
 | Comprehensive Exam | The Grammar Gauntlet | 5% |
 | **Total** | | **100%** |
 
-- **Homework is pass / no-credit.** Each of the nineteen lessons has a drill; a flawless 30-question run *aces* the lesson and earns full credit for it. There is no partial credit and no penalty for retrying — ace it whenever you're ready, before that quarter's paper.
+- **Homework is pass / no-credit.** Each of the twenty lessons has a drill; a flawless 30-question run *aces* the lesson and earns full credit for it. There is no partial credit and no penalty for retrying — ace it whenever you're ready, before that quarter's paper.
 - **Papers are the exams.** The two papers in the first half form your **Midterm**; the two in the second half form your **Final**. There is no separate written test.
 - **Attendance is watching.** Credit is earned by watching each lecture; short quizzes follow the lectures.
 
 ### The Schedule
 
-Twenty-four weeks, four quarters. Each quarter closes with a paper; the year ends with the Grammar Gauntlet.
+Twenty-five weeks, four quarters. Each quarter closes with a paper; the year ends with the Grammar Gauntlet.
 
 **Quarter I — Foundations &amp; the First Parts of Speech (Weeks 1–6)**
 
@@ -54,23 +54,24 @@ Twenty-four weeks, four quarters. Each quarter closes with a paper; the year end
 
 | Wk | Lesson | Reading |
 | :---: | :--- | :---: |
-| 13 | **Lesson 11 · The Noun in Depth** — gender, number &amp; plurals, the four cases, and noun properties | pp. 79–87 |
-| 14 | **Lesson 12 · Pronouns &amp; Adjectives in Depth** — reflexives, who vs. whom, degrees of comparison, definitive adjectives | pp. 88–102 |
-| 15 | **Lesson 13 · The Verb in Depth I** — voice, the five modes, the six tenses, and subject–verb agreement | pp. 103–108 |
-| 16 | **Lesson 14 · The Verb in Depth II** — helping verbs, regular vs. irregular, principal parts, and progressive forms | pp. 109–121 |
-| 17 | **Lesson 15 · Adverbs to Interjections in Depth** — the five classes of adverbs, comparing adverbs, classes of conjunctions | pp. 122–132 |
+| 13 | **Lesson 11 · The Noun in Depth** — gender, person, number &amp; plurals, the four cases, declension, and parsing | pp. 79–87 |
+| 14 | **Lesson 12 · Pronouns in Depth** — personal, possessive, relative &amp; interrogative pronouns, double relatives, false syntax, and parsing | pp. 88–98 |
+| 15 | **Lesson 13 · Adjectives in Depth** — comparison, pronominal &amp; numeral adjectives, adjective cautions, and parsing | pp. 98–102 |
+| 16 | **Lesson 14 · The Verb in Depth I** — voice, the five modes, the six tenses and their signs, person &amp; number, auxiliaries | pp. 103–109 |
+| 17 | **Lesson 15 · The Verb in Depth II** — conjugation, synopsis &amp; the passive, coordinate forms, regular &amp; irregular verbs, and parsing | pp. 109–122 |
 | 18 | **Paper III — The Purpose of Education** — argumentative essay; counts toward the Final | 750–1k wds |
 
-**Quarter IV — Analysis, Syntax &amp; Mastery (Weeks 19–24)**
+**Quarter IV — Analysis, Syntax &amp; Mastery (Weeks 19–25)**
 
 | Wk | Lesson | Reading |
 | :---: | :--- | :---: |
-| 19 | **Lesson 16 · Advanced Analysis** — ellipsis, simple vs. complete subject and predicate, and full sentence analysis | pp. 133–137 |
-| 20 | **Lesson 17 · Syntax &amp; Letter-Writing** — the case rules, the agreement rules, and the parts of a friendly letter | pp. 138–147 |
-| 21 | **Lesson 18 · Punctuation** — end marks, the comma, and naming every mark from period to dash | pp. 148–154 |
-| 22 | **Lesson 19 · Irregular Verbs &amp; Capitals** — principal parts of irregular verbs, unipersonal verbs, and the capital-letter rules | pp. 156–160 |
-| 23 | **Paper IV — Homeschooling vs. Traditional School** — compare &amp; contrast; with Paper III, forms the Final | 1–1.5k wds |
-| 24 | **The Grammar Gauntlet** — the comprehensive capstone; every concept, every part of speech, one pool | all |
+| 19 | **Lesson 16 · Adverbs &amp; Prepositions in Depth** — verb cautions, the five classes of adverbs, comparison, prepositions, and parsing | pp. 122–128 |
+| 20 | **Lesson 17 · Conjunctions &amp; Advanced Analysis** — conjunctions, the interjection, ellipsis, abridgment, and the logical subject &amp; predicate | pp. 128–137 |
+| 21 | **Lesson 18 · Syntax &amp; Letter-Writing** — the twenty rules of syntax, and the parts and form of a letter | pp. 138–147 |
+| 22 | **Lesson 19 · Punctuation** — the comma, semicolon, colon, end marks, dash, curves, brackets, and other marks | pp. 148–155 |
+| 23 | **Lesson 20 · Irregular Verbs &amp; Capitals** — principal parts of irregular verbs, unipersonal verbs, and the capital-letter rules | pp. 156–160 |
+| 24 | **Paper IV — Homeschooling vs. Traditional School** — compare &amp; contrast; with Paper III, forms the Final | 1–1.5k wds |
+| 25 | **The Grammar Gauntlet** — the comprehensive capstone; every concept, every part of speech, one pool | all |
 
 ### The Four Papers
 

@@ -1,59 +1,516 @@
 {
   "slug": "lesson-16",
   "lesson": 16,
-  "title": "Lesson 16 · Advanced Analysis",
-  "blurb": "Ellipsis, simple vs complete subject, simple vs complete predicate, and sentence analysis.",
-  "icon": "🌳",
+  "title": "Lesson 16 · Adverbs & Prepositions in Depth",
+  "blurb": "Shall and will, the verb cautions, agreement, the five classes of adverbs, comparison, Rule VIII, and prepositions.",
+  "icon": "❗",
   "layout": "auto",
   "order": "shuffle",
   "tier": 1,
   "items": [
-    { "id": "l16-el-01", "level": 1, "prompt": "Which word is understood (left out)?\n\n“Shut the door.”", "options": ["you", "I", "he"], "answer": 0, "explain": "A command has the understood subject “you”: [You] shut the door." },
-    { "id": "l16-el-02", "level": 1, "prompt": "Which word is understood (left out)?\n\n“He is older than I ___.”", "options": ["am", "is", "be"], "answer": 0, "explain": "The dropped verb matches the main verb “is” in person: older than I [am] — not “is” (wrong person) or “be” (not a finite form)." },
-    { "id": "l16-el-03", "level": 1, "prompt": "Which word is understood (left out)?\n\n“Run home!”", "options": ["you", "we", "they"], "answer": 0, "explain": "A command has the understood subject “you”: [You] run home." },
-    { "id": "l16-el-04", "level": 1, "prompt": "Which word is understood (left out)?\n\n“She is taller than he ___.”", "options": ["am", "is", "are"], "answer": 1, "explain": "The comparison drops the verb: taller than he [is]." },
-    { "id": "l16-el-05", "level": 1, "prompt": "Which word is understood (left out)?\n\n“Wait here.”", "options": ["you", "I", "we"], "answer": 0, "explain": "A command has the understood subject “you”: [You] wait here." },
-    { "id": "l16-el-06", "level": 1, "prompt": "Which word is understood (left out)?\n\n“They are richer than we ___.”", "options": ["am", "is", "are"], "answer": 2, "explain": "The comparison drops the verb: richer than we [are]." },
-
-    { "id": "l16-ss-01", "level": 1, "prompt": "What is the simple subject (the bare subject word)?\n\n“A great storm is raging.”", "options": ["storm", "great", "raging"], "answer": 0, "explain": "The bare subject is “storm” (drop the modifiers “A great”)." },
-    { "id": "l16-ss-02", "level": 1, "prompt": "What is the simple subject (the bare subject word)?\n\n“The tall green trees swayed.”", "options": ["tall", "trees", "swayed"], "answer": 1, "explain": "The bare subject is “trees.”" },
-    { "id": "l16-ss-03", "level": 1, "prompt": "What is the simple subject (the bare subject word)?\n\n“My little brother cried.”", "options": ["little", "brother", "cried"], "answer": 1, "explain": "The bare subject is “brother.”" },
-    { "id": "l16-ss-04", "level": 1, "prompt": "What is the simple subject (the bare subject word)?\n\n“He who runs may read.”", "options": ["He", "runs", "read"], "answer": 0, "explain": "The bare subject is “He.”" },
-    { "id": "l16-ss-05", "level": 1, "prompt": "What is the simple subject (the bare subject word)?\n\n“The old brown dog slept.”", "options": ["old", "dog", "slept"], "answer": 1, "explain": "The bare subject is “dog.”" },
-    { "id": "l16-ss-06", "level": 1, "prompt": "What is the simple subject (the bare subject word)?\n\n“Three hungry boys ate lunch.”", "options": ["Three", "boys", "lunch"], "answer": 1, "explain": "The bare subject is “boys.”" },
-    { "id": "l16-ss-07", "level": 1, "prompt": "What is the simple subject (the bare subject word)?\n\n“The bright sun rose.”", "options": ["bright", "sun", "rose"], "answer": 1, "explain": "The bare subject is “sun.”" },
-    { "id": "l16-ss-08", "level": 1, "prompt": "What is the simple subject (the bare subject word)?\n\n“Two small kittens slept.”", "options": ["Two", "kittens", "slept"], "answer": 1, "explain": "The bare subject is “kittens.”" },
-
-    { "id": "l16-sp-01", "level": 1, "prompt": "What is the simple predicate (the bare verb)?\n\n“The storm rages furiously.”", "options": ["storm", "rages", "furiously"], "answer": 1, "explain": "The bare verb is “rages” (drop the modifier “furiously”)." },
-    { "id": "l16-sp-02", "level": 1, "prompt": "What is the simple predicate (the bare verb)?\n\n“The boy ran quickly home.”", "options": ["boy", "ran", "home"], "answer": 1, "explain": "The bare verb is “ran.”" },
-    { "id": "l16-sp-03", "level": 1, "prompt": "What is the simple predicate (the bare verb)?\n\n“Birds sing in the morning.”", "options": ["Birds", "sing", "morning"], "answer": 1, "explain": "The bare verb is “sing.”" },
-    { "id": "l16-sp-04", "level": 1, "prompt": "What is the simple predicate (the bare verb)?\n\n“She writes long letters.”", "options": ["She", "writes", "letters"], "answer": 1, "explain": "The bare verb is “writes.”" },
-    { "id": "l16-sp-05", "level": 1, "prompt": "What is the simple predicate (the bare verb)?\n\n“The dog barked at night.”", "options": ["dog", "barked", "night"], "answer": 1, "explain": "The bare verb is “barked.”" },
-    { "id": "l16-sp-06", "level": 1, "prompt": "What is the simple predicate (the bare verb)?\n\n“Children play in the yard.”", "options": ["Children", "play", "yard"], "answer": 1, "explain": "The bare verb is “play.”" },
-    { "id": "l16-sp-07", "level": 1, "prompt": "What is the simple predicate (the bare verb)?\n\n“The river flows to the sea.”", "options": ["river", "flows", "sea"], "answer": 1, "explain": "The bare verb is “flows.”" },
-    { "id": "l16-sp-08", "level": 1, "prompt": "What is the simple predicate (the bare verb)?\n\n“The baby laughed happily.”", "options": ["baby", "laughed", "happily"], "answer": 1, "explain": "The bare verb is “laughed.”" },
-
-    { "id": "l16-cn-01", "level": 1, "prompt": "The bare subject word, without modifiers, is called the ___.", "options": ["simple subject", "complete subject", "simple predicate", "complete predicate"], "answer": 0, "explain": "The bare subject word is the simple (grammatical) subject." },
-    { "id": "l16-cn-02", "level": 1, "prompt": "The subject with all its modifiers is called the ___.", "options": ["simple subject", "complete subject", "simple predicate", "complete predicate"], "answer": 1, "explain": "The subject plus its modifiers is the complete (logical) subject." },
-    { "id": "l16-cn-03", "level": 1, "prompt": "The bare verb, without modifiers, is called the ___.", "options": ["simple subject", "complete subject", "simple predicate", "complete predicate"], "answer": 2, "explain": "The bare verb is the simple (grammatical) predicate." },
-    { "id": "l16-cn-04", "level": 1, "prompt": "What is the complete subject?\n\n“A great storm is raging.”", "options": ["storm", "a great storm", "is raging", "raging"], "answer": 1, "explain": "The subject with its modifiers is “a great storm.”" },
-    { "id": "l16-cn-05", "level": 1, "prompt": "What is the complete predicate?\n\n“The storm rages furiously.”", "options": ["the storm", "rages", "rages furiously", "furiously"], "answer": 2, "explain": "The verb with its modifiers is “rages furiously.”" },
-    { "id": "l16-cn-06", "level": 1, "prompt": "What is ellipsis?", "options": ["leaving out understood words", "joining two clauses", "comparing adjectives", "naming an action"], "answer": 0, "explain": "Ellipsis is the leaving out of words that are understood." },
-
-    { "id": "l16-cx-01", "level": 1, "prompt": "What is the complete subject?\n\n“The little boy ran home.”", "options": ["The little boy", "ran home", "boy"], "answer": 0, "explain": "The subject with its modifiers is “The little boy.”" },
-    { "id": "l16-cx-02", "level": 1, "prompt": "What is the complete predicate?\n\n“Birds sing sweetly.”", "options": ["Birds", "sing sweetly", "sing"], "answer": 1, "explain": "The verb with its modifiers is “sing sweetly.”" },
-    { "id": "l16-cx-03", "level": 1, "prompt": "What is the complete subject?\n\n“My old friend writes letters.”", "options": ["My old friend", "writes letters", "friend"], "answer": 0, "explain": "The subject with its modifiers is “My old friend.”" },
-    { "id": "l16-cx-04", "level": 1, "prompt": "What is the complete predicate?\n\n“The tired soldiers marched slowly.”", "options": ["The tired soldiers", "marched slowly", "marched"], "answer": 1, "explain": "The verb with its modifiers is “marched slowly.”" },
-    { "id": "l16-cx-05", "level": 1, "prompt": "Abridgment shortens a complex sentence by turning a clause into a ___.", "options": ["phrase or single word", "new sentence", "question", "command"], "answer": 0, "explain": "Abridgment turns a subordinate clause into a phrase or a single word." }
-,
-    { "id": "l16-ss-09", "level": 1, "prompt": "What is the simple subject (the bare subject word)?\n\n“A loud noise startled us.”", "options": ["loud", "noise", "startled"], "answer": 1, "explain": "The bare subject is “noise.”" },
-    { "id": "l16-ss-10", "level": 1, "prompt": "What is the simple subject (the bare subject word)?\n\n“The busy bees worked.”", "options": ["busy", "bees", "worked"], "answer": 1, "explain": "The bare subject is “bees.”" },
-    { "id": "l16-ss-11", "level": 1, "prompt": "What is the simple subject (the bare subject word)?\n\n“My kind teacher smiled.”", "options": ["kind", "teacher", "smiled"], "answer": 1, "explain": "The bare subject is “teacher.”" },
-    { "id": "l16-sp-09", "level": 1, "prompt": "What is the simple predicate (the bare verb)?\n\n“The wind blew hard.”", "options": ["wind", "blew", "hard"], "answer": 1, "explain": "The bare verb is “blew.”" },
-    { "id": "l16-sp-10", "level": 1, "prompt": "What is the simple predicate (the bare verb)?\n\n“The stars shone brightly.”", "options": ["stars", "shone", "brightly"], "answer": 1, "explain": "The bare verb is “shone.”" },
-    { "id": "l16-sp-11", "level": 1, "prompt": "What is the simple predicate (the bare verb)?\n\n“The train stopped suddenly.”", "options": ["train", "stopped", "suddenly"], "answer": 1, "explain": "The bare verb is “stopped.”" },
-    { "id": "l16-el-07", "level": 1, "prompt": "Which word is understood (left out)?\n\n“Close the window.”", "options": ["you", "I", "he"], "answer": 0, "explain": "A command has the understood subject “you”: [You] close the window." },
-    { "id": "l16-el-08", "level": 1, "prompt": "Which word is understood (left out)?\n\n“She runs faster than I ___.”", "options": ["run", "runs", "ran"], "answer": 0, "explain": "The comparison drops the verb: faster than I [run]." },
-    { "id": "l16-el-09", "level": 1, "prompt": "Which word is understood (left out)?\n\n“Sit down.”", "options": ["you", "we", "they"], "answer": 0, "explain": "A command has the understood subject “you”: [You] sit down." }
+    {
+      "id": "l16-sw-01",
+      "level": 2,
+      "prompt": "Choose the word that simply foretells:\n\n“I ___ be fifteen next month.”",
+      "options": [
+        "will",
+        "shall"
+      ],
+      "answer": 1,
+      "explain": "To foretell, “shall” in the first person."
+    },
+    {
+      "id": "l16-sw-02",
+      "level": 2,
+      "prompt": "Choose the word that shows determination:\n\n“You ___ obey your captain!”",
+      "options": [
+        "shall",
+        "will"
+      ],
+      "answer": 0,
+      "explain": "Determination in the second person takes “shall”."
+    },
+    {
+      "id": "l16-sw-03",
+      "level": 2,
+      "prompt": "Choose the word that simply foretells:\n\n“The coach ___ leave at six.”",
+      "options": [
+        "shall",
+        "will"
+      ],
+      "answer": 1,
+      "explain": "To foretell, “will” in the second and third persons."
+    },
+    {
+      "id": "l16-cv-01",
+      "level": 1,
+      "prompt": "Choose the correct form (Caution II):\n\n“They ___ us last week.”",
+      "options": [
+        "have visited",
+        "visited"
+      ],
+      "answer": 1,
+      "explain": "“Last week” is past time, so the past tense: “visited”."
+    },
+    {
+      "id": "l16-cv-02",
+      "level": 2,
+      "prompt": "Choose the correct form (Caution III):\n\n“Columbus believed that the earth ___ round.”",
+      "options": [
+        "is",
+        "was"
+      ],
+      "answer": 0,
+      "explain": "A general truth is expressed in the present tense."
+    },
+    {
+      "id": "l16-cv-03",
+      "level": 1,
+      "prompt": "Choose the correct form (Caution IV):\n\n“I ___ him at the fair.”",
+      "options": [
+        "seen",
+        "saw"
+      ],
+      "answer": 1,
+      "explain": "The past tense is “saw”; “seen” is the perfect participle."
+    },
+    {
+      "id": "l16-cv-04",
+      "level": 1,
+      "prompt": "Choose the correct form (Caution IV):\n\n“The window was ___ by the storm.”",
+      "options": [
+        "broken",
+        "broke"
+      ],
+      "answer": 0,
+      "explain": "After “was”, the perfect participle: “broken”."
+    },
+    {
+      "id": "l16-cv-05",
+      "level": 1,
+      "prompt": "Choose the correct form (Caution VI):\n\n“He might ___ been hurt.”",
+      "options": [
+        "of",
+        "have"
+      ],
+      "answer": 1,
+      "explain": "Never “might of”; it is “might have”."
+    },
+    {
+      "id": "l16-cv-06",
+      "level": 3,
+      "prompt": "Which caution does this sentence break?\n\n“I have finished it last night.”",
+      "options": [
+        "Caution III — general truths",
+        "Caution II — tense in harmony with the time",
+        "Caution VI — improper contractions",
+        "Caution IV — participle for past tense"
+      ],
+      "answer": 1,
+      "explain": "“Last night” is past time, so “I finished it”; the tense must agree with the time."
+    },
+    {
+      "id": "l16-cv-07",
+      "level": 2,
+      "prompt": "Which is the error, by Caution VI?",
+      "options": [
+        "It ain’t my turn.",
+        "It is not my turn.",
+        "He might have known."
+      ],
+      "answer": 0,
+      "explain": "“ain’t” is never correct; write “is not.”"
+    },
+    {
+      "id": "l16-ag-01",
+      "level": 1,
+      "prompt": "Choose the correct verb (Rule XIII):\n\n“He ___ know the answer.”",
+      "options": [
+        "doesn’t",
+        "don’t"
+      ],
+      "answer": 0,
+      "explain": "A singular subject takes “does”: he doesn’t know."
+    },
+    {
+      "id": "l16-ag-02",
+      "level": 1,
+      "prompt": "Choose the correct verb (Rule XIII):\n\n“The yoke of oxen ___ sold for a hundred dollars.”",
+      "options": [
+        "was",
+        "were"
+      ],
+      "answer": 0,
+      "explain": "“Yoke” (a pair) is one thing:  the yoke was sold."
+    },
+    {
+      "id": "l16-ag-03",
+      "level": 2,
+      "prompt": "Choose the correct verb (Rule XIII):\n\n“The tongs ___ hot.”",
+      "options": [
+        "are",
+        "is"
+      ],
+      "answer": 0,
+      "explain": "“Tongs”, like “scissors”, is plural: the tongs are hot."
+    },
+    {
+      "id": "l16-ag-04",
+      "level": 2,
+      "prompt": "Choose the correct verb (Rule XIV):\n\n“Mary and her sister ___ at the door.”",
+      "options": [
+        "was",
+        "were"
+      ],
+      "answer": 1,
+      "explain": "Two singular subjects joined by “and” take a plural verb."
+    },
+    {
+      "id": "l16-ag-05",
+      "level": 2,
+      "prompt": "Choose the correct verb (Rule XV):\n\n“Neither the hat nor the coat ___ his.”",
+      "options": [
+        "is",
+        "are"
+      ],
+      "answer": 0,
+      "explain": "Singular subjects joined by “or” or “nor” take a singular verb."
+    },
+    {
+      "id": "l16-cls-01",
+      "level": 1,
+      "prompt": "Which class of adverb is “seldom”?\n\n“He seldom writes.”",
+      "options": [
+        "Time",
+        "Place",
+        "Manner",
+        "Degree"
+      ],
+      "answer": 0,
+      "explain": "“Seldom” answers “how often?” — time."
+    },
+    {
+      "id": "l16-cls-02",
+      "level": 1,
+      "prompt": "Which class of adverb is “yonder”?\n\n“The cattle graze yonder.”",
+      "options": [
+        "Time",
+        "Place",
+        "Cause",
+        "Degree"
+      ],
+      "answer": 1,
+      "explain": "“Yonder” answers “where?” — place."
+    },
+    {
+      "id": "l16-cls-03",
+      "level": 2,
+      "prompt": "Which class of adverb is “wherefore”?\n\n“Wherefore art thou sad?”",
+      "options": [
+        "Time",
+        "Place",
+        "Cause",
+        "Manner"
+      ],
+      "answer": 2,
+      "explain": "“Wherefore” (= why) answers “why?” — cause."
+    },
+    {
+      "id": "l16-cls-04",
+      "level": 1,
+      "prompt": "Which class of adverb is “slowly”?\n\n“The river flows slowly.”",
+      "options": [
+        "Place",
+        "Cause",
+        "Manner",
+        "Degree"
+      ],
+      "answer": 2,
+      "explain": "“Slowly” answers “how?” — manner."
+    },
+    {
+      "id": "l16-cls-05",
+      "level": 1,
+      "prompt": "Which class of adverb is “very”?\n\n“The night is very cold.”",
+      "options": [
+        "Time",
+        "Cause",
+        "Manner",
+        "Degree"
+      ],
+      "answer": 3,
+      "explain": "“Very” answers “how much?” — degree."
+    },
+    {
+      "id": "l16-cls-06",
+      "level": 2,
+      "prompt": "Which class of adverb is “hither”?\n\n“Come hither, my son.”",
+      "options": [
+        "Time",
+        "Place",
+        "Manner",
+        "Degree"
+      ],
+      "answer": 1,
+      "explain": "“Hither” = to this place — place."
+    },
+    {
+      "id": "l16-cls-07",
+      "level": 2,
+      "prompt": "Which class of adverb is “scarcely”?\n\n“I could scarcely see.”",
+      "options": [
+        "Place",
+        "Cause",
+        "Manner",
+        "Degree"
+      ],
+      "answer": 3,
+      "explain": "“Scarcely” answers “how much?” — degree."
+    },
+    {
+      "id": "l16-cj-01",
+      "level": 2,
+      "prompt": "Which word is a conjunctive adverb?\n\n“We camped where the road ended.”",
+      "options": [
+        "camped",
+        "road",
+        "where",
+        "ended"
+      ],
+      "answer": 2,
+      "explain": "“Where” joins the clauses and modifies “ended”."
+    },
+    {
+      "id": "l16-cj-02",
+      "level": 3,
+      "prompt": "In “Come whenever you like,” what does “whenever” modify?",
+      "options": [
+        "like",
+        "Come",
+        "you"
+      ],
+      "answer": 0,
+      "explain": "It modifies “like”, the verb of its own clause; the whole clause modifies “Come”."
+    },
+    {
+      "id": "l16-cj-03",
+      "level": 2,
+      "prompt": "A conjunctive adverb ___.",
+      "options": [
+        "modifies only nouns",
+        "connects two propositions, one used as an adverbial element",
+        "shows the relation of its object to another word"
+      ],
+      "answer": 1,
+      "explain": "It joins the clauses and modifies the verb of its own clause."
+    },
+    {
+      "id": "l16-cj-04",
+      "level": 2,
+      "prompt": "“At length he spoke.” — “at length” is an adverbial phrase.  How is an adverbial phrase parsed?",
+      "options": [
+        "As a single adverb",
+        "As a preposition and its object",
+        "As two adverbs"
+      ],
+      "answer": 0,
+      "explain": "An adverbial phrase is parsed as a single adverb."
+    },
+    {
+      "id": "l16-cmp-01",
+      "level": 1,
+      "prompt": "Which gives the comparative and superlative of “fast”?",
+      "options": [
+        "more fast, most fast",
+        "faster, fastest",
+        "fastlier, fastliest"
+      ],
+      "answer": 1,
+      "explain": "“Fast”, “often”, “soon” add “er” and “est”."
+    },
+    {
+      "id": "l16-cmp-02",
+      "level": 1,
+      "prompt": "Which gives the comparative and superlative of “wisely”?",
+      "options": [
+        "more wisely, most wisely",
+        "wiselier, wiseliest",
+        "wiser, wisest"
+      ],
+      "answer": 0,
+      "explain": "Adverbs in “ly” prefix “more” and “most”."
+    },
+    {
+      "id": "l16-cmp-03",
+      "level": 1,
+      "prompt": "Which gives the comparative and superlative of “well”?",
+      "options": [
+        "weller, wellest",
+        "more well, most well",
+        "better, best"
+      ],
+      "answer": 2,
+      "explain": "“Well” is compared irregularly: better, best."
+    },
+    {
+      "id": "l16-cmp-04",
+      "level": 2,
+      "prompt": "Which gives the comparative and superlative of “little”?",
+      "options": [
+        "less, least",
+        "littler, littlest",
+        "more little, most little"
+      ],
+      "answer": 0,
+      "explain": "“Little” is irregular: less, least."
+    },
+    {
+      "id": "l16-cmp-05",
+      "level": 2,
+      "prompt": "Which adverb can NOT be compared?",
+      "options": [
+        "quickly",
+        "then",
+        "soon"
+      ],
+      "answer": 1,
+      "explain": "“Then” names a point of time; it has no degrees."
+    },
+    {
+      "id": "l16-r17-01",
+      "level": 2,
+      "prompt": "Rule XVII: Adverbs modify ___.",
+      "options": [
+        "nouns and pronouns",
+        "verbs, adjectives, participles, and adverbs",
+        "words, phrases, clauses, and members"
+      ],
+      "answer": 1,
+      "explain": "Rule XVII."
+    },
+    {
+      "id": "l16-r17-02",
+      "level": 2,
+      "prompt": "In “She is very kind,” what does “very” modify?",
+      "options": [
+        "She",
+        "is",
+        "kind"
+      ],
+      "answer": 2,
+      "explain": "“Very” modifies the adjective “kind”."
+    },
+    {
+      "id": "l16-r8-01",
+      "level": 2,
+      "prompt": "What does “week” denote (Rule VIII)?\n\n“He stayed a week.”",
+      "options": [
+        "time",
+        "distance",
+        "value",
+        "direction"
+      ],
+      "answer": 0,
+      "explain": "“Week” tells how long — time."
+    },
+    {
+      "id": "l16-r8-02",
+      "level": 2,
+      "prompt": "What does “feet” denote (Rule VIII)?\n\n“The box is two feet wide.”",
+      "options": [
+        "value",
+        "measure",
+        "time",
+        "direction"
+      ],
+      "answer": 1,
+      "explain": "“Feet” tells how wide — measure."
+    },
+    {
+      "id": "l16-r8-03",
+      "level": 2,
+      "prompt": "What does “cents” denote (Rule VIII)?\n\n“The ring cost fifty cents.”",
+      "options": [
+        "distance",
+        "time",
+        "value",
+        "measure"
+      ],
+      "answer": 2,
+      "explain": "“Cents” tells the price — value."
+    },
+    {
+      "id": "l16-r8-04",
+      "level": 3,
+      "prompt": "What does “west” denote (Rule VIII)?\n\n“The farm lies west of the creek.”",
+      "options": [
+        "distance",
+        "measure",
+        "time",
+        "direction"
+      ],
+      "answer": 3,
+      "explain": "“West” tells which way — direction."
+    },
+    {
+      "id": "l16-r8-05",
+      "level": 3,
+      "prompt": "In “He was taught music,” why is “music” objective without a governing word?",
+      "options": [
+        "It follows the passive form of “teach”",
+        "It is the subject",
+        "It names a time"
+      ],
+      "answer": 0,
+      "explain": "Nouns after the passive forms of “ask”, “teach” and the like (Rule VIII, Rem.)."
+    },
+    {
+      "id": "l16-pr-01",
+      "level": 1,
+      "prompt": "Which word is the preposition?\n\n“The cat slept under the table.”",
+      "options": [
+        "slept",
+        "under",
+        "table"
+      ],
+      "answer": 1,
+      "explain": "“Under” shows the relation of “table” to “slept”."
+    },
+    {
+      "id": "l16-pr-02",
+      "level": 2,
+      "prompt": "In “He walked across the bridge,” “across” shows the relation between ___.",
+      "options": [
+        "“bridge” and “walked”",
+        "“He” and “walked”",
+        "“He” and “bridge”"
+      ],
+      "answer": 0,
+      "explain": "Its object, “bridge”, and the word it depends on, “walked”."
+    },
+    {
+      "id": "l16-pr-03",
+      "level": 3,
+      "prompt": "In “He crept from behind the barn,” what is “from behind”?",
+      "options": [
+        "two adverbs",
+        "a complex preposition",
+        "an adverbial phrase"
+      ],
+      "answer": 1,
+      "explain": "Two prepositions used together with one object, “barn”."
+    },
+    {
+      "id": "l16-pr-04",
+      "level": 3,
+      "prompt": "In “The house on the hill is ours,” “on” relates “hill” to ___.",
+      "options": [
+        "is",
+        "ours",
+        "house"
+      ],
+      "answer": 2,
+      "explain": "“On the hill” tells which house — it relates “hill” to “house”."
+    }
   ]
 }

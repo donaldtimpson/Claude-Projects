@@ -108,6 +108,21 @@ ol.q li { counter-increment: q; font-size: 24px; line-height: 1.4; margin-bottom
 ol.q li:before { content: counter(q) "."; color: var(--accent); font-weight: 700;
                  position: absolute; left: 0; }
 ol.q.tight li { font-size: 22px; line-height: 1.2; margin-bottom: 5px; }
+.lframe { position:absolute; border:1.25px solid var(--muted); }
+.litem { position:absolute; font-style:italic; font-size:17px; line-height:1.45; padding-top:3px; }
+.lstamp { position:absolute; width:54px; height:61px; border:1px solid var(--accent); color:var(--muted);
+  font-size:10px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+.llabel { position:absolute; color:var(--accent); font-weight:700; font-size:13px; letter-spacing:.06em;
+  text-transform:uppercase; padding-top:6px; }
+.gtable { width:100%; border-collapse:collapse; margin-top:4px; font-size:22px; }
+.gtable th { color:var(--accent); font-weight:700; text-align:left; font-size:14px; letter-spacing:.08em;
+  text-transform:uppercase; padding:4px 12px 6px 0; border-bottom:2px solid var(--muted); }
+.gtable td { padding:5px 12px 5px 0; }
+.gtable tr.grp td { border-top:1.5px solid color-mix(in srgb, var(--muted) 60%, transparent); }
+.gtable td.glabel { color:var(--accent); font-family:var(--head-font); font-weight:700; font-size:23px; }
+.gtable td:nth-child(2) { color:var(--muted); font-style:italic; font-size:18px; }
+.gtable { table-layout:fixed; }
+.gtable.nosub td:nth-child(2) { color:inherit; font-style:normal; font-size:inherit; }
 .ctable { width:100%; border-collapse:collapse; margin-top:6px; }
 .ctable td { border-bottom:1px solid var(--rule); padding:16px 0; vertical-align:top; }
 .ctable tr:last-child td { border-bottom:0; }
@@ -206,6 +221,12 @@ PARSE_COLS = {
     "noun": ("Noun", "Class", "Gender", "Person", "Number", "Case", "Rule"),
     "pronoun": ("Pronoun", "Class", "Antecedent", "Gender", "Person", "Number", "Case", "Rule"),
     "adjective": ("Adjective", "Class", "Compared", "Degree", "Belongs to", "Rule"),
+    "verb": ("Verb", "Class", "Principal parts", "Kind", "Voice", "Mode", "Tense", "Person, number", "Rule"),
+    "participle": ("Participle", "Kind", "Belongs to", "Rule"),
+    "adverb": ("Adverb", "Class", "Compared", "Modifies", "Rule"),
+    "preposition": ("Preposition", "Object", "Relates it to", "Rule"),
+    "conjunction": ("Conjunction", "Class", "Connects", "Rule"),
+    "interjection": ("Interjection", "Emotion", "Rule"),
 }
 _LONG_NOTE, _STACK_H = 600, 230   # ...as does a long note under a diagram this short
 
@@ -219,6 +240,12 @@ def _w(t):
 # preposition on a slant, object on a short line beneath; an infinitive keeps
 # "to" with its verb in `obj` and omits `prep`.
 _PH_DX, _PH_DY, _MOD_DX, _MOD_GAP, _MOD_LEAD = 26, 38, 15, 10, 7
+
+
+def _ph_dx(m):
+    """A phrase slant's run:  long enough that its preposition label (16px) fits along it."""
+    need = len(m.get("prep") or "") * _CH * 0.9 + 20
+    return max(_PH_DX, math.sqrt(max(0, need * need - _PH_DY * _PH_DY)))
 
 
 def _is_phrase(m):
@@ -300,7 +327,7 @@ def _mod_plan(items):
         elif _is_wmod(m):
             end = _wmod_geom(a, m)[1]
         elif _is_phrase(m):
-            hx, wobj = a + _PH_DX, _w(m["obj"])
+            hx, wobj = a + _ph_dx(m), _w(m["obj"])
             end = hx + wobj + (_w(m["o"]) if m.get("o") else 0)
             end = max(end, _mods_right(hx + wobj / 2, _mlist(m.get("mod"))))
             if m.get("o"):
@@ -380,7 +407,8 @@ def _ww(word):
     if _is_ncl(word):
         return _ncl_w(word)
     if _is_comp(word):
-        return 2 * (_FSTUB + _FDX) + max(_w(p) for p in word["parts"])
+        # The fork is wide enough for its parts and for the conjunction written inside it.
+        return 2 * (_FSTUB + _FDX) + max(max(_w(p) for p in word["parts"]), _w(word.get("conj", "and")) + 12)
     return _w(word)
 
 
@@ -518,7 +546,7 @@ def _slot_mods_svg(left, width, base, mods, word=None, plan=False):
                     f'<text x="{c:.0f}" y="{base + 37}" text-anchor="middle">{esc(m)}</text>']
             right, low = max(right, c + wd / 2), max(low, base + 37)
             continue
-        hx, hy = a + _PH_DX, base + _PH_DY
+        hx, hy = a + _ph_dx(m), base + _PH_DY
         wobj = _w(m["obj"])
         wo = _w(m["o"]) if m.get("o") else 0
         out += [f'<line x1="{a:.0f}" y1="{base}" x2="{hx:.0f}" y2="{hy}"/>',
@@ -547,7 +575,7 @@ def _slot_mods_svg(left, width, base, mods, word=None, plan=False):
             right, low = max(right, r2), max(low, cbase + (hm2 + 6 if hm2 else 16))
         if m.get("prep"):
             # The preposition written along its slant, just above-right of the line.
-            ang = math.atan2(_PH_DY, _PH_DX)
+            ang = math.atan2(_PH_DY, hx - a)
             mx = (a + hx) / 2 + math.sin(ang) * 4
             my = (base + hy) / 2 - math.cos(ang) * 4
             out.append(f'<text class="prep" x="{mx:.1f}" y="{my:.1f}" text-anchor="middle" '
@@ -878,6 +906,36 @@ def render(slide, source, show_answers=False):
         qcls = "q tight" if show_answers else "q"
         return (f'<section class="slide">{tag}<h2 class="h">Questions</h2><hr class="dbl">'
                 f'<ol class="{qcls}">{lis}</ol>{foot}</section>')
+    if t == "layout":
+        # A model letter or envelope; geometry in inches (1 in = 72 px on the 960-px slide).
+        fx, fy, fw, fh = {"page": (0.9, 2.05, 8.6, 5.05), "envelope": (0.9, 2.15, 8.4, 4.6)}[slide.get("frame", "page")]
+        px = lambda v: f"{v * 72:.1f}px"
+        parts = f'<div class="lframe" style="left:{px(fx)};top:{px(fy)};width:{px(fw)};height:{px(fh)}"></div>'
+        for it in slide["items"]:
+            x, y = fx + fw * it["x"], fy + fh * it["y"]
+            if it.get("stamp"):
+                parts += f'<div class="lstamp" style="left:{px(x)};top:{px(y)}">STAMP</div>'
+            else:
+                body = "<br>".join(fmt(l) for l in it["text"].split("\n"))
+                parts += (f'<div class="litem" style="left:{px(x)};top:{px(y)};'
+                          f'width:{px(fx + fw - x - 0.15)}">{body}</div>')
+            if it.get("label"):
+                parts += f'<div class="llabel" style="left:{px(fx + fw + 0.3)};top:{px(y)}">{esc(it["label"])}</div>'
+        return (f'<section class="slide"><h2 class="h">{esc(slide["heading"])}</h2><hr class="dbl">'
+                f'{parts}{foot}</section>')
+    if t == "table" and slide.get("columns"):
+        # A grid table: a header row; a labeled row opens a group (heavier rule above it).
+        head = "".join(f"<th>{esc(h)}</th>" for h in slide["columns"])
+        body = ""
+        for i, r in enumerate(slide["rows"]):
+            cls = ' class="grp"' if r.get("label") and i else ""
+            cells = "".join(f"<td>{fmt(c)}</td>" for c in r["cells"])
+            body += f'<tr{cls}><td class="glabel">{esc(r.get("label", ""))}</td>{cells}</tr>'
+        ws = slide.get("widths") or [1] * len(slide["columns"])
+        cg = "".join(f'<col style="width:{100 * w / sum(ws):.2f}%">' for w in ws)
+        sub = "" if slide.get("subColumn", True) else " nosub"
+        return (f'<section class="slide"><h2 class="h">{esc(slide["heading"])}</h2><hr class="dbl">'
+                f'<table class="gtable{sub}"><colgroup>{cg}</colgroup><tr>{head}</tr>{body}</table>{foot}</section>')
     if t == "table":
         rows = ""
         for r in slide["rows"]:

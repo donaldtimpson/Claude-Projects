@@ -1,194 +1,1847 @@
 {
   "lesson": "verb-depth-2",
   "title": "The Verb in Depth II",
-  "source": "Harvey's Elementary Grammar & Composition (1880), pp. 109-121",
+  "source": "Harvey's Elementary Grammar & Composition (1880), pp. 109-122",
   "slides": [
     {
       "type": "title",
       "title": "The Verb in Depth II",
-      "subtitle": "Lesson 14 · Helping Verbs, Parts & Conjugation"
+      "subtitle": "Lesson 15 · Conjugation, the Forms of the Verb & Parsing"
     },
     {
       "type": "concept",
-      "heading": "Auxiliary (Helping) Verbs",
+      "heading": "Conjugation",
       "bullets": [
-        "Auxiliary verbs help conjugate other verbs:  be, have, do, shall, will, can, may, must.",
-        "They build tenses and forms:  “I have gone,” “she will sing,” “you must go.”",
-        "The helping verb comes first; the main verb follows.",
-        "Some (do, be, have) can also stand alone as main verbs:  “He does well.”"
+        "The Conjugation of a verb is the correct expression, in regular order, of its modes, tenses, voices, persons, and numbers.",
+        "The Principal Parts of a verb are the present indicative, the past indicative, and the perfect participle.",
+        "*to be*:  *be* (*am*), *was*, *been*.   *to love*:  *love*, *loved*, *loved*.",
+        "Most other forms are built from the principal parts and the auxiliaries."
       ]
     },
     {
-      "type": "practice",
-      "heading": "Practice — Find the Helping Verb",
-      "instruction": "Name the helping (auxiliary) verb in each sentence.",
-      "items": [
-        "I have gone home.",
-        "She will sing tonight.",
-        "You must go now.",
-        "He is running fast.",
-        "They do work hard.",
-        "I can swim well.",
-        "We shall win.",
-        "It may rain soon."
+      "type": "table",
+      "heading": "“To Be” — Indicative Mode  (1)",
+      "columns": [
+        "Tense",
+        "Number",
+        "First",
+        "Second",
+        "Third"
       ],
-      "answers": [
-        "have",
-        "will",
-        "must",
-        "is",
-        "do",
-        "can",
-        "shall",
-        "may"
-      ]
-    },
-    {
-      "type": "concept",
-      "heading": "Principal Parts",
-      "bullets": [
-        "Every verb has three Principal Parts: the present, the past, and the perfect participle.",
-        "love — loved — loved.   ·   go — went — gone.   ·   see — saw — seen.",
-        "From these three forms, all the tenses can be built.",
-        "Conjugation is simply giving a verb in order through its modes, tenses, persons, and numbers."
-      ]
-    },
-    {
-      "type": "concept",
-      "heading": "Regular & Irregular Verbs",
-      "bullets": [
-        "A Regular Verb forms its past and participle by adding -d or -ed:  love, loved, loved.",
-        "An Irregular Verb changes the word instead:  go, went, gone;  see, saw, seen.",
-        "Most English verbs are regular; a few dozen common ones are irregular.",
-        "The irregular ones must simply be learned by practice."
-      ]
-    },
-    {
-      "type": "practice",
-      "heading": "Practice — Regular or Irregular?",
-      "instruction": "Tell whether each verb is regular or irregular.",
-      "items": [
-        "walk",
-        "go",
-        "love",
-        "see",
-        "jump",
-        "write",
-        "play",
-        "run"
+      "widths": [
+        1.9,
+        1.1,
+        2.8,
+        3.1,
+        2.8
       ],
-      "answers": [
-        "regular",
-        "irregular",
-        "regular",
-        "irregular",
-        "regular",
-        "irregular",
-        "regular",
-        "irregular"
+      "rows": [
+        {
+          "label": "Present",
+          "cells": [
+            "singular",
+            "I am",
+            "thou art",
+            "he is"
+          ]
+        },
+        {
+          "cells": [
+            "plural",
+            "we are",
+            "you are",
+            "they are"
+          ]
+        },
+        {
+          "label": "Present Perfect",
+          "cells": [
+            "singular",
+            "I have been",
+            "thou hast been",
+            "he has been"
+          ]
+        },
+        {
+          "cells": [
+            "plural",
+            "we have been",
+            "you have been",
+            "they have been"
+          ]
+        },
+        {
+          "label": "Past",
+          "cells": [
+            "singular",
+            "I was",
+            "thou wast",
+            "he was"
+          ]
+        },
+        {
+          "cells": [
+            "plural",
+            "we were",
+            "you were",
+            "they were"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "“To Be” — Indicative Mode  (2)",
+      "columns": [
+        "Tense",
+        "Number",
+        "First",
+        "Second",
+        "Third"
+      ],
+      "widths": [
+        1.9,
+        1.1,
+        2.8,
+        3.1,
+        2.8
+      ],
+      "rows": [
+        {
+          "label": "Past Perfect",
+          "cells": [
+            "singular",
+            "I had been",
+            "thou hadst been",
+            "he had been"
+          ]
+        },
+        {
+          "cells": [
+            "plural",
+            "we had been",
+            "you had been",
+            "they had been"
+          ]
+        },
+        {
+          "label": "Future",
+          "cells": [
+            "singular",
+            "I shall be",
+            "thou wilt be",
+            "he will be"
+          ]
+        },
+        {
+          "cells": [
+            "plural",
+            "we shall be",
+            "you will be",
+            "they will be"
+          ]
+        },
+        {
+          "label": "Future Perfect",
+          "cells": [
+            "singular",
+            "I shall have been",
+            "thou wilt have been",
+            "he will have been"
+          ]
+        },
+        {
+          "cells": [
+            "plural",
+            "we shall have been",
+            "you will have been",
+            "they will have been"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "“To Be” — Subjunctive Mode",
+      "columns": [
+        "Tense",
+        "Number",
+        "First",
+        "Second",
+        "Third"
+      ],
+      "widths": [
+        1.9,
+        1.1,
+        2.8,
+        3.1,
+        2.8
+      ],
+      "rows": [
+        {
+          "label": "Present",
+          "cells": [
+            "singular",
+            "if I be",
+            "if thou be",
+            "if he be"
+          ]
+        },
+        {
+          "cells": [
+            "plural",
+            "if we be",
+            "if you be",
+            "if they be"
+          ]
+        },
+        {
+          "label": "Past",
+          "cells": [
+            "singular",
+            "if I were",
+            "if thou wert",
+            "if he were"
+          ]
+        },
+        {
+          "cells": [
+            "plural",
+            "if we were",
+            "if you were",
+            "if they were"
+          ]
+        },
+        {
+          "label": "Past Perfect",
+          "cells": [
+            "singular",
+            "if I had been",
+            "if thou hadst been",
+            "if he had been"
+          ]
+        },
+        {
+          "cells": [
+            "plural",
+            "if we had been",
+            "if you had been",
+            "if they had been"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "“To Be” — Potential Mode  (1)",
+      "columns": [
+        "Tense",
+        "Number",
+        "First",
+        "Second",
+        "Third"
+      ],
+      "widths": [
+        1.9,
+        1.1,
+        2.8,
+        3.1,
+        2.8
+      ],
+      "rows": [
+        {
+          "label": "Present",
+          "cells": [
+            "singular",
+            "I may be",
+            "thou mayst be",
+            "he may be"
+          ]
+        },
+        {
+          "cells": [
+            "plural",
+            "we may be",
+            "you may be",
+            "they may be"
+          ]
+        },
+        {
+          "label": "Present Perfect",
+          "cells": [
+            "singular",
+            "I may have been",
+            "thou mayst have been",
+            "he may have been"
+          ]
+        },
+        {
+          "cells": [
+            "plural",
+            "we may have been",
+            "you may have been",
+            "they may have been"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "“To Be” — Potential Mode  (2)",
+      "columns": [
+        "Tense",
+        "Number",
+        "First",
+        "Second",
+        "Third"
+      ],
+      "widths": [
+        1.9,
+        1.1,
+        2.8,
+        3.1,
+        2.8
+      ],
+      "rows": [
+        {
+          "label": "Past",
+          "cells": [
+            "singular",
+            "I might be",
+            "thou mightst be",
+            "he might be"
+          ]
+        },
+        {
+          "cells": [
+            "plural",
+            "we might be",
+            "you might be",
+            "they might be"
+          ]
+        },
+        {
+          "label": "Past Perfect",
+          "cells": [
+            "singular",
+            "I might have been",
+            "thou mightst have been",
+            "he might have been"
+          ]
+        },
+        {
+          "cells": [
+            "plural",
+            "we might have been",
+            "you might have been",
+            "they might have been"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "“To Be” — Imperative, Infinitive, Participles",
+      "bullets": [
+        "Imperative, present:  sing., Be, or do thou be  ·  pl., Be, or do ye or you be.",
+        "Infinitive:  present, to be  ·  present perfect, to have been.",
+        "Participles:  present, being  ·  perfect, been  ·  compound, having been.",
+        "Note. — In reviews, use the auxiliary *can* or *must* in the potential mode:  I can be, I must be."
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Shall and Will",
+      "bullets": [
+        "Futurity alone — *shall* in the first person, *will* in the second and third:  “I **shall** be there;  you **will** be there.”",
+        "Determination or necessity as well — *will* in the first, *shall* in the second and third:  “I **will** be there;  you **shall** be there.”"
       ]
     },
     {
       "type": "practice",
-      "heading": "Practice — Give the Principal Parts",
-      "instruction": "Give the past and the perfect participle of each verb.",
+      "heading": "Practice — Forms of “To Be”",
+      "instruction": "Give the form of *to be*.",
       "answerInline": true,
       "items": [
-        "go",
-        "see",
-        "write",
-        "walk",
-        "ring",
-        "throw"
+        "past indicative, second singular",
+        "present subjunctive, third singular",
+        "future indicative, second plural",
+        "past subjunctive, second singular",
+        "present perfect indicative, third singular",
+        "past potential, first plural",
+        "present indicative, second singular",
+        "past perfect indicative, third plural"
       ],
       "answers": [
-        "went, gone",
-        "saw, seen",
-        "wrote, written",
-        "walked, walked",
-        "rang, rung",
-        "threw, thrown"
+        "thou wast",
+        "if he be",
+        "you will be",
+        "if thou wert",
+        "he has been",
+        "we might be",
+        "thou art",
+        "they had been"
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "“To Love” — Indicative, Active  (1)",
+      "columns": [
+        "Tense",
+        "Number",
+        "First",
+        "Second",
+        "Third"
+      ],
+      "widths": [
+        1.9,
+        1.1,
+        2.8,
+        3.1,
+        2.8
+      ],
+      "rows": [
+        {
+          "label": "Present",
+          "cells": [
+            "singular",
+            "I love",
+            "thou lovest",
+            "he loves"
+          ]
+        },
+        {
+          "cells": [
+            "plural",
+            "we love",
+            "you love",
+            "they love"
+          ]
+        },
+        {
+          "label": "Present Perfect",
+          "cells": [
+            "singular",
+            "I have loved",
+            "thou hast loved",
+            "he has loved"
+          ]
+        },
+        {
+          "cells": [
+            "plural",
+            "we have loved",
+            "you have loved",
+            "they have loved"
+          ]
+        },
+        {
+          "label": "Past",
+          "cells": [
+            "singular",
+            "I loved",
+            "thou lovedst",
+            "he loved"
+          ]
+        },
+        {
+          "cells": [
+            "plural",
+            "we loved",
+            "you loved",
+            "they loved"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "“To Love” — Indicative, Active  (2)",
+      "columns": [
+        "Tense",
+        "Number",
+        "First",
+        "Second",
+        "Third"
+      ],
+      "widths": [
+        1.9,
+        1.1,
+        2.8,
+        3.1,
+        2.8
+      ],
+      "rows": [
+        {
+          "label": "Past Perfect",
+          "cells": [
+            "singular",
+            "I had loved",
+            "thou hadst loved",
+            "he had loved"
+          ]
+        },
+        {
+          "cells": [
+            "plural",
+            "we had loved",
+            "you had loved",
+            "they had loved"
+          ]
+        },
+        {
+          "label": "Future",
+          "cells": [
+            "singular",
+            "I shall love",
+            "thou wilt love",
+            "he will love"
+          ]
+        },
+        {
+          "cells": [
+            "plural",
+            "we shall love",
+            "you will love",
+            "they will love"
+          ]
+        },
+        {
+          "label": "Future Perfect",
+          "cells": [
+            "singular",
+            "I shall have loved",
+            "thou wilt have loved",
+            "he will have loved"
+          ]
+        },
+        {
+          "cells": [
+            "plural",
+            "we shall have loved",
+            "you will have loved",
+            "they will have loved"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "“To Love” — Subjunctive, Active",
+      "columns": [
+        "Tense",
+        "Number",
+        "First",
+        "Second",
+        "Third"
+      ],
+      "widths": [
+        1.9,
+        1.1,
+        2.8,
+        3.1,
+        2.8
+      ],
+      "rows": [
+        {
+          "label": "Present",
+          "cells": [
+            "singular",
+            "if I love",
+            "if thou love",
+            "if he love"
+          ]
+        },
+        {
+          "cells": [
+            "plural",
+            "if we love",
+            "if you love",
+            "if they love"
+          ]
+        },
+        {
+          "label": "Past",
+          "cells": [
+            "singular",
+            "if I loved",
+            "if thou loved",
+            "if he loved"
+          ]
+        },
+        {
+          "cells": [
+            "plural",
+            "if we loved",
+            "if you loved",
+            "if they loved"
+          ]
+        },
+        {
+          "label": "Past Perfect",
+          "cells": [
+            "singular",
+            "if I had loved",
+            "if thou hadst loved",
+            "if he had loved"
+          ]
+        },
+        {
+          "cells": [
+            "plural",
+            "if we had loved",
+            "if you had loved",
+            "if they had loved"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "“To Love” — Potential, Active  (1)",
+      "columns": [
+        "Tense",
+        "Number",
+        "First",
+        "Second",
+        "Third"
+      ],
+      "widths": [
+        1.9,
+        1.1,
+        2.8,
+        3.1,
+        2.8
+      ],
+      "rows": [
+        {
+          "label": "Present",
+          "cells": [
+            "singular",
+            "I may love",
+            "thou mayst love",
+            "he may love"
+          ]
+        },
+        {
+          "cells": [
+            "plural",
+            "we may love",
+            "you may love",
+            "they may love"
+          ]
+        },
+        {
+          "label": "Present Perfect",
+          "cells": [
+            "singular",
+            "I may have loved",
+            "thou mayst have loved",
+            "he may have loved"
+          ]
+        },
+        {
+          "cells": [
+            "plural",
+            "we may have loved",
+            "you may have loved",
+            "they may have loved"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "“To Love” — Potential, Active  (2)",
+      "columns": [
+        "Tense",
+        "Number",
+        "First",
+        "Second",
+        "Third"
+      ],
+      "widths": [
+        1.9,
+        1.1,
+        2.8,
+        3.1,
+        2.8
+      ],
+      "rows": [
+        {
+          "label": "Past",
+          "cells": [
+            "singular",
+            "I might love",
+            "thou mightst love",
+            "he might love"
+          ]
+        },
+        {
+          "cells": [
+            "plural",
+            "we might love",
+            "you might love",
+            "they might love"
+          ]
+        },
+        {
+          "label": "Past Perfect",
+          "cells": [
+            "singular",
+            "I might have loved",
+            "thou mightst have loved",
+            "he might have loved"
+          ]
+        },
+        {
+          "cells": [
+            "plural",
+            "we might have loved",
+            "you might have loved",
+            "they might have loved"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Synopsis & the Passive Voice",
+      "bullets": [
+        "A Synopsis of a verb shows its variations in form, through the different voices, modes, and tenses, in a single person and number.",
+        "The Passive Voice is formed by prefixing the various forms of the verb *to be* to the perfect participle:  am loved, was loved, have been loved.",
+        "So the passive of a transitive verb is *to be*, conjugated, with one unchanging participle."
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Synopsis of “To Love” — Active & Passive  (1)",
+      "columns": [
+        "Mode",
+        "Tense",
+        "Active",
+        "Passive"
+      ],
+      "widths": [
+        2.4,
+        2.3,
+        3.4,
+        3.6
+      ],
+      "rows": [
+        {
+          "label": "Indicative",
+          "cells": [
+            "present",
+            "I love",
+            "I am loved"
+          ]
+        },
+        {
+          "cells": [
+            "present perfect",
+            "I have loved",
+            "I have been loved"
+          ]
+        },
+        {
+          "cells": [
+            "past",
+            "I loved",
+            "I was loved"
+          ]
+        },
+        {
+          "cells": [
+            "past perfect",
+            "I had loved",
+            "I had been loved"
+          ]
+        },
+        {
+          "cells": [
+            "future",
+            "I shall love",
+            "I shall be loved"
+          ]
+        },
+        {
+          "cells": [
+            "future perfect",
+            "I shall have loved",
+            "I shall have been loved"
+          ]
+        },
+        {
+          "label": "Subjunctive",
+          "cells": [
+            "present",
+            "if I love",
+            "if I be loved"
+          ]
+        },
+        {
+          "cells": [
+            "past",
+            "if I loved",
+            "if I were loved"
+          ]
+        },
+        {
+          "cells": [
+            "past perfect",
+            "if I had loved",
+            "if I had been loved"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Synopsis of “To Love” — Active & Passive  (2)",
+      "columns": [
+        "Mode",
+        "Tense",
+        "Active",
+        "Passive"
+      ],
+      "widths": [
+        2.4,
+        2.3,
+        3.4,
+        3.6
+      ],
+      "rows": [
+        {
+          "label": "Potential",
+          "cells": [
+            "present",
+            "I may love",
+            "I may be loved"
+          ]
+        },
+        {
+          "cells": [
+            "present perfect",
+            "I may have loved",
+            "I may have been loved"
+          ]
+        },
+        {
+          "cells": [
+            "past",
+            "I might love",
+            "I might be loved"
+          ]
+        },
+        {
+          "cells": [
+            "past perfect",
+            "I might have loved",
+            "I might have been loved"
+          ]
+        },
+        {
+          "label": "Imperative",
+          "cells": [
+            "present",
+            "love, or do thou love",
+            "be loved, or be thou loved"
+          ]
+        },
+        {
+          "label": "Infinitive",
+          "cells": [
+            "present",
+            "to love",
+            "to be loved"
+          ]
+        },
+        {
+          "cells": [
+            "present perfect",
+            "to have loved",
+            "to have been loved"
+          ]
+        },
+        {
+          "label": "Participles",
+          "cells": [
+            "present · perfect",
+            "loving · loved",
+            "being loved · loved"
+          ]
+        },
+        {
+          "cells": [
+            "compound",
+            "having loved",
+            "having been loved"
+          ]
+        }
       ]
     },
     {
       "type": "concept",
       "heading": "The Coordinate Forms",
       "bullets": [
-        "Besides the plain form, a verb has three coordinate forms.",
-        "Progressive — action going on (be + -ing):  “I am writing.”",
-        "Emphatic — for emphasis (do):  “I do write.”  “He did go.”",
-        "Interrogative — for asking:  “Do you write?”  “Did he go?”"
+        "The Progressive, the Emphatic, and the Interrogative are called the Coordinate Forms of Conjugation.",
+        "The Progressive Form denotes action, being, or state in progress — *to be* prefixed to the present active participle:  “He **was writing**.”",
+        "The Emphatic Form represents an act with emphasis:  “I **do write**;”  “He **did write**.”",
+        "The Interrogative Form is used in asking questions:  “**Love I**?”  “**Did he write**?”"
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Progressive Form — Synopsis  (1)",
+      "columns": [
+        "Mode",
+        "Tense",
+        "Progressive"
+      ],
+      "widths": [
+        2.6,
+        2.8,
+        6.3
+      ],
+      "rows": [
+        {
+          "label": "Indicative",
+          "cells": [
+            "present",
+            "I am loving"
+          ]
+        },
+        {
+          "cells": [
+            "present perfect",
+            "I have been loving"
+          ]
+        },
+        {
+          "cells": [
+            "past",
+            "I was loving"
+          ]
+        },
+        {
+          "cells": [
+            "past perfect",
+            "I had been loving"
+          ]
+        },
+        {
+          "cells": [
+            "future",
+            "I shall be loving"
+          ]
+        },
+        {
+          "cells": [
+            "future perfect",
+            "I shall have been loving"
+          ]
+        },
+        {
+          "label": "Subjunctive",
+          "cells": [
+            "present",
+            "if I be loving"
+          ]
+        },
+        {
+          "cells": [
+            "past",
+            "if I were loving"
+          ]
+        },
+        {
+          "cells": [
+            "past perfect",
+            "if I had been loving"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Progressive Form — Synopsis  (2)",
+      "columns": [
+        "Mode",
+        "Tense",
+        "Progressive"
+      ],
+      "widths": [
+        2.6,
+        2.8,
+        6.3
+      ],
+      "rows": [
+        {
+          "label": "Potential",
+          "cells": [
+            "present",
+            "I may be loving"
+          ]
+        },
+        {
+          "cells": [
+            "present perfect",
+            "I may have been loving"
+          ]
+        },
+        {
+          "cells": [
+            "past",
+            "I might be loving"
+          ]
+        },
+        {
+          "cells": [
+            "past perfect",
+            "I might have been loving"
+          ]
+        },
+        {
+          "label": "Infinitive",
+          "cells": [
+            "present",
+            "to be loving"
+          ]
+        },
+        {
+          "cells": [
+            "present perfect",
+            "to have been loving"
+          ]
+        },
+        {
+          "label": "Imperative",
+          "cells": [
+            "present",
+            "be thou loving"
+          ]
+        },
+        {
+          "label": "Participles",
+          "cells": [
+            "present",
+            "loving"
+          ]
+        },
+        {
+          "cells": [
+            "compound",
+            "having been loving"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Emphatic Form — Synopsis",
+      "columns": [
+        "Mode",
+        "Tense",
+        "Emphatic"
+      ],
+      "widths": [
+        2.6,
+        2.8,
+        6.3
+      ],
+      "rows": [
+        {
+          "label": "Indicative",
+          "cells": [
+            "present",
+            "I do love"
+          ]
+        },
+        {
+          "cells": [
+            "past",
+            "I did love"
+          ]
+        },
+        {
+          "label": "Subjunctive",
+          "cells": [
+            "present",
+            "if I do love"
+          ]
+        },
+        {
+          "cells": [
+            "past",
+            "if I did love"
+          ]
+        },
+        {
+          "label": "Imperative",
+          "cells": [
+            "present",
+            "do thou love"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Interrogative Form — Synopsis  (1)",
+      "columns": [
+        "Mode",
+        "Tense",
+        "Interrogative"
+      ],
+      "widths": [
+        2.6,
+        2.8,
+        6.3
+      ],
+      "rows": [
+        {
+          "label": "Indicative",
+          "cells": [
+            "present",
+            "Love I?  Do I love?  Am I loving?"
+          ]
+        },
+        {
+          "cells": [
+            "present perfect",
+            "Have I loved?  Have I been loving?"
+          ]
+        },
+        {
+          "cells": [
+            "past",
+            "Loved I?  Did I love?  Was I loving?"
+          ]
+        },
+        {
+          "cells": [
+            "past perfect",
+            "Had I loved?  Had I been loving?"
+          ]
+        },
+        {
+          "cells": [
+            "future",
+            "Shall I love?  Shall I be loving?"
+          ]
+        },
+        {
+          "cells": [
+            "future perfect",
+            "Shall I have loved?  Shall I have been loving?"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Interrogative Form — Synopsis  (2)",
+      "columns": [
+        "Mode",
+        "Tense",
+        "Interrogative"
+      ],
+      "widths": [
+        2.6,
+        2.8,
+        6.3
+      ],
+      "rows": [
+        {
+          "label": "Potential",
+          "cells": [
+            "present",
+            "Must I love?"
+          ]
+        },
+        {
+          "cells": [
+            "present perfect",
+            "Must I have loved?"
+          ]
+        },
+        {
+          "cells": [
+            "past",
+            "Might I love?"
+          ]
+        },
+        {
+          "cells": [
+            "past perfect",
+            "Might I have loved?"
+          ]
+        }
       ]
     },
     {
       "type": "practice",
       "heading": "Practice — Which Form?",
-      "instruction": "Tell whether each verb is progressive, emphatic, or interrogative.",
+      "instruction": "Name the form of each verb —  progressive, emphatic, or interrogative  (a verb may be in two).",
+      "answerInline": true,
       "items": [
-        "I am writing.",
-        "I do love reading.",
-        "Do you write?",
-        "She was singing.",
-        "He did go.",
-        "Did they win?"
+        "The boys were whistling.",
+        "Did the train arrive?",
+        "I do believe you.",
+        "Were you listening?",
+        "We shall be waiting.",
+        "She did finish it.",
+        "Has he been sleeping?",
+        "They do try hard."
       ],
       "answers": [
         "progressive",
-        "emphatic",
         "interrogative",
+        "emphatic",
+        "interrogative and progressive",
         "progressive",
         "emphatic",
-        "interrogative"
-      ]
-    },
-    {
-      "type": "concept",
-      "heading": "Common Verb Errors",
-      "bullets": [
-        "Irregular verbs never add -ed:  “threw,” not “throwed”; “brought,” not “bringed.”",
-        "Use the past participle with a helper:  “I have seen,” not “I have saw.”",
-        "Use the plain past by itself:  “I saw,” not “I seen.”",
-        "Watch the tricky pairs:  drank/drunk, rang/rung, went/gone, wore/worn."
+        "interrogative and progressive",
+        "emphatic"
       ]
     },
     {
       "type": "practice",
-      "heading": "Practice — Fix the Verb",
-      "instruction": "Each sentence has a verb mistake. Give the correct word.",
+      "heading": "Practice — Give the Form",
+      "instruction": "Give each form in the first person singular.",
+      "answerInline": true,
       "items": [
-        "The man throwed a stone.",
-        "I have saw fine cattle.",
-        "This coat has wore well.",
-        "The bells ringed loudly.",
-        "He has went home.",
-        "She drinked the milk."
+        "*think* — past perfect indicative, active",
+        "*teach* — present potential, passive",
+        "*see* — future perfect indicative, passive",
+        "*punish* — past subjunctive, passive",
+        "*command* — present perfect potential, active",
+        "*instruct* — future indicative, passive",
+        "*see* — past potential, active",
+        "*teach* — past perfect indicative, active"
       ],
       "answers": [
-        "threw",
-        "seen",
-        "worn",
-        "rang",
-        "gone",
-        "drank"
+        "I had thought",
+        "I may be taught",
+        "I shall have been seen",
+        "if I were punished",
+        "I may have commanded",
+        "I shall be instructed",
+        "I might see",
+        "I had taught"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Mode, Tense & Person  (Set 1)",
+      "instruction": "Tell the mode, tense, person, and number of each verb —  mode:  indicative, subjunctive, potential, imperative, infinitive   ·   tense:  any of the six.",
+      "items": [
+        "He ran.",
+        "You teach.",
+        "They have seen.",
+        "If he go.",
+        "They may have written."
+      ],
+      "answers": [
+        "indicative, past, third, singular",
+        "indicative, present, second, sing. or pl.",
+        "indicative, present perfect, third, plural",
+        "subjunctive, present, third, singular",
+        "potential, present perfect, third, plural"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Mode, Tense & Person  (Set 2)",
+      "instruction": "Tell the mode, tense, person, and number of each verb —  mode:  indicative, subjunctive, potential, imperative, infinitive   ·   tense:  any of the six.",
+      "items": [
+        "Has he departed?",
+        "They will command.",
+        "Emma will have recited.",
+        "The army will be disbanded.",
+        "America was discovered."
+      ],
+      "answers": [
+        "indicative, present perfect, third, singular",
+        "indicative, future, third, plural",
+        "indicative, future perfect, third, singular",
+        "indicative, future, third, singular  (passive)",
+        "indicative, past, third, singular  (passive)"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Mode, Tense & Person  (Set 3)",
+      "instruction": "Tell the mode, tense, person, and number of each verb —  mode:  indicative, subjunctive, potential, imperative, infinitive   ·   tense:  any of the six.",
+      "items": [
+        "The people should be contented.",
+        "He has invented a velocipede.",
+        "Attend to your lesson.",
+        "He can go, if the carriage is not too full.",
+        "The man loves to see it rain."
+      ],
+      "answers": [
+        "potential, past, third, plural",
+        "indicative, present perfect, third, singular",
+        "imperative, present, second, sing. or pl.",
+        "*can go* — potential, present, third, sing.;  *is* — subjunctive (a supposition after *if*, in the indicative form), present, third, sing.",
+        "*loves* — indicative, present, third, sing.;  *to see*, *rain* — infinitive, present"
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Regular & Irregular Verbs",
+      "bullets": [
+        "A Regular Verb forms its past indicative and perfect participle by adding *d* or *ed* to the present indicative:  *love*, *loved*, *loved*;  *count*, *counted*, *counted*.",
+        "An Irregular Verb is one which does not:  *go*, *went*, *gone*;  *see*, *saw*, *seen*;  *do*, *did*, *done*.",
+        "The irregular verbs are listed in the Appendix."
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Defective & Redundant Verbs",
+      "bullets": [
+        "Defective Verbs are those which want some of the principal parts:  *beware*, *ought*, *quoth*, *quod*, *wit* and its derivatives *wot*, *wis*, *weet*, *wist*, *wote*.",
+        "*beware* is from *be* and *aware*;  *quoth* and *quod* = said;  *wit*, *wot*, *wis*, *weet*, *wist*, *wote* = know or knew.",
+        "Redundant Verbs are those which have more than one form for their past tense or perfect participle:  *cleave* (to split) — *clove* or *clave*;  *cleft*, *cloven*, or *cleaved*."
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Regular or Irregular?",
+      "instruction": "Tell whether each verb is regular or irregular, and give its past and perfect participle.",
+      "answerInline": true,
+      "items": [
+        "carry",
+        "swim",
+        "choose",
+        "plant",
+        "freeze",
+        "wish",
+        "lie  (to recline)",
+        "tear",
+        "hope",
+        "bring"
+      ],
+      "answers": [
+        "regular — carried, carried",
+        "irregular — swam, swum",
+        "irregular — chose, chosen",
+        "regular — planted, planted",
+        "irregular — froze, frozen",
+        "regular — wished, wished",
+        "irregular — lay, lain",
+        "irregular — tore, torn",
+        "regular — hoped, hoped",
+        "irregular — brought, brought"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Correct the Irregular Verbs  (Set 1)",
+      "instruction": "Correct each sentence, as in the model:  “The man throwed a stone.” — *throwed* should be *threw*, the past indicative of *throw*.",
+      "items": [
+        "I have saw some fine cattle to-day.",
+        "He ought to have went home.",
+        "The beads were stringed on a silk thread.",
+        "He has brung some snow into the school-house.",
+        "The cloth was weaved by hand.",
+        "The horse come cantering along.",
+        "This coat has wore well."
+      ],
+      "answers": [
+        "*saw* → *seen*",
+        "*went* → *gone*",
+        "*stringed* → *strung*",
+        "*brung* → *brought*",
+        "*weaved* → *woven*",
+        "*come* → *came*",
+        "*wore* → *worn*"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Correct the Irregular Verbs  (Set 2)",
+      "instruction": "Correct each sentence, as in the model:  “The man throwed a stone.” — *throwed* should be *threw*, the past indicative of *throw*.",
+      "items": [
+        "The cars have ran off the track.",
+        "The bells ringed when the news was got.",
+        "I clomb the tree and shaked the apples off.",
+        "The candle should be blowed out.",
+        "I laid down, and ris much refreshed.",
+        "Was the cow drove to pasture?",
+        "The plastering has fell from the ceiling."
+      ],
+      "answers": [
+        "*ran* → *run*",
+        "*ringed* → *rang*  (or *rung*)",
+        "*clomb* → *climbed*;  *shaked* → *shook*",
+        "*blowed* → *blown*",
+        "*laid* → *lay*;  *ris* → *rose*",
+        "*drove* → *driven*",
+        "*fell* → *fallen*"
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Order of Parsing a Verb",
+      "columns": [
+        "Step",
+        "",
+        "Question — and why?"
+      ],
+      "widths": [
+        2.4,
+        0.1,
+        9.2
+      ],
+      "rows": [
+        {
+          "label": "Verb",
+          "cells": [
+            "",
+            "Is it a verb?"
+          ]
+        },
+        {
+          "label": "Class, parts",
+          "cells": [
+            "",
+            "Regular or irregular?  Give its principal parts."
+          ]
+        },
+        {
+          "label": "Kind",
+          "cells": [
+            "",
+            "Copulative, transitive, or intransitive?"
+          ]
+        },
+        {
+          "label": "Voice",
+          "cells": [
+            "",
+            "Active or passive?  (transitive only)"
+          ]
+        },
+        {
+          "label": "Mode",
+          "cells": [
+            "",
+            "Indicative, subjunctive, potential, imperative, or infinitive?"
+          ]
+        },
+        {
+          "label": "Tense",
+          "cells": [
+            "",
+            "Which of the six tenses?"
+          ]
+        },
+        {
+          "label": "Person, no.",
+          "cells": [
+            "",
+            "Agrees with its subject."
+          ]
+        },
+        {
+          "label": "Rule",
+          "cells": [
+            "",
+            "XIII;  an infinitive, XVI."
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Rules for the Verb & Participle",
+      "rows": [
+        {
+          "label": "Rule XII",
+          "text": "An adjective or participle belongs to some noun or pronoun."
+        },
+        {
+          "label": "Rule XIII",
+          "text": "A verb must agree with its subject in person and number."
+        },
+        {
+          "label": "Rule XIV",
+          "text": "A verb, with two or more subjects in the singular connected by *and*, must be plural.",
+          "examples": "“Henry and Ellen **are** here.”"
+        },
+        {
+          "label": "Rule XV",
+          "text": "A verb, with two or more subjects in the singular connected by *or* or *nor*, must be singular.",
+          "examples": "“Henry or Ellen **is** here.”"
+        },
+        {
+          "label": "Rule XVI",
+          "text": "An infinitive not used as a noun, depends upon the word it limits."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Model I — A Copulative Verb",
+      "rows": [
+        {
+          "sentence": "Liberty is sweet.",
+          "s": "Liberty",
+          "c": "is",
+          "p": "sweet",
+          "parseAs": "verb",
+          "parse": [
+            [
+              "is",
+              "irregular",
+              "am, was, been",
+              "copulative",
+              "—",
+              "indicative",
+              "present",
+              "third, sing.",
+              "XIII"
+            ]
+          ],
+          "note": "*Liberty* | *is* : *sweet* — *is* asserts the predicate of the subject.  Voice belongs to transitive verbs only."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Model II — Indicative & Subjunctive",
+      "rows": [
+        {
+          "sentence": "I shall go, if you remain.",
+          "s": "I",
+          "p": "shall go",
+          "pclause": {
+            "s": "you",
+            "p": "remain",
+            "rel": "p",
+            "link": "if"
+          },
+          "parseAs": "verb",
+          "parse": [
+            [
+              "shall go",
+              "irregular",
+              "go, went, gone",
+              "intransitive",
+              "—",
+              "indicative",
+              "future",
+              "first, sing.",
+              "XIII"
+            ],
+            [
+              "remain",
+              "regular",
+              "remain, remained, remained",
+              "intransitive",
+              "—",
+              "subjunctive",
+              "present",
+              "second, sing. or pl.",
+              "XIII"
+            ]
+          ],
+          "note": "*remain* represents an act as doubtful or conditional."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Model III — A Transitive Verb",
+      "rows": [
+        {
+          "sentence": "The boy caught the horse.",
+          "s": "boy",
+          "smod": "The",
+          "p": "caught",
+          "o": "horse",
+          "omod": "the",
+          "parseAs": "verb",
+          "parse": [
+            [
+              "caught",
+              "irregular",
+              "catch, caught, caught",
+              "transitive",
+              "active",
+              "indicative",
+              "past",
+              "third, sing.",
+              "XIII"
+            ]
+          ],
+          "note": "Active voice:  it represents its subject as acting."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Model IV — A Participle",
+      "rows": [
+        {
+          "sentence": "We heard the owl hooting.",
+          "s": "We",
+          "p": "heard",
+          "o": "owl",
+          "omod": [
+            "the",
+            "hooting"
+          ],
+          "parseAs": "participle",
+          "parse": [
+            [
+              "hooting",
+              "present",
+              "owl",
+              "XII"
+            ]
+          ],
+          "note": "A participle partakes of the properties of a verb and an adjective;  the present participle denotes continuance."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Model V — An Infinitive",
+      "rows": [
+        {
+          "sentence": "I study to improve.",
+          "s": "I",
+          "p": "study",
+          "pmod": [
+            {
+              "obj": "to improve"
+            }
+          ],
+          "parseAs": "verb",
+          "parse": [
+            [
+              "to improve",
+              "regular",
+              "improve, improved, improved",
+              "transitive",
+              "active",
+              "infinitive",
+              "present",
+              "—",
+              "XVI"
+            ]
+          ],
+          "note": "The infinitive expresses action without affirming it;  having no subject, it has neither person nor number.  It depends upon *study*."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Verbs — 1",
+      "rows": [
+        {
+          "sentence": "1.  He was beaten with many stripes.",
+          "s": "He",
+          "p": "was beaten",
+          "pmod": [
+            {
+              "prep": "with",
+              "obj": "stripes",
+              "mod": "many"
+            }
+          ],
+          "parseAs": "verb",
+          "parse": [
+            [
+              "was beaten",
+              "irregular",
+              "beat, beat, beaten",
+              "transitive",
+              "passive",
+              "indicative",
+              "past",
+              "third, sing.",
+              "XIII"
+            ]
+          ],
+          "note": "Passive:  *was*, a form of *to be*, prefixed to the perfect participle *beaten*."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Verbs — 2",
+      "rows": [
+        {
+          "sentence": "2.  They might have finished their task yesterday.",
+          "s": "They",
+          "p": "might have finished",
+          "o": "task",
+          "omod": "their",
+          "pmod": [
+            "yesterday"
+          ],
+          "parseAs": "verb",
+          "parse": [
+            [
+              "might have finished",
+              "regular",
+              "finish, finished, finished",
+              "transitive",
+              "active",
+              "potential",
+              "past perfect",
+              "third, pl.",
+              "XIII"
+            ]
+          ],
+          "note": "*yesterday* — a noun, objective without a governing word (Rule VIII)."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Verbs — 3",
+      "rows": [
+        {
+          "sentence": "3.  The girls were playing croquet.",
+          "s": "girls",
+          "smod": "The",
+          "p": "were playing",
+          "o": "croquet",
+          "parseAs": "verb",
+          "parse": [
+            [
+              "were playing",
+              "regular",
+              "play, played, played",
+              "transitive",
+              "active",
+              "indicative",
+              "past",
+              "third, pl.",
+              "XIII"
+            ]
+          ],
+          "note": "Progressive form:  *were* + the present participle *playing*."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Verbs — 4",
+      "rows": [
+        {
+          "sentence": "4.  Is he writing a letter?",
+          "s": "he",
+          "p": "Is writing",
+          "o": "letter",
+          "omod": "a",
+          "parseAs": "verb",
+          "parse": [
+            [
+              "is writing",
+              "irregular",
+              "write, wrote, written",
+              "transitive",
+              "active",
+              "indicative",
+              "present",
+              "third, sing.",
+              "XIII"
+            ]
+          ],
+          "note": "Interrogative and progressive forms together.  In the order of a statement:  *He is writing a letter.*"
+        }
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Parse the Verbs  (Set 1)",
+      "instruction": "Give the mode, tense, voice, person, and number of each verb, and name any participle —  voice:  active, passive.",
+      "items": [
+        "The earth rings hollow from below.",
+        "We soon shall reach the boundless sea.",
+        "The night was tempestuous.",
+        "He should be more industrious."
+      ],
+      "answers": [
+        "*rings* — indicative, present, third, sing.  (intransitive:  no voice)",
+        "*shall reach* — indicative, future, active, first, pl.",
+        "*was* — indicative, past, third, sing.  (copulative:  no voice)",
+        "*should be* — potential, past, third, sing.  (copulative:  no voice)"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Parse the Verbs  (Set 2)",
+      "instruction": "Give the mode, tense, voice, person, and number of each verb, and name any participle —  voice:  active, passive.",
+      "items": [
+        "Remember thy Creator.",
+        "The poor must work in their grief.",
+        "I could not learn that lesson.",
+        "Clarence has been chosen captain."
+      ],
+      "answers": [
+        "*Remember* — imperative, present, active, second, sing.",
+        "*must work* — potential, present, third, pl.  (intransitive:  no voice)",
+        "*could learn* — potential, past, active, first, sing.",
+        "*has been chosen* — ind., pres. perfect, passive, third, sing."
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Parse the Verbs  (Set 3)",
+      "instruction": "Give the mode, tense, voice, person, and number of each verb, and name any participle —  voice:  active, passive.",
+      "items": [
+        "The crops were destroyed by grasshoppers.",
+        "He did not return my umbrella.",
+        "Help us to help each other.",
+        "Shake off the dust that blinds thy sight."
+      ],
+      "answers": [
+        "*were destroyed* — ind., past, passive, third, pl.",
+        "*did return* — ind., past, active, third, sing.  (emphatic)",
+        "*Help* — imp., present, active, second, sing. or pl.;  *to help* — inf., present, active",
+        "*Shake* — imp., present, active, second, sing.;  *blinds* — ind., present, active, third, sing."
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Parse the Verbs  (Set 4)",
+      "instruction": "Give the mode, tense, voice, person, and number of each verb, and name any participle —  voice:  active, passive.",
+      "items": [
+        "No cheating nor bargaining will ever get a single thing out of Nature’s ‘establishment’ at half price.",
+        "Think that day lost whose low descending sun / Views from thy hand no noble action done.",
+        "May is a pious fraud of the almanac, / A ghastly parody of real spring, / Shaped out of snow and breathed with eastern winds."
+      ],
+      "answers": [
+        "*will get* — indicative, future, active, third, sing.  (Rule XV:  *nor*)",
+        "*Think* — imp., present, active, second, sing.;  *Views* — ind., present, active, third, sing.;  participles *lost*, *descending*, *done*",
+        "*is* — indicative, present, third, sing.  (copulative);  *Shaped*, *breathed* — perfect participles, belonging to *parody*"
       ]
     },
     {
       "type": "questions",
       "items": [
-        "What is an auxiliary verb?",
-        "Name some auxiliaries.",
-        "What are the principal parts of a verb?",
-        "What is a regular verb?",
-        "What is an irregular verb?",
-        "Name the three coordinate forms."
+        "What is conjugation?  What are the principal parts of a verb?",
+        "What is a synopsis?  How is the passive voice formed?",
+        "Name the coordinate forms of conjugation.",
+        "What is a regular verb?  An irregular verb?",
+        "What are defective verbs?  Redundant verbs?",
+        "Repeat Rules XIII and XIV."
       ],
       "answers": [
-        "A helping verb used to conjugate others.",
-        "Be, have, do, shall, will, can, may, must.",
-        "The present, the past, and the perfect participle.",
-        "One that forms its past and participle by adding -ed.",
-        "One that changes its form instead of adding -ed.",
-        "Progressive, emphatic, and interrogative."
+        "Its modes, tenses, voices, persons, numbers, in order;  present indicative, past indicative, perfect participle.",
+        "Its forms in one person and number;  *to be* + the perfect participle.",
+        "Progressive, emphatic, interrogative.",
+        "Adds *d* or *ed* for its past and perfect participle;  does not.",
+        "Want some principal parts (*beware*, *ought*, *quoth*, *quod*, *wit*);  have more than one past or perfect participle.",
+        "XIII — it agrees with its subject;  XIV — singular subjects joined by *and* take a plural verb."
       ]
     }
   ]

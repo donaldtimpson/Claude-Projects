@@ -1,5 +1,6 @@
 package com.timpsonlyceum.lyceum.ui.screens
 
+import com.timpsonlyceum.lyceum.content.ContentStore
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -52,6 +53,8 @@ fun ClassHubScreen(
     onBack: () -> Unit,
     navigate: (String) -> Unit,
 ) {
+    // Recompose when new drill content lands (ContentStore).
+    @Suppress("UNUSED_VARIABLE") val contentRevision = ContentStore.revision
     val user by auth.user.collectAsState()
     val scope = rememberCoroutineScope()
     // Opens on the last copy of this class (AccountCache), so returning from an

@@ -1,59 +1,521 @@
 {
   "slug": "lesson-13",
   "lesson": 13,
-  "title": "Lesson 13 · The Verb in Depth I",
-  "blurb": "Voice (active/passive), the five modes, the six tenses, subject-verb agreement, and verb properties.",
-  "icon": "🏃",
+  "title": "Lesson 13 · Adjectives in Depth",
+  "blurb": "Comparison and its degrees, forming the degrees, pronominal and numeral adjectives, Rule XII, and the adjective cautions.",
+  "icon": "📏",
   "layout": "auto",
   "order": "shuffle",
   "tier": 1,
   "items": [
-    { "id": "l13-vc-01", "level": 1, "prompt": "Is the verb active (subject acts) or passive (subject is acted upon)?\n\n“The boy wrote a letter.”", "options": ["Active", "Passive"], "answer": 0, "explain": "The boy does the writing — active voice." },
-    { "id": "l13-vc-02", "level": 1, "prompt": "Is the verb active (subject acts) or passive (subject is acted upon)?\n\n“The letter was written.”", "options": ["Active", "Passive"], "answer": 1, "explain": "The letter receives the action — passive voice." },
-    { "id": "l13-vc-03", "level": 1, "prompt": "Is the verb active (subject acts) or passive (subject is acted upon)?\n\n“The dog chased the cat.”", "options": ["Active", "Passive"], "answer": 0, "explain": "The dog does the chasing — active voice." },
-    { "id": "l13-vc-04", "level": 1, "prompt": "Is the verb active (subject acts) or passive (subject is acted upon)?\n\n“The cat was chased.”", "options": ["Active", "Passive"], "answer": 1, "explain": "The cat receives the action — passive voice." },
-    { "id": "l13-vc-05", "level": 1, "prompt": "Is the verb active (subject acts) or passive (subject is acted upon)?\n\n“Columbus discovered America.”", "options": ["Active", "Passive"], "answer": 0, "explain": "Columbus does the discovering — active voice." },
-    { "id": "l13-vc-06", "level": 1, "prompt": "Is the verb active (subject acts) or passive (subject is acted upon)?\n\n“America was discovered.”", "options": ["Active", "Passive"], "answer": 1, "explain": "America receives the action — passive voice." },
-    { "id": "l13-vc-07", "level": 1, "prompt": "Is the verb active (subject acts) or passive (subject is acted upon)?\n\n“The mail was robbed.”", "options": ["Active", "Passive"], "answer": 1, "explain": "The mail receives the action — passive voice." },
-    { "id": "l13-vc-08", "level": 1, "prompt": "Is the verb active (subject acts) or passive (subject is acted upon)?\n\n“Farmers plant corn.”", "options": ["Active", "Passive"], "answer": 0, "explain": "The farmers do the planting — active voice." },
-
-    { "id": "l13-md-01", "level": 1, "prompt": "What mode is the verb “burns”?\n\n“Fire burns.”", "options": ["Indicative", "Potential", "Subjunctive", "Imperative", "Infinitive"], "answer": 0, "explain": "It states a fact — indicative mode." },
-    { "id": "l13-md-02", "level": 1, "prompt": "What mode is the verb “must go”?\n\n“You must go.”", "options": ["Indicative", "Potential", "Subjunctive", "Imperative", "Infinitive"], "answer": 1, "explain": "“must” tells of necessity — potential mode." },
-    { "id": "l13-md-03", "level": 1, "prompt": "What mode is the verb “Go”?\n\n“Go home.”", "options": ["Indicative", "Potential", "Subjunctive", "Imperative", "Infinitive"], "answer": 3, "explain": "It gives a command — imperative mode." },
-    { "id": "l13-md-04", "level": 1, "prompt": "What mode is the verb “be”?\n\n“If it be true, I will come.”", "options": ["Indicative", "Potential", "Subjunctive", "Imperative", "Infinitive"], "answer": 2, "explain": "It states a supposition with “if” — subjunctive mode." },
-    { "id": "l13-md-05", "level": 1, "prompt": "What mode is the verb “to play”?\n\n“He wants to play.”", "options": ["Indicative", "Potential", "Subjunctive", "Imperative", "Infinitive"], "answer": 4, "explain": "“to play” names the action without affirming it — infinitive mode." },
-    { "id": "l13-md-06", "level": 1, "prompt": "What mode is the verb “can sing”?\n\n“She can sing.”", "options": ["Indicative", "Potential", "Subjunctive", "Imperative", "Infinitive"], "answer": 1, "explain": "“can” tells of power or ability — potential mode." },
-    { "id": "l13-md-07", "level": 1, "prompt": "What mode is the verb “encamped”?\n\n“The army encamped.”", "options": ["Indicative", "Potential", "Subjunctive", "Imperative", "Infinitive"], "answer": 0, "explain": "It states a fact — indicative mode." },
-    { "id": "l13-md-08", "level": 1, "prompt": "What mode is the verb “Lift”?\n\n“Lift up your heads.”", "options": ["Indicative", "Potential", "Subjunctive", "Imperative", "Infinitive"], "answer": 3, "explain": "It gives a command — imperative mode." },
-
-    { "id": "l13-tn-01", "level": 1, "prompt": "What tense is the verb?\n\n“I write.”", "options": ["Present", "Past", "Future", "Present perfect", "Past perfect", "Future perfect"], "answer": 0, "explain": "The action is now — present tense." },
-    { "id": "l13-tn-02", "level": 1, "prompt": "What tense is the verb?\n\n“I wrote.”", "options": ["Present", "Past", "Future", "Present perfect", "Past perfect", "Future perfect"], "answer": 1, "explain": "The action was before now — past tense." },
-    { "id": "l13-tn-03", "level": 1, "prompt": "What tense is the verb?\n\n“I shall write.”", "options": ["Present", "Past", "Future", "Present perfect", "Past perfect", "Future perfect"], "answer": 2, "explain": "The action is to come — future tense." },
-    { "id": "l13-tn-04", "level": 1, "prompt": "What tense is the verb?\n\n“I have written.”", "options": ["Present", "Past", "Future", "Present perfect", "Past perfect", "Future perfect"], "answer": 3, "explain": "Past action linked to now — present perfect tense." },
-    { "id": "l13-tn-05", "level": 1, "prompt": "What tense is the verb?\n\n“I had written.”", "options": ["Present", "Past", "Future", "Present perfect", "Past perfect", "Future perfect"], "answer": 4, "explain": "Action before another past time — past perfect tense." },
-    { "id": "l13-tn-06", "level": 1, "prompt": "What tense is the verb?\n\n“I shall have written.”", "options": ["Present", "Past", "Future", "Present perfect", "Past perfect", "Future perfect"], "answer": 5, "explain": "Action to be finished before a future point — future perfect tense." },
-    { "id": "l13-tn-07", "level": 1, "prompt": "What tense is the verb?\n\n“The wind blows.”", "options": ["Present", "Past", "Future", "Present perfect", "Past perfect", "Future perfect"], "answer": 0, "explain": "The action is now — present tense." },
-    { "id": "l13-tn-08", "level": 1, "prompt": "What tense is the verb?\n\n“The bridge had fallen.”", "options": ["Present", "Past", "Future", "Present perfect", "Past perfect", "Future perfect"], "answer": 4, "explain": "Action before another past time — past perfect tense." },
-
-    { "id": "l13-ag-01", "level": 1, "prompt": "Choose the verb that agrees with the subject:\n\n“The boy ___ fast.”", "options": ["run", "runs"], "answer": 1, "explain": "A singular subject takes a singular verb: the boy runs." },
-    { "id": "l13-ag-02", "level": 1, "prompt": "Choose the verb that agrees with the subject:\n\n“The boys ___ fast.”", "options": ["run", "runs"], "answer": 0, "explain": "A plural subject takes a plural verb: the boys run." },
-    { "id": "l13-ag-03", "level": 1, "prompt": "Choose the verb that agrees with the subject:\n\n“She ___ letters.”", "options": ["write", "writes"], "answer": 1, "explain": "A singular subject takes a singular verb: she writes." },
-    { "id": "l13-ag-04", "level": 1, "prompt": "Choose the verb that agrees with the subject:\n\n“They ___ here.”", "options": ["was", "were"], "answer": 1, "explain": "A plural subject takes a plural verb: they were." },
-    { "id": "l13-ag-05", "level": 1, "prompt": "Choose the verb that agrees with the subject:\n\n“He ___ his work.”", "options": ["do", "does"], "answer": 1, "explain": "A singular subject takes a singular verb: he does." },
-    { "id": "l13-ag-06", "level": 1, "prompt": "Choose the verb that agrees with the subject:\n\n“The dogs ___ loudly.”", "options": ["bark", "barks"], "answer": 0, "explain": "A plural subject takes a plural verb: the dogs bark." },
-
-    { "id": "l13-pr-01", "level": 1, "prompt": "Voice belongs to which verbs?", "options": ["Transitive verbs", "Intransitive verbs", "All verbs", "No verbs"], "answer": 0, "explain": "Only transitive verbs have voice — they can act or be acted upon." },
-    { "id": "l13-pr-02", "level": 1, "prompt": "How many tenses are there?", "options": ["Three", "Four", "Five", "Six"], "answer": 3, "explain": "There are six tenses." },
-    { "id": "l13-pr-03", "level": 1, "prompt": "How many modes are there?", "options": ["Three", "Four", "Five", "Six"], "answer": 2, "explain": "There are five modes: indicative, potential, subjunctive, imperative, infinitive." },
-    { "id": "l13-pr-04", "level": 1, "prompt": "A verb must agree with its subject in what?", "options": ["Person and number", "Gender and case", "Voice and mode", "Tense only"], "answer": 0, "explain": "A verb agrees with its subject in person and number." }
-,
-    { "id": "l13-ag-07", "level": 1, "prompt": "Choose the verb that agrees with the subject:\n\n“The birds ___ south.”", "options": ["flies", "fly"], "answer": 1, "explain": "A plural subject takes a plural verb: the birds fly." },
-    { "id": "l13-ag-08", "level": 1, "prompt": "Choose the verb that agrees with the subject:\n\n“My friend ___ here.”", "options": ["live", "lives"], "answer": 1, "explain": "A singular subject takes a singular verb: my friend lives." },
-    { "id": "l13-ag-09", "level": 1, "prompt": "Choose the verb that agrees with the subject:\n\n“I ___ ready.”", "options": ["is", "am"], "answer": 1, "explain": "“I” takes “am”: I am ready." },
-    { "id": "l13-ag-10", "level": 1, "prompt": "Choose the verb that agrees with the subject:\n\n“The children ___ playing.”", "options": ["is", "are"], "answer": 1, "explain": "A plural subject takes a plural verb: the children are." },
-    { "id": "l13-tn-09", "level": 1, "prompt": "What tense is the verb?\n\n“She sings.”", "options": ["Present", "Past", "Future", "Present perfect", "Past perfect", "Future perfect"], "answer": 0, "explain": "The action is now — present tense." },
-    { "id": "l13-tn-10", "level": 1, "prompt": "What tense is the verb?\n\n“They will arrive.”", "options": ["Present", "Past", "Future", "Present perfect", "Past perfect", "Future perfect"], "answer": 2, "explain": "The action is to come — future tense." },
-    { "id": "l13-tn-11", "level": 1, "prompt": "What tense is the verb?\n\n“He has finished.”", "options": ["Present", "Past", "Future", "Present perfect", "Past perfect", "Future perfect"], "answer": 3, "explain": "Past action linked to now — present perfect tense." },
-    { "id": "l13-tn-12", "level": 1, "prompt": "What tense is the verb?\n\n“We had left.”", "options": ["Present", "Past", "Future", "Present perfect", "Past perfect", "Future perfect"], "answer": 4, "explain": "Action before another past time — past perfect tense." }
+    {
+      "id": "l13-deg-01",
+      "level": 1,
+      "prompt": "Which degree of comparison is this?\n\n“older”",
+      "options": [
+        "Comparative",
+        "Superlative",
+        "Positive"
+      ],
+      "answer": 0,
+      "explain": "“-er” forms the comparative."
+    },
+    {
+      "id": "l13-deg-02",
+      "level": 1,
+      "prompt": "Which degree of comparison is this?\n\n“wisest”",
+      "options": [
+        "Positive",
+        "Superlative",
+        "Comparative"
+      ],
+      "answer": 1,
+      "explain": "“-est” forms the superlative."
+    },
+    {
+      "id": "l13-deg-03",
+      "level": 2,
+      "prompt": "Which degree of comparison is this?\n\n“less careful”",
+      "options": [
+        "Positive",
+        "Comparative",
+        "Superlative"
+      ],
+      "answer": 1,
+      "explain": "“Less” forms the comparative — a lower degree, one of two."
+    },
+    {
+      "id": "l13-deg-04",
+      "level": 2,
+      "prompt": "Which degree of comparison is this?\n\n“least honest”",
+      "options": [
+        "Positive",
+        "Superlative",
+        "Comparative"
+      ],
+      "answer": 1,
+      "explain": "“Least” gives the superlative of the lowest degree."
+    },
+    {
+      "id": "l13-deg-05",
+      "level": 2,
+      "prompt": "Which degree of comparison is this?\n\n“reddish”",
+      "options": [
+        "Comparative",
+        "Superlative",
+        "Positive"
+      ],
+      "answer": 2,
+      "explain": "“-ish” expresses a small amount of the quality — still the positive."
+    },
+    {
+      "id": "l13-deg-06",
+      "level": 3,
+      "prompt": "Which degree of comparison is this?\n\n“somewhat cold”",
+      "options": [
+        "Comparative",
+        "Superlative",
+        "Positive"
+      ],
+      "answer": 2,
+      "explain": "“Somewhat” expresses a small amount of the quality — still the positive."
+    },
+    {
+      "id": "l13-con-01",
+      "level": 1,
+      "prompt": "What is comparison?",
+      "options": [
+        "A change of the adjective to show number",
+        "A variation of the adjective to express different degrees of quality",
+        "The joining of two adjectives by “and”"
+      ],
+      "answer": 1,
+      "explain": "Comparison varies the adjective to show degrees of quality."
+    },
+    {
+      "id": "l13-con-02",
+      "level": 2,
+      "prompt": "The comparative degree ascribes a higher or lower degree of the quality to one of ___ objects.",
+      "options": [
+        "two",
+        "three or more",
+        "any number of"
+      ],
+      "answer": 0,
+      "explain": "The comparative compares one of two."
+    },
+    {
+      "id": "l13-con-03",
+      "level": 2,
+      "prompt": "The superlative degree ascribes the highest or lowest degree of the quality to one of ___ objects.",
+      "options": [
+        "only one",
+        "exactly two",
+        "more than two"
+      ],
+      "answer": 2,
+      "explain": "The superlative singles out one of more than two."
+    },
+    {
+      "id": "l13-con-04",
+      "level": 3,
+      "prompt": "“She is as tall as her brother.”\n\nWhat degree is “tall”?",
+      "options": [
+        "Comparative",
+        "Superlative",
+        "Positive"
+      ],
+      "answer": 2,
+      "explain": "The positive also expresses an equal degree of the quality."
+    },
+    {
+      "id": "l13-con-05",
+      "level": 3,
+      "prompt": "“This is the less fertile of the two fields.”\n\nWhat degree is “less fertile”?",
+      "options": [
+        "Superlative",
+        "Comparative",
+        "Positive"
+      ],
+      "answer": 1,
+      "explain": "“Less” gives the comparative: one of two, in a lower degree."
+    },
+    {
+      "id": "l13-cmp-01",
+      "level": 1,
+      "prompt": "Which gives the correct comparative and superlative?\n\n“kind”",
+      "options": [
+        "kindlier, kindliest",
+        "more kinder, most kindest",
+        "kinder, kindest"
+      ],
+      "answer": 2,
+      "explain": "One syllable: add “er”, “est”."
+    },
+    {
+      "id": "l13-cmp-02",
+      "level": 1,
+      "prompt": "Which gives the correct comparative and superlative?\n\n“bold”",
+      "options": [
+        "bolder, boldest",
+        "more bolder, most boldest",
+        "boldier, boldiest"
+      ],
+      "answer": 0,
+      "explain": "One syllable: add “er”, “est”."
+    },
+    {
+      "id": "l13-cmp-03",
+      "level": 2,
+      "prompt": "Which gives the correct comparative and superlative?\n\n“busy”",
+      "options": [
+        "more busier, most busiest",
+        "busyer, busyest",
+        "busier, busiest"
+      ],
+      "answer": 2,
+      "explain": "Two syllables in “-y”: “y” after a consonant becomes “i”, then “er”, “est”."
+    },
+    {
+      "id": "l13-cmp-04",
+      "level": 1,
+      "prompt": "Which gives the correct comparative and superlative?\n\n“beautiful”",
+      "options": [
+        "beautifuler, beautifulest",
+        "more beautiful, most beautiful",
+        "beautifuller, beautifullest"
+      ],
+      "answer": 1,
+      "explain": "Longer words prefix “more” and “most”."
+    },
+    {
+      "id": "l13-cmp-05",
+      "level": 2,
+      "prompt": "Which gives the correct comparative and superlative?\n\n“dangerous”",
+      "options": [
+        "more dangerous, most dangerous",
+        "more dangerouser, most dangerousest",
+        "dangerouser, dangerousest"
+      ],
+      "answer": 0,
+      "explain": "Longer words prefix “more” and “most”."
+    },
+    {
+      "id": "l13-cmp-06",
+      "level": 1,
+      "prompt": "Which gives the correct comparative and superlative?\n\n“sad”",
+      "options": [
+        "sadder, saddest",
+        "more sadder, most saddest",
+        "sader, sadest"
+      ],
+      "answer": 0,
+      "explain": "One syllable: add “er”, “est”."
+    },
+    {
+      "id": "l13-cmp-07",
+      "level": 3,
+      "prompt": "Which gives the correct comparative and superlative?\n\n“many”",
+      "options": [
+        "more, most",
+        "more many, most many",
+        "manier, maniest"
+      ],
+      "answer": 0,
+      "explain": "“Many” is compared irregularly: more, most."
+    },
+    {
+      "id": "l13-irr-01",
+      "level": 2,
+      "prompt": "Which adjective is compared irregularly?",
+      "options": [
+        "glad",
+        "mad",
+        "sad",
+        "bad"
+      ],
+      "answer": 3,
+      "explain": "“Bad, worse, worst” — irregular."
+    },
+    {
+      "id": "l13-nc-01",
+      "level": 2,
+      "prompt": "Which adjective can not be compared?",
+      "options": [
+        "narrow",
+        "triangular",
+        "heavy",
+        "bright"
+      ],
+      "answer": 1,
+      "explain": "A thing is triangular or not; there are no degrees of it."
+    },
+    {
+      "id": "l13-nc-02",
+      "level": 3,
+      "prompt": "Which adjective can not be compared?",
+      "options": [
+        "eternal",
+        "ancient",
+        "solemn",
+        "famous"
+      ],
+      "answer": 0,
+      "explain": "Like “infinite”, “eternal” admits no degrees."
+    },
+    {
+      "id": "l13-kind-01",
+      "level": 2,
+      "prompt": "Which kind of definitive adjective is this?\n\n“yonder”",
+      "options": [
+        "Indefinite",
+        "Demonstrative",
+        "Numeral",
+        "Distributive"
+      ],
+      "answer": 1,
+      "explain": "“Yonder” (that over there) points out — a demonstrative."
+    },
+    {
+      "id": "l13-kind-02",
+      "level": 3,
+      "prompt": "Which kind of definitive adjective is this?\n\n“latter”",
+      "options": [
+        "Demonstrative",
+        "Numeral",
+        "Indefinite",
+        "Distributive"
+      ],
+      "answer": 0,
+      "explain": "Harvey lists “former” and “latter” among the demonstratives."
+    },
+    {
+      "id": "l13-kind-03",
+      "level": 2,
+      "prompt": "Which kind of definitive adjective is this?\n\n“neither”",
+      "options": [
+        "Distributive",
+        "Numeral",
+        "Demonstrative",
+        "Indefinite"
+      ],
+      "answer": 0,
+      "explain": "“Neither” takes the objects one at a time — a distributive."
+    },
+    {
+      "id": "l13-kind-04",
+      "level": 3,
+      "prompt": "Which kind of definitive adjective is this?\n\n“sundry”",
+      "options": [
+        "Indefinite",
+        "Demonstrative",
+        "Numeral",
+        "Distributive"
+      ],
+      "answer": 0,
+      "explain": "“Sundry” (various) defines vaguely — an indefinite."
+    },
+    {
+      "id": "l13-kind-05",
+      "level": 1,
+      "prompt": "Which kind of definitive adjective is this?\n\n“several”",
+      "options": [
+        "Distributive",
+        "Demonstrative",
+        "Indefinite",
+        "Numeral"
+      ],
+      "answer": 2,
+      "explain": "“Several” defines vaguely — an indefinite."
+    },
+    {
+      "id": "l13-kind-06",
+      "level": 1,
+      "prompt": "Which kind of definitive adjective is this?\n\n“fifty”",
+      "options": [
+        "Indefinite",
+        "Numeral",
+        "Distributive",
+        "Demonstrative"
+      ],
+      "answer": 1,
+      "explain": "“Fifty” denotes number definitely — a numeral."
+    },
+    {
+      "id": "l13-num-01",
+      "level": 1,
+      "prompt": "Which class of numeral adjective is this?\n\n“ninth”",
+      "options": [
+        "Multiplicative",
+        "Cardinal",
+        "Ordinal"
+      ],
+      "answer": 2,
+      "explain": "An ordinal marks position in a series."
+    },
+    {
+      "id": "l13-num-02",
+      "level": 2,
+      "prompt": "Which class of numeral adjective is this?\n\n“threefold”",
+      "options": [
+        "Cardinal",
+        "Ordinal",
+        "Multiplicative"
+      ],
+      "answer": 2,
+      "explain": "A multiplicative denotes how many fold."
+    },
+    {
+      "id": "l13-num-03",
+      "level": 1,
+      "prompt": "Which class of numeral adjective is this?\n\n“twelve”",
+      "options": [
+        "Cardinal",
+        "Multiplicative",
+        "Ordinal"
+      ],
+      "answer": 0,
+      "explain": "A cardinal denotes the number of objects."
+    },
+    {
+      "id": "l13-pro-01",
+      "level": 2,
+      "prompt": "Pronominal adjectives are definitives, most of which may, without the article, ___.",
+      "options": [
+        "be compared like descriptive adjectives",
+        "represent a noun understood",
+        "express a quality"
+      ],
+      "answer": 1,
+      "explain": "“Few came” — “few” stands for a noun understood."
+    },
+    {
+      "id": "l13-pro-02",
+      "level": 3,
+      "prompt": "“Many a ship was lost.”\n\nHow is “many a” parsed?",
+      "options": [
+        "As a single word",
+        "As two adjectives",
+        "As an adjective and an article"
+      ],
+      "answer": 0,
+      "explain": "Rem. 1: “many a”, “such a”, “what a” may be parsed as single words."
+    },
+    {
+      "id": "l13-pro-03",
+      "level": 3,
+      "prompt": "Which pronominal can be compared?",
+      "options": [
+        "each",
+        "this",
+        "either",
+        "few"
+      ],
+      "answer": 3,
+      "explain": "Rem. 2: “few, fewer, fewest”."
+    },
+    {
+      "id": "l13-par-01",
+      "level": 1,
+      "prompt": "Which is Rule XII?",
+      "options": [
+        "An adjective or participle belongs to some noun or pronoun.",
+        "Pronouns must agree with their antecedents in gender, person, and number.",
+        "A verb must agree with its subject in person and number."
+      ],
+      "answer": 0,
+      "explain": "Rule XII governs the adjective."
+    },
+    {
+      "id": "l13-par-02",
+      "level": 2,
+      "prompt": "“The apples are ripe.”\n\nTo what does “ripe” belong?",
+      "options": [
+        "apples",
+        "are",
+        "the"
+      ],
+      "answer": 0,
+      "explain": "The predicate adjective belongs to the subject, “apples”."
+    },
+    {
+      "id": "l13-par-03",
+      "level": 2,
+      "prompt": "“Those trees are tall.”\n\nWhat class of adjective is “Those”?",
+      "options": [
+        "Numeral",
+        "Descriptive",
+        "Definitive"
+      ],
+      "answer": 2,
+      "explain": "“Those” defines without denoting any quality."
+    },
+    {
+      "id": "l13-fix-01",
+      "level": 1,
+      "prompt": "Choose the correct form:\n\n“He is the ___ man in the village.”",
+      "options": [
+        "most generous",
+        "most generousest"
+      ],
+      "answer": 0,
+      "explain": "Caution I — avoid double superlatives."
+    },
+    {
+      "id": "l13-fix-02",
+      "level": 1,
+      "prompt": "Choose the correct form:\n\n“She was ___ than her sister.”",
+      "options": [
+        "bolder",
+        "more bolder"
+      ],
+      "answer": 0,
+      "explain": "Caution I — avoid double comparatives."
+    },
+    {
+      "id": "l13-fix-03",
+      "level": 2,
+      "prompt": "Choose the correct form:\n\n“They gave him the title of ___.”",
+      "options": [
+        "a general",
+        "general"
+      ],
+      "answer": 1,
+      "explain": "Caution II — omit the article before a word used as a title."
+    },
+    {
+      "id": "l13-fix-04",
+      "level": 2,
+      "prompt": "Choose the correct form:\n\n“Learn the ___ lines of the poem.”",
+      "options": [
+        "first six",
+        "six first"
+      ],
+      "answer": 0,
+      "explain": "Caution III — place the ordinal before the cardinal."
+    },
+    {
+      "id": "l13-fix-05",
+      "level": 2,
+      "prompt": "Choose the correct form:\n\n“I have never seen ___ of birds.”",
+      "options": [
+        "these sort",
+        "this sort"
+      ],
+      "answer": 1,
+      "explain": "Caution IV — a singular adjective with a singular noun."
+    },
+    {
+      "id": "l13-fix-06",
+      "level": 3,
+      "prompt": "“He is a better farmer than a merchant.”\n\nWhich caution does it break?",
+      "options": [
+        "I — a double comparative",
+        "II — the article before a mere name",
+        "IV — number of the adjective"
+      ],
+      "answer": 1,
+      "explain": "Omit the article: “…than merchant.”"
+    }
   ]
 }

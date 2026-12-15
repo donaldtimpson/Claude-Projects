@@ -2,7 +2,7 @@ import { PrismaClient } from "@prisma/client";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-// Seed the 19 Grammar-lesson homework assignments for a section: "Homework N"
+// Seed the 20 Grammar-lesson homework assignments for a section: "Homework N"
 // linked to lesson-drill "lesson-0N" (auto-graded — acing the 30-run earns full
 // points, binary). Idempotent: skips any lesson already assigned to the section.
 //
@@ -19,13 +19,13 @@ async function main() {
   const apply = process.argv.includes("--apply");
   if (!key) throw new Error("Pass a section join code or id: seed-lesson-homework.ts <joinCode|sectionId> [--apply]");
 
-  // The bundled lesson banks are the source of truth for the slugs (lesson-01…19).
+  // The bundled lesson banks are the source of truth for the slugs (lesson-01…20).
   const lessons = JSON.parse(
     readFileSync(join(process.cwd(), "lib/drills/grammar/data/lessons.json"), "utf8"),
   ) as { drills?: { slug: string; lesson?: number }[] } | { slug: string }[];
   const drills = Array.isArray(lessons) ? lessons : lessons.drills ?? [];
   const slugs = drills.map((d) => d.slug).filter((s) => /^lesson-\d+$/.test(s)).sort();
-  if (slugs.length !== 19) console.warn(`⚠ expected 19 lesson slugs, found ${slugs.length}: ${slugs.join(", ")}`);
+  if (slugs.length !== 20) console.warn(`⚠ expected 20 lesson slugs, found ${slugs.length}: ${slugs.join(", ")}`);
 
   const section = await prisma.section.findFirst({
     where: { OR: [{ joinCode: key.toUpperCase() }, { id: key }] },
@@ -40,7 +40,7 @@ async function main() {
   console.log(`Section: ${section.course.title} · ${section.name} (${section.id})`);
 
   const already = new Set(section.assignments.map((a) => a.lessonSlug).filter(Boolean));
-  const base = Date.parse("2026-01-01T00:00:00Z"); // deterministic, spaced createdAt → stable Homework 1…19 order
+  const base = Date.parse("2026-01-01T00:00:00Z"); // deterministic, spaced createdAt → stable Homework 1…20 order
 
   const plan = slugs.map((slug, i) => ({
     n: i + 1,

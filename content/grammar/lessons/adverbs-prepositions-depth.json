@@ -1,0 +1,751 @@
+{
+  "lesson": "adverbs-prepositions-depth",
+  "title": "Adverbs & Prepositions in Depth",
+  "source": "Harvey's Elementary Grammar & Composition (1880), pp. 122-128",
+  "slides": [
+    {
+      "type": "title",
+      "title": "Adverbs & Prepositions in Depth",
+      "subtitle": "Lesson 16 · Verb Cautions, the Adverb & the Preposition"
+    },
+    {
+      "type": "concept",
+      "heading": "Shall and Will",
+      "bullets": [
+        "To foretell — *shall* in the first person;  *will* in the second and third:  “I **shall** be fifteen in May.”  “He **will** arrive at noon.”",
+        "To show determination or necessity — *will* in the first person;  *shall* in the second and third:  “I **will** win.”  “You **shall** obey.”",
+        "*Should* and *would* follow the same pattern:  “We feared we **should** miss the train.”",
+        "Rem. — Modern speech often uses *will* in every person;  careful writing keeps the distinction."
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "False Syntax — Verb Cautions I–III",
+      "rows": [
+        {
+          "label": "Caution I",
+          "text": "Never use *will* for *shall*, nor *would* for *should*.",
+          "examples": "Not “I was afraid I would be hurt,” but “I was afraid I **should** be hurt.”"
+        },
+        {
+          "label": "Caution II",
+          "text": "Tense-forms should express time in harmony with that indicated by other parts of the sentence.",
+          "examples": "Not “They have visited us yesterday,” but “They **visited** us yesterday.”"
+        },
+        {
+          "label": "Caution III",
+          "text": "General truths should be expressed in the present tense.",
+          "examples": "Not “I have heard that each star was a sun,” but “… that each star **is** a sun.”"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Verb Cautions IV–VI",
+      "rows": [
+        {
+          "label": "Caution IV",
+          "text": "Do not use the perfect participle to express past time, nor the past tense form instead of the perfect participle.",
+          "examples": "Not “He done it:  I seen him,” but “He **did** it:  I **saw** him.”"
+        },
+        {
+          "label": "Caution V",
+          "text": "Avoid the inelegant use of participles in place of other forms.",
+          "examples": "Not “He neglected the plowing of his land,” but “He neglected **to plow** his land.”"
+        },
+        {
+          "label": "Caution VI",
+          "text": "Do not use *isn’t* or *ain’t* for *is not*, *haven’t* or *haint* for *have not*, *’taint* for *it is not*, *might of* for *might have*.  Today *isn’t* and *haven’t* are fine in speech;  write them out in formal work.",
+          "examples": "Not “Samuel might of done his task,” but “Samuel might **have** done his task.”"
+        }
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Correct the Sentences — Verbs  (Set 1)",
+      "instruction": "Correct each sentence, and name the caution (I–VI).",
+      "items": [
+        "The tree had fell, and it was broke in two.",
+        "Going to Congress is no evidence of greatness.",
+        "He should of taken the accommodation train.",
+        "Should I be punished if I would play truant?"
+      ],
+      "answers": [
+        "had fallen … was broken  (IV)",
+        "To go to Congress is …  (V)",
+        "should have taken  (VI;  a local train)",
+        "if I should play truant  (I;  today, *if I played*)"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Correct the Sentences — Verbs  (Set 2)",
+      "instruction": "Correct each sentence, and name the caution (I–VI).",
+      "items": [
+        "He set down on a log.",
+        "What did you say was the capital of Indiana?",
+        "Jane haint got her lesson.",
+        "You may take a walk after you finish your task."
+      ],
+      "answers": [
+        "sat down  (IV)",
+        "is the capital  (III)",
+        "has not got  (VI)",
+        "after you have finished  (II)"
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Agreement of the Verb — Rules XIII–XV",
+      "rows": [
+        {
+          "label": "Rule XIII",
+          "text": "A verb must agree with its subject in person and number.",
+          "examples": "“The bird **sings**.”  “The birds **sing**.”"
+        },
+        {
+          "label": "Rule XIV",
+          "text": "A verb, with two or more subjects in the singular connected by *and*, must be plural.",
+          "examples": "“The horse and the cow **are** in the field.”"
+        },
+        {
+          "label": "Rem.",
+          "text": "Different names for the same thing, or subjects emphatically distinguished, take a singular verb.",
+          "examples": "“Every bird and beast **cowers** before the wild blast.”"
+        },
+        {
+          "label": "Rule XV",
+          "text": "A verb, with two or more subjects in the singular connected by *or* or *nor*, must be singular.",
+          "examples": "“Either the captain or the mate **is** on deck.”"
+        }
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Correct the Sentences — Rules XIII & XIV",
+      "instruction": "Correct each sentence by Rule XIII or Rule XIV, and name the rule.",
+      "items": [
+        "Henry and Charles was very much disappointed.",
+        "You was there, I suppose.",
+        "The yoke of oxen were sold for a hundred dollars.",
+        "Ellen are not at school to-day.",
+        "The scissors is dull.",
+        "The fleet were seen off Hatteras.",
+        "Time and tide waits for no man."
+      ],
+      "answers": [
+        "were  (XIV)",
+        "You were  (XIII)",
+        "was sold  (XIII;  *yoke* = a pair, one thing)",
+        "Ellen is  (XIII)",
+        "are dull  (XIII;  *scissors* is plural)",
+        "was seen  (XIII;  the fleet as one body)",
+        "wait  (XIV)"
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "The Five Classes of Adverbs",
+      "columns": [
+        "Class",
+        "Answers",
+        "Examples"
+      ],
+      "widths": [
+        1.7,
+        3.6,
+        6.4
+      ],
+      "rows": [
+        {
+          "label": "Time",
+          "cells": [
+            "When?  How long?  How often?",
+            "after, again, always, early, never, lately, now, then"
+          ]
+        },
+        {
+          "label": "Place",
+          "cells": [
+            "Where?  Whither?  Whence?",
+            "above, below, here, there, hither, yonder, forth, away"
+          ]
+        },
+        {
+          "label": "Cause",
+          "cells": [
+            "Why?  Wherefore?",
+            "why, therefore, wherefore"
+          ]
+        },
+        {
+          "label": "Manner",
+          "cells": [
+            "How?",
+            "well, badly, easily, sweetly, indeed, no, perhaps, perchance"
+          ]
+        },
+        {
+          "label": "Degree",
+          "cells": [
+            "How much?  How little?",
+            "almost, enough, even, equally, much, only, scarcely, too"
+          ]
+        },
+        {
+          "label": "Rem.",
+          "cells": [
+            "",
+            "*hither* = to this place;  *whither* = to what place;  *whence* = from what place;  *wherefore* = why;  *perchance* = perhaps"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Adverbial Phrases & Conjunctive Adverbs",
+      "bullets": [
+        "An Adverbial Phrase is a combination of words used and parsed as a single adverb:  in general, hand in hand, no more.",
+        "Conjunctive Adverbs connect two propositions, one of which is used as an adverbial element.",
+        "“I shall see you **when** I return.” — *when* joins the clauses and modifies *return*;  the whole clause *when I return* modifies *shall see*."
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Which Class of Adverb?",
+      "instruction": "Tell the class of each marked adverb —  time,  place,  cause,  manner,  or degree.",
+      "answerInline": true,
+      "items": [
+        "She **rarely** complains.",
+        "I am **nearly** finished.",
+        "The kite rose **aloft**.",
+        "**Wherefore** do you weep?",
+        "The water is **quite** cold.",
+        "We shall meet **hereafter**.",
+        "He answered **cheerfully**.",
+        "The letter came **back**."
+      ],
+      "answers": [
+        "time",
+        "degree",
+        "place",
+        "cause",
+        "degree",
+        "time",
+        "manner",
+        "place"
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Comparison of Adverbs",
+      "rows": [
+        {
+          "label": "er, est",
+          "text": "Many adverbs admit of comparison.  Three — *fast*, *often*, *soon* — add *er* and *est*.",
+          "examples": "fast, faster, fastest · often, oftener, oftenest · soon, sooner, soonest"
+        },
+        {
+          "label": "more, most",
+          "text": "Adverbs in *ly* are usually compared by prefixing *more* and *most*, *less* and *least*.",
+          "examples": "wisely, more wisely, most wisely · swiftly, less swiftly, least swiftly"
+        },
+        {
+          "label": "Irregular",
+          "text": "Some adverbs are compared irregularly.",
+          "examples": "well, better, best · little, less, least"
+        },
+        {
+          "label": "Rem.",
+          "text": "So, too, a few adverbs alike in form to adjectives:",
+          "examples": "hard, harder, hardest · early, earlier, earliest"
+        }
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Compare the Adverb",
+      "instruction": "Give the comparative and superlative of each adverb — or say that it can not be compared.",
+      "answerInline": true,
+      "items": [
+        "quickly",
+        "here",
+        "badly",
+        "early",
+        "far",
+        "now",
+        "much",
+        "gently"
+      ],
+      "answers": [
+        "more quickly, most quickly",
+        "can not be compared",
+        "worse, worst",
+        "earlier, earliest",
+        "farther, farthest  (or further, furthest)",
+        "can not be compared",
+        "more, most",
+        "more gently, most gently"
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Order of Parsing an Adverb",
+      "rows": [
+        {
+          "label": "Adverb",
+          "text": "An adverb, and why?"
+        },
+        {
+          "label": "Class",
+          "text": "Time, place, cause, manner, or degree?  Conjunctive?"
+        },
+        {
+          "label": "Compared",
+          "text": "Compare it, if it admits of comparison."
+        },
+        {
+          "label": "Modifies",
+          "text": "What does it modify?"
+        },
+        {
+          "label": "Rule XVII",
+          "text": "Adverbs modify verbs, adjectives, participles, and adverbs."
+        },
+        {
+          "label": "Rem.",
+          "text": "Adverbs also modify phrases and entire propositions:  “He lives **just** around the corner.”  “**Verily**, ye are the people.”"
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Model I — An Adverb",
+      "rows": [
+        {
+          "sentence": "The soldiers fought bravely.",
+          "s": "soldiers",
+          "smod": "The",
+          "p": "fought",
+          "pmod": "bravely",
+          "parseAs": "adverb",
+          "parse": [
+            [
+              "bravely",
+              "manner",
+              "bravely, more bravely, most bravely",
+              "*fought*",
+              "XVII"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Model II — A Conjunctive Adverb",
+      "rows": [
+        {
+          "sentence": "I will go whenever you wish.",
+          "s": "I",
+          "p": "will go",
+          "pclause": {
+            "s": "you",
+            "p": "wish",
+            "pmod": "whenever",
+            "rel": "p",
+            "via": "whenever"
+          },
+          "parseAs": "adverb",
+          "parse": [
+            [
+              "whenever",
+              "conjunctive (time)",
+              "—",
+              "*wish*",
+              "XVII"
+            ]
+          ],
+          "note": "*whenever* connects the clauses;  the clause *whenever you wish* modifies *will go*."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Adverbs — 1",
+      "rows": [
+        {
+          "sentence": "1.  You must call often.",
+          "s": "You",
+          "p": "must call",
+          "pmod": "often",
+          "parseAs": "adverb",
+          "parse": [
+            [
+              "often",
+              "time",
+              "often, oftener, oftenest",
+              "*must call*",
+              "XVII"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Adverbs — 2",
+      "rows": [
+        {
+          "sentence": "2.  How rapidly the moments fly!",
+          "s": "moments",
+          "smod": "the",
+          "p": "fly",
+          "pmod": [
+            {
+              "word": "rapidly",
+              "mod": "How"
+            }
+          ],
+          "parseAs": "adverb",
+          "parse": [
+            [
+              "rapidly",
+              "manner",
+              "rapidly, more rapidly, most rapidly",
+              "*fly*",
+              "XVII"
+            ],
+            [
+              "How",
+              "degree",
+              "—",
+              "*rapidly*",
+              "XVII"
+            ]
+          ],
+          "note": "*How* modifies the adverb *rapidly*."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Adverbs — 3",
+      "rows": [
+        {
+          "sentence": "3.  He has been reproved again and again.",
+          "s": "He",
+          "p": "has been reproved",
+          "pmod": "again and again",
+          "parseAs": "adverb",
+          "parse": [
+            [
+              "again and again",
+              "time (phrase)",
+              "—",
+              "*has been reproved*",
+              "XVII"
+            ]
+          ],
+          "note": "An adverbial phrase is parsed as a single adverb."
+        }
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Parse the Adverbs  (Set 1)",
+      "instruction": "Parse each adverb — its class (time, place, cause, manner, degree, or conjunctive), its comparison, and what it modifies.",
+      "items": [
+        "I saw him frequently.",
+        "Perhaps he can tell you.",
+        "The mystery will be explained by and by.",
+        "He rests **wherever** night overtakes him."
+      ],
+      "answers": [
+        "frequently — time;  more, most;  *saw*",
+        "Perhaps — manner;  —;  the whole proposition",
+        "by and by — time (phrase);  —;  *will be explained*",
+        "wherever — conjunctive (place);  —;  *overtakes*;  the clause modifies *rests*"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Parse the Adverbs  (Set 2)",
+      "instruction": "Parse each adverb — its class (time, place, cause, manner, degree, or conjunctive), its comparison, and what it modifies.",
+      "items": [
+        "He visits us now and then.",
+        "Peradventure, the old dragon is asleep.",
+        "Live and love, / Doing both nobly, because lowlily. / Live and work, strongly, because patiently."
+      ],
+      "answers": [
+        "now and then — time (phrase);  —;  *visits*",
+        "Peradventure (= perhaps) — manner;  —;  the whole proposition",
+        "nobly, lowlily (= humbly) — *doing*;  strongly, patiently — *work*;  all manner, *more*/*most*"
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Objective Without a Governing Word",
+      "bullets": [
+        "Some relations are so obvious that they need no preposition to express them.",
+        "Rule VIII. — Nouns denoting time, distance, measure, or value, after verbs and adjectives, are in the objective case without a governing word.",
+        "“He left **yesterday**.” — *yesterday*, objective without a governing word.",
+        "So, too, direction:  “He lives **south** of this town.”",
+        "Rem. — So are nouns after the passive forms of *ask*, *lend*, *teach*, *refuse*, *provide*, and some others:  “I was taught **grammar**.”"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Without a Governing Word",
+      "instruction": "Find the noun in the objective case without a governing word.  Tell what it denotes —  time,  distance,  measure,  direction,  or value  — or that it follows a passive verb.",
+      "answerInline": true,
+      "items": [
+        "We walked three miles before breakfast.",
+        "He slept all night.",
+        "The well is forty feet deep.",
+        "The cloth cost a dollar.",
+        "The village lies north of the river.",
+        "The stone weighs ten pounds.",
+        "I was asked a question.",
+        "The horse is worth a hundred dollars."
+      ],
+      "answers": [
+        "miles — distance",
+        "night — time",
+        "feet — measure",
+        "dollar — value",
+        "north — direction",
+        "pounds — measure",
+        "question — after the passive *was asked*",
+        "dollars — value"
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Phrases & Complex Prepositions",
+      "bullets": [
+        "The words of some phrases need not be separated in parsing:  in vain, on high, round and round, in general.  Such combinations may be parsed as single words.",
+        "Sometimes two prepositions are used together, forming a Complex Preposition:  “He came **from over** the sea.”",
+        "*from over* relates its one object, *sea*, to *came*."
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Order of Parsing a Preposition",
+      "rows": [
+        {
+          "label": "Preposition",
+          "text": "A preposition, and why?"
+        },
+        {
+          "label": "Relation",
+          "text": "What relation does it show?  Between its object and what word?"
+        },
+        {
+          "label": "Rule XVIII",
+          "text": "A preposition shows the relation of its object to the word upon which the latter depends."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Model — A Preposition",
+      "rows": [
+        {
+          "sentence": "They went aboard the ship.",
+          "s": "They",
+          "p": "went",
+          "pmod": [
+            {
+              "prep": "aboard",
+              "obj": "ship",
+              "mod": "the"
+            }
+          ],
+          "parseAs": "preposition",
+          "parse": [
+            [
+              "aboard",
+              "*ship*",
+              "*went*",
+              "XVIII"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Prepositions — 1",
+      "rows": [
+        {
+          "sentence": "1.  A lark reared her brood amid the corn.",
+          "s": "lark",
+          "smod": "A",
+          "p": "reared",
+          "o": "brood",
+          "omod": "her",
+          "pmod": [
+            {
+              "prep": "amid",
+              "obj": "corn",
+              "mod": "the"
+            }
+          ],
+          "parseAs": "preposition",
+          "parse": [
+            [
+              "amid",
+              "*corn*",
+              "*reared*",
+              "XVIII"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Prepositions — 2",
+      "rows": [
+        {
+          "sentence": "2.  Emma came from the village, through the woods, to our house.",
+          "s": "Emma",
+          "p": "came",
+          "pmod": [
+            {
+              "prep": "from",
+              "obj": "village",
+              "mod": "the"
+            },
+            {
+              "prep": "through",
+              "obj": "woods",
+              "mod": "the"
+            },
+            {
+              "prep": "to",
+              "obj": "house",
+              "mod": "our"
+            }
+          ],
+          "parseAs": "preposition",
+          "parse": [
+            [
+              "from",
+              "*village*",
+              "*came*",
+              "XVIII"
+            ],
+            [
+              "through",
+              "*woods*",
+              "*came*",
+              "XVIII"
+            ],
+            [
+              "to",
+              "*house*",
+              "*came*",
+              "XVIII"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Parse the Prepositions — 3",
+      "rows": [
+        {
+          "sentence": "3.  I came from beyond Richmond to-day.",
+          "s": "I",
+          "p": "came",
+          "pmod": [
+            {
+              "prep": "from beyond",
+              "obj": "Richmond"
+            },
+            "to-day"
+          ],
+          "parseAs": "preposition",
+          "parse": [
+            [
+              "from beyond",
+              "*Richmond*",
+              "*came*",
+              "XVIII"
+            ]
+          ],
+          "note": "*from beyond* — a complex preposition.  *to-day* is a noun in the objective case without a governing word (Rule VIII)."
+        }
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Parse the Prepositions  (Set 1)",
+      "instruction": "Parse each preposition — its object, and the word to which it relates its object.  (Some have none.)",
+      "items": [
+        "They wandered in throngs down the valley.",
+        "We have seen the moon rising behind the eastern pines.",
+        "I went to Detroit yesterday.",
+        "John came home last night."
+      ],
+      "answers": [
+        "in — *throngs*, *wandered*;  down — *valley*, *wandered*",
+        "behind — *pines*, *rising*",
+        "to — *Detroit*, *went*  (*yesterday*:  Rule VIII)",
+        "None:  *home*, *night* — Rule VIII"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Parse the Prepositions  (Set 2)",
+      "instruction": "Parse each preposition — its object, and the word to which it relates its object.  (Some have none.)",
+      "items": [
+        "They allowed themselves no relaxation.",
+        "To me the meanest flower that blows, can give / Thoughts that do often lie too deep for tears.",
+        "The locust by the wall / Stabs the noon-silence with his sharp alarm."
+      ],
+      "answers": [
+        "None expressed:  *themselves* = *to themselves*",
+        "To — *me*, *can give*;  for — *tears*, *deep*  (*blows* = blooms)",
+        "by — *wall*, *locust*;  with — *alarm*, *stabs*"
+      ]
+    },
+    {
+      "type": "questions",
+      "items": [
+        "When are *shall* and *will* used to foretell?  To show determination?",
+        "In what tense should general truths be expressed?",
+        "Repeat Rules XIII, XIV, and XV.",
+        "Name the five classes of adverbs.",
+        "What is a conjunctive adverb?",
+        "How are adverbs compared?",
+        "Repeat Rule XVII."
+      ],
+      "answers": [
+        "To foretell:  *shall* in the first person, *will* in the second and third.  To show determination:  the reverse.",
+        "In the present tense.",
+        "A verb must agree with its subject in person and number;  with singular subjects joined by *and*, it must be plural;  joined by *or* or *nor*, singular.",
+        "Time, place, cause, manner, and degree.",
+        "One that connects two propositions, one of which is used as an adverbial element.",
+        "*fast*, *often*, *soon* add *er*, *est*;  most in *ly* prefix *more*, *most* or *less*, *least*;  some are irregular.",
+        "Adverbs modify verbs, adjectives, participles, and adverbs."
+      ]
+    },
+    {
+      "type": "questions",
+      "items": [
+        "Which nouns are in the objective case without a governing word?  (Rule VIII)",
+        "What is a complex preposition?",
+        "Repeat Rule XVIII."
+      ],
+      "answers": [
+        "Nouns denoting time, distance, measure, direction, or value, after verbs and adjectives;  and nouns after the passive forms of *ask*, *teach*, etc.",
+        "Two prepositions used together, as *from over*.",
+        "A preposition shows the relation of its object to the word upon which the latter depends."
+      ]
+    }
+  ]
+}

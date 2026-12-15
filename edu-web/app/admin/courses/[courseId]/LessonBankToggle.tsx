@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 // Marks whether this course links its lectures to the bundled Grammar lesson
-// drills. Off by default, so the 19-lesson grid only appears where it belongs
+// drills. Off by default, so the 20-lesson grid only appears where it belongs
 // (the Grammar course), not on every course's lectures.
 export default function LessonBankToggle({
   courseId,

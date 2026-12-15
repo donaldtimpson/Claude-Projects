@@ -13,13 +13,15 @@ struct DrillsView: View {
     @State private var query = ""
     @State private var acedRefresh = false   // bumped after /me/lessons load to re-render the ✦
     @AppStorage("drill_recents") private var recentsCSV = ""   // most-recent-first slugs
+    @ObservedObject private var content = ContentRevision.shared   // re-render when new content lands
 
     private var userId: String { auth.user?.id ?? "guest" }
     private var recents: [DrillDef] {
         recentsCSV.split(separator: ",").compactMap { DrillCatalog.drill(slug: String($0)) }
     }
 
-    private static let categories: [DrillCategoryRoute] = [
+    // Computed, not stored: the grammar slugs come from the content packs, which can update.
+    static var categories: [DrillCategoryRoute] { [
         .init(title: "Grammar Lessons", icon: "graduationcap.fill", slugs: DrillCatalog.lessonSlugs),
         .init(title: "Mental Math", icon: "plus.forwardslash.minus", slugs: ["arithmetic", "percentages", "order-of-operations",
               "powers-of-two", "squares", "gcd", "primes", "sequences", "logarithms"]),
@@ -29,7 +31,7 @@ struct DrillsView: View {
         .init(title: "Geography", icon: "globe.europe.africa.fill", slugs: ["name-country", "name-state", "locate-country", "locate-state",
               "capital-country", "capital-state"]),
         .init(title: "Grammar", icon: "text.quote", slugs: DrillCatalog.grammarSlugs),
-    ]
+    ] }
 
     @FocusState private var searchFocused: Bool
     private var searching: Bool { searchFocused || !query.isEmpty }
@@ -203,11 +205,18 @@ struct CategoryDrillsView: View {
     let route: DrillCategoryRoute
     let userId: String
     let open: (String) -> Void
+    @ObservedObject private var content = ContentRevision.shared
+
+    // The category's current slugs (a content update may have added a lesson since this
+    // screen was pushed), falling back to the ones it was opened with.
+    private var slugs: [String] {
+        DrillsView.categories.first { $0.title == route.title }?.slugs ?? route.slugs
+    }
 
     var body: some View {
         ScrollView {
             Codex(dividerInset: 70) {
-                ForEach(route.slugs.compactMap { DrillCatalog.drill(slug: $0) }) { d in
+                ForEach(slugs.compactMap { DrillCatalog.drill(slug: $0) }) { d in
                     DrillRow(drill: d, userId: userId) { open(d.slug) }
                 }
             }

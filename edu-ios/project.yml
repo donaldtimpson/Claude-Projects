@@ -37,6 +37,11 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.timpsonlyceum.Lyceum
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # Ship bundled PNGs (the state flags) byte-for-byte: ContentStore recognizes a
+        # bundled copy by its hash, so Xcode's PNG re-compression would make every flag
+        # look out of date and trigger a pointless download.
+        COMPRESS_PNG_FILES: NO
+        STRIP_PNG_TEXT: NO
         # Partial plist (App Transport Security); GENERATE_INFOPLIST_FILE merges
         # the generated launch/scene/orientation keys on top.
         INFOPLIST_FILE: Info.plist

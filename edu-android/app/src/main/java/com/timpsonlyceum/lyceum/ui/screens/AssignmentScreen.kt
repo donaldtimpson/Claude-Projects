@@ -1,5 +1,8 @@
 package com.timpsonlyceum.lyceum.ui.screens
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.LaunchedEffect
+import com.timpsonlyceum.lyceum.content.ContentStore
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -57,6 +60,8 @@ fun AssignmentScreen(
     onBack: () -> Unit,
     navigate: (String) -> Unit,
 ) {
+    // Recompose when new drill content lands (ContentStore).
+    @Suppress("UNUSED_VARIABLE") val contentRevision = ContentStore.revision
     var assignment by remember { mutableStateOf(payload.assignment) }
     var activeDrill by remember { mutableStateOf<String?>(null) }
     val scroll = rememberScrollState()
@@ -128,8 +133,11 @@ private fun LessonBody(assignment: AssignmentItem, auth: AuthViewModel, onStart:
         if (slug != null && DrillEngine.drill(slug) != null) {
             PrimaryButton(if (aced) "Practice again" else "Do the homework drill") { onStart(slug) }
         } else {
+            // The lesson may simply be newer than this device's content: check now (once).
+            val appContext = LocalContext.current.applicationContext
+            LaunchedEffect(slug) { ContentStore.refreshInBackground(appContext, force = true) }
             Text(
-                "This lesson isn't available in this version of the app. Update the app to do it here.",
+                "This lesson hasn't downloaded yet. Connect to the internet and reopen the app.",
                 style = serif(16).copy(color = Theme.inkSoft),
             )
         }

@@ -32,7 +32,7 @@ final class LessonProgress {
     }
 
     // Local marks for one user, read with a SINGLE fetch and kept. DrillsView asks per
-    // slug while laying out rows (acedCount walks all 19 lessons), so a fetch each put a
+    // slug while laying out rows (acedCount walks all 20 lessons), so a fetch each put a
     // pile of predicate fetches inside a view body. This class is the only writer.
     private var localAced: [String: Set<String>] = [:]
 

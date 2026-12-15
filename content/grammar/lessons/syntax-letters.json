@@ -6,139 +6,579 @@
     {
       "type": "title",
       "title": "Syntax & Letter-Writing",
-      "subtitle": "Lesson 17 · The Rules & the Friendly Letter"
+      "subtitle": "Lesson 18 · The Twenty Rules of Syntax & the Letter"
     },
     {
       "type": "concept",
-      "heading": "Syntax & Its Rules",
+      "heading": "Syntax",
       "bullets": [
-        "Syntax is the part of grammar that treats the construction of sentences.",
-        "A Rule of Syntax states how words should be used together.",
-        "Harvey gives twenty rules — they are the reasons we give when we parse.",
-        "The most useful ones are about case and about agreement."
+        "Syntax is that part of grammar which treats of the construction of sentences.",
+        "Rem. — All the exercises in the formation of sentences are exercises in syntax.",
+        "A Rule of Syntax is a statement of the manner in which words should be used in sentences.",
+        "The rules are the reasons given in parsing:  every *Rule* you have cited is one of these twenty.",
+        "Rules I–VIII govern case;  IX–XI, pronouns;  XII, adjectives and participles;  XIII–XV, verbs;  XVI–XX, the other parts of speech."
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Rules of Case — I–IV",
+      "rows": [
+        {
+          "label": "Rule I",
+          "text": "A noun or pronoun used as the subject of a proposition, is in the nominative case."
+        },
+        {
+          "label": "Rule II",
+          "text": "A noun or pronoun used as the predicate of a proposition, is in the nominative case."
+        },
+        {
+          "label": "Rule III",
+          "text": "A noun or pronoun used to limit the meaning of a noun denoting a different person or thing, is in the possessive case.",
+          "examples": "Remember **Franklin’s** maxim."
+        },
+        {
+          "label": "Rule IV",
+          "text": "A noun or pronoun used to limit the meaning of a noun or pronoun denoting the same person, place, or thing, is in the same case.",
+          "examples": "Paul the **apostle** wrote it."
+        }
       ]
     },
     {
       "type": "concept",
-      "heading": "The Case Rules",
+      "heading": "Rule III — Remarks",
       "bullets": [
-        "A subject or a predicate noun is in the nominative case:  “Boys skate.”  “Horses are animals.”",
-        "The object of a verb or a preposition is in the objective case:  “hunt buffaloes,” “over the bridge.”",
-        "A noun showing ownership is in the possessive case:  “John’s hat.”",
-        "A noun used independently is in the nominative absolute:  “James, come here.”"
+        "Rem. 1. — The limited noun is sometimes omitted:  “We visited St. **Paul’s** [church].”",
+        "Rem. 2. — The limited noun need not be plural because the possessive is plural:  “**Their** intention was good.”"
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Rule IV — Remarks",
+      "bullets": [
+        "Rem. 1. — A noun may be in apposition with a sentence:  “He is dangerously ill — a **fact** that can not be denied.”",
+        "…and a sentence with a noun:  “Remember Franklin’s maxim, ‘**God helps them that help themselves**.’ ”",
+        "Rem. 2. — An appositive is often introduced by *as* or *or*:  “**As** mayor of the city, I feel aggrieved” — *mayor* in apposition with *I*.",
+        "“Maize, **or** Indian corn, is extensively cultivated.”"
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Rules of Case — V–VIII",
+      "rows": [
+        {
+          "label": "Rule V",
+          "text": "A noun or pronoun used independently is in the nominative absolute case.",
+          "examples": "**Soldiers**, attention!"
+        },
+        {
+          "label": "Rule VI",
+          "text": "The object of a transitive verb in the active voice, or of its participles, is in the objective case.",
+          "examples": "The boy caught the **horse**."
+        },
+        {
+          "label": "Rule VII",
+          "text": "The object of a preposition is in the objective case.",
+          "examples": "A lark reared her brood amid the **corn**."
+        },
+        {
+          "label": "Rule VIII",
+          "text": "Nouns denoting time, distance, measure, or value, after verbs and adjectives, are in the objective case without a governing word.",
+          "examples": "He came **home** **yesterday**."
+        }
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Rule VI — Remarks",
+      "bullets": [
+        "VI, Rem. 1. — Some verbs have two objects, a person and a thing:  “He asked **me** a **question**.”",
+        "In the passive, if the thing is made nominative, the person is governed by a preposition, expressed or understood:  “A question was asked [of] **me**.”",
+        "If the person is made nominative, the thing is objective without a governing word:  “I was asked a **question**.”",
+        "VI, Rem. 2. — After the infinitive *to be*, a noun or pronoun is in the same case as the word before it:  “I did not think it to be **him**”;  “**Whom** do you take me to be?” — *whom*, like *me*, objective."
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Rule VIII — Example & Remark",
+      "bullets": [
+        "“He came **home** **yesterday**.” — both *home* and *yesterday* are in the objective case without a governing word.",
+        "Rem. — So too may nouns and pronouns after the passive forms of certain verbs:  “I was taught **grammar**.”  “He was offered a **situation**.”"
       ]
     },
     {
       "type": "practice",
-      "heading": "Practice — Which Case?",
-      "instruction": "Tell the case of the noun or pronoun in parentheses.",
+      "heading": "Practice — Which Rule of Case?",
+      "instruction": "Name the rule for the case of each bold word —  I subject · II predicate · III possessive · IV apposition · V independent · VI object of a verb · VII object of a preposition · VIII time, distance, measure, value.",
       "items": [
-        "Boys skate.  (boys)",
-        "We ran over the bridge.  (bridge)",
-        "John’s hat is new.  (John’s)",
-        "They saw us.  (us)",
-        "Horses are animals.  (animals)",
-        "The dog’s bone is buried.  (dog’s)"
+        "She saw a glory in each **cloud**.",
+        "Sweet is the **breath** of morn.",
+        "It was a **harper**, wandering with his harp.",
+        "It is in most **men’s** power to be agreeable.",
+        "The storm lasted three **days**.",
+        "He bared his **brow** to its refreshing breath.",
+        "**Comrades**, the **day** is ours!",
+        "A song to the oak, the brave old **oak**."
       ],
       "answers": [
-        "nominative",
-        "objective",
-        "possessive",
-        "objective",
-        "nominative",
-        "possessive"
+        "VII — object of *in*",
+        "I — subject  (*the breath of morn is sweet*)",
+        "II — the predicate",
+        "III — limits *power*",
+        "VIII — time",
+        "VI — object of *bared*",
+        "*Comrades*:  V — independent;  *day*:  I — subject",
+        "IV — apposition with *oak*"
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Rules of the Pronoun — IX–XI",
+      "rows": [
+        {
+          "label": "Rule IX",
+          "text": "Pronouns must agree with their antecedents in gender, person, and number.",
+          "examples": "The **girls** lost **their** way."
+        },
+        {
+          "label": "Rule X",
+          "text": "A pronoun with two or more antecedents in the singular connected by *and*, must be plural.",
+          "examples": "**John** and **James** lost **their** books."
+        },
+        {
+          "label": "Rule XI",
+          "text": "A pronoun with two or more antecedents in the singular, connected by *or* or *nor*, must be singular.",
+          "examples": "Either **John** or **James** will lend you **his** knife."
+        }
       ]
     },
     {
       "type": "concept",
-      "heading": "The Agreement Rules",
+      "heading": "Rule IX — Remarks",
       "bullets": [
-        "A verb agrees with its subject in person and number:  “He runs,” “they run.”",
-        "Two singular subjects joined by and take a plural verb:  “Tom and Sue are here.”",
-        "A pronoun agrees with its antecedent in gender, person, and number.",
-        "An adjective or participle belongs to some noun or pronoun."
+        "IX. — A pronoun standing for a collective noun denoting unity is neuter singular:  “The **army** lost **its** leader.”",
+        "For one denoting plurality, the pronoun is plural, with the gender of the individuals:  “The **jury** were divided in **their** opinions.”"
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Rules X & XI — Remarks",
+      "bullets": [
+        "X. — the pronoun must be singular when the antecedents are names of the same person or thing:  “The patriot and statesman receives **his** reward.”",
+        "…when they are limited by *each*, *every*, or *no*:  “Each officer, each private, did **his** duty.”",
+        "…when, taken together, they are regarded as a single thing:  “Bread and milk was brought us, and we ate **it**.”",
+        "XI. — When one antecedent is plural, place it last, and make the pronoun plural:  “Neither the farmer nor his **sons** were aware of **their** danger.”"
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Rules XII–XV — Adjectives & Verbs",
+      "rows": [
+        {
+          "label": "Rule XII",
+          "text": "An adjective or participle belongs to some noun or pronoun.",
+          "examples": "**Fearful** storms sweep over these islands."
+        },
+        {
+          "label": "Rule XIII",
+          "text": "A verb must agree with its subject in person and number.",
+          "examples": "Liberty **is** sweet."
+        },
+        {
+          "label": "Rule XIV",
+          "text": "A verb, with two or more subjects in the singular connected by *and*, must be plural.",
+          "examples": "Cold and hunger **awake** not her care."
+        },
+        {
+          "label": "Rule XV",
+          "text": "A verb, with two or more subjects in the singular connected by *or* or *nor*, must be singular.",
+          "examples": "Either John or James **has** the key."
+        }
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Rules XII & XIV — Remarks",
+      "bullets": [
+        "XII. — An adjective used as a predicate, belongs to the subject:  “The **night** is **dark**.”",
+        "XIV. — Singular subjects that are but different names for the same thing take a singular verb:  “Descent and fall to us **is** adverse” (*adverse* = hostile).",
+        "XIV. — So do singular subjects emphatically distinguished:  “Every bird and beast **cowers** before the wild blast.”"
       ]
     },
     {
       "type": "practice",
-      "heading": "Practice — Fix the Agreement",
-      "instruction": "Each sentence has an agreement mistake. Give the correct verb.",
+      "heading": "Correct the Sentences — Agreement",
+      "instruction": "Correct each sentence, and name the rule — IX, X, XI, XIII, XIV, or XV (with its Remark, if one applies).",
       "items": [
-        "He run fast.",
-        "Tom and Sue is here.",
-        "The dogs barks.",
-        "She write letters.",
-        "The boys was late.",
-        "The girls sings."
+        "Industry and frugality leads to wealth.",
+        "My friend and neighbor, Mr. Hale, have arrived.",
+        "The nation honors their heroes.",
+        "Neither Ellen nor Mary have finished her lesson.",
+        "Every tree and every shrub were stripped of leaves.",
+        "Charles and Henry hurt himself.",
+        "No book and no paper was left in their place.",
+        "Neither the captain nor the mate would leave their post."
       ],
       "answers": [
-        "runs",
-        "are",
-        "bark",
-        "writes",
-        "were",
-        "sing"
+        "**lead**  (XIV)",
+        "**has** arrived  (XIV, Rem.)",
+        "**its** heroes  (IX, Rem.)",
+        "**has** finished  (XV)",
+        "**was** stripped  (XIV, Rem.)",
+        "**themselves**  (X)",
+        "**its** place  (X, Rem.)",
+        "**his** post  (XI)"
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Rules XVI–XX",
+      "rows": [
+        {
+          "label": "Rule XVI",
+          "text": "An infinitive not used as a noun, depends upon the word it limits.",
+          "examples": "I study **to improve**."
+        },
+        {
+          "label": "Rule XVII",
+          "text": "Adverbs modify verbs, adjectives, participles, and adverbs."
+        },
+        {
+          "label": "Rule XVIII",
+          "text": "A preposition shows the relation of its object to the word upon which the latter depends.",
+          "examples": "They went **aboard** the ship."
+        },
+        {
+          "label": "Rule XIX",
+          "text": "Conjunctions connect words, phrases, clauses, and members.",
+          "examples": "Ellen **and** Mary study algebra."
+        },
+        {
+          "label": "Rule XX",
+          "text": "Interjections have no dependence upon other words.",
+          "examples": "**Eh!** are you sure of it?"
+        }
       ]
     },
     {
       "type": "concept",
-      "heading": "The Parts of a Letter",
+      "heading": "Rule XVII — Example & Remark",
       "bullets": [
-        "Heading — your town and the date, at the top right:  “Boston, Mass., May 1, 2026.”",
-        "Greeting — whom you write to:  “Dear Grandma,”",
-        "Body — the message itself, in clear sentences.",
-        "Closing & Signature — “Yours truly,” then your name."
-      ]
-    },
-    {
-      "type": "concept",
-      "heading": "Addressing the Envelope",
-      "bullets": [
-        "Write the name of the person on the first line:  “Mr. James Johnson.”",
-        "Then the street, then the city and state (and country, if far away).",
-        "Put the stamp in the upper right-hand corner.",
-        "Write everything plainly — a smudged address may never arrive."
+        "“The soldiers fought **bravely**.” — *bravely* modifies *fought*.",
+        "Rem. — Adverbs also modify phrases and entire propositions.",
+        "A phrase:  “He lives **just** around the corner.”",
+        "A proposition:  “**Verily**, ye are the people.”  (*verily* = truly)"
       ]
     },
     {
       "type": "practice",
-      "heading": "Practice — Parts of a Letter",
-      "instruction": "Tell which part of a letter each belongs to: heading, greeting, body, closing, or signature.",
+      "heading": "Practice — Which Rule?  (XII–XX, Set 1)",
+      "instruction": "Name the rule for each bold word —  XII adjective or participle · XIII verb · XVI infinitive · XVII adverb · XVIII preposition · XIX conjunction · XX interjection.",
+      "items": [
+        "Few are qualified **to shine** in company.",
+        "She made acquaintance with the birds that **fluttered** by.",
+        "At length the sun departed, **setting** in a sea of gold.",
+        "The ant toils on **with** its white burden."
+      ],
+      "answers": [
+        "XVI — depends upon *qualified*",
+        "XIII — agrees with *that* (plural, from *birds*)",
+        "XII — belongs to *sun*",
+        "XVIII — relates *burden* to *toils*"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Which Rule?  (XII–XX, Set 2)",
+      "instruction": "Name the rule for each bold word —  XII adjective or participle · XIII verb · XVI infinitive · XVII adverb · XVIII preposition · XIX conjunction · XX interjection.",
+      "items": [
+        "Every worm draws **different** threads.",
+        "**Alas**, we think not that we daily see angels.",
+        "Evils have been more painful to us in the prospect **than** in the actual pressure.",
+        "How **often** have I blessed the coming day!"
+      ],
+      "answers": [
+        "XII — belongs to *threads*",
+        "XX",
+        "XIX — connects clauses  (*than [they have been painful] in the actual pressure*)",
+        "XVII — modifies *have blessed*"
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Give the Rules — 1",
+      "rows": [
+        {
+          "sentence": "Still waters are commonly deepest.",
+          "s": "waters",
+          "smod": "Still",
+          "c": "are",
+          "p": "deepest",
+          "pmod": "commonly",
+          "note": "*waters*, the subject — Rule I.  *are* agrees with *waters* — Rule XIII.  *Still* belongs to *waters*;  so does *deepest*, the predicate — Rule XII and Rem.  *commonly* modifies *deepest* — Rule XVII."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Give the Rules — 2",
+      "rows": [
+        {
+          "sentence": "Few days pass without some clouds.",
+          "s": "days",
+          "smod": "Few",
+          "p": "pass",
+          "pmod": [
+            {
+              "prep": "without",
+              "obj": "clouds",
+              "mod": "some"
+            }
+          ],
+          "note": "*days*, the subject — Rule I.  *pass* agrees with *days* — Rule XIII.  *Few* and *some* belong to *days* and *clouds* — Rule XII.  *without* shows the relation of *clouds* to *pass* — Rule XVIII;  *clouds*, its object — Rule VII."
+        }
+      ]
+    },
+    {
+      "type": "analysis",
+      "heading": "Analyze, and Give the Rules — 3",
+      "rows": [
+        {
+          "sentence": "Princes have but their titles for their glories.",
+          "s": "Princes",
+          "p": "have",
+          "pmod": [
+            "but",
+            {
+              "prep": "for",
+              "obj": "glories",
+              "mod": "their"
+            }
+          ],
+          "o": "titles",
+          "omod": "their",
+          "note": "*but* = only.  *Princes*, the subject — Rule I.  *have* agrees with *Princes* — Rule XIII.  *titles*, the object of *have* — Rule VI.  *their* (twice), possessive — Rules IX and III.  *but* modifies *have* — Rule XVII.  *for* relates *glories* to *have* — Rule XVIII;  *glories*, its object — Rule VII."
+        }
+      ]
+    },
+    {
+      "type": "layout",
+      "heading": "The Model Letter",
+      "frame": "page",
+      "items": [
+        {
+          "text": "Columbus, Ohio, May 3, 2026.",
+          "x": 0.52,
+          "y": 0.05,
+          "label": "Date"
+        },
+        {
+          "text": "Mr. Thomas Hale,",
+          "x": 0.06,
+          "y": 0.18,
+          "label": "Address"
+        },
+        {
+          "text": "Akron, Ohio.",
+          "x": 0.12,
+          "y": 0.26
+        },
+        {
+          "text": "Dear Sir,",
+          "x": 0.18,
+          "y": 0.34
+        },
+        {
+          "text": "I write to tell you that the books you ordered\nwere sent this morning by express. They should\nreach you before the end of the week.",
+          "x": 0.29,
+          "y": 0.42,
+          "label": "Body of Letter"
+        },
+        {
+          "text": "Yours truly,",
+          "x": 0.55,
+          "y": 0.72,
+          "label": "Signature"
+        },
+        {
+          "text": "Henry Ward.",
+          "x": 0.62,
+          "y": 0.81
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Letter-Writing — The Parts",
+      "rows": [
+        {
+          "label": "Date",
+          "text": "The writer’s town or city, and the day of the month, near the top of the page.",
+          "examples": "Columbus, Ohio, May 3, 2026."
+        },
+        {
+          "label": "Address",
+          "text": "The name of the person written to, his post-office on the line below, then *Dear Sir*.",
+          "examples": "*Dear Sir*, the ‘complimentary address,’ is only part of the address."
+        },
+        {
+          "label": "Body",
+          "text": "What the writer wishes the reader to know.",
+          "examples": "It begins under the last word of the address;  some begin it farther to the right."
+        },
+        {
+          "label": "Signature",
+          "text": "*Yours truly* — or *Yours faithfully*, *Very respectfully* — then the writer’s name.",
+          "examples": "Every part written as legibly as possible;  avoid all “flourishes.”"
+        }
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Placing the Parts",
+      "bullets": [
+        "The date — near the top of the page.",
+        "The name — on the next line beneath, about half an inch from the left;  the post-office on the line below, about half an inch farther right.",
+        "*Dear Sir* — next, about an inch and a half from the left.",
+        "The body — its first word under the last word of the address.",
+        "*Yours truly* — a little to the right of the center of the line;  the name below it."
+      ]
+    },
+    {
+      "type": "layout",
+      "heading": "The Model Superscription",
+      "frame": "envelope",
+      "items": [
+        {
+          "stamp": true,
+          "x": 0.86,
+          "y": 0.05,
+          "label": "Stamp"
+        },
+        {
+          "text": "Mr. Thomas Hale,",
+          "x": 0.28,
+          "y": 0.42,
+          "label": "Name"
+        },
+        {
+          "text": "Akron,",
+          "x": 0.36,
+          "y": 0.54,
+          "label": "Post-office"
+        },
+        {
+          "text": "Summit Co.,",
+          "x": 0.46,
+          "y": 0.66,
+          "label": "County"
+        },
+        {
+          "text": "Ohio.",
+          "x": 0.72,
+          "y": 0.82,
+          "label": "State"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "The Superscription — the Envelope",
+      "rows": [
+        {
+          "label": "Name",
+          "text": "The name and title of the person, a little below the middle."
+        },
+        {
+          "label": "Post-office",
+          "text": "Below, a little to the right of the first letters of the name. — usually a township, village, or city."
+        },
+        {
+          "label": "County",
+          "text": "Below and a little to the right of the post-office  (or in the lower left-hand corner)."
+        },
+        {
+          "label": "State",
+          "text": "In the lower right-hand corner;  a foreign country forms the last line."
+        },
+        {
+          "label": "Stamp",
+          "text": "In the upper right-hand corner, before the letter is mailed."
+        },
+        {
+          "label": "Introduction",
+          "text": "A letter introducing a friend is not sealed;  write *Introducing A. B., Esq.* in the lower left-hand corner.",
+          "examples": "*Esq.* = Esquire, a title of courtesy"
+        }
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Which Part?",
+      "instruction": "Name the part each belongs to —  date · address · body · signature · superscription.",
       "answerInline": true,
       "items": [
-        "May 1, 2026",
-        "Dear Grandma,",
-        "I hope you are well and happy.",
-        "Yours truly,",
-        "Henry  (at the bottom)",
-        "Boston, Massachusetts  (at the top)"
+        "Dear Madam:",
+        "Very respectfully,",
+        "Springfield, Ill., June 2, 2026.",
+        "Mrs. Ellen Ward, Dayton, Ohio  (on the envelope)",
+        "Mr. Thomas Hale, Akron, Ohio  (above *Dear Sir*)",
+        "I write to tell you of our journey west.",
+        "Your affectionate son, Charles",
+        "Introducing Mr. C. D. Lane"
       ],
       "answers": [
-        "heading",
-        "greeting",
-        "body",
-        "closing",
+        "address",
         "signature",
-        "heading"
+        "date",
+        "superscription",
+        "address",
+        "body",
+        "signature",
+        "superscription"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Where Does It Go?",
+      "instruction": "Tell where each is written —  on the page or on the envelope, and where.",
+      "items": [
+        "The stamp",
+        "*Yours truly*",
+        "The name of the state",
+        "The first word of the body",
+        "The day of the month",
+        "*Dear Sir*",
+        "The name of a foreign country"
+      ],
+      "answers": [
+        "Envelope — the upper right-hand corner",
+        "Page — a little to the right of the center of the line",
+        "Envelope — the lower right-hand corner",
+        "Page — under the last word of the address",
+        "Page — in the date, near the top",
+        "Page — after the name and post-office, about an inch and a half from the left",
+        "Envelope — the last line of the superscription"
       ]
     },
     {
       "type": "questions",
       "items": [
-        "What is syntax?",
-        "What case is a subject in?",
-        "What case is the object of a verb or preposition in?",
-        "A verb must agree with its subject in what?",
-        "Name the parts of a friendly letter.",
-        "Where does the date go in a letter?"
+        "What is syntax?  What is a rule of syntax?",
+        "Repeat Rule VIII.",
+        "What number must a pronoun be, with two singular antecedents connected by *and*?  By *or* or *nor*?",
+        "What number must a verb be, with two singular subjects connected by *and*?  By *or* or *nor*?",
+        "To what does an adjective used as a predicate belong?",
+        "Name the parts of a letter.",
+        "What is the superscription?  Where is the stamp placed?"
       ],
       "answers": [
-        "The part of grammar that treats the construction of sentences.",
-        "The nominative case.",
-        "The objective case.",
-        "Person and number.",
-        "Heading, greeting, body, closing, and signature.",
-        "In the heading, at the top."
+        "That part of grammar which treats of the construction of sentences;  a statement of the manner in which words should be used in sentences.",
+        "Nouns denoting time, distance, measure, or value, after verbs and adjectives, are in the objective case without a governing word.",
+        "Plural (Rule X);  singular (Rule XI).",
+        "Plural (Rule XIV);  singular (Rule XV).",
+        "To the subject.",
+        "The date, the address, the body, and the signature.",
+        "What is written on the envelope;  in the upper right-hand corner."
       ]
     }
   ]

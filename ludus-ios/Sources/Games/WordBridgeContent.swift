@@ -5,10 +5,10 @@ import Foundation
 // Every sentence is a list of stones: words, commas and end marks, each its own stone. An item
 // lists EVERY order it accepts ("any grammatical order that fits the picture"); the bank holds the
 // stones of all of them plus traps (The/the, Rome/rome, their/there/they're, its/it's, dogs/dog's…).
-// Punctuation follows the school's Harvey deck (Lesson 18): period ends a statement or a command,
+// Punctuation follows the school's Harvey deck (Lesson 19): period ends a statement or a command,
 // question mark a question, exclamation point strong feeling; a comma in a series of three or
 // more ("red, white, and blue" — the series comma), after an opening word ("Yes, I will come"),
-// and before *and*/*but* joining two sentences ("We ran, and we won"). Capitals per Lesson 19.
+// and before *and*/*but* joining two sentences ("We ran, and we won"). Capitals per Lesson 20.
 //
 // LUDUS_SELFCHECK parses every accepted order with the little grammar below, lints its capitals
 // and commas, proves every trap stone wrong where it could go, and searches (an Earley parser

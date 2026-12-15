@@ -1,8 +1,8 @@
 import SwiftUI
 
-// Bundled vector geography for the map drills — simplified Natural Earth boundaries
+// Vector geography for the map drills — simplified Natural Earth boundaries
 // projected (equirectangular) into a normalized viewBox and stored as SVG path
-// strings (Resources/Geo/*.json). Parsed once into SwiftUI Paths and cached, so a
+// strings (the geo-world / geo-us-states content packs; bundled Resources/Geo/*.json). Parsed once into SwiftUI Paths and cached, so a
 // full world map is ~175 filled shapes with no image assets and no network. The
 // same geometry backs both "name the highlighted region" (MC) and, later, tap-to-locate.
 
@@ -60,21 +60,50 @@ struct GeoMap {
 }
 
 enum GeoAtlas {
-    static let world: GeoMap = load("world-countries", key: "countries")
-    static let usStates: GeoMap = load("us-states", key: "states")
+    // Parsed once and cached; dropped by reload() when ContentStore applies new map data.
+    private static let lock = NSLock()
+    private static var cachedWorld: GeoMap?
+    private static var cachedUS: GeoMap?
+    static var world: GeoMap {
+        lock.withLock {
+            if let cachedWorld { return cachedWorld }
+            let m = load(.geoWorld, key: "countries")
+            cachedWorld = m
+            return m
+        }
+    }
+    static var usStates: GeoMap {
+        lock.withLock {
+            if let cachedUS { return cachedUS }
+            let m = load(.geoUSStates, key: "states")
+            cachedUS = m
+            return m
+        }
+    }
+    /// Parse fresh maps from the current packs without installing them (see install).
+    static func build() -> (world: GeoMap, usStates: GeoMap) {
+        (load(.geoWorld, key: "countries"), load(.geoUSStates, key: "states"))
+    }
+    static func install(_ maps: (world: GeoMap, usStates: GeoMap)) {
+        lock.withLock { cachedWorld = maps.world; cachedUS = maps.usStates }
+    }
 
-    // Decode the bundled JSON and pre-parse every path. Fails loud in DEBUG (a
-    // missing/renamed resource is a build mistake, not a runtime condition).
-    private static func load(_ resource: String, key: String) -> GeoMap {
-        guard let url = Bundle.main.url(forResource: resource, withExtension: "json"),
-              let data = try? Data(contentsOf: url),
-              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+    // Decode the pack and pre-parse every path. Fails loud in DEBUG (no readable copy
+    // means the bundled resource is missing — a build mistake, not a runtime condition).
+    // A downloaded pack that won't decode, or has no regions, falls back to the bundled copy.
+    private static func load(_ pack: ContentStore.Pack, key: String) -> GeoMap {
+        let store = ContentStore.shared
+        if let m = store.data(pack).flatMap({ parse($0, key: key) }), !m.regions.isEmpty { return m }
+        if let m = store.bundledData(pack).flatMap({ parse($0, key: key) }), !m.regions.isEmpty { return m }
+        assertionFailure("GeoAtlas: could not load \(pack.rawValue)")
+        return GeoMap(viewBox: .zero, regions: [])
+    }
+
+    private static func parse(_ data: Data, key: String) -> GeoMap? {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let vb = root["viewBox"] as? [Double], vb.count == 4,
               let rows = root[key] as? [[String: Any]]
-        else {
-            assertionFailure("GeoAtlas: could not load \(resource).json")
-            return GeoMap(viewBox: .zero, regions: [])
-        }
+        else { return nil }
         let viewBox = CGRect(x: vb[0], y: vb[1], width: vb[2], height: vb[3])
         let regions: [GeoRegion] = rows.compactMap { r in
             guard let id = r["id"] as? String,

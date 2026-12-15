@@ -221,6 +221,12 @@ PH_DX, PH_DY = int(Inches(0.36)), int(Inches(0.55))   # phrase slant run / drop
 MOD_DX, MOD_GAP, MOD_LEAD = int(Inches(0.24)), int(Inches(0.14)), int(Inches(0.10))
 
 
+def _ph_dx(m):
+    """A phrase slant's run:  long enough that its preposition label (16pt) fits along it."""
+    need = len(m.get("prep") or "") * DIAG_CHW * 0.9 + Inches(0.3)
+    return int(max(PH_DX, math.sqrt(max(0, need * need - PH_DY * PH_DY))))
+
+
 def _is_phrase(m):
     # Any dict but a word-with-modifier (compound modifiers are tested for first).
     return isinstance(m, dict) and "word" not in m
@@ -306,7 +312,7 @@ def _mod_plan(items):
         elif _is_wmod(m):
             end = _wmod_geom(a, m)[1]
         elif _is_phrase(m):
-            hx = a + PH_DX
+            hx = a + _ph_dx(m)
             wobj = _slot_w(m["obj"])
             end = hx + wobj + (_slot_w(m["o"]) if m.get("o") else 0)
             end = max(end, _mods_right(hx + wobj / 2, _mlist(m.get("mod"))))
@@ -376,7 +382,7 @@ def _draw_slot_mods(slide, left, width, base_y, mods, word=None, plan=False):
             _line(slide, int(a), base_y, int(c), base_y + Inches(0.34))
             _diag_word(slide, int(c - w / 2), base_y + Inches(0.64), w, m)
             continue
-        hx, hy = a + PH_DX, base_y + PH_DY
+        hx, hy = a + _ph_dx(m), base_y + PH_DY
         wobj = _slot_w(m["obj"])
         wo = _slot_w(m["o"]) if m.get("o") else 0
         _line(slide, int(a), base_y, int(hx), hy)                 # slant
@@ -398,7 +404,7 @@ def _draw_slot_mods(slide, left, width, base_y, mods, word=None, plan=False):
             _line(slide, int(anchor), int(hy), int(anchor), int(ctop + Inches(0.02)), dashed=True)
         if m.get("prep"):
             # The preposition written along its slant, just above-right of the line.
-            ang = math.atan2(PH_DY, PH_DX)
+            ang = math.atan2(PH_DY, hx - a)
             off = Inches(0.13)
             mx = (a + hx) / 2 + math.sin(ang) * off
             my = (base_y + hy) / 2 - math.cos(ang) * off
@@ -437,7 +443,10 @@ def _ww(word):
     if _is_ncl(word):
         return _ncl_w(word)
     if _is_comp(word):
-        return 2 * (FORK_STUB + FORK_DX) + max(_slot_w(p) for p in word["parts"])
+        # The fork is wide enough for its parts and for the conjunction written inside it.
+        inner = max(max(_slot_w(p) for p in word["parts"]),
+                    _slot_w(word.get("conj", "and")) + int(Inches(0.12)))
+        return 2 * (FORK_STUB + FORK_DX) + inner
     return _slot_w(word)
 
 
@@ -975,6 +984,10 @@ def render_table(slide, s, source):
     rows — a Harvey-style comparison of a handful of kinds."""
     _bg(slide)
     _heading(slide, s["heading"])
+    if s.get("columns"):
+        _grid_table(slide, s)
+        _footer(slide, source)
+        return
     rows = s["rows"]
     top = Inches(2.25)
     row_h = min(Inches(1.4), int((Inches(6.8) - top) / len(rows)))
@@ -1000,6 +1013,82 @@ def render_table(slide, s, source):
         if i < len(rows) - 1:
             _rule(slide, y + row_h, left=MARGIN, width=SLIDE_W - 2 * MARGIN,
                   thickness=Pt(0.75), color=MUTED)
+    _footer(slide, source)
+
+
+def _grid_table(slide, s):
+    """A table slide with "columns": a header row, then rows of cells.  A row
+    with a "label" opens a group (a heavier rule above it); rows without one
+    continue the group above — e.g. a declension, person by person.  The second
+    column is a muted italic sub-label unless "subColumn": false."""
+    cols, rows = s["columns"], s["rows"]
+    total = SLIDE_W - 2 * MARGIN
+    widths = s.get("widths") or [1] * len(cols)
+    ws = [int(total * w / sum(widths)) for w in widths]
+    xs = [MARGIN]
+    for w in ws[:-1]:
+        xs.append(xs[-1] + w)
+    top, hh = Inches(2.05), Inches(0.45)
+    row_h = min(Inches(0.62), int((Inches(6.85) - top - hh) / len(rows)))
+    for x, w, h in zip(xs, ws, cols):
+        _, tf = _box(slide, x, top, w, hh)
+        _run(tf.paragraphs[0], h.upper(), size=14, color=ACCENT, bold=True)
+    _rule(slide, top + hh, left=MARGIN, width=total, thickness=Pt(1.5), color=MUTED)
+    y = top + hh + Inches(0.04)
+    for i, r in enumerate(rows):
+        if r.get("label") and i:
+            _rule(slide, y, left=MARGIN, width=total, thickness=Pt(1.25), color=MUTED)
+        cells = [r.get("label", "")] + r["cells"]
+        for j, (x, w, c) in enumerate(zip(xs, ws, cells)):
+            _, tf = _box(slide, x, y, w, row_h)
+            tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+            if j == 0:
+                _run(tf.paragraphs[0], c, size=23, color=ACCENT, bold=True, font=HEAD_FONT)
+            elif j == 1 and s.get("subColumn", True):
+                _richrun(tf.paragraphs[0], c, size=18, color=MUTED, italic=True, font=BODY_FONT)
+            else:
+                _richrun(tf.paragraphs[0], c, size=22, color=INK, font=BODY_FONT)
+        y += row_h
+
+
+# A layout slide: a model page or envelope drawn to scale-ish, each part set where Harvey places it.
+# Frame and item geometry is shared with preview.py (inches on the 13.333 x 7.5 slide).
+LAYOUT_FRAMES = {"page": (0.9, 2.05, 8.6, 5.05), "envelope": (0.9, 2.15, 8.4, 4.6)}
+
+
+def render_layout(slide, s, source):
+    """A model letter or superscription:  "frame" ("page" | "envelope") and "items", each
+    {"text" (lines split on newline), "x", "y" (fractions of the frame), "label"?} or
+    {"stamp": true, "x", "y"}.  Labels stand in the column right of the frame, level with
+    their part, as Harvey labels his model letter."""
+    _bg(slide)
+    _heading(slide, s["heading"])
+    fx, fy, fw, fh = LAYOUT_FRAMES[s.get("frame", "page")]
+    frame = slide.shapes.add_shape(1, Inches(fx), Inches(fy), Inches(fw), Inches(fh))
+    frame.fill.background()
+    frame.line.color.rgb = MUTED
+    frame.line.width = Pt(1.25)
+    frame.shadow.inherit = False
+    for it in s["items"]:
+        x, y = fx + fw * it["x"], fy + fh * it["y"]
+        if it.get("stamp"):
+            st = slide.shapes.add_shape(1, Inches(x), Inches(y), Inches(0.75), Inches(0.85))
+            st.fill.background()
+            st.line.color.rgb = ACCENT
+            st.line.width = Pt(1)
+            st.shadow.inherit = False
+            _, tf = _box(slide, Inches(x), Inches(y + 0.25), Inches(0.75), Inches(0.4))
+            tf.paragraphs[0].alignment = PP_ALIGN.CENTER
+            _run(tf.paragraphs[0], "STAMP", size=10, color=MUTED, bold=True)
+        else:
+            lines = it["text"].split("\n")
+            _, tf = _box(slide, Inches(x), Inches(y), Inches(fx + fw - x - 0.15), Inches(0.36 * len(lines)))
+            for k, line in enumerate(lines):
+                _richrun(tf.paragraphs[0] if k == 0 else tf.add_paragraph(), line, size=17,
+                         color=INK, italic=True)
+        if it.get("label"):
+            _, tl = _box(slide, Inches(fx + fw + 0.3), Inches(y), Inches(13.333 - 0.9 - fx - fw - 0.3), Inches(0.4))
+            _run(tl.paragraphs[0], it["label"].upper(), size=13, color=ACCENT, bold=True)
     _footer(slide, source)
 
 
@@ -1039,9 +1128,12 @@ def render_analysis(slide, s, source):
     note_w = SLIDE_W - MARGIN - note_x
     r0 = rows[0]
     if len(rows) == 1 and r0.get("parse"):
-        # A parsing model: the diagram, then the sentence and a table of the nouns' properties.
-        _draw_row(slide, MARGIN + Inches(0.2), y + Inches(0.1), r0)
-        ny = y + _row_h(r0) - Inches(0.2)
+        # A parsing model: the diagram, then the sentence and a table of the words' properties.
+        if r0.get("members"):
+            _draw_members(slide, MARGIN + Inches(0.2), y + Inches(0.1), r0)
+        else:
+            _draw_row(slide, MARGIN + Inches(0.2), y + Inches(0.1), r0)
+        ny = y + heights[0] - Inches(0.2)
         _, tfs = _box(slide, MARGIN, ny, SLIDE_W - 2 * MARGIN, Inches(0.5))
         _richrun(tfs.paragraphs[0], r0["sentence"], size=20, color=ACCENT, bold=True)
         end = _parse_table(slide, ny + Inches(0.6), r0["parse"], r0.get("parseAs", "noun"))
@@ -1100,6 +1192,13 @@ PARSE_SETS = {
                 ("Person", 1.0), ("Number", 1.15), ("Case", 2.4), ("Rule", 1.05)),
     "adjective": (("Adjective", 1.75), ("Class", 1.75), ("Compared", 3.6), ("Degree", 1.55),
                   ("Belongs to", 1.95), ("Rule", 1.1)),
+    "verb": (("Verb", 1.35), ("Class", 1.05), ("Principal parts", 2.05), ("Kind", 1.3),
+             ("Voice", 0.95), ("Mode", 1.25), ("Tense", 1.05), ("Person, number", 1.7), ("Rule", 1.0)),
+    "participle": (("Participle", 2.2), ("Kind", 2.6), ("Belongs to", 4.6), ("Rule", 2.3)),
+    "adverb": (("Adverb", 1.9), ("Class", 2.0), ("Compared", 3.6), ("Modifies", 2.8), ("Rule", 1.4)),
+    "preposition": (("Preposition", 2.3), ("Object", 2.6), ("Relates it to", 4.6), ("Rule", 2.2)),
+    "conjunction": (("Conjunction", 2.3), ("Class", 2.6), ("Connects", 4.6), ("Rule", 2.2)),
+    "interjection": (("Interjection", 2.6), ("Emotion", 6.9), ("Rule", 2.2)),
 }
 
 
@@ -1237,6 +1336,7 @@ RENDERERS = {
     "table": render_table,
     "analysis": render_analysis,
     "grid": render_grid,
+    "layout": render_layout,
 }
 
 
