@@ -6,7 +6,7 @@
     {
       "type": "title",
       "title": "Pronouns in Depth",
-      "subtitle": "Lesson 12 · The Four Pronouns, False Syntax & Parsing"
+      "subtitle": "Lesson 12 · The Four Kinds of Pronoun, Parsing & False Syntax"
     },
     {
       "type": "concept",
@@ -15,7 +15,7 @@
         "To pronouns belong Gender, Number, Person, and Case — the four properties of the noun.",
         "Rule IX. — Pronouns must agree with their antecedents in gender, person, and number.",
         "The antecedent fixes gender, person, and number:  “The **girls** lost **their** way.”",
-        "The pronoun’s own use fixes its case:  “The **boy** is here;  I saw **him**.” — *boy* nominative, *him* objective."
+        "The pronoun’s own use fixes its case:  “**John** lost **his** hat.” — *John* nominative, *his* possessive."
       ]
     },
     {
@@ -23,7 +23,6 @@
       "heading": "Personal Pronouns",
       "bullets": [
         "The Simple Personal Pronouns are I, thou, he, she, and it, with their declined forms.",
-        "The Compound Personal Pronouns add *self* or *selves* to some form of the simple personals:  myself, yourselves, himself, themselves.",
         "A personal pronoun shows its person by its form:  *I* can name only the speaker.",
         "*thou*, *thee*, *thy*, *thine*, *ye* — the old forms of the second person, still met in the Bible and in poetry."
       ]
@@ -33,9 +32,9 @@
       "heading": "Personal Pronouns — Remarks",
       "bullets": [
         "1.  *You* represents both singular and plural nouns.",
-        "2.  *We* is used in place of *I* in editorials and royal proclamations:  “**We**, George IV., King of Great Britain and Ireland.”",
-        "3.  *It* may stand with no antecedent:  “**It** thunders.”  In the objective it may supply the place of some indefinite object:  “We roughed **it** at camp.”",
-        "4.  With pronouns of different persons, the second precedes the third, and the third the first:  “**you** and **he**,”  “**he** and **I**.”"
+        "2.  *We* is used in place of *I* in editorials, royal proclamations, etc.:  “**We**, George IV., King of Great Britain and Ireland;”  “**We** were mistaken.”",
+        "3.  *It* may stand in the nominative with no antecedent:  “**It** thunders.”  In the objective it may stand for euphony alone, or supply the place of some indefinite object:  “Come and trip **it** on the green” (*trip* = dance);  “We roughed **it** at camp.”",
+        "4.  With pronouns of different persons, the second should precede the third, and the third the first."
       ]
     },
     {
@@ -46,14 +45,16 @@
         "Number",
         "Nominative",
         "Possessive",
-        "Objective"
+        "Objective",
+        "Compound"
       ],
       "widths": [
-        2.2,
-        2.6,
-        2.2,
+        1.7,
         2.5,
-        2.2
+        1.5,
+        1.7,
+        1.5,
+        2.8
       ],
       "rows": [
         {
@@ -62,7 +63,8 @@
             "singular",
             "I",
             "my, mine",
-            "me"
+            "me",
+            "myself"
           ]
         },
         {
@@ -70,7 +72,8 @@
             "plural",
             "we",
             "our",
-            "us"
+            "us",
+            "ourselves"
           ]
         },
         {
@@ -79,7 +82,8 @@
             "singular",
             "thou",
             "thy, thine",
-            "thee"
+            "thee",
+            "thyself"
           ]
         },
         {
@@ -87,15 +91,17 @@
             "plural",
             "ye",
             "your",
-            "you"
+            "you",
+            "yourselves"
           ]
         },
         {
           "cells": [
-            "common, sing. & pl.",
+            "sing. & pl. (usual)",
             "you",
             "your",
-            "you"
+            "you",
+            "yourself, -selves"
           ]
         },
         {
@@ -104,7 +110,8 @@
             "sing., masculine",
             "he",
             "his",
-            "him"
+            "him",
+            "himself"
           ]
         },
         {
@@ -112,7 +119,8 @@
             "sing., feminine",
             "she",
             "her",
-            "her"
+            "her",
+            "herself"
           ]
         },
         {
@@ -120,28 +128,19 @@
             "sing., neuter",
             "it",
             "its",
-            "it"
+            "it",
+            "itself"
           ]
         },
         {
           "cells": [
-            "plural",
+            "plural, com. or neut.",
             "they",
             "their",
-            "them"
+            "them",
+            "themselves"
           ]
         }
-      ]
-    },
-    {
-      "type": "concept",
-      "heading": "Compound Personal Pronouns",
-      "bullets": [
-        "Add *self* or *selves* to some form of a simple personal:  myself, thyself, yourself, himself, herself, itself;  ourselves, yourselves, themselves.",
-        "One form serves both the nominative and the objective;  there is no possessive.  Its use tells the case.",
-        "As an object, it turns the action back on the subject:  “The soldiers helped **themselves**.” — objective.",
-        "In apposition, it adds emphasis:  “I **myself** told you so.” — nominative, like *I*.",
-        "Test — drop it.  In apposition, the sense holds (*I told you so*);  as an object, it is lost (*The soldiers helped* — helped whom?)."
       ]
     },
     {
@@ -168,6 +167,43 @@
         "third, singular, possessive",
         "first, singular, objective",
         "third, singular, nominative"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — Decline",
+      "instruction": "Decline each pronoun:  nominative, possessive, objective — singular, then plural.",
+      "answerInline": true,
+      "items": [
+        "I",
+        "thou",
+        "he",
+        "she",
+        "it",
+        "who",
+        "which",
+        "himself"
+      ],
+      "answers": [
+        "I, my or mine, me  ·  we, our, us",
+        "thou, thy or thine, thee  ·  ye, your, you",
+        "he, his, him  ·  they, their, them",
+        "she, her, her  ·  they, their, them",
+        "it, its, it  ·  they, their, them",
+        "who, whose, whom  (alike in both numbers)",
+        "which, whose, which  (alike in both numbers)",
+        "himself (nom. & obj.)  ·  themselves (nom. & obj.)"
+      ]
+    },
+    {
+      "type": "concept",
+      "heading": "Compound Personal Pronouns",
+      "bullets": [
+        "The Compound Personal Pronouns are formed by adding *self* or *selves* to some form of the simple personals:  myself, thyself, yourself, himself, herself, itself;  ourselves, yourselves, themselves.",
+        "One form serves both the nominative and the objective;  there is no possessive.  Its use tells the case.",
+        "As an object, it turns the action back on the subject:  “The boy hurt **himself**.” — objective.",
+        "In apposition, it adds emphasis:  “I **myself** told you so.” — same case as *I*.",
+        "Test — drop it.  In apposition, the sense holds (*I told you so*);  as an object, it is lost (*The boy hurt* — hurt whom?)."
       ]
     },
     {
@@ -225,6 +261,10 @@
           "text": "Singular or plural? — as its antecedent"
         },
         {
+          "label": "Decline",
+          "text": "Give its forms — nominative, possessive, objective."
+        },
+        {
           "label": "Case",
           "text": "Nominative, possessive, objective, or absolute? — by its own use"
         },
@@ -274,6 +314,16 @@
               "plural",
               "objective — object of *see*",
               "IX · VI"
+            ],
+            [
+              "their",
+              "personal",
+              "spoken of",
+              "—",
+              "third",
+              "plural",
+              "possessive — limits *way*",
+              "IX · III"
             ]
           ],
           "note": "The antecedents are understood.  Gender (—) is not shown by the form:  it is the gender of whoever is meant."
@@ -377,7 +427,7 @@
               "themselves",
               "personal, compound",
               "soldiers",
-              "masculine",
+              "common",
               "third",
               "plural",
               "objective — object of *helped*",
@@ -443,10 +493,10 @@
     {
       "type": "practice",
       "heading": "Practice — The Personal Pronouns  (Set 1)",
-      "instruction": "Tell the person, number, and case of each personal pronoun —  person:  first, second, third   ·   number:  singular, plural   ·   case:  nominative, possessive, objective.",
+      "instruction": "Tell the person, number, and case of each personal pronoun.",
       "items": [
         "I saw them in their carriage.",
-        "Thou art the man.",
+        "Thou art the man.  (*art* = are)",
         "Your father knows us.",
         "He himself hid your slate."
       ],
@@ -460,15 +510,15 @@
     {
       "type": "practice",
       "heading": "Practice — The Personal Pronouns  (Set 2)",
-      "instruction": "Tell the person, number, and case of each personal pronoun —  person:  first, second, third   ·   number:  singular, plural   ·   case:  nominative, possessive, objective.",
+      "instruction": "Tell the person, number, and case of each personal pronoun.",
       "items": [
         "Where shall I see him?  angels tell me where.",
         "You know him;  he is near you;  point him out.",
         "Shall I see glories beaming from his brow, / Or trace his footsteps by the rising flowers?"
       ],
       "answers": [
-        "I — first, sing., nom.;  him — third, sing., obj.;  me — first, sing., obj.",
-        "You — second, sing. or pl., nom.;  him — third, sing., obj. (twice);  he — third, sing., nom.;  you — second, sing. or pl., obj.",
+        "I — first, sing., nom.;  him — third, sing., obj.;  me — first, sing., obj.  (*angels* is addressed;  *ye*, understood, is the subject of *tell*.)",
+        "You — second, sing. or pl., nom.;  him — third, sing., obj. (twice);  he — third, sing., nom.;  you — second, sing. or pl., obj.  (*you*, understood, is the subject of *point*.)",
         "I — first, sing., nom.;  his — third, sing., poss. (twice)"
       ]
     },
@@ -479,6 +529,7 @@
         "The Possessive Pronouns are mine, thine, his, hers, ours, yours, theirs.",
         "Each represents both the possessor and the thing possessed:  *mine* = *my house*.",
         "So it takes gender, person, and number from the thing possessed.",
+        "Before a noun, *my, thy, his, her, its, our, your, their* are personal pronouns in the possessive case (Rule III);  standing alone, *mine … theirs* are possessive pronouns.",
         "For emphatic distinction, *my own* is used for *mine*, *his own* for *his*, *thy own* for *thine*, *our own*, *your own*, *their own*:  “The fault is **his own**.”"
       ]
     },
@@ -505,7 +556,7 @@
               "IX · II"
             ]
           ],
-          "note": "*not yours* = *and is not yours* (elliptical);  parse *yours* in the same way.  Second method:  *mine* = *my house* — *my*, possessive case (Rule III);  *house*, the predicate (Rule II)."
+          "note": "*not yours* = *and is not yours*;  parse *yours* the same way.  Second method:  *mine* = *my house* — *my* (Rule III) + *house* (Rule II)."
         }
       ]
     },
@@ -533,38 +584,51 @@
               "horse",
               "neuter",
               "third",
-              "plural",
+              "singular",
               "objective — object of *of*",
               "IX · VII"
             ]
           ],
-          "note": "*yours* = *your horses*;  *that horse* is one of them."
+          "note": "*yours* represents both the possessor (*you*) and the thing possessed (*horse*)."
         }
       ]
     },
     {
       "type": "practice",
-      "heading": "Practice — The Possessive Pronouns",
+      "heading": "Practice — The Possessive Pronouns  (Set 1)",
       "instruction": "Find each possessive pronoun.  Tell what it stands for, and its case.",
       "items": [
         "This sled is not yours:  it must be hers.",
         "The money is your own.",
         "Friend of mine, you are welcome.",
         "That garden of theirs is a very fine one.",
-        "She is an old friend of ours.",
-        "These books are yours, not theirs.",
-        "The boy left his hat, and took mine.",
-        "You should study your own books, and not borrow hers."
+        "She is an old friend of ours."
       ],
       "answers": [
         "yours, hers — sled;  nominative, the predicate",
         "your own — money;  nominative, the predicate",
         "mine — friend;  objective, object of *of*",
         "theirs — garden;  objective, object of *of*",
-        "ours — friend;  objective, object of *of*",
+        "ours — friend;  objective, object of *of*"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Practice — The Possessive Pronouns  (Set 2)",
+      "instruction": "Find each possessive pronoun.  Tell what it stands for, and its case.",
+      "items": [
+        "This book is not mine;  it must be his or hers.",
+        "These books are yours, not theirs.",
+        "The boy left his hat, and took mine.",
+        "We love this land of ours.",
+        "You should study your own books, and not borrow hers."
+      ],
+      "answers": [
+        "mine, his, hers — book;  nominative, the predicate",
         "yours, theirs — books;  nominative, the predicate",
         "mine — hat;  objective, object of *took*  (*his* is the possessive case)",
-        "hers — books;  objective, object of *borrow*"
+        "ours — land;  objective, object of *of*",
+        "hers — books;  objective, object of *borrow*  (*your own*, before *books*, is the possessive case + *own*)"
       ]
     },
     {
@@ -574,8 +638,52 @@
         "The Simple Relative Pronouns are who, which, what, and that.",
         "The Compound Relatives:  whoever, whoso, whosoever, whichever, whichsoever, whatever, whatsoever.",
         "Rem. — *That* is a relative when *who*, *which*, or *whom* can be used in its place:  “the man **that** spoke.”",
-        "*As* is a relative after *such*, *many*, and *same*:  “He is such a friend **as** I want.”",
-        "Declension, alike in both numbers:  who, whose, whom  ·  which, whose, which."
+        "*As* is a relative after *such*, *many*, and *same*:  “He is such a friend **as** I want.”"
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "Declension of Who and Which",
+      "columns": [
+        "Case",
+        "Who",
+        "Which"
+      ],
+      "widths": [
+        3.5,
+        3.5,
+        3.5
+      ],
+      "subColumn": false,
+      "rows": [
+        {
+          "label": "Nominative",
+          "cells": [
+            "who",
+            "which"
+          ]
+        },
+        {
+          "label": "Possessive",
+          "cells": [
+            "whose",
+            "whose"
+          ]
+        },
+        {
+          "label": "Objective",
+          "cells": [
+            "whom",
+            "which"
+          ]
+        },
+        {
+          "label": "Number",
+          "cells": [
+            "sing. and pl. alike",
+            "sing. and pl. alike"
+          ]
+        }
       ]
     },
     {
@@ -585,7 +693,7 @@
         "Some relatives not only connect clauses, but also comprise in themselves both antecedent and relative.  These are called Double Relatives.  They may be simple (*what*) or compound (*whoever*).",
         "“I got **what** I desired” = “I got **the thing which** I desired.”",
         "*thing*, the antecedent part, is the object of *got*;  *which*, the relative part, is the object of *desired*.",
-        "One word, two parts, two cases — so a double relative is parsed in its two parts."
+        "One word, two parts, each with its own construction — so a double relative is parsed in its two parts."
       ]
     },
     {
@@ -670,7 +778,7 @@
             [
               "he  (in *whoever*)",
               "personal",
-              "any one",
+              "— (indefinite)",
               "masculine",
               "third",
               "singular",
@@ -688,7 +796,7 @@
               "IX · I"
             ]
           ],
-          "note": "*whoever* = *he who*, or *any one who*."
+          "note": "*whoever* = *he who*, or *any one who*;  by the second, parse *one* as an adjective used as a noun, subject of *will succeed*."
         }
       ]
     },
@@ -757,7 +865,7 @@
               "spoken to",
               "—",
               "second",
-              "singular",
+              "sing. or pl.",
               "nominative — subject of *bought*",
               "IX · I"
             ],
@@ -831,18 +939,18 @@
       "heading": "Practice — The Relative Pronouns",
       "instruction": "Find each relative.  Name its antecedent and its case.",
       "items": [
-        "He that hateth, dissembleth with his lips.",
+        "He that hateth, dissembleth with his lips.  (*hateth* = hates;  *dissembleth* = disguises his thoughts)",
         "This is the child that was lost.",
         "Ask for what you want.",
         "That is the man whose house was burned.",
         "Take such as you need."
       ],
       "answers": [
-        "that — He;  nominative, subject of *hateth*  (*dissembleth* = disguises his thoughts)",
+        "that — He;  nominative, subject of *hateth*",
         "that — child;  nominative, subject of *was lost*",
         "*what* = *that which*:  *that*, objective, object of *for*;  *which* — antecedent *that*;  objective, object of *want*",
         "whose — man;  possessive, limits *house*",
-        "as — such;  objective, object of *need*"
+        "as — such;  objective, object of *need*  (*such*, an adjective used as a noun, is the object of *take*)"
       ]
     },
     {
@@ -892,12 +1000,12 @@
               "not expressed",
               "—",
               "—",
-              "singular",
+              "singular (Rem.)",
               "nominative — the subject",
               "I"
             ]
           ],
-          "note": "Gender and person indeterminate (—).  Rem.:  when no answer is given, the number is taken as singular."
+          "note": "Gender and person indeterminate (—);  by the Rem., the number is taken as singular."
         }
       ]
     },
@@ -937,7 +1045,7 @@
         "Whose horse ran away?",
         "Whom did you call? — Mary.",
         "What did you say?",
-        "What is that? — It is a velocipede.",
+        "What is that? — It is a velocipede.  (*velocipede* = an early bicycle)",
         "Which will you have? — The large one.",
         "Who told you how to parse *what*?"
       ],
@@ -946,7 +1054,7 @@
         "whose — not expressed;  possessive, limits *horse*",
         "whom — Mary;  objective, object of *did call*",
         "what — not expressed;  objective, object of *did say*",
-        "what — velocipede;  nominative, the predicate  (*velocipede* = an early bicycle)",
+        "what — velocipede;  nominative, the predicate",
         "which — one;  objective, object of *will have*",
         "who — not expressed;  nominative, the subject"
       ]
@@ -994,27 +1102,85 @@
     },
     {
       "type": "practice",
-      "heading": "Correct the Sentences — Pronouns",
+      "heading": "Correct the Sentences — Pronouns  (Set 1)",
       "instruction": "Correct each sentence, and name the caution.",
       "items": [
         "Glad you have come.",
-        "It was Johnson saved the drowning man.",
-        "He is a fellow who I do not like.",
-        "Do you know who you are talking to?",
         "He and you are in the same class.",
         "Mr. Kellogg he has bought our farm.",
-        "Many words they darken speech.",
-        "You may have my sled if you will lend me thy skates."
+        "He is a fellow who I do not like.",
+        "I hope you will put money into thy purse.",
+        "It was Johnson saved the drowning man."
       ],
       "answers": [
         "I am glad you have come.  (I)",
-        "It was Johnson who saved the drowning man.  (I)",
-        "He is a fellow whom I do not like.  (II)",
-        "Do you know whom you are talking to?  (II)",
         "You and he are in the same class.  (III)",
         "Mr. Kellogg has bought our farm.  (IV)",
+        "He is a fellow whom I do not like.  (II)",
+        "I hope you will put money into your purse.  (V)",
+        "It was Johnson who saved the drowning man.  (I — *who*, subject of *saved*)"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Correct the Sentences — Pronouns  (Set 2)",
+      "instruction": "Correct each sentence, and name the caution.",
+      "items": [
+        "Do you know who you are talking to?",
+        "After a long tramp, felt very much fatigued.",
+        "Many words they darken speech.",
+        "What say?",
+        "I and you will not whisper.",
+        "If you will go, I will take care of thy farm."
+      ],
+      "answers": [
+        "Do you know whom you are talking to?  (II)",
+        "After a long tramp, I felt very much fatigued.  (I)",
         "Many words darken speech.  (IV)",
-        "… if you will lend me your skates.  (V)"
+        "What do you say?  (I)",
+        "You and I will not whisper.  (III)",
+        "If you will go, I will take care of your farm.  (V)"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Correct the Sentences — Pronouns  (Set 3)",
+      "instruction": "Correct each sentence, and name the caution.",
+      "items": [
+        "’Tis a poor school can’t keep itself half an hour.  (*’Tis* = it is)",
+        "The horse he ran, and the man he yelled “whoa.”",
+        "You may have my sled if you will lend me thy skates.",
+        "Read his poems:  like them very much.  Think them sublime.",
+        "I will tell thee what we have, and which will suit you."
+      ],
+      "answers": [
+        "’Tis a poor school that can’t keep itself half an hour.  (I)",
+        "The horse ran, and the man yelled “whoa.”  (IV)",
+        "… if you will lend me your skates.  (V)",
+        "I read his poems:  I like them very much.  I think them sublime.  (I)",
+        "I will tell you what we have, and what will suit you.  (V — *thee* with *you*;  *what* with *which*)"
+      ]
+    },
+    {
+      "type": "practice",
+      "heading": "Review — Earlier Cautions",
+      "instruction": "Correct each sentence.",
+      "answerInline": true,
+      "items": [
+        "Him and me were in the boat.",
+        "It was me.",
+        "Is that book your’n?",
+        "We and he will stay in at recess.",
+        "The man which you saw is my father.",
+        "Was that your dog who was killed?"
+      ],
+      "answers": [
+        "He and I were in the boat.",
+        "It was I.",
+        "Is that book yours?",
+        "He and we will stay in at recess.",
+        "The man whom you saw is my father.",
+        "Was that your dog which (or that) was killed?"
       ]
     },
     {
@@ -1046,9 +1212,7 @@
         "How are the compound personal pronouns formed?",
         "When pronouns of different persons are used, how should they be arranged?",
         "Name the possessive pronouns.",
-        "What are double relatives?  To what is *whoever* equivalent?",
-        "What is the subsequent of an interrogative pronoun?",
-        "What is false syntax?"
+        "What are double relatives?  To what is *whoever* equivalent?"
       ],
       "answers": [
         "Gender, number, person, and case.",
@@ -1056,9 +1220,24 @@
         "By adding *self* or *selves* to some form of the simple personals.",
         "The second before the third, and the third before the first.",
         "mine, thine, his, hers, ours, yours, theirs.",
-        "Relatives that comprise both antecedent and relative;  *whoever* = *he who*.",
+        "Relatives that comprise both antecedent and relative;  *whoever* = *he who*."
+      ]
+    },
+    {
+      "type": "questions",
+      "items": [
+        "What is the subsequent of an interrogative pronoun?",
+        "What is false syntax?",
+        "Decline *who* and *which*.",
+        "With what must an interrogative pronoun agree?",
+        "To what is *what* equivalent?"
+      ],
+      "answers": [
         "That part of the answer which it represents.",
-        "Any violation of the laws of good usage, in the application of words or the construction of sentences."
+        "Any violation of the laws of good usage, in the application of words or the construction of sentences.",
+        "who, whose, whom;  which, whose, which — alike in both numbers.",
+        "With its subsequent, in gender, person, and number.",
+        "*that which*, or *the thing which*."
       ]
     }
   ]
