@@ -1,7 +1,7 @@
-// Crawlers the site turns away. Every crawled page can wake the Neon database,
-// which bills for every minute it is awake (see CLAUDE.md, "Database cost"), and
-// these bots re-crawl constantly while sending no students. Search engines that
-// do send students (Googlebot, Bingbot, DuckDuckBot…) are deliberately absent.
+// Crawlers the site turns away. Every crawled page is a database read (see
+// CLAUDE.md, "Keep reads cheap anyway"), and these bots re-crawl constantly while
+// sending no students. Search engines that do send students (Googlebot, Bingbot,
+// DuckDuckBot…) are deliberately absent.
 //
 // One list feeds both robots.txt (app/robots.ts, the polite request) and the
 // proxy (proxy.ts, a hard 403 for bots that ignore it or aren't listed there yet).

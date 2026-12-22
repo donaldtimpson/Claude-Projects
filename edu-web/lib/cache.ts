@@ -1,10 +1,10 @@
 import { revalidateTag, unstable_cache } from "next/cache";
 
 // Shared cache for public catalog reads (courses, lectures, notes, problem sets,
-// announcements…). The Neon free plan bills for every minute the database is
-// awake, and it only sleeps after 5 idle minutes — so public pages that query on
-// every visit (students, crawlers) keep it up all day. Cached reads are served
-// from Vercel's data cache instead and never wake the database.
+// announcements…). Public pages that query on every visit (students, crawlers)
+// would keep the database busy all day; cached reads are served from Vercel's
+// data cache instead and never touch it. (Built when Neon billed by awake time;
+// still worth it for speed.)
 //
 // Freshness: any in-app write to a catalog model busts the tag immediately (see
 // the Prisma extension in lib/db.ts). Writes made outside the app (CLI import

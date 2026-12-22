@@ -33,12 +33,14 @@ npx prisma studio    # browser-based DB viewer
 > **Migrations in this Claude Code env:** `migrate dev` needs a TTY, which isn't available here.
 > Hand-write the migration SQL under `prisma/migrations/<timestamp>_<name>/migration.sql` (edit
 > `schema.prisma` to match), then `npx prisma migrate deploy && npx prisma generate`. Local + prod
-> share the one Neon DB, so a migration hits production immediately — make it additive/backward-safe.
+> share the one Supabase DB, so a migration hits production immediately — make it additive/backward-safe.
+> `migrate` connects through `DIRECT_URL` (the session pooler); the app uses `DATABASE_URL` (transaction pooler).
 
 ## Environment Variables (`.env`)
 
 ```
-DATABASE_URL        # Neon PostgreSQL connection string
+DATABASE_URL        # Supabase transaction pooler (port 6543, ?pgbouncer=true) — used by the app
+DIRECT_URL          # Supabase session pooler (port 5432) — used by `prisma migrate` (db.*.supabase.co is IPv6-only)
 YOUTUBE_API_KEY     # Google Cloud — YouTube Data API v3 (READ-ONLY: playlist/video sync)
 YOUTUBE_CHANNEL_ID  # UCxxxxxxxxxxxxxxxxxxxxxxxx (not the handle, the ID)
 ADMIN_PASSWORD      # Password for /admin area
@@ -55,11 +57,11 @@ YOUTUBE_OAUTH_REFRESH_TOKEN
 
 ## Architecture
 
-**Stack:** Next.js (App Router) · Prisma 6 · PostgreSQL (Neon) · Tailwind CSS
+**Stack:** Next.js (App Router) · Prisma 6 · PostgreSQL (Supabase) · Tailwind CSS
 
-> Note: local runtime is **Node 22** (`.nvmrc` = 22, `engines.node` = "22.x"). On **Prisma 6** (6.19.3) as of 2026-07-01. `@prisma/client`, `prisma`, and `@prisma/adapter-neon` must stay on the same 6.x line together; `@neondatabase/serverless` stays `^0.10.4` (still satisfies the v6 adapter). **`driverAdapters` is GA in 6** — no `previewFeatures` flag needed. The v6 Neon adapter takes a **PoolConfig** (`new PrismaNeon({ connectionString })`) and builds the pool itself; v5 took a pre-built `Pool` (see `lib/db.ts`). Scripts that use a bare `new PrismaClient()` (no adapter) still work — the Rust query engine is still the default in 6.
+> Note: local runtime is **Node 22** (`.nvmrc` = 22, `engines.node` = "22.x"). On **Prisma 6** (6.19.3) as of 2026-07-01. `@prisma/client` and `prisma` must stay on the same 6.x line. Since the Dec 2026 move to Supabase there is **no driver adapter**: `lib/db.ts` is a plain `new PrismaClient()` (Rust engine) over the transaction pooler, same as the CLI scripts.
 >
-> Prisma **7** is the current latest but is a scoped migration deferred on purpose: it swaps to the `prisma-client` generator (ESM output + required `output` path) and would rewrite the `@prisma/client` import in ~27 files. Do it on its own and re-run the read-only DB smoke test against the shared Neon DB.
+> Prisma **7** is the current latest but is a scoped migration deferred on purpose: it swaps to the `prisma-client` generator (ESM output + required `output` path) and would rewrite the `@prisma/client` import in ~27 files. Do it on its own and re-run the read-only DB smoke test against the shared DB.
 
 **Database models** (`prisma/schema.prisma`):
 - `Course` — mirrors a YouTube playlist (`youtubePlaylistId` unique key)
@@ -88,14 +90,27 @@ YOUTUBE_OAUTH_REFRESH_TOKEN
 
 **Quiz authoring (admin):** `app/admin/QuizEditor.tsx` is a shared client component used by both the per-video editor (`/admin/courses/[courseId]`) and the playlist test editor (`/admin/test/[courseId]`). It reads the admin password from the cookie to attach to API calls.
 
-## Database cost (Neon free plan)
+## Database (Supabase free plan)
 
-> **Planned:** move to Supabase over winter break 2026 (Dec 18 – ~28). Plan, trade-offs and
-> steps: `DATABASE_MIGRATION.md`.
+Moved from Neon to **Supabase** on 2026-12-22 (project `timpson-lyceum`, ref `xaakeyyyqrqaaokwwuqb`,
+AWS us-east-1). Why and how: `DATABASE_MIGRATION.md`. Supabase's free plan has no awake-hours
+meter; its limits are 500 MB of data (we use ~60 MB) and **pausing after a week without activity**
+(the nightly backup Action, `.github/workflows/db-backup.yml`, touches it daily). No backups on the
+free plan — the nightly Action is our only one.
 
-Neon's free plan allows 100 CU-hours/month and bills for time **awake**; the compute sleeps
-only after 5 idle minutes, so frequent small reads cost as much as heavy ones. Nov 2026 went over
-and the site was down for days. Guard rails:
+- **Data API is off** (Integrations → Data API) and the `anon`/`authenticated` roles have no grants
+  on `public` (incl. default privileges). Prisma connects as `postgres`. Keep both that way: every
+  table lives in `public`, and RLS is off (Advisors will flag it; it only matters for the Data API).
+- **Connections:** `DATABASE_URL` = transaction pooler (6543, `?pgbouncer=true`) for the app;
+  `DIRECT_URL` = session pooler (5432) for `prisma migrate`. The `db.<ref>.supabase.co` direct host
+  is IPv6-only and unreachable from here. Postgres CLI tools: `/opt/homebrew/opt/libpq/bin/` (keg-only).
+- **`pg_trgm`** lives in `public` (search's fuzzy fallback calls `word_similarity` unqualified).
+  `pg_dump --schema=public` does not carry extensions — recreate it by hand after any restore.
+
+### Keep reads cheap anyway
+
+The guard rails below were built when Neon billed by awake time (Nov 2026 went over and the site
+was down for days). They no longer save money, but they keep pages fast and the DB quiet — keep them.
 
 - **Public reads go through the data cache** (`lib/cache.ts`, loaders in `lib/catalog.ts`): home,
   course, lecture, category, map pages, search, leaderboard (5-min timer). Per-viewer data
@@ -106,21 +121,15 @@ and the site was down for days. Guard rails:
   an hour. Add a model to `CATALOG_MODELS` if a cached page starts showing it.
 - **Crawlers:** `lib/bots.ts` is the one block list. `app/robots.ts` asks those bots to stay out
   (and keeps every bot off per-user, query and print pages); `proxy.ts` hard-403s them, since
-  robots.txt is only advisory and new bots aren't on it. Dec 2026: an unlisted `meta-webindexer`
-  plus two uncached pages (problem set, print notes) kept the DB awake ~80% of the time.
+  robots.txt is only advisory and new bots aren't on it.
 - **Vercel Firewall (dashboard, not code):** Bot Protection = **Challenge** and AI Bots = **Deny**,
-  set 2026-12-05. Most of the traffic was bots posing as browsers (the Firewall overview's "unknown
-  bots": ai_scraper, headless_chrome, automated_browser, http_library — ~6K requests/day), which no
-  user-agent list can catch. Verified search engines still pass. A `curl` to the site now gets a
-  429 challenge; that's expected — use a browser, or a Vercel bypass, to test production.
-  Native apps can't solve the challenge, so a custom rule **"Mobile API"** (path starts with
-  `/api/mobile/` → Bypass) lets iOS/Android through; without it the apps fail to load. Any new
-  non-browser client needs the same treatment. Firewall changes are drafts until
-  `vercel firewall publish` (run from `edu-web/`, the linked folder; it asks a human to confirm).
-- **Finding the culprit:** the Hobby plan's `vercel logs` only reaches back 30 min and is unreliable;
-  use the dashboard instead: Observability → **AI Traffic** (bots by name) and **CDN Requests**
-  (by route). Neon's per-hour usage API is paid-only; `pg_stat_activity` shows the last queries.
-- Neon compute is capped at 0.25 CU (set in the Neon console, project TimpsonCourses).
+  set 2026-12-05. A `curl` to the site gets a 429 challenge; that's expected — use a browser, or a
+  Vercel bypass, to test production. Native apps can't solve the challenge, so a custom rule
+  **"Mobile API"** (path starts with `/api/mobile/` → Bypass) lets iOS/Android through; without it
+  the apps fail to load. Any new non-browser client needs the same treatment. Firewall changes are
+  drafts until `vercel firewall publish` (run from `edu-web/`; it asks a human to confirm).
+- **Finding the culprit:** the Hobby plan's `vercel logs` only reaches back 30 min; use the dashboard:
+  Observability → **AI Traffic** (bots by name) and **CDN Requests** (by route).
 
 ## Design system & theming (dark default + light)
 
@@ -155,7 +164,7 @@ Feature-specific routes are also documented in each feature's section below — 
 
 | Route | Purpose |
 |---|---|
-| `/` | Course grid (catalog reads cached — see "Database cost" above) |
+| `/` | Course grid (catalog reads cached — see "Keep reads cheap anyway" above) |
 | `/courses/[courseId]` | Video list, resources, problem sets + playlist test CTA |
 | `/courses/[courseId]/[videoId]` | YouTube embed, video quiz, notes, threaded discussion |
 | `/courses/[courseId]/test` | Full playlist test |
@@ -464,7 +473,7 @@ Geography, plus two **bundled-bank** grammar categories (see "Grammar drills" be
   like `/drills/unit-circle` to a relevant course — the existing course Resources section renders it.
 - **Migration:** `DrillAttempt` was added in `prisma/migrations/20260628000000_add_drill_attempt/`.
   Apply with `npx prisma migrate deploy && npx prisma generate` from `edu-platform/` (no TTY for
-  `migrate dev` here; local + prod share the Neon DB).
+  `migrate dev` here; local + prod share the one DB).
 
 **Hub structure (mirrors iOS `DrillsView`).** With 60+ drills, `/drills` lists **categories**, not
 drills: seven rows that click into `/drills/c/<category>`. Above them sit a client-side search

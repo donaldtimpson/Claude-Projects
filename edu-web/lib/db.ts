@@ -1,5 +1,4 @@
 import { PrismaClient } from "@prisma/client";
-import { PrismaNeon } from "@prisma/adapter-neon";
 import { CATALOG_MODELS, bustCatalog } from "./cache";
 
 const WRITE_OPS = new Set([
@@ -11,11 +10,9 @@ const WRITE_OPS = new Set([
 const globalForPrisma = globalThis as unknown as { prisma: ReturnType<typeof makeClient> };
 
 function makeClient() {
-  // Prisma 6's Neon adapter takes a PoolConfig and manages the pool itself
-  // (in Prisma 5 it took a pre-built @neondatabase/serverless Pool).
-  const adapter = new PrismaNeon({ connectionString: process.env.DATABASE_URL });
+  // Plain Prisma engine over Supabase's transaction pooler (DATABASE_URL, port
+  // 6543, ?pgbouncer=true). Migrations use DIRECT_URL (session pooler, 5432).
   return new PrismaClient({
-    adapter,
     log: process.env.NODE_ENV === "development" ? ["error"] : [],
   }).$extends({
     // Any write to a catalog model expires the cached public pages (lib/cache.ts),

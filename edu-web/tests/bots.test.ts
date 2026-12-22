@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isBlockedBot } from "@/lib/bots";
 
 describe("isBlockedBot", () => {
-  it("blocks Meta's search crawler (the Dec 2026 Neon culprit)", () => {
+  it("blocks Meta's search crawler (the Dec 2026 database-cost culprit)", () => {
     expect(isBlockedBot("meta-webindexer/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)")).toBe(true);
   });
 

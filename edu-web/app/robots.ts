@@ -1,10 +1,10 @@
 import type { MetadataRoute } from "next";
 import { BLOCKED_BOTS } from "@/lib/bots";
 
-// Every crawled page can wake the database, and the Neon free plan bills for the
-// time it is awake. Search engines may index the catalog; AI-training and
-// SEO-tool crawlers (lib/bots.ts) are turned away — here politely, and with a
-// hard 403 in proxy.ts — and nobody crawls the per-user, query, or print pages.
+// Every crawled page is a database read we don't need. Search engines may index
+// the catalog; AI-training and SEO-tool crawlers (lib/bots.ts) are turned away —
+// here politely, and with a hard 403 in proxy.ts — and nobody crawls the
+// per-user, query, or print pages.
 
 export default function robots(): MetadataRoute.Robots {
   return {

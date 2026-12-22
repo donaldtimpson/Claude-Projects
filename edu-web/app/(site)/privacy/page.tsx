@@ -71,7 +71,7 @@ export default function PrivacyPage() {
           <List
             items={[
               ["Vercel", "Hosts the website and the app's API. Standard server logs, which include IP addresses, are kept briefly for operations and abuse prevention."],
-              ["Neon", "Hosts the Postgres database where your account and coursework are stored."],
+              ["Supabase", "Hosts the Postgres database where your account and coursework are stored."],
               ["YouTube (Google)", "Lecture videos are hosted on YouTube and played through YouTube's embedded player inside the app. When you play a lecture, Google receives that playback request and applies its own privacy policy to it. The Lyceum does not send Google your account, email, or coursework."],
             ]}
           />

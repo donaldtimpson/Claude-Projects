@@ -1,0 +1,67 @@
+# Nightly backup of the edu-web (Lyceum) Supabase database.
+#
+# Supabase's free plan keeps no backups, so this is the only one. It also counts
+# as daily activity, which keeps the free project from pausing over a long break.
+#
+# This repo is PUBLIC, and anyone can download a public repo's workflow
+# artifacts, so the dump is encrypted (gpg, AES-256) before upload. The
+# passphrase is the BACKUP_PASSPHRASE secret (also in edu-web/.env). To restore:
+#
+#   gh run download <run-id> -n lyceum-db-<date>       # or from the run's page
+#   gpg --batch --passphrase "$BACKUP_PASSPHRASE" -d lyceum.dump.gpg > lyceum.dump
+#   pg_restore -l lyceum.dump | grep -v ' SCHEMA - public ' > list
+#   pg_restore -d "$TARGET_URL" --no-owner --no-privileges -L list lyceum.dump
+#   psql "$TARGET_URL" -c 'create extension if not exists pg_trgm with schema public'
+#
+# Secrets: SUPABASE_DIRECT_URL (session pooler, port 5432 — runners have no IPv6
+# for the db.*.supabase.co host) and BACKUP_PASSPHRASE.
+name: Database backup
+
+on:
+  schedule:
+    - cron: "17 9 * * *" # 09:17 UTC daily (2–3 am in Arizona)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Install Postgres 17 client
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17
+
+      - name: Dump, check and encrypt
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DIRECT_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          BIN=/usr/lib/postgresql/17/bin
+          $BIN/pg_dump "$DB_URL" -Fc --no-owner --no-privileges --schema=public -f lyceum.dump
+          # A dump that lists no tables (or can't be read back) fails the run.
+          TABLES=$($BIN/pg_restore -l lyceum.dump | grep -c ' TABLE public ' || true)
+          echo "Dumped $TABLES tables, $(du -h lyceum.dump | cut -f1)"
+          test "$TABLES" -ge 30
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" \
+              --symmetric --cipher-algo AES256 -o lyceum.dump.gpg lyceum.dump
+          rm lyceum.dump
+          echo "DATE=$(date -u +%Y-%m-%d)" >> "$GITHUB_ENV"
+
+      - name: Upload encrypted dump
+        uses: actions/upload-artifact@v4
+        with:
+          name: lyceum-db-${{ env.DATE }}
+          path: lyceum.dump.gpg
+          retention-days: 30
+          if-no-files-found: error

@@ -1,12 +1,14 @@
 generator client {
   provider = "prisma-client-js"
-  // driverAdapters went GA in Prisma 6 — no preview flag needed. The Neon
-  // adapter is wired up in lib/db.ts.
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
+  // Supabase: DATABASE_URL = transaction pooler (6543, ?pgbouncer=true) for the
+  // app; DIRECT_URL = session pooler (5432) for `prisma migrate`, which needs a
+  // session connection. See DATABASE_MIGRATION.md.
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model Course {
