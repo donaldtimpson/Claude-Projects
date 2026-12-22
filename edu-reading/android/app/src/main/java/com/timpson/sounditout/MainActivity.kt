@@ -67,7 +67,13 @@ class MainActivity : ComponentActivity() {
         val start: Any = screen?.let { Route.forDebugScreen(it, arg) } ?: Route.Home
 
         setContent {
+            // Type is fixed, whatever the system font size, as on iOS (which pins
+            // Dynamic Type to its default): every word is sized to the card, tile
+            // or game it sits in, and the reader is a small child. A larger setting
+            // only pushed words out of their cards.
+            val sys = androidx.compose.ui.platform.LocalDensity.current
             CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(sys.density, 1f),
                 LocalProgress provides progress,
                 LocalSettings provides app.settings,
                 LocalProfiles provides profiles,

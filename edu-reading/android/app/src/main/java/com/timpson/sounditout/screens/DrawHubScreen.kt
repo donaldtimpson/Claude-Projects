@@ -1,5 +1,6 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.ui.safeArea
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -67,7 +68,7 @@ fun DrawHubScreen() {
 
     Box(Modifier.fillMaxSize()) {
         AppGround()
-        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeArea)) {
             val cols = if (maxWidth > 900.dp) 6 else if (maxWidth > 600.dp) 4 else 3
             LazyVerticalGrid(
                 GridCells.Fixed(cols),

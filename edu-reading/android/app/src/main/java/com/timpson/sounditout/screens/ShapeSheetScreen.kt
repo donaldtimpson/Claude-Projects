@@ -1,5 +1,6 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.ui.safeArea
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,7 +33,7 @@ fun ShapeSheetScreen() {
     val c = ReadingContent.shared
     LazyVerticalGrid(
         columns = GridCells.Adaptive(88.dp),
-        modifier = Modifier.fillMaxSize().background(Skin.live.card).windowInsetsPadding(WindowInsets.safeDrawing),
+        modifier = Modifier.fillMaxSize().background(Skin.live.card).windowInsetsPadding(WindowInsets.safeArea),
         contentPadding = PaddingValues(16.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),

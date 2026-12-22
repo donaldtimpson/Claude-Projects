@@ -2,6 +2,7 @@
 
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.ui.safeArea
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -83,7 +84,7 @@ fun FreeDrawScreen() {
     // The edge-swipe exclusion goes on the canvas: Android honours only 200dp per edge.
     Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
         AppGround()
-        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeArea)) {
             val side = minOf(maxWidth - 32.dp, maxHeight - 12.dp - 42.dp - 130.dp - 52.dp - 4.dp)
             Column(
                 Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),

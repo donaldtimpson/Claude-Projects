@@ -1,5 +1,6 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.ui.safeArea
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -35,7 +36,7 @@ fun StrokeSheetScreen(set: String = "") {
     }
     LazyVerticalGrid(
         GridCells.Fixed(5),
-        Modifier.fillMaxSize().background(Color(0xFFE6E6E6)).windowInsetsPadding(WindowInsets.safeDrawing),
+        Modifier.fillMaxSize().background(Color(0xFFE6E6E6)).windowInsetsPadding(WindowInsets.safeArea),
         contentPadding = PaddingValues(6.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),

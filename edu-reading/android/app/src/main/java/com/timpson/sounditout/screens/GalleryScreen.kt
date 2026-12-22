@@ -1,5 +1,6 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.ui.safeArea
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -74,7 +75,7 @@ fun GalleryScreen() {
     LaunchedEffect(Unit) { store.load(progress.profileID) }
 
     Box(Modifier.fillMaxSize().background(hex(0xEDEFF2))) {
-        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeArea)) {
             val cols = if (maxWidth > 700.dp) 4 else if (maxWidth > 500.dp) 3 else 2
             if (store.drawings.isEmpty()) {
                 Column(

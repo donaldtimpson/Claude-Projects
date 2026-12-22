@@ -1,5 +1,6 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.ui.safeArea
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -69,7 +70,7 @@ fun ProfilePickerScreen() {
         WorldGround()
         Column(
             Modifier.fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .windowInsetsPadding(WindowInsets.safeArea)
                 .verticalScroll(rememberScrollState())
                 .padding(top = 44.dp)
                 .padding(20.dp),
@@ -83,7 +84,7 @@ fun ProfilePickerScreen() {
                 } else AddTile { nav.go(Route.ProfileEditor(null)) }
             }
         }
-        BackChevron(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 10.dp, top = 6.dp))
+        BackChevron(Modifier.windowInsetsPadding(WindowInsets.safeArea).padding(start = 10.dp, top = 6.dp))
     }
 }
 

@@ -1,5 +1,6 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.ui.safeArea
 import androidx.compose.runtime.remember
 
 import androidx.compose.runtime.getValue
@@ -86,7 +87,7 @@ internal fun TitledPage(
 ) {
     Box(Modifier.fillMaxSize()) {
         ground()
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeArea)) {
             // The bar's items centre 22pt below the safe area (a 44pt row); the content
             // starts 54pt down. The back button is iOS 26's 44pt glass disc, 16pt in.
             Box(Modifier.fillMaxWidth().height(54.dp)) {

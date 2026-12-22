@@ -2,6 +2,7 @@
 
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.ui.safeArea
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -184,7 +185,7 @@ fun GuidedDrawScreen(picture: DrawPicture, next: DrawPicture? = null) {
     // a stroke starting near the edge must stay a stroke.
     Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
         AppGround()
-        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeArea)) {
             val compact = maxHeight < 500.dp && maxWidth > maxHeight
             val landSide = minOf(maxHeight - 16.dp, maxWidth - 112.dp - 16.dp - 260.dp)
             // SwiftUI's two spacers share what is left equally (the top one at least 78).
@@ -517,7 +518,9 @@ private fun RoundButton(icon: ImageVector, tint: Color, filled: Boolean, label: 
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = null, tint = if (filled) Color.White else tint,
-            modifier = Modifier.size(if (filled) 40.dp else 28.dp))
+            // Material's PlayArrow sits small in its box (14 of 24); at 52 dp its
+            // triangle matches SF play.fill at 30 pt heavy, as iOS draws it here.
+            modifier = Modifier.size(if (filled && icon == Icons.Rounded.PlayArrow) 52.dp else if (filled) 40.dp else 28.dp))
     }
 }
 

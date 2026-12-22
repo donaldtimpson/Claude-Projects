@@ -1,5 +1,6 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.ui.safeArea
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -150,7 +151,7 @@ fun SoundGameScreen(mode: SoundGameMode, only: List<String>? = null) {
 
     Box(Modifier.fillMaxSize()) {
         DeckGround(accent)
-        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeArea)) {
             val round = m.round
             // Choice pictures sized from the screen: big on a tablet, never lost in space.
             val cols = if (maxOf(round?.choices?.size ?: 2, 2) > 2) 3 else 2
@@ -186,6 +187,6 @@ fun SoundGameScreen(mode: SoundGameMode, only: List<String>? = null) {
                 }
             }
         }
-        BackChevron(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 10.dp, top = 6.dp))
+        BackChevron(Modifier.windowInsetsPadding(WindowInsets.safeArea).padding(start = 10.dp, top = 6.dp))
     }
 }

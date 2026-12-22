@@ -1,5 +1,6 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.ui.safeArea
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.MutableTransitionState
@@ -142,7 +143,7 @@ fun BookReaderScreen(book: ReadingContent.Book) {
 
     Box(Modifier.fillMaxSize()) {
         DeckGround(tint)
-        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeArea)) {
             // Pages scale with the screen: a phone is the baseline, a tablet up to 1.6×.
             val k = minOf(maxOf(minOf(maxWidth.value / 393f, maxHeight.value / 760f), 1f), 1.6f)
             Column(Modifier.fillMaxSize()) {
@@ -189,12 +190,12 @@ fun BookReaderScreen(book: ReadingContent.Book) {
                 Dots(last + 1, dotIndex, tint, Modifier.padding(bottom = 10.dp))
             }
         }
-        BackChevron(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 10.dp, top = 6.dp))
+        BackChevron(Modifier.windowInsetsPadding(WindowInsets.safeArea).padding(start = 10.dp, top = 6.dp))
         if (pager.currentPage < last) {
             Box(
                 Modifier
                     .align(Alignment.BottomEnd)
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .windowInsetsPadding(WindowInsets.safeArea)
                     // In a Play session it sits above the session's skip button, which it overlapped.
                     .padding(end = 20.dp, bottom = if (session == null) 34.dp else 54.dp)
                     .plainButton("Next page") { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } }

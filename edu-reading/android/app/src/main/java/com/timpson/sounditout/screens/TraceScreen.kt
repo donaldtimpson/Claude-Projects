@@ -2,6 +2,7 @@
 
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.ui.safeArea
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -157,7 +158,7 @@ fun TraceScreen(only: List<String>? = null) {
     // The edge-swipe exclusion goes on the tracing card: Android honours only 200dp per edge.
     Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
         AppGround()
-        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeArea)) {
             // Clear of the back chevron and the a/A/1 toggle, which sit at the top.
             Column(
                 // In a Play session, clear of its skip button and dots along the bottom

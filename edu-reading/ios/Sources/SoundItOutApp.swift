@@ -15,6 +15,13 @@ struct SoundItOutApp: App {
                 // The palette is a single fixed light one, chosen for a lit room
                 // with an adult and a child sharing a screen.
                 .preferredColorScheme(.light)
+                // Type is fixed, whatever the system text size. Every word is sized
+                // to the card, tile or game it sits in (a card word fills its
+                // circle, a book line its page), and the reader is a small child, so
+                // a larger setting only pushed words out of their cards: at the
+                // accessibility sizes tile names truncated ("Look and…"). Android
+                // pins its font scale to 1 for the same reason (MainActivity).
+                .dynamicTypeSize(.large)
                 .onAppear {
                     progress.load(profile: profiles.currentID)
                     progress.openedToday()
