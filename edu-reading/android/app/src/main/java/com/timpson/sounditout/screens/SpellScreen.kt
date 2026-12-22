@@ -1,5 +1,6 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.ui.safeArea
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -185,7 +186,7 @@ fun SpellScreen(level: String? = null) {
 
     Box(Modifier.fillMaxSize()) {
         AppGround()
-        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeArea)) {
             // Everything scales with the screen: a phone is the baseline, a tablet up to 1.7×.
             val k = minOf(maxOf(maxWidth.value / 393f, 1f), 1.7f)
             val short = maxHeight < 520.dp          // phone landscape: squeeze vertically
@@ -218,11 +219,11 @@ fun SpellScreen(level: String? = null) {
                 }
             }
         }
-        BackChevron(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 10.dp, top = 6.dp))
+        BackChevron(Modifier.windowInsetsPadding(WindowInsets.safeArea).padding(start = 10.dp, top = 6.dp))
         Box(
             Modifier
                 .align(Alignment.TopEnd)
-                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .windowInsetsPadding(WindowInsets.safeArea)
                 .padding(end = 10.dp, top = 6.dp)
                 .size(42.dp)
                 .glassCircle()

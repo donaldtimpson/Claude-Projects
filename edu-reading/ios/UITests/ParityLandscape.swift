@@ -35,4 +35,10 @@ final class ParityLandscape: XCTestCase {
 
         XCUIDevice.shared.orientation = .portrait
     }
+
+    // Rotate only, then leave it: the Simulator stays on its side, so a capture
+    // script can drive the app in landscape with taps and simctl screenshots.
+    // `-only-testing:SoundItOutUITests/ParityLandscape/testRotateLeft` (or Portrait).
+    func testRotateLeft() { XCUIDevice.shared.orientation = .landscapeLeft; sleep(1) }
+    func testRotatePortrait() { XCUIDevice.shared.orientation = .portrait; sleep(1) }
 }

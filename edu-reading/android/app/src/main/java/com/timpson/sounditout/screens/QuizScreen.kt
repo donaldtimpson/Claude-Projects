@@ -1,5 +1,6 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.ui.safeArea
 import com.timpson.sounditout.core.Dice
 import com.timpson.sounditout.core.dealt
 import com.timpson.sounditout.core.dealtElement
@@ -186,7 +187,7 @@ fun QuizScreen() {
 
     Box(Modifier.fillMaxSize()) {
         DeckGround(accent)
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeArea)) {
             val round = m.round
             // prompt
             Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp), contentAlignment = Alignment.Center) {
@@ -232,7 +233,7 @@ fun QuizScreen() {
                 }
             }
         }
-        BackChevron(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 10.dp, top = 6.dp))
+        BackChevron(Modifier.windowInsetsPadding(WindowInsets.safeArea).padding(start = 10.dp, top = 6.dp))
     }
 }
 

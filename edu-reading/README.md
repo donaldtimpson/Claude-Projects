@@ -443,6 +443,11 @@ Bundled **Andika** (SIL, OFL) is load-bearing, not decoration: single-storey `a`
 and `g` matching how children are taught to write, and `I`/`l`/`1` that can't be
 confused. No system font on iOS has those letterforms.
 
+**Type does not follow the system text size** (Dynamic Type is pinned to its
+default; Android pins its font scale to 1). Every word is sized to the card, tile or
+game it sits in, and the reader is a small child: a larger setting only pushed words
+out of their cards, and at the accessibility sizes tile names truncated ("Look and…").
+
 Vowels are red everywhere. That is a real phonics convention, and holding it across
 all six decks is the strongest visual cue in the app.
 

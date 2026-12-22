@@ -29,7 +29,10 @@ struct MatchView: View {
             let rows = Int(ceil(Double(count) / Double(cols)))
             let spacing: CGFloat = 14
             let availW = geo.size.width - 40
-            let availH = geo.size.height - 40
+            // 60 above and below: the back button sits in the top corner, and on a
+            // phone on its side (no status bar) a board sized to 20 pt margins ran
+            // up under it.
+            let availH = geo.size.height - 120
             let side = max(60, min((availW - CGFloat(cols - 1) * spacing) / CGFloat(cols),
                                    (availH - CGFloat(rows - 1) * spacing) / CGFloat(rows)))
             let grid = Array(repeating: GridItem(.fixed(side), spacing: spacing), count: cols)

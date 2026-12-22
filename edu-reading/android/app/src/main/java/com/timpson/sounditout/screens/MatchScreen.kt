@@ -1,5 +1,6 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.ui.safeArea
 import com.timpson.sounditout.core.Dice
 import com.timpson.sounditout.core.dealt
 import com.timpson.sounditout.core.dealtElement
@@ -137,7 +138,7 @@ fun MatchScreen() {
 
     Box(Modifier.fillMaxSize()) {
         AppGround()
-        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeArea)) {
             // Size the cards to fill the space, so the board grows on a tablet instead
             // of being a short line of small cards up top.
             val count = maxOf(m.cards.size, 2)
@@ -145,7 +146,9 @@ fun MatchScreen() {
             val rows = ceil(count.toDouble() / cols).toInt()
             val spacing = 14f
             val availW = maxWidth.value - 40
-            val availH = maxHeight.value - 40
+            // 60 above and below: the back button sits in the top corner, and on a
+            // phone on its side a board sized to 20 dp margins ran up under it.
+            val availH = maxHeight.value - 120
             val side = maxOf(
                 60f,
                 minOf((availW - (cols - 1) * spacing) / cols, (availH - (rows - 1) * spacing) / rows),
@@ -165,7 +168,7 @@ fun MatchScreen() {
             }
         }
         if (m.won) GameCelebration(accent)
-        BackChevron(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 10.dp, top = 6.dp))
+        BackChevron(Modifier.windowInsetsPadding(WindowInsets.safeArea).padding(start = 10.dp, top = 6.dp))
     }
 }
 

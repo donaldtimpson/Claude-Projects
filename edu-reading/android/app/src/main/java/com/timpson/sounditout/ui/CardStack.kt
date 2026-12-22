@@ -1,5 +1,6 @@
 package com.timpson.sounditout.ui
 
+import com.timpson.sounditout.ui.safeArea
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -523,7 +524,7 @@ fun DeckScreen(
 ) {
     Box(Modifier.fillMaxSize()) {
         DeckGround(accent)
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeArea)) {
             CardStack(
                 count = count, index = index, accent = accent,
                 onTap = { if (count > 0) onTap(index.value % count) },
@@ -534,7 +535,7 @@ fun DeckScreen(
             ) { i -> content(i) }
             Dots(count, index, accent, Modifier.padding(bottom = 10.dp))
         }
-        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeArea)) {
             BackChevron(Modifier.align(Alignment.TopStart).padding(start = 10.dp, top = 6.dp))
             if (ordered != null) {
                 // Mirrors the back button rather than adding a segmented control: one

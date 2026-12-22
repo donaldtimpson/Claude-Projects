@@ -1,5 +1,6 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.ui.safeArea
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -147,7 +148,7 @@ fun LetterSoundScreen(only: List<String>? = null, known: List<String> = emptyLis
 
     Box(Modifier.fillMaxSize()) {
         DeckGround(accent)
-        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeArea)) {
             val wide = maxWidth > 600.dp
             val geoW = maxWidth.value
             val geoH = maxHeight.value
@@ -178,7 +179,7 @@ fun LetterSoundScreen(only: List<String>? = null, known: List<String> = emptyLis
                 }
             }
         }
-        BackChevron(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 10.dp, top = 6.dp))
+        BackChevron(Modifier.windowInsetsPadding(WindowInsets.safeArea).padding(start = 10.dp, top = 6.dp))
     }
 }
 

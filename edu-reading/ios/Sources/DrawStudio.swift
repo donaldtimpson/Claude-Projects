@@ -1126,18 +1126,27 @@ enum ColourTools {
                 }
                 .frame(height: 60)
                 HStack(spacing: 10) {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(allStickers, id: \.emoji) { s in
-                                Button { add(s) } label: {
-                                    Text(s.emoji).font(.system(size: 30)).frame(width: 50, height: 50)
-                                        .background(Skin.live.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    // The strip shows whole stickers only (each is 50 + 8 spacing, plus
+                    // 4 + 4 padding = 58 a sticker): a sliver of the next one at the
+                    // edge read as a rendering slip, and how big the sliver was
+                    // depended on the phone's width. The rest are a swipe away.
+                    GeometryReader { g in
+                        let n = max(1, Int(g.size.width / 58))
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(allStickers, id: \.emoji) { s in
+                                    Button { add(s) } label: {
+                                        Text(s.emoji).font(.system(size: 30)).frame(width: 50, height: 50)
+                                            .background(Skin.live.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                    }
+                                    .buttonStyle(.plain)
                                 }
-                                .buttonStyle(.plain)
                             }
+                            .padding(.horizontal, 4)
                         }
-                        .padding(.horizontal, 4)
+                        .frame(width: CGFloat(n) * 58)
                     }
+                    .frame(height: 50)
                     Button { undo() } label: {
                         Image(systemName: "arrow.uturn.backward").font(.system(size: 20, weight: .bold))
                             .foregroundStyle(Skin.live.cardInk).frame(width: 52, height: 52)

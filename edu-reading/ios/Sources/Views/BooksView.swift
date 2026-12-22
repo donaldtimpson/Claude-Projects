@@ -228,7 +228,8 @@ struct BookReader: View {
 
 private extension View {
     func card() -> some View {
-        self.frame(maxWidth: .infinity, maxHeight: .infinity)
+        FitPage { self }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Skin.live.card)
             .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
             .shadow(color: .black.opacity(0.08), radius: 8, y: 4)
@@ -288,3 +289,38 @@ struct FlowLayout: Layout {
         return rows
     }
 }
+
+/// The page at its own layout when it fits the card. When it is taller than the card
+/// (an iPhone on its side: a 150pt picture and a 40pt title don't fit in ~280pt), it
+/// is laid out at its natural height and shrunk to fit, from the top, rather than
+/// pushing the card off the top of the screen. Android's FitPage does the same.
+private struct FitPage<Content: View>: View {
+    @ViewBuilder let content: Content
+    @State private var natural: CGFloat = 0
+
+    var body: some View {
+        GeometryReader { g in
+            let s = natural > g.size.height + 0.5 && natural > 0 ? g.size.height / natural : 1
+            ZStack(alignment: .top) {
+                // Measured, never seen: the page's natural height at this width.
+                content.fixedSize(horizontal: false, vertical: true)
+                    .frame(width: g.size.width)
+                    .background(GeometryReader { p in
+                        Color.clear
+                            .onAppear { natural = p.size.height }
+                            .onChange(of: p.size.height) { _, h in natural = h }
+                    })
+                    .hidden()
+                if s < 1 {
+                    content.fixedSize(horizontal: false, vertical: true)
+                        .frame(width: g.size.width)
+                        .scaleEffect(s, anchor: .top)
+                        .frame(width: g.size.width, height: g.size.height, alignment: .top)
+                } else {
+                    content.frame(width: g.size.width, height: g.size.height)
+                }
+            }
+        }
+    }
+}
+

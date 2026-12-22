@@ -1,5 +1,6 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.ui.safeArea
 import com.timpson.sounditout.core.Dice
 import com.timpson.sounditout.core.dealt
 import com.timpson.sounditout.core.dealtElement
@@ -166,7 +167,7 @@ fun SessionScreen() {
             }
         }
 
-        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeArea)) {
             // Decks and books carry their own dots; two rows stacked read as noise.
             val ownDots = m.at < m.plan.size && !m.showingNext && m.plan[m.at].hasOwnDots
             if (!m.finished && !ownDots) {
@@ -283,7 +284,7 @@ private fun StickerReward(done: () -> Unit) {
     // pick a sticker, then Home. System back mustn't drop the reward.
     BackHandler { if (chosen != null) done() }
 
-    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeArea)) {
         Column(
             Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,

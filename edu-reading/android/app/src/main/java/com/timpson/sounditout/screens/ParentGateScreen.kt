@@ -150,6 +150,16 @@ private fun AdultView() {
     }
     fun micGranted() =
         ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+    // iOS's permission alert carries the app's own reason (NSMicrophoneUsageDescription).
+    // Android's system dialog has no room for one, so the same words come first, here.
+    var explainMic by remember { mutableStateOf(false) }
+    if (explainMic) AppAlert(
+        title = "\u201cSound It Out\u201d would like to use the microphone",
+        message = MIC_REASON,
+        cancel = AlertButton("Not Now") { explainMic = false },
+        confirm = AlertButton("Continue") { explainMic = false; askMic.launch(Manifest.permission.RECORD_AUDIO) },
+        onDismiss = { explainMic = false },
+    )
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
@@ -171,7 +181,7 @@ private fun AdultView() {
         AdultSection("SETTINGS") {
             // Only offered where speech can be recognised on the phone itself.
             if (Listener.isSupported(context)) TintedToggle(settings.listenForVoice, { want ->
-                if (want && !micGranted()) askMic.launch(Manifest.permission.RECORD_AUDIO)
+                if (want && !micGranted()) explainMic = true
                 else { settings.listenForVoice = want; settings.save() }
             }) {
                 ToggleLabel(
@@ -469,3 +479,6 @@ private fun Dot(on: Boolean, secure: Boolean) {
     )
 }
 
+/** The iOS NSMicrophoneUsageDescription, word for word (ios/Info.plist). */
+private const val MIC_REASON =
+    "So your child can read a word out loud and the app can cheer when they get it. Recording happens on this device only and is never saved or sent anywhere."

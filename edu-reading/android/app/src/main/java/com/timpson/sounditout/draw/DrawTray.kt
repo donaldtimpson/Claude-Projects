@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -163,17 +164,22 @@ internal fun ColourTray(
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Row(
-                Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                for (s in ColourTools.allStickers(stickers)) {
-                    Box(
-                        Modifier.size(50.dp)
-                            .background(Skin.live.card, RoundedCornerShape(14.dp))
-                            .plainButton(s.emoji) { ColourTools.add(s, state, get, set, fx) },
-                        contentAlignment = Alignment.Center,
-                    ) { Text(s.emoji, style = systemSize(30f)) }
+            // Whole stickers only (50 + 8 spacing, plus 4 + 4 padding = 58 each), as on
+            // iOS: a sliver of the next one at the edge read as a rendering slip.
+            BoxWithConstraints(Modifier.weight(1f)) {
+                val n = maxOf(1, (maxWidth / 58.dp).toInt())
+                Row(
+                    Modifier.width(58.dp * n).horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    for (s in ColourTools.allStickers(stickers)) {
+                        Box(
+                            Modifier.size(50.dp)
+                                .background(Skin.live.card, RoundedCornerShape(14.dp))
+                                .plainButton(s.emoji) { ColourTools.add(s, state, get, set, fx) },
+                            contentAlignment = Alignment.Center,
+                        ) { Text(s.emoji, style = systemSize(30f)) }
+                    }
                 }
             }
             val canUndo = state.history.isNotEmpty()

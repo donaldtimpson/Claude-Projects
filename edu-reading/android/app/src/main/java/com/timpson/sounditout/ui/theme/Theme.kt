@@ -166,6 +166,15 @@ fun InkText(
     maxLines: Int = Int.MAX_VALUE,
 ) {
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    // iOS never leaves one word alone on the last line of a wrapped sentence: it
+    // takes the previous line's last word down with it ("Get the / red pen.", not
+    // "Get the red / pen."). Same here: after a layout that ends in an orphan, the
+    // space before the previous line's last word becomes a line break. A space and
+    // a newline are one character each, so the underline offsets still hold.
+    var unbroken by remember(text, style) { mutableStateOf(-1 to -1) }   // (break index, width it was for)
+    val shown = if (unbroken.first >= 0) AnnotatedString.Builder().apply {
+        append(text.subSequence(0, unbroken.first)); append("\n"); append(text.subSequence(unbroken.first + 1, text.length))
+    }.toAnnotatedString() else text
     val m = if (underlines.isEmpty()) modifier else modifier.drawBehind {
         val l = layout ?: return@drawBehind
         val thickness = (style.fontSize.value / 14f).coerceAtLeast(1f) * density
@@ -182,7 +191,25 @@ fun InkText(
             }
         }
     }
-    Text(text, style = style, modifier = m, onTextLayout = { layout = it }, textAlign = textAlign, maxLines = maxLines)
+    Text(shown, style = style, modifier = m, onTextLayout = { l ->
+        layout = l
+        val width = l.layoutInput.constraints.maxWidth
+        if (unbroken.first >= 0 && unbroken.second != width) { unbroken = -1 to -1; return@Text }
+        if (unbroken.first < 0 && maxLines == Int.MAX_VALUE) orphanBreak(l)?.let { unbroken = it to width }
+    }, textAlign = textAlign, maxLines = maxLines)
+}
+
+/** Where to break so the last line isn't a single word, or null when it isn't. */
+private fun orphanBreak(l: TextLayoutResult): Int? {
+    val n = l.lineCount
+    if (n < 2) return null
+    val t = l.layoutInput.text.text
+    val last = t.substring(l.getLineStart(n - 1), l.getLineEnd(n - 1)).trim()
+    if (last.isEmpty() || last.contains(' ') || '\n' in t) return null
+    val prevStart = l.getLineStart(n - 2)
+    val prev = t.substring(prevStart, l.getLineEnd(n - 2)).trimEnd()
+    val i = prev.lastIndexOf(' ')
+    return if (i > 0) prevStart + i else null
 }
 
 /** Builds a word with its vowels in red. Used by every deck. */

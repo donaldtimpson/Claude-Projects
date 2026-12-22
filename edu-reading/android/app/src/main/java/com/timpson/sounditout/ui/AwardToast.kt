@@ -1,5 +1,6 @@
 package com.timpson.sounditout.ui
 
+import com.timpson.sounditout.ui.safeArea
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -95,7 +96,7 @@ fun AwardToastHost(content: @Composable () -> Unit) {
         AnimatedVisibility(
             visible = visible,
             modifier = Modifier.align(Alignment.TopCenter)
-                .windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 6.dp),
+                .windowInsetsPadding(WindowInsets.safeArea).padding(top = 6.dp),
             // .transition(.move(edge: .top).combined(with: .opacity)) both ways: in on
             // .spring(response: 0.4, dampingFraction: 0.7), out on .easeOut(0.3).
             enter = slideInVertically(swiftUISpring(0.4, 0.7)) { -it } + fadeIn(swiftUISpring(0.4, 0.7)),
