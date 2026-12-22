@@ -14,6 +14,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -760,6 +762,7 @@ private fun BridgeBanner(model: BridgeModel) {
                 }
             }
         }
+        Spacer(Modifier.width(0.dp))   // iOS's Spacer(minLength: 0): one more spaced gap
         if (showSpeaker) LibrarySpeakerButton(size = 46f) { model.say() }
     }
 }

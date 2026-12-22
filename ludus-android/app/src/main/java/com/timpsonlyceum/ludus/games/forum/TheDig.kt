@@ -503,6 +503,7 @@ private fun DigSurface(
                     Spacer(Modifier.weight(1f))
                 }
             }
+            Spacer(Modifier.width(0.dp))   // iOS's Spacer(minLength: 0): one more 6-pt gap
         }
     }
 }
@@ -530,6 +531,7 @@ private fun DigCaption(model: DigModel) {
                     LuText(model.line, luFont(17f, Heavy), colorHex(if (model.good) Lu.inkDark else 0x9a3a1a), maxLines = 2, minimumScaleFactor = 0.7f)
                     if (model.sub.isNotEmpty()) LuText(model.sub, luFont(13f, FontWeight.Bold), colorHex(0x6a5a48), maxLines = 2, minimumScaleFactor = 0.7f)
                 }
+                Spacer(Modifier.width(0.dp))   // iOS's Spacer(minLength: 0): one more spaced gap
                 LibrarySpeakerButton(size = 34f) {
                     LibraryVoice.say(model.current?.let { "${it.name}. Deeper is older." } ?: model.line)
                 }

@@ -107,8 +107,10 @@ private fun variable(res: Int, weights: List<Int>, bump: Int, vararg extra: Font
 // Matched against iOS screenshots: SF Rounded sets a little bigger and heavier than Nunito at the
 // same size and weight (taller x-height), New York wider than Source Serif. The stand-ins are
 // tuned to take the same room and colour on the page.
-private const val roundedScale = 1.03f
-private const val serifScale = 1.04f
+internal const val ROUNDED_SCALE = 1.03f
+private const val roundedScale = ROUNDED_SCALE
+internal const val SERIF_SCALE = 1.04f
+private const val serifScale = SERIF_SCALE
 // …except at Black (900), where New York and Source Serif already take the same room: measured on
 // iOS captures, "Where's Leo? Tap his helmet!" (22) is 335 pt wide on iOS and 334.8 in Source
 // Serif Black at 1.00; "Silver laurel!" (32) 215 × 24.7 pt on iOS vs 221 × 25.5 at 1.04. At 1.04 the

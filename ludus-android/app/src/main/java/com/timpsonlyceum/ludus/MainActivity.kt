@@ -40,6 +40,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             // A new player = a fresh tree, so every screen re-reads that player's save.
             key(LudusProfiles.currentID, LudusProfiles.session) { LudusRoot() }
+            if (LudusDebug.has("LUDUS_FONTPROBE")) com.timpsonlyceum.ludus.core.FontProbe()
         }
     }
 

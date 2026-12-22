@@ -125,7 +125,7 @@ fun DrawScope.drawTextPt(
     anchor: Offset = Offset(0.5f, 0.5f),
     alpha: Float = 1f,
 ): Size {
-    val r = measurer.measure(text, style, density = Density(1f, 1f))
+    val r = measurer.measure(iosGlyphs(text, style), style, density = Density(1f, 1f))
     val w = r.size.width.toFloat()
     val h = r.size.height.toFloat()
     val tl = Offset(at.x - w * anchor.x, at.y - h * anchor.y)
@@ -151,7 +151,7 @@ private fun fadedTextBitmap(measurer: androidx.compose.ui.text.TextMeasurer, tex
                             style: androidx.compose.ui.text.TextStyle, k: Float): ImageBitmap {
     val key = Triple(text, style, k)
     fadedText[key]?.let { return it }
-    val r = measurer.measure(text, style, density = Density(k, 1f))
+    val r = measurer.measure(iosGlyphs(text, style), style, density = Density(k, 1f))
     val bmp = ImageBitmap(maxOf(1, r.size.width), maxOf(1, r.size.height))
     CanvasDrawScope().draw(Density(k, 1f), androidx.compose.ui.unit.LayoutDirection.Ltr, GCanvas(bmp),
         Size(r.size.width.toFloat(), r.size.height.toFloat())) { drawText(r) }
@@ -161,7 +161,7 @@ private fun fadedTextBitmap(measurer: androidx.compose.ui.text.TextMeasurer, tex
 
 /** Measures text in points (see [drawTextPt]). */
 fun measureTextPt(measurer: androidx.compose.ui.text.TextMeasurer, text: String, style: androidx.compose.ui.text.TextStyle): Size {
-    val r = measurer.measure(text, style, density = Density(1f, 1f))
+    val r = measurer.measure(iosGlyphs(text, style), style, density = Density(1f, 1f))
     return Size(r.size.width.toFloat(), r.size.height.toFloat())
 }
 

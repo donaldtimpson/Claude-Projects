@@ -632,6 +632,7 @@ private fun CWHeader(model: CaesarWheelModel) {
             }
             LuText(sub, luFont(13f, FontWeight.Bold), colorHex(0x6a5a48), maxLines = 2, minimumScaleFactor = 0.7f)
         }
+        Spacer(Modifier.width(4.dp))   // iOS's Spacer(minLength: 4) in the spaced HStack
         if (p.told) {
             Column(
                 Modifier

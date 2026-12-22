@@ -684,6 +684,7 @@ private fun APRibbon(m: AgrippaModel) {
             val title = if (b.title.isEmpty()) " " else (if (b.continentBoard) "The World" else b.title.take(1).uppercase() + b.title.drop(1))
             LuText(title, luSerif(26f, FontWeight.Black), colorHex(lhInk), maxLines = 1, minimumScaleFactor = 0.7f)
         }
+        Spacer(Modifier.width(0.dp))   // iOS's Spacer(minLength: 0): one more spaced gap
         Box(Modifier.widthIn(max = 150.dp), contentAlignment = Alignment.CenterEnd) {
             LHText(m.note ?: hint, luFont(13f, Heavy), colorHex(lhInk), maxLines = 3, minimumScaleFactor = 0.75f, align = TextAlign.End)
         }

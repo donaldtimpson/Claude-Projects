@@ -27,6 +27,7 @@ private enum DebugOnce { nonisolated(unsafe) static var album = false }
 struct LudusApp: App {
     init() {
         luRegisterFonts()
+        LibraryVoice.warm()                 // the speech voice, looked up off the main thread
         _ = LudusProfiles.shared            // picks the player's save before any screen reads it
         GrownUpPIN.honourSettingsReset()    // Settings → Ludus → "Reset prizes PIN"
         #if DEBUG
@@ -35,6 +36,18 @@ struct LudusApp: App {
         Album.migrateAll()                  // once per player: the Villa becomes the Album (economy v2)
         // The game-over card's goal: what the child is saving for, as a picture and a fill bar.
         ArcadeHooks.goalView = { _ in AnyView(EconomyGoalView()) }
+        #if DEBUG
+        // LUDUS_STALL=id,id,id stocks the stall with exactly these cards and LUDUS_GOAL=<card id |
+        // prize:id> sets the saving goal (as on Android), so side-by-side captures show the same row.
+        let denv = ProcessInfo.processInfo.environment
+        if let ids = denv["LUDUS_STALL"] {
+            var s = Album.load()
+            s.stall = ids.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+            s.stallRun = Album.runs
+            Album.store(s)
+        }
+        if let g = denv["LUDUS_GOAL"] { var s = Album.load(); s.goal = g; Album.store(s) }
+        #endif
         #if DEBUG
         if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { AlbumCheck.run(); Sfx.selfCheck(); ArcadePraise.selfCheck() }
         #endif

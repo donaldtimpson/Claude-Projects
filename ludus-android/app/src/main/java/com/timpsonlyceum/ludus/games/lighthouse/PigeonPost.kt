@@ -3,6 +3,7 @@ package com.timpsonlyceum.ludus.games.lighthouse
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -690,6 +691,7 @@ private fun PPLetterCard(m: PigeonModel) {
                         LuText(t.hint, luFont(13f, FontWeight.Bold), colorHex(lhInkSoft), maxLines = 2, minimumScaleFactor = 0.7f)
                     }
                 }
+                Spacer(Modifier.width(0.dp))   // iOS's Spacer(minLength: 0): one more spaced gap
                 LibrarySpeakerButton(size = 44f) { LibraryVoice.say(t.spoken) }
             }
             if (m.perQ > 0 && m.stage == PigeonModel.Stage.waiting) {

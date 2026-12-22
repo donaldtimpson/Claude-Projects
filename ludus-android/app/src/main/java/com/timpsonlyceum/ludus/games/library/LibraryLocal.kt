@@ -1,5 +1,7 @@
 package com.timpsonlyceum.ludus.games.library
 
+import com.timpsonlyceum.ludus.core.iosLineBreak
+
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
@@ -61,7 +63,7 @@ internal fun LibRich(
     minimumScaleFactor: Float = 1f,
     align: TextAlign = TextAlign.Start,
 ) {
-    val st = style.copy(textAlign = align)
+    val st = style.copy(textAlign = align).iosLineBreak()   // greedy, as iOS
     val measurer = rememberTextMeasurer(cacheSize = 8)
     val holder = remember { mutableStateOf<Pair<TextLayoutResult, Float>?>(null, referentialEqualityPolicy()) }
     Layout(

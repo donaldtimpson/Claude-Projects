@@ -9,6 +9,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -753,6 +754,7 @@ private fun CRHerald(model: CircusModel, modifier: Modifier) {
                 q.gloss?.let { LuText(it, luFont(13f, Heavy), colorHex(0x6a4a8a), maxLines = 1, minimumScaleFactor = 0.7f) }
             }
         }
+        Spacer(Modifier.width(0.dp))   // iOS's Spacer(minLength: 0): one more spaced gap
         if (model.stage == CircusModel.Stage.asking || model.stage == CircusModel.Stage.charging) {
             LibrarySpeakerButton(size = 40f) { LibraryVoice.say(model.q.say) }
         }

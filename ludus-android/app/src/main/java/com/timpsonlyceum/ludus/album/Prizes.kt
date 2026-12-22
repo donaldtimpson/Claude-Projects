@@ -385,6 +385,7 @@ private fun PrizeHall(book: PrizeBook) {
                         ) {
                             LuText(c.emoji, sysFont(w * 0.06f))
                             LuText(c.name, luGaramond(w * 0.045f, semibold = true), Fr.ink, Modifier.weight(1f), maxLines = 1, minimumScaleFactor = 0.6f)
+                            Spacer(Modifier.width(0.dp))   // iOS Spacer(minLength: 0): one more spaced gap
                             c.playerName?.let { LuText(it, luCinzel(w * 0.032f, bold = true), Fr.frame, maxLines = 1) }
                         }
                     }
@@ -415,6 +416,7 @@ private fun PrizeRow(p: FamilyPrize, book: PrizeBook, album: AlbumBook, wanting:
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             LuText(p.emoji, sysFont(34f))
             LuText(p.name, luCinzel(15f, bold = true), Fr.ink, Modifier.weight(1f), maxLines = 2, minimumScaleFactor = 0.8f)
+            Spacer(Modifier.width(4.dp))   // iOS Spacer(minLength: 4) in the spaced HStack
             HoldToAct(enabled = afford, onTap = {
                 if (afford) {
                     AlbumVoice.say("${p.name}. ${p.coinWords}. Hold the price tag to claim it.")

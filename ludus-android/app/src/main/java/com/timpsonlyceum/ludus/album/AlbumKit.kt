@@ -317,6 +317,7 @@ fun AlbumHeader(
             LuText(title.uppercase(), luCinzel(22f, bold = true).tracking(1.2f), Fr.parchment, maxLines = 1, minimumScaleFactor = 0.6f)
             if (subtitle != null) LuText(subtitle, luGaramond(14f, semibold = true), Fr.gold, maxLines = 1)
         }
+        Spacer(Modifier.width(4.dp))   // iOS's Spacer(minLength: 4) in the spaced HStack
         if (silver != null) Purse("CoinSilver", silver)
         if (gold != null) Purse("CoinGold", gold)
     }
@@ -538,6 +539,7 @@ private fun GiftPanel(c: AlbumCard, count: Int, open: () -> Unit) {
                 Symbol("chevron.right", 11f, colorHex(Lu.gold), weight = Heavy)
             }
         }
+        Spacer(Modifier.width(0.dp))   // iOS's Spacer(minLength: 0): one more spaced gap
     }
 }
 

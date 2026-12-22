@@ -271,6 +271,7 @@ private fun Waiting(book: AlbumBook, recall: (RecallRequest) -> Unit) {
                 luCinzel(14f, bold = true), Fr.ink)
             LuText("Tap to answer its question", luGaramond(14f, semibold = true), Fr.ink.opacity(0.7f))
         }
+        Spacer(Modifier.width(0.dp))   // iOS's Spacer(minLength: 0): one more spaced gap
         Symbol("chevron.right", 15f, Fr.frame, weight = FontWeight.Bold)
     }
 }
@@ -298,6 +299,7 @@ private fun Polish(book: AlbumBook, recall: (RecallRequest) -> Unit) {
             LuText("Polish ${min(5, dull.size)} card${if (dull.size == 1) "" else "s"}", luCinzel(15f, bold = true), Fr.parchment)
             LuText("Some gold has gone dull. One right answer makes it shine — 2 silver each.", luGaramond(13f, semibold = true), Fr.parchment.opacity(0.8f))
         }
+        Spacer(Modifier.width(0.dp))   // iOS's Spacer(minLength: 0): one more spaced gap
     }
 }
 

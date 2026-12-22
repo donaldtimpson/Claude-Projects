@@ -894,6 +894,7 @@ private fun BKRecipeCard(model: BakeryModel, modifier: Modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             LuText("${model.recipe.emoji} ${model.recipe.name.uppercase()}", luFont(14f, Heavy).tracking(1.2f), colorHex(0x8a5a2e),
                 maxLines = 1, minimumScaleFactor = 0.7f, modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(2.dp))   // iOS's Spacer(minLength: 2) in the spaced HStack
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 for (i in 0 until model.stepCount) {
                     val done = i < model.doneIngs.size

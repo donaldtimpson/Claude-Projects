@@ -160,7 +160,8 @@ fun TabulariumView(onClose: () -> Unit) {
                     }
                 }
                 Column(Modifier.width((w - 360 - 3 * 28).dp).verticalScroll(rememberScrollState())) {
-                    Box(Modifier.heightIn(min = (h - 24).dp)) { Wall(columns = 2, wide = true, emblem = 54f) }
+                    // SwiftUI's .frame(minHeight:) centres the wall in the column when it is shorter.
+                    Box(Modifier.heightIn(min = (h - 24).dp), contentAlignment = Alignment.Center) { Wall(columns = 2, wide = true, emblem = 54f) }
                 }
             }
         } else {
@@ -238,6 +239,7 @@ private fun RelaxedButton(wide: Boolean) {
             LuText(if (relaxed) "On — more time in timed games" else "Off — normal speed", luGaramond(if (wide) 17f else 15f, semibold = true),
                 Tb.gold, maxLines = 1, minimumScaleFactor = 0.8f)
         }
+        Spacer(Modifier.width(6.dp))   // iOS's Spacer(minLength: 6) in the spaced HStack
         // A switch picture: the knob sits right and gilds when it's on.
         Box(Modifier.size(46.dp, 26.dp).drawBehind {
             val k = density
@@ -481,6 +483,7 @@ private fun Wall(columns: Int, wide: Boolean, emblem: Float) {
         Row(Modifier.padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             LuText("THE LAUREL WALL", luCinzel(if (wide) 21f else 18f).tracking(1.5f), Tb.parchment, Modifier.weight(1f),
                 maxLines = 1, minimumScaleFactor = 0.8f)
+            Spacer(Modifier.width(4.dp))   // iOS's Spacer(minLength: 4) in the spaced HStack
             for (m in listOf(Medal.bronze, Medal.silver, Medal.gold)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Spacer(Modifier.size(11.dp).drawBehind {
@@ -521,6 +524,7 @@ private fun WorldPlaque(world: LudusWorld, emblem: Float) {
                 LuText(place.name, luCinzel(17f), Tb.ink, maxLines = 1, minimumScaleFactor = 0.75f)
                 LuText(world.subject.uppercase(), luCinzel(13f, bold = true).tracking(0.8f), waxInk(place.wax, 25.0), maxLines = 1, minimumScaleFactor = 0.7f)
             }
+            Spacer(Modifier.width(2.dp))   // iOS's Spacer(minLength: 2) in the spaced HStack
             if (left == 0) {
                 Symbol("crown.fill", 18f, Tb.metal(Medal.gold), weight = FontWeight.Bold)
             } else {
