@@ -1,4 +1,34 @@
-# Plan: move the database from Neon to Supabase (winter break 2026)
+# Move the database from Neon to Supabase (winter break 2026)
+
+## Status: DONE 2026-12-22 (production on Supabase since ~19:05 UTC)
+
+- Supabase project `timpson-lyceum` (ref `xaakeyyyqrqaaokwwuqb`), AWS us-east-1, free plan.
+  Data API off; `anon`/`authenticated` have no grants on `public` (default privileges revoked too).
+- Final copy 18:50 UTC: 35 tables / 12,342 rows / 83 indexes matched Neon; no writes reached Neon
+  between the copy and the deploy (counts and timestamps checked afterwards).
+- Vercel `DATABASE_URL` (transaction pooler) + `DIRECT_URL` (session pooler) set for Production and
+  Development. A probe account created through the live app landed in Supabase, not Neon.
+- Nightly encrypted backup: `.github/workflows/db-backup.yml` (first run verified: decrypts, 35
+  tables, user count matches). Restore steps are in the workflow's header comment.
+- **Rollback** (until Neon is retired): set Vercel `DATABASE_URL` back to `NEON_DATABASE_URL` from
+  `edu-web/.env` (and `DIRECT_URL` to the same), redeploy. Writes made on Supabase since the switch
+  would need copying back.
+- **Still to do:** retire the Neon project (TimpsonCourses, `withered-bird-72032326`) after ~2027-01-05,
+  then drop `NEON_DATABASE_URL` from `.env` and the `neon-postgres` agent skills.
+
+Lessons from the day:
+- The `db.<ref>.supabase.co` direct host is IPv6-only; use the **session pooler** (5432) for dumps
+  and `prisma migrate`.
+- `pg_dump --schema=public` emits `CREATE SCHEMA public` (filter it from the restore list) and leaves
+  out extensions: `pg_trgm` must be created by hand (`with schema public`).
+- Run `analyze` after a restore, or the first queries plan badly.
+- A Vercel build can fail fetching Google Fonts (`next/font/google queries have exactly one entry`);
+  it's transient — `vercel redeploy`.
+
+---
+
+*The original plan follows, kept for reference.*
+
 
 **Decided 2026-12-06. Do it during winter break: starts Dec 18, finish before ~Dec 28.**
 
