@@ -1,5 +1,8 @@
 package com.timpsonlyceum.ludus.games.colosseum
 
+import com.timpsonlyceum.ludus.core.LudusDice
+import com.timpsonlyceum.ludus.core.dicePick
+import com.timpsonlyceum.ludus.core.diceShuffled
 import com.timpsonlyceum.ludus.core.fadeLayer
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -129,14 +132,14 @@ private val mColourWords = listOf("red", "blue", "yellow", "green", "black")
 private val mPlainShapes = listOf(0, 1, 3, 5)        // never turned (a star stays upright)
 private val mTurnShapes = listOf(2, 4, 7)            // lopsided: turning — and mirroring — shows
 
-private fun mRandom(shapes: List<Int> = mPlainShapes): MTile = MTile(shapes.random(), Random.nextInt(0, mColours.size))
+private fun mRandom(shapes: List<Int> = mPlainShapes): MTile = MTile(shapes.dicePick()!!, LudusDice.int((0) until (mColours.size)))
 
 /** A lopsided tile in a random pose (a triangle only on its side, so a mirror moves it). */
 private fun mLopsided(colour: Int? = null): MTile {
-    val s = mTurnShapes.random()
-    var t = MTile(s, colour ?: Random.nextInt(0, mColours.size))
-    t = t.copy(rot = if (s == 2) listOf(1, 3).random() else Random.nextInt(0, 4))
-    if (s == 7) t = t.copy(flip = Random.nextBoolean())
+    val s = mTurnShapes.dicePick()!!
+    var t = MTile(s, colour ?: LudusDice.int((0) until (mColours.size)))
+    t = t.copy(rot = if (s == 2) listOf(1, 3).dicePick()!! else LudusDice.int((0) until (4)))
+    if (s == 7) t = t.copy(flip = LudusDice.coin())
     return t
 }
 
@@ -321,24 +324,24 @@ private fun mCheck(p: MPuzzle): Boolean {
 // MARK: Pattern makers
 
 private fun mDistinct(n: Int, shapes: Boolean): List<MTile> {
-    val cs = mColours.indices.shuffled()
-    val ss = mPlainShapes.shuffled()
+    val cs = mColours.indices.diceShuffled()
+    val ss = mPlainShapes.diceShuffled()
     val one = ss[0]
     return (0 until n).map { i -> MTile(if (shapes) ss[i % ss.size] else one, cs[i % cs.size]) }
 }
 
-private fun rIn(a: Int, b: Int) = Random.nextInt(a, b + 1)
+private fun rIn(a: Int, b: Int) = LudusDice.int((a) until (b + 1))
 
 private fun mNumbers(band: Int): List<Int> = when (band) {
     0 -> { val s = rIn(1, 4); (0 until 6).map { s + it } }
-    1 -> when (Random.nextInt(0, 5)) {
-        0 -> { val k = listOf(2, 5, 10).random(); (0 until 6).map { k * (it + 1) } }
-        1 -> { val s = listOf(10, 12, 15).random(); (0 until 6).map { s - it } }
-        2 -> { val s = listOf(1, 3).random(); (0 until 5).map { s shl it } }
-        3 -> { val s = listOf(48, 80, 64).random(); (0 until 5).map { s shr it } }
+    1 -> when (LudusDice.int((0) until (5))) {
+        0 -> { val k = listOf(2, 5, 10).dicePick()!!; (0 until 6).map { k * (it + 1) } }
+        1 -> { val s = listOf(10, 12, 15).dicePick()!!; (0 until 6).map { s - it } }
+        2 -> { val s = listOf(1, 3).dicePick()!!; (0 until 5).map { s shl it } }
+        3 -> { val s = listOf(48, 80, 64).dicePick()!!; (0 until 5).map { s shr it } }
         else -> { val k = 3; val s = rIn(1, 3); (0 until 6).map { s + k * it } }
     }
-    else -> when (Random.nextInt(0, 5)) {
+    else -> when (LudusDice.int((0) until (5))) {
         0 -> (1..6).map { it * it }
         1 -> (1..6).map { it * (it + 1) / 2 }
         2 -> listOf(1, 2, 3, 5, 8, 13)
@@ -353,7 +356,7 @@ private fun mMake(m: ArcadeModel): MPuzzle {
         // Two gaps at the top (grids, Latin squares and mirrors), from 8.4 up to half by 10.
         if (p.gaps.size == 1 && p.rows > 1 && m.chance(0.5, from = 8.4, to = 10.0)) {
             val first = p.gaps[0]
-            val others = p.tiles.indices.filter { it != first }.shuffled()
+            val others = p.tiles.indices.filter { it != first }.diceShuffled()
             for (g in others.take(8)) {
                 val q = p.copy(gaps = listOf(first, g).sorted())
                 if (mCheck(q)) { p = q; break }
@@ -367,11 +370,11 @@ private fun mMake(m: ArcadeModel): MPuzzle {
 }
 
 private fun mMakeOne(m: ArcadeModel): MPuzzle {
-    fun gapIn(n: Int, minIdx: Int): Int = if (m.chance(1.0, from = 2.0, to = 5.0)) Random.nextInt(minIdx, n) else n - 1
+    fun gapIn(n: Int, minIdx: Int): Int = if (m.chance(1.0, from = 2.0, to = 5.0)) LudusDice.int((minIdx) until (n)) else n - 1
     val hint = !m.chance(1.0, from = 5.6, to = 7.0)
     fun numerals(vals: List<Int>, minIdx: Int): MPuzzle? {
         if (!vals.all { mRoman(it).length <= 6 }) return null
-        val c = Random.nextInt(0, mColours.size)
+        val c = LudusDice.int((0) until (mColours.size))
         val tiles = vals.map { MTile(8, c, pips = it) }
         return MPuzzle(1, tiles.size, tiles, listOf(gapIn(tiles.size, minIdx)), hint = hint)
     }
@@ -382,15 +385,15 @@ private fun mMakeOne(m: ArcadeModel): MPuzzle {
             return MPuzzle(1, n, (0 until n).map { u[it % 2] }, listOf(gapIn(n, 2)))
         }
         1 -> {   // units of three
-            val t = mDistinct(3, Random.nextBoolean())
+            val t = mDistinct(3, LudusDice.coin())
             val units = listOf(listOf(t[0], t[1], t[2]), listOf(t[0], t[0], t[1]), listOf(t[0], t[1], t[1]))
-            val u = units.random()
+            val u = units.dicePick()!!
             val n = m.rampInt(6, 8, from = 2.2, to = 5.0)
             return MPuzzle(1, n, (0 until n).map { u[it % 3] }, listOf(gapIn(n, 3)))
         }
         2 -> {   // growing dots, or a turning tile
-            val c = Random.nextInt(0, mColours.size)
-            if (Random.nextBoolean()) {
+            val c = LudusDice.int((0) until (mColours.size))
+            if (LudusDice.coin()) {
                 val down = m.chance(0.5, from = 3.4, to = 6.0)
                 val n = 5
                 val start = if (down) 6 else rIn(1, 2)
@@ -411,71 +414,71 @@ private fun mMakeOne(m: ArcadeModel): MPuzzle {
         }
         4 -> {   // two rules at once
             val n = 8
-            if (Random.nextBoolean()) {
-                val ss = mPlainShapes.shuffled().take(2)
-                val cs = mColours.indices.shuffled().take(3)
+            if (LudusDice.coin()) {
+                val ss = mPlainShapes.diceShuffled().take(2)
+                val cs = mColours.indices.diceShuffled().take(3)
                 val tiles = (0 until n).map { MTile(ss[it % 2], cs[it % 3]) }
-                return MPuzzle(1, n, tiles, listOf(Random.nextInt(6, n)))
+                return MPuzzle(1, n, tiles, listOf(LudusDice.int((6) until (n))))
             } else {
-                val cs = mColours.indices.shuffled().take(2)
+                val cs = mColours.indices.diceShuffled().take(2)
                 var base = mLopsided()
                 if (base.shape == 2) base = base.copy(rot = 0)
                 val tiles = (0 until n).map { i -> base.copy(colour = cs[i % 2], rot = (base.rot + i) % 4) }
-                return MPuzzle(1, n, tiles, listOf(Random.nextInt(4, n)))
+                return MPuzzle(1, n, tiles, listOf(LudusDice.int((4) until (n))))
             }
         }
         5 -> {   // 3 × 3: one rule across, one rule down
             val rows = 3
             val cols = 3
-            val cs = mColours.indices.shuffled().take(3)
+            val cs = mColours.indices.diceShuffled().take(3)
             val tiles: List<MTile>
-            when (Random.nextInt(0, 3)) {
+            when (LudusDice.int((0) until (3))) {
                 0 -> {
-                    val ss = mPlainShapes.shuffled().take(rows)
+                    val ss = mPlainShapes.diceShuffled().take(rows)
                     tiles = (0 until 9).map { MTile(ss[it / cols], cs[it % cols]) }
                 }
                 1 -> {
                     var base = mLopsided()
                     if (base.shape == 2) base = base.copy(rot = 0)
-                    val step = if (Random.nextBoolean()) 1 else 3
+                    val step = if (LudusDice.coin()) 1 else 3
                     tiles = (0 until 9).map { i -> base.copy(colour = cs[i / cols], rot = (base.rot + step * (i % cols)) % 4) }
                 }
                 else -> {
                     val a = rIn(1, 3)
                     val dx = rIn(1, 2)
-                    val dy = listOf(2, 3, 4, 5).filter { it != dx }.random()
-                    val c = Random.nextInt(0, mColours.size)
+                    val dy = listOf(2, 3, 4, 5).filter { it != dx }.dicePick()!!
+                    val c = LudusDice.int((0) until (mColours.size))
                     val t2 = (0 until 9).map { MTile(8, c, pips = a + (it % cols) * dx + (it / cols) * dy) }
-                    return MPuzzle(rows, cols, t2, listOf(Random.nextInt(0, 9)), MRule.grid, hint)
+                    return MPuzzle(rows, cols, t2, listOf(LudusDice.int((0) until (9))), MRule.grid, hint)
                 }
             }
-            return MPuzzle(rows, cols, tiles, listOf(Random.nextInt(0, 9)), MRule.grid)
+            return MPuzzle(rows, cols, tiles, listOf(LudusDice.int((0) until (9))), MRule.grid)
         }
         6 -> {   // numerals that skip, double, halve or count down — or a Latin square
-            if (Random.nextBoolean()) numerals(mNumbers(1), 2)?.let { return it }
+            if (LudusDice.coin()) numerals(mNumbers(1), 2)?.let { return it }
             val n = m.rampInt(3, 4, from = 7.5, to = 9.5)
             val base = mDistinct(n, true)
-            val dir = if (Random.nextBoolean()) 1 else n - 1
+            val dir = if (LudusDice.coin()) 1 else n - 1
             val tiles = (0 until n * n).map { i -> base[(i % n + (i / n) * dir) % n] }
-            return MPuzzle(n, n, tiles, listOf(Random.nextInt(n, n * n)), MRule.latin)
+            return MPuzzle(n, n, tiles, listOf(LudusDice.int((n) until (n * n))), MRule.latin)
         }
         7 -> {   // mirror of lopsided tiles: the right half reflects the left
             val rows = m.rampInt(3, 4, from = 8.0, to = 10.0)
             val tiles = MutableList(rows * 4) { MTile(0, 0) }
             for (r in 0 until rows) for (c in 0 until 2) {
-                val t = if (Random.nextDouble() < 0.75) mLopsided() else mRandom()
+                val t = if (LudusDice.unit() < 0.75) mLopsided() else mRandom()
                 tiles[r * 4 + c] = t
                 tiles[r * 4 + 3 - c] = mH(t)
             }
             val cands = tiles.indices.filter { tiles[it] != mH(tiles[it]) }
             val flags = cands.filter { tiles[it].shape == 7 }
-            return MPuzzle(rows, 4, tiles, listOf((if (flags.isEmpty()) cands else flags).randomOrNull() ?: 0), MRule.mirror)
+            return MPuzzle(rows, 4, tiles, listOf((if (flags.isEmpty()) cands else flags).dicePick() ?: 0), MRule.mirror)
         }
         else -> {  // four-way mirror, or the hardest numerals
-            if (Random.nextBoolean()) numerals(mNumbers(2), 1)?.let { return it }
+            if (LudusDice.coin()) numerals(mNumbers(2), 1)?.let { return it }
             val tiles = MutableList(16) { MTile(0, 0) }
             for (r in 0 until 2) for (c in 0 until 2) {
-                val t = if (Random.nextDouble() < 0.8) mLopsided() else mRandom(listOf(0, 1, 3))   // no stars
+                val t = if (LudusDice.unit() < 0.8) mLopsided() else mRandom(listOf(0, 1, 3))   // no stars
                 tiles[r * 4 + c] = t
                 tiles[r * 4 + 3 - c] = mH(t)
                 tiles[(3 - r) * 4 + c] = mV(t)
@@ -483,7 +486,7 @@ private fun mMakeOne(m: ArcadeModel): MPuzzle {
             }
             val cands = (0 until 16).filter { tiles[it] != mH(tiles[it]) || tiles[it] != mV(tiles[it]) }
             val flags = cands.filter { tiles[it].shape == 7 }
-            return MPuzzle(4, 4, tiles, listOf((if (flags.isEmpty()) cands else flags).randomOrNull() ?: 0), MRule.quad)
+            return MPuzzle(4, 4, tiles, listOf((if (flags.isEmpty()) cands else flags).dicePick() ?: 0), MRule.quad)
         }
     }
 }
@@ -509,24 +512,24 @@ private fun mDecoys(p: MPuzzle, k: Int, close: Boolean): List<MTile> {
                 }
             }
         }
-        for (t in p.tiles.shuffled()) if (p.rule != MRule.mirror && p.rule != MRule.quad) add(t)
+        for (t in p.tiles.diceShuffled()) if (p.rule != MRule.mirror && p.rule != MRule.quad) add(t)
     }
     var tries = 0
     while (out.size < k && tries < 300) {
         tries += 1
-        var t = p.answer(Random.nextInt(0, p.gaps.size))
+        var t = p.answer(LudusDice.int((0) until (p.gaps.size)))
         val flips = if (close) 1 else 2
         var kinds = mutableListOf(0, 1)
         if (mTurnShapes.contains(t.shape)) kinds.add(2)
         if (t.shape == 6 || t.shape == 8) kinds = mutableListOf(3, 3, 0)
-        for (kind in kinds.shuffled().take(flips)) {
+        for (kind in kinds.diceShuffled().take(flips)) {
             t = when (kind) {
-                0 -> t.copy(colour = (t.colour + Random.nextInt(1, mColours.size)) % mColours.size)
+                0 -> t.copy(colour = (t.colour + LudusDice.int((1) until (mColours.size))) % mColours.size)
                 1 -> if (mTurnShapes.contains(t.shape)) t.copy(rot = (t.rot + rIn(1, 3)) % 4)
-                else t.copy(shape = mPlainShapes.filter { it != t.shape }.random())
+                else t.copy(shape = mPlainShapes.filter { it != t.shape }.dicePick()!!)
                 2 -> if (t.shape == 7) t.copy(flip = !t.flip) else t.copy(rot = (t.rot + rIn(1, 3)) % 4)
-                else -> t.copy(pips = if (t.shape == 6) max(1, min(6, t.pips + listOf(-2, -1, 1, 2).random()))
-                else max(1, t.pips + listOf(-3, -2, -1, 1, 2, 3).random()))
+                else -> t.copy(pips = if (t.shape == 6) max(1, min(6, t.pips + listOf(-2, -1, 1, 2).dicePick()!!))
+                else max(1, t.pips + listOf(-3, -2, -1, 1, 2, 3).dicePick()!!))
             }
         }
         add(t)
@@ -576,7 +579,7 @@ private class MosaicModel : ArcadeModel(GameID.mosaicMender.rawValue) {
         val k = min(room - answers, max(if (p.rows > 1) 2 else 1, rampInt(1, 4, to = 7.0)) + (p.gaps.size - 1))
         val decoys = mDecoys(p, k, chance(1.0, from = 2.0, to = 6.0))
         puzzle = p
-        basket = (decoys + p.gaps.map { p.tiles[it] }.toSet().toList()).shuffled()
+        basket = (decoys + p.gaps.map { p.tiles[it] }.toSet().toList()).diceShuffled()
         holeOpen = true; placed = emptyMap(); current = 0; bounced = null; glowRight = false; sparkle = false
         mouseX = -0.25f
         busy = false
@@ -669,7 +672,7 @@ private fun mSelfCheck(m: MosaicModel) {
             if (p.gaps.size == 2) twoGap += 1
             val k = p.rule.name + (if (p.tiles[0].shape == 8) "#" else "")
             kinds[k] = (kinds[k] ?: 0) + 1
-            val decoys = mDecoys(p, 4, Random.nextBoolean())
+            val decoys = mDecoys(p, 4, LudusDice.coin())
             val answers = p.gaps.map { p.tiles[it] }
             if (decoys.any { answers.contains(it) }) decoyIsAnswer += 1
             val basket = decoys + answers

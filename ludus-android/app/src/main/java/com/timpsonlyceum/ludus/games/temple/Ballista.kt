@@ -1,5 +1,8 @@
 package com.timpsonlyceum.ludus.games.temple
 
+import com.timpsonlyceum.ludus.core.LudusDice
+import com.timpsonlyceum.ludus.core.dicePick
+import com.timpsonlyceum.ludus.core.diceShuffled
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -180,7 +183,7 @@ private fun bStride(lo: Double, hi: Double, step: Double): List<Double> {
     return out
 }
 
-private fun r(a: Int, b: Int): Int = Random.nextInt(a, b + 1)
+private fun r(a: Int, b: Int): Int = LudusDice.int((a) until (b + 1))
 
 // MARK: Model
 
@@ -267,8 +270,8 @@ private class BallistaModel : ArcadeModel(GameID.ballista.rawValue) {
 
     override fun botAct(correct: Boolean) {
         if (stage != Stage.aiming) return
-        if (correct) { fire(q.target + Random.nextDouble(-0.5, 0.5) * q.tol); return }
-        var v = q.target + (if (Random.nextBoolean()) 1 else -1) * q.tol * Random.nextDouble(2.5, 5.0)
+        if (correct) { fire(q.target + LudusDice.double(-0.5, 0.5) * q.tol); return }
+        var v = q.target + (if (LudusDice.coin()) 1 else -1) * q.tol * LudusDice.double(2.5, 5.0)
         if (v < q.lo || v > q.hi) v = q.target + (q.target - v)
         fire(v)
     }
@@ -286,7 +289,7 @@ private class BallistaModel : ArcadeModel(GameID.ballista.rawValue) {
         }
         fun pick(cands: List<Double>, avoid: List<Double>): Double {
             val free = cands.filter { c -> avoid.none { abs(it - c) < 1e-9 } }
-            return (if (free.isEmpty()) cands else free).random()
+            return (if (free.isEmpty()) cands else free).dicePick()!!
         }
         when (k) {
             0 -> {   // 0–10, whole numbers, snapping
@@ -311,7 +314,7 @@ private class BallistaModel : ArcadeModel(GameID.ballista.rawValue) {
             3 -> {   // −10…10
                 val labels = thin(4.4, bStride(-10.0, 10.0, 2.0), listOf(-10.0, -5.0, 0.0, 5.0, 10.0), listOf(-10.0, 0.0, 10.0))
                 var t = pick(bStride(-9.0, 9.0, 1.0), labels)
-                if (t >= 0 && Random.nextDouble() < 0.7) t = -max(1.0, t)      // mostly negatives
+                if (t >= 0 && LudusDice.unit() < 0.7) t = -max(1.0, t)      // mostly negatives
                 if (labels.contains(t)) t = pick(bStride(-9.0, -1.0, 1.0), labels)
                 return BQ(-10.0, 10.0, 1.0, labels, t, bFmt(t), say = bSay(t), snap = 1.0, tol = 0.4)
             }
@@ -324,7 +327,7 @@ private class BallistaModel : ArcadeModel(GameID.ballista.rawValue) {
             }
             5 -> return fractionQ(starts[5], share)
             6 -> {   // decimals: tenths on 0–1, or x.y on 0–10
-                if (Random.nextBoolean()) {
+                if (LudusDice.coin()) {
                     val labels = thin(7.0, bStride(0.0, 1.0, 0.1), listOf(0.0, 0.5, 1.0), listOf(0.0, 1.0))
                     // While every tenth is printed, ask the halfway hundredths (0.35); tenths come in
                     // as the labels thin. The window stays under half a 0.05 step.
@@ -352,7 +355,7 @@ private class BallistaModel : ArcadeModel(GameID.ballista.rawValue) {
             1 -> {   // a sum or difference on 0–1000
                 val a = r(12, 60) * 10
                 val b = r(5, 35) * 10
-                val plus = a + b <= 990 && Random.nextBoolean()
+                val plus = a + b <= 990 && LudusDice.coin()
                 val t = (if (plus) a + b else a - b).toDouble()
                 if (t <= 0 || t == 500.0) return challenge(2, share)
                 return BQ(0.0, 1000.0, 100.0, listOf(0.0, 500.0, 1000.0), t,
@@ -378,7 +381,7 @@ private class BallistaModel : ArcadeModel(GameID.ballista.rawValue) {
                     sub = "between $a and $b", say = "halfway between $a and $b", tol = 1000 * share)
             }
             else -> {   // 0–10 000
-                var t = (r(1, 19) * 500 + (if (Random.nextBoolean()) 0 else r(1, 4) * 100)).toDouble()
+                var t = (r(1, 19) * 500 + (if (LudusDice.coin()) 0 else r(1, 4) * 100)).toDouble()
                 if (t == 5000.0) t = 5500.0
                 val tt = min(9900.0, t)
                 return BQ(0.0, 10_000.0, 1000.0, listOf(0.0, 5000.0, 10_000.0), tt, bFmt(tt), say = bSay(tt), tol = 10_000 * share)
@@ -392,16 +395,16 @@ private class BallistaModel : ArcadeModel(GameID.ballista.rawValue) {
         val late = chance(1.0, from = s + 1.2, to = s + 2.6)
         var whole = 0
         var hi = 1.0
-        if (late && Random.nextBoolean()) {                       // a longer line: 0–2 or 0–3
-            hi = if (Random.nextBoolean()) 2.0 else 3.0
-            whole = Random.nextInt(0, hi.toInt())
+        if (late && LudusDice.coin()) {                       // a longer line: 0–2 or 0–3
+            hi = if (LudusDice.coin()) 2.0 else 3.0
+            whole = LudusDice.int(0 until hi.toInt())
         }
         val dens = if (d < s + 0.8 || hi > 1) listOf(2, 3, 4) else listOf(2, 3, 4, 5, 6, 8)
-        var dd = dens.random()
+        var dd = dens.dicePick()!!
         var n = r(1, dd - 1)
         // On 0–1, skip a fraction with a rival closer than 0.03: it can't be fairly told apart.
         for (i in 0 until 40) {
-            dd = dens.random()
+            dd = dens.dicePick()!!
             n = r(1, dd - 1)
             if (bGcd(n, dd) == 1 && rivalGap(whole + n.toDouble() / dd, dens, hi) >= 0.03) break
         }
@@ -409,17 +412,17 @@ private class BallistaModel : ArcadeModel(GameID.ballista.rawValue) {
         var f = BFrac(whole, n, dd)
         // Ticks: the fraction's own parts early; later sometimes a different split (estimate).
         var tickDen = dd
-        if (late && Random.nextDouble() < 0.5) {
+        if (late && LudusDice.unit() < 0.5) {
             val other = listOf(2, 3, 4, 5, 10).filter { it != dd && dd % it != 0 && it % dd != 0 }
-            tickDen = other.randomOrNull() ?: dd
+            tickDen = other.dicePick() ?: dd
         }
         // Equivalent names: 6⁄8 on a line in quarters.
-        if (late && whole == 0 && tickDen == dd && dd <= 4 && Random.nextBoolean()) {
-            val m = if (dd == 2) listOf(2, 3, 4).random() else 2
+        if (late && whole == 0 && tickDen == dd && dd <= 4 && LudusDice.coin()) {
+            val m = if (dd == 2) listOf(2, 3, 4).dicePick()!! else 2
             f = BFrac(0, n * m, dd * m)
         }
         // Past 1, a mixed number or (half the time) the improper fraction.
-        if (f.whole > 0 && Random.nextBoolean()) f = BFrac(0, f.whole * f.d + f.n, f.d)
+        if (f.whole > 0 && LudusDice.coin()) f = BFrac(0, f.whole * f.d + f.n, f.d)
         // The window: under half the gap to the nearest OTHER fraction in play.
         val gap = rivalGap(f.value, dens, hi)
         val tol = min(max(0.02, min(hi * share, 0.4 / f.d)), gap * 0.45)

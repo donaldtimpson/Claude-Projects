@@ -66,6 +66,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.timpsonlyceum.ludus.core.AnswerVerdict
+import com.timpsonlyceum.ludus.core.dicePick
+import com.timpsonlyceum.ludus.core.diceShuffled
 import com.timpsonlyceum.ludus.core.CVDSafe
 import com.timpsonlyceum.ludus.core.GameID
 import com.timpsonlyceum.ludus.core.Haptics
@@ -242,7 +244,7 @@ private class CircusModel : ArcadeModel(GameID.chariot.rawValue) {
         raceNo += 1
         lap = 0
         news = ""
-        order = listOf(0, 1, 2, 3).filter { it != team }.shuffled() + team
+        order = listOf(0, 1, 2, 3).filter { it != team }.diceShuffled() + team
         order.forEachIndexed { i, t -> lateral[t] = i.toDouble(); track[t] = CRMove.still(-0.035) }
         val now = Main.now()
         for (t in order) if (t != team) depth[t] = CRMove.still(-0.5)
@@ -417,11 +419,11 @@ private class CircusModel : ArcadeModel(GameID.chariot.rawValue) {
     override val botReady: Boolean get() = stage != Stage.asking || heardFor == roundNo
     override fun botAct(correct: Boolean) {
         when (stage) {
-            Stage.pickTeam -> pick((0 until 4).random())
+            Stage.pickTeam -> pick((0 until 4).dicePick()!!)
             Stage.podium -> if (Main.now() - podiumAt > 5) nextRace()
             Stage.asking -> {
                 val wrong = (0 until lanes).filter { it != q.correct }
-                choose(if (correct) q.correct else (wrong.randomOrNull() ?: q.correct))
+                choose(if (correct) q.correct else (wrong.dicePick() ?: q.correct))
             }
             else -> {}
         }

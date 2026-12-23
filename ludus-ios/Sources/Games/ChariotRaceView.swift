@@ -257,13 +257,13 @@ private func crMark(_ word: String, _ spells: [String]) -> String {
     return word
 }
 
-private func crPick<T>(_ pool: [T], _ n: Int) -> [T] { Array(pool.shuffled().prefix(max(0, n))) }
+private func crPick<T>(_ pool: [T], _ n: Int) -> [T] { Array(pool.diceShuffled().prefix(max(0, n))) }
 
 /// One question of `kind` with `n` gates. `gloss` shows the prefix/root meanings (tier VII).
 private func crMake(kind: Int, n: Int, gloss: Bool, reverse: Bool, english: Bool = false, avoid: [String]) -> CRQ {
     func fresh<T>(_ pool: [T], _ key: (T) -> String) -> T {
         let ok = pool.filter { !avoid.contains(key($0)) }
-        return (ok.isEmpty ? pool : ok).randomElement()!
+        return (ok.isEmpty ? pool : ok).dicePick()!
     }
     switch kind {
     case 0:
@@ -276,26 +276,26 @@ private func crMake(kind: Int, n: Int, gloss: Bool, reverse: Bool, english: Bool
             let ans = CROpt(emoji: nil, text: p.english)
             return CRQ(kind: 0, ask: "WHICH ENGLISH WORD GREW FROM…", cue: "\(p.latin) = \(p.meaning)",
                        say: "\(name) means \(p.meaning). Which English word grew from it?",
-                       answer: ans, options: (wrong.map { CROpt(emoji: nil, text: $0.english) } + [ans]).shuffled(),
+                       answer: ans, options: (wrong.map { CROpt(emoji: nil, text: $0.english) } + [ans]).diceShuffled(),
                        why: "\(p.latin) = \(p.meaning) \(p.emoji)  → \(p.english)",
                        sayWhy: "\(name) means \(p.meaning). It gave us \(p.english).")
         }
         let ans = CROpt(emoji: p.emoji, text: p.meaning)
-        let opts = (wrong.map { CROpt(emoji: $0.emoji, text: $0.meaning) } + [ans]).shuffled()
+        let opts = (wrong.map { CROpt(emoji: $0.emoji, text: $0.meaning) } + [ans]).diceShuffled()
         return CRQ(kind: 0, ask: "WHICH PICTURE IS…", cue: p.latin, say: "\(name)! Which picture is \(name.lowercased())?",
                    answer: ans, options: opts,
                    why: "\(p.latin) = \(p.meaning) \(p.emoji)  → \(p.english)",
                    sayWhy: "\(name) means \(p.meaning). Think of \(p.english)!")
     case 1:
         let r = fresh(crRoots) { $0.key }
-        let word = r.words.randomElement()!
+        let word = r.words.dicePick()!
         let pool = crRoots.filter { $0.key != r.key }.flatMap(\.words)
             .filter { w in !r.spell.contains { w.lowercased().contains($0) } && !r.words.contains(w) }
         let wrong = crPick(Array(Set(pool)), n - 1)
         let ans = CROpt(emoji: nil, text: word)
         return CRQ(kind: 1, ask: "WHICH WORD HAS \(r.key) IN IT?", cue: "\(r.key) = \(r.meaning)",
                    say: "\(r.spoken) means \(r.meaning). Which word has \(r.spoken) in it?",
-                   answer: ans, options: (wrong.map { CROpt(emoji: nil, text: $0) } + [ans]).shuffled(),
+                   answer: ans, options: (wrong.map { CROpt(emoji: nil, text: $0) } + [ans]).diceShuffled(),
                    why: "\(crMark(word, r.spell)) — \(r.key) = \(r.meaning) (Latin \(r.latin))",
                    sayWhy: "\(word) has \(r.spoken) in it. \(r.spoken) means \(r.meaning).")
     case 2:
@@ -304,7 +304,7 @@ private func crMake(kind: Int, n: Int, gloss: Bool, reverse: Bool, english: Bool
         let wrong = crPick(crDefs.filter { $0.root != a.root && !clash.contains($0.word) }, n - 1)
         let ans = CROpt(emoji: nil, text: a.word)
         return CRQ(kind: 2, ask: "WHICH WORD MEANS…", cue: "“\(a.def)”", say: "Which word means: \(a.def)?",
-                   answer: ans, options: (wrong.map { CROpt(emoji: nil, text: $0.word) } + [ans]).shuffled(),
+                   answer: ans, options: (wrong.map { CROpt(emoji: nil, text: $0.word) } + [ans]).diceShuffled(),
                    why: "\(a.word.uppercased()): \(a.parts)",
                    sayWhy: "\(a.word) means \(a.def).")
     case 3:
@@ -315,12 +315,12 @@ private func crMake(kind: Int, n: Int, gloss: Bool, reverse: Bool, english: Bool
             // "Which word means 'carry back'?" — answered by knowing the prefix. Same-root words first.
             let clash = crPartClash.filter { $0.contains(p.word) }.reduce(Set<String>()) { $0.union($1) }
             let others = crParts.filter { $0.word != p.word && $0.literal != p.literal && !clash.contains($0.word) }
-            let same = others.filter { $0.root == p.root }.shuffled()
-            let rest = others.filter { $0.root != p.root }.shuffled()
+            let same = others.filter { $0.root == p.root }.diceShuffled()
+            let rest = others.filter { $0.root != p.root }.diceShuffled()
             let wrong = Array((same + rest).prefix(n - 1))
             let ans = CROpt(emoji: nil, text: p.word)
             return CRQ(kind: 3, ask: "WHICH WORD MEANS…", cue: "“\(p.literal)”", say: "Which word means \(p.literal)?",
-                       answer: ans, options: (wrong.map { CROpt(emoji: nil, text: $0.word) } + [ans]).shuffled(),
+                       answer: ans, options: (wrong.map { CROpt(emoji: nil, text: $0.word) } + [ans]).diceShuffled(),
                        why: why, sayWhy: sayWhy)
         }
         let ans = CROpt(emoji: nil, text: p.literal)
@@ -329,16 +329,16 @@ private func crMake(kind: Int, n: Int, gloss: Bool, reverse: Bool, english: Bool
                    gloss: gloss ? "\(p.pre) = \(p.preMean)  ·  \(p.root) = \(p.rootMean)" : nil,
                    say: gloss ? "\(p.word). \(p.pre.lowercased()) means \(p.preMean), \(p.root.lowercased()) means \(p.rootMean). So \(p.word) means?"
                               : "\(p.word). What do its parts mean?",
-                   answer: ans, options: (wrong.map { CROpt(emoji: nil, text: $0) } + [ans]).shuffled(),
+                   answer: ans, options: (wrong.map { CROpt(emoji: nil, text: $0) } + [ans]).diceShuffled(),
                    why: why, sayWhy: sayWhy)
     default:
-        if Bool.random() {
+        if LudusDice.coin() {
             let f = fresh(crFalse) { $0.word }
             let real = crPick(f.real, n - 1)
             let ans = CROpt(emoji: nil, text: f.word)
             return CRQ(kind: 4, ask: "WHICH ONE IS NOT FROM…", cue: "\(f.root) = \(f.meaning)",
                        say: "Careful! Which word does not come from \(f.spoken), \(f.meaning)?",
-                       answer: ans, options: (real.map { CROpt(emoji: nil, text: $0) } + [ans]).shuffled(),
+                       answer: ans, options: (real.map { CROpt(emoji: nil, text: $0) } + [ans]).diceShuffled(),
                        why: "\(f.word.uppercased()) comes from \(f.from) — not \(f.root)!",
                        sayWhy: "\(f.word) only looks like it. It comes from \(f.from.replacingOccurrences(of: "'", with: "").lowercased()).")
         }
@@ -346,10 +346,10 @@ private func crMake(kind: Int, n: Int, gloss: Bool, reverse: Bool, english: Bool
         let clash = crFamClash.filter { $0.contains(a.word) }.reduce(Set<String>()) { $0.union($1) }
         let others = crFams.filter { $0.word != a.word && $0.def != a.def && !clash.contains($0.word) }
         // Same family first — eject / reject / inject is the real test.
-        let wrong = Array((others.filter { $0.family == a.family }.shuffled() + others.filter { $0.family != a.family }.shuffled()).prefix(n - 1))
+        let wrong = Array((others.filter { $0.family == a.family }.diceShuffled() + others.filter { $0.family != a.family }.diceShuffled()).prefix(n - 1))
         let ans = CROpt(emoji: nil, text: a.word)
         return CRQ(kind: 4, ask: "WHICH WORD MEANS…", cue: "“\(a.def)”", say: "Which word means: \(a.def)?",
-                   answer: ans, options: (wrong.map { CROpt(emoji: nil, text: $0.word) } + [ans]).shuffled(),
+                   answer: ans, options: (wrong.map { CROpt(emoji: nil, text: $0.word) } + [ans]).diceShuffled(),
                    why: "\(crMark(a.word, a.spell)): \(a.parts)",
                    sayWhy: "\(a.word) means \(a.def).")
     }
@@ -538,7 +538,7 @@ private final class CircusModel: ArcadeModel {
         raceNo += 1
         lap = 0
         news = ""
-        order = [0, 1, 2, 3].filter { $0 != team }.shuffled() + [team]   // from the back of the field
+        order = [0, 1, 2, 3].filter { $0 != team }.diceShuffled() + [team]   // from the back of the field
         for (i, t) in order.enumerated() { lateral[t] = Double(i); track[t] = .still(-0.035) }
         let now = Date()
         for t in order where t != team { depth[t] = .still(-0.5) }
@@ -718,11 +718,11 @@ private final class CircusModel: ArcadeModel {
     override var botReady: Bool { stage != .asking || heardFor == roundNo }
     override func botAct(correct ok: Bool) {
         switch stage {
-        case .pickTeam: pick(team: Int.random(in: 0..<4))
+        case .pickTeam: pick(team: LudusDice.int(0..<4))
         case .podium: if Date().timeIntervalSince(podiumAt) > 5 { nextRace() }
         case .asking:
             let wrong = (0..<lanes).filter { $0 != q.correct }
-            choose(ok ? q.correct : (wrong.randomElement() ?? q.correct))
+            choose(ok ? q.correct : (wrong.dicePick() ?? q.correct))
         default: break
         }
     }

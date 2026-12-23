@@ -222,7 +222,7 @@ private func ebFmt(_ x: Double) -> String {
 private func ebWhole(_ rhos: [Double]) -> (Double, Double) {
     let vols: [Double] = [8, 10, 20, 25, 40, 50]
     let ok = rhos.flatMap { r in vols.compactMap { v in abs(r * v - (r * v).rounded()) < 1e-9 ? (r, v) : nil } }
-    return ok.randomElement() ?? (rhos.first ?? 2, 10)
+    return ok.dicePick() ?? (rhos.first ?? 2, 10)
 }
 
 private func cap(_ s: String) -> String { s.prefix(1).uppercased() + s.dropFirst() }
@@ -232,7 +232,7 @@ private func ebRound(_ kind: EBRound.Kind, d: Double, recent: [String], wantSink
     var r = EBRound()
     r.kind = kind
     func pick(_ pool: [EBItem]) -> EBItem {
-        pool.filter { !recent.contains($0.name) }.randomElement() ?? pool.randomElement()!
+        pool.filter { !recent.contains($0.name) }.dicePick() ?? pool.dicePick()!
     }
     func single(_ it: EBItem, liquid: EBLiquid = .water, why: String? = nil) {
         r.items = [it]
@@ -251,10 +251,10 @@ private func ebRound(_ kind: EBRound.Kind, d: Double, recent: [String], wantSink
     case .surprise:
         single(pick(wantSink ? EB.surpriseSink : EB.surpriseFloat))
     case .pair:
-        let surprising = Double.random(in: 0..<1) < 0.75
-        let (a, b) = (surprising ? EB.sizePairs : EB.plainPairs).randomElement()!
-        let pair = Bool.random() ? [a, b] : [b, a]
-        let askSink = Bool.random()
+        let surprising = LudusDice.unit() < 0.75
+        let (a, b) = (surprising ? EB.sizePairs : EB.plainPairs).dicePick()!
+        let pair = LudusDice.coin() ? [a, b] : [b, a]
+        let askSink = LudusDice.coin()
         r.items = pair
         r.choices = pair.enumerated().map { EBChoice(label: $0.element.name, style: .item($0.offset)) }
         r.answer = pair.firstIndex { ($0.rho > 1) == askSink }!
@@ -275,7 +275,7 @@ private func ebRound(_ kind: EBRound.Kind, d: Double, recent: [String], wantSink
             (nil, EB.ebony, "Ebony is a kind of wood:"),
         ]
         let fit = sets.filter { ($0.1.rho > 1) == wantSink }
-        let s = fit.filter { !recent.contains($0.1.name) }.randomElement() ?? fit.randomElement()!
+        let s = fit.filter { !recent.contains($0.1.name) }.dicePick() ?? fit.dicePick()!
         single(s.1)
         r.context = s.0
         r.ask = "\(s.2) sink or float?"
@@ -284,7 +284,7 @@ private func ebRound(_ kind: EBRound.Kind, d: Double, recent: [String], wantSink
         // Mostly the ones salt changes; sometimes one it can't.
         let changed = [EB.egg, EB.potato]
         let unchanged = wantSink ? [EB.rock, EB.coin, EB.key] : [EB.ice, EB.apple, EB.log]
-        let it = Double.random(in: 0..<1) < 0.65 ? pick(changed) : pick(unchanged)
+        let it = LudusDice.unit() < 0.65 ? pick(changed) : pick(unchanged)
         let why: String
         if it == EB.egg || it == EB.potato {
             why = d < 6.5 ? "Salt makes the water denser than \(it.noun) — now it floats!"
@@ -301,7 +301,7 @@ private func ebRound(_ kind: EBRound.Kind, d: Double, recent: [String], wantSink
         let it = pick(EB.fractionPool)
         r.items = [it]
         let best = EB.fractions.min { abs($0.0 - it.rho) < abs($1.0 - it.rho) }!
-        let others = EB.fractions.filter { $0.0 != best.0 }.shuffled().prefix(2)
+        let others = EB.fractions.filter { $0.0 != best.0 }.diceShuffled().prefix(2)
         let opts = ([best] + others).sorted { $0.0 < $1.0 }
         r.choices = opts.map { EBChoice(label: $0.1, style: .fraction($0.0)) }
         r.answer = opts.firstIndex { $0.0 == best.0 }!
@@ -314,12 +314,12 @@ private func ebRound(_ kind: EBRound.Kind, d: Double, recent: [String], wantSink
     case .rank:
         var trio: [EBItem] = []
         for _ in 0..<200 {
-            let t = Array(EB.rankPool.shuffled().prefix(3))
+            let t = Array(EB.rankPool.diceShuffled().prefix(3))
             let ok = t.indices.allSatisfy { i in t.indices.allSatisfy { j in i == j || abs(t[i].rho - t[j].rho) >= 0.15 } }
             if ok { trio = t; break }
         }
-        if trio.isEmpty { trio = [EB.corkI, EB.pine, EB.ice].shuffled() }
-        let highest = Bool.random()
+        if trio.isEmpty { trio = [EB.corkI, EB.pine, EB.ice].diceShuffled() }
+        let highest = LudusDice.coin()
         r.items = trio
         r.choices = trio.enumerated().map { EBChoice(label: $0.element.name, style: .item($0.offset)) }
         let lo = trio.indices.min { trio[$0].rho < trio[$1].rho }!
@@ -332,7 +332,7 @@ private func ebRound(_ kind: EBRound.Kind, d: Double, recent: [String], wantSink
             ? "\(cap(trio[lo].noun)) is the least dense, so the least of it is underwater."
             : "\(cap(trio[hi].noun)) is the densest (closest to water), so the most of it is underwater."
     case .compute:
-        let roll = Double.random(in: 0..<1)
+        let roll = LudusDice.unit()
         let liquid: EBLiquid = roll < 0.3 ? .water : roll < 0.55 ? .oil : roll < 0.8 ? .syrup : (d >= 8.8 ? .mercury : .water)
         let L = liquid.rho
         let rhos: [Double]
@@ -348,7 +348,7 @@ private func ebRound(_ kind: EBRound.Kind, d: Double, recent: [String], wantSink
         let names: [Double: String] = [7.9: "Iron", 11.3: "Lead", 8.9: "Copper", 19.3: "Gold"]
         let it = EBItem(name: liquid == .mercury ? "\(names[rho] ?? "Metal") block" : "Block", noun: "the block",
                         art: .cube(liquid == .mercury ? (rho > 15 ? 0xe8c04a : rho > 10 ? 0x7d8590 : rho > 8.5 ? 0xc2774a : 0x6e6a66)
-                                                       : [0x8a9aa8, 0xb98a5e, 0x7da387, 0xb07ab0].randomElement()!),
+                                                       : [0x8a9aa8, 0xb98a5e, 0x7da387, 0xb07ab0].dicePick()!),
                         rho: rho, size: 0.85)
         let sinks = rho > L
         r.mass = mass; r.volume = vol
@@ -373,8 +373,8 @@ private func ebRound(_ kind: EBRound.Kind, d: Double, recent: [String], wantSink
             let s = ebFmt((w * 100).rounded() / 100)
             if !opts.contains(s) && opts.count < 3 { opts.append(s) }
         }
-        opts.shuffle()
-        let it = EBItem(name: "Block", noun: "the block", art: .cube([0x8a9aa8, 0xb98a5e, 0x7da387, 0xb07ab0].randomElement()!),
+        opts = opts.diceShuffled()
+        let it = EBItem(name: "Block", noun: "the block", art: .cube([0x8a9aa8, 0xb98a5e, 0x7da387, 0xb07ab0].dicePick()!),
                         rho: rho, size: 0.85)
         r.mass = mass; r.volume = vol
         r.items = [it]
@@ -388,12 +388,12 @@ private func ebRound(_ kind: EBRound.Kind, d: Double, recent: [String], wantSink
         r.verdict = "\(right) g/cm³ — it \(sinks ? "sinks" : "floats")!"
         r.why = "\(ebFmt(mass)) ÷ \(ebFmt(vol)) = \(right) g/cm³ — \(sinks ? "denser" : "less dense") than water's 1, so it \(sinks ? "sinks" : "floats")."
     case .crown:
-        let v0 = [20.0, 30, 40, 50, 60, 100].randomElement()!
+        let v0 = [20.0, 30, 40, 50, 60, 100].dicePick()!
         let mass = (19.3 * v0).rounded()
         let pure = !wantSink                     // (re-using the coin flip)
         var vol = v0
         if !pure {
-            let silver = [0.2, 0.3, 0.4, 0.5].randomElement()!
+            let silver = [0.2, 0.3, 0.4, 0.5].dicePick()!
             vol = (mass * (1 - silver) / 19.3 + mass * silver / 10.5).rounded()
         }
         let rho = mass / vol
@@ -435,7 +435,7 @@ private func ebSelfCheck() {
     }
     for kind in 0...9 {
         for i in 0..<800 {
-            let d = Double.random(in: 1...11)
+            let d = LudusDice.double(1...11)
             let r = ebRound(EBRound.Kind(rawValue: kind)!, d: d, recent: [], wantSink: i % 2 == 0)
             count += 1
             let L = r.liquid.rho
@@ -532,11 +532,11 @@ private final class EurekaModel: ArcadeModel {
         // LUDUS_EB_KIND=n (or "a,b,…") forces the content kind(s), for checking each one.
         if let v = ProcessInfo.processInfo.environment["LUDUS_EB_KIND"] {
             let ks = v.split(separator: ",").compactMap { Int($0) }.compactMap(EBRound.Kind.init(rawValue:))
-            if let f = ks.randomElement() { k = f }
+            if let f = ks.dicePick() { k = f }
         }
         #endif
         // Balance sinks and floats; never three the same in a row.
-        var wantSink = Bool.random()
+        var wantSink = LudusDice.coin()
         if outcomes.suffix(2).count == 2 && Set(outcomes.suffix(2)).count == 1 { wantSink = !outcomes.last! }
         var r = ebRound(k, d: d, recent: recent, wantSink: wantSink)
         // The crown is a legend: say so the first time it comes up in a run.
@@ -623,7 +623,7 @@ private final class EurekaModel: ArcadeModel {
     override func botAct(correct: Bool) {
         guard stage == .asking else { return }
         if correct { choose(round.answer); return }
-        if let w = round.choices.indices.filter({ $0 != round.answer }).randomElement() { choose(w) }
+        if let w = round.choices.indices.filter({ $0 != round.answer }).dicePick() { choose(w) }
     }
 }
 

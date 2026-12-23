@@ -203,6 +203,8 @@ private fun <M : ArcadeModel> ShellStage(model: M, spec: GameSpec, showHearts: B
         fun step(n: Int) {
             Main.after(0.7) {
                 if (seq != s.countSeq || s.count == null) return@after
+                // DEBUG LUDUS_COUNT_HOLD=n: the 3-2-1 stops on n (3, 2, 1, or 0 = "Go!") for a screenshot.
+                LudusDebug.int("LUDUS_COUNT_HOLD")?.let { h -> if (n < h) return@after }
                 s.count = n
                 if (n > 0) {
                     Sfx.play(SfxKind.tick)

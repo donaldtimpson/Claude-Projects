@@ -1,5 +1,8 @@
 package com.timpsonlyceum.ludus.games.vesuvius
 
+import com.timpsonlyceum.ludus.core.LudusDice
+import com.timpsonlyceum.ludus.core.dicePick
+import com.timpsonlyceum.ludus.core.diceShuffled
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
@@ -291,7 +294,7 @@ private fun ebFmt(x: Double): String {
 private fun ebWhole(rhos: List<Double>): Pair<Double, Double> {
     val vols = listOf(8.0, 10.0, 20.0, 25.0, 40.0, 50.0)
     val ok = rhos.flatMap { r -> vols.mapNotNull { v -> if (abs(r * v - (r * v).rounded()) < 1e-9) r to v else null } }
-    return ok.randomOrNull() ?: ((rhos.firstOrNull() ?: 2.0) to 10.0)
+    return ok.dicePick() ?: ((rhos.firstOrNull() ?: 2.0) to 10.0)
 }
 
 private fun ebCap(s: String): String = s.take(1).uppercase() + s.drop(1)
@@ -300,7 +303,7 @@ private fun ebCap(s: String): String = s.take(1).uppercase() + s.drop(1)
 private fun ebRound(kind: EBRound.Kind, d: Double, recent: List<String>, wantSink: Boolean): EBRound {
     val r = EBRound()
     r.kind = kind
-    fun pick(pool: List<EBItem>): EBItem = pool.filter { !recent.contains(it.name) }.randomOrNull() ?: pool.random()
+    fun pick(pool: List<EBItem>): EBItem = pool.filter { !recent.contains(it.name) }.dicePick() ?: pool.dicePick()!!
     fun single(it: EBItem, liquid: EBLiquid = EBLiquid.water, why: String? = null) {
         r.items = listOf(it)
         r.liquid = liquid
@@ -316,10 +319,10 @@ private fun ebRound(kind: EBRound.Kind, d: Double, recent: List<String>, wantSin
         EBRound.Kind.obvious -> single(pick(if (wantSink) EB.obviousSink else EB.obviousFloat))
         EBRound.Kind.surprise -> single(pick(if (wantSink) EB.surpriseSink else EB.surpriseFloat))
         EBRound.Kind.pair -> {
-            val surprising = Random.nextDouble() < 0.75
-            val (a, b) = (if (surprising) EB.sizePairs else EB.plainPairs).random()
-            val pair = if (Random.nextBoolean()) listOf(a, b) else listOf(b, a)
-            val askSink = Random.nextBoolean()
+            val surprising = LudusDice.unit() < 0.75
+            val (a, b) = (if (surprising) EB.sizePairs else EB.plainPairs).dicePick()!!
+            val pair = if (LudusDice.coin()) listOf(a, b) else listOf(b, a)
+            val askSink = LudusDice.coin()
             r.items = pair
             r.choices = pair.mapIndexed { i, e -> EBChoice(e.name, EBChoiceStyle.item(i)) }
             r.answer = pair.indexOfFirst { (it.rho > 1) == askSink }
@@ -343,7 +346,7 @@ private fun ebRound(kind: EBRound.Kind, d: Double, recent: List<String>, wantSin
                 Triple(null, EB.ebony, "Ebony is a kind of wood:"),
             )
             val fit = sets.filter { (it.second.rho > 1) == wantSink }
-            val s = fit.filter { !recent.contains(it.second.name) }.randomOrNull() ?: fit.random()
+            val s = fit.filter { !recent.contains(it.second.name) }.dicePick() ?: fit.dicePick()!!
             single(s.second)
             r.context = s.first
             r.ask = "${s.third} sink or float?"
@@ -353,7 +356,7 @@ private fun ebRound(kind: EBRound.Kind, d: Double, recent: List<String>, wantSin
             // Mostly the ones salt changes; sometimes one it can't.
             val changed = listOf(EB.egg, EB.potato)
             val unchanged = if (wantSink) listOf(EB.rock, EB.coin, EB.key) else listOf(EB.ice, EB.apple, EB.log)
-            val it = if (Random.nextDouble() < 0.65) pick(changed) else pick(unchanged)
+            val it = if (LudusDice.unit() < 0.65) pick(changed) else pick(unchanged)
             val why = if (it == EB.egg || it == EB.potato) {
                 if (d < 6.5) "Salt makes the water denser than ${it.noun} — now it floats!"
                 else "Salty water is 1.2 g/cm³; ${it.noun} is only about ${ebFmt(it.rho)} — it floats!"
@@ -370,7 +373,7 @@ private fun ebRound(kind: EBRound.Kind, d: Double, recent: List<String>, wantSin
             val it = pick(EB.fractionPool)
             r.items = listOf(it)
             val best = EB.fractions.minBy { f -> abs(f.first - it.rho) }
-            val others = EB.fractions.filter { f -> f.first != best.first }.shuffled().take(2)
+            val others = EB.fractions.filter { f -> f.first != best.first }.diceShuffled().take(2)
             val opts = (listOf(best) + others).sortedBy { o -> o.first }
             r.choices = opts.map { o -> EBChoice(o.second, EBChoiceStyle.fraction(o.first)) }
             r.answer = opts.indexOfFirst { o -> o.first == best.first }
@@ -383,12 +386,12 @@ private fun ebRound(kind: EBRound.Kind, d: Double, recent: List<String>, wantSin
         EBRound.Kind.rank -> {
             var trio: List<EBItem> = emptyList()
             for (n in 0 until 200) {
-                val t = EB.rankPool.shuffled().take(3)
+                val t = EB.rankPool.diceShuffled().take(3)
                 val ok = t.indices.all { i -> t.indices.all { j -> i == j || abs(t[i].rho - t[j].rho) >= 0.15 } }
                 if (ok) { trio = t; break }
             }
-            if (trio.isEmpty()) trio = listOf(EB.corkI, EB.pine, EB.ice).shuffled()
-            val highest = Random.nextBoolean()
+            if (trio.isEmpty()) trio = listOf(EB.corkI, EB.pine, EB.ice).diceShuffled()
+            val highest = LudusDice.coin()
             r.items = trio
             r.choices = trio.mapIndexed { i, e -> EBChoice(e.name, EBChoiceStyle.item(i)) }
             val lo = trio.indices.minBy { trio[it].rho }
@@ -401,7 +404,7 @@ private fun ebRound(kind: EBRound.Kind, d: Double, recent: List<String>, wantSin
             else "${ebCap(trio[hi].noun)} is the densest (closest to water), so the most of it is underwater."
         }
         EBRound.Kind.compute -> {
-            val roll = Random.nextDouble()
+            val roll = LudusDice.unit()
             val liquid = if (roll < 0.3) EBLiquid.water else if (roll < 0.55) EBLiquid.oil else if (roll < 0.8) EBLiquid.syrup
             else (if (d >= 8.8) EBLiquid.mercury else EBLiquid.water)
             val l = liquid.rho
@@ -418,7 +421,7 @@ private fun ebRound(kind: EBRound.Kind, d: Double, recent: List<String>, wantSin
             val merc = liquid == EBLiquid.mercury
             val it = EBItem(if (merc) "${names[rho] ?: "Metal"} block" else "Block", "the block",
                 EBArt.cube(if (merc) (if (rho > 15) 0xe8c04a else if (rho > 10) 0x7d8590 else if (rho > 8.5) 0xc2774a else 0x6e6a66)
-                else listOf(0x8a9aa8, 0xb98a5e, 0x7da387, 0xb07ab0).random()),
+                else listOf(0x8a9aa8, 0xb98a5e, 0x7da387, 0xb07ab0).dicePick()!!),
                 rho, 0.85f)
             val sinks = rho > l
             r.mass = mass; r.volume = vol
@@ -444,8 +447,8 @@ private fun ebRound(kind: EBRound.Kind, d: Double, recent: List<String>, wantSin
                 val s = ebFmt((w * 100).rounded() / 100)
                 if (!opts.contains(s) && opts.size < 3) opts.add(s)
             }
-            opts.shuffle()
-            val it = EBItem("Block", "the block", EBArt.cube(listOf(0x8a9aa8, 0xb98a5e, 0x7da387, 0xb07ab0).random()), rho, 0.85f)
+            opts.diceShuffled().let { opts.clear(); opts.addAll(it) }
+            val it = EBItem("Block", "the block", EBArt.cube(listOf(0x8a9aa8, 0xb98a5e, 0x7da387, 0xb07ab0).dicePick()!!), rho, 0.85f)
             r.mass = mass; r.volume = vol
             r.items = listOf(it)
             r.choices = opts.map { EBChoice("$it g/cm³", EBChoiceStyle.text) }
@@ -460,12 +463,12 @@ private fun ebRound(kind: EBRound.Kind, d: Double, recent: List<String>, wantSin
             r.why = "${ebFmt(mass)} ÷ ${ebFmt(vol)} = $right g/cm³ — ${if (sinks) "denser" else "less dense"} than water's 1, so it ${if (sinks) "sinks" else "floats"}."
         }
         EBRound.Kind.crown -> {
-            val v0 = listOf(20.0, 30.0, 40.0, 50.0, 60.0, 100.0).random()
+            val v0 = listOf(20.0, 30.0, 40.0, 50.0, 60.0, 100.0).dicePick()!!
             val mass = (19.3 * v0).rounded()
             val pure = !wantSink                     // (re-using the coin flip)
             var vol = v0
             if (!pure) {
-                val silver = listOf(0.2, 0.3, 0.4, 0.5).random()
+                val silver = listOf(0.2, 0.3, 0.4, 0.5).dicePick()!!
                 vol = (mass * (1 - silver) / 19.3 + mass * silver / 10.5).rounded()
             }
             val rho = mass / vol
@@ -504,7 +507,7 @@ private fun ebSelfCheck() {
     for (it in EB.obviousSink + EB.obviousFloat + EB.surpriseSink + EB.surpriseFloat) if (it.why.isEmpty()) problems.add("${it.name} has no why")
     for (kind in 0..9) {
         for (i in 0 until 800) {
-            val d = Random.nextDouble(1.0, 11.0)
+            val d = LudusDice.double(1.0, 11.0)
             val r = ebRound(EBRound.Kind.entries[kind], d, emptyList(), i % 2 == 0)
             count += 1
             val l = r.liquid.rho
@@ -600,10 +603,10 @@ private class EurekaModel : ArcadeModel(GameID.dressMarcus.rawValue) {   // the 
         // LUDUS_EB_KIND=n (or "a,b,…") forces the content kind(s), for checking each one.
         LudusDebug.env("LUDUS_EB_KIND")?.let { v ->
             val ks = v.split(",").mapNotNull { it.trim().toIntOrNull() }.mapNotNull { EBRound.Kind.entries.getOrNull(it) }
-            ks.randomOrNull()?.let { k = it }
+            ks.dicePick()?.let { k = it }
         }
         // Balance sinks and floats; never three the same in a row.
-        var wantSink = Random.nextBoolean()
+        var wantSink = LudusDice.coin()
         val last2 = outcomes.takeLast(2)
         if (last2.size == 2 && last2.toSet().size == 1) wantSink = !outcomes.last()
         val r = ebRound(k, d, recent, wantSink)
@@ -691,7 +694,7 @@ private class EurekaModel : ArcadeModel(GameID.dressMarcus.rawValue) {   // the 
     override fun botAct(correct: Boolean) {
         if (stage != Stage.asking) return
         if (correct) { choose(round.answer); return }
-        round.choices.indices.filter { it != round.answer }.randomOrNull()?.let { choose(it) }
+        round.choices.indices.filter { it != round.answer }.dicePick()?.let { choose(it) }
     }
 }
 

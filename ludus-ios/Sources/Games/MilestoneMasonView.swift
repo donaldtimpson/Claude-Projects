@@ -139,7 +139,7 @@ private enum MMGen {
                 if v != n && v > 0 && romanAccepted(v).contains(String(f)) { options.append((f, p)) }
             }
         }
-        return options.randomElement()
+        return options.dicePick()
     }
 
     /// Number choices for a reading round: the classic misreadings first (adding every letter:
@@ -151,13 +151,13 @@ private enum MMGen {
         if add != n { cands.append(add) }
         let steps = year ? [10, -10, 100, -100, 50, -50, 1, -1] : (far ? [5, -5, 10, -10, 4, -4, 3, -3]
                                                                       : [1, -1, 5, -5, 10, -10, 2, -2, 50, -50])
-        cands += steps.shuffled().map { n + $0 }
+        cands += steps.diceShuffled().map { n + $0 }
         var picks: [Int] = []
         for c in cands where c > 0 && c <= 3999 && c != n && !picks.contains(c) && (!far || abs(c - n) >= 3) {
             picks.append(c)
             if picks.count == count - 1 { break }
         }
-        return (picks + [n]).shuffled()
+        return (picks + [n]).diceShuffled()
     }
 
     #if DEBUG
@@ -280,19 +280,19 @@ private final class MasonModel: ArcadeModel {
         var n = 2
         var year: (String, String)?
         switch r {
-        case 0: n = [2, 3, 5, 6, 7, 8, 10, 11, 12, 15, 16, 20].randomElement()!
-        case 1: n = [4, 9, 14, 19, 4, 9].randomElement()!
-        case 2: n = Int.random(in: 10...rampInt(29, 39, from: 3.4, to: 5))
-        case 3: n = Int.random(in: 40...rampInt(60, 100, from: 5, to: 6.5))
+        case 0: n = [2, 3, 5, 6, 7, 8, 10, 11, 12, 15, 16, 20].dicePick()!
+        case 1: n = [4, 9, 14, 19, 4, 9].dicePick()!
+        case 2: n = LudusDice.int(10...rampInt(29, 39, from: 3.4, to: 5))
+        case 3: n = LudusDice.int(40...rampInt(60, 100, from: 5, to: 6.5))
         default:
             if chance(0.5, from: 7.5, to: 10) {
-                n = Int.random(in: 1000...2025)
+                n = LudusDice.int(1000...2025)
                 year = ("🏛️", "A cornerstone for a new building")
-            } else if Double.random(in: 0..<1) < 0.12 {
+            } else if LudusDice.unit() < 0.12 {
                 n = Calendar.current.component(.year, from: Date())
                 year = ("🎂", "This year — now!")
             } else {
-                let y = mmYears.randomElement()!
+                let y = mmYears.dicePick()!
                 n = y.0; year = (y.1, y.2)
             }
         }
@@ -303,8 +303,8 @@ private final class MasonModel: ArcadeModel {
 
         // Add (top): two stones, carve the total.
         if chance(0.35, from: 7.4, to: 9) {
-            let total = Int.random(in: 12...rampInt(60, 150, from: 7.4, to: 10))
-            let a = Int.random(in: 4...(total - 4))
+            let total = LudusDice.int(12...rampInt(60, 150, from: 7.4, to: 10))
+            let a = LudusDice.int(4...(total - 4))
             let limit = d >= 8.4 ? rush + 6 + Double(romanStandard(total).count) * 0.8 : 0
             return MMOrder(kind: .sum, n: total, limit: limit, sum: (a, total - a))
         }
@@ -315,7 +315,7 @@ private final class MasonModel: ArcadeModel {
             return MMOrder(kind: .fix, n: n, year: year, live: live, limit: limit, faulty: f, wrongAt: p)
         }
         // Read a finished stone.
-        if Double.random(in: 0..<1) < 0.3 {
+        if LudusDice.unit() < 0.3 {
             let limit = d >= 4.5 && (year == nil || d >= 7.6) ? rush * 0.7 : 0
             return MMOrder(kind: .read, n: n, year: year, dots: false, limit: limit,
                            choices: MMGen.readChoices(n, count: rampInt(2, 4, to: 3.5), far: d < 2.2 && n < 21, year: year != nil))
@@ -434,18 +434,18 @@ private final class MasonModel: ArcadeModel {
         let letters = benchLetters.map(\.0)
         if botFor != roundNo {
             botFor = roundNo; botGood = correct
-            botSlipAt = Int.random(in: 0...ans.count)      // carve: where the wrong letter goes (count = an extra one)
-            botSlipTap = Bool.random()                       // fix: the wrong letter tapped, or the wrong one carved
+            botSlipAt = LudusDice.int(0...ans.count)      // carve: where the wrong letter goes (count = an extra one)
+            botSlipTap = LudusDice.coin()                       // fix: the wrong letter tapped, or the wrong one carved
         }
         switch order.kind {
         case .read:
-            pick(botGood ? order.n : order.choices.filter { $0 != order.n }.randomElement()!)
+            pick(botGood ? order.n : order.choices.filter { $0 != order.n }.dicePick()!)
         case .fix:
             if let p = picked {
-                carve(botGood ? ans[p] : (letters.filter { $0 != ans[p] && $0 != order.faulty[p] }.randomElement() ?? "I"))
+                carve(botGood ? ans[p] : (letters.filter { $0 != ans[p] && $0 != order.faulty[p] }.dicePick() ?? "I"))
             } else {
                 let others = order.faulty.indices.filter { $0 != order.wrongAt }
-                tapLetter(botGood || !botSlipTap || others.isEmpty ? order.wrongAt : others.randomElement()!)
+                tapLetter(botGood || !botSlipTap || others.isEmpty ? order.wrongAt : others.dicePick()!)
             }
         case .carve, .sum:
             // One tap per act, like a child. A wrong stone carves one wrong letter (never one that
@@ -461,7 +461,7 @@ private final class MasonModel: ArcadeModel {
                     let s = carved + [c]
                     return (carved.count >= ans.count || c != ans[carved.count]) && romanValue(s) != n && !ok.contains(String(s))
                 }
-                carve(slips.randomElement() ?? "I")
+                carve(slips.dicePick() ?? "I")
             } else {
                 if botGood { undo() } else { done() }
             }

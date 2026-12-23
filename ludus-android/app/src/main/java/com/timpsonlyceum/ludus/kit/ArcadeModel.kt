@@ -245,7 +245,7 @@ open class ArcadeModel(val key: String, goal: GameGoal? = null) {
         val w = tierWeights(starts, fadeIn, keep)
         val total = w.sum()
         if (total <= 0) return 0
-        var r = Random.nextDouble(0.0, total)
+        var r = com.timpsonlyceum.ludus.core.LudusDice.unit() * total
         for ((i, x) in w.withIndex()) {
             if (r < x) return i
             r -= x
@@ -254,7 +254,7 @@ open class ArcadeModel(val key: String, goal: GameGoal? = null) {
     }
 
     /** True with a probability that ramps from 0 at `from` to `p` at `to`. */
-    fun chance(p: Double, from: Double, to: Double): Boolean = Random.nextDouble() < ramp(0.0, p, from, to)
+    fun chance(p: Double, from: Double, to: Double): Boolean = com.timpsonlyceum.ludus.core.LudusDice.unit() < ramp(0.0, p, from, to)
 
     /** Reset the game's own board for a fresh run (`level` is already set). */
     open fun onBegin() {}
@@ -420,7 +420,8 @@ open class ArcadeModel(val key: String, goal: GameGoal? = null) {
         var live: ArcadeModel? = null
 
         /** The best streak of this game's last run (the 3-2-1 says "beat ×N"). */
-        fun lastStreak(game: String): Int = LudusStore.defaults.integer("ludus_streak_$game")
+        // DEBUG LUDUS_STREAK=n: the last run's best streak reads as n (the "Beat ×n" dare), for captures.
+        fun lastStreak(game: String): Int = LudusDebug.int("LUDUS_STREAK") ?: LudusStore.defaults.integer("ludus_streak_$game")
 
         /** A streak milestone: ×5, then every 5 more. */
         fun isStreakMark(n: Int): Boolean = n >= 5 && n % 5 == 0

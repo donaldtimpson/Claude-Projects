@@ -208,7 +208,7 @@ private func libraRound(d: Double, kind: Int) -> LRound {
         return a + (b - a) * u
     }
     func ri(_ a: Int, _ b: Int, _ f: Double, _ t: Double) -> Int { Int(rp(Double(a), Double(b), f, t).rounded()) }
-    func r(_ a: Int, _ b: Int) -> Int { Int.random(in: min(a, b)...max(a, b)) }
+    func r(_ a: Int, _ b: Int) -> Int { LudusDice.int(min(a, b)...max(a, b)) }
 
     for _ in 0..<80 {
         var o = LRound()
@@ -229,7 +229,7 @@ private func libraRound(d: Double, kind: Int) -> LRound {
             o.x = x; o.L = LbPan(s: 1, c: a); o.R = LbPan(s: 0, c: x + a)
         case 3:     // kx = b, kx + a = b
             let s = r(2, ri(3, 5, 4.4, 8)), x = r(2, ri(5, 9, 4.4, 9))
-            let a = Double.random(in: 0..<1) < rp(0.3, 0.7, 4.4, 6.5) ? r(1, ri(4, 12, 4.4, 9)) : 0
+            let a = LudusDice.unit() < rp(0.3, 0.7, 4.4, 6.5) ? r(1, ri(4, 12, 4.4, 9)) : 0
             o.x = x; o.L = LbPan(s: s, c: a); o.R = LbPan(s: 0, c: s * x + a)
         case 4:     // sacks on both pans: kx + a = mx + b, negative-free
             let sR = r(1, 2), sL = sR + r(1, ri(1, 3, 6, 9))
@@ -251,7 +251,7 @@ private func libraRound(d: Double, kind: Int) -> LRound {
                 o.x = x; o.L = LbPan(s: k, c: -n); o.R = LbPan(s: 1, c: b)
             }
         }
-        if Bool.random() { swap(&o.L, &o.R) }
+        if LudusDice.coin() { swap(&o.L, &o.R) }
         // Every pan must sit inside its chains.
         guard heapHeight(o.L, apples: o.apples) <= LB.maxHeap, heapHeight(o.R, apples: o.apples) <= LB.maxHeap else { continue }
         return o
@@ -279,7 +279,7 @@ private func libraEqChoices(_ o: LRound) -> ([String], Int) {
         rest.append((LbPan(s: L.s, c: L.c + dc), R))
     }
     var picks: [String] = []
-    for (a, b) in first.shuffled() + rest.shuffled() {
+    for (a, b) in first.diceShuffled() + rest.diceShuffled() {
         guard a.s != b.s, a != .zero, b != .zero else { continue }   // solvable, both sides written
         if !hasBalloon && (a.c < 0 || b.c < 0) { continue }
         if a.w(o.x) == b.w(o.x) { continue }          // x would still fit: not a real misreading
@@ -288,7 +288,7 @@ private func libraEqChoices(_ o: LRound) -> ([String], Int) {
         picks.append(s)
         if picks.count == 2 { break }
     }
-    let all = (picks + [right]).shuffled()
+    let all = (picks + [right]).diceShuffled()
     return (all, all.firstIndex(of: right) ?? 0)
 }
 
@@ -296,8 +296,8 @@ private func libraEqChoices(_ o: LRound) -> ([String], Int) {
 private func libraNumChoices(_ x: Int) -> [Int] {
     var c = [x + 1, x - 1, x + 2, x - 2]
     if x >= 8 { c += [x + 10, x - 10] }
-    let pool = Array(Set(c.filter { $0 >= 1 && $0 != x })).shuffled()
-    return (Array(pool.prefix(2)) + [x]).shuffled()
+    let pool = Array(Set(c.filter { $0 >= 1 && $0 != x })).sorted().diceShuffled()
+    return (Array(pool.prefix(2)) + [x]).diceShuffled()
 }
 
 #if DEBUG
@@ -441,7 +441,7 @@ private final class LibraModel: ArcadeModel {
         if d > 5.5 { w[1] = 0 }
         let total = w.reduce(0, +)
         guard total > 0 else { return 2 }
-        var x = Double.random(in: 0..<total)
+        var x = (LudusDice.unit() * (total))
         for (i, v) in w.enumerated() { if x < v { return i }; x -= v }
         return 2
     }
@@ -451,7 +451,7 @@ private final class LibraModel: ArcadeModel {
         let kind = pickKind()
         var o = libraRound(d: d, kind: kind)
         // The child writes the starting equation near the top (balloons get a little longer first).
-        o.write = kind >= 2 && (kind < 5 || d >= 9.6) && Double.random(in: 0..<1) < ramp(0, 0.85, from: 7.0, to: 8.0)
+        o.write = kind >= 2 && (kind < 5 || d >= 9.6) && LudusDice.unit() < ramp(0, 0.85, from: 7.0, to: 8.0)
         r = o
         base = (o.L, o.R)
         L = canon(o.L, []); R = canon(o.R, [])
@@ -798,14 +798,14 @@ private final class LibraModel: ArcadeModel {
         if botFor != roundID {
             botFor = roundID
             let steps: [Stage] = r.free ? [.solve] : [.solve, .name] + (r.write ? [.write] : [])
-            botSlip = correct ? nil : steps.randomElement()
+            botSlip = correct ? nil : steps.dicePick()
         }
         let ok = botSlip != stage
         switch stage {
         case .write:
-            write(ok ? eqRight : eqChoices.indices.filter { $0 != eqRight }.randomElement() ?? eqRight)
+            write(ok ? eqRight : eqChoices.indices.filter { $0 != eqRight }.dicePick() ?? eqRight)
         case .name:
-            name(ok ? r.x : (numChoices.filter { $0 != r.x }.randomElement() ?? r.x + 1))
+            name(ok ? r.x : (numChoices.filter { $0 != r.x }.dicePick() ?? r.x + 1))
         case .solve:
             guard canTouch else { return }
             if leader != nil { undoPending(); return }

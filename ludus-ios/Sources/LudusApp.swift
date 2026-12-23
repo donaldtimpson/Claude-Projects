@@ -51,6 +51,11 @@ struct LudusApp: App {
         if let g = denv["LUDUS_GAME"], let n = Int(denv["LUDUS_BEST"] ?? "") {
             LudusStore.defaults.set(n, forKey: LudusProgress.levelKey(g))
         }
+        // LUDUS_PLAYS=n: LUDUS_GAME has been started n times (2+ skips the spoken how-to);
+        // (LUDUS_STREAK=n, read in ArcadeModel.lastStreak: the "Beat ×n" dare on every 3-2-1.)
+        if let g = denv["LUDUS_GAME"], let n = Int(denv["LUDUS_PLAYS"] ?? "") {
+            LudusStore.defaults.set(n, forKey: LudusPlays.key(g))
+        }
         #endif
         #if DEBUG
         if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { AlbumCheck.run(); Sfx.selfCheck(); ArcadePraise.selfCheck() }

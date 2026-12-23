@@ -1,5 +1,8 @@
 package com.timpsonlyceum.ludus.games.temple
 
+import com.timpsonlyceum.ludus.core.LudusDice
+import com.timpsonlyceum.ludus.core.dicePick
+import com.timpsonlyceum.ludus.core.diceShuffled
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -329,7 +332,7 @@ private fun libraRound(d: Double, kind: Int): LRound {
         return a + (b - a) * u
     }
     fun ri(a: Int, b: Int, f: Double, t: Double): Int = rp(a.toDouble(), b.toDouble(), f, t).rounded().toInt()
-    fun r(a: Int, b: Int): Int = (min(a, b)..max(a, b)).random()
+    fun r(a: Int, b: Int): Int = (min(a, b)..max(a, b)).dicePick()!!
 
     for (attempt in 0 until 80) {
         val o = LRound()
@@ -356,7 +359,7 @@ private fun libraRound(d: Double, kind: Int): LRound {
             3 -> {     // kx = b, kx + a = b
                 val s = r(2, ri(3, 5, 4.4, 8.0))
                 val x = r(2, ri(5, 9, 4.4, 9.0))
-                val a = if (Random.nextDouble() < rp(0.3, 0.7, 4.4, 6.5)) r(1, ri(4, 12, 4.4, 9.0)) else 0
+                val a = if (LudusDice.unit() < rp(0.3, 0.7, 4.4, 6.5)) r(1, ri(4, 12, 4.4, 9.0)) else 0
                 o.x = x; o.L = LbPan(s, a); o.R = LbPan(0, s * x + a)
             }
             4 -> {     // sacks on both pans: kx + a = mx + b, negative-free
@@ -391,7 +394,7 @@ private fun libraRound(d: Double, kind: Int): LRound {
                 }
             }
         }
-        if (Random.nextBoolean()) { val t = o.L; o.L = o.R; o.R = t }
+        if (LudusDice.coin()) { val t = o.L; o.L = o.R; o.R = t }
         // Every pan must sit inside its chains.
         if (heapHeight(o.L, o.apples) > LB.maxHeap || heapHeight(o.R, o.apples) > LB.maxHeap) continue
         return o
@@ -419,7 +422,7 @@ private fun libraEqChoices(o: LRound): Pair<List<String>, Int> {
         rest.add(LbPan(L.s, L.c + dc) to R)
     }
     val picks = ArrayList<String>()
-    for ((a, b) in first.shuffled() + rest.shuffled()) {
+    for ((a, b) in first.diceShuffled() + rest.diceShuffled()) {
         if (a.s == b.s || a == LbPan.zero || b == LbPan.zero) continue   // solvable, both sides written
         if (!hasBalloon && (a.c < 0 || b.c < 0)) continue
         if (a.w(o.x) == b.w(o.x)) continue          // x would still fit: not a real misreading
@@ -428,7 +431,7 @@ private fun libraEqChoices(o: LRound): Pair<List<String>, Int> {
         picks.add(s)
         if (picks.size == 2) break
     }
-    val all = (picks + right).shuffled()
+    val all = (picks + right).diceShuffled()
     return all to all.indexOf(right).coerceAtLeast(0)
 }
 
@@ -436,8 +439,8 @@ private fun libraEqChoices(o: LRound): Pair<List<String>, Int> {
 private fun libraNumChoices(x: Int): List<Int> {
     val c = arrayListOf(x + 1, x - 1, x + 2, x - 2)
     if (x >= 8) c.addAll(listOf(x + 10, x - 10))
-    val pool = c.filter { it >= 1 && it != x }.toSet().shuffled()
-    return (pool.take(2) + x).shuffled()
+    val pool = c.filter { it >= 1 && it != x }.toSet().sorted().diceShuffled()
+    return (pool.take(2) + x).diceShuffled()
 }
 
 /** LUDUS_SELFCHECK: brute-checks every kind across the difficulty range. */
@@ -566,7 +569,7 @@ private class LibraModel : ArcadeModel(GameID.libra.rawValue) {
         if (d > 5.5) w[1] = 0.0
         val total = w.sum()
         if (total <= 0) return 2
-        var x = Random.nextDouble(0.0, total)
+        var x = LudusDice.double(0.0, total)
         for ((i, v) in w.withIndex()) { if (x < v) return i; x -= v }
         return 2
     }
@@ -576,7 +579,7 @@ private class LibraModel : ArcadeModel(GameID.libra.rawValue) {
         val kind = pickKind()
         val o = libraRound(d, kind)
         // The child writes the starting equation near the top (balloons get a little longer first).
-        o.write = kind >= 2 && (kind < 5 || d >= 9.6) && Random.nextDouble() < ramp(0.0, 0.85, from = 7.0, to = 8.0)
+        o.write = kind >= 2 && (kind < 5 || d >= 9.6) && LudusDice.unit() < ramp(0.0, 0.85, from = 7.0, to = 8.0)
         r = o
         base = o.L to o.R
         L = canon(o.L, emptyList()); R = canon(o.R, emptyList())
@@ -944,12 +947,12 @@ private class LibraModel : ArcadeModel(GameID.libra.rawValue) {
         if (botFor != roundID) {
             botFor = roundID
             val steps: List<Stage> = if (r.free) listOf(Stage.solve) else listOf(Stage.solve, Stage.naming) + (if (r.write) listOf(Stage.write) else emptyList())
-            botSlip = if (correct) null else steps.random()
+            botSlip = if (correct) null else steps.dicePick()!!
         }
         val ok = botSlip != stage
         when (stage) {
-            Stage.write -> write(if (ok) eqRight else (eqChoices.indices.filter { it != eqRight }.randomOrNull() ?: eqRight))
-            Stage.naming -> name(if (ok) r.x else (numChoices.filter { it != r.x }.randomOrNull() ?: (r.x + 1)))
+            Stage.write -> write(if (ok) eqRight else (eqChoices.indices.filter { it != eqRight }.dicePick() ?: eqRight))
+            Stage.naming -> name(if (ok) r.x else (numChoices.filter { it != r.x }.dicePick() ?: (r.x + 1)))
             Stage.solve -> {
                 if (!canTouch) return
                 if (leader != null) { undoPending(); return }

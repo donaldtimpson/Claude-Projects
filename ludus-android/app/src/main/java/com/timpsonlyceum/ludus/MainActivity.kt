@@ -37,6 +37,9 @@ class MainActivity : ComponentActivity() {
         val bestGame = LudusDebug.env("LUDUS_GAME")
         val best = LudusDebug.int("LUDUS_BEST")
         if (bestGame != null && best != null) LudusStore.defaults.set(LudusProgress.levelKey(bestGame), best)
+        // LUDUS_PLAYS=n: LUDUS_GAME has been started n times (2+ skips the spoken how-to);
+        // (LUDUS_STREAK=n, read in ArcadeModel.lastStreak: the "Beat ×n" dare on every 3-2-1.)
+        LudusDebug.int("LUDUS_PLAYS")?.let { n -> if (bestGame != null) LudusStore.defaults.set(com.timpsonlyceum.ludus.core.LudusPlays.key(bestGame), n) }
         installHome()
         installAlbum()
         LibraryVoice.warm()            // the speech engine takes a moment to wake

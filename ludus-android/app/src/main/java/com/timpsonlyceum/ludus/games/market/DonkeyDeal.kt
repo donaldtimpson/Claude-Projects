@@ -100,7 +100,9 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
-import kotlin.random.Random
+import com.timpsonlyceum.ludus.core.LudusDice
+import com.timpsonlyceum.ludus.core.dicePick
+import com.timpsonlyceum.ludus.core.diceShuffled
 
 // MARK: - Market Day (Market · Money & life skills) — comparing, budgeting, change (DonkeyDealView.swift)
 //
@@ -237,7 +239,7 @@ private fun mdMoney(c: Int, dollars: Boolean = false): String = if (dollars && c
 private fun cap(s: String): String = s.split(" ").joinToString(" ") { w -> w.lowercase().replaceFirstChar { it.uppercase() } }
 
 private fun mdShuffle(opts: List<MDOption>, correct: Int): Pair<List<MDOption>, Int> {
-    val idx = opts.indices.shuffled()
+    val idx = opts.indices.diceShuffled()
     return idx.map { opts[it] } to idx.indexOf(correct)
 }
 
@@ -269,11 +271,11 @@ private fun mdDecimal(m: ArcadeModel, g: MDGood): MDStop {
     val n = m.rampInt(2, 4, from = 3.4, to = 6.0)
     val dd = rnd(1, m.rampInt(3, 9, from = 3.4, to = 6.0))
     val traps = listOf(5 to 50, 4 to 40, 15 to 51, 45 to 54, 9 to 90, 25 to 52, 6 to 60)
-    val (a, b) = traps.random()
+    val (a, b) = traps.dicePick()!!
     val prices = mutableListOf(dd * 100 + a, dd * 100 + b)
     val extras = mutableListOf(dd * 100 + rnd(10, 95), (dd + 1) * 100 + rnd(1, 9))
     if (dd >= 1) extras.add((dd - 1) * 100 + 99)       // 99¢ vs $1.05, $2.99 vs $3.05
-    extras.shuffle()
+    extras.diceShuffled().let { extras.clear(); extras.addAll(it) }
     for (e in extras) if (prices.size < n && e !in prices) prices.add(e)
     while (prices.size < n) { val e = dd * 100 + rnd(1, 99); if (e !in prices) prices.add(e) }
     val best = mdArgMin(prices)
@@ -296,11 +298,11 @@ internal fun mdDominated(opts: List<Pair<Int, Int>>): Boolean {
 private fun mdDeal(m: ArcadeModel, g: MDGood): MDStop? {
     val d = m.d
     val needs = if (d < 5.5) listOf(4, 6) else if (d < 7) listOf(4, 6, 8, 10) else listOf(6, 8, 10, 12)
-    val nn = needs.random()
+    val nn = needs.dicePick()!!
     val divs = (1..nn).filter { nn % it == 0 }
     val n = min(divs.size, m.rampInt(2, 4, from = 4.4, to = 7.5))
     repeat(600) {
-        val sizes = divs.shuffled().take(n).sorted()
+        val sizes = divs.diceShuffled().take(n).sorted()
         val units = sizes.map { if (d < 6) 5 * rnd(2, 9) else rnd(8, 60) }
         if (units.toSet().size != n) return@repeat
         val gap = if (d < 6) 5 else 2
@@ -337,9 +339,9 @@ private fun mdPercent(m: ArcadeModel, g: MDGood): MDStop? {
         val effs = ArrayList<Int>()
         val bases = ArrayList<Int>()
         // One (or two) discounts…
-        val discounts = if (n == 3 && Random.nextBoolean()) 2 else 1
+        val discounts = if (n == 3 && LudusDice.coin()) 2 else 1
         repeat(discounts) {
-            val p = pcts.random()
+            val p = pcts.dicePick()!!
             val step = 100 / listOf(100, p).fold(100) { x, y -> gcdInt(x, y) }   // base × p ÷ 100 whole
             val base = step * rnd(max(1, 8 / step + 1), max(2, (if (d > 8) 90 else 60) / step))
             val eff = base - base * p / 100
@@ -348,8 +350,8 @@ private fun mdPercent(m: ArcadeModel, g: MDGood): MDStop? {
         }
         // …and plain prices close to them.
         while (opts.size < n) {
-            val ref = effs.random()
-            val plain = ref + (if (Random.nextBoolean()) 1 else -1) * rnd(1, max(2, ref / 4))
+            val ref = effs.dicePick()!!
+            val plain = ref + (if (LudusDice.coin()) 1 else -1) * rnd(1, max(2, ref / 4))
             opts.add(MDOption(g.pic, title = "$$plain", cost = plain * 100, work = "= $$plain", total = plain * 100))
             effs.add(plain)
         }
@@ -382,7 +384,7 @@ private fun mdB2G1(m: ArcadeModel, g: MDGood): MDStop? {
     repeat(600) {
         val e = 5 * rnd(10, 60)           // $0.50 – $3.00 each
         val free = 2 * e
-        val p = free + 5 * (if (Random.nextBoolean()) 1 else -1) * rnd(2, max(3, e / 20))
+        val p = free + 5 * (if (LudusDice.coin()) 1 else -1) * rnd(2, max(3, e / 20))
         val opts = mutableListOf(
             MDOption(g.pic, count = 3, title = "${usDollars(e)} each", ribbon = "BUY 2 GET 1 FREE", cost = free,
                 work = "3 cost ${usDollars(free)}", total = e, deal = MDDeal.b2g1),
@@ -426,7 +428,7 @@ private fun mdTreat(m: ArcadeModel, purseP: Int, b: Int): MDStop {
     val gap = if (d < 3) 1 else 0                     // young players: no exactly-enough edge
     val dearFrom = max(lo, margin + 1 + gap)
     var t: Int
-    if (margin >= lo + gap && (Random.nextBoolean() || dearFrom > capC)) {
+    if (margin >= lo + gap && (LudusDice.coin() || dearFrom > capC)) {
         // Affordable: T <= margin.
         val top = min(capC, margin - gap)
         val spread = max(step * 3, margin / 2)
@@ -440,7 +442,7 @@ private fun mdTreat(m: ArcadeModel, purseP: Int, b: Int): MDStop {
         t = (t + step - 1) / step * step
         if (t > purseP && t - step >= dearFrom) t -= step
     }
-    val g = (if (t > 150) mdToys else mdTreats).random()
+    val g = (if (t > 150) mdToys else mdTreats).dicePick()!!
     val buy = purseP - t >= b
     // A factual question, not a value judgement: YES buys it, NO walks on.
     val opts = listOf(
@@ -462,10 +464,10 @@ private fun mdTreat(m: ArcadeModel, purseP: Int, b: Int): MDStop {
 private fun mdBread(m: ArcadeModel, treat: Boolean = false): Pair<Int, Int> {
     val d = m.d
     if (d < 2.6) return rnd(3, 8) to 10
-    if (d < 4) return if (Random.nextBoolean()) rnd(11, 22) to 25 else 5 * rnd(7, 19) to 100
-    if (d < 6) return if (Random.nextBoolean()) rnd(41, 97) to 100 else rnd(105, 480) to 500
+    if (d < 4) return if (LudusDice.coin()) rnd(11, 22) to 25 else 5 * rnd(7, 19) to 100
+    if (d < 6) return if (LudusDice.coin()) rnd(41, 97) to 100 else rnd(105, 480) to 500
     // A loaf stays a loaf ($1–$5); the bigger bill makes the change harder.
-    return rnd(105, 480) to (if (!treat && Random.nextBoolean()) 1000 else 500)
+    return rnd(105, 480) to (if (!treat && LudusDice.coin()) 1000 else 500)
 }
 
 private fun mdTenderName(t: Int): Pair<String, String> = when (t) {
@@ -493,7 +495,7 @@ private fun mdChange(m: ArcadeModel, purseP: Int, b: Int, t0: Int): MDStop {
     val n = if (d < 2.6) 2 else m.rampInt(3, 4, from = 2.6, to = 5.5)
     val deltas = if (d < 2.6) listOf(1, -1, 2, -2) else if (c < 100) listOf(10, -10, 5, -5, 1, -1) else listOf(100, -100, 10, -10, 5, -5, 1)
     val values = mutableListOf(c)
-    for (dl in deltas.shuffled()) if (values.size < n) { val v = c + dl; if (v in 0..given && v !in values) values.add(v) }
+    for (dl in deltas.diceShuffled()) if (values.size < n) { val v = c + dl; if (v in 0..given && v !in values) values.add(v) }
     var k = 3
     while (values.size < n) { if (c + k !in values) values.add(c + k); k += 1 }
     val opts = values.map { v ->
@@ -531,7 +533,7 @@ private fun mdPlan(m: ArcadeModel): MDTrip {
     val used = HashSet<String>()
     fun pick(pool: List<MDGood>): MDGood {
         val fresh = pool.filter { it.pic !in used }
-        val g = (fresh.ifEmpty { pool }).random()
+        val g = (fresh.ifEmpty { pool }).dicePick()!!
         used.add(g.pic); return g
     }
     val real = if (treat) decisions - 1 else decisions
@@ -769,7 +771,7 @@ private class MarketDayModel : ArcadeModel(GameID.donkeyDeal.rawValue) {
         val st = stop ?: return
         if (stage != Stage.choosing || st.options.isEmpty()) return
         if (correct) choose(st.correct)
-        else choose(st.options.indices.filter { it != st.correct }.randomOrNull() ?: st.correct)
+        else choose(st.options.indices.filter { it != st.correct }.dicePick() ?: st.correct)
     }
 
     /** Brute-checks generated content. */
@@ -1146,10 +1148,14 @@ private fun MDStall(o: MDOption, index: Int, width: Float, height: Float, lit: I
                 }
             }
             Box(Modifier.fillMaxWidth().weight(1f).drawBehind { drawRect(colorHex(0xfdf3d7)) }) {
-                Column(Modifier.fillMaxWidth().padding(top = 8.dp, start = 5.dp, end = 5.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                // As SwiftUI's VStack in a stall too short for it (a NO stall: purse, NO, "Not
+                // enough"): the title gives up height first (minimumScaleFactor), so the line under
+                // it still shows above the counter.
+                Column(Modifier.fillMaxSize().padding(top = 8.dp, start = 5.dp, end = 5.dp), horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     MDGoods(o, width)
-                    LuText(o.title, luFont(if (width < 100) 19f else 24f), colorHex(Lu.inkDark), maxLines = 2, minimumScaleFactor = 0.65f, align = TextAlign.Center)
+                    LuText(o.title, luFont(if (width < 100) 19f else 24f), colorHex(Lu.inkDark), maxLines = 2, minimumScaleFactor = 0.65f, align = TextAlign.Center,
+                        modifier = Modifier.weight(1f, fill = false))
                     if (o.ribbon.isNotEmpty()) {
                         LuText(o.ribbon, luFont(13f), Color.White, maxLines = 2, minimumScaleFactor = 0.75f, align = TextAlign.Center,
                             modifier = Modifier.graphicsLayer { rotationZ = -4f }
@@ -1194,7 +1200,7 @@ private fun MDGoods(o: MDOption, width: Float) {
         val cols = if (o.count <= 4) 2 else if (o.count <= 9) 3 else 4
         val sz = min(26f, (width - 16) / cols * 0.8f)
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy((-2).dp)) {
-            for (r in 0 until o.count step cols) LuText(o.pic.repeat(min(cols, o.count - r)), sysFont(sz), maxLines = 1)
+            for (r in 0 until o.count step cols) LuText(o.pic.repeat(min(cols, o.count - r)), sysFont(sz), maxLines = 1, minimumScaleFactor = 0.5f)
         }
     }
 }
@@ -1490,7 +1496,7 @@ private fun MDListBar(model: MarketDayModel) {
             .padding(horizontal = 10.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             LuText("👛", sysFont(22f), maxLines = 1)
-            LuText(usMoney(model.purse), luFont(20f).mono(), colorHex(0x4e2e15), maxLines = 1, minimumScaleFactor = 0.7f)
+            LuText(usMoney(model.purse), luFont(20f).mono(), colorHex(0x4e2e15), maxLines = 1, minimumScaleFactor = 0.5f)
         }
     }
 }
@@ -1549,7 +1555,9 @@ private fun MDSign(model: MarketDayModel) {
                 modifier = Modifier.weight(1f))
             if (choosing) LibrarySpeakerButton(size = 38f) { model.sayAgain() }
         }
-        Row(Modifier.fillMaxWidth().heightIn(min = 38.dp, max = 56.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        // SwiftUI's frame(minHeight: 38, maxHeight: 56) in this VStack is offered more than 56, so
+        // the row is always 56 tall there (the line centred in it).
+        Row(Modifier.fillMaxWidth().height(56.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             val r = model.right
             if (model.stage == MarketDayModel.Stage.done && r != null) AnswerMark(if (r) AnswerVerdict.right else AnswerVerdict.wrong, 22.dp)
             LuText(line, luFont(15f, Heavy), colorHex(lineHex), maxLines = 3, minimumScaleFactor = 0.7f, modifier = Modifier.weight(1f))

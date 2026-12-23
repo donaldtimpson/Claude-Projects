@@ -97,7 +97,7 @@ internal fun marketSweep(m: ArcadeModel, body: () -> Unit) {
 internal fun marketLog(s: String) = LudusDebug.log(s)
 
 /** Swift `Int.random(in: a...b)` (inclusive). */
-internal fun rnd(a: Int, b: Int): Int = kotlin.random.Random.nextInt(a, b + 1)
+internal fun rnd(a: Int, b: Int): Int = com.timpsonlyceum.ludus.core.LudusDice.int(a..b)   // DEBUG LUDUS_SEED: fixed (LudusDice)
 
 /** `MarketShake`: a horizontal wobble, three shakes per whole unit of `shakes` (x offset in points). */
 internal fun marketShake(shakes: Float, amount: Float = 9f): Float =

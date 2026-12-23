@@ -246,14 +246,14 @@ private final class SynonymSnakeModel: ArcadeModel {
         var r = SSRound()
         for _ in 0..<8 {
             switch t {
-            case 0: r = SSRound(mode: .pictures, set: ssPictureSets.randomElement()!)
-            case 1: r = SSRound(mode: .same, set: ssEasy.randomElement()!)
-            case 2: r = SSRound(mode: .opposite, set: ssEasy.randomElement()!)
-            case 3: r = SSRound(mode: Bool.random() ? .same : .opposite, set: ssMedium.randomElement()!)
-            case 4: r = SSRound(mode: Bool.random() ? .same : .opposite, set: ssHard.randomElement()!)
-            case 5: r = SSRound(mode: .root, set: ssRoots.randomElement()!)
+            case 0: r = SSRound(mode: .pictures, set: ssPictureSets.dicePick()!)
+            case 1: r = SSRound(mode: .same, set: ssEasy.dicePick()!)
+            case 2: r = SSRound(mode: .opposite, set: ssEasy.dicePick()!)
+            case 3: r = SSRound(mode: LudusDice.coin() ? .same : .opposite, set: ssMedium.dicePick()!)
+            case 4: r = SSRound(mode: LudusDice.coin() ? .same : .opposite, set: ssHard.dicePick()!)
+            case 5: r = SSRound(mode: .root, set: ssRoots.dicePick()!)
             default:
-                let s = ssScales.randomElement()!
+                let s = ssScales.dicePick()!
                 r = SSRound(mode: .shades, set: SSSet(target: s.idea, hint: s.hint, good: s.steps, opposite: s.traps))
             }
             if r.set.target != round.set.target { break }
@@ -308,19 +308,19 @@ private final class SynonymSnakeModel: ArcadeModel {
                 if foods.contains(where: { $0.cell.row == r && abs($0.cell.col - c) < 2 || ($0.cell.col == c && abs($0.cell.row - r) < 1) }) { continue }
                 free.append(cell)
             } }
-            return free.randomElement()
+            return free.dicePick()
         }
         func fresh(_ list: [String]) -> [String] { list.filter { w in !usedThisSet.contains(w) && !foods.contains { $0.word == w } } }
         var guardCount = 0
         while foods.filter(\.good).count < goodOnBoard && guardCount < 10 {
             guardCount += 1
-            guard let w = fresh(round.good).randomElement(), let cell = freeCell() else { break }
+            guard let w = fresh(round.good).dicePick(), let cell = freeCell() else { break }
             foods.append(SSFood(cell: cell, word: w, good: true, trap: false))
         }
         guardCount = 0
         while foods.filter({ !$0.good }).count < badOnBoard && guardCount < 10 {
             guardCount += 1
-            guard let w = fresh(round.traps).filter({ !round.good.contains($0) }).randomElement(), let cell = freeCell() else { break }
+            guard let w = fresh(round.traps).filter({ !round.good.contains($0) }).dicePick(), let cell = freeCell() else { break }
             foods.append(SSFood(cell: cell, word: w, good: false, trap: true))
         }
     }
@@ -460,7 +460,7 @@ private final class SynonymSnakeModel: ArcadeModel {
             free.append(cell)
         } }
         // Nowhere to hop: it stays put (never dropped — a shades step must stay on the board).
-        foods.append(SSFood(cell: free.randomElement() ?? f.cell, word: f.word, good: f.good, trap: f.trap))
+        foods.append(SSFood(cell: free.dicePick() ?? f.cell, word: f.word, good: f.good, trap: f.trap))
     }
 
     /// A right word that's on the board now (never one that isn't).
@@ -521,7 +521,7 @@ private final class SynonymSnakeModel: ArcadeModel {
             return
         }
         if let g = botGoal, foods.contains(where: { $0.id == g }) { return }
-        botGoal = foods.filter { shouldEat($0) == correct }.randomElement()?.id
+        botGoal = foods.filter { shouldEat($0) == correct }.dicePick()?.id
         botGoalGood = correct
     }
 

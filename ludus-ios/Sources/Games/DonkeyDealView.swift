@@ -145,7 +145,7 @@ private func mdMoney(_ c: Int, dollars: Bool = false) -> String {
 }
 
 private func mdShuffle(_ opts: [MDOption], correct: Int) -> ([MDOption], Int) {
-    let idx = Array(opts.indices).shuffled()
+    let idx = Array(opts.indices).diceShuffled()
     return (idx.map { opts[$0] }, idx.firstIndex(of: correct)!)
 }
 
@@ -161,13 +161,13 @@ private func mdArgMin(_ v: [Int]) -> Int { v.indices.min(by: { v[$0] < v[$1] })!
     if d < 2.6 {
         let top = m.rampInt(6, 10, to: 2.4)
         while prices.count < n {
-            let p = Int.random(in: 1...top)
+            let p = LudusDice.int(1...top)
             if prices.allSatisfy({ abs($0 - p) >= 2 }) { prices.append(p) }
         }
     } else {
         let top = m.rampInt(10, 19, from: 2.6, to: 4)
         while prices.count < n {
-            let p = 5 * Int.random(in: 2...top)
+            let p = 5 * LudusDice.int(2...top)
             if !prices.contains(p) { prices.append(p) }
         }
     }
@@ -189,16 +189,16 @@ private func mdArgMin(_ v: [Int]) -> Int { v.indices.min(by: { v[$0] < v[$1] })!
 
 @MainActor private func mdDecimal(_ m: ArcadeModel, _ g: MDGood) -> MDStop {
     let n = m.rampInt(2, 4, from: 3.4, to: 6)
-    let D = Int.random(in: 1...m.rampInt(3, 9, from: 3.4, to: 6))
+    let D = LudusDice.int(1...m.rampInt(3, 9, from: 3.4, to: 6))
     let traps = [(5, 50), (4, 40), (15, 51), (45, 54), (9, 90), (25, 52), (6, 60)]
-    let (a, b) = traps.randomElement()!
+    let (a, b) = traps.dicePick()!
     var prices = [D * 100 + a, D * 100 + b]
-    var extras = [D * 100 + Int.random(in: 10...95), (D + 1) * 100 + Int.random(in: 1...9)]
+    var extras = [D * 100 + LudusDice.int(10...95), (D + 1) * 100 + LudusDice.int(1...9)]
     if D >= 1 { extras.append((D - 1) * 100 + 99) }       // 99¢ vs $1.05, $2.99 vs $3.05
-    extras.shuffle()
+    extras = extras.diceShuffled()
     for e in extras where prices.count < n && !prices.contains(e) { prices.append(e) }
     while prices.count < n {
-        let e = D * 100 + Int.random(in: 1...99)
+        let e = D * 100 + LudusDice.int(1...99)
         if !prices.contains(e) { prices.append(e) }
     }
     let best = mdArgMin(prices)
@@ -225,12 +225,12 @@ func mdDominated(_ opts: [(size: Int, total: Int)]) -> Bool {
 @MainActor private func mdDeal(_ m: ArcadeModel, _ g: MDGood) -> MDStop? {
     let d = m.d
     let needs = d < 5.5 ? [4, 6] : (d < 7 ? [4, 6, 8, 10] : [6, 8, 10, 12])
-    let N = needs.randomElement()!
+    let N = needs.dicePick()!
     let divs = (1...N).filter { N % $0 == 0 }
     let n = min(divs.count, m.rampInt(2, 4, from: 4.4, to: 7.5))
     for _ in 0..<600 {
-        let sizes = Array(divs.shuffled().prefix(n)).sorted()
-        let units: [Int] = sizes.map { _ in d < 6 ? 5 * Int.random(in: 2...9) : Int.random(in: 8...60) }
+        let sizes = Array(divs.diceShuffled().prefix(n)).sorted()
+        let units: [Int] = sizes.map { _ in d < 6 ? 5 * LudusDice.int(2...9) : LudusDice.int(8...60) }
         guard Set(units).count == n else { continue }
         let gap = d < 6 ? 5 : 2
         let su = units.sorted()
@@ -268,11 +268,11 @@ func mdDominated(_ opts: [(size: Int, total: Int)]) -> Bool {
         var effs: [Int] = []
         var bases: [Int] = []
         // One (or two) discounts…
-        let discounts = n == 3 && Bool.random() ? 2 : 1
+        let discounts = n == 3 && LudusDice.coin() ? 2 : 1
         for _ in 0..<discounts {
-            let p = pcts.randomElement()!
+            let p = pcts.dicePick()!
             let step = 100 / [100, p].reduce(100) { gcdInt($0, $1) }   // base × p ÷ 100 whole
-            let base = step * Int.random(in: max(1, 8 / step + 1)...max(2, (d > 8 ? 90 : 60) / step))
+            let base = step * LudusDice.int(max(1, 8 / step + 1)...max(2, (d > 8 ? 90 : 60) / step))
             let eff = base - base * p / 100
             opts.append(MDOption(pic: g.pic, title: "$\(base)", ribbon: "\(p)% OFF", cost: eff * 100,
                                  work: "= $\(eff)", total: base * 100, pct: p))
@@ -280,8 +280,8 @@ func mdDominated(_ opts: [(size: Int, total: Int)]) -> Bool {
         }
         // …and plain prices close to them.
         while opts.count < n {
-            let ref = effs.randomElement()!
-            let plain = ref + (Bool.random() ? 1 : -1) * Int.random(in: 1...max(2, ref / 4))
+            let ref = effs.dicePick()!
+            let plain = ref + (LudusDice.coin() ? 1 : -1) * LudusDice.int(1...max(2, ref / 4))
             opts.append(MDOption(pic: g.pic, title: "$\(plain)", cost: plain * 100, work: "= $\(plain)", total: plain * 100))
             effs.append(plain)
         }
@@ -317,9 +317,9 @@ private func gcdInt(_ a: Int, _ b: Int) -> Int { b == 0 ? a : gcdInt(b, a % b) }
 @MainActor private func mdB2G1(_ m: ArcadeModel, _ g: MDGood) -> MDStop? {
     let n = m.rampInt(2, 3, from: 7.6, to: 9)
     for _ in 0..<600 {
-        let E = 5 * Int.random(in: 10...60)           // $0.50 – $3.00 each
+        let E = 5 * LudusDice.int(10...60)           // $0.50 – $3.00 each
         let free = 2 * E
-        let P = free + 5 * (Bool.random() ? 1 : -1) * Int.random(in: 2...max(3, E / 20))
+        let P = free + 5 * (LudusDice.coin() ? 1 : -1) * LudusDice.int(2...max(3, E / 20))
         var opts = [
             MDOption(pic: g.pic, count: 3, title: "\(usDollars(E)) each", ribbon: "BUY 2 GET 1 FREE", cost: free,
                      work: "3 cost \(usDollars(free))", total: E, deal: .b2g1),
@@ -328,7 +328,7 @@ private func gcdInt(_ a: Int, _ b: Int) -> Int { b == 0 ? a : gcdInt(b, a % b) }
         ]
         var costs = [free, P]
         if n == 3 {
-            let F = free / 3 + 5 * Int.random(in: -3...3)     // a plain price each, close to the deals
+            let F = free / 3 + 5 * LudusDice.int(-3...3)     // a plain price each, close to the deals
             let F5 = max(5, F - F % 5)
             guard F5 != E else { continue }
             opts.append(MDOption(pic: g.pic, count: 3, title: "\(usDollars(F5)) each", cost: 3 * F5,
@@ -375,22 +375,22 @@ private let mdToys: [MDGood] = [
     let gap = d < 3 ? 1 : 0                     // young players: no exactly-enough edge
     let dearFrom = max(lo, margin + 1 + gap)
     var T: Int
-    if margin >= lo + gap && (Bool.random() || dearFrom > cap) {
+    if margin >= lo + gap && (LudusDice.coin() || dearFrom > cap) {
         // Affordable: T <= margin.
         let top = min(cap, margin - gap)
         let spread = max(step * 3, margin / 2)
-        T = Int.random(in: max(lo, top - spread)...top)
+        T = LudusDice.int(max(lo, top - spread)...top)
         T = max(lo, T - T % step)
     } else {
         // Too dear: P - T < bread.
         let spread = max(step * 3, max(0, margin) / 3)
         // …but within the purse when it can be (so you COULD buy it — just not and the bread too).
         let upper = P >= dearFrom ? min(cap, dearFrom + spread, P) : dearFrom
-        T = Int.random(in: dearFrom...max(dearFrom, upper))
+        T = LudusDice.int(dearFrom...max(dearFrom, upper))
         T = (T + step - 1) / step * step
         if T > P && T - step >= dearFrom { T -= step }
     }
-    let g = (T > 150 ? mdToys : mdTreats).randomElement()!
+    let g = (T > 150 ? mdToys : mdTreats).dicePick()!
     let buy = P - T >= b
     // A factual question, not a value judgement: YES buys it, NO walks on.
     let opts = [
@@ -420,16 +420,16 @@ private let mdToys: [MDGood] = [
 /// The bread's price and the coin/bill you'll pay with, picked when the trip is planned.
 @MainActor private func mdBread(_ m: ArcadeModel, treat: Bool = false) -> (bread: Int, tender: Int) {
     let d = m.d
-    if d < 2.6 { return (Int.random(in: 3...8), 10) }
+    if d < 2.6 { return (LudusDice.int(3...8), 10) }
     if d < 4 {
-        return Bool.random() ? (Int.random(in: 11...22), 25) : (5 * Int.random(in: 7...19), 100)
+        return LudusDice.coin() ? (LudusDice.int(11...22), 25) : (5 * LudusDice.int(7...19), 100)
     }
     if d < 6 {
-        return Bool.random() ? (Int.random(in: 41...97), 100) : (Int.random(in: 105...480), 500)
+        return LudusDice.coin() ? (LudusDice.int(41...97), 100) : (LudusDice.int(105...480), 500)
     }
     // A loaf stays a loaf ($1–$5); the bigger bill makes the change harder.
     // (A treat trip keeps to the $5 bill, so a treat can be "just too dear" at a sane price.)
-    return (Int.random(in: 105...480), !treat && Bool.random() ? 1000 : 500)
+    return (LudusDice.int(105...480), !treat && LudusDice.coin() ? 1000 : 500)
 }
 
 private func mdTenderName(_ t: Int) -> (text: String, said: String) {
@@ -463,7 +463,7 @@ private func mdTenderName(_ t: Int) -> (text: String, said: String) {
     else if c < 100 { deltas = [10, -10, 5, -5, 1, -1] }
     else { deltas = [100, -100, 10, -10, 5, -5, 1] }
     var values = [c]
-    for dl in deltas.shuffled() where values.count < n {
+    for dl in deltas.diceShuffled() where values.count < n {
         let v = c + dl
         if v >= 0 && v <= given && !values.contains(v) { values.append(v) }
     }
@@ -509,7 +509,7 @@ private func mdTenderName(_ t: Int) -> (text: String, said: String) {
     var used = Set<String>()
     func pick(_ pool: [MDGood]) -> MDGood {
         let fresh = pool.filter { !used.contains($0.pic) }
-        let g = (fresh.isEmpty ? pool : fresh).randomElement()!
+        let g = (fresh.isEmpty ? pool : fresh).dicePick()!
         used.insert(g.pic); return g
     }
     let real = treat ? decisions - 1 : decisions
@@ -757,7 +757,7 @@ final class MarketDayModel: ArcadeModel {
     override func botAct(correct: Bool) {
         guard stage == .choosing, let st = stop, !st.options.isEmpty else { return }
         if correct { choose(st.correct) }
-        else { choose(st.options.indices.filter { $0 != st.correct }.randomElement() ?? st.correct) }
+        else { choose(st.options.indices.filter { $0 != st.correct }.dicePick() ?? st.correct) }
     }
 
     #if DEBUG
@@ -859,7 +859,7 @@ final class MarketDayModel: ArcadeModel {
                     if P < tender { err("purse short \(P) < \(tender)") }
                     check(mdChange(self, purse: P, bread: bread, tender: tender), d: d)
                     // …and an overspent purse, too.
-                    check(mdChange(self, purse: Int.random(in: 0...max(0, P - 1)), bread: bread, tender: tender), d: d)
+                    check(mdChange(self, purse: LudusDice.int(0...max(0, P - 1)), bread: bread, tender: tender), d: d)
                 default:
                     check(st, d: d)
                     P -= st.options[st.correct].cost
@@ -871,7 +871,7 @@ final class MarketDayModel: ArcadeModel {
             level = lv
             for _ in 0..<300 {
                 let (b, _) = mdBread(self)
-                check(mdTreat(self, purse: Int.random(in: 0...(b * 3 + 20)), bread: b), d: d)
+                check(mdTreat(self, purse: LudusDice.int(0...(b * 3 + 20)), bread: b), d: d)
             }
         }
         level = keepLevel; startLevel = keepStart
@@ -1272,6 +1272,7 @@ private struct MDStall: View {
             VStack(spacing: -2) {
                 ForEach(Array(stride(from: 0, to: o.count, by: cols)), id: \.self) { r in
                     Text(String(repeating: o.pic, count: min(cols, o.count - r))).font(.system(size: sz))
+                        .lineLimit(1).minimumScaleFactor(0.5)   // a row stays one row (12 candles = 3 rows of 4)
                 }
             }
         }
@@ -1570,12 +1571,12 @@ private struct MDListBar: View {
     @ObservedObject var model: MarketDayModel
     var body: some View {
         HStack(spacing: 6) {
-            Text("📜").font(.system(size: 22))
+            Text("📜").font(.system(size: 22)).fixedSize()
             HStack(spacing: 5) {
                 ForEach(Array(model.list.enumerated()), id: \.offset) { k, item in
                     let s = k < model.got.count ? model.got[k] : .pending
                     HStack(spacing: 1) {
-                        Text(item.pic).font(.system(size: 20))
+                        Text(item.pic).font(.system(size: 20)).fixedSize()   // never squeezed away when the list is long
                         if !item.label.isEmpty {
                             Text(item.label).font(luFont(13, .black)).foregroundStyle(Color(hex: 0x4e2e15))
                                 .lineLimit(1).fixedSize()
@@ -1600,10 +1601,11 @@ private struct MDListBar: View {
             HStack(spacing: 4) {
                 Text("👛").font(.system(size: 22))
                 Text(usMoney(model.purse)).font(luFont(20, .black)).foregroundStyle(Color(hex: 0x4e2e15))
-                    .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                    .monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)   // a long list and a $17.20 purse: shrink, never "$17…"
             }
             .padding(.horizontal, 10).padding(.vertical, 4)
             .background(Capsule().fill(Color(hex: 0xffe9a8)).overlay(Capsule().stroke(Color(hex: 0xc9a46a), lineWidth: 2)))
+            .layoutPriority(1)   // the purse takes its full size before the spacer does (it only shrinks when the row is full)
         }
         .padding(.horizontal, 10).padding(.vertical, 6)
         .frame(height: 50)

@@ -45,6 +45,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.timpsonlyceum.ludus.core.AnswerMark
+import com.timpsonlyceum.ludus.core.dicePick
+import com.timpsonlyceum.ludus.core.diceShuffled
 import com.timpsonlyceum.ludus.core.AnswerVerdict
 import com.timpsonlyceum.ludus.core.GameID
 import com.timpsonlyceum.ludus.core.Haptics
@@ -163,7 +165,7 @@ private object TGGen {
     /** A round in `era` with `n` things, `k` of them intruders of `tier` (k = 0: a "when" round). */
     fun round(era: TGEra, tier: Int, n: Int, k: Int, classic: Boolean, avoid: String?): TGRound? {
         val scene = tgScene(era)
-        val slots = scene.slots.shuffled().toMutableList()
+        val slots = scene.slots.diceShuffled().toMutableList()
         val items = ArrayList<TGItem>()
         fun place(key: String, intruder: Boolean): Boolean {
             val i = slots.indexOfFirst { tgFits(key, it) }
@@ -176,17 +178,17 @@ private object TGGen {
         if (k > 0) {
             var pool = tgIntruders.filter { it.tier == tier && era in it.bad && it.emoji !in scene.things && it.emoji != avoid }
             if (classic) pool = pool.filter { it.emoji in tgLevelOne }
-            for (cand in pool.shuffled()) {
+            for (cand in pool.diceShuffled()) {
                 if (chosen.size < k && place(cand.emoji, true)) chosen.add(cand)
             }
             if (chosen.size != k) return null
         }
         val things = if (classic && era == TGEra.rome) tgClassicRome else scene.things
-        for (t in things.shuffled()) if (items.size < n) place(t, false)
+        for (t in things.diceShuffled()) if (items.size < n) place(t, false)
         if (items.size != n) return null
         var whens = emptyList<String>()
         if (k == 0) {
-            val others = (tgScenes.map { it.`when` }.toSet() - scene.`when`).shuffled().take(2)
+            val others = (tgScenes.map { it.`when` }.toSet() - scene.`when`).sorted().diceShuffled().take(2)
             whens = (listOf(scene.`when`) + others).sortedByDescending { tgAgeRank(it) }
         }
         return TGRound(scene, if (k == 0) TGKind.`when` else (if (k == 2) TGKind.two else TGKind.spot), items, chosen, whens)
@@ -280,7 +282,7 @@ private class TimeGuardModel : ArcadeModel(GameID.timeGuard.rawValue) {
         var made: TGRound? = null
         for (attempt in 0 until 60) {
             if (made != null) break
-            val era = groups[tier(listOf(1.0, 1.8, 3.0))].random()
+            val era = groups[tier(listOf(1.0, 1.8, 3.0))].dicePick()!!
             if (k == 0 && era == round.scene.era) continue
             val t = if (classic) 0 else tier(listOf(1.0, 2.6, 3.8, 5.0))
             made = TGGen.round(era, t, n, k, classic, round.intruders.firstOrNull()?.emoji)

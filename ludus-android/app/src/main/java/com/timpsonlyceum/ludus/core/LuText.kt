@@ -106,6 +106,9 @@ fun LuText(
         val modelW = if (ratio == 1f) c.maxWidth else (c.maxWidth / ratio).toInt().coerceAtLeast(1)
         fun scaled(k: Float) = if (k == 1f) st else st.copy(
             fontSize = st.fontSize * k,
+            // SwiftUI's minimumScaleFactor shrinks the whole text, its line box included — so a
+            // title squeezed by the height it's given (a NO stall) fits at the same scale as iOS.
+            lineHeight = if (st.lineHeight.isSp) st.lineHeight * k else st.lineHeight,   // (em follows the size)
             letterSpacing = if (st.letterSpacing.isSpecified) st.letterSpacing * k else st.letterSpacing,
         )
         fun measure(k: Float, overflow: TextOverflow = TextOverflow.Clip, t: String = text,
@@ -145,10 +148,13 @@ fun LuText(
                     var rr = measure(kd, t = forced, cons = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight))
                     // Glyph widths don't scale exactly with the size (hinting): never let a line re-wrap.
                     var tries = 0
-                    while (rr.lineCount > ls.size && tries < 4) {
+                    // (A line that re-wraps at maxLines shows as truncated — didOverflowHeight — not as
+                    // an extra line: "…Which / is the BEST DEAL?" lost iOS's lines that way.)
+                    while ((rr.lineCount > ls.size || (rr.didOverflowHeight && ls.size >= maxLines)) && tries < 4) {
                         kd *= 0.985f; tries++
                         rr = measure(kd, t = forced, cons = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight))
                     }
+                    if (textLog) LudusDebug.log("[LuText]   widest=$widest max=${c.maxWidth} maxH=${c.maxHeight} kd=$kd lines=${rr.lineCount} ovH=${rr.didOverflowHeight}")
                     if (!rr.didOverflowHeight || kk <= minimumScaleFactor) { exact = rr; kx = kd }
                 }
             }
