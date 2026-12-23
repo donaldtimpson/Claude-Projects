@@ -145,12 +145,19 @@ fun luSerif(size: Float, weight: FontWeight = Heavy): TextStyle =
         lineHeight = (size * 1.2f).sp, lineHeightStyle = luLine)
 
 /** The home map's inscription voice: bundled Cinzel at a fixed size. */
+/** CoreText lays the bundled fonts out with unhinted, fractional advances; Android hints them to
+ *  whole pixels, which can make a line a hair wider and wrap a word early ("…stay theirs. Next" fits
+ *  on iOS). Linear (animated-mode) text measures and draws them the iOS way. */
+val iosGlyphMotion = androidx.compose.ui.text.style.TextMotion.Animated
+
+// The two bundled faces keep iOS's line box: CoreText sets a line at the font's own ascent + descent
+// (Cinzel 976 + 372, EB Garamond 1007 + 298 per 1000), not the 1.2 the system faces use.
 fun luCinzel(size: Float, bold: Boolean = false): TextStyle =
-    TextStyle(fontFamily = if (bold) CinzelBold else CinzelBlack, fontSize = size.sp, lineHeight = 1.2.em, lineHeightStyle = luLine)
+    TextStyle(fontFamily = if (bold) CinzelBold else CinzelBlack, fontSize = size.sp, lineHeight = 1.348.em, lineHeightStyle = luLine, textMotion = iosGlyphMotion)
 
 /** Bundled EB Garamond (Medium / SemiBold) for the scrolls' small print. */
 fun luGaramond(size: Float, semibold: Boolean = false): TextStyle =
-    TextStyle(fontFamily = if (semibold) GaramondSemiBold else GaramondMedium, fontSize = size.sp, lineHeight = 1.2.em, lineHeightStyle = luLine)
+    TextStyle(fontFamily = if (semibold) GaramondSemiBold else GaramondMedium, fontSize = size.sp, lineHeight = 1.305.em, lineHeightStyle = luLine, textMotion = iosGlyphMotion)
 
 /** A system emoji / glyph at `size` (`.font(.system(size:))` on an emoji `Text`). Noto Color Emoji
  *  draws ~16 % bigger than Apple's at the same size, so emoji are set at 0.86× (same box). */

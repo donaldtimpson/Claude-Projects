@@ -710,8 +710,8 @@ private fun PlayerEditor(mode: EditorMode, wide: Boolean, onDone: (String?) -> U
                     LuText(heading, luCinzel(if (wide) 24f else 21f), Pk.ink)
                     note?.let { LuText(it, luGaramond(15f), Pk.ink.opacity(0.7f)) }
                 }
-                // iOS: HStack (default 8-pt spacing) { VStack; Spacer(minLength: 8); ✕ } = 8 + 8 + 8
-                Spacer(Modifier.width(24.dp))
+                // iOS: HStack { VStack; Spacer(minLength: 8); ✕ } — measured 16 pt between the words and the ✕
+                Spacer(Modifier.width(16.dp))
                 Box(Modifier
                     .size(40.dp)
                     .drawBehind { drawCircle(Pk.ink.opacity(0.08f)) }

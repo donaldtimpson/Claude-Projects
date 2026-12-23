@@ -99,7 +99,17 @@ struct LudusApp: App {
             if let n = Int(env["LUDUS_GRANT"] ?? "") { LudusStore.defaults.set(n, forKey: LudusStore.denariiKey) }
             // LUDUS_AUREI=n: n spare gold aurei on top of what laurels earned (spent goes negative).
             if let n = Int(env["LUDUS_AUREI"] ?? "") { LudusStore.defaults.set(-n, forKey: LudusEconomy.spentAureiKey) }
-            if let m = env["LUDUS_ALBUM"], !DebugOnce.album { DebugOnce.album = true; AlbumCheck.seed(m) }
+            if let m = env["LUDUS_ALBUM"], !DebugOnce.album {
+                DebugOnce.album = true; AlbumCheck.seed(m)
+                // The seeded album brings its own stall: LUDUS_STALL / LUDUS_GOAL win over it (as on Android).
+                if let ids = env["LUDUS_STALL"] {
+                    var s = Album.load()
+                    s.stall = ids.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+                    s.stallRun = Album.runs
+                    Album.store(s)
+                }
+                if let g = env["LUDUS_GOAL"] { var s = Album.load(); s.goal = g; Album.store(s) }
+            }
         }()
         if env["LUDUS_PROFILE_SELFTEST"] != nil {
             ProfileSelfTestView()                         // see Profiles.swift `selfTest`

@@ -158,7 +158,9 @@ private fun DuelHalf(model: DuelModel, side: DuelSide, outer: Float, onClose: ()
 
 /** The white-gold-amber lettering (`LinearGradient(colors: [.white, gold, tangerine])`). */
 private fun goldLetters(style: TextStyle, shadowY: Float, shadowA: Float): TextStyle = style.copy(
-    brush = Brush.verticalGradient(listOf(Color.White, colorHex(Lu.gold), colorHex(Lu.tangerine))),
+    // SwiftUI spreads the gradient over the glyphs' own box (ascent to descent); Compose spreads it
+    // over the taller line box, which washed the white out — so the stops sit where the glyphs are.
+    brush = Brush.verticalGradient(0.22f to Color.White, 0.55f to colorHex(Lu.gold), 0.88f to colorHex(Lu.tangerine)),
     shadow = Shadow(Color.Black.opacity(shadowA), Offset(0f, shadowY), 0.1f))
 
 @Composable

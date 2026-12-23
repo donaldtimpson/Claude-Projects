@@ -299,6 +299,14 @@ Implemented in the kit: `LUDUS_GAME`, `LUDUS_WORLD`, `LUDUS_SCREEN` (album / rec
 your game's `selfCheck()` — call it from a `LaunchedEffect` as Ballista does), `LUDUS_DEMO_PLAYERS`,
 `LUDUS_DEMO_BANK`, `LUDUS_REASK_AFTER`. The Album/Home ports read their own (`LUDUS_ALBUM`, `LUDUS_RECALL`,
 `LUDUS_ONBOARD`, `LUDUS_TOUR` …) in `installAlbum()` / `installHome()`.
+For side-by-side captures (as on iOS, see ludus-ios/README.md): `LUDUS_BEST=n`, `LUDUS_PLAYS=n` (with
+`LUDUS_GAME`: started n times, 2+ skips the spoken how-to), `LUDUS_STREAK=n` (the "Beat ×n" dare),
+`LUDUS_COUNT_HOLD=n` (a game's or the duel's 3-2-1 stops on n), `LUDUS_STALL` / `LUDUS_GOAL`, and
+`LUDUS_SEED=n`: the content picks of Ballista, Libra, Synonym Snake, Mosaic Mender, Arena Seating,
+Eureka, Milestone Mason, Time Guard, Circus Maximus and Market Day (and every `tier` / `chance`) go
+through `core/LudusDice.kt`, a SplitMix64 sequence identical to iOS's `LudusDice` — call
+`diceShuffled()` / `dicePick()` / `LudusDice.int(…)` in the same order as the Swift code. Bot runs log
+each HUD notice as `[Notice] …` on both.
 
 iOS takes the same names: `SIMCTL_CHILD_LUDUS_GAME=ballista … xcrun simctl launch --console-pty <udid> com.timpsonlyceum.Ludus`.
 
