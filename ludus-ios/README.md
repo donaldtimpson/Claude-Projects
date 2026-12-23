@@ -242,7 +242,7 @@ effects last n× longer, for screenshots) · `LUDUS_STALL=id,id,id` (the album s
 `LUDUS_STREAK=n` (the last run's best streak reads as n: the "Beat ×n" dare on every 3-2-1) ·
 `LUDUS_COUNT_HOLD=n` (a game's or the duel's 3-2-1 stops on n) ·
 `LUDUS_SEED=n` (the content picks of Ballista, Libra, Synonym Snake, Mosaic Mender, Arena Seating,
-Eureka, Milestone Mason, Time Guard, Circus Maximus and Market Day — and every game's `tier` /
+Eureka, Milestone Mason, Porta Custos, Time Guard, Circus Maximus and Market Day — and every game's `tier` /
 `chance` — follow a fixed SplitMix64 sequence, `LudusDice` in `LudusDice.swift`, the same on
 Android, so both platforms deal the same round). Bot runs (`LUDUS_BOT`) log each HUD notice as
 `[Notice] …`.

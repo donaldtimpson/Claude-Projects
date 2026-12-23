@@ -303,7 +303,7 @@ For side-by-side captures (as on iOS, see ludus-ios/README.md): `LUDUS_BEST=n`, 
 `LUDUS_GAME`: started n times, 2+ skips the spoken how-to), `LUDUS_STREAK=n` (the "Beat ×n" dare),
 `LUDUS_COUNT_HOLD=n` (a game's or the duel's 3-2-1 stops on n), `LUDUS_STALL` / `LUDUS_GOAL`, and
 `LUDUS_SEED=n`: the content picks of Ballista, Libra, Synonym Snake, Mosaic Mender, Arena Seating,
-Eureka, Milestone Mason, Time Guard, Circus Maximus and Market Day (and every `tier` / `chance`) go
+Eureka, Milestone Mason, Porta Custos, Time Guard, Circus Maximus and Market Day (and every `tier` / `chance`) go
 through `core/LudusDice.kt`, a SplitMix64 sequence identical to iOS's `LudusDice` — call
 `diceShuffled()` / `dicePick()` / `LudusDice.int(…)` in the same order as the Swift code. Bot runs log
 each HUD notice as `[Notice] …` on both.
