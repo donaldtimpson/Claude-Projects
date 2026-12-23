@@ -10,7 +10,22 @@ import SwiftUI
 @MainActor
 enum LibraryVoice {
     private static let synth = AVSpeechSynthesizer()
-    private static let voice = AVSpeechSynthesisVoice(language: "en-US")
+    /// The en-US voice, looked up off the main thread by `warm()` at launch. The lookup asks the
+    /// speech service synchronously and can wait on the main thread: made lazily from the first
+    /// spoken line (on the main thread), a cold simulator hung there for good — every game with
+    /// the sound on froze on its first line. Until it's in, a line uses the default voice.
+    private static var voice: AVSpeechSynthesisVoice?
+    private static var warming = false
+
+    /// Looks the voice up in the background (LudusApp.init; `say` calls it too, in case).
+    static func warm() {
+        guard voice == nil, !warming else { return }
+        warming = true
+        DispatchQueue.global(qos: .userInitiated).async {
+            let v = AVSpeechSynthesisVoice(language: "en-US")
+            DispatchQueue.main.async { MainActor.assumeIsolated { voice = v } }
+        }
+    }
     private static var sessionReady = false
     private static let relay = Relay()
     private static var finished: [ObjectIdentifier: Once] = [:]
@@ -26,12 +41,17 @@ enum LibraryVoice {
         let once = Once(done)
         let isRepeat = repeatNext
         repeatNext = false
+        #if DEBUG
+        // LUDUS_VOICE_LOG=1: every spoken line (game prompts and the how-to too), as Android logs it.
+        if ProcessInfo.processInfo.environment["LUDUS_VOICE_LOG"] != nil { NSLog("[LibraryVoice] %@", text) }
+        #endif
         // The Tabularium's sound switch silences speech too (and `LUDUS_MUTE`, via `Sfx.muted`).
         guard !Sfx.muted, !text.isEmpty else {
             DispatchQueue.main.asyncAfter(deadline: .now() + readingTime(text)) { once.run() }
             return
         }
         // Speak through the silent switch (pre-readers depend on it); mixes with other audio.
+        warm()
         if !sessionReady {
             LudusAudio.forSpeech()   // off the main thread: activation can stall a launch (LudusAudio)
             sessionReady = true

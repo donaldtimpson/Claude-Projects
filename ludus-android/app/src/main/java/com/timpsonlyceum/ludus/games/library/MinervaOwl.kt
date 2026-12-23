@@ -10,6 +10,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -991,6 +993,7 @@ private fun OwlBanner(model: OwlModel) {
                     shown[0]?.let { LibRich(libMarked(it, 0xfff3c4, 0xffb37a, quoted = true), luFont(17f, Heavy), maxLines = 3, minimumScaleFactor = 0.75f) }
                 }
             }
+            Spacer(Modifier.width(0.dp))   // iOS's Spacer(minLength: 0): one more spaced gap
             LibrarySpeakerButton(size = 46f) { model.sayCue() }
         }
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 18.dp).offset(y = 8.dp)) { DawnBar(model) }

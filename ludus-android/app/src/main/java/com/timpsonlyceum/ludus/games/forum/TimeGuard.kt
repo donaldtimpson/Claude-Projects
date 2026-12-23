@@ -2,6 +2,7 @@ package com.timpsonlyceum.ludus.games.forum
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -453,6 +454,7 @@ private fun TGHeader(model: TimeGuardModel) {
             LuText(if (hide) "Where in time?" else r.scene.title, luSerif(22f, FontWeight.Black), colorHex(0x3a2412))
             LuText(if (hide) "READ THE SCENE" else r.scene.`when`.uppercase(), luFont(13f, Heavy).tracking(1.5f), colorHex(0x8a5a2a))
         }
+        Spacer(Modifier.width(8.dp))   // iOS's Spacer() (8-pt minimum) in the spaced HStack
         if (r.kind == TGKind.two) {
             Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 for (i in 0 until 2) {
@@ -517,6 +519,7 @@ private fun TGCaption(model: TimeGuardModel) {
                         if (st is TimeGuardModel.Stage.missed) AnswerMark(AnswerVerdict.wrong, 24.dp)
                         if (shownEmoji != null) TGThingGlyph(shownEmoji, 30f)
                         LuText(text, luFont(16f, Heavy), colorHex(hex), Modifier.weight(1f), maxLines = 3, minimumScaleFactor = 0.7f)
+                        Spacer(Modifier.width(0.dp))   // iOS's Spacer(minLength: 0): one more spaced gap
                     }
                 }
             }

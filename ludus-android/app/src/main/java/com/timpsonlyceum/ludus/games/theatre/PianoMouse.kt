@@ -703,6 +703,7 @@ private fun PMMusicDesk(model: PianoMouseModel, modifier: Modifier) {
                     pmSub(task)?.let { LuText(it, luFont(15f, FontWeight.Bold), ink.opacity(0.7f), maxLines = 2, minimumScaleFactor = 0.7f) }
                 }
             }
+            Spacer(Modifier.width(0.dp))   // iOS's Spacer(minLength: 0): one more spaced gap
             if (task.isEar) {
                 Box(
                     Modifier.size(56.dp)

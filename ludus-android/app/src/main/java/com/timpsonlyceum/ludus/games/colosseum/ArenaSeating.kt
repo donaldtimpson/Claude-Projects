@@ -943,7 +943,8 @@ private fun ASPlay(model: SeatModel) {
 @Composable
 private fun ASRuleStrip(model: SeatModel) {
     val glow by animateFloatAsState(if (model.newRule) 1f else 0f, easeInOut(0.35), label = "newRule")
-    Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
+    // iOS: HStack(spacing: 8) — the spacers count as children, so every gap is at least 8 pt.
+    Row(Modifier.fillMaxWidth().height(44.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         ASRoundButton("speaker.wave.2.fill", Lu.ink, "Say it again", "as.say") { model.repeatLine() }
         Spacer(Modifier.weight(1f))
         Row(
@@ -962,7 +963,11 @@ private fun ASRuleStrip(model: SeatModel) {
             },
             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
-            ASChip("↔︎↕︎", "no repeats")
+            // Three chips don't fit the strip on iOS: SwiftUI's HStack squeezes the first one, and its
+            // text (no line limit) wraps "no / repeats". Compose would let the first chip take its
+            // full width and squeeze the last one instead.
+            val three = model.p?.boxed == true && (model.p?.kind == ASKind.sight || model.p?.kind == ASKind.killer)
+            ASChip("↔︎↕︎", if (three) "no\nrepeats" else "no repeats")
             if (model.p?.boxed == true) ASChip("▦", "boxes")
             if (model.p?.kind == ASKind.sight) ASChip("👁", "sightlines")
             if (model.p?.kind == ASKind.killer) ASChip("∑", "cages")
@@ -974,10 +979,12 @@ private fun ASRuleStrip(model: SeatModel) {
 
 @Composable
 private fun ASChip(icon: String, text: String) {
-    Row(Modifier.luGlass(10.dp).padding(horizontal = 8.dp, vertical = 6.dp),
+    // Two lines ("no / repeats") are a hair taller than the 44-pt strip in Nunito; let the chip overhang
+    // rather than ellipsize, as SwiftUI does.
+    Row(Modifier.wrapContentHeight(unbounded = true).luGlass(10.dp).padding(horizontal = 8.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         LuText(icon, if (icon == "👁") sysFont(14f, FontWeight.Bold) else colSymFont(14f, FontWeight.Bold), colorHex(Lu.gold), maxLines = 1)
-        LuText(text, luFont(13f, Heavy), colorHex(Lu.ink), maxLines = 1)
+        LuText(text, luFont(13f, Heavy), colorHex(Lu.ink), maxLines = 2)
     }
 }
 

@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.requiredSize
@@ -482,6 +483,9 @@ private fun HowToSteps(steps: List<HowTo>, modifier: Modifier = Modifier, lit: I
                     if (h.icon == "🎼") ScoreEmoji(if (big) 32f else 26f) else LuText(h.icon, sysFont(if (big) 32f else 26f))
                 }
                 LuText(h.text, luFont(if (big) 19f else 17f, FontWeight.Bold), colorHex(Lu.ink), Modifier.weight(1f))
+                // iOS's `Spacer(minLength: 0)` after the text is a child of the spaced HStack: the
+                // text ends 14 pt short of the row's edge, so it wraps where iOS wraps.
+                Spacer(Modifier.width(0.dp))
             }
         }
     }
@@ -1121,6 +1125,7 @@ fun ArcadePauseView(spec: GameSpec, model: ArcadeModel, maxWidth: Float, speakHo
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 GameEmblem(spec.icon, 36f)
                 LuText(spec.title, luSerif(24f, FontWeight.Black), colorHex(Lu.ink), Modifier.weight(1f), maxLines = 2, minimumScaleFactor = 0.6f)
+                Spacer(Modifier.width(0.dp))   // iOS's Spacer(minLength: 0): one more 12-pt gap
                 SayAgainButton { speak() }
             }
             LaurelPath(model.goal, model.level, best = LudusProgress.maxLevel(model.key),

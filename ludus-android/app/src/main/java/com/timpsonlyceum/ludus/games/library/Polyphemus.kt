@@ -880,6 +880,7 @@ private fun Bubble(model: PolyModel) {
                 }
                 if (r.kind == PKind.affix) LuText(r.bib, luFont(16f, Heavy).tracking(0.5f), colorHex(0xa0581c))
             }
+            Spacer(Modifier.width(0.dp))   // iOS's Spacer(minLength: 0): one more spaced gap
             LibrarySpeakerButton(size = 48f) { model.sayCue() }
         }
         AnimatedVisibility(showWhy, enter = fadeIn(swiftSpring(0.3, 0.7)) + scaleIn(swiftSpring(0.3, 0.7), 0.8f), exit = fadeOut(androidx.compose.animation.core.snap())) {

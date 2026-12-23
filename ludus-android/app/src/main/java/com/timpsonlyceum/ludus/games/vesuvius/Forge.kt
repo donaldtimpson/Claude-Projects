@@ -10,6 +10,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -923,6 +924,7 @@ private fun OrderCard(model: ForgeModel) {
                 LuText(q?.say ?: o.say, luSerif(if (q == null) 21f else 18f, FontWeight.Black), colorHex(0xfff1d6),
                     maxLines = 3, minimumScaleFactor = 0.7f)
             }
+            Spacer(Modifier.width(0.dp))   // iOS's Spacer(minLength: 0): one more spaced gap
             LibrarySpeakerButton(size = 38f) { model.sayAgain() }
             FuelGauge(model, o)
         }

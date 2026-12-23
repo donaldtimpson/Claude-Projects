@@ -861,6 +861,7 @@ private fun EMCard(m: MenagerieModel) {
                         luSerif(if (r.animal.name.length > 15) 22f else 26f, FontWeight.Black), colorHex(lhInk), maxLines = 1, minimumScaleFactor = 0.7f)
                     LuText(r.line, luFont(14f, FontWeight.Bold), colorHex(lhInkSoft), maxLines = 2, minimumScaleFactor = 0.7f)
                 }
+                Spacer(Modifier.width(0.dp))   // iOS's Spacer(minLength: 0): one more spaced gap
                 r.twin?.let { t ->
                     Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
                         EMAnimalPic(t.look, 40f, Modifier.graphicsLayer { alpha = 0.75f })

@@ -16,6 +16,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -869,6 +870,7 @@ private fun SSBanner(model: SynonymSnakeModel) {
                     }
                 }
             }
+            Spacer(Modifier.width(0.dp))   // iOS's Spacer(minLength: 0): one more spaced gap
             if (model.combo >= 2 && model.lesson == null) {
                 Box(Modifier.drawBehind { drawRoundRect(colorHex(0x2f6b2a), cornerRadius = CornerRadius(size.height / 2)) }.padding(horizontal = 8.dp, vertical = 3.dp)) {
                     LuText("×${model.combo}", luFont(16f), colorHex(0xfff3c4), maxLines = 1)

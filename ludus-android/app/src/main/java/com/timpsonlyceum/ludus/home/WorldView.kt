@@ -417,6 +417,7 @@ private fun GameTablet(spec: GameSpec, wax: Int, wide: Boolean, compact: Boolean
                     LaurelPath(spec.goal, reached, Modifier.padding(top = if (compact) 0.dp else 2.dp), best = reached,
                         style = LaurelPathStyle.parchment, showMarker = false)
                 }
+                Spacer(Modifier.width(2.dp))   // iOS's Spacer(minLength: 2) in the spaced HStack
                 PlayDisc(if (wide) 50f else if (compact) 38f else 42f, if (wide) 19f else 16f, breathing = suggested)
             }
         }
@@ -523,6 +524,7 @@ private fun DuelInvite(wide: Boolean, modifier: Modifier, action: () -> Unit) {
             LuText("Race a friend at sums and tables — one tablet, two ends", luGaramond(if (wide) 16f else 14f, semibold = true),
                 colorHex(0xfff3d6).opacity(0.8f))
         }
+        Spacer(Modifier.width(0.dp))   // iOS's Spacer(minLength: 0): one more 14-pt gap
         Symbol("chevron.right", 16f, Page.gilt, weight = FontWeight.Bold)
     }
 }

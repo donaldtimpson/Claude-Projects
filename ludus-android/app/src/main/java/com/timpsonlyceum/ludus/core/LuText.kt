@@ -20,6 +20,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -73,11 +74,11 @@ fun LuText(
         }
         return
     }
-    val st = style.copy(color = if (color.isSpecified) color else style.color, textAlign = align)
+    val st = style.copy(color = if (color.isSpecified) color else style.color, textAlign = align).iosLineBreak()
     val text = iosBreaks(text)
     if (minimumScaleFactor >= 1f && maxLines <= 1) {
         // SwiftUI truncates the tail ("…") when a line doesn't fit; it never clips mid-glyph.
-        BasicText(text = text, modifier = modifier, style = st, maxLines = maxLines, overflow = TextOverflow.Ellipsis, softWrap = false)
+        BasicText(text = iosGlyphs(text, st), modifier = modifier, style = st, maxLines = maxLines, overflow = TextOverflow.Ellipsis, softWrap = false)
         return
     }
     val measurer = rememberTextMeasurer(cacheSize = 8)
@@ -87,7 +88,7 @@ fun LuText(
     Layout(
         content = {},
         modifier = modifier
-            .semantics { this.text = AnnotatedString(text) }
+            .semantics { this.text = AnnotatedString(text.replace("\u200B", "").replace('\u00A0', ' ')) }
             .drawWithContent {
                 holder.value?.let { (r, dx) ->
                     if (dx != 0f) {
@@ -98,36 +99,95 @@ fun LuText(
                 }
             },
     ) { _, c ->
-        fun measure(k: Float, overflow: TextOverflow = TextOverflow.Clip,
-                    cons: Constraints = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight)): TextLayoutResult {
-            val s = if (k == 1f) st else st.copy(
-                fontSize = st.fontSize * k,
-                letterSpacing = if (st.letterSpacing.isSpecified) st.letterSpacing * k else st.letterSpacing,
-            )
-            return measurer.measure(AnnotatedString(text), s, overflow = overflow, softWrap = maxLines > 1,
+        // iOS's fonts set this text wider or narrower than its Android stand-in (SF Rounded's tracking
+        // grows with small sizes, Nunito is wider at large ones): break lines and decide shrinking on
+        // the width iOS would have — a box `ratio` narrower — then draw those lines in the real box.
+        val ratio = if (c.hasBoundedWidth) iosWidthRatio(st) else 1f
+        val modelW = if (ratio == 1f) c.maxWidth else (c.maxWidth / ratio).toInt().coerceAtLeast(1)
+        fun scaled(k: Float) = if (k == 1f) st else st.copy(
+            fontSize = st.fontSize * k,
+            letterSpacing = if (st.letterSpacing.isSpecified) st.letterSpacing * k else st.letterSpacing,
+        )
+        fun measure(k: Float, overflow: TextOverflow = TextOverflow.Clip, t: String = text,
+                    cons: Constraints = Constraints(maxWidth = modelW, maxHeight = c.maxHeight)): TextLayoutResult =
+            measurer.measure(iosGlyphs(t, st), scaled(k), overflow = overflow, softWrap = maxLines > 1,
                 maxLines = maxLines, constraints = cons)
-        }
         fun overflows(r: TextLayoutResult) = r.didOverflowWidth || r.didOverflowHeight || r.hasVisualOverflow
+        // First choice: iOS's own lines, from the iOS fonts' glyph widths (IosLines). Shrinking (for
+        // minimumScaleFactor) is decided on iOS's widths too; the lines are then drawn in the real box,
+        // a hair smaller if the Android font runs wider than the box.
+        var exact: TextLayoutResult? = null
+        var kx = 1f
+        if (c.hasBoundedWidth && IosLines.widthFn(st) != null) {
+            val wPt = c.maxWidth / density
+            fun linesAt(k: Float): List<String>? = IosLines.lines(text, wPt, IosLines.widthFn(st, k)!!)
+                ?.takeIf { it.size <= maxLines }
+            // SwiftUI shrinks to the largest scale (down to minimumScaleFactor) at which the text fits
+            // its lines — a continuous search, not steps: "You won / Archimedes' Seesaw!" fits at 0.92.
+            var kk = 1f
+            if (linesAt(1f) == null && minimumScaleFactor < 1f) {
+                var lo = minimumScaleFactor
+                var hi = 1f
+                if (linesAt(lo) != null) {
+                    repeat(14) { val mid = (lo + hi) / 2; if (linesAt(mid) != null) lo = mid else hi = mid }
+                }
+                kk = lo
+            }
+            run {
+                val ls = linesAt(kk)
+                if (textLog) LudusDebug.log("[LuText] w=$wPt k=$kk \"$text\" -> $ls")
+                if (ls != null) {
+                    val forced = IosLines.join(ls)
+                    val natural = measurer.measure(iosGlyphs(forced, st), scaled(kk), softWrap = false)
+                    var widest = 0f
+                    for (i in 0 until natural.lineCount) widest = maxOf(widest, natural.getLineRight(i) - natural.getLineLeft(i))
+                    var kd = if (widest > c.maxWidth) kk * c.maxWidth / widest * 0.995f else kk
+                    var rr = measure(kd, t = forced, cons = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight))
+                    // Glyph widths don't scale exactly with the size (hinting): never let a line re-wrap.
+                    var tries = 0
+                    while (rr.lineCount > ls.size && tries < 4) {
+                        kd *= 0.985f; tries++
+                        rr = measure(kd, t = forced, cons = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight))
+                    }
+                    if (!rr.didOverflowHeight || kk <= minimumScaleFactor) { exact = rr; kx = kd }
+                }
+            }
+        }
         var k = 1f
-        var r = measure(k)
-        while (minimumScaleFactor < 1f && overflows(r) && k > minimumScaleFactor) {
+        var r = exact ?: measure(k)
+        if (exact != null) k = kx
+        while (exact == null && minimumScaleFactor < 1f && overflows(r) && k > minimumScaleFactor) {
             k = maxOf(minimumScaleFactor, k - 0.04f)
             r = measure(k)
         }
+        var shown = text
+        if (exact == null && maxLines > 1 && c.hasBoundedWidth) {
+            val pushed = noOrphanText(text, r)
+            if (pushed != null) {
+                val r2 = measure(k, t = pushed)
+                if (pushOutFits(r, r2, modelW)) { r = r2; shown = pushed }
+            }
+        }
+        if (exact != null) {
+            // done: iOS's lines
+        } else if (ratio != 1f && !overflows(r)) {
+            // iOS's lines, in the real box: break where the model broke; if a line is wider here than
+            // the box (Android's font runs wider at this size), set the whole text that much smaller.
+            val forced = if (maxLines > 1) forcedBreaks(shown, r) else shown
+            val natural = measurer.measure(iosGlyphs(forced, st), scaled(k), softWrap = false)
+            var widest = 0f
+            for (i in 0 until natural.lineCount) widest = maxOf(widest, natural.getLineRight(i) - natural.getLineLeft(i))
+            if (widest > c.maxWidth) k *= c.maxWidth / widest * 0.998f
+            r = measure(k, t = forced, cons = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight))
+        } else if (ratio != 1f) {
+            r = measure(k, cons = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight))
+        }
         // Still too big at the smallest scale: SwiftUI truncates the tail with "…" (never a clip).
-        if (overflows(r)) r = measure(k, TextOverflow.Ellipsis)
+        if (overflows(r)) r = measure(k, TextOverflow.Ellipsis, cons = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight))
         var w = ceil(r.size.width.toFloat()).toInt().coerceIn(c.minWidth, c.maxWidth)
         val h = ceil(r.size.height.toFloat()).toInt().coerceIn(c.minHeight, c.maxHeight)
         var dx = 0f
         if (maxLines > 1 && c.hasBoundedWidth) {
-            val pushed = noOrphanText(text, r)
-            if (pushed != null) {
-                val s2 = if (k == 1f) st else st.copy(fontSize = st.fontSize * k,
-                    letterSpacing = if (st.letterSpacing.isSpecified) st.letterSpacing * k else st.letterSpacing)
-                val r2 = measurer.measure(AnnotatedString(pushed), s2, overflow = TextOverflow.Clip, softWrap = true,
-                    maxLines = maxLines, constraints = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight))
-                if (pushOutFits(r, r2, c.maxWidth)) r = r2
-            }
             // A wrapped SwiftUI Text is as wide as its longest line (Compose's paragraph is the full
             // width): report the lines' own width, so a card that hugs its text hugs it as on iOS.
             if (r.lineCount > 1) {
@@ -141,6 +201,17 @@ fun LuText(
                 }
             }
         }
+        // An emoji on its own (a game's emblem, a row's icon) takes Apple Color Emoji's room on iOS:
+        // its advance is ~1.13 em — 41 pt at 36 pt — where Noto's at 0.86× takes ~5 pt less, and the
+        // text beside it got that much more width. Keep iOS's box, the glyph centred in it.
+        if (st.fontFamily == null && r.lineCount == 1) {
+            val n = emojiCount(text)
+            if (n > 0) {
+                val iosW = kotlin.math.round(st.fontSize.value / emojiScale * 1.13f) * n * density
+                val want = ceil(iosW).toInt().coerceIn(c.minWidth, c.maxWidth)
+                if (want > w) { dx += (want - w) / 2f; w = want }
+            }
+        }
         val v = r to dx
         if (Snapshot.withoutReadObservation { holder.value } != v) holder.value = v
         // Report the baselines, as BasicText does, so `Modifier.alignByBaseline()` works on wrapping/shrinking text.
@@ -149,12 +220,114 @@ fun LuText(
 }
 
 /**
+ * iOS fills each line greedily (then the push-out below). Compose's default paragraph breaker weighs
+ * the whole paragraph and won't break after a hyphen: "Follow the / food-web arrows" where iOS
+ * writes "Follow the food- / web arrows". [LineBreak.Simple] is the greedy breaker.
+ */
+fun TextStyle.iosLineBreak(): TextStyle =
+    if (lineBreak == androidx.compose.ui.text.style.LineBreak.Unspecified) copy(lineBreak = androidx.compose.ui.text.style.LineBreak.Simple) else this
+
+/**
  * Break opportunities iOS doesn't take: CoreText never starts a line with a spaced dash ("alone — then"
  * wraps as "alone —" / "then", where ICU would put "— then" on the new line). The space before a dash
  * becomes a no-break space (same width), so the dash stays with the word before it.
  */
-fun iosBreaks(s: String): String =
-    if (s.indexOf(" —") < 0 && s.indexOf(" –") < 0) s else s.replace(" —", "\u00A0—").replace(" –", "\u00A0–")
+fun iosBreaks(s: String): String {
+    var t = if (s.indexOf(" —") < 0 && s.indexOf(" –") < 0) s else s.replace(" —", "\u00A0—").replace(" –", "\u00A0–")
+    // …and one it does take: after the hyphen of a hyphenated word ("food- / web"). Android's breaker
+    // won't break there, so the hyphen gets a zero-width break opportunity after it.
+    if (t.indexOf('-') >= 0) t = hyphenInWord.replace(t, "-\u200B")
+    return t
+}
+
+private val hyphenInWord = Regex("(?<=\\p{L})-(?=\\p{L})")
+
+/**
+ * Glyphs the stand-in font draws unlike iOS: New York has no "→", so iOS draws a long hairline arrow
+ * from its fallback; Source Serif's own is short and heavy (Caesar's Wheel's "A→D"). The arrow is
+ * set in the system sans, light, as iOS's fallback looks.
+ */
+fun iosGlyphs(text: String, style: TextStyle): AnnotatedString {
+    if (style.fontFamily !== SerifFamily || text.indexOf('→') < 0) return AnnotatedString(text)
+    return androidx.compose.ui.text.buildAnnotatedString {
+        for (ch in text) {
+            if (ch == '→') withStyle(arrowSpan) { append('\u27F6') }
+            else append(ch)
+        }
+    }
+}
+
+// Measured against iOS's "A→D" (New York black 20): a hairline shaft ~0.9 em long, a small open head,
+// centred ~0.25 em above the baseline.
+private val arrowSpan = androidx.compose.ui.text.SpanStyle(
+    fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif,
+    fontWeight = androidx.compose.ui.text.font.FontWeight(400),
+)
+
+/** [text] with a hard line break at each of [r]'s soft ones (the space or U+200B there becomes it). */
+fun forcedBreaks(text: String, r: TextLayoutResult): String {
+    if (r.lineCount < 2) return text
+    val sb = StringBuilder(text)
+    for (i in r.lineCount - 2 downTo 0) {
+        val end = minOf(r.getLineEnd(i), text.length)
+        if (end <= 0 || end >= text.length) continue
+        val ch = text[end - 1]
+        when {
+            ch == '\n' -> {}
+            ch == ' ' || ch == '​' -> sb.setCharAt(end - 1, '\n')
+            else -> sb.insert(end, '\n')
+        }
+    }
+    return sb.toString()
+}
+
+/**
+ * How much wider iOS sets text in this style than Android does: SF Rounded over Nunito ([luFont]) or
+ * New York over Source Serif 4 ([luSerif]), at the style's weight and (iOS) point size; 1 for the
+ * bundled fonts, which are the same files on both. Built from `LUDUS_FONTPROBE` (Android) against
+ * CoreText widths of the same corpus in the system fonts on a Mac (= iOS's): e.g. SF Rounded heavy
+ * 14 runs 0.8 % wider than Nunito (its small-size tracking), bold 17 3 % narrower.
+ */
+fun iosWidthRatio(st: TextStyle): Float {
+    val fam = st.fontFamily
+    val rounded = fam === NunitoFamily
+    if (!rounded && fam !== SerifFamily) return 1f
+    if (!st.fontSize.isSp) return 1f
+    val wt = (st.fontWeight ?: androidx.compose.ui.text.font.FontWeight.Normal).weight
+    val pt = st.fontSize.value / (if (rounded) ROUNDED_SCALE else if (wt >= 900) 1f else SERIF_SCALE)
+    val table = if (rounded) roundedRatio else serifRatio
+    fun row(i: Int): Float {
+        val a = table[i]
+        if (pt <= ratioSizes[0]) return a[0]
+        for (j in 1 until ratioSizes.size) if (pt <= ratioSizes[j]) {
+            val f = (pt - ratioSizes[j - 1]) / (ratioSizes[j] - ratioSizes[j - 1])
+            return a[j - 1] + (a[j] - a[j - 1]) * f
+        }
+        return a.last()
+    }
+    val wi = ((wt.coerceIn(400, 900) - 400) / 100f)
+    val lo = wi.toInt().coerceAtMost(4)
+    return row(lo) + (row(lo + 1) - row(lo)) * (wi - lo)
+}
+
+private val ratioSizes = floatArrayOf(8f, 10f, 11f, 12f, 13f, 14f, 15f, 16f, 17f, 18f, 19f, 20f, 22f, 24f, 26f, 28f, 30f, 32f, 36f, 42f, 48f, 56f, 64f)
+// iOS width / Android width over the corpus, per weight 400…900 (rows) and size (columns).
+private val roundedRatio: Array<FloatArray> = arrayOf(
+    floatArrayOf(1.0388f, 1.0158f, 1.0003f, 0.9868f, 0.9756f, 0.9624f, 0.9532f, 0.9473f, 0.9360f, 0.9351f, 0.9317f, 0.9320f, 0.9247f, 0.9208f, 0.9207f, 0.9172f, 0.9150f, 0.9156f, 0.9139f, 0.9091f, 0.9056f, 0.9010f, 0.8960f),   // 400
+    floatArrayOf(1.0560f, 1.0340f, 1.0123f, 1.0056f, 0.9981f, 0.9799f, 0.9699f, 0.9663f, 0.9544f, 0.9533f, 0.9508f, 0.9506f, 0.9444f, 0.9410f, 0.9399f, 0.9364f, 0.9341f, 0.9348f, 0.9331f, 0.9284f, 0.9249f, 0.9204f, 0.9154f),   // 500
+    floatArrayOf(1.0608f, 1.0424f, 1.0221f, 1.0130f, 1.0013f, 0.9857f, 0.9789f, 0.9711f, 0.9597f, 0.9597f, 0.9580f, 0.9574f, 0.9493f, 0.9469f, 0.9464f, 0.9429f, 0.9406f, 0.9413f, 0.9397f, 0.9350f, 0.9315f, 0.9271f, 0.9222f),   // 600
+    floatArrayOf(1.0671f, 1.0464f, 1.0268f, 1.0165f, 1.0045f, 0.9912f, 0.9845f, 0.9784f, 0.9678f, 0.9663f, 0.9649f, 0.9636f, 0.9571f, 0.9526f, 0.9534f, 0.9499f, 0.9476f, 0.9484f, 0.9468f, 0.9422f, 0.9388f, 0.9345f, 0.9296f),   // 700
+    floatArrayOf(1.0838f, 1.0621f, 1.0433f, 1.0347f, 1.0226f, 1.0082f, 1.0004f, 0.9953f, 0.9836f, 0.9847f, 0.9821f, 0.9822f, 0.9749f, 0.9707f, 0.9709f, 0.9674f, 0.9652f, 0.9659f, 0.9644f, 0.9599f, 0.9565f, 0.9523f, 0.9475f),   // 800
+    floatArrayOf(1.0918f, 1.0682f, 1.0521f, 1.0436f, 1.0344f, 1.0191f, 1.0117f, 1.0052f, 0.9958f, 0.9947f, 0.9928f, 0.9917f, 0.9846f, 0.9821f, 0.9821f, 0.9787f, 0.9764f, 0.9773f, 0.9758f, 0.9713f, 0.9680f, 0.9639f, 0.9592f),   // 900
+)
+private val serifRatio: Array<FloatArray> = arrayOf(
+    floatArrayOf(0.9480f, 0.9271f, 0.9223f, 0.9150f, 0.9074f, 0.9029f, 0.8968f, 0.8923f, 0.8902f, 0.8822f, 0.8783f, 0.8707f, 0.8712f, 0.8673f, 0.8631f, 0.8593f, 0.8556f, 0.8546f, 0.8472f, 0.8420f, 0.8340f, 0.8265f, 0.8179f),   // 400
+    floatArrayOf(0.9664f, 0.9466f, 0.9422f, 0.9374f, 0.9253f, 0.9255f, 0.9156f, 0.9137f, 0.9095f, 0.9019f, 0.9000f, 0.8920f, 0.8916f, 0.8876f, 0.8839f, 0.8803f, 0.8766f, 0.8758f, 0.8687f, 0.8638f, 0.8562f, 0.8490f, 0.8409f),   // 500
+    floatArrayOf(0.9794f, 0.9597f, 0.9555f, 0.9484f, 0.9413f, 0.9369f, 0.9288f, 0.9250f, 0.9228f, 0.9159f, 0.9118f, 0.9055f, 0.9048f, 0.9011f, 0.8976f, 0.8940f, 0.8906f, 0.8899f, 0.8829f, 0.8783f, 0.8709f, 0.8641f, 0.8564f),   // 600
+    floatArrayOf(0.9882f, 0.9727f, 0.9685f, 0.9609f, 0.9537f, 0.9507f, 0.9425f, 0.9397f, 0.9378f, 0.9288f, 0.9264f, 0.9193f, 0.9194f, 0.9150f, 0.9122f, 0.9088f, 0.9055f, 0.9049f, 0.8983f, 0.8941f, 0.8871f, 0.8809f, 0.8737f),   // 700
+    floatArrayOf(1.0223f, 1.0026f, 0.9963f, 0.9935f, 0.9830f, 0.9797f, 0.9732f, 0.9695f, 0.9679f, 0.9600f, 0.9587f, 0.9495f, 0.9520f, 0.9476f, 0.9440f, 0.9407f, 0.9375f, 0.9372f, 0.9308f, 0.9271f, 0.9205f, 0.9148f, 0.9082f),   // 800
+    floatArrayOf(1.0892f, 1.0701f, 1.0608f, 1.0539f, 1.0482f, 1.0446f, 1.0392f, 1.0342f, 1.0291f, 1.0261f, 1.0210f, 1.0173f, 1.0136f, 1.0118f, 1.0092f, 1.0067f, 1.0043f, 1.0018f, 0.9968f, 0.9926f, 0.9874f, 0.9818f, 0.9752f),   // 900
+)
 
 private fun alignFactor(a: TextAlign): Float = when (a) {
     TextAlign.Center -> 0.5f
@@ -174,16 +347,22 @@ fun noOrphanText(text: String, r: TextLayoutResult): String? {
     val lastEnd = r.getLineEnd(n - 1)
     if (lastStart >= text.length) return null
     val last = text.substring(lastStart, minOf(lastEnd, text.length)).trim()
-    if (last.isEmpty() || last.any { it.isWhitespace() }) return null
+    // One WORD, as iOS counts words: letters (an apostrophe inside), then any closing punctuation.
+    // "1-2-3-4" or "food-web" are several words to iOS, which leaves "The captain counts / 1-2-3-4".
+    if (last.isEmpty() || !loneWord.matches(last)) return null
     // a hard line break before it: the last line is its own paragraph's only line
     if (lastStart > 0 && text[lastStart - 1] == '\n') return null
     val prevStart = r.getLineStart(n - 2)
     val prev = text.substring(prevStart, minOf(r.getLineEnd(n - 2), text.length)).trimEnd()
-    val space = prev.lastIndexOfAny(charArrayOf(' ', '\t'))
+    // The last WORD moves down, and to iOS a hyphenated word is two: "Follow the food-web / arrows"
+    // becomes "Follow the food- / web arrows" (the break after the hyphen is iosBreaks' U+200B).
+    val space = prev.lastIndexOfAny(charArrayOf(' ', '\t', '\u200B'))
     if (space < 0) return null                              // a one-word line before it: leave it
     val at = prevStart + space
     return text.substring(0, at) + "\n" + text.substring(at + 1)
 }
+
+private val loneWord = Regex("^[\\p{L}\\p{M}][\\p{L}\\p{M}'’]*[\\p{Pe}\\p{Pf}\\p{Po}]*$")
 
 /**
  * iOS keeps a push-out when nothing else moves (same line count, nothing clipped) and the new last
@@ -211,15 +390,73 @@ fun noOrphanWidth(text: String, r: TextLayoutResult): Int? {
 }
 
 /** [TextMeasurer.measure] with iOS's line breaking (see [noOrphanText]) — for text drawn in a canvas. */
-fun TextMeasurer.luLayoutText(text0: String, style: TextStyle, constraints: Constraints, maxLines: Int = Int.MAX_VALUE,
+fun TextMeasurer.luLayoutText(text0: String, style0: TextStyle, constraints: Constraints, maxLines: Int = Int.MAX_VALUE,
                               density: androidx.compose.ui.unit.Density? = null): TextLayoutResult {
     val text = iosBreaks(text0)
+    val style = style0.iosLineBreak()
     fun m(t: String) = if (density != null)
-        measure(AnnotatedString(t), style, maxLines = maxLines, constraints = constraints, density = density)
-    else measure(AnnotatedString(t), style, maxLines = maxLines, constraints = constraints)
+        measure(iosGlyphs(t, style), style, maxLines = maxLines, constraints = constraints, density = density)
+    else measure(iosGlyphs(t, style), style, maxLines = maxLines, constraints = constraints)
     val r = m(text)
     if (!constraints.hasBoundedWidth) return r
     val pushed = noOrphanText(text, r) ?: return r
     val r2 = m(pushed)
     return if (pushOutFits(r, r2, constraints.maxWidth)) r2 else r
+}
+
+/** DEBUG `LUDUS_FONTPROBE`: logs the stand-in fonts' widths over a corpus of the app's strings, per
+ *  weight and size ("FONTPROBE rounded|serif <weight> <width at each size>"), the Android half of
+ *  [iosWidthRatio]'s tables (the iOS half: SF Rounded / New York measured with CoreText on a Mac). */
+@Composable
+fun FontProbe() {
+    val m = rememberTextMeasurer()
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        val d = androidx.compose.ui.unit.Density(10f, 1f)   // widths are whole pixels: measure at 10 px a point
+        for (fam in listOf("rounded", "serif")) for (w in listOf(400, 500, 600, 700, 800, 900)) {
+            val line = StringBuilder("FONTPROBE $fam $w")
+            for (s in probeSizes) {
+                val st = if (fam == "rounded") luFont(s, androidx.compose.ui.text.font.FontWeight(w))
+                         else luSerif(s, androidx.compose.ui.text.font.FontWeight(w))
+                var total = 0f
+                for (t in probeCorpus) total += m.measure(AnnotatedString(t), st, softWrap = false, maxLines = 1, density = d).size.width.toFloat()
+                line.append(" %.2f".format(total / 10f))
+            }
+            LudusDebug.log(line.toString())
+        }
+    }
+}
+
+private val probeSizes = listOf(8f, 10f, 11f, 12f, 13f, 14f, 15f, 16f, 17f, 18f, 19f, 20f, 22f, 24f, 26f, 28f, 30f, 32f, 36f, 42f, 48f, 56f, 64f)
+private val probeCorpus = listOf(
+    "New: cages! The numbers in a dashed cage add up to its number, with no repeats inside.",
+    "The captain counts 1-2-3-4", "Tap the drum on every beat", "Drum his rhythms back — beat the rival to port!",
+    "Follow the food-web arrows", "Drag it the food it really eats", "An animal is hungry",
+    "Reach 3 to win!", "Keep playing", "Leave", "no repeats", "boxes", "cages", "sightlines",
+    "Listen to Echo sing", "Big crystal LOW, small one HIGH", "Tap her tune back — name that song!",
+    "Read the recipe", "Tap a cup to scoop it in", "Fill every step — then bake!",
+    "Where's Leo? Tap his helmet!", "Silver laurel!", "Times Table Ninja", "Galley Drum", "The Clock Tower",
+    "Ursa's Measuring Cups", "Zookeeper's Breakfast", "You won Minerva's Owl!", "Stay up 15 minutes later",
+    "Each player gets their own laurels and album.", "PRACTICE", "Level 4!", "On fire! ×5",
+)
+
+private val textLog: Boolean by lazy { LudusDebug.has("LUDUS_TEXTLOG") }
+
+/** How many emoji [s] is, when it is nothing but emoji (pictographs with their joiners and
+ *  variation selectors); 0 for any text with a letter, digit or ordinary symbol in it. */
+internal fun emojiCount(s: String): Int {
+    if (s.isEmpty()) return 0
+    val it = java.text.BreakIterator.getCharacterInstance()
+    it.setText(s)
+    var n = 0
+    var start = it.first()
+    var end = it.next()
+    while (end != java.text.BreakIterator.DONE) {
+        val cp = s.codePointAt(start)
+        val pict = cp >= 0x1F000 || cp in 0x2600..0x27BF || cp in 0x2B00..0x2BFF ||
+            (cp in 0x2190..0x21FF && s.substring(start, end).contains('️')) || cp == 0x231A || cp == 0x231B || cp in 0x23E9..0x23FA
+        if (!pict) return 0
+        n++
+        start = end; end = it.next()
+    }
+    return n
 }
