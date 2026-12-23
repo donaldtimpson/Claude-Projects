@@ -29,6 +29,7 @@ import com.timpsonlyceum.lyceum.model.Badge
 import com.timpsonlyceum.lyceum.net.Repository
 import com.timpsonlyceum.lyceum.ui.components.*
 import com.timpsonlyceum.lyceum.ui.theme.Theme
+import com.timpsonlyceum.lyceum.ui.theme.unscaled
 import com.timpsonlyceum.lyceum.ui.theme.serif
 import com.timpsonlyceum.lyceum.ui.theme.ui
 
@@ -236,7 +237,7 @@ internal fun SegmentedPicker(options: List<String>, selected: Int, modifier: Mod
                     style = ui(14, if (on) FontWeight.SemiBold else FontWeight.Medium).copy(
                         color = if (!on) Theme.inkSoft
                         else if (com.timpsonlyceum.lyceum.ui.theme.ThemeState.dark) Color(0xFFDDB954) else Color(0xFFF7EEDB),
-                    ),
+                    ).unscaled(),
                 )
             }
         }

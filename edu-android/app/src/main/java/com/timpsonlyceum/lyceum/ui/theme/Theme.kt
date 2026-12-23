@@ -320,3 +320,12 @@ fun Modifier.lyceumCard(radius: Int): Modifier = lyceumCard(radius = radius.dp)
  */
 val sheetScrim: androidx.compose.ui.graphics.Color
     get() = androidx.compose.ui.graphics.Color.Black.copy(alpha = if (ThemeState.dark) 0.48f else 0.20f)
+
+/**
+ * A label that keeps its size whatever the system font scale, like iOS's segmented
+ * controls (UISegmentedControl ignores Dynamic Type). At a large font scale the
+ * segments' text otherwise outgrew them and clipped ("Discussion (5)" lost its count).
+ */
+@Composable
+fun TextStyle.unscaled(): TextStyle =
+    copy(fontSize = (fontSize.value / androidx.compose.ui.platform.LocalDensity.current.fontScale).sp)

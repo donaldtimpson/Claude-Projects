@@ -76,7 +76,7 @@ fun Text(
         textDecoration = textDecoration, textAlign = textAlign, lineHeight = lineHeight,
         overflow = overflow, softWrap = softWrap, maxLines = maxLines, minLines = minLines,
         onTextLayout = { r ->
-            if (!joined && softWrap && maxLines > 2 && lonelyLastWord(text, r)) joined = true
+            if (!joined && softWrap && maxLines >= 2 && lonelyLastWord(text, r)) joined = true
             onTextLayout?.invoke(r)
         },
         style = style,

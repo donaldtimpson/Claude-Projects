@@ -42,6 +42,7 @@ import com.timpsonlyceum.lyceum.model.makeClientId
 import com.timpsonlyceum.lyceum.net.Repository
 import com.timpsonlyceum.lyceum.ui.components.*
 import com.timpsonlyceum.lyceum.ui.theme.Theme
+import com.timpsonlyceum.lyceum.ui.theme.unscaled
 import com.timpsonlyceum.lyceum.ui.theme.ThemeState
 import com.timpsonlyceum.lyceum.ui.theme.serif
 import com.timpsonlyceum.lyceum.ui.theme.ui
@@ -514,7 +515,7 @@ fun <T> SegmentedRow(
                     Text(
                         label,
                         style = ui(14, if (on) FontWeight.SemiBold else FontWeight.Medium)
-                            .copy(color = if (on) onThumb else Theme.inkSoft, textAlign = TextAlign.Center),
+                            .copy(color = if (on) onThumb else Theme.inkSoft, textAlign = TextAlign.Center).unscaled(),
                         maxLines = 1,
                     )
                 }
