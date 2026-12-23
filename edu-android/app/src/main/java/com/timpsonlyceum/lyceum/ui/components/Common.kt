@@ -273,7 +273,7 @@ fun PrimaryButton(
             Text(
                 title,
                 style = ui(16, FontWeight.SemiBold).copy(
-                    color = if (enabled) (if (destructive) Color.White else Theme.onAccent) else Theme.inkSoft.copy(alpha = 0.8f),
+                    color = if (enabled) Theme.onAccent else Theme.inkSoft.copy(alpha = 0.8f), // iOS letters every enabled kind, destructive too, in onAccent
                 ),
             )
         }

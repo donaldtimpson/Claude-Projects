@@ -241,6 +241,8 @@ fun DrillRow(drill: DrillDef, userId: String, query: String = "", onClick: () ->
                 maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
         }
+        // iOS's Spacer(minLength: 0) keeps the HStack's 12 pt on its leading side.
+        Spacer(Modifier.width(0.dp))
         if (DrillStore.isAced(userId, drill.slug)) {
             Text("✦ Aced", style = ui(12, FontWeight.SemiBold).copy(color = Theme.accentText))
         } else {
@@ -297,7 +299,9 @@ private fun RecentTile(d: DrillDef, userId: String, onClick: () -> Unit) {
         // iOS shrinks a long title (to 75%) rather than cutting it off: step the size
         // down until two lines hold it, and only ellipsize past that.
         var scale by remember(d.title) { mutableFloatStateOf(1f) }
-        Text(
+        // Material's Text, not the app's: in these shrinking tiles iOS leaves a short last
+        // word alone ("Name the / Country").
+        androidx.compose.material3.Text(
             d.title,
             style = serif(15 * scale, FontWeight.SemiBold).copy(color = Theme.ink, textAlign = TextAlign.Center),
             maxLines = 2, overflow = TextOverflow.Ellipsis,

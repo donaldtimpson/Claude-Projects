@@ -296,8 +296,21 @@ private fun RevealedFeedback(correct: Boolean, explanation: String?, last: Boole
  */
 @Composable
 internal fun DrillPrompt(prompt: String, top: androidx.compose.ui.unit.Dp) {
+    // A wrapped Text takes the whole width here, so the block sat flush left; iOS sizes
+    // it to its longest line and centres that. Measure the lines, then hug them.
+    var hug by remember(prompt) { mutableStateOf<Int?>(null) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
     Box(Modifier.fillMaxWidth().padding(top = top), contentAlignment = Alignment.Center) {
-        Text(flagsScaled(prompt), style = ui(28, FontWeight.Bold).copy(color = Theme.ink))
+        Text(
+            flagsScaled(prompt),
+            style = ui(28, FontWeight.Bold).copy(color = Theme.ink),
+            modifier = hug?.let { Modifier.width(with(density) { it.toDp() }) } ?: Modifier,
+            onTextLayout = { r ->
+                if (hug == null && r.lineCount > 1) {
+                    hug = kotlin.math.ceil((0 until r.lineCount).maxOf { r.getLineRight(it) - r.getLineLeft(it) }).toInt() + 1
+                }
+            },
+        )
     }
 }
 

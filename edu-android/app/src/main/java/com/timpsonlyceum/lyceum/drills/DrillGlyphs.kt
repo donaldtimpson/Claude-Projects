@@ -29,6 +29,21 @@ internal object DrillGlyphs {
             fills.forEach { addPath(pathData = PathParser().parsePathString(it).toNodes(), fill = SolidColor(Color.Black)) }
         }.build()
 
+    /** [glyph] drawn [scale]× about the centre: line art on a smaller grid, filling the box as SF Symbols do. */
+    private fun scaledGlyph(name: String, width: Float, scale: Float, vararg strokes: String, fills: List<String> = emptyList()): ImageVector =
+        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
+            group(scaleX = scale, scaleY = scale, pivotX = 12f, pivotY = 12f) {
+                strokes.forEach {
+                    addPath(
+                        pathData = PathParser().parsePathString(it).toNodes(),
+                        stroke = SolidColor(Color.Black), strokeLineWidth = width,
+                        strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round,
+                    )
+                }
+                fills.forEach { addPath(pathData = PathParser().parsePathString(it).toNodes(), fill = SolidColor(Color.Black)) }
+            }
+        }.build()
+
     private fun dot(cx: Float, cy: Float, r: Float) =
         "M${cx - r},$cy a$r,$r 0 1,0 ${2 * r},0 a$r,$r 0 1,0 ${-2 * r},0 Z"
 
@@ -83,6 +98,35 @@ internal object DrillGlyphs {
             "M14,8 C12.4,10.6 12.4,15.4 14,18",
             "M21,8 C22.6,10.6 22.6,15.4 21,18",
             "M15.4,10.6 L19.6,15.4 M19.6,10.6 L15.4,15.4",
+        )
+    }
+
+    /** scroll — the course syllabus row */
+    val scroll by lazy {
+        scaledGlyph(
+            "scroll", 1.7f, 1.3f,
+            // Sheet: rolled lip at the top left, roll along the bottom right.
+            "M8.6,3.5 H16.8 A1.7,1.7 0 0,1 18.5,5.2 V16",
+            "M8.6,3.5 A2.1,2.1 0 0,0 6.5,5.6 V7 H8.7 V18.4 A2.1,2.1 0 0,0 10.8,20.5 H18.6 A2.25,2.25 0 0,0 18.6,16 H11.2 V18.2",
+            "M11.6,7.6 H15.4 M11.6,10.6 H14",
+        )
+    }
+
+    /** book.closed — a textbook */
+    val bookClosed by lazy {
+        scaledGlyph(
+            "bookClosed", 1.7f, 1.25f,
+            "M6.5,18.5 V5.5 A2,2 0 0,1 8.5,3.5 H16.8 A1.7,1.7 0 0,1 18.5,5.2 V16.5 H8.6 A2,2 0 0,0 8.6,20.5 H18.5",
+            "M9.4,3.8 V16.2",
+        )
+    }
+
+    /** play.rectangle — a video */
+    val playRectangle by lazy {
+        scaledGlyph(
+            "playRectangle", 1.75f, 1.2f,
+            "M5.5,5 H18.5 A3,3 0 0,1 21.5,8 V16 A3,3 0 0,1 18.5,19 H5.5 A3,3 0 0,1 2.5,16 V8 A3,3 0 0,1 5.5,5 Z",
+            fills = listOf("M10,8.6 L15.6,12 L10,15.4 Z"),
         )
     }
 

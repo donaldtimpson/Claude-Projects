@@ -148,6 +148,8 @@ private fun HubHeader(hub: ClassHub, onCourse: () -> Unit) {
                 )
             }
         }
+        // iOS: Spacer(minLength: 8) with the HStack's 14 on each side of it.
+        Spacer(Modifier.width(8.dp))
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             GradeRing(hub.currentGrade, size = 82.dp, lineWidth = 7.dp, onLeather = true)
             Text(

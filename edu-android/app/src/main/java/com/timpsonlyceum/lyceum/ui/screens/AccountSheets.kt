@@ -55,7 +55,7 @@ fun HandleEditorSheet(auth: AuthViewModel, current: String?, assigned: String?, 
                 AcctTextField(
                     value = handle,
                     onValueChange = { handle = it.take(maxLength); error = null },
-                    placeholder = "Scholar",
+                    placeholder = "Scholar", roomy = true,
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, capitalization = KeyboardCapitalization.None),
                 )
                 Text("3–$maxLength characters. Letters, numbers, hyphens, and underscores.", style = ui(13).copy(color = Theme.inkSoft))
@@ -121,7 +121,7 @@ fun DeleteAccountSheet(auth: AuthViewModel, onDismiss: () -> Unit) {
                 AcctTextField(
                     value = confirmation,
                     onValueChange = { confirmation = it },
-                    placeholder = phrase,
+                    placeholder = phrase, roomy = true,
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, capitalization = KeyboardCapitalization.Characters),
                 )
             }

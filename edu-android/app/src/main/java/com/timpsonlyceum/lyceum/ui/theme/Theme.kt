@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -85,6 +86,9 @@ object Theme {
     val page get() = c(0xFFF6F2EC, 0xFF0F0404)
     val card get() = c(0xFFFFFDF9, 0xFF1A0909)
     val tint get() = c(0xFFF0EAE1, 0xFF2D1212)       // tracks, table heads, quiet fills
+    /** A segmented control's track: iOS draws its tint under the system material, so it
+     *  comes out greyer than [tint] — measured from the simulator (#E6E3DE / #271F22). */
+    val segmentTrack get() = c(0xFFE6E3DE, 0xFF271F22)
     val line get() = c(0xFFE2D7C6, 0xFF4A1A1A)       // borders, dividers
     val strongLine get() = c(0xFFC2B29D, 0xFF6E2020)
     val field get() = c(0xFFFFFFFF, 0xFF2D1212)      // text fields, unanswered choices
@@ -251,17 +255,40 @@ fun serifFamily(size: Float): FontFamily = optical("serif", serifFaces, size.coe
 /** Inter at the optical size iOS uses for [size] (axis 14…32). */
 fun interFamily(size: Float): FontFamily = optical("inter", interFaces, size.coerceIn(14f, 32f))
 
+/**
+ * The point size iOS actually sets for a `.custom(_:size:relativeTo:)` font: a half-point
+ * size comes out at the next whole point (16.5 is set as 17, 10.5 as 11 — measured from
+ * glyph widths and line pitch on the simulator), so the same fractional sizes here would
+ * run about 3–5% narrower and shorter than iOS. Only whole and half points are
+ * rounded: a size a screen shrinks step by step to fit is left as it is.
+ */
+fun iosPointSize(size: Float): Float =
+    if (kotlin.math.abs(size * 2 - kotlin.math.round(size * 2)) < 0.001f) kotlin.math.floor(size + 0.5f) else size
+
+/**
+ * Line pitch as iOS sets it: each font's ascender + descender, unrounded — Source Serif 4
+ * (1036 + 335) / 1000, Inter (1984 + 494) / 2048. Android's own line box rounds both to
+ * whole pixels, a quarter point short a line, so lists crept up against iOS row by row.
+ */
+const val SERIF_LINE = 1.371f
+const val UI_LINE = 1.2109f
+val IosLines = LineHeightStyle(alignment = LineHeightStyle.Alignment.Proportional, trim = LineHeightStyle.Trim.None)
+
 /** Reading text and titles — iOS `.serif(_:_:)`. */
 fun serif(size: Number, weight: FontWeight = FontWeight.Normal) =
-    TextStyle(fontFamily = serifFamily(size.toFloat()), fontSize = size.toFloat().sp, fontWeight = weight, color = Theme.ink, textMotion = TextMotion.Animated)
+    iosPointSize(size.toFloat()).let { pt ->
+        TextStyle(fontFamily = serifFamily(pt), fontSize = pt.sp, fontWeight = weight, color = Theme.ink, textMotion = TextMotion.Animated, lineHeight = (pt * SERIF_LINE).sp, lineHeightStyle = IosLines)
+    }
 
 /** Labels, metadata, buttons, chips, numbers — iOS `.ui(_:_:)`. */
 fun ui(size: Number, weight: FontWeight = FontWeight.Normal) =
-    TextStyle(fontFamily = interFamily(size.toFloat()), fontSize = size.toFloat().sp, fontWeight = weight, color = Theme.ink, textMotion = TextMotion.Animated)
+    iosPointSize(size.toFloat()).let { pt ->
+        TextStyle(fontFamily = interFamily(pt), fontSize = pt.sp, fontWeight = weight, color = Theme.ink, textMotion = TextMotion.Animated, lineHeight = (pt * UI_LINE).sp, lineHeightStyle = IosLines)
+    }
 
 /** Section titles and the wordmark only — iOS `.display(_:)` (always bold). */
 fun display(size: Number) =
-    TextStyle(fontFamily = Cinzel, fontSize = size.toFloat().sp, fontWeight = FontWeight.Bold, color = Theme.ink)
+    TextStyle(fontFamily = Cinzel, fontSize = size.toFloat().sp, fontWeight = FontWeight.Bold, color = Theme.ink, textMotion = TextMotion.Animated)
 
 @Composable
 fun LyceumTheme(content: @Composable () -> Unit) {

@@ -112,10 +112,37 @@ enum NoteWeb {
     // the content height to the named WKScriptMessageHandler once fonts have settled. `pre`
     // runs before parsing (e.g. the PDF sets its title). `throwOnError:false` keeps a bad
     // equation from blanking the whole note.
+    /// Source Serif 4 for the page, as web fonts. WebKit drew the app's registered upright
+    /// at regular weight only: bold, semibold, italic and even some figures fell back to
+    /// Georgia (wider, old-style figures), where Android's page uses the variable faces.
+    /// Latin subsets of the same faces (≈ 190 + 165 KB) go into the page as data URLs —
+    /// the page's origin is the site, so it can't load a bundle file. The optical sizes
+    /// are pinned to the values Android pins (WebKit would otherwise use the px size).
+    static let faces: String = {
+        func face(_ file: String, _ style: String) -> String {
+            guard let url = Bundle.main.url(forResource: file, withExtension: "woff2"),
+                  let data = try? Data(contentsOf: url) else { return "" }
+            return "@font-face{font-family:'Source Serif 4';src:url(data:font/woff2;base64,\(data.base64EncodedString())) format('woff2');font-style:\(style);font-weight:200 900}\n"
+        }
+        return face("SourceSerif4-Latin", "normal") + face("SourceSerif4-Italic-Latin", "italic")
+    }()
+
+    /// Optical sizes after the `font` shorthands (which reset them), as on Android.
+    static let opticalSizes = """
+
+    body{font-variation-settings:'opsz' 22.67}
+    body h1{font-variation-settings:'opsz' 26.67}
+    body h2,body th{font-variation-settings:'opsz' 17.33}
+    body h3{font-variation-settings:'opsz' 22.67}
+    body table{font-variation-settings:'opsz' 20}
+    body details.sol summary{font-variation-settings:'opsz' 20}
+    body .eyebrow{font-variation-settings:'opsz' 16}
+    """
+
     /// Content styling shared by notes, the syllabus, quiz prompts and problem sets:
     /// the app's fonts (Source Serif 4 to read, Inter for subheads) and its light
     /// and dark colors, switching with the app's appearance.
-    static let css = """
+    static let css = faces + """
     :root{--ink:#f5ecd8;--soft:#c9b596;--rule:#4a1a1a;--tint:#2d1212;--accent:#ddb954;--link:#cfa135;--ornament:#cfa135}
     @media (prefers-color-scheme: light){:root{--ink:#1d1814;--soft:#5a4f46;--rule:#ddd2c3;--tint:#f0eae1;--accent:#8a1f1f;--link:#8f2222;--ornament:#b8860b}}
     html,body{margin:0;background:transparent;color:var(--ink);-webkit-text-size-adjust:100%}
@@ -123,9 +150,9 @@ enum NoteWeb {
     p,li{margin:.55em 0}
     h1{font-size:20px;font-weight:700;margin:1em 0 .4em}
     h2{font:600 13px/1.4 'Inter',-apple-system,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);margin:1.6em 0 .5em}
-    h3{font-size:17px;font-weight:600;margin:1.2em 0 .3em}
+    h3{font-size:17px;font-weight:700;margin:1.2em 0 .3em}
     h1:first-child,h2:first-child,h3:first-child{margin-top:0}
-    strong{font-weight:650}
+    strong{font-weight:700}
     a{color:var(--link)}
     code{background:var(--tint);padding:1px 4px;border-radius:4px;font-size:.9em}
     pre{background:var(--tint);padding:10px;border-radius:8px;overflow-x:auto}
@@ -137,7 +164,7 @@ enum NoteWeb {
     td{color:var(--soft)}
     .katex{font-size:1.06em;color:var(--ink)}
     .katex-display{overflow-x:auto;overflow-y:hidden;max-width:100%;padding-bottom:4px}
-    """
+    """ + opticalSizes
 
     static func script(payload: String, handler: String, delayMs: Int, pre: String = "") -> String {
         """

@@ -13,19 +13,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.Assignment
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Functions
-import androidx.compose.material.icons.outlined.HistoryEdu
 import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.OndemandVideo
 import androidx.compose.material.icons.outlined.FilterNone
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import com.timpsonlyceum.lyceum.drills.DrillGlyphs
 import com.timpsonlyceum.lyceum.ui.components.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
@@ -162,7 +159,7 @@ private fun CourseBody(
                 SectionTitle("Materials")
                 Codex(dividerInset = 62.dp) {
                     if (!syllabus.isNullOrEmpty()) row {
-                        CourseLinkRow(Icons.Outlined.HistoryEdu, "Course syllabus", "Grading, policies, and the full schedule") {
+                        CourseLinkRow(DrillGlyphs.scroll, "Course syllabus", "Grading, policies, and the full schedule") {
                             nav.navigate(Routes.syllabus("Syllabus", syllabus))
                         }
                     }
@@ -340,11 +337,11 @@ private fun ResourceRow(resource: CourseResourceItem, onClick: () -> Unit) {
 }
 
 private fun resourceKind(kind: String): Pair<String, ImageVector> = when (kind) {
-    "TEXTBOOK" -> "Textbook" to Icons.AutoMirrored.Outlined.MenuBook
+    "TEXTBOOK" -> "Textbook" to DrillGlyphs.bookClosed
     "SLIDES" -> "Slides" to Icons.Outlined.FilterNone
     "PROBLEM_SET" -> "Problem set" to Icons.AutoMirrored.Outlined.Assignment
-    "TOOL" -> "Tool / applet" to Icons.Outlined.Functions
-    "VIDEO" -> "Video" to Icons.Outlined.OndemandVideo
+    "TOOL" -> "Tool / applet" to DrillGlyphs.function
+    "VIDEO" -> "Video" to DrillGlyphs.playRectangle
     "DOCUMENT" -> "Document" to Icons.Outlined.Description
     else -> "Link" to Icons.Outlined.Link
 }
