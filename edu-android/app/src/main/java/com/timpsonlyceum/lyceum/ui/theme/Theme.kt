@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -201,9 +202,47 @@ private val opticalFamilies = HashMap<String, FontFamily>()
 private fun optical(name: String, faces: List<Face>, opsz: Float): FontFamily = synchronized(opticalFamilies) {
     opticalFamilies.getOrPut("$name@$opsz") {
         FontFamily(faces.map { f ->
-            Font(f.res, f.weight, f.style, variationSettings = FontVariation.Settings(FontVariation.Setting("opsz", opsz)))
+            if (android.os.Build.VERSION.SDK_INT >= 29) OpticalFont(f.res, f.weight, f.style, opsz)
+            else Font(f.res, f.weight, f.style, variationSettings = FontVariation.Settings(FontVariation.Setting("opsz", opsz)))
         })
     }
+}
+
+/**
+ * One face at one optical size, built by the platform (API 29+). Compose's own
+ * FontVariation.Settings left most faces at the axis default — measured: a 16 pt
+ * explanation set like 20 pt, about 4% narrower than iOS, so it wrapped differently —
+ * so each face is built here with android.graphics.fonts.Font and its `opsz` set
+ * directly. Weight and style stay on the Font, so Compose still picks the right file.
+ */
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+private class OpticalFont(val res: Int, override val weight: FontWeight, override val style: FontStyle, val opsz: Float) :
+    androidx.compose.ui.text.font.AndroidFont(
+        androidx.compose.ui.text.font.FontLoadingStrategy.Blocking, Loader, FontVariation.Settings(),
+    ) {
+    private object Loader : androidx.compose.ui.text.font.AndroidFont.TypefaceLoader {
+        @androidx.annotation.RequiresApi(29)
+        override fun loadBlocking(context: Context, font: androidx.compose.ui.text.font.AndroidFont): android.graphics.Typeface? {
+            val f = font as OpticalFont
+            val slant = if (f.style == FontStyle.Italic) android.graphics.fonts.FontStyle.FONT_SLANT_ITALIC
+            else android.graphics.fonts.FontStyle.FONT_SLANT_UPRIGHT
+            val face = android.graphics.fonts.Font.Builder(context.resources, f.res)
+                .setFontVariationSettings("'opsz' ${f.opsz}")
+                .setWeight(f.weight.weight)
+                .setSlant(slant)
+                .build()
+            return android.graphics.Typeface.CustomFallbackBuilder(android.graphics.fonts.FontFamily.Builder(face).build())
+                .setStyle(android.graphics.fonts.FontStyle(f.weight.weight, slant))
+                .build()
+        }
+
+        override suspend fun awaitLoad(context: Context, font: androidx.compose.ui.text.font.AndroidFont) =
+            if (android.os.Build.VERSION.SDK_INT >= 29) loadBlocking(context, font) else null
+    }
+
+    override fun equals(other: Any?) =
+        other is OpticalFont && other.res == res && other.weight == weight && other.style == style && other.opsz == opsz
+    override fun hashCode() = ((res * 31 + weight.hashCode()) * 31 + style.hashCode()) * 31 + opsz.hashCode()
 }
 
 /** Source Serif 4 at the optical size iOS uses for [size] (axis 8…60). */
@@ -214,11 +253,11 @@ fun interFamily(size: Float): FontFamily = optical("inter", interFaces, size.coe
 
 /** Reading text and titles — iOS `.serif(_:_:)`. */
 fun serif(size: Number, weight: FontWeight = FontWeight.Normal) =
-    TextStyle(fontFamily = serifFamily(size.toFloat()), fontSize = size.toFloat().sp, fontWeight = weight, color = Theme.ink)
+    TextStyle(fontFamily = serifFamily(size.toFloat()), fontSize = size.toFloat().sp, fontWeight = weight, color = Theme.ink, textMotion = TextMotion.Animated)
 
 /** Labels, metadata, buttons, chips, numbers — iOS `.ui(_:_:)`. */
 fun ui(size: Number, weight: FontWeight = FontWeight.Normal) =
-    TextStyle(fontFamily = interFamily(size.toFloat()), fontSize = size.toFloat().sp, fontWeight = weight, color = Theme.ink)
+    TextStyle(fontFamily = interFamily(size.toFloat()), fontSize = size.toFloat().sp, fontWeight = weight, color = Theme.ink, textMotion = TextMotion.Animated)
 
 /** Section titles and the wordmark only — iOS `.display(_:)` (always bold). */
 fun display(size: Number) =
@@ -281,3 +320,12 @@ fun Modifier.lyceumCard(radius: Int): Modifier = lyceumCard(radius = radius.dp)
  */
 val sheetScrim: androidx.compose.ui.graphics.Color
     get() = androidx.compose.ui.graphics.Color.Black.copy(alpha = if (ThemeState.dark) 0.48f else 0.20f)
+
+/**
+ * A label that keeps its size whatever the system font scale, like iOS's segmented
+ * controls (UISegmentedControl ignores Dynamic Type). At a large font scale the
+ * segments' text otherwise outgrew them and clipped ("Discussion (5)" lost its count).
+ */
+@Composable
+fun TextStyle.unscaled(): TextStyle =
+    copy(fontSize = (fontSize.value / androidx.compose.ui.platform.LocalDensity.current.fontScale).sp)

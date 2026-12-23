@@ -6,6 +6,7 @@ struct LectureView: View {
     @EnvironmentObject private var auth: AuthViewModel
     @EnvironmentObject private var router: Router
     @EnvironmentObject private var queue: WriteQueueManager
+    @Environment(\.colorScheme) private var colorScheme
 
     @State private var detail: VideoDetailResponse?
     @State private var error: String?
@@ -76,6 +77,17 @@ struct LectureView: View {
                 Button("OK", role: .cancel) { moderationNotice = nil }
             } message: { note in
                 Text(note)
+            }
+            // SwiftUI resolves the alert's tint once, when it appears, and never updates a
+            // presented alert: switched between light and dark with the notice up, its OK
+            // kept the old colour (gold on a light alert). Put it up again in the new one.
+            .onChange(of: colorScheme) { _, _ in
+                guard let note = moderationNotice else { return }
+                moderationNotice = nil
+                Task {
+                    try? await Task.sleep(for: .milliseconds(450))   // let the old one go
+                    if moderationNotice == nil { moderationNotice = note }
+                }
             }
     }
 

@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material3.*
+import com.timpsonlyceum.lyceum.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue

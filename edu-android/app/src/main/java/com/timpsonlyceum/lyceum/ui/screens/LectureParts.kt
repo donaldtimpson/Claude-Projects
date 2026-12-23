@@ -10,7 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
+import com.timpsonlyceum.lyceum.ui.components.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +34,7 @@ import com.timpsonlyceum.lyceum.ui.components.Gilt
 import com.timpsonlyceum.lyceum.ui.components.Pill
 import com.timpsonlyceum.lyceum.ui.components.codexRow
 import com.timpsonlyceum.lyceum.ui.theme.Theme
+import com.timpsonlyceum.lyceum.ui.theme.unscaled
 import com.timpsonlyceum.lyceum.ui.theme.ThemeState
 import com.timpsonlyceum.lyceum.ui.theme.serif
 import com.timpsonlyceum.lyceum.ui.theme.ui
@@ -72,7 +73,7 @@ internal fun LectureSegmented(options: List<String>, selected: Int, onSelect: (I
             ) {
                 Text(
                     label,
-                    style = ui(14, if (on) FontWeight.SemiBold else FontWeight.Medium).copy(color = if (on) onThumb else Theme.inkSoft),
+                    style = ui(14, if (on) FontWeight.SemiBold else FontWeight.Medium).copy(color = if (on) onThumb else Theme.inkSoft).unscaled(),
                     maxLines = 1,
                 )
             }

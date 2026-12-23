@@ -23,7 +23,7 @@ import androidx.compose.material.icons.outlined.Route
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
+import com.timpsonlyceum.lyceum.ui.components.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -322,7 +322,8 @@ private fun ContinueCarousel(
         state = state,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        flingBehavior = rememberSnapFlingBehavior(state),
+        // Cards come to rest against the leading edge, as iOS .viewAligned does (Compose snaps to the centre by default).
+        flingBehavior = rememberSnapFlingBehavior(state, androidx.compose.foundation.gestures.snapping.SnapPosition.Start),
     ) {
         itemsIndexed(items.filter { it.nextLecture != null }, key = { _, it -> it.id }) { index, item ->
             // iOS .scrollTransition: cards easing off the edge shrink and fade a touch.
