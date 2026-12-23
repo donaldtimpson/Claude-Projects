@@ -420,7 +420,7 @@ private final class PortaModel: ArcadeModel {
     init() {
         super.init(key: GameID.portaCustos.rawValue)
         #if DEBUG
-        if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { pcSelfCheck() }
+        if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { LudusDice.quietly { pcSelfCheck() } }
         #endif
     }
 

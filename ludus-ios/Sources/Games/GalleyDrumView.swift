@@ -149,7 +149,7 @@ private final class GalleyModel: ArcadeModel {
         if kind == 0 {
             let n = d >= 3.2 ? 8 : 4
             return GDRound(echo: false, cells: Array(repeating: .ta, count: n), bpm: relaxed(bpm),
-                           guide: Double.random(in: 0..<1) < ramp(1, 0, from: 1.5, to: 2.5), showCards: true)
+                           guide: LudusDice.unit() < ramp(1, 0, from: 1.5, to: 2.5), showCards: true)
         }
         // Echo: fill 4 (or 8) beats with cells whose kinds fade in with d.
         let bars = chance(0.6, from: 5.5, to: 8) ? 2 : 1
@@ -160,7 +160,7 @@ private final class GalleyModel: ArcadeModel {
         pool.append((.synco, ramp(0, 1.2, from: 8.5, to: 9.5)))
         func draw(maxBeats: Int) -> GDCell {
             let ok = pool.filter { $0.0.beats <= maxBeats && $0.1 > 0 }
-            var r = Double.random(in: 0..<ok.reduce(0) { $0 + $1.1 })
+            var r = LudusDice.unit() * ok.reduce(0) { $0 + $1.1 }
             for (c, w) in ok { if r < w { return c }; r -= w }
             return .ta
         }
@@ -178,7 +178,7 @@ private final class GalleyModel: ArcadeModel {
         if cells.contains(.tika) { bpm = min(bpm, 116) }
         bpm = relaxed(bpm)
         return GDRound(echo: true, cells: cells, bpm: bpm, guide: false,
-                       showCards: Double.random(in: 0..<1) >= ramp(0, 0.8, from: 6, to: 9))
+                       showCards: LudusDice.unit() >= ramp(0, 0.8, from: 6, to: 9))
     }
 
     func next(after delay: Double) {
@@ -309,7 +309,7 @@ private final class GalleyModel: ArcadeModel {
         guard phase == .playing, stage == .countIn || stage == .captain, botPlanned != token else { return }
         botPlanned = token
         var times = expected
-        if !correct, !times.isEmpty { times.remove(at: Int.random(in: 0..<times.count)) }
+        if !correct, !times.isEmpty { times.remove(at: LudusDice.botBelow(times.count)) }
         let now = CACurrentMediaTime()
         for t in times {
             let when = t + Double.random(in: -0.025...0.025)

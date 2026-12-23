@@ -270,8 +270,8 @@ private class BallistaModel : ArcadeModel(GameID.ballista.rawValue) {
 
     override fun botAct(correct: Boolean) {
         if (stage != Stage.aiming) return
-        if (correct) { fire(q.target + LudusDice.double(-0.5, 0.5) * q.tol); return }
-        var v = q.target + (if (LudusDice.coin()) 1 else -1) * q.tol * LudusDice.double(2.5, 5.0)
+        if (correct) { fire(q.target + LudusDice.botDouble(-0.5, 0.5) * q.tol); return }
+        var v = q.target + (if (LudusDice.botCoin()) 1 else -1) * q.tol * LudusDice.botDouble(2.5, 5.0)
         if (v < q.lo || v > q.hi) v = q.target + (q.target - v)
         fire(v)
     }

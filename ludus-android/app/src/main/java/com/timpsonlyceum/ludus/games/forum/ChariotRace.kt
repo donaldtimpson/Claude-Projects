@@ -1,5 +1,7 @@
 package com.timpsonlyceum.ludus.games.forum
 
+import com.timpsonlyceum.ludus.core.botPick
+import com.timpsonlyceum.ludus.core.LudusDice
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -196,7 +198,7 @@ private class CircusModel : ArcadeModel(GameID.chariot.rawValue) {
     private var seenRun = -1
 
     init {
-        if (LudusDebug.has("LUDUS_SELFCHECK")) crSelfCheck()
+        if (LudusDebug.has("LUDUS_SELFCHECK")) LudusDice.quietly { crSelfCheck() }
     }
 
     override fun onBegin() {
@@ -419,11 +421,11 @@ private class CircusModel : ArcadeModel(GameID.chariot.rawValue) {
     override val botReady: Boolean get() = stage != Stage.asking || heardFor == roundNo
     override fun botAct(correct: Boolean) {
         when (stage) {
-            Stage.pickTeam -> pick((0 until 4).dicePick()!!)
+            Stage.pickTeam -> pick(LudusDice.botInt(0 until 4))
             Stage.podium -> if (Main.now() - podiumAt > 5) nextRace()
             Stage.asking -> {
                 val wrong = (0 until lanes).filter { it != q.correct }
-                choose(if (correct) q.correct else (wrong.dicePick() ?: q.correct))
+                choose(if (correct) q.correct else (wrong.botPick() ?: q.correct))
             }
             else -> {}
         }

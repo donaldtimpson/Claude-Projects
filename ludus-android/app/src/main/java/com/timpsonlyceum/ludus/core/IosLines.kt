@@ -162,8 +162,10 @@ object IosLines {
         // The push-out (TextKit): a lone last word takes the previous line's last word with it, when
         // the new last line stays within 1.755 × the line it left (iOS kept "You won Minerva's / Owl!"
         // at 1.767 and pushed "You won / Arena Seating!" at 1.743, "You won / Rana's Editor!" at 1.68) and still fits.
+        // Only a two-line paragraph: iOS left "Melt the ice into / water — then let it / sit!" (three
+        // lines, a lone last word) as it is, where it pushes "You won / Arena Seating!".
         val n = out.size
-        if (n >= 2 && !text.endsWith("\n")) {
+        if (n == 2 && !text.endsWith("\n")) {
             val last = trimEnd(out[n - 1]).trim()
             val prevToks = tokens(out[n - 2])
             if (last.isNotEmpty() && loneWord.matches(last) && prevToks.size >= 2 && paraOf[n - 1] == paraOf[n - 2]) {

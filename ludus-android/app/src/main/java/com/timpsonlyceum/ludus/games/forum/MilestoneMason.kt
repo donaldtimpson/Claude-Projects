@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.games.forum
 
+import com.timpsonlyceum.ludus.core.botPick
 import com.timpsonlyceum.ludus.core.LudusDice
 import com.timpsonlyceum.ludus.core.dicePick
 import com.timpsonlyceum.ludus.core.diceShuffled
@@ -508,18 +509,18 @@ private class MasonModel : ArcadeModel(GameID.milestone.rawValue) {
         val letters = benchLetters.map { it.first }
         if (botFor != roundNo) {
             botFor = roundNo; botGood = correct
-            botSlipAt = (0..ans.size).dicePick()!!
-            botSlipTap = LudusDice.coin()
+            botSlipAt = LudusDice.botInt(0..ans.size)
+            botSlipTap = LudusDice.botCoin()
         }
         when (order.kind) {
-            MMKind.read -> pick(if (botGood) order.n else order.choices.filter { it != order.n }.dicePick()!!)
+            MMKind.read -> pick(if (botGood) order.n else order.choices.filter { it != order.n }.botPick()!!)
             MMKind.fix -> {
                 val p = picked
                 if (p != null) {
-                    carve(if (botGood) ans[p] else (letters.filter { it != ans[p] && it != order.faulty[p] }.dicePick() ?: 'I'))
+                    carve(if (botGood) ans[p] else (letters.filter { it != ans[p] && it != order.faulty[p] }.botPick() ?: 'I'))
                 } else {
                     val others = order.faulty.indices.filter { it != order.wrongAt }
-                    tapLetter(if (botGood || !botSlipTap || others.isEmpty()) order.wrongAt else others.dicePick()!!)
+                    tapLetter(if (botGood || !botSlipTap || others.isEmpty()) order.wrongAt else others.botPick()!!)
                 }
             }
             MMKind.carve, MMKind.sum -> {
@@ -535,7 +536,7 @@ private class MasonModel : ArcadeModel(GameID.milestone.rawValue) {
                         val s = carved + c
                         (carved.size >= ans.size || c != ans[carved.size]) && romanValue(s) != n && !ok.contains(String(s.toCharArray()))
                     }
-                    carve(slips.dicePick() ?: 'I')
+                    carve(slips.botPick() ?: 'I')
                 } else {
                     if (botGood) undo() else done()
                 }

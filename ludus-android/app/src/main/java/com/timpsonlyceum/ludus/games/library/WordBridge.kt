@@ -1,5 +1,8 @@
 package com.timpsonlyceum.ludus.games.library
 
+import com.timpsonlyceum.ludus.core.botPick
+import com.timpsonlyceum.ludus.core.diceShuffled
+import com.timpsonlyceum.ludus.core.dicePick
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
@@ -205,11 +208,11 @@ private class BridgeModel : ArcadeModel(GameID.wordBridge.rawValue) {
             deck = deck.filter { it.orders[0].size - 1 <= most }
         }
         val fresh = deck.filter { it.id !in recent }
-        item = (if (fresh.isEmpty()) deck else fresh).random()
+        item = (if (fresh.isEmpty()) deck else fresh).dicePick()!!
         recent = (recent + item.id).takeLast(14)
         ghost = k == WBKind.hear && !chance(1.0, from = 1.3, to = 1.8)
         var id = 0
-        pile = item.pile.shuffled().map { s -> id += 1; WBStone(id, s) }
+        pile = item.pile.diceShuffled().map { s -> id += 1; WBStone(id, s) }
         placed = if (isFix) item.shown.map { s -> id += 1; WBStone(id, s) } else emptyList()
         sinking = null; wobble = null; glow = null; frogAt = -1; home = false; busy = false
         lesson = null; lessonRule = null; selected = null; mended = emptySet(); nudge = false; found = HashSet()
@@ -394,16 +397,16 @@ private class BridgeModel : ArcadeModel(GameID.wordBridge.rawValue) {
             if (sel != null) {
                 val right = pile.firstOrNull { it.text == item.fixes[sel] }
                 val wrong = pile.filter { it.text != item.fixes[sel] }
-                if (correct || wrong.isEmpty()) right?.let { tap(it) } else tap(wrong.random())
+                if (correct || wrong.isEmpty()) right?.let { tap(it) } else tap(wrong.botPick()!!)
             } else {
-                val bad = item.fixes.keys.filter { it !in mended }
+                val bad = item.fixes.keys.sorted().filter { it !in mended }
                 val good = placed.indices.filter { item.fixes[it] == null }
-                if (correct || good.isEmpty()) bad.randomOrNull()?.let { tapRiver(it) } else tapRiver(good.random())
+                if (correct || good.isEmpty()) bad.botPick()?.let { tapRiver(it) } else tapRiver(good.botPick()!!)
             }
             return
         }
         val wrong = pile.filter { !fits(it.text) }
-        if (correct || wrong.isEmpty()) rightNext?.let { tap(it) } else tap(wrong.random())
+        if (correct || wrong.isEmpty()) rightNext?.let { tap(it) } else tap(wrong.botPick()!!)
     }
 }
 

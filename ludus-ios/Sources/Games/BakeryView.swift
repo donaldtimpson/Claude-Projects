@@ -226,13 +226,13 @@ private let bkScaleWords: [String: (String, String, String)] = [      // "num/de
 
 @MainActor
 private func bkTask(_ m: ArcadeModel, recipe: BKRecipe, used: Set<Int>) -> BKTask {
-    func pick(_ pool: [Int]) -> Int { pool.filter { !used.contains($0) }.randomElement() ?? pool.randomElement()! }
+    func pick(_ pool: [Int]) -> Int { pool.filter { !used.contains($0) }.dicePick() ?? pool.dicePick()! }
     // A liquid step now and then (never in Gradus I): poured in the jug, read on its marks.
-    if !recipe.wet.isEmpty, Double.random(in: 0..<1) < m.ramp(0, 0.28, from: 3, to: 4.5) {
+    if !recipe.wet.isEmpty, LudusDice.unit() < m.ramp(0, 0.28, from: 3, to: 4.5) {
         return bkJug(m, ing: pick(recipe.wet))
     }
     let kind = m.tier([1, 1.8, 2.8, 3.8, 4.6, 5.6, 6.6, 7.6])
-    let spoonScoop = Bool.random()          // top tier: measure with spoons, or a spoon-facts question
+    let spoonScoop = LudusDice.coin()          // top tier: measure with spoons, or a spoon-facts question
     // Spices only ever go in by the spoon (the spoon-facts question); never a cup of cinnamon.
     let ing = kind == 7 && !spoonScoop ? pick(recipe.dry) : pick(recipe.dry.filter { !bkIngs[$0].spoonOnly })
     let nm = bkIngs[ing].name
@@ -245,23 +245,23 @@ private func bkTask(_ m: ArcadeModel, recipe: BKRecipe, used: Set<Int>) -> BKTas
     }
     switch kind {
     case 0:
-        let n = Int.random(in: 1...m.rampInt(2, 3, to: 1.6))
+        let n = LudusDice.int(1...m.rampInt(2, 3, to: 1.6))
         return plain(n * bkCup, [.cup, .half], picture: true)
     case 1:
-        return plain([24, 72, 120, 24, 72].randomElement()!, [.cup, .half], picture: true)
+        return plain([24, 72, 120, 24, 72].dicePick()!, [.cup, .half], picture: true)
     case 2:
-        return plain([12, 36, 60, 84, 108, 72, 36].randomElement()!, [.cup, .half, .quarter], picture: true)
+        return plain([12, 36, 60, 84, 108, 72, 36].dicePick()!, [.cup, .half, .quarter], picture: true)
     case 3:
         var opts: [(BKTool, [Int])] = [(.half, [48, 72, 96, 120]), (.quarter, [24, 36, 48, 72, 96])]
         if m.d >= 4.6 { opts += [(.third, [32, 48, 64, 96]), (.third, [48])] }
-        let o = opts.randomElement()!
-        return bkChoice(tool: o.0, target: o.1.randomElement()!, ing: ing)
+        let o = opts.dicePick()!
+        return bkChoice(tool: o.0, target: o.1.dicePick()!, ing: ing)
     case 4:
-        return plain([12, 16, 24, 32, 36, 60, 64, 80, 84, 16, 32].randomElement()!, nest)
+        return plain([12, 16, 24, 32, 36, 60, 64, 80, 84, 16, 32].dicePick()!, nest)
     case 5:
         let opts = [[36, 2, 1], [24, 2, 1], [12, 3, 1], [48, 1, 2], [72, 1, 2], [16, 2, 1], [32, 2, 1],
                     [24, 3, 2], [48, 3, 2], [64, 1, 2], [96, 1, 2], [16, 3, 1], [36, 3, 1], [32, 1, 2]]
-        let o = opts.randomElement()!
+        let o = opts.dicePick()!
         let t = o[0] * o[1] / o[2]
         let w = bkScaleWords["\(o[1])/\(o[2])"]!
         let sol = bkSolve(t, nest) ?? []
@@ -270,7 +270,7 @@ private func bkTask(_ m: ArcadeModel, recipe: BKRecipe, used: Set<Int>) -> BKTas
                       say: "The recipe needs \(bkSay(o[0])) of \(nm). \(w.1)",
                       why: "\(w.2) \(bkAmt(o[0])) = \(bkAmt(t))" + (sol.count > 1 ? " = \(bkEquation(sol))" : ""))
     case 6:
-        let t = [32, 36, 60, 64, 80, 84, 112, 120, 128, 132, 32, 80].randomElement()!
+        let t = [32, 36, 60, 64, 80, 84, 112, 120, 128, 132, 32, 80].dicePick()!
         let sol = bkSolve(t, nest) ?? []
         return BKTask(ing: ing, target: t, tools: nest, budget: sol.count,
                       line: "\(bkAmt(t)) of \(nm) in just \(sol.count) scoops!",
@@ -280,7 +280,7 @@ private func bkTask(_ m: ArcadeModel, recipe: BKRecipe, used: Set<Int>) -> BKTas
         if spoonScoop {
             let spoonOpts: [(Int, [BKTool])] = [(12, [.tbsp, .tsp]), (6, [.tbsp, .tsp]), (16, [.tbsp, .tsp]),
                                                 (16, [.tbsp, .tsp]), (24, [.tbsp, .tsp])]
-            let o = spoonOpts.randomElement()!
+            let o = spoonOpts.dicePick()!
             let sol = bkSolve(o.0, o.1) ?? []
             return BKTask(ing: ing, target: o.0, tools: o.1, mode: .done, hidden: true,
                           line: "The cups are in the wash! Measure \(bkAmt(o.0)) of \(nm).",
@@ -290,7 +290,7 @@ private func bkTask(_ m: ArcadeModel, recipe: BKRecipe, used: Set<Int>) -> BKTas
         // A spice gets only spice-sized amounts (1 Tbsp, ⅛ cup) — never "¼ cup of cinnamon".
         let quiz: [(BKTool, Int)] = [(.tsp, 3), (.tbsp, 12), (.tbsp, 24), (.tbsp, 48), (.tsp, 12), (.tbsp, 6)]
             .filter { !bkIngs[ing].spoonOnly || $0.1 <= 6 }
-        let o = quiz.randomElement()!
+        let o = quiz.dicePick()!
         return bkChoice(tool: o.0, target: o.1, ing: ing)
     }
 }
@@ -326,14 +326,14 @@ private func bkChoice(tool: BKTool, target: Int, ing: Int) -> BKTask {
 @MainActor
 private func bkJug(_ m: ArcadeModel, ing: Int) -> BKTask {
     let nm = bkIngs[ing].name
-    let grid = m.d >= 5 && Bool.random() ? 16 : 12
+    let grid = m.d >= 5 && LudusDice.coin() ? 16 : 12
     var t = BKTask(kind: .jug, ing: ing, target: grid, capacity: 96, grid: grid)
     t.labels = !m.chance(0.6, from: 6.5, to: 8)
-    if m.d >= 7, Double.random(in: 0..<1) < 0.4 {
+    if m.d >= 7, LudusDice.unit() < 0.4 {
         let opts = grid == 12
             ? [[36, 2, 1], [24, 3, 2], [48, 3, 2], [72, 1, 2], [12, 3, 1], [24, 3, 1]]
             : [[32, 2, 1], [16, 3, 1], [64, 1, 2], [32, 3, 2], [48, 2, 1], [16, 2, 1]]
-        let o = opts.randomElement()!
+        let o = opts.dicePick()!
         let w = bkScaleWords["\(o[1])/\(o[2])"]!
         t.target = o[0] * o[1] / o[2]; t.hidden = true; t.scale = o
         t.line = "Recipe: \(bkAmt(o[0])) of \(nm). \(w.0)"
@@ -341,7 +341,7 @@ private func bkJug(_ m: ArcadeModel, ing: Int) -> BKTask {
         t.why = "\(w.2) \(bkAmt(o[0])) = \(bkAmt(t.target))"
     } else {
         let top = m.d < 4 ? bkCup / grid : 96 / grid
-        t.target = grid * Int.random(in: 1...top)
+        t.target = grid * LudusDice.int(1...top)
         t.line = "Pour \(bkAmt(t.target)) of \(nm)."
         t.say = "Pour \(bkSay(t.target)) of \(nm)."
         t.why = "\(bkAmt(t.target)) is this line"
@@ -405,7 +405,7 @@ private final class BakeryModel: ArcadeModel {
 
     func newRecipe() {
         let last = recipe.name
-        recipe = bkRecipes.filter { $0.name != last }.randomElement()!
+        recipe = bkRecipes.filter { $0.name != last }.dicePick()!
         stepCount = d < 2 ? 2 : 3
         doneIngs = []
         nextStep()
@@ -583,13 +583,13 @@ private final class BakeryModel: ArcadeModel {
         if botSerial != serial {
             botSerial = serial; botGood = correct
             // A jug slip over- or under-pours at random (under only when there's room below).
-            botOver = Bool.random() || Double(task.target) - (band * 2 + 4) < 2
+            botOver = LudusDice.botCoin() || Double(task.target) - (band * 2 + 4) < 2
             botPlan = task.kind != .scoop ? [] : correct ? task.solution : botWrongPlan()
         }
         switch task.kind {
         case .choice:
             let a = task.answer
-            choose(botGood ? a : (task.choices.filter { $0 != a }.randomElement() ?? a + 1))
+            choose(botGood ? a : (task.choices.filter { $0 != a }.botPick() ?? a + 1))
         case .jug:
             let goal = Double(task.target) + (botGood ? 0 : (botOver ? 1 : -1) * (band * 2 + 4))
             if abs(goal - jug) < 0.5 { done() } else { pour(goal - jug) }
@@ -605,11 +605,11 @@ private final class BakeryModel: ArcadeModel {
         guard !task.tools.isEmpty else { return [] }
         if task.mode == .done {
             let sol = task.solution
-            return sol.count > 1 && Bool.random() ? Array(sol.dropLast()) : sol + [task.tools.randomElement()!]
+            return sol.count > 1 && LudusDice.botCoin() ? Array(sol.dropLast()) : sol + [task.tools.botPick()!]
         }
         var plan: [BKTool] = [], s = 0
         while s <= task.target && plan.count < 12 {
-            let t = task.tools.filter { s + $0.tsp != task.target }.randomElement() ?? task.tools[0]
+            let t = task.tools.filter { s + $0.tsp != task.target }.botPick() ?? task.tools[0]
             plan.append(t); s += t.tsp
             if let b = task.budget, plan.count >= b { break }
         }

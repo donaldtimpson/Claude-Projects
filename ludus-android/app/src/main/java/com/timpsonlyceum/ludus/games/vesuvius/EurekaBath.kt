@@ -1,5 +1,7 @@
 package com.timpsonlyceum.ludus.games.vesuvius
 
+import com.timpsonlyceum.ludus.core.botPick
+import com.timpsonlyceum.ludus.core.iosLineBox
 import com.timpsonlyceum.ludus.core.LudusDice
 import com.timpsonlyceum.ludus.core.dicePick
 import com.timpsonlyceum.ludus.core.diceShuffled
@@ -694,7 +696,7 @@ private class EurekaModel : ArcadeModel(GameID.dressMarcus.rawValue) {   // the 
     override fun botAct(correct: Boolean) {
         if (stage != Stage.asking) return
         if (correct) { choose(round.answer); return }
-        round.choices.indices.filter { it != round.answer }.dicePick()?.let { choose(it) }
+        round.choices.indices.filter { it != round.answer }.botPick()?.let { choose(it) }
     }
 }
 
@@ -752,7 +754,7 @@ fun EurekaBathView(onClose: () -> Unit) {
     ) {
         EurekaPlay(model)
     }
-    LaunchedEffect(Unit) { if (LudusDebug.has("LUDUS_SELFCHECK")) Thread { ebSelfCheck() }.start() }
+    LaunchedEffect(Unit) { if (LudusDebug.has("LUDUS_SELFCHECK")) Thread { LudusDice.quietly { ebSelfCheck() } }.start() }
 }
 
 @Composable
@@ -798,6 +800,7 @@ private fun PromptCard(model: EurekaModel) {
                         append(mark); pop(); append(r.verdict)
                     },
                     style = luSerif(20f, FontWeight.Black).copy(color = colorHex(if (model.right) 0x1f6b2a else 0x9a2a14), textAlign = TextAlign.Center),
+                    modifier = Modifier.iosLineBox(luSerif(20f, FontWeight.Black)),
                     maxLines = 3,
                 )
                 LuText(r.why, luFont(15f, FontWeight.Bold), colorHex(0x3b2410), maxLines = 3, minimumScaleFactor = 0.7f, align = TextAlign.Center)
@@ -1161,7 +1164,8 @@ private fun Tablet(lines: List<String>, w: Float, modifier: Modifier) {
     ) {
         lines.forEachIndexed { i, l ->
             val formula = i == 2 && l.startsWith("density")
-            LuText(l, if (formula) luFont(13f, FontWeight.Bold).copy(fontStyle = FontStyle.Italic) else luFont(16f, Heavy),
+            // `.italic()` on SF Rounded draws upright on iOS (there is no rounded italic): upright here too.
+            LuText(l, if (formula) luFont(13f, FontWeight.Bold) else luFont(16f, Heavy),
                 colorHex(if (formula) 0x6b4a1e else 0x2a1606), maxLines = 1, minimumScaleFactor = 0.75f)
         }
     }

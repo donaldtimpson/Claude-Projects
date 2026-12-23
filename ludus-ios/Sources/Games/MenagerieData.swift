@@ -157,7 +157,8 @@ enum EM {
     static func twins(of a: EMAnimal) -> [EMAnimal] {
         var ids = Set(a.twins)
         for b in deck where b.twins.contains(a.id) { ids.insert(b.id) }
-        return ids.compactMap { byID[$0] }
+        // In deck order (a Set's order changes from launch to launch), so LUDUS_SEED picks the same twin as Android.
+        return deck.filter { ids.contains($0.id) }
     }
 
     // MARK: Biomes

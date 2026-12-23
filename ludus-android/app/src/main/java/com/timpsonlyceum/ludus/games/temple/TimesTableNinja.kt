@@ -1,5 +1,7 @@
 package com.timpsonlyceum.ludus.games.temple
 
+import com.timpsonlyceum.ludus.core.botPick
+import com.timpsonlyceum.ludus.core.LudusDice
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -252,8 +254,8 @@ private class TTNEngine : ArcadeModel(GameID.timesTableNinja.rawValue) {
         tableIndex = idx
         if (ttnTables[idx] == 0) {
             division = true
-            var q = (2..9).random()
-            while (avoidSame && q == target && tries < 8) { q = (2..9).random(); tries += 1 }
+            var q = LudusDice.int(2..9)
+            while (avoidSame && q == target && tries < 8) { q = LudusDice.int(2..9); tries += 1 }
             target = q
         } else {
             division = false
@@ -462,7 +464,7 @@ private class TTNEngine : ArcadeModel(GameID.timesTableNinja.rawValue) {
         if (rightOnes.isEmpty()) return
         if (!correct) slipOwed = true
         val wrongOnes = live.filter { (it.bomb || !isRight(it)) && clear(it) }
-        val pick: TTNFruit? = if (slipOwed && wrongOnes.isNotEmpty()) { slipOwed = false; wrongOnes.random() }
+        val pick: TTNFruit? = if (slipOwed && wrongOnes.isNotEmpty()) { slipOwed = false; wrongOnes.botPick()!! }
         else if (correct) rightOnes.minByOrNull { it.y }
         else null
         val f = pick ?: return

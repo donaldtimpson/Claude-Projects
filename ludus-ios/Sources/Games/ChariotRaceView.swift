@@ -482,7 +482,7 @@ private final class CircusModel: ArcadeModel {
 
     init() {
         super.init(key: GameID.chariot.rawValue)
-        if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { crSelfCheck() }
+        if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { LudusDice.quietly { crSelfCheck() } }
     }
 
     override func begin(level start: Int? = nil) {
@@ -718,11 +718,11 @@ private final class CircusModel: ArcadeModel {
     override var botReady: Bool { stage != .asking || heardFor == roundNo }
     override func botAct(correct ok: Bool) {
         switch stage {
-        case .pickTeam: pick(team: LudusDice.int(0..<4))
+        case .pickTeam: pick(team: LudusDice.botInt(0..<4))
         case .podium: if Date().timeIntervalSince(podiumAt) > 5 { nextRace() }
         case .asking:
             let wrong = (0..<lanes).filter { $0 != q.correct }
-            choose(ok ? q.correct : (wrong.dicePick() ?? q.correct))
+            choose(ok ? q.correct : (wrong.botPick() ?? q.correct))
         default: break
         }
     }

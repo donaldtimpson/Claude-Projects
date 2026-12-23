@@ -185,7 +185,7 @@ private final class CritterModel: ArcadeModel {
     private var timeout: DispatchWorkItem?
     #if DEBUG
     private static let checked: Bool = {
-        let bad = chSelfCheck()
+        let bad = LudusDice.quietly { chSelfCheck() }
         if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { print("SELFCHECK critterSort: \(bad ?? "OK")") }
         if let bad { assertionFailure("Critter Sort self-check: \(bad)") }
         return true
@@ -239,14 +239,14 @@ private final class CritterModel: ArcadeModel {
         let plain = pool.filter { $0.tricky == nil }
         var pick: CCritter
         if !tricky.isEmpty, chance(0.6, from: 4.5, to: 8) {
-            pick = tricky.randomElement()!
-        } else if let newest = open.last, open.count > 2, Double.random(in: 0..<1) < 0.35,
-                  let p = pool.filter({ $0.cls == newest && ($0.cls != "other" || d >= 6.3) }).randomElement() {
+            pick = tricky.dicePick()!
+        } else if let newest = open.last, open.count > 2, LudusDice.unit() < 0.35,
+                  let p = pool.filter({ $0.cls == newest && ($0.cls != "other" || d >= 6.3) }).dicePick() {
             pick = p
         } else {
             // Even over the open classes (not by how many animals each has). OTHER only holds traps.
-            let cls = open.filter { $0 != "other" }.randomElement()!
-            pick = plain.filter { $0.cls == cls }.randomElement() ?? pool.filter { $0.cls == cls }.randomElement() ?? pool.randomElement()!
+            let cls = open.filter { $0 != "other" }.dicePick()!
+            pick = plain.filter { $0.cls == cls }.dicePick() ?? pool.filter { $0.cls == cls }.dicePick() ?? pool.dicePick()!
         }
         critter = pick
         recent = Array((recent + [pick.name]).suffix(8))
@@ -355,7 +355,7 @@ private final class CritterModel: ArcadeModel {
     override func botAct(correct: Bool) {
         guard stage == .waiting else { return }
         if correct { send(to: critter.cls) }
-        else if let w = houses.filter({ $0.id != critter.cls }).randomElement() { send(to: w.id) }
+        else if let w = houses.filter({ $0.id != critter.cls }).botPick() { send(to: w.id) }
     }
 }
 

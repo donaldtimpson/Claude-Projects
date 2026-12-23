@@ -66,6 +66,8 @@ internal fun LibRich(
     val st = style.copy(textAlign = align).iosLineBreak()   // greedy, as iOS
     val measurer = rememberTextMeasurer(cacheSize = 8)
     val holder = remember { mutableStateOf<Pair<TextLayoutResult, Float>?>(null, referentialEqualityPolicy()) }
+    val trim = remember { floatArrayOf(0f) }   // iOS's line box: px trimmed above the first line (see LocalIosLineBox)
+    val iosBox = com.timpsonlyceum.ludus.core.LocalIosLineBox.current
     Layout(
         content = {},
         modifier = modifier
@@ -79,7 +81,7 @@ internal fun LibRich(
                     TextAlign.End, TextAlign.Right -> size.width - w
                     else -> 0f
                 }
-                translate(max(0f, dx), 0f) { scale(k, k, pivot = androidx.compose.ui.geometry.Offset.Zero) { drawText(r) } }
+                translate(max(0f, dx), -trim[0]) { scale(k, k, pivot = androidx.compose.ui.geometry.Offset.Zero) { drawText(r) } }
             },
     ) { _, c ->
         val wide = if (c.hasBoundedWidth) c.maxWidth else Constraints.Infinity
@@ -109,7 +111,13 @@ internal fun LibRich(
         }
         holder.value = r to k
         val w = if (align == TextAlign.Start || !c.hasBoundedWidth) ceil(r.size.width * k).toInt() else c.maxWidth
-        val h = ceil(r.size.height * k).toInt()
+        var h = ceil(r.size.height * k).toInt()
+        trim[0] = 0f
+        if (iosBox) {
+            val lh = with(st) { if (lineHeight.isSp) lineHeight.toPx() else 0f }
+            val excess = if (lh > 0f) r.size.height - r.lineCount * lh else 0f
+            if (excess > 0.5f) { trim[0] = excess * k / 2f; h = ceil((r.size.height - excess) * k).toInt() }
+        }
         layout(min(max(w, c.minWidth), c.maxWidth), min(max(h, c.minHeight), c.maxHeight)) {}
     }
 }

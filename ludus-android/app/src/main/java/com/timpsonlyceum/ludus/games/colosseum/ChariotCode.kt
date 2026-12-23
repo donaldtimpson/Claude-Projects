@@ -1,5 +1,10 @@
 package com.timpsonlyceum.ludus.games.colosseum
 
+import com.timpsonlyceum.ludus.core.botShuffled
+import com.timpsonlyceum.ludus.core.diceShuffled
+import com.timpsonlyceum.ludus.core.dicePick
+import com.timpsonlyceum.ludus.core.LudusDice
+import com.timpsonlyceum.ludus.core.PLAIN_DISABLED_ALPHA
 import com.timpsonlyceum.ludus.core.fadeLayer
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -326,7 +331,7 @@ private class ChariotModel : ArcadeModel(GameID.chariotCode.rawValue) {
     init {
         if (LudusDebug.has("LUDUS_SELFCHECK") && !checking) {
             checking = true
-            ccSelfCheck()
+            LudusDice.quietly { ccSelfCheck() }
         }
     }
 
@@ -348,20 +353,20 @@ private class ChariotModel : ArcadeModel(GameID.chariotCode.rawValue) {
         val rows = rampInt(3, 7, to = 9.0)
         val want = rampInt(2, 13, to = 9.0)
         val density = ramp(0.0, 0.28, from = 1.5, to = 7.5)
-        val appleN = floor(ramp(0.0, 2.6, from = 2.6, to = 9.0) + Random.nextDouble(0.0, 0.8)).toInt()
+        val appleN = floor(ramp(0.0, 2.6, from = 2.6, to = 9.0) + LudusDice.unit() * 0.8).toInt()
         val loopsOn = d >= 3.5 && (chance(1.0, from = 3.5, to = 5.0) || want > 8)
         val spare = rampInt(3, 0, from = 1.0, to = 8.0)
         val preview = !chance(1.0, from = 2.5, to = 5.0)
         var best: Pair<CCPuzzle, Int>? = null
         for (attempt in 0 until 400) {
             val cells = MutableList(rows) { MutableList(cols) { CCThing.empty } }
-            val all = (0 until rows).flatMap { r -> (0 until cols).map { CCPos(r, it) } }.shuffled()
+            val all = (0 until rows).flatMap { r -> (0 until cols).map { CCPos(r, it) } }.diceShuffled()
             val start = all[0]
             val goal = all[1]
             if (abs(start.r - goal.r) + abs(start.c - goal.c) < min(want, 2)) continue
             val kinds = listOf(CCThing.hay, CCThing.hay, CCThing.jar, CCThing.lion)
             val nObs = (rows * cols * density).toInt()
-            for (p in all.drop(2).take(nObs)) cells[p.r][p.c] = kinds.random()
+            for (p in all.drop(2).take(nObs)) cells[p.r][p.c] = kinds.dicePick()!!
             val apples = all.drop(2 + nObs).take(appleN)
             for (a in apples) cells[a.r][a.c] = CCThing.apple
             var pz = CCPuzzle(rows, cols, cells, start, goal, apples, loopsOn, 0, preview, emptyList(), 0)
@@ -392,11 +397,11 @@ private class ChariotModel : ArcadeModel(GameID.chariotCode.rawValue) {
             listOf(R, D, R, U), listOf(D, R, U, R),
         )
         repeat(300) {
-            val motif = motifs.random()
-            val reps = Random.nextInt(3, 5)
+            val motif = motifs.dicePick()!!
+            val reps = LudusDice.int(3..4)
             val route = List(reps) { motif }.flatten()
             if (route.size < 7 || route.size > 13) return@repeat
-            val start = CCPos(Random.nextInt(0, rows), Random.nextInt(0, cols))
+            val start = CCPos(LudusDice.below(rows), LudusDice.below(cols))
             val path = arrayListOf(start)
             var ok = true
             for (d in route) {
@@ -409,11 +414,11 @@ private class ChariotModel : ArcadeModel(GameID.chariotCode.rawValue) {
             val onPath = path.toSet()
             val kinds = listOf(CCThing.hay, CCThing.hay, CCThing.jar, CCThing.lion)
             for (r in 0 until rows) for (c in 0 until cols) {
-                if (!onPath.contains(CCPos(r, c)) && Random.nextDouble() < 0.42) cells[r][c] = kinds.random()
+                if (!onPath.contains(CCPos(r, c)) && LudusDice.unit() < 0.42) cells[r][c] = kinds.dicePick()!!
             }
             val corners = ArrayList<CCPos>()
             for (i in 1 until route.size) if (route[i] != route[i - 1]) corners.add(path[i])
-            val apples = corners.dropLast(1).shuffled().take(Random.nextInt(2, 4))
+            val apples = corners.dropLast(1).diceShuffled().take(LudusDice.int(2..3))
             for (a in apples) cells[a.r][a.c] = CCThing.apple
             var pz = CCPuzzle(rows, cols, cells, start, path.last(), apples, true, 0, false, emptyList(), 0)
             val short = ccSolve(pz, 1, true) ?: return@repeat
@@ -652,7 +657,7 @@ private class ChariotModel : ArcadeModel(GameID.chariotCode.rawValue) {
             }
             if (trace.won) {
                 cheer = true
-                bubble = listOf("Hay-hay!", "Whinny-ner!", "Neigh-ce!", "Gallop-tastic!").random()
+                bubble = listOf("Hay-hay!", "Whinny-ner!", "Neigh-ce!", "Gallop-tastic!").dicePick()!!
                 Sfx.play(SfxKind.coin)
                 // First time, as tidy as the solver's plan: 2. Fixed on the free try: 1.
                 val tidy = program.size <= puzzle.answer.size && !triedOnce
@@ -718,16 +723,16 @@ private class ChariotModel : ArcadeModel(GameID.chariotCode.rawValue) {
             // A plausible slip that really fails: one arrow turned, a P call one short, or a stray arrow up front.
             val ans = puzzle.answer
             val tries = ArrayList<List<CCCmd>>()
-            for (i in ans.indices.shuffled()) {
+            for (i in ans.indices.botShuffled()) {   // the bot sequence: a seeded miss shows the same slip
                 val w = ans.toMutableList()
                 if (w[i].proc) {
                     if (w[i].times > 1) w[i] = w[i].copy(times = w[i].times - 1) else w.removeAt(i)
                 } else {
-                    w[i] = w[i].copy(dir = CCDir.entries[(w[i].dir.ordinal + 1 + Random.nextInt(0, 3)) % 4])
+                    w[i] = w[i].copy(dir = CCDir.entries[(w[i].dir.ordinal + 1 + LudusDice.botBelow(3)) % 4])
                 }
                 tries.add(w)
             }
-            for (d in CCDir.entries.shuffled()) tries.add(listOf(CCCmd(d)) + ans)
+            for (d in CCDir.entries.botShuffled()) tries.add(listOf(CCCmd(d)) + ans)
             val wrong = tries.firstOrNull { it.isNotEmpty() && !ccRun(puzzle, it, puzzle.answerProc).won } ?: listOf(CCCmd(CCDir.up))
             program = wrong.take(puzzle.slots)
             procProgram = puzzle.answerProc
@@ -1139,7 +1144,7 @@ private fun CCSlot(model: ChariotModel, i: Int, steps: List<CCCmd>, inProc: Bool
     Box(Modifier.zIndex(if (coach) 2f else 0f)) {
         Box(
             Modifier
-                .graphicsLayer { scaleX = sc; scaleY = sc }
+                .graphicsLayer { scaleX = sc; scaleY = sc; alpha = if (cmd == null) PLAIN_DISABLED_ALPHA else 1f }   // an empty slot: `.disabled(cmd == nil)`
                 .answerMark(if (wrong) AnswerVerdict.wrong else null, 18.dp, Alignment.TopStart, 5.dp)
                 .size(side.dp)
                 .drawBehind {
@@ -1216,20 +1221,20 @@ private fun CCPad(model: ChariotModel) {
         }
         if (proc) {
             val en = editable && !(model.full && model.program.lastOrNull()?.proc != true)
-            Box(Modifier.fadeLayer(6.dp) { alpha = if (editable) 1f else 0.5f }.size(46.dp, 64.dp)
+            Box(Modifier.fadeLayer(6.dp) { alpha = (if (editable) 1f else 0.5f) * (if (en) 1f else PLAIN_DISABLED_ALPHA) }.size(46.dp, 64.dp)
                 .ccKey(Brush.verticalGradient(listOf(colorHex(0x8a5aaa), colorHex(0x6a3a8a))), colorHex(0x3a1a4a), 14f)
                 .testTag("cc.key.p").tap("Add P, the mini-plan", enabled = en) { model.addProc() }, contentAlignment = Alignment.Center) {
                 LuText("P", luFont(26f, FontWeight.Black), colorHex(0xfff4dc), maxLines = 1)
             }
         }
         val empty = if (model.editingProc) model.procProgram.isEmpty() else model.program.isEmpty()
-        Box(Modifier.fadeLayer(6.dp) { alpha = if (!editable || empty) 0.45f else 1f }.size((if (proc) 42 else 48).dp, 64.dp)
+        Box(Modifier.fadeLayer(6.dp) { alpha = if (!editable || empty) 0.45f * PLAIN_DISABLED_ALPHA else 1f }.size((if (proc) 42 else 48).dp, 64.dp)
             .drawBehind { drawRoundRect(colorHex(0x6a4a3a), cornerRadius = CornerRadius(14 * density)) }
             .testTag("cc.undo").tap("Delete the last step", enabled = editable && !empty) { model.undo() }, contentAlignment = Alignment.Center) {
             Symbol("delete.left.fill", 22f, colorHex(0xfff4dc), weight = FontWeight.Bold)
         }
         val goOK = editable && model.program.isNotEmpty()
-        Column(Modifier.weight(1f).heightIn(min = 64.dp).fadeLayer(6.dp) { alpha = if (goOK) 1f else 0.5f }
+        Column(Modifier.weight(1f).heightIn(min = 64.dp).fadeLayer(6.dp) { alpha = if (goOK) 1f else 0.5f * PLAIN_DISABLED_ALPHA }
             .ccKey(Brush.verticalGradient(listOf(colorHex(0x8fd987), colorHex(Lu.mint))), luShade(Lu.mint, -70), 16f)
             .testTag("cc.go").tap("GO", enabled = goOK) { model.go() },
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -1243,7 +1248,7 @@ private fun CCPad(model: ChariotModel) {
 private fun CCArrowKey(dir: CCDir, glow: Boolean, width: Float, enabled: Boolean, action: () -> Unit) {
     val pulse = colBreath(glow, 0.5)
     Box(
-        Modifier.fadeLayer(6.dp) { alpha = if (enabled) 1f else 0.5f }.size(width.dp, 64.dp)
+        Modifier.fadeLayer(6.dp) { alpha = if (enabled) 1f else 0.5f * PLAIN_DISABLED_ALPHA }.size(width.dp, 64.dp)
             .ccKey(Brush.verticalGradient(listOf(colorHex(0xb0643a), colorHex(0x8a4b2a))), colorHex(0x4a2a14), 14f)
             .drawWithGlow(glow) { pulse.value }
             .testTag("cc.key.${dir.name}")

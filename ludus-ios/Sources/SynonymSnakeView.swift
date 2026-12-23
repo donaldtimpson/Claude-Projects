@@ -207,7 +207,7 @@ private final class SynonymSnakeModel: ArcadeModel {
     init() {
         super.init(key: GameID.synonymSnake.rawValue)
         #if DEBUG
-        if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { ssSelfCheck() }
+        if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { LudusDice.quietly { ssSelfCheck() } }
         #endif
     }
 
@@ -521,7 +521,7 @@ private final class SynonymSnakeModel: ArcadeModel {
             return
         }
         if let g = botGoal, foods.contains(where: { $0.id == g }) { return }
-        botGoal = foods.filter { shouldEat($0) == correct }.dicePick()?.id
+        botGoal = foods.filter { shouldEat($0) == correct }.botPick()?.id
         botGoalGood = correct
     }
 

@@ -1,5 +1,7 @@
 package com.timpsonlyceum.ludus.games.theatre
 
+import com.timpsonlyceum.ludus.core.LudusDice
+import com.timpsonlyceum.ludus.core.dicePick
 import android.os.SystemClock
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
@@ -386,13 +388,13 @@ private class MMComposer {
         var pool = pools[kind]
         // Lean toward switching between speed and loudness (pictures), so both get practised.
         if (kind == 0) {
-            val wantTempo = if (Random.nextDouble() < 0.65) !lastDimTempo else lastDimTempo
+            val wantTempo = if (LudusDice.unit() < 0.65) !lastDimTempo else lastDimTempo
             pool = pool.filter { it.isTempo == wantTempo }
         }
         if (lastWasFermata) pool = pool.filter { it != MMMark.fermata }
         if (pool.isEmpty()) pool = listOf(MMMark.forte, MMMark.piano)
-        var mark = pool.random()
-        for (i in 0 until 8) { if (!repeatsActive(mark, d)) break; mark = pool.random() }
+        var mark = pool.dicePick()!!
+        for (i in 0 until 8) { if (!repeatsActive(mark, d)) break; mark = pool.dicePick()!! }
 
         val out = ArrayList<MMSection>()
         // A swell needs somewhere to go: louder only from soft, softer only from loud. Same for tempo.
@@ -401,7 +403,7 @@ private class MMComposer {
         // Two markings at once (one of each kind) once the five-zone marks are in.
         if (!mark.isChange && mark != MMMark.fermata && m.chance(0.5, from = 6.8, to = 8.5)) {
             val other = availableLevelMarks(d).filter { it.isTempo != mark.isTempo && !it.isPicture }
-            other.filter { !repeatsActive(it, d) }.randomOrNull()?.let { marks.add(it) }
+            other.filter { !repeatsActive(it, d) }.dicePick()?.let { marks.add(it) }
         }
         out.add(section(marks, m))
         return out
@@ -473,7 +475,7 @@ private class MMComposer {
         for (mk in marks) {
             val age = d - mk.intro
             val p = if (age < 1.6) 1.0 else max(0.0, 1 - (age - 1.6) / 1.4)
-            if (Random.nextDouble() < p) help = true
+            if (LudusDice.unit() < p) help = true
             val b = boost[mk]
             if (b != null && b > 0) { help = true; boost[mk] = b - 1 }
         }

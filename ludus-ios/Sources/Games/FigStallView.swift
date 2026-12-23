@@ -49,7 +49,7 @@ private func fsPick(_ prices: [Int]) -> [String] {
     var out: [String] = []
     for p in prices {
         let fits = fsFruits.filter { p >= $0.lo && p <= $0.hi && !out.contains($0.id) }
-        out.append((fits.randomElement() ?? fsFruits.filter { !out.contains($0.id) }.randomElement()!).id)
+        out.append((fits.dicePick() ?? fsFruits.filter { !out.contains($0.id) }.dicePick()!).id)
     }
     return out
 }
@@ -102,26 +102,26 @@ private func fsSale(_ m: ArcadeModel) -> FSSale {
     var s: FSSale
     switch k {
     case 0:
-        let p = Int.random(in: max(1, 4 - m.rampInt(1, 3, to: 2)) ... 4)
+        let p = LudusDice.int(max(1, 4 - m.rampInt(1, 3, to: 2)) ... 4)
         s = FSSale(items: [(fsPick([p])[0], p)], paid: [.nickel], till: [.penny])
     case 1:
-        let p = Int.random(in: m.rampInt(5, 2, from: 2, to: 3)...9)
+        let p = LudusDice.int(m.rampInt(5, 2, from: 2, to: 3)...9)
         s = FSSale(items: [(fsPick([p])[0], p)], paid: [.dime], till: [.penny, .nickel])
     case 2:
-        let p = Int.random(in: m.rampInt(15, 5, from: 3, to: 4)...24)
+        let p = LudusDice.int(m.rampInt(15, 5, from: 3, to: 4)...24)
         s = FSSale(items: [(fsPick([p])[0], p)], paid: [.quarter], till: [.penny, .nickel, .dime])
     case 3:
-        let p = Int.random(in: m.rampInt(50, 10, from: 4, to: 5.5)...95)
+        let p = LudusDice.int(m.rampInt(50, 10, from: 4, to: 5.5)...95)
         s = FSSale(items: [(fsPick([p])[0], p)], paid: [.one], till: coinsTill)
     case 4:
-        let a = Int.random(in: 10...45), b = Int.random(in: 10...(95 - a))
+        let a = LudusDice.int(10...45), b = LudusDice.int(10...(95 - a))
         s = FSSale(items: Array(zip(fsPick([a, b]), [a, b])).map { ($0, $1) }, paid: [.one], till: coinsTill)
     case 5:
-        let bill: USMoney = m.d > 7.5 && Bool.random() ? .ten : .five
-        let p = 5 * Int.random(in: 21...(bill == .five ? 95 : 190))
+        let bill: USMoney = m.d > 7.5 && LudusDice.coin() ? .ten : .five
+        let p = 5 * LudusDice.int(21...(bill == .five ? 95 : 190))
         s = FSSale(items: [(fsPick([p])[0], p)], paid: [bill], till: [.penny, .nickel, .dime, .quarter, .one, .five])
     default:
-        let ps = (0..<3).map { _ in 5 * Int.random(in: 15...m.rampInt(80, 120, from: 8, to: 10)) }
+        let ps = (0..<3).map { _ in 5 * LudusDice.int(15...m.rampInt(80, 120, from: 8, to: 10)) }
         s = FSSale(items: Array(zip(fsPick(ps), ps)).map { ($0, $1) }, paid: [.twenty], till: [.penny, .nickel, .dime, .quarter, .one, .five, .ten])
     }
     // Helps leave per kind, never while that kind is new.
@@ -161,7 +161,7 @@ private final class FigStallModel: ArcadeModel {
 
     @Published var sale = FSSale(items: [("fig", 3)], paid: [.nickel], till: [.penny])
     @Published var customer = fsCustomers[0]
-    @Published var queue: [FSCustomer] = Array(fsCustomers.shuffled().prefix(3))
+    @Published var queue: [FSCustomer] = Array(fsCustomers.diceShuffled().prefix(3))
     @Published var served = 0
     @Published var given: [USMoney] = []
     @Published var stage: Stage = .giving
@@ -190,10 +190,10 @@ private final class FigStallModel: ArcadeModel {
 
     func next() {
         // The next in the queue steps up; a new face joins the back.
-        let c = queue.isEmpty ? fsCustomers.randomElement()! : queue.removeFirst()
+        let c = queue.isEmpty ? fsCustomers.dicePick()! : queue.removeFirst()
         customer = c
-        var add = fsCustomers.randomElement()!
-        while add == c || queue.contains(add) { add = fsCustomers.randomElement()! }
+        var add = fsCustomers.dicePick()!
+        while add == c || queue.contains(add) { add = fsCustomers.dicePick()! }
         queue.append(add)
         sale = fsSale(self)
         given = []; stage = .giving; mood = .waiting; reveal = false; note = ""

@@ -160,6 +160,8 @@ start it with `BoxWithConstraints(Modifier.fillMaxSize()) { val w = maxWidth.val
 | `Image(systemName: "heart.fill").font(.system(size: 14, weight: .bold))` | **`Symbol("heart.fill", 14f, color, weight = FontWeight.Bold)`** (drawn: see `core/Symbols.kt`; add a name there if missing — report it) |
 | `Image("CoinSilver").resizable().frame(…)` | **`LudusImage("CoinSilver", Modifier.size(…))`** |
 | `Button(action:) { … }.buttonStyle(.plain)` | **`Modifier.tap(label) { … }`** (no ripple) |
+| `.disabled(x)` on a `.plain` Button | **`Modifier.plainDisabled(!x)`** before the label's background: iOS draws a disabled plain Button at 50 % (on top of any `.opacity`; measured). Custom ButtonStyles don't fade, so nothing for those |
+| rich text outside `LuText` (`BasicText`) | add **`Modifier.iosLineBox(style)`**: `LuText` trims Compose's taller first/last line to iOS's line box by default (`LocalIosLineBox`) |
 | `.buttonStyle(PressDip())` | **`Modifier.pressDip(label) { … }`** |
 | `.accessibilityIdentifier("x")` | `Modifier.testTag("x")` (becomes the resource-id in `uiautomator dump`) |
 | `.accessibilityLabel` | `Modifier.semantics { contentDescription = … }` |
@@ -302,10 +304,7 @@ your game's `selfCheck()` — call it from a `LaunchedEffect` as Ballista does),
 For side-by-side captures (as on iOS, see ludus-ios/README.md): `LUDUS_BEST=n`, `LUDUS_PLAYS=n` (with
 `LUDUS_GAME`: started n times, 2+ skips the spoken how-to), `LUDUS_STREAK=n` (the "Beat ×n" dare),
 `LUDUS_COUNT_HOLD=n` (a game's or the duel's 3-2-1 stops on n), `LUDUS_STALL` / `LUDUS_GOAL`, and
-`LUDUS_SEED=n`: the content picks of Ballista, Libra, Synonym Snake, Mosaic Mender, Arena Seating,
-Eureka, Milestone Mason, Porta Custos, Time Guard, Circus Maximus and Market Day (and every `tier` / `chance`) go
-through `core/LudusDice.kt`, a SplitMix64 sequence identical to iOS's `LudusDice` — call
-`diceShuffled()` / `dicePick()` / `LudusDice.int(…)` in the same order as the Swift code. Bot runs log
+`LUDUS_SEED=n`: every game's content picks (and every `tier` / `chance`) go through `core/LudusDice.kt`, a SplitMix64 sequence identical to iOS's `LudusDice` — call `diceShuffled()` / `dicePick()` / `LudusDice.int(…)` in the same order and count as the Swift code; bots, particles and timer-driven spawns stay on `Random`, and self-checks run inside `LudusDice.quietly { }`. `LUDUS_DICE_LOG=1` logs every draw, numbered, as iOS does. Bot runs log
 each HUD notice as `[Notice] …` on both.
 
 iOS takes the same names: `SIMCTL_CHILD_LUDUS_GAME=ballista … xcrun simctl launch --console-pty <udid> com.timpsonlyceum.Ludus`.

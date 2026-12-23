@@ -321,13 +321,13 @@ private struct MMComposer {
         var pool = pools[kind]
         // Lean toward switching between speed and loudness (pictures), so both get practised.
         if kind == 0 {
-            let wantTempo = Double.random(in: 0..<1) < 0.65 ? !lastDimTempo : lastDimTempo
+            let wantTempo = LudusDice.unit() < 0.65 ? !lastDimTempo : lastDimTempo
             pool = pool.filter { $0.isTempo == wantTempo }
         }
         if lastWasFermata { pool.removeAll { $0 == .fermata } }
         if pool.isEmpty { pool = [.forte, .piano] }
-        var mark = pool.randomElement()!
-        for _ in 0..<8 where repeatsActive(mark, d: d) { mark = pool.randomElement()! }
+        var mark = pool.dicePick()!
+        for _ in 0..<8 where repeatsActive(mark, d: d) { mark = pool.dicePick()! }
 
         var out: [MMSection] = []
         // A swell needs somewhere to go: louder only from soft, softer only from loud. Same for tempo.
@@ -336,7 +336,7 @@ private struct MMComposer {
         // Two markings at once (one of each kind) once the five-zone marks are in.
         if !mark.isChange && mark != .fermata && m.chance(0.5, from: 6.8, to: 8.5) {
             let other = availableLevelMarks(d: d).filter { $0.isTempo != mark.isTempo && !$0.isPicture }
-            if let o = other.filter({ !repeatsActive($0, d: d) }).randomElement() { marks.append(o) }
+            if let o = other.filter({ !repeatsActive($0, d: d) }).dicePick() { marks.append(o) }
         }
         out.append(section(marks, m))
         return out
@@ -405,7 +405,7 @@ private struct MMComposer {
         for mk in marks {
             let age = d - mk.intro
             let p = age < 1.6 ? 1 : max(0, 1 - (age - 1.6) / 1.4)
-            if Double.random(in: 0..<1) < p { help = true }
+            if LudusDice.unit() < p { help = true }
             if let b = boost[mk], b > 0 { help = true; boost[mk] = b - 1 }
         }
         let s = MMSection(id: nextId, start: nextStart, beats: beats, marks: marks, reqs: reqs, help: help,

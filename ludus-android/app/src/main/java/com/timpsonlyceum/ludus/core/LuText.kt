@@ -121,8 +121,16 @@ fun LuText(
             },
             letterSpacing = if (st.letterSpacing.isSpecified) st.letterSpacing * k else st.letterSpacing,
         )
+        // iOS's line box trims the block below (iosBox): a parent that measures us again under our own
+        // (trimmed) height must not read the untrimmed lines as overflowing — that shrank "What is the /
+        // block's density?" onto one line. The slack is the trim of one line in this style.
+        val maxH = if (iosBox && c.hasBoundedHeight) {
+            val lh = lineHeightPx(st, this)
+            val one = measurer.measure("A", st, softWrap = false, maxLines = 1).size.height
+            c.maxHeight + (if (lh > 0f) ceil(maxOf(0f, one - lh)).toInt() else 0)
+        } else c.maxHeight
         fun measure(k: Float, overflow: TextOverflow = TextOverflow.Clip, t: String = text,
-                    cons: Constraints = Constraints(maxWidth = modelW, maxHeight = c.maxHeight), lk: Float = k): TextLayoutResult =
+                    cons: Constraints = Constraints(maxWidth = modelW, maxHeight = maxH), lk: Float = k): TextLayoutResult =
             measurer.measure(iosGlyphs(t, st), scaled(k, lk), overflow = overflow, softWrap = maxLines > 1,
                 maxLines = maxLines, constraints = cons)
         fun overflows(r: TextLayoutResult) = r.didOverflowWidth || r.didOverflowHeight || r.hasVisualOverflow
@@ -139,6 +147,7 @@ fun LuText(
             // SwiftUI shrinks to the largest scale (down to minimumScaleFactor) at which the text fits
             // its lines — a continuous search, not steps: "You won / Archimedes' Seesaw!" fits at 0.92.
             var kk = 1f
+            if (textLog && linesAt(1f) == null) LudusDebug.log("[LuText] at 1: w=$wPt \"$text\" -> ${IosLines.lines(text, wPt, IosLines.widthFn(st, 1f)!!)} maxH=${c.maxHeight}")
             if (linesAt(1f) == null && minimumScaleFactor < 1f) {
                 var lo = minimumScaleFactor
                 var hi = 1f
@@ -156,14 +165,14 @@ fun LuText(
                     var widest = 0f
                     for (i in 0 until natural.lineCount) widest = maxOf(widest, natural.getLineRight(i) - natural.getLineLeft(i))
                     var kd = if (widest > c.maxWidth) kk * c.maxWidth / widest * 0.995f else kk
-                    var rr = measure(kd, t = forced, cons = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight), lk = kk)
+                    var rr = measure(kd, t = forced, cons = Constraints(maxWidth = c.maxWidth, maxHeight = maxH), lk = kk)
                     // Glyph widths don't scale exactly with the size (hinting): never let a line re-wrap.
                     var tries = 0
                     // (A line that re-wraps at maxLines shows as truncated — didOverflowHeight — not as
                     // an extra line: "…Which / is the BEST DEAL?" lost iOS's lines that way.)
                     while ((rr.lineCount > ls.size || (rr.didOverflowHeight && ls.size >= maxLines)) && tries < 4) {
                         kd *= 0.985f; tries++
-                        rr = measure(kd, t = forced, cons = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight), lk = kk)
+                        rr = measure(kd, t = forced, cons = Constraints(maxWidth = c.maxWidth, maxHeight = maxH), lk = kk)
                     }
                     if (textLog) LudusDebug.log("[LuText]   widest=$widest max=${c.maxWidth} maxH=${c.maxHeight} kd=$kd lines=${rr.lineCount} ovH=${rr.didOverflowHeight}")
                     if (!rr.didOverflowHeight || kk <= minimumScaleFactor) { exact = rr; kx = kd; lkx = kk }
@@ -180,7 +189,14 @@ fun LuText(
         }
         var shown = text
         if (exact == null && maxLines > 1 && c.hasBoundedWidth) {
-            val pushed = noOrphanText(text, r)
+            // A spaced dash stays with the word before it — unless that word fits on the line above
+            // and the dash doesn't: then CoreText starts the next line with the dash ("…keep time" /
+            // "— and race…"), as IosLines does for the system fonts.
+            val fixed = dashBreak(shown, r) { s -> measurer.measure(iosGlyphs(s, st), scaled(k), softWrap = false, maxLines = 1).size.width <= modelW }
+            if (fixed != null) { val r2 = measure(k, t = fixed); if (r2.lineCount <= r.lineCount && !overflows(r2)) { r = r2; shown = fixed } }
+        }
+        if (exact == null && maxLines > 1 && c.hasBoundedWidth) {
+            val pushed = noOrphanText(shown, r)
             if (pushed != null) {
                 val r2 = measure(k, t = pushed)
                 if (pushOutFits(r, r2, modelW)) { r = r2; shown = pushed }
@@ -196,12 +212,12 @@ fun LuText(
             var widest = 0f
             for (i in 0 until natural.lineCount) widest = maxOf(widest, natural.getLineRight(i) - natural.getLineLeft(i))
             if (widest > c.maxWidth && c.maxWidth > 0) { comp = c.maxWidth / widest * 0.998f; k *= comp }
-            r = measure(k, t = forced, cons = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight), lk = k / comp)
+            r = measure(k, t = forced, cons = Constraints(maxWidth = c.maxWidth, maxHeight = maxH), lk = k / comp)
         } else if (ratio != 1f) {
-            r = measure(k, cons = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight))
+            r = measure(k, cons = Constraints(maxWidth = c.maxWidth, maxHeight = maxH))
         }
         // Still too big at the smallest scale: SwiftUI truncates the tail with "…" (never a clip).
-        if (overflows(r)) r = measure(k, TextOverflow.Ellipsis, cons = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight), lk = k / comp)
+        if (overflows(r)) r = measure(k, TextOverflow.Ellipsis, cons = Constraints(maxWidth = c.maxWidth, maxHeight = maxH), lk = k / comp)
         var w = ceil(r.size.width.toFloat()).toInt().coerceIn(c.minWidth, c.maxWidth)
         var h = ceil(r.size.height.toFloat()).toInt().coerceIn(c.minHeight, c.maxHeight)
         // iOS's line box (see [LocalIosLineBox]): the first line's top and the last line's bottom
@@ -250,11 +266,11 @@ fun LuText(
  * `lineHeight` here. Compose (API 35 measured) honours a line height smaller than the font's own
  * only BETWEEN lines: the first line's top and the last line's bottom keep the font's ascent and
  * descent, so a text block stands ~0.17 em taller than on iOS (Nunito 1.36 em, Source Serif 1.37).
- * Inside a provider of `true`, LuText trims that excess (half above, half below, as the centred line
- * box does) so the block is lines × lineHeight tall, as on iOS. Measured, not assumed: where the
- * platform already honours the line height, nothing changes.
+ * LuText trims that excess (half above, half below, as the centred line box does) so the block is
+ * lines × lineHeight tall, as on iOS — everywhere, by default. Measured, not assumed: where the
+ * platform already honours the line height, nothing changes. Provide `false` to keep Compose's box.
  */
-val LocalIosLineBox = androidx.compose.runtime.staticCompositionLocalOf { false }
+val LocalIosLineBox = androidx.compose.runtime.staticCompositionLocalOf { true }
 
 private fun lineHeightPx(st: TextStyle, d: androidx.compose.ui.unit.Density): Float = with(d) {
     when {
@@ -264,11 +280,14 @@ private fun lineHeightPx(st: TextStyle, d: androidx.compose.ui.unit.Density): Fl
     }
 }
 
-/** A single-line BasicText on iOS's line box (see [LocalIosLineBox]). */
-private fun Modifier.iosLineBox(st: TextStyle): Modifier = this.layout { m, c ->
+/** A BasicText on iOS's line box (see [LocalIosLineBox]): for text set outside [LuText] (rich text).
+ *  The excess is the same for any number of lines (it is only the first line's top and the last's
+ *  bottom), and smaller than a line, so the line count is the whole lines that fit. */
+fun Modifier.iosLineBox(st: TextStyle): Modifier = this.layout { m, c ->
     val p = m.measure(c.copy(minHeight = 0))
     val lh = lineHeightPx(st, this)
-    val excess = if (lh > 0f) p.height - lh else 0f
+    val lines = if (lh > 0f) kotlin.math.floor(p.height / lh).toInt().coerceAtLeast(1) else 1
+    val excess = if (lh > 0f) p.height - lines * lh else 0f
     if (excess <= 0.5f) layout(p.width, p.height) { p.place(0, 0) }
     else {
         val h = ceil(p.height - excess).toInt().coerceIn(c.minHeight, c.maxHeight)
@@ -320,6 +339,27 @@ private val arrowSpan = androidx.compose.ui.text.SpanStyle(
     fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif,
     fontWeight = androidx.compose.ui.text.font.FontWeight(400),
 )
+
+/**
+ * [iosBreaks] glues a spaced dash to the word before it. When that pair was carried to a new line
+ * but the word alone fits at the end of the line above, iOS breaks before the dash instead: the text
+ * with a line break there (the glue dropped), or null when no line starts that way.
+ */
+internal fun dashBreak(text: String, r: TextLayoutResult, fits: (String) -> Boolean): String? {
+    for (i in 1 until r.lineCount) {
+        val start = r.getLineStart(i)
+        if (start <= 0 || start >= text.length) continue
+        val m = dashLead.find(text.substring(start)) ?: continue
+        val head = m.groupValues[1]
+        if (text[start - 1] == '\n') continue
+        val prev = text.substring(r.getLineStart(i - 1), start).trimEnd(' ', '​')
+        if (prev.isEmpty() || !fits("$prev $head")) continue
+        return text.substring(0, start) + head + "\n" + text.substring(start + head.length + 1)
+    }
+    return null
+}
+
+private val dashLead = Regex("^(\\S+) [—–]")
 
 /** [text] with a hard line break at each of [r]'s soft ones (the space or U+200B there becomes it). */
 fun forcedBreaks(text: String, r: TextLayoutResult): String {
@@ -399,7 +439,7 @@ private fun alignFactor(a: TextAlign): Float = when (a) {
  */
 fun noOrphanText(text: String, r: TextLayoutResult): String? {
     val n = r.lineCount
-    if (n < 2) return null
+    if (n != 2) return null                                 // iOS pushes out only a two-line paragraph (see IosLines)
     val lastStart = r.getLineStart(n - 1)
     val lastEnd = r.getLineEnd(n - 1)
     if (lastStart >= text.length) return null

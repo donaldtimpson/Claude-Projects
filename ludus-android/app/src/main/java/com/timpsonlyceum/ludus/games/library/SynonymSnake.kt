@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.games.library
 
+import com.timpsonlyceum.ludus.core.botPick
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
@@ -272,7 +273,7 @@ private class SynonymSnakeModel : ArcadeModel(GameID.synonymSnake.rawValue) {
 
     override fun perLevel(level: Int): Int = if (level == 1) 10 else 12
 
-    init { if (LudusDebug.has("LUDUS_SELFCHECK")) ssSelfCheck() }
+    init { if (LudusDebug.has("LUDUS_SELFCHECK")) LudusDice.quietly { ssSelfCheck() } }
 
     /** 0.8 s a square at Level I, quickening to 0.32 s by d 9. Relaxed timing stretches every step. */
     val stepTime: Double get() = paced(ramp(0.8, 0.32, to = 9.0))
@@ -565,7 +566,7 @@ private class SynonymSnakeModel : ArcadeModel(GameID.synonymSnake.rawValue) {
         }
         val g = botGoal
         if (g != null && foods.any { it.id == g }) return
-        botGoal = foods.filter { shouldEat(it) == correct }.dicePick()?.id
+        botGoal = foods.filter { shouldEat(it) == correct }.botPick()?.id
         botGoalGood = correct
     }
 

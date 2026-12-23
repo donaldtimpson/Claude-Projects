@@ -1,5 +1,7 @@
 package com.timpsonlyceum.ludus.games.lighthouse
 
+import com.timpsonlyceum.ludus.core.LudusDice
+import com.timpsonlyceum.ludus.core.dicePick
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -314,12 +316,13 @@ private class PigeonModel : ArcadeModel(GameID.pigeonPost.rawValue) {
 
     private fun <T> fresh(pool: List<T>, name: (T) -> String): T {
         val ok = pool.filter { name(it) !in recent }
-        val pick = (if (ok.isEmpty()) pool else ok).random()
+        val pick = (if (ok.isEmpty()) pool else ok).dicePick()!!
         recent.add(name(pick)); if (recent.size > 4) recent.removeAt(0)
         return pick
     }
 
-    private fun rnd(a: Float, b: Float): Float = if (b > a) a + Random.nextFloat() * (b - a) else a
+    // Through LudusDice (one draw each, always), so LUDUS_SEED gives the same crop as iOS.
+    private fun rnd(a: Float, b: Float): Float { val u = LudusDice.unit().toFloat(); return if (b > a) a + u * (b - a) else a }
 
     /** A view of `region` cropped to the map's own shape that still shows all of `focus` — placed
      *  off-centre at random, so "the middle" is never the answer. */
@@ -373,8 +376,8 @@ private class PigeonModel : ArcadeModel(GameID.pigeonPost.rawValue) {
                 return PPTask(PPTarget.Feature(f), f.name, f.icon, f.hint, cam)
             }
             5 -> {
-                val lat = listOf(-30, -15, 0, 15, 30, 45, 60).random().toDouble()
-                val lon = (Random.nextInt(-11, 12) * 15).toDouble()
+                val lat = listOf(-30, -15, 0, 15, 30, 45, 60).dicePick()!!.toDouble()
+                val lon = (LudusDice.int(-11..11) * 15).toDouble()
                 return PPTask(PPTarget.LatLon(lat, lon), "${ppLat(lat)}  ${ppLon(lon)}", "🧭",
                     "Latitude: N/S of the equator · Longitude: E/W of 0°", worldView(LH.point(lat, lon), 70f))
             }
@@ -642,7 +645,7 @@ fun PigeonPostView(onClose: () -> Unit) {
         onDispose { m.landingPoint = null }
     }
     LaunchedEffect(Unit) {
-        if (LudusDebug.has("LUDUS_SELFCHECK")) ppSelfCheck()
+        if (LudusDebug.has("LUDUS_SELFCHECK")) LudusDice.quietly { ppSelfCheck() }
         while (true) { delay(100); m.tick(0.1) }
     }
 }

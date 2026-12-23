@@ -132,12 +132,12 @@ private struct FFTarget: Hashable {
 /// `kind` 0…6 (see the header); `n` = how many different flags float.
 private func ffTarget(_ kind: Int, n: Int = 4, avoid: String?) -> FFTarget {
     func pick(_ pool: [FFCountry]) -> FFCountry {
-        var t = pool.randomElement()!
-        for _ in 0..<8 where t.name == avoid { t = pool.randomElement()! }
+        var t = pool.dicePick()!
+        for _ in 0..<8 where t.name == avoid { t = pool.dicePick()! }
         return t
     }
     func others(_ pool: [FFCountry], not t: FFCountry, _ n: Int) -> [FFCountry] {
-        Array(ffNoTwins([t] + pool.filter { $0.name != t.name }.shuffled()).dropFirst().prefix(n))
+        Array(ffNoTwins([t] + pool.filter { $0.name != t.name }.diceShuffled()).dropFirst().prefix(n))
     }
     /// Distractors for the early rounds: never one of the target's look-alikes (Australia never
     /// floats beside New Zealand, Italy beside Mexico) — that's the job of the look-alike rounds.
@@ -147,13 +147,14 @@ private func ffTarget(_ kind: Int, n: Int = 4, avoid: String?) -> FFTarget {
     }
     func continent(_ pool: [FFCountry], rings: Bool) -> FFTarget {
         let usable = pool.filter { $0.cont != nil }
-        let k = Array(Set(usable.compactMap(\.cont))).randomElement()!
-        let right = Array(ffNoTwins(usable.filter { $0.cont == k }.shuffled()).prefix(2))
-        let wrong = Array(ffNoTwins(right + usable.filter { $0.cont != k }.shuffled()).dropFirst(right.count).prefix(3))
+        // sorted: a Set's order changes from launch to launch, so a seeded pick (LUDUS_SEED) needs a fixed one
+        let k = Array(Set(usable.compactMap(\.cont))).sorted().dicePick()!
+        let right = Array(ffNoTwins(usable.filter { $0.cont == k }.diceShuffled()).prefix(2))
+        let wrong = Array(ffNoTwins(right + usable.filter { $0.cont != k }.diceShuffled()).dropFirst(right.count).prefix(3))
         return FFTarget(mode: .continent, country: nil, cont: k, rings: rings, kinds: right + wrong)
     }
     func lookalike() -> FFTarget {
-        let g = ffLookalikes.randomElement()!.map(ffFind)
+        let g = ffLookalikes.dicePick()!.map(ffFind)
         let t = pick(g)
         return FFTarget(mode: .name, country: t, cont: nil, rings: false, kinds: [t] + others(g, not: t, 3))
     }
@@ -396,8 +397,8 @@ private final class FlagFrenzyModel: ArcadeModel {
         if !correct { slipOwed = true }
         let wrong = tappable.filter { !target.isRight($0.country) }
         let choice: FFBubble?
-        if slipOwed, let w = wrong.randomElement() { slipOwed = false; choice = w }
-        else if correct { choice = tappable.filter { target.isRight($0.country) }.randomElement() }
+        if slipOwed, let w = wrong.botPick() { slipOwed = false; choice = w }
+        else if correct { choice = tappable.filter { target.isRight($0.country) }.botPick() }
         else { choice = nil }
         if let b = choice { tap(CGPoint(x: b.x, y: b.y)) }
     }
@@ -544,7 +545,7 @@ struct FlagFrenzyView: View {
         }
         .onAppear {
             #if DEBUG
-            ffSelfCheck()
+            LudusDice.quietly { ffSelfCheck() }
             #endif
         }
     }

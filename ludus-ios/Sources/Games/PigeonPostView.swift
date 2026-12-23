@@ -205,7 +205,7 @@ private final class PigeonModel: ArcadeModel {
         task = PPTask(target: .continent("Africa"), title: "Africa", icon: "🦁", hint: "", camera: LH.world)
         super.init(key: GameID.pigeonPost.rawValue)
         #if DEBUG
-        ppSelfCheck()
+        LudusDice.quietly { ppSelfCheck() }
         #endif
     }
 
@@ -245,7 +245,7 @@ private final class PigeonModel: ArcadeModel {
 
     private func fresh<T>(_ pool: [T], _ name: (T) -> String) -> T {
         let ok = pool.filter { !recent.contains(name($0)) }
-        let pick = (ok.isEmpty ? pool : ok).randomElement()!
+        let pick = (ok.isEmpty ? pool : ok).dicePick()!
         recent.append(name(pick)); if recent.count > 4 { recent.removeFirst() }
         return pick
     }
@@ -271,8 +271,9 @@ private final class PigeonModel: ArcadeModel {
         let hi = CGPoint(x: min(region.maxX - w, f.minX), y: min(region.maxY - h, f.minY))
         // (If the padded focus pokes past the region's edge the two bounds cross; any value between
         // them still shows the focus — never just its centre.)
-        let x = CGFloat.random(in: min(lo.x, hi.x)...max(lo.x, hi.x))
-        let y = CGFloat.random(in: min(lo.y, hi.y)...max(lo.y, hi.y))
+        // Through LudusDice (one draw each), so LUDUS_SEED gives the same crop on Android.
+        let x = min(lo.x, hi.x) + CGFloat(LudusDice.unit()) * abs(hi.x - lo.x)
+        let y = min(lo.y, hi.y) + CGFloat(LudusDice.unit()) * abs(hi.y - lo.y)
         return CGRect(x: x, y: y, width: w, height: h)
     }
 
@@ -304,8 +305,8 @@ private final class PigeonModel: ArcadeModel {
             let cam = fill(LH.region(f.region).union(box.insetBy(dx: -30, dy: -30)), focus: box.insetBy(dx: -8, dy: -8))
             return PPTask(target: .feature(f), title: f.name, icon: f.icon, hint: f.hint, camera: cam)
         case 5:
-            let lat = Double([-30, -15, 0, 15, 30, 45, 60].randomElement()!)
-            let lon = Double(Int.random(in: -11...11) * 15)
+            let lat = Double([-30, -15, 0, 15, 30, 45, 60].dicePick()!)
+            let lon = Double(LudusDice.int(-11...11) * 15)
             return PPTask(target: .latlon(lat, lon), title: "\(ppLat(lat))  \(ppLon(lon))", icon: "🧭",
                           hint: "Latitude: N/S of the equator · Longitude: E/W of 0°",
                           camera: worldView(LH.point(lat: lat, lon: lon), pad: 70))
@@ -320,7 +321,7 @@ private final class PigeonModel: ArcadeModel {
             if c.name != "Russia", max(mb.width, mb.height) < cam.width * 0.07 {
                 let w = max(cam.width * 0.4, mb.width * 6), h = max(cam.height * 0.4, mb.height * 6)
                 // Off-centre by a random amount, so "the middle of the map" isn't the answer.
-                let jx = CGFloat.random(in: -0.28...0.28) * w, jy = CGFloat.random(in: -0.25...0.25) * h
+                let jx = CGFloat(LudusDice.double(-0.28...0.28)) * w, jy = CGFloat(LudusDice.double(-0.25...0.25)) * h
                 cam = CGRect(x: mb.midX - w / 2 + jx, y: mb.midY - h / 2 + jy, width: w, height: h)
             }
             if c.name != "Russia" { cam = fill(cam, focus: mb) }

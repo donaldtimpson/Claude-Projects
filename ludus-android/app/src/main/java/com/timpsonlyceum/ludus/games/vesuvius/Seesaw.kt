@@ -1,5 +1,9 @@
 package com.timpsonlyceum.ludus.games.vesuvius
 
+import com.timpsonlyceum.ludus.core.botPick
+import com.timpsonlyceum.ludus.core.diceShuffled
+import com.timpsonlyceum.ludus.core.dicePick
+import com.timpsonlyceum.ludus.core.LudusDice
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -123,7 +127,7 @@ private data class SSRound(
     val torque: Int get() = fixed.sumOf { it.w * it.peg }
 }
 
-private fun ri(a: Int, b: Int): Int = Random.nextInt(a, b + 1)
+private fun ri(a: Int, b: Int): Int = LudusDice.int(a..b)
 
 /** A two-weight round: 1–2 fixed weights, two bench weights that must BOTH go on. */
 private fun ssPairRound(n: Int, maxW: Int, base: Int): SSRound {
@@ -133,7 +137,7 @@ private fun ssPairRound(n: Int, maxW: Int, base: Int): SSRound {
         val count = ri(1, 2)
         val used = HashSet<Int>()
         for (k in 0 until count) {
-            val p = (if (Random.nextBoolean()) 1 else -1) * ri(1, n)
+            val p = (if (LudusDice.coin()) 1 else -1) * ri(1, n)
             if (used.contains(p)) continue
             used.add(p)
             fixed.add(SSWeight(id, ri(1, maxW), p)); id += 1
@@ -142,7 +146,7 @@ private fun ssPairRound(n: Int, maxW: Int, base: Int): SSRound {
         if (t == 0) continue
         val wa = ri(1, maxW)
         val wb = ri(1, maxW)
-        val pa = (if (Random.nextBoolean()) 1 else -1) * ri(1, n)
+        val pa = (if (LudusDice.coin()) 1 else -1) * ri(1, n)
         if (used.contains(pa)) continue
         val rest = -(t + wa * pa)
         if (rest == 0 || rest % wb != 0) continue
@@ -150,7 +154,7 @@ private fun ssPairRound(n: Int, maxW: Int, base: Int): SSRound {
         if (abs(pb) > n || pb == pa || used.contains(pb)) continue
         val a = SSWeight(id, wa)
         val b = SSWeight(id + 1, wb)
-        return SSRound(n, fixed, listOf(a, b).shuffled(), answerID = a.id, answerPeg = pa, needs = 2, answer2 = mapOf(a.id to pa, b.id to pb))
+        return SSRound(n, fixed, listOf(a, b).diceShuffled(), answerID = a.id, answerPeg = pa, needs = 2, answer2 = mapOf(a.id to pa, b.id to pb))
     }
     return SSRound(n, listOf(SSWeight(base, 2, -2)), listOf(SSWeight(base + 1, 1), SSWeight(base + 2, 1)),
         answerID = base + 1, answerPeg = 1, needs = 2, answer2 = mapOf(base + 1 to 1, base + 2 to 3))
@@ -172,36 +176,36 @@ private fun ssRound(n: Int, maxW: Int, kind: Int, benchCount: Int, base: Int): S
                 // One weight on the left. Prefer a different shape from the answer when there is one.
                 val s = splits(need)
                 val other = s.filter { it.first != wa }
-                val pick = (if (other.isEmpty() || (Random.nextBoolean() && maxW <= 2)) s else other).randomOrNull() ?: continue
+                val pick = (if (other.isEmpty() || (LudusDice.coin() && maxW <= 2)) s else other).dicePick() ?: continue
                 put(pick.first, -pick.second)
             }
             1 -> {
                 // Two weights on the left, on different pegs.
                 if (need < 2) continue
-                val t1 = Random.nextInt(1, need)
-                val a = splits(t1).randomOrNull() ?: continue
-                val b = splits(need - t1).filter { it.second != a.second }.randomOrNull() ?: continue
+                val t1 = LudusDice.int(1 until need)
+                val a = splits(t1).dicePick() ?: continue
+                val b = splits(need - t1).filter { it.second != a.second }.dicePick() ?: continue
                 put(a.first, -a.second); put(b.first, -b.second)
             }
             else -> {
                 // Weights on both sides: one on the right (not on the answer peg), the rest on the left.
                 val rw = ri(1, maxW)
-                val rp = (1..n).filter { it != pa }.randomOrNull() ?: continue
+                val rp = (1..n).filter { it != pa }.dicePick() ?: continue
                 val left = need + rw * rp
                 val s = splits(left)
-                val one = s.randomOrNull()
+                val one = s.dicePick()
                 if (one != null) put(one.first, -one.second)
                 else {
-                    val t1 = Random.nextInt(1, left)
-                    val a = splits(t1).randomOrNull() ?: continue
-                    val b = splits(left - t1).filter { it.second != a.second }.randomOrNull() ?: continue
+                    val t1 = LudusDice.int(1 until left)
+                    val a = splits(t1).dicePick() ?: continue
+                    val b = splits(left - t1).filter { it.second != a.second }.dicePick() ?: continue
                     put(a.first, -a.second); put(b.first, -b.second)
                 }
                 put(rw, rp)
             }
         }
         // Mirror half the "both sides" rounds so the answer sits on the LEFT.
-        val flip = kind == 2 && Random.nextBoolean()
+        val flip = kind == 2 && LudusDice.coin()
         val fx = if (flip) fixed.map { it.copy(peg = -it.peg) } else fixed.toList()
         val answerPeg = if (flip) -pa else pa
         val torque = fx.sumOf { it.w * it.peg }
@@ -211,10 +215,10 @@ private fun ssRound(n: Int, maxW: Int, kind: Int, benchCount: Int, base: Int): S
         if (works(wa) != listOf(answerPeg)) continue
         val bench = arrayListOf(SSWeight(id, wa))
         val answerID = id; id += 1
-        for (w in (1..max(maxW, 5)).shuffled()) if (bench.size < benchCount && w != wa && works(w).isEmpty()) {
+        for (w in (1..max(maxW, 5)).diceShuffled()) if (bench.size < benchCount && w != wa && works(w).isEmpty()) {
             bench.add(SSWeight(id, w)); id += 1
         }
-        return SSRound(n, fx, bench.shuffled(), answerID, answerPeg)
+        return SSRound(n, fx, bench.diceShuffled(), answerID, answerPeg)
     }
     // Fallback (never expected): the mirror round.
     return SSRound(n, listOf(SSWeight(base, 1, -2)), listOf(SSWeight(base + 1, 1)), base + 1, 2)
@@ -420,8 +424,8 @@ private class SeesawModel : ArcadeModel(GameID.seesaw.rawValue) {
         val moves = round.bench.flatMap { b -> free.map { b to it } }.filter { round.torque + it.first.w * it.second != 0 }
         val rightWeight = moves.filter { it.first.id == round.answerID }
         val wrongWeight = moves.filter { it.first.id != round.answerID }
-        val pool = if (wrongWeight.isEmpty() || (rightWeight.isNotEmpty() && Random.nextBoolean())) rightWeight else wrongWeight
-        pool.randomOrNull()?.let { (b, p) -> place(b.id, p) }
+        val pool = if (wrongWeight.isEmpty() || (rightWeight.isNotEmpty() && LudusDice.botCoin())) rightWeight else wrongWeight
+        pool.botPick()?.let { (b, p) -> place(b.id, p) }
     }
 }
 
@@ -439,7 +443,7 @@ fun SeesawView(onClose: () -> Unit) {
     ) {
         SeesawPlay(model)
     }
-    LaunchedEffect(Unit) { if (LudusDebug.has("LUDUS_SELFCHECK")) LudusDebug.log("SELFCHECK seesaw: ${ssSelfCheck() ?: "OK"}") }
+    LaunchedEffect(Unit) { if (LudusDebug.has("LUDUS_SELFCHECK")) LudusDebug.log("SELFCHECK seesaw: ${LudusDice.quietly { ssSelfCheck() } ?: "OK"}") }
 }
 
 private fun stackH(w: Int, bw: Float): Float = w * bw * 0.5f + 7

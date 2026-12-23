@@ -1,5 +1,9 @@
 package com.timpsonlyceum.ludus.games.vesuvius
 
+import com.timpsonlyceum.ludus.core.botPick
+import com.timpsonlyceum.ludus.core.diceShuffled
+import com.timpsonlyceum.ludus.core.dicePick
+import com.timpsonlyceum.ludus.core.LudusDice
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -288,18 +292,18 @@ private fun zkCap(s: String): String = s.take(1).uppercase() + s.drop(1)
 /** A feeding round (see the Swift for the rules). */
 private fun feedRound(easy: Boolean, choices: Int, same: Double, specialists: Double, base: Int): ZKRound {
     var pool = if (easy) eaters.filter { it.easy } else eaters
-    if (!easy && Random.nextDouble() < specialists) pool = pool.filter { it.near.isNotEmpty() }
-    val a = pool.random()
-    val near = a.near.shuffled().toMutableList()
-    val far = a.far.shuffled().toMutableList()
+    if (!easy && LudusDice.unit() < specialists) pool = pool.filter { it.near.isNotEmpty() }
+    val a = pool.dicePick()!!
+    val near = a.near.diceShuffled().toMutableList()
+    val far = a.far.diceShuffled().toMutableList()
     val wrong = ArrayList<Food>()
     while (wrong.size < choices - 1) {
-        val useNear = near.isNotEmpty() && (Random.nextDouble() < same || far.isEmpty())
+        val useNear = near.isNotEmpty() && (LudusDice.unit() < same || far.isEmpty())
         val f = if (useNear) near.removeAt(0) else (if (far.isEmpty()) null else far.removeAt(0))
         f ?: break
         if (f.emoji != a.food.emoji && wrong.none { it.emoji == f.emoji }) wrong.add(f)
     }
-    val foods = (listOf(a.food) + wrong).shuffled()
+    val foods = (listOf(a.food) + wrong).diceShuffled()
     val tray = foods.mapIndexed { i, f -> ZKItem(base + i, f.emoji, f.name) }
     val right = tray.first { it.emoji == a.food.emoji }.id
     val fact = a.fact ?: "The ${a.name} eats ${a.food.said}"
@@ -309,8 +313,8 @@ private fun feedRound(easy: Boolean, choices: Int, same: Double, specialists: Do
 }
 
 private fun roleRound(base: Int): ZKRound {
-    val role = listOf(Role.producer, Role.consumer, Role.decomposer).random()
-    val t = roleThings.filter { it.role == role }.random()
+    val role = listOf(Role.producer, Role.consumer, Role.decomposer).dicePick()!!
+    val t = roleThings.filter { it.role == role }.dicePick()!!
     val z = roleZones[role.ordinal]
     val subject = if (t.article.isEmpty()) t.name else "${t.article} ${t.name}"
     val asked = if (t.article.isEmpty()) t.name else "the ${t.name}"
@@ -322,8 +326,8 @@ private fun roleRound(base: Int): ZKRound {
 /** Fill the gap in a food chain. Wrong choices are picked by role so none of them can fit. */
 private fun chainRound(links: Int?, choices: Int, base: Int): ZKRound {
     val pool = chains.filter { links == null || it.size == links }
-    val c = pool.random()
-    val gap = Random.nextInt(0, c.size)
+    val c = pool.dicePick()!!
+    val gap = LudusDice.below(c.size)
     val right = c[gap]
     val decoys = when (gap) {
         0 -> bigBeasts
@@ -332,11 +336,11 @@ private fun chainRound(links: Int?, choices: Int, base: Int): ZKRound {
     }
     val inChain = c.map { it.emoji }.toSet()
     val picks = arrayListOf(right)
-    for (d in decoys.shuffled()) if (!inChain.contains(d.emoji) && picks.none { it.emoji == d.emoji }) {
+    for (d in decoys.diceShuffled()) if (!inChain.contains(d.emoji) && picks.none { it.emoji == d.emoji }) {
         picks.add(d); if (picks.size == choices) break
     }
-    picks.shuffle()
-    val tray = picks.mapIndexed { i, p -> ZKItem(base + i, p.emoji, p.name) }
+    val shuffled = picks.diceShuffled()
+    val tray = shuffled.mapIndexed { i, p -> ZKItem(base + i, p.emoji, p.name) }
     val lesson = if (gap + 1 < c.size) "${c[gap + 1].emoji} The ${c[gap + 1].name} eats the ${right.name} ${right.emoji}"
     else "${right.emoji} The ${right.name} eats the ${c[gap - 1].name} ${c[gap - 1].emoji}"
     return ZKRound(ZKKind.chain, "What fills the gap in the food chain?", tray = tray,
@@ -346,12 +350,12 @@ private fun chainRound(links: Int?, choices: Int, base: Int): ZKRound {
 
 /** Read a food web's arrows: "What does the owl eat?" / "Who eats the rabbit?" */
 private fun webRound(base: Int): ZKRound {
-    val wi = Random.nextInt(0, webs.size)
+    val wi = LudusDice.below(webs.size)
     val w = webs[wi]
-    val q = w.asks.random()
+    val q = w.asks.dicePick()!!
     val s = w.nodes[q.subject]
     val a = w.nodes[q.answer]
-    val opts = (listOf(q.answer) + q.wrong).shuffled()
+    val opts = (listOf(q.answer) + q.wrong).diceShuffled()
     val tray = opts.mapIndexed { i, n -> ZKItem(base + i, w.nodes[n].emoji, w.nodes[n].name) }
     val question = if (q.eats) "Follow the arrows: what does the ${s.name} eat?" else "Follow the arrows: who eats the ${s.name}?"
     val lesson = if (q.eats) "${a.emoji} → ${s.emoji}  The ${s.name} eats the ${a.name}"
@@ -379,7 +383,7 @@ private fun rippleRound(twoSteps: Boolean, base: Int): ZKRound {
         }
         if (twoSteps) { options.add(Opt(c, n - 1, n - 3)); options.add(Opt(c, n - 1, n - 3)) }   // top → two down: less
     }
-    val op = options.random()
+    val op = options.dicePick()!!
     val c = op.c
     val gone = c[op.v]
     val it = c[op.a]
@@ -387,7 +391,7 @@ private fun rippleRound(twoSteps: Boolean, base: Int): ZKRound {
     val verb = if (gone.plant) (if (gone.mass) "dies" else "die") else (if (gone.mass) "vanishes" else "vanish")
     val question = "What if all the ${gone.many} $verb? What happens to the ${it.many}?"
     val fewerWord = if (it.mass) "Less" else "Fewer"
-    val tray = listOf(ZKItem(base, "${it.emoji}⬆️", "More ${it.many}"), ZKItem(base + 1, "${it.emoji}⬇️", "$fewerWord ${it.many}")).shuffled()
+    val tray = listOf(ZKItem(base, "${it.emoji}⬆️", "More ${it.many}"), ZKItem(base + 1, "${it.emoji}⬇️", "$fewerWord ${it.many}")).diceShuffled()
     val pron = if (it.mass) "it" else "them"
     val lesson = if (op.a == op.v - 1) "No ${gone.many} to eat $pron → more ${it.many}!"
     else if (op.a == op.v + 1) "No ${gone.many} to eat → ${fewerWord.lowercase()} ${it.many}!"
@@ -588,7 +592,7 @@ private class ZooModel : ArcadeModel(GameID.zookeeper.rawValue) {
         k.specialists = ramp(0.0, 0.6, from = 2.2, to = 4.0)
         k.links = if (chance(0.6, from = 3.4, to = 5.5)) 4 else 3
         k.chainChoices = rampInt(3, 4, from = 3.6, to = 5.5)
-        k.twoSteps = Random.nextDouble() < ramp(0.0, 0.5, from = 7.2, to = 8.5) + ramp(0.0, 0.3, from = 8.5, to = 9.5)
+        k.twoSteps = LudusDice.unit() < ramp(0.0, 0.5, from = 7.2, to = 8.5) + ramp(0.0, 0.3, from = 8.5, to = 9.5)
         return k
     }
 
@@ -607,7 +611,7 @@ private class ZooModel : ArcadeModel(GameID.zookeeper.rawValue) {
         // A random slip: a wrong item where the right one goes, or the right item in a wrong zone.
         val wrongItems = round.tray.filter { it.id != round.answerItem }.map { it.id to round.answerZone }
         val wrongZones = round.zones.filter { it.id != round.answerZone }.map { round.answerItem to it.id }
-        (wrongItems + wrongZones).randomOrNull()?.let { (item, zone) -> fling(item, zone) }
+        (wrongItems + wrongZones).botPick()?.let { (item, zone) -> fling(item, zone) }
     }
 }
 
@@ -626,7 +630,7 @@ fun ZookeeperView(onClose: () -> Unit) {
         ZooPlay(model)
     }
     LaunchedEffect(Unit) {
-        if (LudusDebug.has("LUDUS_SELFCHECK")) Thread { LudusDebug.log("SELFCHECK zookeeper: ${zkSelfCheck() ?: "OK"}") }.start()
+        if (LudusDebug.has("LUDUS_SELFCHECK")) Thread { LudusDebug.log("SELFCHECK zookeeper: ${LudusDice.quietly { zkSelfCheck() } ?: "OK"}") }.start()
     }
 }
 

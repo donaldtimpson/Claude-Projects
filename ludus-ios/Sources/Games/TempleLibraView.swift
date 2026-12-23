@@ -400,7 +400,7 @@ private final class LibraModel: ArcadeModel {
         #if DEBUG
         if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil && !Self.checked {
             Self.checked = true
-            Thread.detachNewThread { libraSelfCheck() }
+            Thread.detachNewThread { LudusDice.quietly { libraSelfCheck() } }
         }
         #endif
     }
@@ -798,14 +798,14 @@ private final class LibraModel: ArcadeModel {
         if botFor != roundID {
             botFor = roundID
             let steps: [Stage] = r.free ? [.solve] : [.solve, .name] + (r.write ? [.write] : [])
-            botSlip = correct ? nil : steps.dicePick()
+            botSlip = correct ? nil : steps.botPick()
         }
         let ok = botSlip != stage
         switch stage {
         case .write:
-            write(ok ? eqRight : eqChoices.indices.filter { $0 != eqRight }.dicePick() ?? eqRight)
+            write(ok ? eqRight : eqChoices.indices.filter { $0 != eqRight }.botPick() ?? eqRight)
         case .name:
-            name(ok ? r.x : (numChoices.filter { $0 != r.x }.dicePick() ?? r.x + 1))
+            name(ok ? r.x : (numChoices.filter { $0 != r.x }.botPick() ?? r.x + 1))
         case .solve:
             guard canTouch else { return }
             if leader != nil { undoPending(); return }

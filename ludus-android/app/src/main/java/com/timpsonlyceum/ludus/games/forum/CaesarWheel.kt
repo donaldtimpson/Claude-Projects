@@ -1,5 +1,10 @@
 package com.timpsonlyceum.ludus.games.forum
 
+import com.timpsonlyceum.ludus.core.botPick
+import com.timpsonlyceum.ludus.core.LudusDice
+import com.timpsonlyceum.ludus.core.diceShuffled
+import com.timpsonlyceum.ludus.core.dicePick
+import com.timpsonlyceum.ludus.core.plainDisabled
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -209,19 +214,19 @@ private object CWGen {
         val words = if (d < 1.8) cwPic3 else if (d < 3) cwPic3 + cwPic4 else cwPic4 + cwPic5
         return when (k) {
             0 -> {
-                val shift = if (d < 1.7) 1 else if (d < 2.6) (1..2).random() else listOf(3, 3, 3, 1, 2).random()
+                val shift = if (d < 1.7) 1 else if (d < 2.6) LudusDice.int(1..2) else listOf(3, 3, 3, 1, 2).dicePick()!!
                 decode(words, shift, told = true, live = true, glow = true, n = n, pics = true, hint = d < 3.5, spell = spell, avoid = avoid)
             }
-            1 -> decode(cwPic4 + cwPic5, (1..25).random(), told = false, live = true, glow = true, n = n, pics = true, hint = false, spell = spell, avoid = avoid)
+            1 -> decode(cwPic4 + cwPic5, LudusDice.int(1..25), told = false, live = true, glow = true, n = n, pics = true, hint = false, spell = spell, avoid = avoid)
             2 -> {
-                val ans = phrasePool.filter { it.word != avoid }.random()
-                CWPuzzle(CWMode.decode, CWAnswer.setKey, ans.word, (1..25).random(), told = false, live = true, glow = false, turnHint = false, choices = emptyList(), correct = 0)
+                val ans = phrasePool.filter { it.word != avoid }.dicePick()!!
+                CWPuzzle(CWMode.decode, CWAnswer.setKey, ans.word, LudusDice.int(1..25), told = false, live = true, glow = false, turnHint = false, choices = emptyList(), correct = 0)
             }
-            3 -> encode(cwPic4 + cwPic5, (4..12).random(), max(3, n), spell, avoid)
-            4 -> decode(cwPic4 + cwPic5 + cwRoman, (4..22).random(), told = true, live = false, glow = false, n = n, pics = false, hint = false, spell = spell, avoid = avoid)
-            5 -> if (Random.nextBoolean())
-                decode(phrasePool, (2..24).random(), told = true, live = false, glow = false, n = n, pics = false, hint = false, spell = true, avoid = avoid)
-            else encode(phrasePool, (2..24).random(), n, true, avoid)
+            3 -> encode(cwPic4 + cwPic5, LudusDice.int(4..12), max(3, n), spell, avoid)
+            4 -> decode(cwPic4 + cwPic5 + cwRoman, LudusDice.int(4..22), told = true, live = false, glow = false, n = n, pics = false, hint = false, spell = spell, avoid = avoid)
+            5 -> if (LudusDice.coin())
+                decode(phrasePool, LudusDice.int(2..24), told = true, live = false, glow = false, n = n, pics = false, hint = false, spell = true, avoid = avoid)
+            else encode(phrasePool, LudusDice.int(2..24), n, true, avoid)
             else -> crack(avoid)
         }
     }
@@ -237,7 +242,7 @@ private object CWGen {
                pics: Boolean, hint: Boolean, spell: Boolean, avoid: String?): CWPuzzle {
         val fresh = pool.filter { it.word != avoid }
         if (spell) {
-            val ans = fresh.random()
+            val ans = fresh.dicePick()!!
             return CWPuzzle(CWMode.decode, CWAnswer.spell, ans.word, shift, told, live = false, glow = glow,
                 turnHint = hint && told && shift <= 3, choices = emptyList(), correct = 0)
         }
@@ -249,15 +254,15 @@ private object CWGen {
             want -= 1
         }
         if (candidates.isEmpty()) { candidates = fresh.filter { mates(it, pool).isNotEmpty() }; want = 2 }
-        val ans = candidates.random()
-        val picks = listOf(ans) + mates(ans, pool).shuffled().take(want - 1)
-        val choices = picks.map { CWChoice(it.word, if (pics) it.emoji else null) }.shuffled()
+        val ans = candidates.dicePick()!!
+        val picks = listOf(ans) + mates(ans, pool).diceShuffled().take(want - 1)
+        val choices = picks.map { CWChoice(it.word, if (pics) it.emoji else null) }.diceShuffled()
         return CWPuzzle(CWMode.decode, CWAnswer.pick, ans.word, shift, told, live, glow,
             turnHint = hint && told && shift <= 3, choices = choices, correct = choices.indexOfFirst { it.text == ans.word })
     }
 
     fun encode(pool: List<CWWord>, shift: Int, n: Int, spell: Boolean, avoid: String?): CWPuzzle {
-        val ans = pool.filter { it.word != avoid }.random()
+        val ans = pool.filter { it.word != avoid }.dicePick()!!
         val right = caesar(ans.word, shift)
         if (spell) {
             return CWPuzzle(CWMode.encode, CWAnswer.spell, ans.word, shift, told = true, live = false, glow = false,
@@ -269,14 +274,14 @@ private object CWGen {
             val s = caesar(ans.word, k)
             if (s !in opts && s != ans.word) opts.add(s)
         }
-        val choices = opts.shuffled().map { CWChoice(it, null) }
+        val choices = opts.diceShuffled().map { CWChoice(it, null) }
         return CWPuzzle(CWMode.encode, CWAnswer.pick, ans.word, shift, told = true, live = false, glow = false,
             turnHint = false, choices = choices, correct = choices.indexOfFirst { it.text == right })
     }
 
     fun crack(avoid: String?): CWPuzzle {
-        val m = cwLongMessages.filter { it != avoid }.random()
-        return CWPuzzle(CWMode.decode, CWAnswer.crack, m, (3..23).random(), told = false, live = false, glow = false,
+        val m = cwLongMessages.filter { it != avoid }.dicePick()!!
+        return CWPuzzle(CWMode.decode, CWAnswer.crack, m, LudusDice.int(3..23), told = false, live = false, glow = false,
             turnHint = false, choices = emptyList(), correct = 0)
     }
 
@@ -487,9 +492,9 @@ private class CaesarWheelModel : ArcadeModel(GameID.caesarWheel.rawValue) {
         val p = puzzle
         if (botFor != puzzleNo) {
             botFor = puzzleNo; botGood = correct
-            val wrongKey = !correct && (p.byWheel || (p.answerBy == CWAnswer.pick && Random.nextBoolean()))
-            botKey = if (wrongKey) (1..25).filter { it != p.shift }.random() else p.shift
-            botSlipAt = (0 until max(1, p.spellLetters.size)).random()
+            val wrongKey = !correct && (p.byWheel || (p.answerBy == CWAnswer.pick && LudusDice.botCoin()))
+            botKey = if (wrongKey) (1..25).filter { it != p.shift }.botPick()!! else p.shift
+            botSlipAt = LudusDice.botInt(0 until max(1, p.spellLetters.size))
         }
         if (rot != botKey && (p.answerBy != CWAnswer.spell || typed.isEmpty())) {
             if (p.told) {
@@ -502,13 +507,13 @@ private class CaesarWheelModel : ArcadeModel(GameID.caesarWheel.rawValue) {
             return
         }
         when (p.answerBy) {
-            CWAnswer.pick -> choose(if (botGood) p.correct else p.choices.indices.filter { it != p.correct }.random())
+            CWAnswer.pick -> choose(if (botGood) p.correct else p.choices.indices.filter { it != p.correct }.botPick()!!)
             CWAnswer.crack, CWAnswer.setKey -> crack()
             CWAnswer.spell -> {
                 val want = p.spellLetters
                 val k = typed.size
                 if (k >= want.size) return
-                type(if (botGood || k != botSlipAt) want[k] else cwAlphabet.filter { it != want[k] }.random())
+                type(if (botGood || k != botSlipAt) want[k] else cwAlphabet.filter { it != want[k] }.botPick()!!)
             }
         }
     }
@@ -816,6 +821,7 @@ private fun CWKeyboard(model: CaesarWheelModel) {
                     Box(
                         Modifier
                             .weight(1f)
+                            .plainDisabled(enabled)   // the keyboard is .disabled: each plain key fades
                             .tap(c.toString(), enabled) { model.type(c) }
                             .testTag("cw.key.$c")
                             .heightIn(min = 40.dp)
@@ -832,6 +838,7 @@ private fun CWKeyboard(model: CaesarWheelModel) {
                 if (r == 2) {
                     Box(
                         Modifier
+                            .plainDisabled(enabled)
                             .tap("Delete", enabled) { model.backspace() }
                             .testTag("cw.delete")
                             .size(58.dp, 40.dp)
@@ -878,6 +885,7 @@ private fun CWCrackPanel(model: CaesarWheelModel) {
         Box(
             Modifier
                 .fillMaxWidth()
+                .plainDisabled(model.stage == CaesarWheelModel.Stage.asking)
                 .tap(null, model.stage == CaesarWheelModel.Stage.asking) { model.crack() }
                 .testTag("cw.crack")
                 .heightIn(min = 56.dp)

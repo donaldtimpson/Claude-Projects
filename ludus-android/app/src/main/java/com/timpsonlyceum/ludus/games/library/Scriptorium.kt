@@ -1,5 +1,10 @@
 package com.timpsonlyceum.ludus.games.library
 
+import com.timpsonlyceum.ludus.core.botPick
+import com.timpsonlyceum.ludus.core.LudusDice
+import com.timpsonlyceum.ludus.core.diceShuffled
+import com.timpsonlyceum.ludus.core.dicePick
+import com.timpsonlyceum.ludus.core.iosLineBox
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
@@ -456,12 +461,12 @@ private val scNotFor: Map<String, Set<String>> = mapOf("j" to setOf("g"), "z" to
 
 private fun scDiscrim(wd: SCWord, i: Int, near: Boolean): List<String> {
     val s = wd.segs[i]
-    scVowelPool[s.sound]?.let { return it.shuffled() }
+    scVowelPool[s.sound]?.let { return it.diceShuffled() }
     val nearList = scNear[s.sound] ?: return emptyList()
     val bad = (scNotFor[s.sound] ?: emptySet()) + s.spell
     val inWord = wd.text.map { it.toString() }.toSet()
-    val far = scFar.filter { it !in bad && it !in inWord && it !in nearList }.shuffled()
-    val nearOK = nearList.filter { it !in bad }.shuffled()
+    val far = scFar.filter { it !in bad && it !in inWord && it !in nearList }.diceShuffled()
+    val nearOK = nearList.filter { it !in bad }.diceShuffled()
     if (s.sound.length > 1) return nearOK
     return if (near) nearOK + far else far + nearOK
 }
@@ -476,14 +481,14 @@ private fun scWave(wd: SCWord, i: Int, d: Double, n: Int, fill: Boolean, near: B
         if (c in contest) continue
         if (c != s.spell && (c in s.alts || scValid(c, i, wd.segs)) && !scBlockedSwap(wd, i, c)) contest.add(c)
     }
-    val out = contest.shuffled().take(max(1, n - 1)).toMutableList()
+    val out = contest.diceShuffled().take(max(1, n - 1)).toMutableList()
     var pure = out.isNotEmpty()
     if (out.size < n - 1 && (fill || out.isEmpty())) {
         for (m in scDiscrim(wd, i, near)) {
             if (out.size < n - 1 && m != s.spell && m !in out && !scBlockedSwap(wd, i, m)) { out.add(m); pure = false }
         }
     }
-    return SCWave(i, (listOf(s.spell) + out).shuffled(), pure)
+    return SCWave(i, (listOf(s.spell) + out).diceShuffled(), pure)
 }
 
 /** The waves of a word: every sound while `all`, otherwise the focus sounds. */
@@ -625,7 +630,7 @@ private class ScriptModel : ArcadeModel(GameID.scrollCatcher.rawValue) {
     private var botWave = -1
     val floorY: Float get() = size.height - max(84f, size.height * 0.11f)
 
-    init { if (LudusDebug.has("LUDUS_SELFCHECK")) scSelfCheck() }
+    init { if (LudusDebug.has("LUDUS_SELFCHECK")) LudusDice.quietly { scSelfCheck() } }
 
     /** About 75 s a level: 12 a level to III, then 10. */
     override fun perLevel(level: Int): Int = if (level <= 3) 12 else 10
@@ -646,7 +651,7 @@ private class ScriptModel : ArcadeModel(GameID.scrollCatcher.rawValue) {
         gen += 1
         val deck = scDecks[tier(scTierStarts)]
         val fresh = deck.filter { it.text !in recent }
-        val wd = (if (fresh.isEmpty()) deck else fresh).random()
+        val wd = (if (fresh.isEmpty()) deck else fresh).dicePick()!!
         recent = (recent + wd.text).takeLast(8)
         val all = !chance(1.0, from = 3.0, to = 4.5)
         val n = scTileCount(d)
@@ -706,7 +711,7 @@ private class ScriptModel : ArcadeModel(GameID.scrollCatcher.rawValue) {
         cols = n
         longest = (wv.tiles.maxOfOrNull { it.length } ?: 1).toFloat()
         sizeTiles()
-        val slots = (0 until n).shuffled()
+        val slots = (0 until n).diceShuffled()
         tiles.clear()
         wv.tiles.forEachIndexed { k, s ->
             tiles.add(SCTile(s, s == word.segs[filled].spell, slots[k], slots[k] * 0.18 + Random.nextDouble(0.0, 0.25), Random.nextDouble(0.0, 6.28)))
@@ -880,7 +885,7 @@ private class ScriptModel : ArcadeModel(GameID.scrollCatcher.rawValue) {
         if (botWave == waveNo || lesson != null) return
         val right = live.firstOrNull { it.right } ?: return
         val good = botRoll(waveNo, correct)
-        val pick = if (good) right else live.filter { !it.right }.randomOrNull() ?: return
+        val pick = if (good) right else live.filter { !it.right }.botPick() ?: return
         botWave = waveNo
         tap(drawPos(pick))
     }
@@ -1222,7 +1227,8 @@ private fun LessonCard(lesson: SCLesson) {
             Box(Modifier.drawBehind { drawRoundRect(colorHex(Lu.gold), cornerRadius = CornerRadius(8 * density)) }.padding(horizontal = 14.dp, vertical = 4.dp)) {
                 LuText(lesson.spell, luSerif(30f, FontWeight.Bold), colorHex(0x2a1608))
             }
-            androidx.compose.foundation.text.BasicText(libMarked(lesson.marked, 0x2a1608, 0xb2442e), style = luSerif(34f, FontWeight.Bold), maxLines = 1, softWrap = false)
+            androidx.compose.foundation.text.BasicText(libMarked(lesson.marked, 0x2a1608, 0xb2442e), Modifier.iosLineBox(luSerif(34f, FontWeight.Bold)),
+                style = luSerif(34f, FontWeight.Bold), maxLines = 1, softWrap = false)
         }
         LuText(lesson.rule, luSerif(16f, FontWeight.SemiBold), colorHex(0x4a2a12), align = TextAlign.Center)
     }

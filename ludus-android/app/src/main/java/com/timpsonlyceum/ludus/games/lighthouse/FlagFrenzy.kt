@@ -1,5 +1,8 @@
 package com.timpsonlyceum.ludus.games.lighthouse
 
+import com.timpsonlyceum.ludus.core.botPick
+import com.timpsonlyceum.ludus.core.diceShuffled
+import com.timpsonlyceum.ludus.core.dicePick
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -211,12 +214,12 @@ private data class FFTarget(
 /** `kind` 0…6 (see the header); `n` = how many different flags float. */
 private fun ffTarget(kind: Int, n: Int = 4, avoid: String?): FFTarget {
     fun pick(pool: List<FFCountry>): FFCountry {
-        var t = pool.random()
-        for (i in 0 until 8) if (t.name == avoid) t = pool.random()
+        var t = pool.dicePick()!!
+        for (i in 0 until 8) if (t.name == avoid) t = pool.dicePick()!!
         return t
     }
     fun others(pool: List<FFCountry>, not: FFCountry, n: Int): List<FFCountry> =
-        ffNoTwins(listOf(not) + pool.filter { it.name != not.name }.shuffled()).drop(1).take(n)
+        ffNoTwins(listOf(not) + pool.filter { it.name != not.name }.diceShuffled()).drop(1).take(n)
     /** Distractors for the early rounds: never one of the target's look-alikes. */
     fun unlike(pool: List<FFCountry>, not: FFCountry, n: Int): List<FFCountry> {
         val mates = ffLookalikes.filter { not.name in it }.flatten().toSet()
@@ -224,13 +227,14 @@ private fun ffTarget(kind: Int, n: Int = 4, avoid: String?): FFTarget {
     }
     fun continent(pool: List<FFCountry>, rings: Boolean): FFTarget {
         val usable = pool.filter { it.cont != null }
-        val k = usable.mapNotNull { it.cont }.toSet().toList().random()
-        val right = ffNoTwins(usable.filter { it.cont == k }.shuffled()).take(2)
-        val wrong = ffNoTwins(right + usable.filter { it.cont != k }.shuffled()).drop(right.size).take(3)
+        // sorted, as on iOS (whose Set order changes from launch to launch)
+        val k = usable.mapNotNull { it.cont }.toSet().toList().sorted().dicePick()!!
+        val right = ffNoTwins(usable.filter { it.cont == k }.diceShuffled()).take(2)
+        val wrong = ffNoTwins(right + usable.filter { it.cont != k }.diceShuffled()).drop(right.size).take(3)
         return FFTarget(FFMode.continent, null, k, rings, right + wrong)
     }
     fun lookalike(): FFTarget {
-        val g = ffLookalikes.random().map(::ffFind)
+        val g = ffLookalikes.dicePick()!!.map(::ffFind)
         val t = pick(g)
         return FFTarget(FFMode.named, t, null, false, listOf(t) + others(g, t, 3))
     }
@@ -474,8 +478,8 @@ private class FlagFrenzyModel : ArcadeModel(GameID.flagFrenzy.rawValue) {
         // A slip with no wrong balloon in reach is owed, not dropped: paid on the next tick that has one.
         if (!correct) slipOwed = true
         val wrong = tappable.filter { !t.isRight(it.country) }
-        val choice: FFBubble? = if (slipOwed && wrong.isNotEmpty()) { slipOwed = false; wrong.random() }
-        else if (correct) tappable.filter { t.isRight(it.country) }.randomOrNull()
+        val choice: FFBubble? = if (slipOwed && wrong.isNotEmpty()) { slipOwed = false; wrong.botPick()!! }
+        else if (correct) tappable.filter { t.isRight(it.country) }.botPick()
         else null
         choice?.let { tap(Offset(it.x, it.y)) }
     }

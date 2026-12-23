@@ -1,5 +1,8 @@
 package com.timpsonlyceum.ludus.games.theatre
 
+import com.timpsonlyceum.ludus.core.botPick
+import com.timpsonlyceum.ludus.core.LudusDice
+import com.timpsonlyceum.ludus.core.dicePick
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
@@ -188,15 +191,15 @@ private class PianoMouseModel : ArcadeModel(GameID.pianoMouse.rawValue) {
         fun one(t: PMTask, a: Set<Int>, k: IntRange? = null) = PMQuestion(t, k ?: keys, a)
         when (kind) {
             0 -> {
-                val k = if (chance(0.3, from = 1.6, to = 3.0)) blacks.random() else whites.random()
+                val k = if (chance(0.3, from = 1.6, to = 3.0)) blacks.dicePick()!! else whites.dicePick()!!
                 return one(PMTask.glow(k), setOf(k))
             }
             1 -> {
-                if (Random.nextBoolean()) {
-                    val black = Random.nextBoolean()
+                if (LudusDice.coin()) {
+                    val black = LudusDice.coin()
                     return one(PMTask.color(black), all.filter { isBlackKey(it) == black }.toSet())
                 }
-                val high = Random.nextBoolean()
+                val high = LudusDice.coin()
                 return one(PMTask.end(high), setOf(if (high) keys.last else keys.first))
             }
             2 -> {
@@ -206,16 +209,16 @@ private class PianoMouseModel : ArcadeModel(GameID.pianoMouse.rawValue) {
                 var a: Int
                 var b: Int
                 do {
-                    a = Random.nextInt(0, ws.size); b = Random.nextInt(0, ws.size)
+                    a = LudusDice.below(ws.size); b = LudusDice.below(ws.size)
                 } while (abs(a - b) < minGap || abs(a - b) > max(minGap + 2, 3) || abs(ws[a] - ws[b]) < 2)   // never a half step
                 val c = listOf(ws[a], ws[b]).sorted()
-                val t = c.random()
+                val t = c.dicePick()!!
                 return one(PMTask.ear(t, c, null), setOf(t))
             }
             3, 4 -> {
                 val easy = kind == 3
-                val s = if (easy) Spelled(listOf(0, 0, 1, 2, 3).random()) else Spelled(Random.nextInt(0, 7))
-                val hint = Random.nextDouble() < ramp(1.0, 0.0, from = 3.5, to = 5.0)    // review at the top goes bare
+                val s = if (easy) Spelled(listOf(0, 0, 1, 2, 3).dicePick()!!) else Spelled(LudusDice.below(7))
+                val hint = LudusDice.unit() < ramp(1.0, 0.0, from = 3.5, to = 5.0)    // review at the top goes bare
                 return one(PMTask.name(s, hint), all.filter { pitchClass(it) == s.pc }.toSet())
             }
             5 -> {
@@ -223,32 +226,32 @@ private class PianoMouseModel : ArcadeModel(GameID.pianoMouse.rawValue) {
                 val blackGroup = chance(0.35, from = 5.5, to = 7.0)
                 val c: List<Int>
                 if (blackGroup) {
-                    c = if (Random.nextBoolean()) listOf(61, 63) else listOf(66, 68, 70)
+                    c = if (LudusDice.coin()) listOf(61, 63) else listOf(66, 68, 70)
                 } else {
                     val n = rampInt(3, 4, from = 4.0, to = 5.5)
-                    val i = Random.nextInt(0, min(whites.size, 8) - n + 1)
+                    val i = LudusDice.int(0..(min(whites.size, 8) - n))
                     c = whites.subList(i, i + n).toList()
                 }
-                val t = c.random()
+                val t = c.dicePick()!!
                 return one(PMTask.ear(t, c, null), setOf(t))
             }
             6 -> {
-                val (sh, fl) = blackKeyNames(listOf(1, 3, 6, 8, 10).random())
-                val s = if (Random.nextBoolean()) sh else fl
+                val (sh, fl) = blackKeyNames(listOf(1, 3, 6, 8, 10).dicePick()!!)
+                val s = if (LudusDice.coin()) sh else fl
                 return one(PMTask.name(s, false), all.filter { pitchClass(it) == s.pc }.toSet())
             }
             7, 12 -> {
                 val bass = kind == 12
                 val lo = if (bass) -7 else 0
                 val hi = if (bass) 0 else rampInt(4, 11, from = 5.8, to = 7.8)
-                val step = Random.nextInt(lo, hi + 1)
+                val step = LudusDice.int(lo..hi)
                 val k: IntRange = if (bass) 48..64 else keys
                 var acc = 0
                 if (chance(0.45, from = 8.0, to = 10.0)) {
                     val letter = pmLetter(step)
                     val sharpOK = letter in listOf(0, 1, 3, 4, 5)
                     val flatOK = letter in listOf(1, 2, 4, 5, 6)
-                    acc = if (sharpOK && (!flatOK || Random.nextBoolean())) 1 else (if (flatOK) -1 else 0)
+                    acc = if (sharpOK && (!flatOK || LudusDice.coin())) 1 else (if (flatOK) -1 else 0)
                     if (pmStaffMidi(step, acc) !in k) acc = 0
                 }
                 return one(PMTask.staff(step, Spelled(pmLetter(step), acc), bass), setOf(pmStaffMidi(step, acc)), k)
@@ -256,13 +259,13 @@ private class PianoMouseModel : ArcadeModel(GameID.pianoMouse.rawValue) {
             8 -> {
                 // Anywhere, against a reference: C4 played (and lit) first, then a note up to C5.
                 val pool = if (chance(0.3, from = 7.5, to = 9.5)) (61..72).toList() else listOf(62, 64, 65, 67, 69, 71, 72)
-                val t = pool.random()
+                val t = pool.dicePick()!!
                 return one(PMTask.ear(t, emptyList(), 60), setOf(t), 60..72)
             }
             10 -> {
                 // A tune by ear: a song's first phrase, or a made-up stepwise one, from its lit first key.
-                if (Random.nextBoolean()) {
-                    val s = folkSongs.filter { f -> f.phrases[0].map { it.midi }.toSet().size >= 2 }.randomOrNull()
+                if (LudusDice.coin()) {
+                    val s = folkSongs.filter { f -> f.phrases[0].map { it.midi }.toSet().size >= 2 }.dicePick()
                     if (s != null) {
                         val notes = s.phrases[0].map { it.midi }
                         return one(PMTask.tune(notes, s.phrases[0].map { it.beats }, s.name), setOf(notes[0]))
@@ -270,10 +273,10 @@ private class PianoMouseModel : ArcadeModel(GameID.pianoMouse.rawValue) {
                 }
                 val n = rampInt(3, 5, from = 7.8, to = 9.5)
                 val ws = whites.take(8)
-                var i = Random.nextInt(0, ws.size)
+                var i = LudusDice.below(ws.size)
                 val notes = mutableListOf(ws[i])
                 while (notes.size < n) {
-                    i = max(0, min(ws.size - 1, i + listOf(-2, -1, 1, 1, 2).random()))
+                    i = max(0, min(ws.size - 1, i + listOf(-2, -1, 1, 1, 2).dicePick()!!))
                     notes.add(ws[i])
                 }
                 if (notes.toSet().size == 1) notes[n - 1] = ws[if (i == 0) 1 else i - 1]
@@ -281,8 +284,8 @@ private class PianoMouseModel : ArcadeModel(GameID.pianoMouse.rawValue) {
             }
             else -> {
                 val down = kind == 11
-                val n = Random.nextInt(2, rampInt(4, 8, from = 7.0, to = 9.0) + 1)
-                val i = if (down) Random.nextInt(n - 1, whites.size) else Random.nextInt(0, whites.size - n + 1)
+                val n = LudusDice.int(2..rampInt(4, 8, from = 7.0, to = 9.0))
+                val i = if (down) LudusDice.int((n - 1) until whites.size) else LudusDice.int(0..(whites.size - n))
                 val from = whites[i]
                 val to = whites[if (down) i - (n - 1) else i + (n - 1)]
                 return one(PMTask.interval(from, n, down), setOf(to))
@@ -295,7 +298,7 @@ private class PianoMouseModel : ArcadeModel(GameID.pianoMouse.rawValue) {
         var tries = 0
         do {
             val w = weights()
-            var r = Random.nextDouble(0.0, max(0.0001, w.sum()))
+            var r = LudusDice.unit() * max(0.0001, w.sum())
             var kind = 3
             for ((i, x) in w.withIndex()) { if (r < x) { kind = i; break }; r -= x }
             LudusDebug.int("LUDUS_PM_KIND")?.let { k -> if (avoid != null) kind = k }   // screenshots
@@ -516,14 +519,14 @@ private class PianoMouseModel : ArcadeModel(GameID.pianoMouse.rawValue) {
         if (botFor != token) {
             botFor = token
             val n = if (task is PMTask.tune) task.notes.size else 1
-            botSlipAt = if (correct) null else Random.nextInt(0, n)
+            botSlipAt = if (correct) null else LudusDice.botBelow(n)
         }
         var right = q.answers.toList()
         var good = botSlipAt == null
         if (task is PMTask.tune) { right = listOf(task.notes[tunePos]); good = botSlipAt != tunePos }
         var wrong = q.keys.filter { it !in right && (task.isTune || it !in q.answers) }
         if (task is PMTask.ear && task.candidates.size > 1) wrong = task.candidates.filter { it !in right }
-        (if (good || wrong.isEmpty()) right else wrong).randomOrNull()?.let { press(it) }
+        (if (good || wrong.isEmpty()) right else wrong).botPick()?.let { press(it) }
     }
 
     companion object {

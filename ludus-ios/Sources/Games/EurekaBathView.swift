@@ -514,7 +514,7 @@ private final class EurekaModel: ArcadeModel {
     init() {
         super.init(key: GameID.dressMarcus.rawValue)   // the slot Dress Marcus held (laurels carry over)
         #if DEBUG
-        if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { ebSelfCheck() }
+        if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { LudusDice.quietly { ebSelfCheck() } }
         #endif
     }
 
@@ -623,7 +623,7 @@ private final class EurekaModel: ArcadeModel {
     override func botAct(correct: Bool) {
         guard stage == .asking else { return }
         if correct { choose(round.answer); return }
-        if let w = round.choices.indices.filter({ $0 != round.answer }).dicePick() { choose(w) }
+        if let w = round.choices.indices.filter({ $0 != round.answer }).botPick() { choose(w) }
     }
 }
 

@@ -90,7 +90,7 @@ private final class SeatModel: ArcadeModel {
         #if DEBUG
         // Hundreds of proved puzzles: off the main thread (as Caesar's Wheel), so the splash isn't held.
         if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil {
-            DispatchQueue.global(qos: .utility).async { asSelfCheck() }
+            DispatchQueue.global(qos: .utility).async { LudusDice.quietly { asSelfCheck() } }
         }
         #endif
     }
@@ -637,8 +637,8 @@ private final class SeatModel: ArcadeModel {
             tapSeat(i)
             tapToken(st?.value ?? p.sol[i])
         } else {
-            let i = vals.indices.filter { vals[$0] < 0 }.dicePick()!
-            let wrong = (0..<p.n).filter { $0 != p.sol[i] && left($0) > 0 }.dicePick() ?? ((p.sol[i] + 1) % p.n)
+            let i = vals.indices.filter { vals[$0] < 0 }.botPick()!
+            let wrong = (0..<p.n).filter { $0 != p.sol[i] && left($0) > 0 }.botPick() ?? ((p.sol[i] + 1) % p.n)
             tapSeat(i)
             place(i, wrong)
         }

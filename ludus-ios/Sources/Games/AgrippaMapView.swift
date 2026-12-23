@@ -227,8 +227,10 @@ private final class AgrippaModel: ArcadeModel {
         let a = max(0.6, sheetAspect)
         var w = max(w0, focus.width * 1.25), h = w * a
         if focus.height * 1.25 > h { h = focus.height * 1.25; w = h / a }
-        let x = CGFloat.random(in: (focus.maxX + w * 0.06 - w)...max(focus.maxX + w * 0.06 - w, focus.minX - w * 0.06))
-        let y = CGFloat.random(in: (focus.maxY + h * 0.06 - h)...max(focus.maxY + h * 0.06 - h, focus.minY - h * 0.06))
+        // Through LudusDice (one draw each, always), so LUDUS_SEED gives the same window on Android.
+        let x0 = focus.maxX + w * 0.06 - w, y0 = focus.maxY + h * 0.06 - h
+        let x = x0 + CGFloat(LudusDice.unit()) * (max(x0, focus.minX - w * 0.06) - x0)
+        let y = y0 + CGFloat(LudusDice.unit()) * (max(y0, focus.minY - h * 0.06) - y0)
         return CGRect(x: x, y: y, width: w, height: h)
     }
 
@@ -243,13 +245,13 @@ private final class AgrippaModel: ArcadeModel {
             let all = ["Africa", "Asia", "Europe", "North America", "South America", "Oceania"].map(apContinent)
             // Early on the big, easy shapes go missing first.
             let easy = ["Africa", "South America", "Oceania", "North America"]
-            let order = d < 2 ? all.filter { easy.contains($0.id) }.shuffled() : all.shuffled()
+            let order = d < 2 ? all.filter { easy.contains($0.id) }.diceShuffled() : all.diceShuffled()
             let pieces = Array(order.prefix(min(n + 1, 6)))
             let ids = Set(pieces.map(\.id))
             let back = all.filter { !ids.contains($0.id) }.flatMap(\.parts)
             return APBoard(title: "the World", region: LH.world.insetBy(dx: 0, dy: 40), pieces: pieces, backdrop: back, continentBoard: true)
         case 5:
-            return clusterBoard(n: max(3, n), mode: Bool.random() ? .names : .blank)
+            return clusterBoard(n: max(3, n), mode: LudusDice.coin() ? .names : .blank)
         default:
             let mode: APMode = kind == 3 ? .names : (kind == 4 ? .blank : .holes)
             let maxRank = [1: 2, 2: 3, 3: 3, 4: 4][kind] ?? 3
@@ -262,7 +264,7 @@ private final class AgrippaModel: ArcadeModel {
     /// A screen-shaped window of one continent around a seed country, with `n` pieces inside it.
     private func neighbourhoodBoard(n: Int, mode: APMode, minRank: Int, maxRank: Int, width: CGFloat) -> APBoard {
         for attempt in 0..<30 {
-            let cont = apBoardContinents.randomElement()!
+            let cont = apBoardContinents.dicePick()!
             let region = LH.region(cont)
             let usable = GeoAtlas.countries.filter { c in
                 let mb = LH.mainBox(c), r = apRanks[c.name] ?? 9
@@ -270,10 +272,10 @@ private final class AgrippaModel: ArcadeModel {
                     (mode == .names ? mb.width >= 2.5 : (mb.width >= 5 && mb.height >= 4)) && region.intersects(mb)
             }
             let fresh = usable.filter { (apRanks[$0.name] ?? 9) >= minRank }
-            guard let seed = fresh.randomElement() else { continue }
+            guard let seed = fresh.dicePick() else { continue }
             let w = width * (attempt > 15 ? 1.4 : 1)
             let win = window(around: LH.mainBox(seed), width: w)
-            let inside = usable.filter { $0.name != seed.name && win.insetBy(dx: 2, dy: 2).contains(LH.mainBox($0)) }.shuffled()
+            let inside = usable.filter { $0.name != seed.name && win.insetBy(dx: 2, dy: 2).contains(LH.mainBox($0)) }.diceShuffled()
             guard inside.count >= 1 else { continue }
             let chosen = [seed] + Array(inside.prefix(n - 1))
             return board(chosen, title: cont, region: win, mode: mode)
@@ -282,9 +284,9 @@ private final class AgrippaModel: ArcadeModel {
     }
 
     private func clusterBoard(n: Int, mode: APMode) -> APBoard {
-        let cl = apClusters.randomElement()!
+        let cl = apClusters.dicePick()!
         let all = cl.names.compactMap(apAtlas)
-        let chosen = Array(all.shuffled().prefix(n))
+        let chosen = Array(all.diceShuffled().prefix(n))
         let focus = chosen.map(LH.mainBox).reduce(CGRect.null) { $0.union($1) }
         let win = window(around: focus, width: focus.width * 1.3)
         return board(chosen, title: cl.title, region: win, mode: mode)
@@ -393,7 +395,7 @@ private final class AgrippaModel: ArcadeModel {
             // Most slips are the classic mix-up — onto another open piece's home (so "That's where X
             // goes!" and the neighbour's land are tested); the rest go somewhere plainly wrong.
             let mixUps = remaining.filter { $0.id != p.id && wrong($0.home) }
-            if let o = mixUps.randomElement(), Double.random(in: 0..<1) < 0.7 { drop(p.id, at: o.home, tol: 4); return }
+            if let o = mixUps.botPick(), LudusDice.botUnit() < 0.7 { drop(p.id, at: o.home, tol: 4); return }
             var far = CGPoint(x: p.home.x > r.midX ? r.minX + r.width * 0.15 : r.maxX - r.width * 0.15,
                               y: p.home.y > r.midY ? r.minY + r.height * 0.15 : r.maxY - r.height * 0.15)
             if !wrong(far) {
@@ -404,7 +406,7 @@ private final class AgrippaModel: ArcadeModel {
                         grid.append(CGPoint(x: r.minX + r.width * fx, y: r.minY + r.height * fy))
                     }
                 }
-                far = grid.filter(wrong).randomElement() ?? far
+                far = grid.filter(wrong).botPick() ?? far
             }
             drop(p.id, at: far, tol: 4)
         }

@@ -1,5 +1,8 @@
 package com.timpsonlyceum.ludus.games.library
 
+import com.timpsonlyceum.ludus.core.botPick
+import com.timpsonlyceum.ludus.core.LudusDice
+import com.timpsonlyceum.ludus.core.dicePick
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
@@ -250,7 +253,7 @@ private class OwlModel : ArcadeModel(GameID.minervaOwl.rawValue) {
     private var gen = 0
     private var recent: List<Int> = emptyList()
 
-    init { if (LudusDebug.has("LUDUS_SELFCHECK")) oSelfCheck() }
+    init { if (LudusDebug.has("LUDUS_SELFCHECK")) LudusDice.quietly { oSelfCheck() } }
 
     /** About 75 s a level: 8 at I, then 10. */
     override fun perLevel(level: Int): Int = if (level == 1) 8 else 10
@@ -268,14 +271,14 @@ private class OwlModel : ArcadeModel(GameID.minervaOwl.rawValue) {
     private fun next() {
         gen += 1
         val tags = oTiers[tier(oTierStarts)]
-        val want = tags.random()
+        val want = tags.dicePick()!!
         val maxLen = rampInt(3, 10, from = 1.0, to = 8.0)
         val all = oSentences + oAdvanced
         val source = if (want in oAdvancedTags) all.indices.toList() else oSentences.indices.toList()
         var pool = source.filter { i -> all[i].any { want in it.tags } && all[i].size <= maxLen && i !in recent }
         if (pool.isEmpty()) pool = source.filter { i -> all[i].any { want in it.tags } }
         val long = pool.filter { all[it].size >= maxLen - 3 }
-        val pick = (if (long.isEmpty() || Random.nextDouble() < 0.3) pool else long).random()
+        val pick = (if (long.isEmpty() || LudusDice.unit() < 0.3) pool else long).dicePick()!!
         recent = (recent + pick).takeLast(8)
         tokens = all[pick]
         target = want
@@ -435,7 +438,7 @@ private class OwlModel : ArcadeModel(GameID.minervaOwl.rawValue) {
         if (busy || centers.size != tokens.size) return
         val open = targets.filter { it !in caught }
         val wrong = tokens.indices.filter { target !in tokens[it].tags }
-        val i = (if (correct || wrong.isEmpty()) open.randomOrNull() else wrong.randomOrNull()) ?: return
+        val i = (if (correct || wrong.isEmpty()) open.botPick() else wrong.botPick()) ?: return
         launch(i, centers[i])
     }
 }

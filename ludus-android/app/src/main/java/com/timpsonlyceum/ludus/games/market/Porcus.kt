@@ -1,5 +1,7 @@
 package com.timpsonlyceum.ludus.games.market
 
+import com.timpsonlyceum.ludus.core.dicePick
+import com.timpsonlyceum.ludus.core.LudusDice
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -145,7 +147,7 @@ private fun pPrice(lo: Int, hi: Int, coin: USMoney?): Int {
 }
 
 private fun porcusTask(m: ArcadeModel): PorcusTask {
-    val prize = pPrizes.random()
+    val prize = pPrizes.dicePick()!!
     // Staggered so no two arrive with a new coin: the running total fades between d 3.3 and 5.3.
     val values = !m.chance(1.0, from = 9.3, to = 10.8)
     val total = !m.chance(1.0, from = 3.3, to = 5.3)
@@ -198,10 +200,10 @@ private fun porcusTask(m: ArcadeModel): PorcusTask {
         else -> {
             // Interest: whole-cent answers only.
             val rates = listOf(10) + (if (m.d > 9) listOf(5, 20, 25, 50) else if (m.d > 8.8) listOf(20, 50) else emptyList())
-            val r = rates.random()
+            val r = rates.dicePick()!!
             val step = if (r == 10) 10 else if (r == 5) 20 else if (r == 20) 5 else if (r == 25) 4 else 2
             var held: Int
-            do { held = step * rnd(max(1, 100 / step), 1000 / step) } while (held % 100 != 0 && Random.nextBoolean())
+            do { held = step * rnd(max(1, 100 / step), 1000 / step) } while (held % 100 != 0 && LudusDice.coin())
             val i = held * r / 100
             return PorcusTask(PorcusTask.Kind.interest, PItem("💰", "interest"), held + i, saved = held, target = i,
                 tray = if (i >= 100) all5 else USMoney.coins,
@@ -327,7 +329,7 @@ private class PorcusModel : ArcadeModel(GameID.porcus.rawValue) {
             mood = Mood.happy; sparks += 1
             say = if (task.kind == PorcusTask.Kind.goal)
                 "Oink! ${usMoney(sum)} + ${usMoney(task.saved)} saved = ${usMoney(task.price)} — the ${task.prize.name} is mine!"
-            else listOf("Oink! Exactly right!", "Hooray! Oink-oink!", "Perfect! 💕", "Clink-clink — yes!").random()
+            else listOf("Oink! Exactly right!", "Hooray! Oink-oink!", "Perfect! 💕", "Clink-clink — yes!").dicePick()!!
             if (task.kind != PorcusTask.Kind.interest || shelf.size < 12) shelf = shelf + task.prize.emoji
             Sfx.play(SfxKind.sparkle, 0.6f)
             hit()
@@ -354,7 +356,7 @@ private class PorcusModel : ArcadeModel(GameID.porcus.rawValue) {
         if (left < 0) { shakeOut(); return }
         if (!botGood) {
             val big = task.tray.firstOrNull { it.cents > left }
-            if (Random.nextBoolean() && big != null) feed(big)
+            if (LudusDice.botCoin() && big != null) feed(big)
             else if (left > 1) { feed(usFewest(left - 1, task.tray).firstOrNull() ?: USMoney.penny); if (sum == task.target - 1) pay() }
             else feed(task.tray.max())
             return

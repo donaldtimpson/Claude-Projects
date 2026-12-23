@@ -142,7 +142,7 @@ private final class ComedyModel: ArcadeModel {
                  ramp(0, 1, from: 1.6, to: 2.4),
                  ramp(0, 0.35, from: 3.6, to: 4.4),
                  ramp(0, 0.3, from: 9, to: 10)]
-        var r = Double.random(in: 0..<max(0.0001, w.reduce(0, +)))
+        var r = LudusDice.unit() * max(0.0001, w.reduce(0, +))
         for (i, x) in w.enumerated() { if r < x { return i }; r -= x }
         return 1
     }
@@ -202,31 +202,31 @@ private final class ComedyModel: ArcadeModel {
         // ~62% of the singles from d 7.7 with `tier`) wins no more than its share.
         let spooky = ramp(0, 0.5, from: 5.2, to: 6.4)
         let dreamy = d < 7.7 ? ramp(0, 0.7, from: 6.5, to: 7.7) : ramp(0.7, 0.5, from: 7.7, to: 8.7)
-        let roll = Double.random(in: 0..<(1 + spooky + dreamy))
+        let roll = LudusDice.unit() * (1 + spooky + dreamy)
         if roll >= 1 + spooky { mood = .dreamy }
         else if roll >= 1 { mood = .spooky }
-        else { mood = Bool.random() ? .happy : .sad }
-        if pres != 1 { mood = Bool.random() ? .happy : .sad }          // pairs and cadences: happy vs sad
-        if mood == last && Bool.random() && pres == 1 { mood = moods.randomElement()! }   // fewer long runs
+        else { mood = LudusDice.coin() ? .happy : .sad }
+        if pres != 1 { mood = LudusDice.coin() ? .happy : .sad }          // pairs and cadences: happy vs sad
+        if mood == last && LudusDice.coin() && pres == 1 { mood = moods.dicePick()! }   // fewer long runs
         let names = pres == 1 && chance(1, from: 7.2, to: 8.2)
         var root = Spelled("C")
-        if Double.random(in: 0..<1) < ramp(0, 0.85, from: 2.3, to: 3.6) {
+        if LudusDice.unit() < ramp(0, 0.85, from: 2.3, to: 3.6) {
             let pool = mood.quality == .minor || mood.quality == .diminished || pres != 1 ? ctRootsMinor : ctRoots
-            repeat { root = pool.randomElement()! } while !ctRootOK(root, mood.quality, pres == 1 ? moods : [.happy, .sad], named: names)
+            repeat { root = pool.dicePick()! } while !ctRootOK(root, mood.quality, pres == 1 ? moods : [.happy, .sad], named: names)
         }
         let r = root.pc <= 6 ? 60 + root.pc : 48 + root.pc          // G3 … F♯4
         let q = mood.quality
-        let tune = ctTunes.randomElement()!
+        let tune = ctTunes.dicePick()!
         switch pres {
         case 0, 2:
             // The pair: the same thing twice, major and minor, in a random order.
             let kind: CTKind = pres == 0 ? .block : .melody
-            let first: CTMood = Bool.random() ? .happy : .sad
+            let first: CTMood = LudusDice.coin() ? .happy : .sad
             let second: CTMood = first == .happy ? .sad : .happy
             let a = voice(kind, root: r, first.quality, sev: nil, inversion: 0, close: false, tune: tune, at: 0)
             let split = (a.map { $0.at + $0.dur }.max() ?? 2) + 0.45
             let b = voice(kind, root: r, second.quality, sev: nil, inversion: 0, close: false, tune: tune, at: split)
-            let ask: CTMood = Bool.random() ? .happy : .sad
+            let ask: CTMood = LudusDice.coin() ? .happy : .sad
             return CTItem(mood: ask, root: root, kind: kind, events: a + b, options: [.happy, .sad], names: false, spelled: nil,
                           pair: (first, ask, split))
         case 3:
@@ -238,7 +238,7 @@ private final class ComedyModel: ArcadeModel {
             if kind == .melody && q.rawValue > 1 { kind = .arpeggio }
             let close = chance(0.5, from: 8, to: 10)
             let sev = kind != .melody && chance(0.4, from: 9, to: 10.5) ? ctSeventh(mood) : nil
-            let inv = kind == .block && sev == nil && chance(0.5, from: 8.5, to: 10) ? Int.random(in: 1...2) : 0
+            let inv = kind == .block && sev == nil && chance(0.5, from: 8.5, to: 10) ? LudusDice.int(1...2) : 0
             var it = CTItem(mood: mood, root: root, kind: kind,
                             events: voice(kind, root: r, q, sev: sev, inversion: inv, close: close, tune: tune, at: 0),
                             options: moods, names: names,
@@ -387,7 +387,7 @@ private final class ComedyModel: ArcadeModel {
         guard phase == .playing, heard, !revealed else { return }
         if let ans = item.pairAnswer { chooseSlot(correct ? ans : 1 - ans); return }
         let wrong = item.options.filter { $0 != item.mood }
-        choose(correct || wrong.isEmpty ? item.mood : wrong.randomElement()!)
+        choose(correct || wrong.isEmpty ? item.mood : wrong.botPick()!)
     }
 }
 

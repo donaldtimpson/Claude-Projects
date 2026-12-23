@@ -42,7 +42,7 @@ struct PorcusTask {
 /// A price that NEEDS the newest coin (so each kind teaches its coin).
 private func pPrice(_ lo: Int, _ hi: Int, needs coin: USMoney?) -> Int {
     for _ in 0..<50 {
-        let p = Int.random(in: lo...max(lo, hi))
+        let p = LudusDice.int(lo...max(lo, hi))
         if let c = coin { if p >= c.cents { return p } } else { return p }
     }
     return max(lo, coin?.cents ?? lo)
@@ -50,7 +50,7 @@ private func pPrice(_ lo: Int, _ hi: Int, needs coin: USMoney?) -> Int {
 
 @MainActor
 private func porcusTask(_ m: ArcadeModel) -> PorcusTask {
-    let prize = pPrizes.randomElement()!
+    let prize = pPrizes.dicePick()!
     // Staggered so no two arrive with a new coin: the running total fades between d 3.3 and 5.3
     // (once dimes are known). The coins' value badges stay through bills (6), saving goals (7) and
     // interest (8.5), and only fade once all of those have settled (9.3–10.8).
@@ -80,13 +80,13 @@ private func porcusTask(_ m: ArcadeModel) -> PorcusTask {
                           showValues: values, line: "\(p) cents — with the FEWEST coins!",
                           explain: "Fewest: \(n) coins — " + pExplain(p, USMoney.coins))
     case 5:
-        let p = 5 * Int.random(in: 21...m.rampInt(60, 99, from: 6, to: 8))
+        let p = 5 * LudusDice.int(21...m.rampInt(60, 99, from: 6, to: 8))
         return PorcusTask(kind: .dollars, prize: prize, price: p, target: p, tray: [.penny, .nickel, .dime, .quarter, .one],
                           showTotal: total, showValues: values, line: "The \(prize.name) costs \(usMoney(p)). Feed me exactly that!",
                           explain: pExplain(p, [.penny, .nickel, .dime, .quarter, .one]))
     case 6:
-        let p = 5 * Int.random(in: 12...m.rampInt(30, 80, from: 7, to: 9))
-        let s = 5 * Int.random(in: 2...(p / 5 - 3))
+        let p = 5 * LudusDice.int(12...m.rampInt(30, 80, from: 7, to: 9))
+        let s = 5 * LudusDice.int(2...(p / 5 - 3))
         let need = p - s
         return PorcusTask(kind: .goal, prize: prize, price: p, saved: s, target: need,
                           tray: need >= 100 ? [.penny, .nickel, .dime, .quarter, .one] : USMoney.coins,
@@ -96,10 +96,10 @@ private func porcusTask(_ m: ArcadeModel) -> PorcusTask {
     default:
         // Interest: whole-cent answers only.
         let rates = [10] + (m.d > 9 ? [5, 20, 25, 50] : m.d > 8.8 ? [20, 50] : [])
-        let r = rates.randomElement()!
+        let r = rates.dicePick()!
         let step = r == 10 ? 10 : r == 5 ? 20 : r == 20 ? 5 : r == 25 ? 4 : 2
         var held = 0
-        repeat { held = step * Int.random(in: max(1, 100 / step)...(1000 / step)) } while held % 100 != 0 && Bool.random()
+        repeat { held = step * LudusDice.int(max(1, 100 / step)...(1000 / step)) } while held % 100 != 0 && LudusDice.coin()
         let i = held * r / 100
         return PorcusTask(kind: .interest, prize: PItem(emoji: "💰", name: "interest"), price: held + i, saved: held, target: i,
                           tray: i >= 100 ? [.penny, .nickel, .dime, .quarter, .one] : USMoney.coins,
@@ -232,7 +232,7 @@ private final class PorcusModel: ArcadeModel {
             mood = .happy; sparks += 1
             say = task.kind == .goal
                 ? "Oink! \(usMoney(sum)) + \(usMoney(task.saved)) saved = \(usMoney(task.price)) — the \(task.prize.name) is mine!"
-                : ["Oink! Exactly right!", "Hooray! Oink-oink!", "Perfect! 💕", "Clink-clink — yes!"].randomElement()!
+                : ["Oink! Exactly right!", "Hooray! Oink-oink!", "Perfect! 💕", "Clink-clink — yes!"].dicePick()!
             if task.kind != .interest || shelf.count < 12 { shelf.append(task.prize.emoji) }
             Sfx.play(.sparkle, volume: 0.6)
             hit()
@@ -258,7 +258,7 @@ private final class PorcusModel: ArcadeModel {
         // Over (while take-back is still being taught): tap Porcus to get a coin back, as a child would.
         if left < 0 { shakeOut(); return }
         if !botGood {
-            if Bool.random(), let big = task.tray.first(where: { $0.cents > left }) { feed(big) }
+            if LudusDice.botCoin(), let big = task.tray.first(where: { $0.cents > left }) { feed(big) }
             else if left > 1 { feed(usFewest(left - 1, from: task.tray).first ?? .penny); if sum == task.target - 1 { pay() } }
             else { feed(task.tray.max()!) }
             return

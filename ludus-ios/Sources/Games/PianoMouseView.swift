@@ -109,57 +109,57 @@ private final class PianoMouseModel: ArcadeModel {
         func one(_ t: PMTask, _ a: Set<Int>, _ k: ClosedRange<Int>? = nil) -> PMQuestion { PMQuestion(task: t, keys: k ?? keys, answers: a) }
         switch kind {
         case 0:
-            let k = chance(0.3, from: 1.6, to: 3) ? blacks.randomElement()! : whites.randomElement()!
+            let k = chance(0.3, from: 1.6, to: 3) ? blacks.dicePick()! : whites.dicePick()!
             return one(.glow(k), [k])
         case 1:
-            if Bool.random() {
-                let black = Bool.random()
+            if LudusDice.coin() {
+                let black = LudusDice.coin()
                 return one(.color(black: black), Set(all.filter { isBlackKey($0) == black }))
             }
-            let high = Bool.random()
+            let high = LudusDice.coin()
             return one(.end(high: high), [high ? keys.upperBound : keys.lowerBound])
         case 2:
             // Two glowing white keys, far apart at first (a 6th+), a step apart by ~4.5.
             let minGap = rampInt(5, 1, from: 2.2, to: 4.5)
             let ws = Array(whites.prefix(8))
             var a = 0, b = 0
-            repeat { a = Int.random(in: 0..<ws.count); b = Int.random(in: 0..<ws.count) } while abs(a - b) < minGap || abs(a - b) > max(minGap + 2, 3) || abs(ws[a] - ws[b]) < 2   // never a half step (E–F, B–C)
+            repeat { a = LudusDice.below(ws.count); b = LudusDice.below(ws.count) } while abs(a - b) < minGap || abs(a - b) > max(minGap + 2, 3) || abs(ws[a] - ws[b]) < 2   // never a half step (E–F, B–C)
             let c = [ws[a], ws[b]].sorted()
-            let t = c.randomElement()!
+            let t = c.dicePick()!
             return one(.ear(target: t, candidates: c, ref: nil), [t])
         case 3, 4:
             let easy = kind == 3
-            let s = easy ? Spelled([0, 0, 1, 2, 3].randomElement()!) : Spelled(Int.random(in: 0..<7))
-            let hint = Double.random(in: 0..<1) < ramp(1, 0, from: 3.5, to: 5)    // review at the top goes bare
+            let s = easy ? Spelled([0, 0, 1, 2, 3].dicePick()!) : Spelled(LudusDice.below(7))
+            let hint = LudusDice.unit() < ramp(1, 0, from: 3.5, to: 5)    // review at the top goes bare
             return one(.name(s, hint: hint), Set(all.filter { pitchClass($0) == s.pc }))
         case 5:
             // A group: 3–4 neighbouring white keys, or (later) the 2 or 3 black keys of a group.
             let blackGroup = chance(0.35, from: 5.5, to: 7)
             var c: [Int]
             if blackGroup {
-                c = Bool.random() ? [61, 63] : [66, 68, 70]
+                c = LudusDice.coin() ? [61, 63] : [66, 68, 70]
             } else {
                 let n = rampInt(3, 4, from: 4, to: 5.5)
-                let i = Int.random(in: 0...(min(whites.count, 8) - n))
+                let i = LudusDice.int(0...(min(whites.count, 8) - n))
                 c = Array(whites[i..<(i + n)])
             }
-            let t = c.randomElement()!
+            let t = c.dicePick()!
             return one(.ear(target: t, candidates: c, ref: nil), [t])
         case 6:
-            let (sh, fl) = blackKeyNames([1, 3, 6, 8, 10].randomElement()!)
-            let s = Bool.random() ? sh : fl
+            let (sh, fl) = blackKeyNames([1, 3, 6, 8, 10].dicePick()!)
+            let s = LudusDice.coin() ? sh : fl
             return one(.name(s, hint: false), Set(all.filter { pitchClass($0) == s.pc }))
         case 7, 12:
             let bass = kind == 12
             let lo = bass ? -7 : 0
             let hi = bass ? 0 : rampInt(4, 11, from: 5.8, to: 7.8)
-            let step = Int.random(in: lo...hi)
+            let step = LudusDice.int(lo...hi)
             let k: ClosedRange<Int> = bass ? 48...64 : keys
             var acc = 0
             if chance(0.45, from: 8, to: 10) {
                 let letter = pmLetter(step)
                 let sharpOK = [0, 1, 3, 4, 5].contains(letter), flatOK = [1, 2, 4, 5, 6].contains(letter)
-                acc = sharpOK && (!flatOK || Bool.random()) ? 1 : (flatOK ? -1 : 0)
+                acc = sharpOK && (!flatOK || LudusDice.coin()) ? 1 : (flatOK ? -1 : 0)
                 if !k.contains(pmStaffMidi(step, acc)) { acc = 0 }
             }
             return one(.staff(step: step, note: Spelled(pmLetter(step), acc), bass: bass), [pmStaffMidi(step, acc)], k)
@@ -167,27 +167,27 @@ private final class PianoMouseModel: ArcadeModel {
             // Anywhere, against a reference: C4 played (and lit) first, then a note up to C5 — the
             // keyboard shrinks to just that octave, so every key on it is a fair answer.
             let pool = chance(0.3, from: 7.5, to: 9.5) ? Array(61...72) : [62, 64, 65, 67, 69, 71, 72]
-            let t = pool.randomElement()!
+            let t = pool.dicePick()!
             return one(.ear(target: t, candidates: [], ref: 60), [t], 60...72)
         case 10:
             // A tune by ear: a song's first phrase, or a made-up stepwise one, from its lit first key.
-            if Bool.random(), let s = folkSongs.filter({ Set($0.phrases[0].map(\.midi)).count >= 2 }).randomElement() {
+            if LudusDice.coin(), let s = folkSongs.filter({ Set($0.phrases[0].map(\.midi)).count >= 2 }).dicePick() {
                 let notes = s.phrases[0].map(\.midi)
                 return one(.tune(notes: notes, beats: s.phrases[0].map(\.beats), song: s.name), [notes[0]])
             }
             let n = rampInt(3, 5, from: 7.8, to: 9.5)
             let ws = Array(whites.prefix(8))
-            var i = Int.random(in: 0..<ws.count), notes = [ws[i]]
+            var i = LudusDice.below(ws.count), notes = [ws[i]]
             while notes.count < n {
-                i = max(0, min(ws.count - 1, i + [-2, -1, 1, 1, 2].randomElement()!))
+                i = max(0, min(ws.count - 1, i + [-2, -1, 1, 1, 2].dicePick()!))
                 notes.append(ws[i])
             }
             if Set(notes).count == 1 { notes[n - 1] = ws[i == 0 ? 1 : i - 1] }
             return one(.tune(notes: notes, beats: notes.map { _ in 1 }, song: nil), [notes[0]])
         default:
             let down = kind == 11
-            let n = Int.random(in: 2...rampInt(4, 8, from: 7, to: 9))
-            let i = down ? Int.random(in: (n - 1)..<whites.count) : Int.random(in: 0...(whites.count - n))
+            let n = LudusDice.int(2...rampInt(4, 8, from: 7, to: 9))
+            let i = down ? LudusDice.int((n - 1)..<whites.count) : LudusDice.int(0...(whites.count - n))
             let from = whites[i], to = whites[down ? i - (n - 1) : i + (n - 1)]
             return one(.interval(from: from, steps: n, down: down), [to])
         }
@@ -198,7 +198,7 @@ private final class PianoMouseModel: ArcadeModel {
         var tries = 0
         repeat {
             let w = weights()
-            var r = Double.random(in: 0..<max(0.0001, w.reduce(0, +))), kind = 3
+            var r = LudusDice.unit() * max(0.0001, w.reduce(0, +)), kind = 3
             for (i, x) in w.enumerated() { if r < x { kind = i; break }; r -= x }
             #if DEBUG
             if let k = ProcessInfo.processInfo.environment["LUDUS_PM_KIND"].flatMap(Int.init), avoid != nil { kind = k }   // screenshots
@@ -421,14 +421,14 @@ private final class PianoMouseModel: ArcadeModel {
             botFor = token
             var n = 1
             if case .tune(let notes, _, _) = q.task { n = notes.count }
-            botSlipAt = correct ? nil : Int.random(in: 0..<n)
+            botSlipAt = correct ? nil : LudusDice.botInt(0..<n)
         }
         var right = Array(q.answers)
         var good = botSlipAt == nil
         if case .tune(let notes, _, _) = q.task { right = [notes[tunePos]]; good = botSlipAt != tunePos }
         var wrong = q.keys.filter { !right.contains($0) && (q.task.isTune || !q.answers.contains($0)) }
         if case .ear(_, let cands, _) = q.task, cands.count > 1 { wrong = cands.filter { !right.contains($0) } }
-        if let k = (good || wrong.isEmpty ? right : wrong).randomElement() { press(k) }
+        if let k = (good || wrong.isEmpty ? right : wrong).botPick() { press(k) }
     }
 }
 
