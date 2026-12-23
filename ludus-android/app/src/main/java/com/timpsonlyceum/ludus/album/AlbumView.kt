@@ -387,7 +387,9 @@ private fun PageTile(book: AlbumBook, page: AlbumPage) {
     Box(
         Modifier.fillMaxWidth()
             .semantics(mergeDescendants = true) { contentDescription = "${page.title}: $gilded gold cards, ${owned - gilded} gray, of $n" }
-            .dropShadow(RoundedCornerShape(12.dp), Color.Black.opacity(0.3f), 5.dp, y = 3.dp),
+            .dropShadow(RoundedCornerShape(12.dp), Color.Black.opacity(0.3f), 5.dp, y = 3.dp)
+            // iOS clips the whole tile (room, parchment, seal) to its rounded card
+            .clip(RoundedCornerShape(12.dp)),
     ) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))) {
             // the room drawn full-width (its own 400 × 450 shape), cropped to the furnished lower part
@@ -410,11 +412,13 @@ private fun PageTile(book: AlbumBook, page: AlbumPage) {
         }
         // the world's seal from the map, riding on the seam between room and parchment
         page.place?.key?.let { key ->
-            Shadowed(Color.Black.opacity(0.35f), 2f, y = 1f, modifier = Modifier.offset(x = (9 + 2).dp, y = (150 + 7 - 18).dp)) {
+            Shadowed(Color.Black.opacity(0.35f), 2f, y = 1f, modifier = Modifier.offset(x = 2.dp, y = (150 - 18).dp)) {
                 LudusImage("Seal$key", Modifier.size(42.dp), contentScale = ContentScale.Fit)
             }
         }
-        Box(Modifier.matchParentSizeCompat().drawBehind {
+        // the gold rim on the tile's own size (the old parent-size helper measured 0 high in the
+        // grid, so the rim was a single line across the top)
+        Box(Modifier.matchParentSize().drawBehind {
             val sw = (if (complete) 2.5f else 1.5f).dp.toPx()
             drawRoundRect(Fr.gold.opacity(if (complete) 1f else 0.6f), Offset(sw / 2, sw / 2), Size(size.width - sw, size.height - sw),
                 CornerRadius(12.dp.toPx() - sw / 2), style = Stroke(sw))
@@ -427,13 +431,6 @@ private fun PageTile(book: AlbumBook, page: AlbumPage) {
         }
     }
 }
-
-/** `.overlay` sized to the parent Box. */
-@Composable
-private fun Modifier.matchParentSizeCompat(): Modifier = this.then(Modifier.layout { m, c ->
-    val p = m.measure(Constraints.fixed(c.maxWidth, if (c.hasBoundedHeight) c.maxHeight else c.minHeight))
-    layout(p.width, p.height) { p.place(0, 0) }
-})
 
 /** A page's progress as a picture: one tiny card per slot — gold, silver (bought, still to answer) or
  *  an empty outline — in two rows of twelve. */
