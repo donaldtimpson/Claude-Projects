@@ -28,14 +28,21 @@ fun noOrphan(s: String): String {
     return t.substring(0, i) + " " + t.substring(i + 1)
 }
 
-/** True when a two-line layout of [text] leaves one word alone on its second line. */
-internal fun lonelyLastWord(text: String, r: TextLayoutResult): Boolean =
-    r.lineCount == 2 && !r.hasVisualOverflow &&
-        ' ' !in text.substring(r.getLineStart(1).coerceAtMost(text.length)).trim()
+/**
+ * True when a two-line layout of [text] leaves one short word alone on its second line.
+ * iOS pushes a short last word's neighbour down ("columns", "direction", "question.")
+ * but leaves a long one alone ("underscores." stays by itself), so only words of up
+ * to nine letters count.
+ */
+internal fun lonelyLastWord(text: String, r: TextLayoutResult): Boolean {
+    if (r.lineCount != 2 || r.hasVisualOverflow) return false
+    val last = text.substring(r.getLineStart(1).coerceAtMost(text.length)).trim()
+    return last.isNotEmpty() && ' ' !in last && last.count { it.isLetterOrDigit() } <= 9
+}
 
 /**
  * The app's Text: Material's, wrapping like iOS. When a text runs to exactly two
- * lines, iOS never leaves one word alone on the second; its standard line breaking
+ * lines, iOS doesn't leave one short word alone on the second; its standard line breaking
  * pushes the word before it down too ("…every one of / its columns", where Android
  * set "…every one of its / columns"). Three lines or more are left as they fall, on
  * iOS as here. So a two-line text with a lone last word is set again with its last
