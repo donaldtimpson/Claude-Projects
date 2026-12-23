@@ -409,6 +409,10 @@ private final class DigModel: ArcadeModel {
         if let j = pitBeside { sub = "Found in a pit, down by \(layers[j].finds[0].the)!" }
         else if d < 3 { sub = "Older or newer? Deeper is older." }
         else { sub = layers.count == 1 ? "Above it, or below?" : "Where does it go?" }
+        #if DEBUG
+        // With LUDUS_DIG_TRAP set, log the pit find as it comes up (the capture scripts wait for it).
+        if pitBeside != nil, ProcessInfo.processInfo.environment["LUDUS_DIG_TRAP"] != nil { print("[Dig] pit: \(f.name)"); fflush(stdout) }
+        #endif
         let round = roundNo
         LibraryVoice.say(d < 3 ? "\(f.name). Older, or newer?" : f.name) { [weak self] in
             if self?.roundNo == round { self?.namedFor = round }

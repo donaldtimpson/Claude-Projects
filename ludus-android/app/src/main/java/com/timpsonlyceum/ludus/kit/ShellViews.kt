@@ -643,6 +643,8 @@ fun ArcadeIntroView(
                     HelpButton(onClick = onHelp)
                 }
                 Spacer(Modifier.weight(1f))
+                // The card's stacked lines on iOS's line box (as the game-over card): ~4 % taller otherwise.
+                androidx.compose.runtime.CompositionLocalProvider(com.timpsonlyceum.ludus.core.LocalIosLineBox provides true) {
                 Column(
                     Modifier
                         .padding(horizontal = 18.dp)
@@ -661,6 +663,7 @@ fun ArcadeIntroView(
                             }
                         }
                     }
+                }
                 }
                 Spacer(Modifier.weight(1f))
             }
@@ -833,6 +836,8 @@ fun LaurelMoment(spec: GameSpec, medal: Medal, goal: GameGoal, maxWidth: Float, 
         ShellVoice.say(spoken)
     }
     val readyA by animateFloatAsState(if (ready) 1f else 0.35f, easeOut(0.35), label = "ready")
+    // The card's stacked lines on iOS's line box (as the game-over card): ~3 % taller otherwise.
+    androidx.compose.runtime.CompositionLocalProvider(com.timpsonlyceum.ludus.core.LocalIosLineBox provides true) {
     Box(Modifier.fillMaxSize().bleedFill(Color.Black.opacity(0.45f)), contentAlignment = Alignment.Center) {
         LeafFall(medal.hex)
         Column(
@@ -870,6 +875,7 @@ fun LaurelMoment(spec: GameSpec, medal: Medal, goal: GameGoal, maxWidth: Float, 
             PlayDisc(Modifier.padding(top = 6.dp).graphicsLayer { alpha = readyA }.testTag("laurel.continue"),
                 size = 72f, label = "Keep going", enabled = ready, onClick = onContinue)
         }
+    }
     }
 }
 
@@ -1039,6 +1045,9 @@ fun ArcadeOverView(
         }
     }
 
+    // Every line of the card (and the economy's goal row inside it) on iOS's line box: the stacked
+    // text otherwise stands ~0.17 em taller per block and the card ran ~3 % taller than on iOS.
+    androidx.compose.runtime.CompositionLocalProvider(com.timpsonlyceum.ludus.core.LocalIosLineBox provides true) {
     Box(Modifier.fillMaxSize().bleedFill(Color.Black.opacity(0.42f)), contentAlignment = Alignment.Center) {
         if (result.freshMedal) LeafFall(result.medalAfter.hex)
         Column(
@@ -1081,6 +1090,7 @@ fun ArcadeOverView(
                 OverButton("building.columns.fill", "Back", false, Modifier.testTag("over.back"), onClose)
             }
         }
+    }
     }
 }
 

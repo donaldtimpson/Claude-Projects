@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.LastBaseline
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
@@ -77,25 +78,27 @@ fun LuText(
     }
     val st = style.copy(color = if (color.isSpecified) color else style.color, textAlign = align).iosLineBreak()
     val text = iosBreaks(text)
+    val iosBox = LocalIosLineBox.current
     if (minimumScaleFactor >= 1f && maxLines <= 1) {
         // SwiftUI truncates the tail ("…") when a line doesn't fit; it never clips mid-glyph.
-        BasicText(text = iosGlyphs(text, st), modifier = modifier, style = st, maxLines = maxLines, overflow = TextOverflow.Ellipsis, softWrap = false)
+        BasicText(text = iosGlyphs(text, st), modifier = if (iosBox) modifier.iosLineBox(st) else modifier, style = st,
+            maxLines = maxLines, overflow = TextOverflow.Ellipsis, softWrap = false)
         return
     }
     val measurer = rememberTextMeasurer(cacheSize = 8)
     // Written in measure, read in draw: a new layout (new text, same size) must redraw.
-    // [0] = the layout, [1] = its x offset in the node (px), as a Float.
-    val holder = remember { androidx.compose.runtime.mutableStateOf<Pair<TextLayoutResult, Float>?>(null, androidx.compose.runtime.structuralEqualityPolicy()) }
+    // [0] = the layout, [1] = its offset in the node (px).
+    val holder = remember { androidx.compose.runtime.mutableStateOf<Pair<TextLayoutResult, Offset>?>(null, androidx.compose.runtime.structuralEqualityPolicy()) }
     Layout(
         content = {},
         modifier = modifier
             .semantics { this.text = AnnotatedString(text.replace("\u200B", "").replace('\u00A0', ' ')) }
             .drawWithContent {
-                holder.value?.let { (r, dx) ->
-                    if (dx != 0f) {
-                        drawContext.transform.translate(dx, 0f)
+                holder.value?.let { (r, o) ->
+                    if (o != Offset.Zero) {
+                        drawContext.transform.translate(o.x, o.y)
                         drawText(r)
-                        drawContext.transform.translate(-dx, 0f)
+                        drawContext.transform.translate(-o.x, -o.y)
                     } else drawText(r)
                 }
             },
@@ -103,7 +106,7 @@ fun LuText(
         // iOS's fonts set this text wider or narrower than its Android stand-in (SF Rounded's tracking
         // grows with small sizes, Nunito is wider at large ones): break lines and decide shrinking on
         // the width iOS would have — a box `ratio` narrower — then draw those lines in the real box.
-        val ratio = if (c.hasBoundedWidth) iosWidthRatio(st) else 1f
+        val ratio = if (c.hasBoundedWidth && c.maxWidth > 0) iosWidthRatio(st) else 1f   // a 0-wide box (mid-animation) made comp 0 and the line height NaN: a crash
         val modelW = if (ratio == 1f) c.maxWidth else (c.maxWidth / ratio).toInt().coerceAtLeast(1)
         // `lk`: the scale iOS itself would set (minimumScaleFactor). SwiftUI shrinks the whole text, its
         // line box included — so a title squeezed by the height it's given (a NO stall) fits at the
@@ -192,7 +195,7 @@ fun LuText(
             val natural = measurer.measure(iosGlyphs(forced, st), scaled(k), softWrap = false)
             var widest = 0f
             for (i in 0 until natural.lineCount) widest = maxOf(widest, natural.getLineRight(i) - natural.getLineLeft(i))
-            if (widest > c.maxWidth) { comp = c.maxWidth / widest * 0.998f; k *= comp }
+            if (widest > c.maxWidth && c.maxWidth > 0) { comp = c.maxWidth / widest * 0.998f; k *= comp }
             r = measure(k, t = forced, cons = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight), lk = k / comp)
         } else if (ratio != 1f) {
             r = measure(k, cons = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight))
@@ -200,7 +203,15 @@ fun LuText(
         // Still too big at the smallest scale: SwiftUI truncates the tail with "…" (never a clip).
         if (overflows(r)) r = measure(k, TextOverflow.Ellipsis, cons = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight), lk = k / comp)
         var w = ceil(r.size.width.toFloat()).toInt().coerceIn(c.minWidth, c.maxWidth)
-        val h = ceil(r.size.height.toFloat()).toInt().coerceIn(c.minHeight, c.maxHeight)
+        var h = ceil(r.size.height.toFloat()).toInt().coerceIn(c.minHeight, c.maxHeight)
+        // iOS's line box (see [LocalIosLineBox]): the first line's top and the last line's bottom
+        // keep the font's own ascent / descent here — trim them to the style's line height.
+        var dy = 0f
+        if (iosBox) {
+            val lh = lineHeightPx(r.layoutInput.style, this)
+            val excess = if (lh > 0f) r.size.height - r.lineCount * lh else 0f
+            if (excess > 0.5f) { dy = -excess / 2f; h = ceil(r.size.height - excess).toInt().coerceIn(c.minHeight, c.maxHeight) }
+        }
         var dx = 0f
         if (maxLines > 1 && c.hasBoundedWidth) {
             // A wrapped SwiftUI Text is as wide as its longest line (Compose's paragraph is the full
@@ -227,10 +238,41 @@ fun LuText(
                 if (want > w) { dx += (want - w) / 2f; w = want }
             }
         }
-        val v = r to dx
+        val v = r to Offset(dx, dy)
         if (Snapshot.withoutReadObservation { holder.value } != v) holder.value = v
         // Report the baselines, as BasicText does, so `Modifier.alignByBaseline()` works on wrapping/shrinking text.
-        layout(w, h, mapOf(FirstBaseline to r.firstBaseline.roundToInt(), LastBaseline to r.lastBaseline.roundToInt())) {}
+        layout(w, h, mapOf(FirstBaseline to (r.firstBaseline + dy).roundToInt(), LastBaseline to (r.lastBaseline + dy).roundToInt())) {}
+    }
+}
+
+/**
+ * SwiftUI sets a line of text in its font's line box (SF / New York ≈ 1.2 em) — the style's
+ * `lineHeight` here. Compose (API 35 measured) honours a line height smaller than the font's own
+ * only BETWEEN lines: the first line's top and the last line's bottom keep the font's ascent and
+ * descent, so a text block stands ~0.17 em taller than on iOS (Nunito 1.36 em, Source Serif 1.37).
+ * Inside a provider of `true`, LuText trims that excess (half above, half below, as the centred line
+ * box does) so the block is lines × lineHeight tall, as on iOS. Measured, not assumed: where the
+ * platform already honours the line height, nothing changes.
+ */
+val LocalIosLineBox = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+private fun lineHeightPx(st: TextStyle, d: androidx.compose.ui.unit.Density): Float = with(d) {
+    when {
+        st.lineHeight.isSp -> st.lineHeight.toPx()
+        st.lineHeight.isEm && st.fontSize.isSp -> st.lineHeight.value * st.fontSize.toPx()
+        else -> 0f
+    }
+}
+
+/** A single-line BasicText on iOS's line box (see [LocalIosLineBox]). */
+private fun Modifier.iosLineBox(st: TextStyle): Modifier = this.layout { m, c ->
+    val p = m.measure(c.copy(minHeight = 0))
+    val lh = lineHeightPx(st, this)
+    val excess = if (lh > 0f) p.height - lh else 0f
+    if (excess <= 0.5f) layout(p.width, p.height) { p.place(0, 0) }
+    else {
+        val h = ceil(p.height - excess).toInt().coerceIn(c.minHeight, c.maxHeight)
+        layout(p.width, h) { p.place(0, -(excess / 2f).roundToInt()) }
     }
 }
 

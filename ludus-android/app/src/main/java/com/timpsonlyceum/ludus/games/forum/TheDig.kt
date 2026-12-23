@@ -196,6 +196,8 @@ private class DigModel : ArcadeModel(GameID.dig.rawValue) {
         sub = if (j != null) "Found in a pit, down by ${layers[j].finds[0].the}!"
         else if (d < 3) "Older or newer? Deeper is older."
         else if (layers.size == 1) "Above it, or below?" else "Where does it go?"
+        // With LUDUS_DIG_TRAP set, log the pit find as it comes up (the capture scripts wait for it).
+        if (j != null && LudusDebug.has("LUDUS_DIG_TRAP")) LudusDebug.log("[Dig] pit: ${f.name}")
         val round = roundNo
         LibraryVoice.say(if (d < 3) "${f.name}. Older, or newer?" else f.name) {
             if (roundNo == round) namedFor = round
