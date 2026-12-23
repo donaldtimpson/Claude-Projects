@@ -45,15 +45,15 @@ private let mPlainShapes = [0, 1, 3, 5]        // never turned (a star stays upr
 private let mTurnShapes = [2, 4, 7]            // lopsided: turning — and mirroring — shows
 
 private func mRandom(_ shapes: [Int] = mPlainShapes) -> MTile {
-    MTile(shape: shapes.randomElement()!, colour: Int.random(in: 0..<mColours.count))
+    MTile(shape: shapes.dicePick()!, colour: LudusDice.int(0..<mColours.count))
 }
 
 /// A lopsided tile in a random pose (a triangle only on its side, so a mirror moves it).
 private func mLopsided(colour: Int? = nil) -> MTile {
-    let s = mTurnShapes.randomElement()!
-    var t = MTile(shape: s, colour: colour ?? Int.random(in: 0..<mColours.count))
-    t.rot = s == 2 ? [1, 3].randomElement()! : Int.random(in: 0..<4)
-    if s == 7 { t.flip = Bool.random() }
+    let s = mTurnShapes.dicePick()!
+    var t = MTile(shape: s, colour: colour ?? LudusDice.int(0..<mColours.count))
+    t.rot = s == 2 ? [1, 3].dicePick()! : LudusDice.int(0..<4)
+    if s == 7 { t.flip = LudusDice.coin() }
     return t
 }
 
@@ -262,8 +262,8 @@ private func mCheck(_ p: MPuzzle) -> Bool {
 
 /// Distinct tiles (by colour, and by shape when `shapes` is true).
 private func mDistinct(_ n: Int, shapes: Bool) -> [MTile] {
-    let cs = Array(0..<mColours.count).shuffled()
-    let ss = mPlainShapes.shuffled()
+    let cs = Array(0..<mColours.count).diceShuffled()
+    let ss = mPlainShapes.diceShuffled()
     let one = ss[0]
     return (0..<n).map { i in MTile(shape: shapes ? ss[i % ss.count] : one, colour: cs[i % cs.count]) }
 }
@@ -272,23 +272,23 @@ private func mDistinct(_ n: Int, shapes: Bool) -> [MTile] {
 private func mNumbers(_ band: Int) -> [Int] {
     switch band {
     case 0:
-        let s = Int.random(in: 1...4)
+        let s = LudusDice.int(1...4)
         return (0..<6).map { s + $0 }
     case 1:
-        switch Int.random(in: 0..<5) {
-        case 0: let k = [2, 5, 10].randomElement()!; return (0..<6).map { k * ($0 + 1) }
-        case 1: let s = [10, 12, 15].randomElement()!; return (0..<6).map { s - $0 }
-        case 2: let s = [1, 3].randomElement()!; return (0..<5).map { s << $0 }
-        case 3: let s = [48, 80, 64].randomElement()!; return (0..<5).map { s >> $0 }
-        default: let k = 3, s = Int.random(in: 1...3); return (0..<6).map { s + k * $0 }
+        switch LudusDice.int(0..<5) {
+        case 0: let k = [2, 5, 10].dicePick()!; return (0..<6).map { k * ($0 + 1) }
+        case 1: let s = [10, 12, 15].dicePick()!; return (0..<6).map { s - $0 }
+        case 2: let s = [1, 3].dicePick()!; return (0..<5).map { s << $0 }
+        case 3: let s = [48, 80, 64].dicePick()!; return (0..<5).map { s >> $0 }
+        default: let k = 3, s = LudusDice.int(1...3); return (0..<6).map { s + k * $0 }
         }
     default:
-        switch Int.random(in: 0..<5) {
+        switch LudusDice.int(0..<5) {
         case 0: return (1...6).map { $0 * $0 }
         case 1: return (1...6).map { $0 * ($0 + 1) / 2 }
         case 2: return [1, 2, 3, 5, 8, 13]
         case 3: return [1, 3, 9, 27, 81]
-        default: let s = Int.random(in: 1...3); return [0, 1, 3, 6, 10, 15].map { s + $0 }
+        default: let s = LudusDice.int(1...3); return [0, 1, 3, 6, 10, 15].map { s + $0 }
         }
     }
 }
@@ -300,7 +300,7 @@ private func mMake(_ m: ArcadeModel) -> MPuzzle {
         // Two gaps at the top (grids, Latin squares and mirrors), from 8.4 up to half by 10.
         if p.gaps.count == 1 && p.rows > 1 && m.chance(0.5, from: 8.4, to: 10) {
             let first = p.gaps[0]
-            let others = (0..<p.tiles.count).filter { $0 != first }.shuffled()
+            let others = (0..<p.tiles.count).filter { $0 != first }.diceShuffled()
             for g in others.prefix(8) {
                 var q = p
                 q.gaps = [first, g].sorted()
@@ -317,12 +317,12 @@ private func mMake(_ m: ArcadeModel) -> MPuzzle {
 @MainActor
 private func mMakeOne(_ m: ArcadeModel) -> MPuzzle {
     func gapIn(_ n: Int, minIdx: Int) -> Int {
-        m.chance(1, from: 2, to: 5) ? Int.random(in: minIdx..<n) : n - 1
+        m.chance(1, from: 2, to: 5) ? LudusDice.int(minIdx..<n) : n - 1
     }
     let hint = !m.chance(1, from: 5.6, to: 7)
     func numerals(_ vals: [Int], minIdx: Int) -> MPuzzle? {
         guard vals.allSatisfy({ mRoman($0).count <= 6 }) else { return nil }
-        let c = Int.random(in: 0..<mColours.count)
+        let c = LudusDice.int(0..<mColours.count)
         let tiles = vals.map { MTile(shape: 8, colour: c, pips: $0) }
         return MPuzzle(rows: 1, cols: tiles.count, tiles: tiles, gaps: [gapIn(tiles.count, minIdx: minIdx)], hint: hint)
     }
@@ -332,17 +332,17 @@ private func mMakeOne(_ m: ArcadeModel) -> MPuzzle {
         let n = 6
         return MPuzzle(rows: 1, cols: n, tiles: (0..<n).map { u[$0 % 2] }, gaps: [gapIn(n, minIdx: 2)])
     case 1:   // units of three
-        let t = mDistinct(3, shapes: Bool.random())
+        let t = mDistinct(3, shapes: LudusDice.coin())
         let units = [[t[0], t[1], t[2]], [t[0], t[0], t[1]], [t[0], t[1], t[1]]]
-        let u = units.randomElement()!
+        let u = units.dicePick()!
         let n = m.rampInt(6, 8, from: 2.2, to: 5)
         return MPuzzle(rows: 1, cols: n, tiles: (0..<n).map { u[$0 % 3] }, gaps: [gapIn(n, minIdx: 3)])
     case 2:   // growing dots, or a turning tile
-        let c = Int.random(in: 0..<mColours.count)
-        if Bool.random() {
+        let c = LudusDice.int(0..<mColours.count)
+        if LudusDice.coin() {
             let down = m.chance(0.5, from: 3.4, to: 6)
             let n = 5
-            let start = down ? 6 : Int.random(in: 1...2)
+            let start = down ? 6 : LudusDice.int(1...2)
             let tiles = (0..<n).map { MTile(shape: 6, colour: c, pips: down ? start - $0 : start + $0) }
             return MPuzzle(rows: 1, cols: n, tiles: tiles, gaps: [gapIn(n, minIdx: 2)])
         } else {
@@ -358,53 +358,53 @@ private func mMakeOne(_ m: ArcadeModel) -> MPuzzle {
             ?? MPuzzle(rows: 1, cols: 5, tiles: (1...5).map { MTile(shape: 8, colour: 1, pips: $0) }, gaps: [4], hint: hint)
     case 4:   // two rules at once: shape period 2, colour period 3 (or turning + two colours)
         let n = 8
-        if Bool.random() {
-            let ss = Array(mPlainShapes.shuffled().prefix(2)), cs = Array(Array(0..<mColours.count).shuffled().prefix(3))
+        if LudusDice.coin() {
+            let ss = Array(mPlainShapes.diceShuffled().prefix(2)), cs = Array(Array(0..<mColours.count).diceShuffled().prefix(3))
             let tiles = (0..<n).map { MTile(shape: ss[$0 % 2], colour: cs[$0 % 3]) }
-            return MPuzzle(rows: 1, cols: n, tiles: tiles, gaps: [Int.random(in: 6..<n)])
+            return MPuzzle(rows: 1, cols: n, tiles: tiles, gaps: [LudusDice.int(6..<n)])
         } else {
-            let cs = Array(Array(0..<mColours.count).shuffled().prefix(2))
+            let cs = Array(Array(0..<mColours.count).diceShuffled().prefix(2))
             var base = mLopsided()
             if base.shape == 2 { base.rot = 0 }
             let tiles = (0..<n).map { i -> MTile in
                 var t = base; t.colour = cs[i % 2]; t.rot = (base.rot + i) % 4; return t
             }
-            return MPuzzle(rows: 1, cols: n, tiles: tiles, gaps: [Int.random(in: 4..<n)])
+            return MPuzzle(rows: 1, cols: n, tiles: tiles, gaps: [LudusDice.int(4..<n)])
         }
     case 5:   // 3 × 3: one rule across, one rule down
         let rows = 3, cols = 3
-        let cs = Array(Array(0..<mColours.count).shuffled().prefix(3))
+        let cs = Array(Array(0..<mColours.count).diceShuffled().prefix(3))
         var tiles: [MTile]
-        switch Int.random(in: 0..<3) {
+        switch LudusDice.int(0..<3) {
         case 0:   // shape by row, colour by column
-            let ss = Array(mPlainShapes.shuffled().prefix(rows))
+            let ss = Array(mPlainShapes.diceShuffled().prefix(rows))
             tiles = (0..<9).map { MTile(shape: ss[$0 / cols], colour: cs[$0 % cols]) }
         case 1:   // turns a quarter each step across; colour changes down
             var base = mLopsided()
             if base.shape == 2 { base.rot = 0 }
-            let step = Bool.random() ? 1 : 3
+            let step = LudusDice.coin() ? 1 : 3
             tiles = (0..<9).map { i -> MTile in
                 var t = base; t.colour = cs[i / cols]; t.rot = (base.rot + step * (i % cols)) % 4; return t
             }
         default:  // numerals: + dx across, + dy down
-            let a = Int.random(in: 1...3), dx = Int.random(in: 1...2), dy = [2, 3, 4, 5].filter { $0 != dx }.randomElement()!
-            let c = Int.random(in: 0..<mColours.count)
+            let a = LudusDice.int(1...3), dx = LudusDice.int(1...2), dy = [2, 3, 4, 5].filter { $0 != dx }.dicePick()!
+            let c = LudusDice.int(0..<mColours.count)
             tiles = (0..<9).map { MTile(shape: 8, colour: c, pips: a + ($0 % cols) * dx + ($0 / cols) * dy) }
-            return MPuzzle(rows: rows, cols: cols, tiles: tiles, gaps: [Int.random(in: 0..<9)], rule: .grid, hint: hint)
+            return MPuzzle(rows: rows, cols: cols, tiles: tiles, gaps: [LudusDice.int(0..<9)], rule: .grid, hint: hint)
         }
-        return MPuzzle(rows: rows, cols: cols, tiles: tiles, gaps: [Int.random(in: 0..<9)], rule: .grid)
+        return MPuzzle(rows: rows, cols: cols, tiles: tiles, gaps: [LudusDice.int(0..<9)], rule: .grid)
     case 6:   // numerals that skip, double, halve or count down — or a Latin square
-        if Bool.random(), let p = numerals(mNumbers(1), minIdx: 2) { return p }
+        if LudusDice.coin(), let p = numerals(mNumbers(1), minIdx: 2) { return p }
         let n = m.rampInt(3, 4, from: 7.5, to: 9.5)
         let base = mDistinct(n, shapes: true)
-        let dir = Bool.random() ? 1 : n - 1
+        let dir = LudusDice.coin() ? 1 : n - 1
         let tiles = (0..<n * n).map { i in base[(i % n + (i / n) * dir) % n] }
-        return MPuzzle(rows: n, cols: n, tiles: tiles, gaps: [Int.random(in: n..<n * n)], rule: .latin)
+        return MPuzzle(rows: n, cols: n, tiles: tiles, gaps: [LudusDice.int(n..<n * n)], rule: .latin)
     case 7:   // mirror of lopsided tiles: the right half reflects the left
         let rows = m.rampInt(3, 4, from: 8, to: 10)
         var tiles = Array(repeating: MTile(shape: 0, colour: 0), count: rows * 4)
         for r in 0..<rows { for c in 0..<2 {
-            let t = Double.random(in: 0..<1) < 0.75 ? mLopsided() : mRandom()
+            let t = LudusDice.unit() < 0.75 ? mLopsided() : mRandom()
             tiles[r * 4 + c] = t
             tiles[r * 4 + 3 - c] = mH(t)
         } }
@@ -413,12 +413,12 @@ private func mMakeOne(_ m: ArcadeModel) -> MPuzzle {
         // turned, so only a flag makes the child tell a reflection from a turn.
         let cands = (0..<tiles.count).filter { tiles[$0] != mH(tiles[$0]) }
         let flags = cands.filter { tiles[$0].shape == 7 }
-        return MPuzzle(rows: rows, cols: 4, tiles: tiles, gaps: [(flags.isEmpty ? cands : flags).randomElement() ?? 0], rule: .mirror)
+        return MPuzzle(rows: rows, cols: 4, tiles: tiles, gaps: [(flags.isEmpty ? cands : flags).dicePick() ?? 0], rule: .mirror)
     default:  // four-way mirror, or the hardest numerals
-        if Bool.random(), let p = numerals(mNumbers(2), minIdx: 1) { return p }
+        if LudusDice.coin(), let p = numerals(mNumbers(2), minIdx: 1) { return p }
         var tiles = Array(repeating: MTile(shape: 0, colour: 0), count: 16)
         for r in 0..<2 { for c in 0..<2 {
-            let t = Double.random(in: 0..<1) < 0.8 ? mLopsided() : mRandom([0, 1, 3])   // no stars: they'd turn upside down
+            let t = LudusDice.unit() < 0.8 ? mLopsided() : mRandom([0, 1, 3])   // no stars: they'd turn upside down
             tiles[r * 4 + c] = t
             tiles[r * 4 + 3 - c] = mH(t)
             tiles[(3 - r) * 4 + c] = mV(t)
@@ -426,7 +426,7 @@ private func mMakeOne(_ m: ArcadeModel) -> MPuzzle {
         } }
         let cands = (0..<16).filter { tiles[$0] != mH(tiles[$0]) || tiles[$0] != mV(tiles[$0]) }
         let flags = cands.filter { tiles[$0].shape == 7 }
-        return MPuzzle(rows: 4, cols: 4, tiles: tiles, gaps: [(flags.isEmpty ? cands : flags).randomElement() ?? 0], rule: .quad)
+        return MPuzzle(rows: 4, cols: 4, tiles: tiles, gaps: [(flags.isEmpty ? cands : flags).dicePick() ?? 0], rule: .quad)
     }
 }
 
@@ -455,24 +455,24 @@ private func mDecoys(_ p: MPuzzle, _ k: Int, close: Bool) -> [MTile] {
             }
         }
         // Tiles from the mosaic itself are tempting too.
-        for t in p.tiles.shuffled() where p.rule != .mirror && p.rule != .quad { add(t) }
+        for t in p.tiles.diceShuffled() where p.rule != .mirror && p.rule != .quad { add(t) }
     }
     var tries = 0
     while out.count < k && tries < 300 {
         tries += 1
-        var t = p.answer(Int.random(in: 0..<p.gaps.count))
+        var t = p.answer(LudusDice.int(0..<p.gaps.count))
         let flips = close ? 1 : 2
         var kinds = [0, 1]
         if mTurnShapes.contains(t.shape) { kinds.append(2) }
         if t.shape == 6 || t.shape == 8 { kinds = [3, 3, 0] }
-        for kind in kinds.shuffled().prefix(flips) {
+        for kind in kinds.diceShuffled().prefix(flips) {
             switch kind {
-            case 0: t.colour = (t.colour + Int.random(in: 1..<mColours.count)) % mColours.count
-            case 1: if mTurnShapes.contains(t.shape) { t.rot = (t.rot + Int.random(in: 1...3)) % 4 }
-                    else { t.shape = mPlainShapes.filter { $0 != t.shape }.randomElement()! }
-            case 2: if t.shape == 7 { t.flip.toggle() } else { t.rot = (t.rot + Int.random(in: 1...3)) % 4 }
-            default: t.pips = t.shape == 6 ? max(1, min(6, t.pips + [-2, -1, 1, 2].randomElement()!))
-                                           : max(1, t.pips + [-3, -2, -1, 1, 2, 3].randomElement()!)
+            case 0: t.colour = (t.colour + LudusDice.int(1..<mColours.count)) % mColours.count
+            case 1: if mTurnShapes.contains(t.shape) { t.rot = (t.rot + LudusDice.int(1...3)) % 4 }
+                    else { t.shape = mPlainShapes.filter { $0 != t.shape }.dicePick()! }
+            case 2: if t.shape == 7 { t.flip.toggle() } else { t.rot = (t.rot + LudusDice.int(1...3)) % 4 }
+            default: t.pips = t.shape == 6 ? max(1, min(6, t.pips + [-2, -1, 1, 2].dicePick()!))
+                                           : max(1, t.pips + [-3, -2, -1, 1, 2, 3].dicePick()!)
             }
         }
         add(t)
@@ -531,7 +531,7 @@ private final class MosaicModel: ArcadeModel {
         var t = Transaction(); t.disablesAnimations = true
         withTransaction(t) {
             puzzle = p
-            basket = (decoys + Array(Set(p.gaps.map { p.tiles[$0] }))).shuffled()
+            basket = (decoys + p.gaps.map { p.tiles[$0] }.reduce(into: [MTile]()) { if !$0.contains($1) { $0.append($1) } }).diceShuffled()
             holeOpen = true; placed = [:]; current = 0; bounced = nil; glowRight = false; sparkle = false
             mouseX = -0.25
             busy = false
@@ -644,7 +644,7 @@ private final class MosaicModel: ArcadeModel {
             if p.gaps.count == 2 { twoGap += 1 }
             let k = "\(p.rule)" + (p.tiles[0].shape == 8 ? "#" : "")
             kinds[k, default: 0] += 1
-            let decoys = mDecoys(p, 4, close: Bool.random())
+            let decoys = mDecoys(p, 4, close: LudusDice.coin())
             let answers = p.gaps.map { p.tiles[$0] }
             if decoys.contains(where: { answers.contains($0) }) { decoyIsAnswer += 1 }
             let basket = decoys + answers

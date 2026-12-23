@@ -1,5 +1,8 @@
 package com.timpsonlyceum.ludus.games.colosseum
 
+import com.timpsonlyceum.ludus.core.LudusDice
+import com.timpsonlyceum.ludus.core.dicePick
+import com.timpsonlyceum.ludus.core.diceShuffled
 import com.timpsonlyceum.ludus.core.fadeLayer
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -145,7 +148,7 @@ private data class PCGladiator(
     val weapon: PCWeapon,
     val number: Int?,
     /** Looks only (never part of a rule): helmet, crest colour, skin, build and stride. */
-    val look: Int = Random.nextInt(0, 100_000),
+    val look: Int = LudusDice.int((0) until (100_000)),
     val id: Long = ++pcNextID,
 ) {
     val helmet: Int get() = look % 4
@@ -218,7 +221,7 @@ private data class PCRule(val terms: List<PCTerm>, val join: PCJoin = PCJoin.and
 
 /** Which feature values gladiators may have at a level (fewer = less to look at). */
 private data class PCPool(val colours: List<PCColour>, val pets: List<PCPet>, val weapons: List<PCWeapon>, val numbers: Boolean) {
-    fun random(): PCGladiator = PCGladiator(colours.random(), pets.randomOrNull(), weapons.random(), if (numbers) Random.nextInt(1, 10) else null)
+    fun random(): PCGladiator = PCGladiator(colours.dicePick()!!, pets.dicePick(), weapons.dicePick()!!, if (numbers) LudusDice.int((1) until (10)) else null)
 
     /** Every distinct gladiator this pool can make. */
     val everyone: List<PCGladiator>
@@ -244,11 +247,11 @@ private fun pcNontrivial(r: PCRule, pool: PCPool): Boolean {
 
 /** A visible rule for a content kind, with its gladiator pool. */
 private fun pcVisible(level: Int, old: PCRule?): Pair<PCPool, PCRule> {
-    fun <T> pick(a: List<T>, n: Int) = a.shuffled().take(n)
+    fun <T> pick(a: List<T>, n: Int) = a.diceShuffled().take(n)
     fun t(a: PCAtom, not: Boolean = false) = PCTerm(a, not)
     fun two(atoms: List<PCAtom>): Pair<PCAtom, PCAtom> {
-        val a = atoms.random()
-        val b = atoms.filter { it.kind != a.kind }.random()
+        val a = atoms.dicePick()!!
+        val b = atoms.filter { it.kind != a.kind }.dicePick()!!
         return a to b
     }
     val feats: List<PCAtom> = PCColour.entries.map { PCAtom.colour(it) } + PCPet.entries.map { PCAtom.pet(it) } + PCWeapon.entries.map { PCAtom.weapon(it) }
@@ -259,47 +262,47 @@ private fun pcVisible(level: Int, old: PCRule?): Pair<PCPool, PCRule> {
         when (level) {
             1 -> {
                 pool = PCPool(pick(PCColour.entries, 2), emptyList(), listOf(PCWeapon.sword), false)
-                rule = PCRule(listOf(t(PCAtom.colour(pool.colours.random()))))
+                rule = PCRule(listOf(t(PCAtom.colour(pool.colours.dicePick()!!))))
             }
             2 -> {
                 pool = PCPool(pick(PCColour.entries, 3), pick(PCPet.entries, 3), listOf(PCWeapon.sword), false)
-                val a: PCAtom = if (Random.nextBoolean()) PCAtom.colour(pool.colours.random()) else PCAtom.pet(pool.pets.random())
+                val a: PCAtom = if (LudusDice.coin()) PCAtom.colour(pool.colours.dicePick()!!) else PCAtom.pet(pool.pets.dicePick()!!)
                 rule = PCRule(listOf(t(a)))
             }
             3 -> {
                 pool = PCPool(pick(PCColour.entries, 3), pick(PCPet.entries, 3), pick(PCWeapon.entries, 2), false)
                 val cs = pool.colours.map { PCAtom.colour(it) }
                 val ps = pool.pets.map { PCAtom.pet(it) }
-                rule = if (Random.nextBoolean()) PCRule(listOf(t(cs.random()), t(ps.random())))
-                else PCRule(listOf(t((cs + ps).random(), true)))
+                rule = if (LudusDice.coin()) PCRule(listOf(t(cs.dicePick()!!), t(ps.dicePick()!!)))
+                else PCRule(listOf(t((cs + ps).dicePick()!!, true)))
             }
             4 -> {
                 pool = PCPool(PCColour.entries, PCPet.entries, pick(PCWeapon.entries, 3), false)
                 val cs = pool.colours.map { PCAtom.colour(it) }
                 val ps = pool.pets.map { PCAtom.pet(it) }
                 val ws = pool.weapons.map { PCAtom.weapon(it) }
-                rule = when (Random.nextInt(0, 3)) {
-                    0 -> PCRule(listOf(t(cs.random()), t(ps.random())), PCJoin.or)
-                    1 -> PCRule(listOf(t((cs + ps).random()), t(ws.random())))
-                    else -> PCRule(listOf(t((cs + ps + ws).random(), true)))
+                rule = when (LudusDice.int((0) until (3))) {
+                    0 -> PCRule(listOf(t(cs.dicePick()!!), t(ps.dicePick()!!)), PCJoin.or)
+                    1 -> PCRule(listOf(t((cs + ps).dicePick()!!), t(ws.dicePick()!!)))
+                    else -> PCRule(listOf(t((cs + ps + ws).dicePick()!!, true)))
                 }
             }
             5 -> {
                 pool = PCPool.all
-                val n = pcNumberAtoms.random()
-                rule = when (Random.nextInt(0, 3)) {
+                val n = pcNumberAtoms.dicePick()!!
+                rule = when (LudusDice.int((0) until (3))) {
                     0 -> PCRule(listOf(t(n)))
-                    1 -> PCRule(listOf(t(n), t(PCAtom.colour(PCColour.entries.random()))))
-                    else -> PCRule(listOf(t(n), t(PCAtom.pet(PCPet.entries.random()))), PCJoin.or)
+                    1 -> PCRule(listOf(t(n), t(PCAtom.colour(PCColour.entries.dicePick()!!))))
+                    else -> PCRule(listOf(t(n), t(PCAtom.pet(PCPet.entries.dicePick()!!))), PCJoin.or)
                 }
             }
             6 -> {
                 pool = PCPool.all
                 val (a, b) = two(feats)
-                rule = when (Random.nextInt(0, 3)) {
+                rule = when (LudusDice.int((0) until (3))) {
                     0 -> PCRule(listOf(t(a), t(b, true)))
                     1 -> PCRule(listOf(t(a), t(b)), PCJoin.or)
-                    else -> PCRule(listOf(t(pcNumberAtoms.random()), t(a)))
+                    else -> PCRule(listOf(t(pcNumberAtoms.dicePick()!!), t(a)))
                 }
             }
             else -> {
@@ -388,7 +391,7 @@ private fun pcExamples(truth: PCRule, cands: List<PCHyp>): List<PCClue>? {
         var bestRest: List<PCHyp> = emptyList()
         var bestScore = Int.MAX_VALUE
         repeat(120) {
-            val i = Random.nextInt(0, pcEveryone.size)
+            val i = LudusDice.int((0) until (pcEveryone.size))
             val g = pcEveryone[i]
             val ok = truth.admits(g)
             if (count(ok) >= 5 || (needRow != null && ok != needRow)) return@repeat
@@ -402,13 +405,13 @@ private fun pcExamples(truth: PCRule, cands: List<PCHyp>): List<PCClue>? {
         clues.add(PCClue(PCGladiator(e.colour, e.pet, e.weapon, e.number), bestOk, true))
         alive = bestRest
     }
-    return clues.shuffled()
+    return clues.diceShuffled()
 }
 
 private fun pcHidden(level: Int, xor: Boolean, old: PCRule?): Pair<PCRule, List<PCClue>>? {
     val pools = pcSecrets(level)
     repeat(60) {
-        val truth = pools.random().random()
+        val truth = pools.dicePick()!!.dicePick()!!
         if (truth == old) return@repeat
         pcExamples(truth, pcHypo(xor || level >= 9))?.let { return truth to it }
     }
@@ -417,8 +420,8 @@ private fun pcHidden(level: Int, xor: Boolean, old: PCRule?): Pair<PCRule, List<
 
 /** A gladiator for the rule: about half follow it; under EITHER…OR half those turned away have BOTH. */
 private fun pcWalker(rule: PCRule, pool: PCPool): PCGladiator {
-    val want = Random.nextBoolean()
-    val both = rule.join == PCJoin.xor && !want && Random.nextBoolean()
+    val want = LudusDice.coin()
+    val both = rule.join == PCJoin.xor && !want && LudusDice.coin()
     repeat(400) {
         val g = pool.random()
         if (rule.admits(g) == want && (!both || rule.terms.all { it.holds(g) })) return g
@@ -492,7 +495,7 @@ private class PortaModel : ArcadeModel(GameID.portaCustos.rawValue) {
         ruleStale = false
         sinceRule = 0
         // Secret walls take over from VI; from 8.5 the EITHER…OR plaques win some of the stage back.
-        var secret = Random.nextDouble() < ramp(0.0, 0.8, from = 5.5, to = 7.0) - ramp(0.0, 0.3, from = 8.5, to = 9.5)
+        var secret = LudusDice.unit() < ramp(0.0, 0.8, from = 5.5, to = 7.0) - ramp(0.0, 0.3, from = 8.5, to = 9.5)
         var kind = 1 + tier(listOf(1.0, 2.0, 3.0, 4.0, 5.0, 6.5, 8.5))
         // LUDUS_PC_KIND=n: always a visible rule of content kind n (1…7), to check how it reads.
         LudusDebug.int("LUDUS_PC_KIND")?.let { kind = it; secret = false }

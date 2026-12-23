@@ -121,7 +121,7 @@ private enum TGGen {
     /// Nil if the scene can't hold it.
     static func round(era: TGEra, tier: Int, n: Int, k: Int, classic: Bool, avoid: String?) -> TGRound? {
         let scene = tgScene(era)
-        var slots = scene.slots.shuffled()
+        var slots = scene.slots.diceShuffled()
         var items: [TGItem] = []
         func place(_ key: String, intruder: Bool) -> Bool {
             guard let i = slots.firstIndex(where: { tgFits(key, $0) }) else { return false }
@@ -135,17 +135,17 @@ private enum TGGen {
                 $0.tier == tier && $0.bad.contains(era) && !scene.things.contains($0.emoji) && $0.emoji != avoid
             }
             if classic { pool = pool.filter { tgLevelOne.contains($0.emoji) } }
-            for cand in pool.shuffled() where chosen.count < k {
+            for cand in pool.diceShuffled() where chosen.count < k {
                 if place(cand.emoji, intruder: true) { chosen.append(cand) }
             }
             guard chosen.count == k else { return nil }
         }
         let things = classic && era == .rome ? tgClassicRome : scene.things
-        for t in things.shuffled() where items.count < n { _ = place(t, intruder: false) }
+        for t in things.diceShuffled() where items.count < n { _ = place(t, intruder: false) }
         guard items.count == n else { return nil }
         var whens: [String] = []
         if k == 0 {
-            let others = Array(Set(tgScenes.map(\.when)).subtracting([scene.when])).shuffled().prefix(2)
+            let others = Array(Set(tgScenes.map(\.when)).subtracting([scene.when]).sorted()).diceShuffled().prefix(2)
             whens = ([scene.when] + others).sorted { tgAgeRank($0) > tgAgeRank($1) }
         }
         return TGRound(scene: scene, kind: k == 0 ? .when : (k == 2 ? .two : .spot), items: items, intruders: chosen, whens: whens)
@@ -265,7 +265,7 @@ private final class TimeGuardModel: ArcadeModel {
         }()
         var made: TGRound?
         for _ in 0..<60 where made == nil {
-            let era = groups[tier([1, 1.8, 3])].randomElement()!
+            let era = groups[tier([1, 1.8, 3])].dicePick()!
             if k == 0 && era == round.scene.era { continue }
             let t = classic ? 0 : tier([1, 2.6, 3.8, 5])
             made = TGGen.round(era: era, tier: t, n: n, k: k, classic: classic, avoid: round.intruders.first?.emoji)

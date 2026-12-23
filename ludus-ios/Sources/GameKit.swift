@@ -169,7 +169,13 @@ class ArcadeModel: ObservableObject {
     }
 
     /// The best streak of this game's last run (the 3-2-1 says "beat ×N").
-    static func lastStreak(_ game: String) -> Int { LudusStore.defaults.integer(forKey: "ludus_streak_\(game)") }
+    static func lastStreak(_ game: String) -> Int {
+        #if DEBUG
+        // LUDUS_STREAK=n: the last run's best streak reads as n (the "Beat ×n" dare), for captures.
+        if let n = Int(ProcessInfo.processInfo.environment["LUDUS_STREAK"] ?? "") { return n }
+        #endif
+        return LudusStore.defaults.integer(forKey: "ludus_streak_\(game)")
+    }
 
     /// A streak milestone: ×5, then every 5 more.
     static func isStreakMark(_ n: Int) -> Bool { n >= 5 && n % 5 == 0 }
@@ -317,13 +323,13 @@ class ArcadeModel: ObservableObject {
         let w = tierWeights(starts, fadeIn: fadeIn, keep: keep)
         let total = w.reduce(0, +)
         guard total > 0 else { return 0 }
-        var r = Double.random(in: 0..<total)
+        var r = LudusDice.unit() * total
         for (i, x) in w.enumerated() { if r < x { return i }; r -= x }
         return 0
     }
     /// True with a probability that ramps from 0 at `from` to `p` at `to` — e.g. how often a trap appears.
     func chance(_ p: Double, from: Double, to: Double) -> Bool {
-        Double.random(in: 0..<1) < ramp(0, p, from: from, to: to)
+        LudusDice.unit() < ramp(0, p, from: from, to: to)
     }
 
     /// Reset the game's own board for a fresh run (`level` is already set).
@@ -865,6 +871,10 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
         func step(_ n: Int) {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
                 guard seq == countSeq, count != nil else { return }
+                #if DEBUG
+                // LUDUS_COUNT_HOLD=n: the 3-2-1 stops on n (3, 2, 1, or 0 = "Go!") for a screenshot.
+                if let h = Int(ProcessInfo.processInfo.environment["LUDUS_COUNT_HOLD"] ?? ""), n < h { return }
+                #endif
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { count = n }
                 if n > 0 {
                     Sfx.play(.tick)
@@ -992,6 +1002,11 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
     }
 
     private func show(_ n: HUDNotice) {
+        #if DEBUG
+        // Bot runs log each HUD notice as it comes up ("[Notice] Now hearts count!", as on Android),
+        // so the order can be checked and a capture can wait for the right one.
+        if ProcessInfo.processInfo.environment["LUDUS_BOT"] != nil { print("[Notice] \(n.text)"); fflush(stdout) }
+        #endif
         withAnimation(LudusMotion.anim(.spring(response: 0.35, dampingFraction: 0.7))) { notice = n }   // Reduce Motion: a plain fade
         DispatchQueue.main.asyncAfter(deadline: .now() + n.duration * ArcadeFX.hold) {
             guard notice?.id == n.id else { return }

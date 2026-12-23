@@ -1,5 +1,8 @@
 package com.timpsonlyceum.ludus.games.forum
 
+import com.timpsonlyceum.ludus.core.LudusDice
+import com.timpsonlyceum.ludus.core.dicePick
+import com.timpsonlyceum.ludus.core.diceShuffled
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -210,7 +213,7 @@ private object MMGen {
                 if (v != n && v > 0 && romanAccepted(v).contains(String(f.toCharArray()))) options.add(f to p)
             }
         }
-        return options.randomOrNull()
+        return options.dicePick()
     }
 
     /** Number choices for a reading round: the classic misreadings first, then near misses. */
@@ -222,7 +225,7 @@ private object MMGen {
         val steps = if (year) listOf(10, -10, 100, -100, 50, -50, 1, -1)
         else if (far) listOf(5, -5, 10, -10, 4, -4, 3, -3)
         else listOf(1, -1, 5, -5, 10, -10, 2, -2, 50, -50)
-        cands += steps.shuffled().map { n + it }
+        cands += steps.diceShuffled().map { n + it }
         val picks = ArrayList<Int>()
         for (c in cands) {
             if (c > 0 && c <= 3999 && c != n && !picks.contains(c) && (!far || abs(c - n) >= 3)) {
@@ -230,7 +233,7 @@ private object MMGen {
                 if (picks.size == count - 1) break
             }
         }
-        return (picks + listOf(n)).shuffled()
+        return (picks + listOf(n)).diceShuffled()
     }
 
     fun selfCheck() {
@@ -343,19 +346,19 @@ private class MasonModel : ArcadeModel(GameID.milestone.rawValue) {
         var n: Int
         var year: Pair<String, String>? = null
         when (r) {
-            0 -> n = listOf(2, 3, 5, 6, 7, 8, 10, 11, 12, 15, 16, 20).random()
-            1 -> n = listOf(4, 9, 14, 19, 4, 9).random()
-            2 -> n = (10..rampInt(29, 39, from = 3.4, to = 5.0)).random()
-            3 -> n = (40..rampInt(60, 100, from = 5.0, to = 6.5)).random()
+            0 -> n = listOf(2, 3, 5, 6, 7, 8, 10, 11, 12, 15, 16, 20).dicePick()!!
+            1 -> n = listOf(4, 9, 14, 19, 4, 9).dicePick()!!
+            2 -> n = (10..rampInt(29, 39, from = 3.4, to = 5.0)).dicePick()!!
+            3 -> n = (40..rampInt(60, 100, from = 5.0, to = 6.5)).dicePick()!!
             else -> {
                 if (chance(0.5, from = 7.5, to = 10.0)) {
-                    n = (1000..2025).random()
+                    n = (1000..2025).dicePick()!!
                     year = "🏛️" to "A cornerstone for a new building"
-                } else if (Random.nextDouble() < 0.12) {
+                } else if (LudusDice.unit() < 0.12) {
                     n = java.time.LocalDate.now().year
                     year = "🎂" to "This year — now!"
                 } else {
-                    val y = mmYears.random()
+                    val y = mmYears.dicePick()!!
                     n = y.first; year = y.second to y.third
                 }
             }
@@ -367,8 +370,8 @@ private class MasonModel : ArcadeModel(GameID.milestone.rawValue) {
 
         // Add (top): two stones, carve the total.
         if (chance(0.35, from = 7.4, to = 9.0)) {
-            val total = (12..rampInt(60, 150, from = 7.4, to = 10.0)).random()
-            val a = (4..(total - 4)).random()
+            val total = (12..rampInt(60, 150, from = 7.4, to = 10.0)).dicePick()!!
+            val a = (4..(total - 4)).dicePick()!!
             val limit = if (d >= 8.4) rush + 6 + romanStandard(total).length * 0.8 else 0.0
             return MMOrder(kind = MMKind.sum, n = total, limit = limit, sum = a to (total - a))
         }
@@ -381,7 +384,7 @@ private class MasonModel : ArcadeModel(GameID.milestone.rawValue) {
             }
         }
         // Read a finished stone.
-        if (Random.nextDouble() < 0.3) {
+        if (LudusDice.unit() < 0.3) {
             val limit = if (d >= 4.5 && (year == null || d >= 7.6)) rush * 0.7 else 0.0
             return MMOrder(kind = MMKind.read, n = n, year = year, dots = false, limit = limit,
                 choices = MMGen.readChoices(n, rampInt(2, 4, to = 3.5), far = d < 2.2 && n < 21, year = year != null))
@@ -505,18 +508,18 @@ private class MasonModel : ArcadeModel(GameID.milestone.rawValue) {
         val letters = benchLetters.map { it.first }
         if (botFor != roundNo) {
             botFor = roundNo; botGood = correct
-            botSlipAt = (0..ans.size).random()
-            botSlipTap = Random.nextBoolean()
+            botSlipAt = (0..ans.size).dicePick()!!
+            botSlipTap = LudusDice.coin()
         }
         when (order.kind) {
-            MMKind.read -> pick(if (botGood) order.n else order.choices.filter { it != order.n }.random())
+            MMKind.read -> pick(if (botGood) order.n else order.choices.filter { it != order.n }.dicePick()!!)
             MMKind.fix -> {
                 val p = picked
                 if (p != null) {
-                    carve(if (botGood) ans[p] else (letters.filter { it != ans[p] && it != order.faulty[p] }.randomOrNull() ?: 'I'))
+                    carve(if (botGood) ans[p] else (letters.filter { it != ans[p] && it != order.faulty[p] }.dicePick() ?: 'I'))
                 } else {
                     val others = order.faulty.indices.filter { it != order.wrongAt }
-                    tapLetter(if (botGood || !botSlipTap || others.isEmpty()) order.wrongAt else others.random())
+                    tapLetter(if (botGood || !botSlipTap || others.isEmpty()) order.wrongAt else others.dicePick()!!)
                 }
             }
             MMKind.carve, MMKind.sum -> {
@@ -532,7 +535,7 @@ private class MasonModel : ArcadeModel(GameID.milestone.rawValue) {
                         val s = carved + c
                         (carved.size >= ans.size || c != ans[carved.size]) && romanValue(s) != n && !ok.contains(String(s.toCharArray()))
                     }
-                    carve(slips.randomOrNull() ?: 'I')
+                    carve(slips.dicePick() ?: 'I')
                 } else {
                     if (botGood) undo() else done()
                 }

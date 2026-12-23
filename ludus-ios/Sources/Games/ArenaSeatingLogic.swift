@@ -383,9 +383,9 @@ func asRandomSolution(n: Int, bw: Int, bh: Int) -> [Int] {
     if bw > 0 {
         // Boxed: a base sudoku pattern, then shuffled bands, rows within bands, stacks, columns
         // within stacks and fan labels — instant, and plain backtracking can stall on a bad draw.
-        let rows = Array(0..<(n / bh)).shuffled().flatMap { b in Array(0..<bh).shuffled().map { b * bh + $0 } }
-        let cols = Array(0..<(n / bw)).shuffled().flatMap { s in Array(0..<bw).shuffled().map { s * bw + $0 } }
-        let label = Array(0..<n).shuffled()
+        let rows = Array(0..<(n / bh)).diceShuffled().flatMap { b in Array(0..<bh).diceShuffled().map { b * bh + $0 } }
+        let cols = Array(0..<(n / bw)).diceShuffled().flatMap { s in Array(0..<bw).diceShuffled().map { s * bw + $0 } }
+        let label = Array(0..<n).diceShuffled()
         var g = Array(repeating: 0, count: n * n)
         for r in 0..<n {
             for c in 0..<n {
@@ -407,7 +407,7 @@ func asRandomSolution(n: Int, bw: Int, bh: Int) -> [Int] {
     }
     func fill(_ i: Int) -> Bool {
         if i == n * n { return true }
-        for v in (0..<n).shuffled() where ok(i, v) {
+        for v in (0..<n).diceShuffled() where ok(i, v) {
             g[i] = v
             if fill(i + 1) { return true }
             g[i] = -1
@@ -423,10 +423,10 @@ func asRandomSolution(n: Int, bw: Int, bh: Int) -> [Int] {
 func asMakeCages(sol: [Int], n: Int, maxSize: Int) -> [ASCage] {
     var owner = Array(repeating: -1, count: n * n)
     var cages: [ASCage] = []
-    for start in (0..<(n * n)).shuffled() where owner[start] < 0 {
+    for start in (0..<(n * n)).diceShuffled() where owner[start] < 0 {
         var cells = [start]
         owner[start] = cages.count
-        let want = Int.random(in: 2...maxSize)
+        let want = LudusDice.int(2...maxSize)
         while cells.count < want {
             var options: [Int] = []
             for c in cells {
@@ -438,7 +438,7 @@ func asMakeCages(sol: [Int], n: Int, maxSize: Int) -> [ASCage] {
                     if owner[q] < 0 && !cells.contains(where: { sol[$0] == sol[q] }) && !options.contains(q) { options.append(q) }
                 }
             }
-            guard let q = options.randomElement() else { break }
+            guard let q = options.dicePick() else { break }
             cells.append(q); owner[q] = cages.count
         }
         if cells.count == 1 { owner[start] = -2; continue }
@@ -469,12 +469,12 @@ func asMake(_ r: ASRecipe) -> ASPuzzle {
     if r.kind == .killer { cages = asMakeCages(sol: sol, n: r.n, maxSize: r.cageMax) }
     var p = ASPuzzle(kind: r.kind, n: r.n, bw: r.bw, bh: r.bh, sol: sol, clues: clues, cages: cages, tech: r.tech)
     var dug = 0
-    for c in (0..<(r.n * r.n)).shuffled() where dug < r.empties {
+    for c in (0..<(r.n * r.n)).diceShuffled() where dug < r.empties {
         p.given[c] = false
         if asSolves(p) { dug += 1 } else { p.given[c] = true }
     }
     if r.kind == .sight && r.clueDrop > 0 {
-        for k in p.clues.shuffled() where Double.random(in: 0..<1) < r.clueDrop {
+        for k in p.clues.diceShuffled() where LudusDice.unit() < r.clueDrop {
             var q = ASPuzzle(kind: p.kind, n: p.n, bw: 0, bh: 0, sol: sol,
                              clues: p.clues.filter { $0 != k }, cages: [], tech: r.tech)
             q.given = p.given

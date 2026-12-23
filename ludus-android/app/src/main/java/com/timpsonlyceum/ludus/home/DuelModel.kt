@@ -256,6 +256,8 @@ class DuelModel {
         val e = epoch
         Main.after(if (n == 0) 0.5 else 0.7) {
             if (epoch != e || phase !is DuelPhase.countdown) return@after
+            // DEBUG LUDUS_COUNT_HOLD=n: the 3-2-1 stops on n, for a screenshot (as in the games).
+            LudusDebug.int("LUDUS_COUNT_HOLD")?.let { h -> if (n <= h) return@after }
             if (n > 0) countdown(n - 1) else { deal(); phase = DuelPhase.playing }
         }
     }

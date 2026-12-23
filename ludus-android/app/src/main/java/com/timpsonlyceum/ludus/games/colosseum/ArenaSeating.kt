@@ -1,5 +1,8 @@
 package com.timpsonlyceum.ludus.games.colosseum
 
+import com.timpsonlyceum.ludus.core.LudusDice
+import com.timpsonlyceum.ludus.core.dicePick
+import com.timpsonlyceum.ludus.core.diceShuffled
 import com.timpsonlyceum.ludus.core.fadeLayer
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -247,7 +250,7 @@ private class SeatModel : ArcadeModel(GameID.torches.rawValue) {
         val kind = ASKind.entries.getOrElse(tier(listOf(1.0, 4.5, 6.2, 7.2, 8.6))) { ASKind.latin }
         return when (kind) {
             ASKind.latin -> {
-                if (d < 1.5 || (d < 2.3 && Random.nextDouble() < 0.3)) {
+                if (d < 1.5 || (d < 2.3 && LudusDice.unit() < 0.3)) {
                     return ASRecipe(ASKind.latin, 2, empties = if (d < 2) 1 else 2, tech = ASTech.fullHouse)
                 }
                 val tech = if (d < 2.3) ASTech.fullHouse else (if (d < 3.3) ASTech.fullHouse or ASTech.naked else ASTech.singles)
@@ -257,17 +260,17 @@ private class SeatModel : ArcadeModel(GameID.torches.rawValue) {
             ASKind.box6 -> ASRecipe(ASKind.box6, 6, 3, 2, empties = rampInt(14, 26, from = 6.2, to = 9.5),
                 tech = if (d > 8) ASTech.singles or ASTech.pairs else ASTech.singles)
             ASKind.sight -> {
-                val n = if (d < 8 || Random.nextDouble() < 0.25) 4 else 5
+                val n = if (d < 8 || LudusDice.unit() < 0.25) 4 else 5
                 ASRecipe(ASKind.sight, n, empties = n * n,
                     tech = ASTech.singles or (if (d > 8.8) ASTech.sight or ASTech.pairs else ASTech.sight),
                     clueDrop = ramp(0.0, 0.55, from = 7.2, to = 10.0))
             }
             ASKind.killer -> {
                 val tech = ASTech.singles or ASTech.cage or ASTech.pairs
-                if (d < 9.6 || Random.nextDouble() < 0.3) {
+                if (d < 9.6 || LudusDice.unit() < 0.3) {
                     return ASRecipe(ASKind.killer, 4, 2, 2, empties = 16, tech = tech, cageMax = if (d < 9.2) 2 else 3)
                 }
-                if (Random.nextBoolean()) return ASRecipe(ASKind.killer, 5, empties = 25, tech = tech, cageMax = 3)
+                if (LudusDice.coin()) return ASRecipe(ASKind.killer, 5, empties = 25, tech = tech, cageMax = 3)
                 ASRecipe(ASKind.killer, 6, 3, 2, empties = 36, tech = tech, cageMax = 4)
             }
         }
@@ -311,7 +314,7 @@ private class SeatModel : ArcadeModel(GameID.torches.rawValue) {
         gen += 1
         val fresh = !seenKinds.contains(next.kind)
         seenKinds.add(next.kind)
-        faces = asFans.indices.shuffled().take(next.n)
+        faces = asFans.indices.diceShuffled().take(next.n)
         p = next
         vals = next.sol.indices.map { if (next.given[it]) next.sol[it] else -1 }
         shown = emptySet(); armed = null; wrongCell = null; conflict = null; hint = null; cheerStart = null
@@ -725,8 +728,8 @@ private class SeatModel : ArcadeModel(GameID.torches.rawValue) {
             tapSeat(i)
             tapToken(st?.value ?: p.sol[i])
         } else {
-            val i = vals.indices.filter { vals[it] < 0 }.random()
-            val wrong = (0 until p.n).filter { it != p.sol[i] && left(it) > 0 }.randomOrNull() ?: ((p.sol[i] + 1) % p.n)
+            val i = vals.indices.filter { vals[it] < 0 }.dicePick()!!
+            val wrong = (0 until p.n).filter { it != p.sol[i] && left(it) > 0 }.dicePick() ?: ((p.sol[i] + 1) % p.n)
             tapSeat(i)
             place(i, wrong)
         }

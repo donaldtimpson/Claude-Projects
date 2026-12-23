@@ -33,12 +33,15 @@ class MainActivity : ComponentActivity() {
             ActivityInfo.SCREEN_ORIENTATION_FULL_USER else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         enableEdgeToEdge()
         LudusProfiles.start()          // picks the player's save before any screen reads it
+        installHome()
+        installAlbum()                 // (the album's migration runs before the LUDUS_BEST hook, as on iOS)
         // DEBUG LUDUS_BEST=n: LUDUS_GAME's best level is n (its laurels up to n already won).
         val bestGame = LudusDebug.env("LUDUS_GAME")
         val best = LudusDebug.int("LUDUS_BEST")
         if (bestGame != null && best != null) LudusStore.defaults.set(LudusProgress.levelKey(bestGame), best)
-        installHome()
-        installAlbum()
+        // LUDUS_PLAYS=n: LUDUS_GAME has been started n times (2+ skips the spoken how-to);
+        // (LUDUS_STREAK=n, read in ArcadeModel.lastStreak: the "Beat ×n" dare on every 3-2-1.)
+        LudusDebug.int("LUDUS_PLAYS")?.let { n -> if (bestGame != null) LudusStore.defaults.set(com.timpsonlyceum.ludus.core.LudusPlays.key(bestGame), n) }
         LibraryVoice.warm()            // the speech engine takes a moment to wake
         if (LudusDebug.has("LUDUS_SELFCHECK")) { Sfx.selfCheck(); ArcadePraise.selfCheck() }
         if (LudusDebug.has("LUDUS_SYNTH_TEST")) ToneSynth.shared.selfTest()

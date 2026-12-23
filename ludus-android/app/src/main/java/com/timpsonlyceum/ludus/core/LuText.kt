@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.isSpecified
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -104,13 +105,22 @@ fun LuText(
         // the width iOS would have — a box `ratio` narrower — then draw those lines in the real box.
         val ratio = if (c.hasBoundedWidth) iosWidthRatio(st) else 1f
         val modelW = if (ratio == 1f) c.maxWidth else (c.maxWidth / ratio).toInt().coerceAtLeast(1)
-        fun scaled(k: Float) = if (k == 1f) st else st.copy(
+        // `lk`: the scale iOS itself would set (minimumScaleFactor). SwiftUI shrinks the whole text, its
+        // line box included — so a title squeezed by the height it's given (a NO stall) fits at the
+        // same scale as iOS. The extra "Android's font runs wider" shrink keeps iOS's line spacing.
+        fun scaled(k: Float, lk: Float = k) = if (k == 1f && lk == 1f) st else st.copy(
             fontSize = st.fontSize * k,
+            lineHeight = when {
+                st.lineHeight.isSp -> st.lineHeight * lk
+                // em follows the drawn size: pin it to iOS's scale instead
+                st.lineHeight.isEm && st.fontSize.isSp && k != lk -> (st.lineHeight.value * st.fontSize.value * lk).sp
+                else -> st.lineHeight
+            },
             letterSpacing = if (st.letterSpacing.isSpecified) st.letterSpacing * k else st.letterSpacing,
         )
         fun measure(k: Float, overflow: TextOverflow = TextOverflow.Clip, t: String = text,
-                    cons: Constraints = Constraints(maxWidth = modelW, maxHeight = c.maxHeight)): TextLayoutResult =
-            measurer.measure(iosGlyphs(t, st), scaled(k), overflow = overflow, softWrap = maxLines > 1,
+                    cons: Constraints = Constraints(maxWidth = modelW, maxHeight = c.maxHeight), lk: Float = k): TextLayoutResult =
+            measurer.measure(iosGlyphs(t, st), scaled(k, lk), overflow = overflow, softWrap = maxLines > 1,
                 maxLines = maxLines, constraints = cons)
         fun overflows(r: TextLayoutResult) = r.didOverflowWidth || r.didOverflowHeight || r.hasVisualOverflow
         // First choice: iOS's own lines, from the iOS fonts' glyph widths (IosLines). Shrinking (for
@@ -118,6 +128,7 @@ fun LuText(
         // a hair smaller if the Android font runs wider than the box.
         var exact: TextLayoutResult? = null
         var kx = 1f
+        var lkx = 1f
         if (c.hasBoundedWidth && IosLines.widthFn(st) != null) {
             val wPt = c.maxWidth / density
             fun linesAt(k: Float): List<String>? = IosLines.lines(text, wPt, IosLines.widthFn(st, k)!!)
@@ -142,20 +153,24 @@ fun LuText(
                     var widest = 0f
                     for (i in 0 until natural.lineCount) widest = maxOf(widest, natural.getLineRight(i) - natural.getLineLeft(i))
                     var kd = if (widest > c.maxWidth) kk * c.maxWidth / widest * 0.995f else kk
-                    var rr = measure(kd, t = forced, cons = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight))
+                    var rr = measure(kd, t = forced, cons = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight), lk = kk)
                     // Glyph widths don't scale exactly with the size (hinting): never let a line re-wrap.
                     var tries = 0
-                    while (rr.lineCount > ls.size && tries < 4) {
+                    // (A line that re-wraps at maxLines shows as truncated — didOverflowHeight — not as
+                    // an extra line: "…Which / is the BEST DEAL?" lost iOS's lines that way.)
+                    while ((rr.lineCount > ls.size || (rr.didOverflowHeight && ls.size >= maxLines)) && tries < 4) {
                         kd *= 0.985f; tries++
-                        rr = measure(kd, t = forced, cons = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight))
+                        rr = measure(kd, t = forced, cons = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight), lk = kk)
                     }
-                    if (!rr.didOverflowHeight || kk <= minimumScaleFactor) { exact = rr; kx = kd }
+                    if (textLog) LudusDebug.log("[LuText]   widest=$widest max=${c.maxWidth} maxH=${c.maxHeight} kd=$kd lines=${rr.lineCount} ovH=${rr.didOverflowHeight}")
+                    if (!rr.didOverflowHeight || kk <= minimumScaleFactor) { exact = rr; kx = kd; lkx = kk }
                 }
             }
         }
         var k = 1f
         var r = exact ?: measure(k)
         if (exact != null) k = kx
+        var comp = if (exact != null && lkx > 0f) kx / lkx else 1f   // Android-wider shrink on top of iOS's scale
         while (exact == null && minimumScaleFactor < 1f && overflows(r) && k > minimumScaleFactor) {
             k = maxOf(minimumScaleFactor, k - 0.04f)
             r = measure(k)
@@ -177,13 +192,13 @@ fun LuText(
             val natural = measurer.measure(iosGlyphs(forced, st), scaled(k), softWrap = false)
             var widest = 0f
             for (i in 0 until natural.lineCount) widest = maxOf(widest, natural.getLineRight(i) - natural.getLineLeft(i))
-            if (widest > c.maxWidth) k *= c.maxWidth / widest * 0.998f
-            r = measure(k, t = forced, cons = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight))
+            if (widest > c.maxWidth) { comp = c.maxWidth / widest * 0.998f; k *= comp }
+            r = measure(k, t = forced, cons = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight), lk = k / comp)
         } else if (ratio != 1f) {
             r = measure(k, cons = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight))
         }
         // Still too big at the smallest scale: SwiftUI truncates the tail with "…" (never a clip).
-        if (overflows(r)) r = measure(k, TextOverflow.Ellipsis, cons = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight))
+        if (overflows(r)) r = measure(k, TextOverflow.Ellipsis, cons = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight), lk = k / comp)
         var w = ceil(r.size.width.toFloat()).toInt().coerceIn(c.minWidth, c.maxWidth)
         val h = ceil(r.size.height.toFloat()).toInt().coerceIn(c.minHeight, c.maxHeight)
         var dx = 0f
@@ -240,7 +255,7 @@ fun iosBreaks(s: String): String {
     return t
 }
 
-private val hyphenInWord = Regex("(?<=\\p{L})-(?=\\p{L})")
+private val hyphenInWord = Regex("(?<=[\\p{L}\\p{N}])-(?=\\p{L})")   // "food- / web", "4- / digit"
 
 /**
  * Glyphs the stand-in font draws unlike iOS: New York has no "→", so iOS draws a long hairline arrow

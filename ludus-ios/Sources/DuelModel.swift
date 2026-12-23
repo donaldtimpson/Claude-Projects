@@ -208,6 +208,10 @@ final class DuelModel: ObservableObject {
         let e = epoch
         DispatchQueue.main.asyncAfter(deadline: .now() + (n == 0 ? 0.5 : 0.7)) { [weak self] in
             guard let self, self.epoch == e, case .countdown = self.phase else { return }
+            #if DEBUG
+            // LUDUS_COUNT_HOLD=n: the 3-2-1 stops on n, for a screenshot (as in the games).
+            if let h = Int(ProcessInfo.processInfo.environment["LUDUS_COUNT_HOLD"] ?? ""), n <= h { return }
+            #endif
             if n > 0 { self.countdown(n - 1) } else { self.deal(); self.phase = .playing }
         }
     }

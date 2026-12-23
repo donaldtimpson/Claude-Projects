@@ -1,5 +1,8 @@
 package com.timpsonlyceum.ludus.games.colosseum
 
+import com.timpsonlyceum.ludus.core.LudusDice
+import com.timpsonlyceum.ludus.core.dicePick
+import com.timpsonlyceum.ludus.core.diceShuffled
 import kotlin.random.Random
 
 // MARK: - Arena Seating · puzzle engine (pure, no UI) — ArenaSeatingLogic.swift
@@ -368,9 +371,9 @@ internal class ASSolver(val p: ASPuzzle, tech: Int? = null, values: List<Int>? =
 /** A random full solution: a Latin square (or sudoku when boxed). */
 internal fun asRandomSolution(n: Int, bw: Int, bh: Int): List<Int> {
     if (bw > 0) {
-        val rows = (0 until n / bh).shuffled().flatMap { b -> (0 until bh).shuffled().map { b * bh + it } }
-        val cols = (0 until n / bw).shuffled().flatMap { s -> (0 until bw).shuffled().map { s * bw + it } }
-        val label = (0 until n).shuffled()
+        val rows = (0 until n / bh).diceShuffled().flatMap { b -> (0 until bh).diceShuffled().map { b * bh + it } }
+        val cols = (0 until n / bw).diceShuffled().flatMap { s -> (0 until bw).diceShuffled().map { s * bw + it } }
+        val label = (0 until n).diceShuffled()
         val g = MutableList(n * n) { 0 }
         for (r in 0 until n) for (c in 0 until n) {
             val rr = rows[r]
@@ -388,7 +391,7 @@ internal fun asRandomSolution(n: Int, bw: Int, bh: Int): List<Int> {
     }
     fun fill(i: Int): Boolean {
         if (i == n * n) return true
-        for (x in (0 until n).shuffled()) {
+        for (x in (0 until n).diceShuffled()) {
             if (!ok(i, x)) continue
             g[i] = x
             if (fill(i + 1)) return true
@@ -404,11 +407,11 @@ internal fun asRandomSolution(n: Int, bw: Int, bh: Int): List<Int> {
 internal fun asMakeCages(sol: List<Int>, n: Int, maxSize: Int): List<ASCage> {
     val owner = IntArray(n * n) { -1 }
     val cages = ArrayList<ASCage>()
-    for (start in (0 until n * n).shuffled()) {
+    for (start in (0 until n * n).diceShuffled()) {
         if (owner[start] >= 0) continue
         val cells = arrayListOf(start)
         owner[start] = cages.size
-        val want = Random.nextInt(2, maxSize + 1)
+        val want = LudusDice.int((2) until (maxSize + 1))
         while (cells.size < want) {
             val options = ArrayList<Int>()
             for (c in cells) {
@@ -422,7 +425,7 @@ internal fun asMakeCages(sol: List<Int>, n: Int, maxSize: Int): List<ASCage> {
                     if (owner[q] < 0 && cells.none { sol[it] == sol[q] } && !options.contains(q)) options.add(q)
                 }
             }
-            val q = options.randomOrNull() ?: break
+            val q = options.dicePick() ?: break
             cells.add(q); owner[q] = cages.size
         }
         if (cells.size == 1) { owner[start] = -2; continue }
@@ -450,14 +453,14 @@ internal fun asMake(r: ASRecipe): ASPuzzle {
     if (r.kind == ASKind.killer) cages = asMakeCages(sol, r.n, r.cageMax)
     var p = ASPuzzle(r.kind, r.n, r.bw, r.bh, sol, clues, cages, r.tech)
     var dug = 0
-    for (c in (0 until r.n * r.n).shuffled()) {
+    for (c in (0 until r.n * r.n).diceShuffled()) {
         if (dug >= r.empties) break
         p.given[c] = false
         if (asSolves(p)) dug += 1 else p.given[c] = true
     }
     if (r.kind == ASKind.sight && r.clueDrop > 0) {
-        for (k in p.clues.shuffled()) {
-            if (Random.nextDouble() >= r.clueDrop) continue
+        for (k in p.clues.diceShuffled()) {
+            if (LudusDice.unit() >= r.clueDrop) continue
             val q = p.withClues(p.clues.filter { it != k })
             if (asSolves(q)) p = q
         }

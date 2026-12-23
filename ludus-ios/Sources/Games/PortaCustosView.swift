@@ -57,7 +57,7 @@ private struct PCGladiator: Identifiable, Equatable {
     var weapon: PCWeapon
     var number: Int?
     /// Looks only (never part of a rule): helmet, crest colour, skin, build and stride.
-    var look = Int.random(in: 0..<100_000)
+    var look = LudusDice.int(0..<100_000)
 
     var helmet: Int { look % 4 }
     var crestHex: UInt { [0xe8503a, 0x3a6fd8, 0xf4ead2, 0x2a2a2a, 0x8a4fc9][(look / 4) % 5] }
@@ -150,8 +150,8 @@ private struct PCPool {
     static let all = PCPool(colours: PCColour.allCases, pets: PCPet.allCases, weapons: PCWeapon.allCases, numbers: true)
 
     func random() -> PCGladiator {
-        PCGladiator(colour: colours.randomElement()!, pet: pets.randomElement(),
-                    weapon: weapons.randomElement()!, number: numbers ? Int.random(in: 1...9) : nil)
+        PCGladiator(colour: colours.dicePick()!, pet: pets.dicePick(),
+                    weapon: weapons.dicePick()!, number: numbers ? LudusDice.int(1...9) : nil)
     }
 
     /// Every distinct gladiator this pool can make.
@@ -175,11 +175,11 @@ private func pcNontrivial(_ r: PCRule, _ pool: PCPool) -> Bool {
 
 /// A visible rule for levels I–V (and VII+ when the rule isn't secret), with its gladiator pool.
 private func pcVisible(_ level: Int, avoiding old: PCRule?) -> (PCPool, PCRule) {
-    func pick<T>(_ a: [T], _ n: Int) -> [T] { Array(a.shuffled().prefix(n)) }
+    func pick<T>(_ a: [T], _ n: Int) -> [T] { Array(a.diceShuffled().prefix(n)) }
     func t(_ a: PCAtom, not: Bool = false) -> PCTerm { PCTerm(atom: a, not: not) }
     func two(_ atoms: [PCAtom]) -> (PCAtom, PCAtom) {
-        let a = atoms.randomElement()!
-        let b = atoms.filter { $0.kind != a.kind }.randomElement()!
+        let a = atoms.dicePick()!
+        let b = atoms.filter { $0.kind != a.kind }.dicePick()!
         return (a, b)
     }
     let feats = PCColour.allCases.map { PCAtom.colour($0) } + PCPet.allCases.map { PCAtom.pet($0) }
@@ -191,40 +191,40 @@ private func pcVisible(_ level: Int, avoiding old: PCRule?) -> (PCPool, PCRule) 
         switch level {
         case 1:
             pool = PCPool(colours: pick(PCColour.allCases, 2), pets: [], weapons: [.sword], numbers: false)
-            rule = PCRule(terms: [t(.colour(pool.colours.randomElement()!))])
+            rule = PCRule(terms: [t(.colour(pool.colours.dicePick()!))])
         case 2:
             pool = PCPool(colours: pick(PCColour.allCases, 3), pets: pick(PCPet.allCases, 3), weapons: [.sword], numbers: false)
-            let a: PCAtom = Bool.random() ? .colour(pool.colours.randomElement()!) : .pet(pool.pets.randomElement()!)
+            let a: PCAtom = LudusDice.coin() ? .colour(pool.colours.dicePick()!) : .pet(pool.pets.dicePick()!)
             rule = PCRule(terms: [t(a)])
         case 3:
             pool = PCPool(colours: pick(PCColour.allCases, 3), pets: pick(PCPet.allCases, 3), weapons: pick(PCWeapon.allCases, 2), numbers: false)
             let cs = pool.colours.map { PCAtom.colour($0) }, ps = pool.pets.map { PCAtom.pet($0) }
-            rule = Bool.random() ? PCRule(terms: [t(cs.randomElement()!), t(ps.randomElement()!)])
-                                 : PCRule(terms: [t((cs + ps).randomElement()!, not: true)])
+            rule = LudusDice.coin() ? PCRule(terms: [t(cs.dicePick()!), t(ps.dicePick()!)])
+                                 : PCRule(terms: [t((cs + ps).dicePick()!, not: true)])
         case 4:
             pool = PCPool(colours: PCColour.allCases, pets: PCPet.allCases, weapons: pick(PCWeapon.allCases, 3), numbers: false)
             let cs = pool.colours.map { PCAtom.colour($0) }, ps = pool.pets.map { PCAtom.pet($0) }
             let ws = pool.weapons.map { PCAtom.weapon($0) }
-            switch Int.random(in: 0..<3) {
-            case 0: rule = PCRule(terms: [t(cs.randomElement()!), t(ps.randomElement()!)], join: .or)
-            case 1: rule = PCRule(terms: [t((cs + ps).randomElement()!), t(ws.randomElement()!)])
-            default: rule = PCRule(terms: [t((cs + ps + ws).randomElement()!, not: true)])
+            switch LudusDice.int(0..<3) {
+            case 0: rule = PCRule(terms: [t(cs.dicePick()!), t(ps.dicePick()!)], join: .or)
+            case 1: rule = PCRule(terms: [t((cs + ps).dicePick()!), t(ws.dicePick()!)])
+            default: rule = PCRule(terms: [t((cs + ps + ws).dicePick()!, not: true)])
             }
         case 5:
             pool = .all
-            let n = pcNumberAtoms.randomElement()!
-            switch Int.random(in: 0..<3) {
+            let n = pcNumberAtoms.dicePick()!
+            switch LudusDice.int(0..<3) {
             case 0: rule = PCRule(terms: [t(n)])
-            case 1: rule = PCRule(terms: [t(n), t(.colour(PCColour.allCases.randomElement()!))])
-            default: rule = PCRule(terms: [t(n), t(.pet(PCPet.allCases.randomElement()!))], join: .or)
+            case 1: rule = PCRule(terms: [t(n), t(.colour(PCColour.allCases.dicePick()!))])
+            default: rule = PCRule(terms: [t(n), t(.pet(PCPet.allCases.dicePick()!))], join: .or)
             }
         case 6:
             pool = .all
             let (a, b) = two(feats)
-            switch Int.random(in: 0..<3) {
+            switch LudusDice.int(0..<3) {
             case 0: rule = PCRule(terms: [t(a), t(b, not: true)])
             case 1: rule = PCRule(terms: [t(a), t(b)], join: .or)
-            default: rule = PCRule(terms: [t(pcNumberAtoms.randomElement()!), t(a)])
+            default: rule = PCRule(terms: [t(pcNumberAtoms.dicePick()!), t(a)])
             }
         default:
             // EITHER … OR (exclusive): one or the other, NOT both — the gladiator with both is out.
@@ -322,7 +322,7 @@ private func pcExamples(_ truth: PCRule, _ cands: [PCHyp]) -> [PCClue]? {
         let needRow: Bool? = alive.count > 1 ? nil : (count(true) < 2)
         var best: (i: Int, ok: Bool, rest: [PCHyp], score: Int)?
         for _ in 0..<120 {
-            let i = Int.random(in: 0..<pcEveryone.count)
+            let i = LudusDice.int(0..<pcEveryone.count)
             let g = pcEveryone[i], ok = truth.admits(g)
             if count(ok) >= 5 || (needRow != nil && ok != needRow!) { continue }
             if clues.contains(where: { $0.g.colour == g.colour && $0.g.pet == g.pet && $0.g.weapon == g.weapon }) { continue }
@@ -336,13 +336,13 @@ private func pcExamples(_ truth: PCRule, _ cands: [PCHyp]) -> [PCClue]? {
                             admitted: b.ok, example: true))
         alive = b.rest
     }
-    return clues.shuffled()
+    return clues.diceShuffled()
 }
 
 private func pcHidden(_ level: Int, xor: Bool, avoiding old: PCRule?) -> (PCRule, [PCClue])? {
     let pools = pcSecrets(level)
     for _ in 0..<60 {
-        let truth = pools.randomElement()!.randomElement()!
+        let truth = pools.dicePick()!.dicePick()!
         if truth == old { continue }
         if let ex = pcExamples(truth, pcHypo(xor: xor || level >= 9)) { return (truth, ex) }
     }
@@ -352,8 +352,8 @@ private func pcHidden(_ level: Int, xor: Bool, avoiding old: PCRule?) -> (PCRule
 /// A gladiator for the rule: about half follow it. Under EITHER…OR, half of those turned away
 /// have BOTH features — the case that makes "either…or" different from OR.
 private func pcWalker(_ rule: PCRule, _ pool: PCPool) -> PCGladiator {
-    let want = Bool.random()
-    let both = rule.join == .xor && !want && Bool.random()
+    let want = LudusDice.coin()
+    let both = rule.join == .xor && !want && LudusDice.coin()
     for _ in 0..<400 {
         let g = pool.random()
         if rule.admits(g) == want && (!both || rule.terms.allSatisfy { $0.holds(g) }) { return g }
@@ -445,7 +445,7 @@ private final class PortaModel: ArcadeModel {
         ruleStale = false
         sinceRule = 0
         // Secret walls take over from VI; from 8.5 the EITHER…OR plaques win some of the stage back.
-        var secret = Double.random(in: 0..<1) < ramp(0, 0.8, from: 5.5, to: 7) - ramp(0, 0.3, from: 8.5, to: 9.5)
+        var secret = LudusDice.unit() < ramp(0, 0.8, from: 5.5, to: 7) - ramp(0, 0.3, from: 8.5, to: 9.5)
         var kind = 1 + tier([1, 2, 3, 4, 5, 6.5, 8.5])
         #if DEBUG
         // LUDUS_PC_KIND=n: always a visible rule of content kind n (1…7), to check how it reads.

@@ -1,7 +1,9 @@
 package com.timpsonlyceum.ludus.games.forum
 
 import com.timpsonlyceum.ludus.core.LudusDebug
-import kotlin.random.Random
+import com.timpsonlyceum.ludus.core.LudusDice
+import com.timpsonlyceum.ludus.core.dicePick
+import com.timpsonlyceum.ludus.core.diceShuffled
 
 // MARK: - Circus Maximus: the Latin-roots content (ChariotRaceView.swift, first part)
 //
@@ -184,7 +186,7 @@ private fun crMark(word: String, spells: List<String>): String {
     return word
 }
 
-private fun <T> crPick(pool: List<T>, n: Int): List<T> = pool.shuffled().take(maxOf(0, n))
+private fun <T> crPick(pool: List<T>, n: Int): List<T> = pool.diceShuffled().take(maxOf(0, n))
 
 private fun capitalized(s: String): String = s.lowercase().replaceFirstChar { it.uppercase() }
 
@@ -192,7 +194,7 @@ private fun capitalized(s: String): String = s.lowercase().replaceFirstChar { it
 internal fun crMake(kind: Int, n: Int, gloss: Boolean, reverse: Boolean, english: Boolean = false, avoid: List<String>): CRQ {
     fun <T> fresh(pool: List<T>, key: (T) -> String): T {
         val ok = pool.filter { key(it) !in avoid }
-        return (if (ok.isEmpty()) pool else ok).random()
+        return (if (ok.isEmpty()) pool else ok).dicePick()!!
     }
     when (kind) {
         0 -> {
@@ -204,25 +206,25 @@ internal fun crMake(kind: Int, n: Int, gloss: Boolean, reverse: Boolean, english
                 val ans = CROpt(null, p.english)
                 return CRQ(0, "WHICH ENGLISH WORD GREW FROM…", "${p.latin} = ${p.meaning}", null,
                     "$name means ${p.meaning}. Which English word grew from it?",
-                    ans, (wrong.map { CROpt(null, it.english) } + ans).shuffled(),
+                    ans, (wrong.map { CROpt(null, it.english) } + ans).diceShuffled(),
                     "${p.latin} = ${p.meaning} ${p.emoji}  → ${p.english}",
                     "$name means ${p.meaning}. It gave us ${p.english}.")
             }
             val ans = CROpt(p.emoji, p.meaning)
-            val opts = (wrong.map { CROpt(it.emoji, it.meaning) } + ans).shuffled()
+            val opts = (wrong.map { CROpt(it.emoji, it.meaning) } + ans).diceShuffled()
             return CRQ(0, "WHICH PICTURE IS…", p.latin, null, "$name! Which picture is ${name.lowercase()}?",
                 ans, opts, "${p.latin} = ${p.meaning} ${p.emoji}  → ${p.english}", "$name means ${p.meaning}. Think of ${p.english}!")
         }
         1 -> {
             val r = fresh(crRoots) { it.key }
-            val word = r.words.random()
+            val word = r.words.dicePick()!!
             val pool = crRoots.filter { it.key != r.key }.flatMap { it.words }
                 .filter { w -> r.spell.none { w.lowercase().contains(it) } && w !in r.words }
             val wrong = crPick(pool.toSet().toList(), n - 1)
             val ans = CROpt(null, word)
             return CRQ(1, "WHICH WORD HAS ${r.key} IN IT?", "${r.key} = ${r.meaning}", null,
                 "${r.spoken} means ${r.meaning}. Which word has ${r.spoken} in it?",
-                ans, (wrong.map { CROpt(null, it) } + ans).shuffled(),
+                ans, (wrong.map { CROpt(null, it) } + ans).diceShuffled(),
                 "${crMark(word, r.spell)} — ${r.key} = ${r.meaning} (Latin ${r.latin})",
                 "$word has ${r.spoken} in it. ${r.spoken} means ${r.meaning}.")
         }
@@ -232,7 +234,7 @@ internal fun crMake(kind: Int, n: Int, gloss: Boolean, reverse: Boolean, english
             val wrong = crPick(crDefs.filter { it.root != a.root && it.word !in clash }, n - 1)
             val ans = CROpt(null, a.word)
             return CRQ(2, "WHICH WORD MEANS…", "“${a.def}”", null, "Which word means: ${a.def}?",
-                ans, (wrong.map { CROpt(null, it.word) } + ans).shuffled(),
+                ans, (wrong.map { CROpt(null, it.word) } + ans).diceShuffled(),
                 "${a.word.uppercase()}: ${a.parts}", "${a.word} means ${a.def}.")
         }
         3 -> {
@@ -242,12 +244,12 @@ internal fun crMake(kind: Int, n: Int, gloss: Boolean, reverse: Boolean, english
             if (reverse) {
                 val clash = crPartClash.filter { p.word in it }.fold(emptySet<String>()) { x, y -> x + y }
                 val others = crParts.filter { it.word != p.word && it.literal != p.literal && it.word !in clash }
-                val same = others.filter { it.root == p.root }.shuffled()
-                val rest = others.filter { it.root != p.root }.shuffled()
+                val same = others.filter { it.root == p.root }.diceShuffled()
+                val rest = others.filter { it.root != p.root }.diceShuffled()
                 val wrong = (same + rest).take(n - 1)
                 val ans = CROpt(null, p.word)
                 return CRQ(3, "WHICH WORD MEANS…", "“${p.literal}”", null, "Which word means ${p.literal}?",
-                    ans, (wrong.map { CROpt(null, it.word) } + ans).shuffled(), why, sayWhy)
+                    ans, (wrong.map { CROpt(null, it.word) } + ans).diceShuffled(), why, sayWhy)
             }
             val ans = CROpt(null, p.literal)
             val wrong = crPick(p.wrong, n - 1)
@@ -255,26 +257,26 @@ internal fun crMake(kind: Int, n: Int, gloss: Boolean, reverse: Boolean, english
                 if (gloss) "${p.pre} = ${p.preMean}  ·  ${p.root} = ${p.rootMean}" else null,
                 if (gloss) "${p.word}. ${p.pre.lowercase()} means ${p.preMean}, ${p.root.lowercase()} means ${p.rootMean}. So ${p.word} means?"
                 else "${p.word}. What do its parts mean?",
-                ans, (wrong.map { CROpt(null, it) } + ans).shuffled(), why, sayWhy)
+                ans, (wrong.map { CROpt(null, it) } + ans).diceShuffled(), why, sayWhy)
         }
         else -> {
-            if (Random.nextBoolean()) {
+            if (LudusDice.coin()) {
                 val f = fresh(crFalse) { it.word }
                 val real = crPick(f.real, n - 1)
                 val ans = CROpt(null, f.word)
                 return CRQ(4, "WHICH ONE IS NOT FROM…", "${f.root} = ${f.meaning}", null,
                     "Careful! Which word does not come from ${f.spoken}, ${f.meaning}?",
-                    ans, (real.map { CROpt(null, it) } + ans).shuffled(),
+                    ans, (real.map { CROpt(null, it) } + ans).diceShuffled(),
                     "${f.word.uppercase()} comes from ${f.from} — not ${f.root}!",
                     "${f.word} only looks like it. It comes from ${f.from.replace("'", "").lowercase()}.")
             }
             val a = fresh(crFams) { it.word }
             val clash = crFamClash.filter { a.word in it }.fold(emptySet<String>()) { x, y -> x + y }
             val others = crFams.filter { it.word != a.word && it.def != a.def && it.word !in clash }
-            val wrong = (others.filter { it.family == a.family }.shuffled() + others.filter { it.family != a.family }.shuffled()).take(n - 1)
+            val wrong = (others.filter { it.family == a.family }.diceShuffled() + others.filter { it.family != a.family }.diceShuffled()).take(n - 1)
             val ans = CROpt(null, a.word)
             return CRQ(4, "WHICH WORD MEANS…", "“${a.def}”", null, "Which word means: ${a.def}?",
-                ans, (wrong.map { CROpt(null, it.word) } + ans).shuffled(),
+                ans, (wrong.map { CROpt(null, it.word) } + ans).diceShuffled(),
                 "${crMark(a.word, a.spell)}: ${a.parts}", "${a.word} means ${a.def}.")
         }
     }

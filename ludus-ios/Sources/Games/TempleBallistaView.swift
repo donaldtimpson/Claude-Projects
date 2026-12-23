@@ -185,8 +185,8 @@ private final class BallistaModel: ArcadeModel {
 
     override func botAct(correct: Bool) {
         guard stage == .aiming else { return }
-        if correct { fire(at: q.target + Double.random(in: -0.5...0.5) * q.tol); return }
-        var v = q.target + (Bool.random() ? 1 : -1) * q.tol * Double.random(in: 2.5...5)
+        if correct { fire(at: q.target + LudusDice.double(-0.5...0.5) * q.tol); return }
+        var v = q.target + (LudusDice.coin() ? 1 : -1) * q.tol * LudusDice.double(2.5...5)
         if v < q.lo || v > q.hi { v = q.target + (q.target - v) }
         fire(at: v)
     }
@@ -197,7 +197,7 @@ private final class BallistaModel: ArcadeModel {
         let share = ramp(0.05, 0.018, from: 3, to: 9.5)       // hit window as a share of the line
         let starts: [Double] = [1, 2.2, 3.2, 4.4, 5.4, 6.2, 7.0, 7.8]
         let k = tier(starts, keep: 0.15)
-        func r(_ x: ClosedRange<Int>) -> Int { Int.random(in: x) }
+        func r(_ x: ClosedRange<Int>) -> Int { LudusDice.int(x) }
         /// Thins the milestone labels as `d` climbs past `start`: every one → the given middle set → the ends.
         func thin(_ start: Double, all: [Double], mid: [Double], ends: [Double]) -> [Double] {
             let t = ramp(0, 1, from: start, to: start + 2.4)
@@ -205,7 +205,7 @@ private final class BallistaModel: ArcadeModel {
         }
         func pick(_ cands: [Double], avoid labels: [Double]) -> Double {
             let free = cands.filter { c in !labels.contains { abs($0 - c) < 1e-9 } }
-            return (free.isEmpty ? cands : free).randomElement()!
+            return (free.isEmpty ? cands : free).dicePick()!
         }
         switch k {
         case 0:   // 0–10, whole numbers, snapping
@@ -228,7 +228,7 @@ private final class BallistaModel: ArcadeModel {
         case 3:   // −10…10
             let labels = thin(4.4, all: stride(-10, 10, 2), mid: [-10, -5, 0, 5, 10], ends: [-10, 0, 10])
             var t = pick(stride(-9, 9, 1), avoid: labels)
-            if t >= 0 && Double.random(in: 0..<1) < 0.7 { t = -max(1, t) }      // mostly negatives
+            if t >= 0 && LudusDice.unit() < 0.7 { t = -max(1, t) }      // mostly negatives
             if labels.contains(t) { t = pick(stride(-9, -1, 1), avoid: labels) }
             return BQ(lo: -10, hi: 10, minor: 1, labels: labels, target: t, call: bFmt(t), say: bSay(t), snap: 1, tol: 0.4)
         case 4:   // 0–1000
@@ -241,7 +241,7 @@ private final class BallistaModel: ArcadeModel {
         case 5:   // fractions
             return fractionQ(start: starts[5], share: share)
         case 6:   // decimals: tenths on 0–1, or x.y on 0–10
-            if Bool.random() {
+            if LudusDice.coin() {
                 let labels = thin(7.0, all: stride(0, 1, 0.1), mid: [0, 0.5, 1], ends: [0, 1])
                 // While every tenth is printed, ask the halfway hundredths (0.35); tenths come in
                 // as the labels thin. The window stays under half a 0.05 step.
@@ -262,7 +262,7 @@ private final class BallistaModel: ArcadeModel {
                           sub: "work it out, then aim", say: "\(a) times \(b)", tol: max(2, 100 * share))
             case 1:   // a sum or difference on 0–1000
                 let a = r(12...60) * 10, b = r(5...35) * 10
-                let plus = a + b <= 990 && Bool.random()
+                let plus = a + b <= 990 && LudusDice.coin()
                 let t = Double(plus ? a + b : a - b)
                 if t <= 0 || t == 500 { fallthrough }
                 return BQ(lo: 0, hi: 1000, minor: 100, labels: [0, 500, 1000], target: t,
@@ -286,7 +286,7 @@ private final class BallistaModel: ArcadeModel {
                           call: "Halfway", sub: "between \(a) and \(b)", say: "halfway between \(a) and \(b)",
                           tol: 1000 * share)
             default:  // 0–10 000
-                var t = Double(r(1...19) * 500 + (Bool.random() ? 0 : r(1...4) * 100))
+                var t = Double(r(1...19) * 500 + (LudusDice.coin() ? 0 : r(1...4) * 100))
                 if t == 5000 { t = 5500 }
                 return BQ(lo: 0, hi: 10_000, minor: 1000, labels: [0, 5000, 10_000], target: min(9900, t),
                           call: bFmt(min(9900, t)), say: bSay(min(9900, t)), tol: 10_000 * share)
@@ -301,36 +301,36 @@ private final class BallistaModel: ArcadeModel {
     private func fractionQ(start s: Double, share: Double) -> BQ {
         let late = chance(1, from: s + 1.2, to: s + 2.6)
         var whole = 0, hi = 1.0
-        if late && Bool.random() {                       // a longer line: 0–2 or 0–3
-            hi = Bool.random() ? 2 : 3
-            whole = Int.random(in: 0...(Int(hi) - 1))
+        if late && LudusDice.coin() {                       // a longer line: 0–2 or 0–3
+            hi = LudusDice.coin() ? 2 : 3
+            whole = LudusDice.int(0...(Int(hi) - 1))
         }
         // Halves/thirds/quarters first; fifths, sixths, eighths join on 0–1. The long lines keep
         // to halves/thirds/quarters: 2⅕ vs 2⅙ would need a window narrower than a fingertip.
         let dens = d < s + 0.8 || hi > 1 ? [2, 3, 4] : [2, 3, 4, 5, 6, 8]
-        var dd = dens.randomElement()!
-        var n = Int.random(in: 1...(dd - 1))
+        var dd = dens.dicePick()!
+        var n = LudusDice.int(1...(dd - 1))
         // On 0–1, skip a fraction with a rival closer than 0.03 (2⁄5 vs 3⁄8): it can't be fairly told apart.
         for _ in 0..<40 {
-            dd = dens.randomElement()!
-            n = Int.random(in: 1...(dd - 1))
+            dd = dens.dicePick()!
+            n = LudusDice.int(1...(dd - 1))
             if bGcd(n, dd) == 1 && Self.rivalGap(Double(whole) + Double(n) / Double(dd), dens: dens, hi: hi) >= 0.03 { break }
         }
-        while bGcd(n, dd) != 1 { n = Int.random(in: 1...(dd - 1)) }
+        while bGcd(n, dd) != 1 { n = LudusDice.int(1...(dd - 1)) }
         var f = BFrac(whole: whole, n: n, d: dd)
         // Ticks: the fraction's own parts early; later sometimes a different split (estimate).
         var tickDen = dd
-        if late && Double.random(in: 0..<1) < 0.5 {
+        if late && LudusDice.unit() < 0.5 {
             let other = [2, 3, 4, 5, 10].filter { $0 != dd && dd % $0 != 0 && $0 % dd != 0 }
-            tickDen = other.randomElement() ?? dd
+            tickDen = other.dicePick() ?? dd
         }
         // Equivalent names: 6⁄8 on a line in quarters.
-        if late && whole == 0 && tickDen == dd && dd <= 4 && Bool.random() {
-            let m = dd == 2 ? [2, 3, 4].randomElement()! : 2
+        if late && whole == 0 && tickDen == dd && dd <= 4 && LudusDice.coin() {
+            let m = dd == 2 ? [2, 3, 4].dicePick()! : 2
             f = BFrac(whole: 0, n: n * m, d: dd * m)
         }
         // Past 1, a mixed number or (half the time) the improper fraction.
-        if f.whole > 0 && Bool.random() { f = BFrac(whole: 0, n: f.whole * f.d + f.n, d: f.d) }
+        if f.whole > 0 && LudusDice.coin() { f = BFrac(whole: 0, n: f.whole * f.d + f.n, d: f.d) }
         // The window: the usual share of the line, but always under half the gap to the nearest
         // OTHER fraction in play — so a hit can never be a different fraction (2⁄5 vs 3⁄8, 2¼ vs 2⅓).
         let gap = Self.rivalGap(f.value, dens: dens, hi: hi)

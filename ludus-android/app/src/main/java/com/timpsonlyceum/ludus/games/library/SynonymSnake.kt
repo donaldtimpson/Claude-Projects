@@ -74,6 +74,8 @@ import com.timpsonlyceum.ludus.core.LibraryVoice
 import com.timpsonlyceum.ludus.core.Lu
 import com.timpsonlyceum.ludus.core.LuText
 import com.timpsonlyceum.ludus.core.LudusDebug
+import com.timpsonlyceum.ludus.core.LudusDice
+import com.timpsonlyceum.ludus.core.dicePick
 import com.timpsonlyceum.ludus.core.LudusMotion
 import com.timpsonlyceum.ludus.core.Main
 import com.timpsonlyceum.ludus.core.PtCanvas
@@ -304,13 +306,13 @@ private class SynonymSnakeModel : ArcadeModel(GameID.synonymSnake.rawValue) {
         var r = SSRound()
         for (k in 0 until 8) {
             r = when (t) {
-                0 -> SSRound(SSMode.pictures, ssPictureSets.random())
-                1 -> SSRound(SSMode.same, ssEasy.random())
-                2 -> SSRound(SSMode.opposite, ssEasy.random())
-                3 -> SSRound(if (Random.nextBoolean()) SSMode.same else SSMode.opposite, ssMedium.random())
-                4 -> SSRound(if (Random.nextBoolean()) SSMode.same else SSMode.opposite, ssHard.random())
-                5 -> SSRound(SSMode.root, ssRoots.random())
-                else -> { val s = ssScales.random(); SSRound(SSMode.shades, SSSet(s.idea, s.hint, s.steps, s.traps)) }
+                0 -> SSRound(SSMode.pictures, ssPictureSets.dicePick()!!)
+                1 -> SSRound(SSMode.same, ssEasy.dicePick()!!)
+                2 -> SSRound(SSMode.opposite, ssEasy.dicePick()!!)
+                3 -> SSRound(if (LudusDice.coin()) SSMode.same else SSMode.opposite, ssMedium.dicePick()!!)
+                4 -> SSRound(if (LudusDice.coin()) SSMode.same else SSMode.opposite, ssHard.dicePick()!!)
+                5 -> SSRound(SSMode.root, ssRoots.dicePick()!!)
+                else -> { val s = ssScales.dicePick()!!; SSRound(SSMode.shades, SSSet(s.idea, s.hint, s.steps, s.traps)) }
             }
             if (r.set.target != round.set.target) break
         }
@@ -359,20 +361,20 @@ private class SynonymSnakeModel : ArcadeModel(GameID.synonymSnake.rawValue) {
                 if (foods.any { (it.cell.row == r && abs(it.cell.col - c) < 2) || (it.cell.col == c && abs(it.cell.row - r) < 1) }) continue
                 free.add(cell)
             }
-            return free.randomOrNull()
+            return free.dicePick()
         }
         fun fresh(list: List<String>) = list.filter { w -> w !in usedThisSet && foods.none { it.word == w } }
         var guardCount = 0
         while (foods.count { it.good } < goodOnBoard && guardCount < 10) {
             guardCount += 1
-            val w = fresh(round.good).randomOrNull() ?: break
+            val w = fresh(round.good).dicePick() ?: break
             val cell = freeCell() ?: break
             foods = foods + SSFood(cell, w, true, false)
         }
         guardCount = 0
         while (foods.count { !it.good } < badOnBoard && guardCount < 10) {
             guardCount += 1
-            val w = fresh(round.traps).filter { it !in round.good }.randomOrNull() ?: break
+            val w = fresh(round.traps).filter { it !in round.good }.dicePick() ?: break
             val cell = freeCell() ?: break
             foods = foods + SSFood(cell, w, false, true)
         }
@@ -510,7 +512,7 @@ private class SynonymSnakeModel : ArcadeModel(GameID.synonymSnake.rawValue) {
             if (foods.any { (it.cell.row == r && abs(it.cell.col - c) < 2) || (it.cell.col == c && abs(it.cell.row - r) < 1) }) continue
             free.add(cell)
         }
-        foods = foods + SSFood(free.randomOrNull() ?: f.cell, f.word, f.good, f.trap)
+        foods = foods + SSFood(free.dicePick() ?: f.cell, f.word, f.good, f.trap)
     }
 
     private fun rightOnBoard(besides: SSFood): String? {
@@ -563,7 +565,7 @@ private class SynonymSnakeModel : ArcadeModel(GameID.synonymSnake.rawValue) {
         }
         val g = botGoal
         if (g != null && foods.any { it.id == g }) return
-        botGoal = foods.filter { shouldEat(it) == correct }.randomOrNull()?.id
+        botGoal = foods.filter { shouldEat(it) == correct }.dicePick()?.id
         botGoalGood = correct
     }
 

@@ -141,7 +141,7 @@ private final class SeatModel: ArcadeModel {
         let kind = ASKind(rawValue: tier([1, 4.5, 6.2, 7.2, 8.6])) ?? .latin
         switch kind {
         case .latin:
-            if d < 1.5 || (d < 2.3 && Double.random(in: 0..<1) < 0.3) {
+            if d < 1.5 || (d < 2.3 && LudusDice.unit() < 0.3) {
                 return ASRecipe(kind: .latin, n: 2, empties: d < 2 ? 1 : 2, tech: [.fullHouse])
             }
             let tech: ASTech = d < 2.3 ? [.fullHouse] : (d < 3.3 ? [.fullHouse, .naked] : .singles)
@@ -152,16 +152,16 @@ private final class SeatModel: ArcadeModel {
             return ASRecipe(kind: .box6, n: 6, bw: 3, bh: 2, empties: rampInt(14, 26, from: 6.2, to: 9.5),
                             tech: d > 8 ? ASTech.singles.union(.pairs) : .singles)
         case .sight:
-            let n = d < 8 || Double.random(in: 0..<1) < 0.25 ? 4 : 5
+            let n = d < 8 || LudusDice.unit() < 0.25 ? 4 : 5
             return ASRecipe(kind: .sight, n: n, empties: n * n,
                             tech: ASTech.singles.union(d > 8.8 ? [.sight, .pairs] : [.sight]),
                             clueDrop: ramp(0, 0.55, from: 7.2, to: 10))
         case .killer:
             let tech = ASTech.singles.union([.cage, .pairs])
-            if d < 9.6 || Double.random(in: 0..<1) < 0.3 {
+            if d < 9.6 || LudusDice.unit() < 0.3 {
                 return ASRecipe(kind: .killer, n: 4, bw: 2, bh: 2, empties: 16, tech: tech, cageMax: d < 9.2 ? 2 : 3)
             }
-            if Bool.random() { return ASRecipe(kind: .killer, n: 5, empties: 25, tech: tech, cageMax: 3) }
+            if LudusDice.coin() { return ASRecipe(kind: .killer, n: 5, empties: 25, tech: tech, cageMax: 3) }
             return ASRecipe(kind: .killer, n: 6, bw: 3, bh: 2, empties: 36, tech: tech, cageMax: 4)
         }
     }
@@ -219,7 +219,7 @@ private final class SeatModel: ArcadeModel {
         let fresh = !seenKinds.contains(next.kind)
         seenKinds.insert(next.kind)
         withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) {
-            faces = Array(Array(0..<asFans.count).shuffled().prefix(next.n))
+            faces = Array(Array(0..<asFans.count).diceShuffled().prefix(next.n))
             p = next
             vals = next.sol.indices.map { next.given[$0] ? next.sol[$0] : -1 }
             shown = []; armed = nil; wrongCell = nil; conflict = nil; hint = nil; cheerStart = nil
@@ -637,8 +637,8 @@ private final class SeatModel: ArcadeModel {
             tapSeat(i)
             tapToken(st?.value ?? p.sol[i])
         } else {
-            let i = vals.indices.filter { vals[$0] < 0 }.randomElement()!
-            let wrong = (0..<p.n).filter { $0 != p.sol[i] && left($0) > 0 }.randomElement() ?? ((p.sol[i] + 1) % p.n)
+            let i = vals.indices.filter { vals[$0] < 0 }.dicePick()!
+            let wrong = (0..<p.n).filter { $0 != p.sol[i] && left($0) > 0 }.dicePick() ?? ((p.sol[i] + 1) % p.n)
             tapSeat(i)
             place(i, wrong)
         }

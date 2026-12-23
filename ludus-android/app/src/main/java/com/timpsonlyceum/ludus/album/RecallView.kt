@@ -342,7 +342,8 @@ fun RecallView(book: AlbumBook, request: RecallRequest, onDone: () -> Unit) {
             }
             if (!gotIt) {
                 // every miss shows the right answer, picture and words
-                Box(Modifier.widthIn(max = 220.dp)) { ChoiceTile(card.a, tall = false, markRight = true) }
+                // iOS's frame(minHeight: 96, maxHeight: 124) is offered more here, so the tile is 124 tall
+                Box(Modifier.widthIn(max = 220.dp)) { ChoiceTile(card.a, tall = false, markRight = true, fullHeight = true) }
             }
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 LuText(card.fact, luGaramond(19f, semibold = true), Fr.parchment.opacity(0.92f), Modifier.weight(1f, fill = false), align = TextAlign.Center)
@@ -462,14 +463,14 @@ fun RarityTag(tier: CardTier) {
 
 /** One answer: its picture (if any) above its words, on a parchment tile. */
 @Composable
-fun ChoiceTile(choice: AlbumChoice, tall: Boolean = true, markRight: Boolean = false, hideLabel: Boolean = false) {
+fun ChoiceTile(choice: AlbumChoice, tall: Boolean = true, markRight: Boolean = false, hideLabel: Boolean = false, fullHeight: Boolean = false) {
     val hasPic = choice.pic.isNotEmpty()
     // a number picture already says what its label would ("10" over 10¢)
     val picSaysIt = choice.pic.startsWith("n:") && choice.pic.drop(2).contains(choice.text)
     val showText = !(hasPic && (hideLabel || picSaysIt))
     Column(
         Modifier.fillMaxWidth()
-            .then(if (tall) Modifier.height(150.dp) else Modifier.heightIn(min = 96.dp, max = 124.dp))
+            .then(if (tall) Modifier.height(150.dp) else if (fullHeight) Modifier.height(124.dp) else Modifier.heightIn(min = 96.dp, max = 124.dp))
             .dropShadow(RoundedCornerShape(16.dp), Color.Black.opacity(0.3f), 4.dp, y = 3.dp)
             .drawBehind {
                 val r = 16.dp.toPx()
