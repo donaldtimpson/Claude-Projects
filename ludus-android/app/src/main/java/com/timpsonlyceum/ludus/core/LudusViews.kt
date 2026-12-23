@@ -59,6 +59,15 @@ fun Modifier.tap(label: String? = null, enabled: Boolean = true, onClick: () -> 
         .clickable(src, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
 }
 
+/** SwiftUI's disabled `.buttonStyle(.plain)` Button draws its whole label at 50 % opacity (measured on
+ *  iOS 27: red over black → 128,0,0; the emoji fades with it), on top of any `.opacity` the code adds.
+ *  Custom ButtonStyles don't (measured too), so this goes only where iOS has a plain Button. */
+const val PLAIN_DISABLED_ALPHA = 0.5f
+
+/** The fade of a disabled plain Button: put it before the label's background in the chain. */
+fun Modifier.plainDisabled(enabled: Boolean): Modifier =
+    if (enabled) this else this.graphicsLayer { alpha = PLAIN_DISABLED_ALPHA }
+
 /** A button that dips to [scale] while pressed (the shell's `PressDip` style). */
 fun Modifier.pressDip(label: String? = null, enabled: Boolean = true, scale: Float = 0.92f, onClick: () -> Unit): Modifier = composed {
     val src = remember { MutableInteractionSource() }

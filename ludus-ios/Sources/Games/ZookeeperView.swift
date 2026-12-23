@@ -246,17 +246,17 @@ private func cap(_ s: String) -> String { s.prefix(1).uppercased() + s.dropFirst
 /// `same`, else one of its `far` foods; `specialists` prefers animals that have near foods.
 private func feedRound(easy: Bool, choices: Int, same: Double, specialists: Double, base: Int) -> ZKRound {
     var pool = easy ? eaters.filter(\.easy) : eaters
-    if !easy, Double.random(in: 0..<1) < specialists { pool = pool.filter { !$0.near.isEmpty } }
-    let a = pool.randomElement()!
-    var near = a.near.shuffled(), far = a.far.shuffled()
+    if !easy, LudusDice.unit() < specialists { pool = pool.filter { !$0.near.isEmpty } }
+    let a = pool.dicePick()!
+    var near = a.near.diceShuffled(), far = a.far.diceShuffled()
     var wrong: [Food] = []
     while wrong.count < choices - 1 {
-        let useNear = !near.isEmpty && (Double.random(in: 0..<1) < same || far.isEmpty)
+        let useNear = !near.isEmpty && (LudusDice.unit() < same || far.isEmpty)
         let f = useNear ? near.removeFirst() : (far.isEmpty ? nil : far.removeFirst())
         guard let f else { break }
         if f.emoji != a.food.emoji && !wrong.contains(where: { $0.emoji == f.emoji }) { wrong.append(f) }
     }
-    let foods = ([a.food] + wrong).shuffled()
+    let foods = ([a.food] + wrong).diceShuffled()
     let tray = foods.enumerated().map { ZKItem(id: base + $0.offset, emoji: $0.element.emoji, label: $0.element.name) }
     let right = tray.first { $0.emoji == a.food.emoji }!.id
     let fact = a.fact ?? "The \(a.name) eats \(a.food.said)"
@@ -267,8 +267,8 @@ private func feedRound(easy: Bool, choices: Int, same: Double, specialists: Doub
 }
 
 private func roleRound(base: Int) -> ZKRound {
-    let role = [Role.producer, .consumer, .decomposer].randomElement()!
-    let t = roleThings.filter { $0.2 == role }.randomElement()!
+    let role = [Role.producer, .consumer, .decomposer].dicePick()!
+    let t = roleThings.filter { $0.2 == role }.dicePick()!
     let z = roleZones[role.rawValue]
     let subject = t.3.isEmpty ? t.1 : "\(t.3) \(t.1)"
     let asked = t.3.isEmpty ? t.1 : "the \(t.1)"
@@ -284,8 +284,8 @@ private func roleRound(base: Int) -> ZKRound {
 /// meat-eating link is offered plants and strict plant-eaters (they don't eat animals).
 private func chainRound(links: Int?, choices: Int, base: Int) -> ZKRound {
     let pool = chains.filter { links == nil || $0.count == links! }
-    let c = pool.randomElement()!
-    let gap = Int.random(in: 0..<c.count)
+    let c = pool.dicePick()!
+    let gap = LudusDice.below(c.count)
     let right = c[gap]
     let decoys: [Org]
     switch gap {
@@ -295,10 +295,10 @@ private func chainRound(links: Int?, choices: Int, base: Int) -> ZKRound {
     }
     let inChain = Set(c.map(\.emoji))
     var picks: [Org] = [right]
-    for d in decoys.shuffled() where !inChain.contains(d.emoji) && !picks.contains(where: { $0.emoji == d.emoji }) {
+    for d in decoys.diceShuffled() where !inChain.contains(d.emoji) && !picks.contains(where: { $0.emoji == d.emoji }) {
         picks.append(d); if picks.count == choices { break }
     }
-    picks.shuffle()
+    picks = picks.diceShuffled()
     let tray = picks.enumerated().map { ZKItem(id: base + $0.offset, emoji: $0.element.emoji, label: $0.element.name) }
     let lesson: String
     if gap + 1 < c.count { lesson = "\(c[gap + 1].emoji) The \(c[gap + 1].name) eats the \(right.name) \(right.emoji)" }
@@ -311,11 +311,11 @@ private func chainRound(links: Int?, choices: Int, base: Int) -> ZKRound {
 
 /// Read a food web's arrows: "What does the owl eat?" / "Who eats the rabbit?"
 private func webRound(base: Int) -> ZKRound {
-    let wi = Int.random(in: 0..<webs.count)
+    let wi = LudusDice.below(webs.count)
     let w = webs[wi]
-    let q = w.asks.randomElement()!
+    let q = w.asks.dicePick()!
     let s = w.nodes[q.subject], a = w.nodes[q.answer]
-    let opts = ([q.answer] + q.wrong).shuffled()
+    let opts = ([q.answer] + q.wrong).diceShuffled()
     let tray = opts.enumerated().map { ZKItem(id: base + $0.offset, emoji: w.nodes[$0.element].emoji, label: w.nodes[$0.element].name) }
     let question = q.eats ? "Follow the arrows: what does the \(s.name) eat?" : "Follow the arrows: who eats the \(s.name)?"
     let lesson = q.eats ? "\(a.emoji) → \(s.emoji)  The \(s.name) eats the \(a.name)"
@@ -347,14 +347,14 @@ private func rippleRound(twoSteps: Bool, base: Int) -> ZKRound {
         }
         if twoSteps { options.append((c, n - 1, n - 3)); options.append((c, n - 1, n - 3)) }   // top → two down: less
     }
-    let o = options.randomElement()!
+    let o = options.dicePick()!
     let c = o.c, gone = c[o.v], it = c[o.a]
     let more = rippleOutcome(c, vanished: o.v, asked: o.a)
     let verb = gone.plant ? (gone.mass ? "dies" : "die") : (gone.mass ? "vanishes" : "vanish")
     let question = "What if all the \(gone.many) \(verb)? What happens to the \(it.many)?"
     let fewerWord = it.mass ? "Less" : "Fewer"
     let tray = [ZKItem(id: base, emoji: "\(it.emoji)⬆️", label: "More \(it.many)"),
-                ZKItem(id: base + 1, emoji: "\(it.emoji)⬇️", label: "\(fewerWord) \(it.many)")].shuffled()
+                ZKItem(id: base + 1, emoji: "\(it.emoji)⬇️", label: "\(fewerWord) \(it.many)")].diceShuffled()
     let pron = it.mass ? "it" : "them"
     let lesson: String
     if o.a == o.v - 1 { lesson = "No \(gone.many) to eat \(pron) → more \(it.many)!" }
@@ -486,7 +486,7 @@ private final class ZooModel: ArcadeModel {
     private let clock = VesRunClock()
     #if DEBUG
     private static let checked: Bool = {
-        let bad = zkSelfCheck()
+        let bad = LudusDice.quietly { zkSelfCheck() }
         if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { print("SELFCHECK zookeeper: \(bad ?? "OK")") }
         if let bad { assertionFailure("Zookeeper self-check: \(bad)") }
         return true
@@ -584,7 +584,7 @@ private final class ZooModel: ArcadeModel {
         k.specialists = ramp(0, 0.6, from: 2.2, to: 4)
         k.links = chance(0.6, from: 3.4, to: 5.5) ? 4 : 3
         k.chainChoices = rampInt(3, 4, from: 3.6, to: 5.5)
-        k.twoSteps = Double.random(in: 0..<1) < ramp(0, 0.5, from: 7.2, to: 8.5) + ramp(0, 0.3, from: 8.5, to: 9.5)
+        k.twoSteps = LudusDice.unit() < ramp(0, 0.5, from: 7.2, to: 8.5) + ramp(0, 0.3, from: 8.5, to: 9.5)
         return k
     }
 
@@ -602,7 +602,7 @@ private final class ZooModel: ArcadeModel {
         // A random slip: a wrong item where the right one goes, or the right item in a wrong zone.
         let wrongItems = round.tray.filter { $0.id != round.answerItem }.map { ($0.id, round.answerZone) }
         let wrongZones = round.zones.filter { $0.id != round.answerZone }.map { (round.answerItem, $0.id) }
-        if let (item, zone) = (wrongItems + wrongZones).randomElement() { fling(item, zone) }
+        if let (item, zone) = (wrongItems + wrongZones).botPick() { fling(item, zone) }
     }
 }
 

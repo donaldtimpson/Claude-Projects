@@ -1,5 +1,9 @@
 package com.timpsonlyceum.ludus.games.temple
 
+import com.timpsonlyceum.ludus.core.botPick
+import com.timpsonlyceum.ludus.core.diceShuffled
+import com.timpsonlyceum.ludus.core.dicePick
+import com.timpsonlyceum.ludus.core.LudusDice
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -217,7 +221,7 @@ private fun obKnobs(m: ArcadeModel): OBKnobs {
     val t = OBTier(stops, perStop, 1..hi, m.rampInt(6, 60, to = 8.5),
         crowd = m.chance(1.0, from = 4.0, to = 4.8), family = m.chance(1.0, from = 4.0, to = 4.8),
         multi = m.chance(1.0, from = 7.2, to = 8.0), fraction = m.chance(1.0, from = 7.2, to = 8.2))
-    val kinds: List<OBAsk> = listOf(OBAsk.now, OBAsk.change, OBAsk.offTotal, OBAsk.fare((2..m.rampInt(3, 9, from = 8.0, to = 9.5)).random()))
+    val kinds: List<OBAsk> = listOf(OBAsk.now, OBAsk.change, OBAsk.offTotal, OBAsk.fare(LudusDice.int(2..m.rampInt(3, 9, from = 8.0, to = 9.5))))
     // "How many now?" stays as review (keep 0.12 — it's the running-total skill itself).
     val ask = kinds[m.tier(listOf(1.0, 4.8, 7.2, 8.0), keep = 0.12)]
     return OBKnobs(t, ask, fog = m.chance(1.0, from = 1.6, to = 2.3),
@@ -255,32 +259,32 @@ private class OBGen(val start: Int) {
     /** One random on/off event within the tier's limits. */
     fun random(t: OBTier, offs: Boolean, fractions: Boolean) {
         val space = t.cap - r
-        val wantOn = !offs || r == 0 || (space >= 1 && Random.nextDouble() < (if (r < t.cap / 3) 0.7 else (if (r > t.cap * 3 / 4) 0.2 else 0.45)))
+        val wantOn = !offs || r == 0 || (space >= 1 && LudusDice.unit() < (if (r < t.cap / 3) 0.7 else (if (r > t.cap * 3 / 4) 0.2 else 0.45)))
         if (wantOn) {
             val room = max(1, space)
-            if (t.multi && Random.nextDouble() < 0.35) {
-                val k = (2..3).random()
-                val g = (3..5).random()
+            if (t.multi && LudusDice.unit() < 0.35) {
+                val k = LudusDice.int(2..3)
+                val g = LudusDice.int(3..5)
                 if (k * g <= room) {
                     on(k * g, label = "$k families of $g get on", groups = List(k) { g }, badge = "$g", term = "+ $k × $g"); return
                 }
             }
-            if (t.family && Random.nextDouble() < 0.3) {
-                val g = (3..5).random()
+            if (t.family && LudusDice.unit() < 0.3) {
+                val g = LudusDice.int(3..5)
                 if (g <= room) { on(g, label = "A family of $g gets on", groups = listOf(g)); return }
             }
-            val n = min(t.each.random(), room)
+            val n = min(LudusDice.int(t.each), room)
             on(n, crowd = t.crowd && n > 3)
         } else {
-            if (fractions && t.fraction && !usedFraction && Random.nextDouble() < 0.45) {
+            if (fractions && t.fraction && !usedFraction && LudusDice.unit() < 0.45) {
                 val opts = listOf(Triple(2, "Half", "½"), Triple(3, "A third", "⅓"), Triple(4, "A quarter", "¼"))
                     .filter { r % it.first == 0 && r >= it.first * 2 }
-                opts.randomOrNull()?.let { (d, name, sym) ->
+                opts.dicePick()?.let { (d, name, sym) ->
                     usedFraction = true
                     off(r / d, label = "$name get off", groups = listOf(r / d), badge = sym, term = "− ${r / d} ($sym of $r)"); return
                 }
             }
-            val n = (min(t.each.first, r)..min(t.each.last, r)).random()
+            val n = LudusDice.int(min(t.each.first, r)..min(t.each.last, r))
             off(n, crowd = t.crowd && n > 3)
         }
     }
@@ -306,20 +310,20 @@ private fun obLeg(m: ArcadeModel, riders: Int, forceShow: Boolean): OBLeg {
         val nStops = if (ask == OBAsk.change) 1 else k.tier.stops
         for (s in 0 until nStops) {
             if (s == 0 && pct) {
-                val p = pcts.filter { startR * it % 100 == 0 && startR * it / 100 >= 1 }.random()
+                val p = pcts.filter { startR * it % 100 == 0 && startR * it / 100 >= 1 }.dicePick()!!
                 val n = startR * p / 100
                 g.off(n, label = "$p% get off", groups = listOf(n), badge = "$p%", term = "− $n ($p% of $startR)")
             }
-            val events = if (ask == OBAsk.change) (0..(k.tier.perStop - 1)).random() else k.tier.perStop
+            val events = if (ask == OBAsk.change) LudusDice.int(0..(k.tier.perStop - 1)) else k.tier.perStop
             repeat(events) { g.random(k.tier, k.offs, fractions = ask == OBAsk.now) }
             if (ask == OBAsk.change) {
                 // "Some get off…" (or on): the count is the question; the badge then says how many are left.
-                val offWay = g.r >= 2 && (Random.nextBoolean() || g.r > k.tier.cap * 2 / 3)
+                val offWay = g.r >= 2 && (LudusDice.coin() || g.r > k.tier.cap * 2 / 3)
                 if (offWay) {
-                    val n = (1..min(g.r - 1, max(1, k.tier.each.last))).random()
+                    val n = LudusDice.int(1..min(g.r - 1, max(1, k.tier.each.last)))
                     g.off(n, label = "Some get off…", groups = listOf(n), badge = "?", term = "− ?", hidden = true)
                 } else {
-                    val n = (1..max(1, min(k.tier.each.last, k.tier.cap - g.r))).random()
+                    val n = LudusDice.int(1..max(1, min(k.tier.each.last, k.tier.cap - g.r)))
                     g.on(n, label = "Some get on…", groups = listOf(n), badge = "?", term = "+ ?", hidden = true)
                 }
             }
@@ -332,7 +336,7 @@ private fun obLeg(m: ArcadeModel, riders: Int, forceShow: Boolean): OBLeg {
             if (ask is OBAsk.fare && (g.onTotal < 2 || g.onTotal > 30)) continue
             if (g.r < 0 || g.r > k.tier.cap + 10) continue
             // Once riders also get off, a two-event leg should usually show both ways.
-            if (k.offs && events.size >= 2 && (g.onTotal == 0 || g.offEvents == 0) && Random.nextBoolean()) continue
+            if (k.offs && events.size >= 2 && (g.onTotal == 0 || g.offEvents == 0) && LudusDice.coin()) continue
         }
 
         val answer: Int
@@ -363,7 +367,7 @@ private fun obLeg(m: ArcadeModel, riders: Int, forceShow: Boolean): OBLeg {
         val n = k.choices
         val opts = arrayListOf(answer)
         val picked = if (k.tight) cands.filter { abs(it - answer) <= 2 } else cands
-        for (c in picked.shuffled()) if (c >= 0 && !opts.contains(c) && opts.size < n) opts.add(c)
+        for (c in picked.diceShuffled()) if (c >= 0 && !opts.contains(c) && opts.size < n) opts.add(c)
         for (c in listOf(answer + 1, answer + 2, answer + 3)) if (opts.size < n && !opts.contains(c)) opts.add(c)
         val show = forceShow || terminus || !k.hideCount || (ask == OBAsk.change && m.d < 7.5)
         // The windows seat 10: a fuller bus is always misted (counted in your head, not by eye).
@@ -452,7 +456,7 @@ private class OmnibusModel : ArcadeModel(GameID.omnibus.rawValue) {
     override fun perLevel(level: Int): Int = 5
 
     override fun onBegin() {
-        riders = (0..rampInt(2, 12, from = 1.0, to = 8.0)).random()
+        riders = LudusDice.int(0..rampInt(2, 12, from = 1.0, to = 8.0))
         mustShow = true; atStop = false
         tokens.clear(); setBus(-1.4)
         newLeg()
@@ -492,7 +496,7 @@ private class OmnibusModel : ArcadeModel(GameID.omnibus.rawValue) {
     private fun token(n: Int, badge: String?, at: OBLoc): OBToken {
         nextID += 1
         val hidden = badge == "?"
-        val faces = (0 until (if (hidden) 2 else min(n, if (n > 5) 3 else n))).map { obPeople.random() }
+        val faces = (0 until (if (hidden) 2 else min(n, if (n > 5) 3 else n))).map { obPeople.dicePick()!! }
         return OBToken(nextID, faces, if (n > 1 || hidden) (badge ?: "$n") else null, at, hidden)
     }
 
@@ -606,7 +610,7 @@ private class OmnibusModel : ArcadeModel(GameID.omnibus.rawValue) {
                             tokens.add(t)
                             leaving.add(t.id)
                         } else {
-                            seated.filter { !leaving.contains(it.id) }.randomOrNull()?.let { leaving.add(it.id) }
+                            seated.filter { !leaving.contains(it.id) }.dicePick()?.let { leaving.add(it.id) }
                         }
                     }
                     if (!rt.fog && !ev.hidden && ev.groups.any { it > 1 }) {
@@ -690,7 +694,7 @@ private class OmnibusModel : ArcadeModel(GameID.omnibus.rawValue) {
         if (stage != Stage.asking) return
         val right = route.options.indexOf(route.answer).let { if (it < 0) 0 else it }
         val wrong = route.options.indices.filter { it != right }
-        choose(if (correct || wrong.isEmpty()) right else wrong.random())
+        choose(if (correct || wrong.isEmpty()) right else wrong.botPick()!!)
     }
 
     companion object {

@@ -380,12 +380,12 @@ private let scNotFor: [String: Set<String>] = ["j": ["g"], "z": ["s"], "s": ["c"
 
 private func scDiscrim(_ wd: SCWord, _ i: Int, near: Bool) -> [String] {
     let s = wd.segs[i]
-    if let v = scVowelPool[s.sound] { return v.shuffled() }
+    if let v = scVowelPool[s.sound] { return v.diceShuffled() }
     guard let nearList = scNear[s.sound] else { return [] }
     let bad = (scNotFor[s.sound] ?? []).union([s.spell])
     let inWord = Set(wd.text.map(String.init))
-    let far = scFar.filter { !bad.contains($0) && !inWord.contains($0) && !nearList.contains($0) }.shuffled()
-    let nearOK = nearList.filter { !bad.contains($0) }.shuffled()
+    let far = scFar.filter { !bad.contains($0) && !inWord.contains($0) && !nearList.contains($0) }.diceShuffled()
+    let nearOK = nearList.filter { !bad.contains($0) }.diceShuffled()
     if s.sound.count > 1 { return nearOK }        // digraphs: the near sounds only (sh / ch / s)
     return near ? nearOK + far : far + nearOK
 }
@@ -404,14 +404,14 @@ private func scWave(_ wd: SCWord, seg i: Int, d: Double, n: Int, fill: Bool, nea
     for c in (scSounds[s.sound]?.contest ?? []).filter({ $0.1 <= d }).map({ $0.0 }) + s.alts where !contest.contains(c) {
         if c != s.spell && (s.alts.contains(c) || scValid(c, at: i, in: wd.segs)) && !scBlockedSwap(wd, i, c) { contest.append(c) }
     }
-    var out = Array(contest.shuffled().prefix(max(1, n - 1)))
+    var out = Array(contest.diceShuffled().prefix(max(1, n - 1)))
     var pure = !out.isEmpty
     if out.count < n - 1 && (fill || out.isEmpty) {
         for m in scDiscrim(wd, i, near: near) where out.count < n - 1 && m != s.spell && !out.contains(m) && !scBlockedSwap(wd, i, m) {
             out.append(m); pure = false
         }
     }
-    return SCWave(seg: i, tiles: ([s.spell] + out).shuffled(), pure: pure)
+    return SCWave(seg: i, tiles: ([s.spell] + out).diceShuffled(), pure: pure)
 }
 
 /// The waves of a word at difficulty `d`: every sound while `all`, otherwise the focus sounds.
@@ -728,7 +728,7 @@ private final class ScriptModel: ArcadeModel {
     init() {
         super.init(key: GameID.scrollCatcher.rawValue)
         #if DEBUG
-        if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { scSelfCheck() }
+        if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { LudusDice.quietly { scSelfCheck() } }
         #endif
     }
 
@@ -754,7 +754,7 @@ private final class ScriptModel: ArcadeModel {
         gen += 1
         let deck = scDecks[tier(scTierStarts)]
         let fresh = deck.filter { !recent.contains($0.text) }
-        let wd = (fresh.isEmpty ? deck : fresh).randomElement()!
+        let wd = (fresh.isEmpty ? deck : fresh).dicePick()!
         recent = Array((recent + [wd.text]).suffix(8))
         let all = !chance(1, from: 3, to: 4.5)
         let n = scTileCount(d)
@@ -815,7 +815,7 @@ private final class ScriptModel: ArcadeModel {
         cols = n
         longest = CGFloat(wv.tiles.map(\.count).max() ?? 1)
         sizeTiles()
-        let slots = (0..<n).shuffled()
+        let slots = (0..<n).diceShuffled()
         tiles = wv.tiles.enumerated().map { k, s in
             SCTile(text: s, right: s == word.segs[filled].spell, slot: slots[k],
                    delay: Double(slots[k]) * 0.18 + Double.random(in: 0...0.25), sway: Double.random(in: 0...6.28))
@@ -1015,7 +1015,7 @@ private final class ScriptModel: ArcadeModel {
         // Decided once per wave. A wrong wave waits for a wrong tile to come into reach (it never
         // turns into a catch of the right one), and picks among them at random.
         let good = botRoll(waveNo, correct)
-        guard let pick = good ? right : live.filter({ !$0.right }).randomElement() else { return }
+        guard let pick = good ? right : live.filter({ !$0.right }).botPick() else { return }
         botWave = waveNo
         tap(at: drawPos(pick))
     }

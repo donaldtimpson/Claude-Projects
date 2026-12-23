@@ -1,5 +1,9 @@
 package com.timpsonlyceum.ludus.games.market
 
+import com.timpsonlyceum.ludus.core.botPick
+import com.timpsonlyceum.ludus.core.dicePick
+import com.timpsonlyceum.ludus.core.LudusDice
+import com.timpsonlyceum.ludus.core.PLAIN_DISABLED_ALPHA
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -281,13 +285,13 @@ private val bkScaleWords = mapOf(      // "num/den": written, said, factor
 )
 
 private fun bkTask(m: ArcadeModel, recipe: BKRecipe, used: Set<Int>): BKTask {
-    fun pick(pool: List<Int>): Int = pool.filter { it !in used }.randomOrNull() ?: pool.random()
+    fun pick(pool: List<Int>): Int = pool.filter { it !in used }.dicePick() ?: pool.dicePick()!!
     // A liquid step now and then (never in Gradus I): poured in the jug, read on its marks.
-    if (recipe.wet.isNotEmpty() && Random.nextDouble() < m.ramp(0.0, 0.28, from = 3.0, to = 4.5)) {
+    if (recipe.wet.isNotEmpty() && LudusDice.unit() < m.ramp(0.0, 0.28, from = 3.0, to = 4.5)) {
         return bkJug(m, pick(recipe.wet))
     }
     val kind = m.tier(listOf(1.0, 1.8, 2.8, 3.8, 4.6, 5.6, 6.6, 7.6))
-    val spoonScoop = Random.nextBoolean()          // top tier: measure with spoons, or a spoon-facts question
+    val spoonScoop = LudusDice.coin()          // top tier: measure with spoons, or a spoon-facts question
     // Spices only ever go in by the spoon (the spoon-facts question); never a cup of cinnamon.
     val ing = if (kind == 7 && !spoonScoop) pick(recipe.dry) else pick(recipe.dry.filter { !bkIngs[it].spoonOnly })
     val nm = bkIngs[ing].name
@@ -303,19 +307,19 @@ private fun bkTask(m: ArcadeModel, recipe: BKRecipe, used: Set<Int>): BKTask {
             val n = rnd(1, m.rampInt(2, 3, to = 1.6))
             return plain(n * bkCup, listOf(BKTool.cup, BKTool.half), picture = true)
         }
-        1 -> return plain(listOf(24, 72, 120, 24, 72).random(), listOf(BKTool.cup, BKTool.half), picture = true)
-        2 -> return plain(listOf(12, 36, 60, 84, 108, 72, 36).random(), listOf(BKTool.cup, BKTool.half, BKTool.quarter), picture = true)
+        1 -> return plain(listOf(24, 72, 120, 24, 72).dicePick()!!, listOf(BKTool.cup, BKTool.half), picture = true)
+        2 -> return plain(listOf(12, 36, 60, 84, 108, 72, 36).dicePick()!!, listOf(BKTool.cup, BKTool.half, BKTool.quarter), picture = true)
         3 -> {
             val opts = mutableListOf(BKTool.half to listOf(48, 72, 96, 120), BKTool.quarter to listOf(24, 36, 48, 72, 96))
             if (m.d >= 4.6) opts += listOf(BKTool.third to listOf(32, 48, 64, 96), BKTool.third to listOf(48))
-            val o = opts.random()
-            return bkChoice(o.first, o.second.random(), ing)
+            val o = opts.dicePick()!!
+            return bkChoice(o.first, o.second.dicePick()!!, ing)
         }
-        4 -> return plain(listOf(12, 16, 24, 32, 36, 60, 64, 80, 84, 16, 32).random(), nest)
+        4 -> return plain(listOf(12, 16, 24, 32, 36, 60, 64, 80, 84, 16, 32).dicePick()!!, nest)
         5 -> {
             val opts = listOf(listOf(36, 2, 1), listOf(24, 2, 1), listOf(12, 3, 1), listOf(48, 1, 2), listOf(72, 1, 2), listOf(16, 2, 1), listOf(32, 2, 1),
                 listOf(24, 3, 2), listOf(48, 3, 2), listOf(64, 1, 2), listOf(96, 1, 2), listOf(16, 3, 1), listOf(36, 3, 1), listOf(32, 1, 2))
-            val o = opts.random()
+            val o = opts.dicePick()!!
             val t = o[0] * o[1] / o[2]
             val w = bkScaleWords["${o[1]}/${o[2]}"]!!
             val sol = bkSolve(t, nest) ?: emptyList()
@@ -325,7 +329,7 @@ private fun bkTask(m: ArcadeModel, recipe: BKRecipe, used: Set<Int>): BKTask {
                 why = "${w.third} ${bkAmt(o[0])} = ${bkAmt(t)}" + if (sol.size > 1) " = ${bkEquation(sol)}" else "")
         }
         6 -> {
-            val t = listOf(32, 36, 60, 64, 80, 84, 112, 120, 128, 132, 32, 80).random()
+            val t = listOf(32, 36, 60, 64, 80, 84, 112, 120, 128, 132, 32, 80).dicePick()!!
             val sol = bkSolve(t, nest) ?: emptyList()
             return BKTask(ing = ing, target = t, tools = nest, budget = sol.size,
                 line = "${bkAmt(t)} of $nm in just ${sol.size} scoops!",
@@ -336,7 +340,7 @@ private fun bkTask(m: ArcadeModel, recipe: BKRecipe, used: Set<Int>): BKTask {
             if (spoonScoop) {
                 val sp = listOf(BKTool.tbsp, BKTool.tspoon)
                 val spoonOpts = listOf(12 to sp, 6 to sp, 16 to sp, 16 to sp, 24 to sp)
-                val o = spoonOpts.random()
+                val o = spoonOpts.dicePick()!!
                 val sol = bkSolve(o.first, o.second) ?: emptyList()
                 return BKTask(ing = ing, target = o.first, tools = o.second, mode = BKTask.Mode.done, hidden = true,
                     line = "The cups are in the wash! Measure ${bkAmt(o.first)} of $nm.",
@@ -346,7 +350,7 @@ private fun bkTask(m: ArcadeModel, recipe: BKRecipe, used: Set<Int>): BKTask {
             // A spice gets only spice-sized amounts (1 Tbsp, ⅛ cup) — never "¼ cup of cinnamon".
             val quiz = listOf(BKTool.tspoon to 3, BKTool.tbsp to 12, BKTool.tbsp to 24, BKTool.tbsp to 48, BKTool.tspoon to 12, BKTool.tbsp to 6)
                 .filter { !bkIngs[ing].spoonOnly || it.second <= 6 }
-            val o = quiz.random()
+            val o = quiz.dicePick()!!
             return bkChoice(o.first, o.second, ing)
         }
     }
@@ -380,13 +384,13 @@ private fun bkChoice(tool: BKTool, target: Int, ing: Int): BKTask {
 
 private fun bkJug(m: ArcadeModel, ing: Int): BKTask {
     val nm = bkIngs[ing].name
-    val grid = if (m.d >= 5 && Random.nextBoolean()) 16 else 12
+    val grid = if (m.d >= 5 && LudusDice.coin()) 16 else 12
     val t = BKTask(kind = BKTask.Kind.jug, ing = ing, target = grid, capacity = 96, grid = grid)
     t.labels = !m.chance(0.6, from = 6.5, to = 8.0)
-    if (m.d >= 7 && Random.nextDouble() < 0.4) {
+    if (m.d >= 7 && LudusDice.unit() < 0.4) {
         val opts = if (grid == 12) listOf(listOf(36, 2, 1), listOf(24, 3, 2), listOf(48, 3, 2), listOf(72, 1, 2), listOf(12, 3, 1), listOf(24, 3, 1))
         else listOf(listOf(32, 2, 1), listOf(16, 3, 1), listOf(64, 1, 2), listOf(32, 3, 2), listOf(48, 2, 1), listOf(16, 2, 1))
-        val o = opts.random()
+        val o = opts.dicePick()!!
         val w = bkScaleWords["${o[1]}/${o[2]}"]!!
         t.target = o[0] * o[1] / o[2]; t.hidden = true; t.scale = o
         t.line = "Recipe: ${bkAmt(o[0])} of $nm. ${w.first}"
@@ -461,7 +465,7 @@ private class BakeryModel : ArcadeModel(GameID.bakery.rawValue) {
 
     fun newRecipe() {
         val last = recipe.name
-        recipe = bkRecipes.filter { it.name != last }.random()
+        recipe = bkRecipes.filter { it.name != last }.dicePick()!!
         stepCount = if (d < 2) 2 else 3
         doneIngs = emptyList()
         nextStep()
@@ -637,13 +641,13 @@ private class BakeryModel : ArcadeModel(GameID.bakery.rawValue) {
         if (botSerial != serial) {
             botSerial = serial; botGood = correct
             // A jug slip over- or under-pours at random (under only when there's room below).
-            botOver = Random.nextBoolean() || task.target - (band * 2 + 4) < 2
+            botOver = LudusDice.botCoin() || task.target - (band * 2 + 4) < 2
             botPlan = ArrayList(if (task.kind != BKTask.Kind.scoop) emptyList() else if (correct) task.solution else botWrongPlan())
         }
         when (task.kind) {
             BKTask.Kind.choice -> {
                 val a = task.answer
-                choose(if (botGood) a else (task.choices.filter { it != a }.randomOrNull() ?: (a + 1)))
+                choose(if (botGood) a else (task.choices.filter { it != a }.botPick() ?: (a + 1)))
             }
             BKTask.Kind.jug -> {
                 val goal = task.target + if (botGood) 0.0 else (if (botOver) 1 else -1) * (band * 2 + 4)
@@ -658,12 +662,12 @@ private class BakeryModel : ArcadeModel(GameID.bakery.rawValue) {
         if (task.tools.isEmpty()) return emptyList()
         if (task.mode == BKTask.Mode.done) {
             val sol = task.solution
-            return if (sol.size > 1 && Random.nextBoolean()) sol.dropLast(1) else sol + task.tools.random()
+            return if (sol.size > 1 && LudusDice.botCoin()) sol.dropLast(1) else sol + task.tools.botPick()!!
         }
         val plan = ArrayList<BKTool>()
         var s = 0
         while (s <= task.target && plan.size < 12) {
-            val t = task.tools.filter { s + it.tsp != task.target }.randomOrNull() ?: task.tools[0]
+            val t = task.tools.filter { s + it.tsp != task.target }.botPick() ?: task.tools[0]
             plan.add(t); s += t.tsp
             val b = task.budget
             if (b != null && plan.size >= b) break
@@ -1163,7 +1167,7 @@ private fun BKControls(model: BakeryModel) {
                     Column(
                         Modifier
                             .size(120.dp, 72.dp)
-                            .graphicsLayer { alpha = if (can) 1f else 0.5f }
+                            .graphicsLayer { alpha = if (can) 1f else 0.5f * PLAIN_DISABLED_ALPHA }   // .opacity(0.5) + .disabled
                             .drawBehind {
                                 val d = density
                                 drawRoundRect(colorHex(Lu.mint), cornerRadius = CornerRadius(18 * d))
@@ -1187,7 +1191,7 @@ private fun BKSmallButton(title: String, fill: Int, edge: Int, enabled: Boolean,
     Box(
         modifier
             .heightIn(min = 48.dp)
-            .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
+            .graphicsLayer { alpha = if (enabled) 1f else 0.45f * PLAIN_DISABLED_ALPHA }   // .opacity(0.45) + .disabled
             .drawBehind {
                 val d = density
                 drawRoundRect(colorHex(fill), cornerRadius = CornerRadius(14 * d))
@@ -1237,7 +1241,7 @@ private fun BKRackButton(tool: BKTool, fill: Int, bump: Int, enabled: Boolean, m
     Column(
         modifier
             .heightIn(min = 100.dp)
-            .graphicsLayer { alpha = if (enabled) 1f else 0.5f }
+            .graphicsLayer { alpha = if (enabled) 1f else 0.5f * PLAIN_DISABLED_ALPHA }   // .opacity(0.5) + .disabled
             .drawBehind {
                 val d = density
                 drawRoundRect(colorHex(0xfff6e4), cornerRadius = CornerRadius(16 * d))

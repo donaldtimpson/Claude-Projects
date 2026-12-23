@@ -1,5 +1,9 @@
 package com.timpsonlyceum.ludus.games.colosseum
 
+import com.timpsonlyceum.ludus.core.botPick
+import com.timpsonlyceum.ludus.core.diceShuffled
+import com.timpsonlyceum.ludus.core.dicePick
+import com.timpsonlyceum.ludus.core.LudusDice
 import com.timpsonlyceum.ludus.core.fadeLayer
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -319,10 +323,10 @@ internal object LCGen {
     }
 
     fun layout(p: Params): LCLayout {
-        val pal = LCColour.entries.shuffled().take(max(2, p.colours))
+        val pal = LCColour.entries.diceShuffled().take(max(2, p.colours))
         var cs: List<LCColour>
-        do { cs = (0 until p.n).map { pal.random() } } while (cs.toSet().size < 2)
-        val es: List<LCEmblem?> = if (p.emblems) LCEmblem.entries.shuffled().take(p.n) else List(p.n) { null }
+        do { cs = (0 until p.n).map { pal.dicePick()!! } } while (cs.toSet().size < 2)
+        val es: List<LCEmblem?> = if (p.emblems) LCEmblem.entries.diceShuffled().take(p.n) else List(p.n) { null }
         return LCLayout(cs, es)
     }
 
@@ -385,29 +389,29 @@ internal object LCGen {
         val full = (1 shl W.size) - 1
         repeat(60) {
             val L = layout(pr)
-            val ai = Random.nextInt(0, W.size)
+            val ai = LudusDice.below(W.size)
             val seen = HashSet<Int>()
             val truths = ArrayList<Pair<LCClue, Int>>()
             val lies = ArrayList<Pair<LCClue, Int>>()
-            for (c in pool(kind, L).shuffled()) {
+            for (c in pool(kind, L).diceShuffled()) {
                 var m = 0
                 W.forEachIndexed { i, w -> if (c.holds(w, L)) m = m or (1 shl i) }
                 if (m == 0 || m == full || !seen.add(m)) continue
                 if (m and (1 shl ai) != 0) truths.add(c to m) else lies.add(c to m)
             }
             for (attempt in 0 until 120) {
-                val k = pr.ks.random()
+                val k = pr.ks.dicePick()!!
                 val pick: MutableList<Pair<LCClue, Int>>
                 var liar: Int? = null
                 if (kind == LCKind.lie) {
                     if (truths.size < k - 1 || lies.isEmpty()) break
-                    val f = lies.random()
-                    pick = truths.shuffled().take(k - 1).toMutableList()
-                    val at = Random.nextInt(0, pick.size + 1)
+                    val f = lies.dicePick()!!
+                    pick = truths.diceShuffled().take(k - 1).toMutableList()
+                    val at = LudusDice.below(pick.size + 1)
                     pick.add(at, f); liar = at
                 } else {
                     if (truths.size < k) break
-                    pick = truths.shuffled().take(k).toMutableList()
+                    pick = truths.diceShuffled().take(k).toMutableList()
                 }
                 val p = LCPuzzle(kind, L, pick.map { it.first }, W[ai], liar)
                 if (!meetsKind(p) || !quickOK(pick.map { it.second }, W, ai, liar != null, pr.n)) continue
@@ -669,7 +673,7 @@ private class LeoCluesModel : ArcadeModel(GameID.whereLeo.rawValue) {
         gen += 1
         sinceBonus += 1
         val forceBonus = LudusDebug.has("LUDUS_LEO_BONUS")   // screenshot the bonus round
-        if (forceBonus || (d >= 2.2 && sinceBonus >= 5 && Random.nextDouble() < 0.3)) {
+        if (forceBonus || (d >= 2.2 && sinceBonus >= 5 && LudusDice.unit() < 0.3)) {
             sinceBonus = 0
             newBonus()
             return
@@ -685,7 +689,7 @@ private class LeoCluesModel : ArcadeModel(GameID.whereLeo.rawValue) {
     }
 
     private fun start(p: LCPuzzle) {
-        val junk = hlJunk.shuffled()
+        val junk = hlJunk.diceShuffled()
         bonus = false
         puzzle = p
         helmets = (0 until p.layout.n).map { HLHelmet(it, it, junk[it]) }
@@ -829,12 +833,12 @@ private class LeoCluesModel : ArcadeModel(GameID.whereLeo.rawValue) {
 
     private fun newBonus() {
         val n = rampInt(3, 4, from = 2.2, to = 6.0)
-        val junk = hlJunk.shuffled()
+        val junk = hlJunk.diceShuffled()
         bonus = true
         puzzle = LCGen.fallback()
         helps = emptyList()
         helmets = (0 until n).map { HLHelmet(it, it, junk[it]) }
-        leoID = Random.nextInt(0, n); musID = null
+        leoID = LudusDice.below(n); musID = null
         lifted = helmets.map { it.id }.toSet(); dropped = helmets.map { it.id }.toSet()
         hop = emptyMap(); picked = null; right = false
         marks = emptyMap(); chalk = emptySet(); applied = emptySet(); pulse = null; blamed = emptyList()
@@ -853,10 +857,10 @@ private class LeoCluesModel : ArcadeModel(GameID.whereLeo.rawValue) {
     private fun plan(): List<Pair<Int, Int>> {
         val n = count
         return (0 until rampInt(3, 7, from = 2.0, to = 9.0)).map {
-            if (n == 2 || Random.nextBoolean()) {
-                val a = Random.nextInt(0, n - 1); a to a + 1
+            if (n == 2 || LudusDice.coin()) {
+                val a = LudusDice.below(n - 1); a to a + 1
             } else {
-                val s = (0 until n).shuffled(); s[0] to s[1]
+                val s = (0 until n).diceShuffled(); s[0] to s[1]
             }
         }
     }
@@ -917,7 +921,7 @@ private class LeoCluesModel : ArcadeModel(GameID.whereLeo.rawValue) {
         }
         if (good) { lift(leoID); return }
         val open = helmets.filter { it.id != leoID && (bonus || !cellOut(LCCell(LCWho.leo, it.id))) }
-        lift(open.randomOrNull()?.id ?: leoID)
+        lift(open.botPick()?.id ?: leoID)
     }
 
     /** The tablets (and any spoken help) have been said: a child could choose now. */
@@ -1252,7 +1256,7 @@ fun WhereLeoView(onClose: () -> Unit) {
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) { LCStage(model, maxWidth.value, maxHeight.value) }
     }
-    LaunchedEffect(Unit) { if (LudusDebug.has("LUDUS_SELFCHECK")) Thread { lcSelfCheck() }.start() }
+    LaunchedEffect(Unit) { if (LudusDebug.has("LUDUS_SELFCHECK")) Thread { LudusDice.quietly { lcSelfCheck() } }.start() }
     DisposableEffect(Unit) { onDispose { } }
 }
 

@@ -1,5 +1,8 @@
 package com.timpsonlyceum.ludus.games.vesuvius
 
+import com.timpsonlyceum.ludus.core.diceShuffled
+import com.timpsonlyceum.ludus.core.dicePick
+import com.timpsonlyceum.ludus.core.LudusDice
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -234,7 +237,7 @@ private fun fOrder(t: Int, d: Double): FOrder {
     fun m(k: String): FMat = fMats.getValue(k)
     when (t) {
         0 -> {
-            if (Random.nextBoolean()) {
+            if (LudusDice.coin()) {
                 return FOrder(fWater, FState.solid, -12.0, FGoal.state(FState.liquid), 0.0, 99.0, ruinBoilDry = true,
                     say = "Melt the ice into water — then let it sit!", done = "Ice → water!", icon = "💧", title = "MAKE IT LIQUID")
             }
@@ -243,7 +246,7 @@ private fun fOrder(t: Int, d: Double): FOrder {
                 ruinAbove = 52.0, ruinWhy = "Burnt! Chocolate scorches above about 50°C",
                 say = "Melt the chocolate, but keep it under 50°C!", done = "Melted chocolate! 😋", icon = "🫗", title = "MAKE IT LIQUID")
         }
-        1 -> return when (Random.nextInt(0, if (d > 3.2) 5 else 3)) {
+        1 -> return when (LudusDice.below(if (d > 3.2) 5 else 3)) {
             0 -> FOrder(fWater, FState.liquid, 20.0, FGoal.boiling, 100.0, 100.0, ruinBoilDry = true,
                 say = "Boil the water — but don't let it boil dry!", done = "Bubbling away! ♨️", icon = "♨️", title = "KEEP IT BOILING")
             1 -> FOrder(fWater, FState.liquid, 18.0, FGoal.state(FState.solid), -30.0, -1.0,
@@ -258,14 +261,14 @@ private fun fOrder(t: Int, d: Double): FOrder {
                 icon = "🥤", title = "MAKE IT COLD")
         }
         2, 4 -> {
-            val k = if (t == 4) "rock" else listOf("tin", "lead", "silver", "gold", "iron").random()
+            val k = if (t == 4) "rock" else listOf("tin", "lead", "silver", "gold", "iron").dicePick()!!
             val mat = m(k)
             val w = max(0.1, min(0.2, 0.2 - (d - 3.8) / 5.2 * 0.1))
             val step = if (mat.span > 1000) 50.0 else 10.0
             // Rock: lava is about 1,000–1,250°C, so its window stops there.
             val ceil = if (k == "rock") 1250.0 else niceUp(mat.melt + w * mat.span, step)
             val what = if (k == "rock") "the rock into lava" else "the ${mat.name}"
-            if (Random.nextBoolean()) {
+            if (LudusDice.coin()) {
                 return FOrder(mat, FState.solid, 20.0, FGoal.state(FState.liquid), mat.melt, ceil,
                     ruinAbove = ceil + mat.span * 0.04,
                     ruinWhy = if (k == "rock") "Too hot — that's hotter than real lava!" else "Too hot! Overheated metal spoils the casting",
@@ -298,10 +301,10 @@ private val fPairsHard: List<Pair<String, String>> = listOf("water" to "chocolat
     "lead" to "silver", "silver" to "gold", "gold" to "iron")
 
 private fun fPredict(d: Double): FPredict {
-    val roll = Random.nextDouble()
+    val roll = LudusDice.unit()
     if (d >= 6.5 && roll < 0.3) {
         // Sublimation: dry ice (gas) — or, as a check, ordinary ice (liquid).
-        val dry = Random.nextDouble() < 0.7
+        val dry = LudusDice.unit() < 0.7
         val mat = if (dry) fMats.getValue("dryice") else fWater
         return FPredict(FPredict.Kind.sublime, listOf(mat), listOf(if (dry) "dry ice" else "ice"), if (dry) 1 else 0,
             say = if (dry) "Dry ice is frozen carbon dioxide. Warm it: does it turn into a LIQUID or a GAS?"
@@ -309,9 +312,9 @@ private fun fPredict(d: Double): FPredict {
             fact = if (dry) mat.fact else "Ice melts into liquid water first — it only boils into steam at 100°C",
             from = if (dry) -95.0 else -20.0, to = if (dry) 10.0 else 30.0)
     }
-    val hard = Random.nextDouble() < max(0.0, min(0.8, (d - 4.6) / 3))
-    val p = (if (hard) fPairsHard else fPairsEasy).random()
-    var mats = listOf(fMats.getValue(p.first), fMats.getValue(p.second)).shuffled()
+    val hard = LudusDice.unit() < max(0.0, min(0.8, (d - 4.6) / 3))
+    val p = (if (hard) fPairsHard else fPairsEasy).dicePick()!!
+    var mats = listOf(fMats.getValue(p.first), fMats.getValue(p.second)).diceShuffled()
     val freeze = d >= 6.5 && roll < 0.65
     if (mats[0].melt == mats[1].melt) mats = listOf(fWater, fMats.getValue("iron"))
     val low = if (mats[0].melt < mats[1].melt) 0 else 1
@@ -601,7 +604,7 @@ private class ForgeModel : ArcadeModel(GameID.forge.rawValue) {
         picked = null
         bellows = false; snow = false
         val t = tier(listOf(1.0, 2.3, 3.8, 4.6, 5.3, 6.5))
-        if (t == 3 || (t == 5 && Random.nextBoolean())) {
+        if (t == 3 || (t == 5 && LudusDice.coin())) {
             val q = fPredict(d)
             predict = q
             predT = q.from
@@ -807,7 +810,7 @@ fun ForgeView(onClose: () -> Unit) {
     }
     LaunchedEffect(Unit) {
         if (LudusDebug.has("LUDUS_SELFCHECK")) Thread {
-            val bad = fgSelfCheck()
+            val bad = LudusDice.quietly { fgSelfCheck() }
             LudusDebug.log("SELFCHECK forge: ${bad ?: "OK"}")
         }.start()
     }

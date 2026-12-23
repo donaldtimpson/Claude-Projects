@@ -1,5 +1,9 @@
 package com.timpsonlyceum.ludus.games.lighthouse
 
+import com.timpsonlyceum.ludus.core.botPick
+import com.timpsonlyceum.ludus.core.LudusDice
+import com.timpsonlyceum.ludus.core.diceShuffled
+import com.timpsonlyceum.ludus.core.dicePick
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -294,7 +298,8 @@ private class AgrippaModel : ArcadeModel(GameID.agrippaMap.rawValue) {
 
     // MARK: Making boards
 
-    private fun rnd(a: Float, b: Float): Float = if (b > a) a + Random.nextFloat() * (b - a) else a
+    // Through LudusDice (one draw each, always), so LUDUS_SEED gives the same window as iOS.
+    private fun rnd(a: Float, b: Float): Float { val u = LudusDice.unit().toFloat(); return if (b > a) a + u * (b - a) else a }
 
     /** A window of the sheet's shape `w` map units wide that holds all of `focus`, off-centre at random. */
     private fun window(focus: Rect, w0: Float): Rect {
@@ -316,13 +321,13 @@ private class AgrippaModel : ArcadeModel(GameID.agrippaMap.rawValue) {
                 val all = listOf("Africa", "Asia", "Europe", "North America", "South America", "Oceania").map(::apContinent)
                 // Early on the big, easy shapes go missing first.
                 val easy = listOf("Africa", "South America", "Oceania", "North America")
-                val order = if (d < 2) all.filter { it.id in easy }.shuffled() else all.shuffled()
+                val order = if (d < 2) all.filter { it.id in easy }.diceShuffled() else all.diceShuffled()
                 val pieces = order.take(min(n + 1, 6))
                 val ids = pieces.map { it.id }.toSet()
                 val back = all.filter { it.id !in ids }.flatMap { it.parts }
                 APBoard("the World", LH.world.insetBy(0f, 40f), pieces, back, true)
             }
-            5 -> clusterBoard(max(3, n), if (Random.nextBoolean()) APMode.names else APMode.blank)
+            5 -> clusterBoard(max(3, n), if (LudusDice.coin()) APMode.names else APMode.blank)
             else -> {
                 val mode = if (kind == 3) APMode.names else (if (kind == 4) APMode.blank else APMode.holes)
                 val maxRank = mapOf(1 to 2, 2 to 3, 3 to 3, 4 to 4)[kind] ?: 3
@@ -336,7 +341,7 @@ private class AgrippaModel : ArcadeModel(GameID.agrippaMap.rawValue) {
     /** A screen-shaped window of one continent around a seed country, with `n` pieces inside it. */
     private fun neighbourhoodBoard(n: Int, mode: APMode, minRank: Int, maxRank: Int, width: Float): APBoard {
         for (attempt in 0 until 30) {
-            val cont = apBoardContinents.random()
+            val cont = apBoardContinents.dicePick()!!
             val region = LH.region(cont)
             val usable = GeoAtlas.countries.filter { c ->
                 val mb = LH.mainBox(c)
@@ -345,10 +350,10 @@ private class AgrippaModel : ArcadeModel(GameID.agrippaMap.rawValue) {
                     (if (mode == APMode.names) mb.width >= 2.5f else (mb.width >= 5 && mb.height >= 4)) && region.intersectsR(mb)
             }
             val fresh = usable.filter { (apRanks[it.name] ?: 9) >= minRank }
-            val seed = fresh.randomOrNull() ?: continue
+            val seed = fresh.dicePick() ?: continue
             val w = width * (if (attempt > 15) 1.4f else 1f)
             val win = window(LH.mainBox(seed), w)
-            val inside = usable.filter { it.name != seed.name && win.insetBy(2f, 2f).containsR(LH.mainBox(it)) }.shuffled()
+            val inside = usable.filter { it.name != seed.name && win.insetBy(2f, 2f).containsR(LH.mainBox(it)) }.diceShuffled()
             if (inside.isEmpty()) continue
             val chosen = listOf(seed) + inside.take(n - 1)
             return board(chosen, cont, win, mode)
@@ -357,9 +362,9 @@ private class AgrippaModel : ArcadeModel(GameID.agrippaMap.rawValue) {
     }
 
     private fun clusterBoard(n: Int, mode: APMode): APBoard {
-        val cl = apClusters.random()
+        val cl = apClusters.dicePick()!!
         val all = cl.names.mapNotNull(::apAtlas)
-        val chosen = all.shuffled().take(n)
+        val chosen = all.diceShuffled().take(n)
         var focus: Rect? = null
         for (c in chosen) focus = focus.unionR(LH.mainBox(c))
         val f = focus!!
@@ -457,14 +462,14 @@ private class AgrippaModel : ArcadeModel(GameID.agrippaMap.rawValue) {
         fun wrong(q: Offset) = LH.country(q)?.name != p.id && hypot(q.x - p.home.x, q.y - p.home.y) > max(8f, r.width * 0.12f)
         // Most slips are the classic mix-up — onto another open piece's home.
         val mixUps = remaining.filter { it.id != p.id && wrong(it.home) }
-        val o = mixUps.randomOrNull()
-        if (o != null && Random.nextDouble() < 0.7) { drop(p.id, o.home, 4f); return }
+        val o = mixUps.botPick()
+        if (o != null && LudusDice.botUnit() < 0.7) { drop(p.id, o.home, 4f); return }
         var far = Offset(if (p.home.x > r.midX) r.left + r.width * 0.15f else r.right - r.width * 0.15f,
             if (p.home.y > r.midY) r.top + r.height * 0.15f else r.bottom - r.height * 0.15f)
         if (!wrong(far)) {
             val grid = ArrayList<Offset>()
             for (i in 1..9) for (j in 1..9) grid.add(Offset(r.left + r.width * i / 10f, r.top + r.height * j / 10f))
-            far = grid.filter(::wrong).randomOrNull() ?: far
+            far = grid.filter(::wrong).botPick() ?: far
         }
         drop(p.id, far, 4f)
     }

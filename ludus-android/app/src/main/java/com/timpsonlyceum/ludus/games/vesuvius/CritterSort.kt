@@ -1,5 +1,8 @@
 package com.timpsonlyceum.ludus.games.vesuvius
 
+import com.timpsonlyceum.ludus.core.botPick
+import com.timpsonlyceum.ludus.core.dicePick
+import com.timpsonlyceum.ludus.core.LudusDice
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -319,13 +322,13 @@ private class CritterModel : ArcadeModel(GameID.critterSort.rawValue) {
         val newest = open.lastOrNull()
         val newestPick = if (newest != null && open.size > 2) pool.filter { it.cls == newest && (it.cls != "other" || d >= 6.3) } else emptyList()
         if (tricky.isNotEmpty() && chance(0.6, from = 4.5, to = 8.0)) {
-            pick = tricky.random()
-        } else if (newest != null && open.size > 2 && Random.nextDouble() < 0.35 && newestPick.isNotEmpty()) {
-            pick = newestPick.random()
+            pick = tricky.dicePick()!!
+        } else if (newest != null && open.size > 2 && LudusDice.unit() < 0.35 && newestPick.isNotEmpty()) {
+            pick = newestPick.dicePick()!!
         } else {
             // Even over the open classes (not by how many animals each has). OTHER only holds traps.
-            val cls = open.filter { it != "other" }.random()
-            pick = plain.filter { it.cls == cls }.randomOrNull() ?: pool.filter { it.cls == cls }.randomOrNull() ?: pool.random()
+            val cls = open.filter { it != "other" }.dicePick()!!
+            pick = plain.filter { it.cls == cls }.dicePick() ?: pool.filter { it.cls == cls }.dicePick() ?: pool.dicePick()!!
         }
         critter = pick
         recent = (recent + pick.name).takeLast(8)
@@ -429,7 +432,7 @@ private class CritterModel : ArcadeModel(GameID.critterSort.rawValue) {
     override fun botAct(correct: Boolean) {
         if (stage != CStage.waiting) return
         if (correct) send(critter.cls)
-        else houses.filter { it.id != critter.cls }.randomOrNull()?.let { send(it.id) }
+        else houses.filter { it.id != critter.cls }.botPick()?.let { send(it.id) }
     }
 }
 
@@ -447,7 +450,7 @@ fun CritterSwipeView(onClose: () -> Unit) {
     ) {
         CritterPlay(model)
     }
-    LaunchedEffect(Unit) { if (LudusDebug.has("LUDUS_SELFCHECK")) LudusDebug.log("SELFCHECK critterSort: ${chSelfCheck() ?: "OK"}") }
+    LaunchedEffect(Unit) { if (LudusDebug.has("LUDUS_SELFCHECK")) LudusDebug.log("SELFCHECK critterSort: ${LudusDice.quietly { chSelfCheck() } ?: "OK"}") }
 }
 
 private fun houseSize(n: Int): Size = when {

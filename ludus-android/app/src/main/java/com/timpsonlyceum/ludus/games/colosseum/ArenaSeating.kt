@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.games.colosseum
 
+import com.timpsonlyceum.ludus.core.botPick
 import com.timpsonlyceum.ludus.core.LudusDice
 import com.timpsonlyceum.ludus.core.dicePick
 import com.timpsonlyceum.ludus.core.diceShuffled
@@ -200,7 +201,7 @@ private class SeatModel : ArcadeModel(GameID.torches.rawValue) {
 
     init {
         // Hundreds of proved puzzles: off the main thread, so the splash isn't held.
-        if (LudusDebug.has("LUDUS_SELFCHECK")) Thread { asSelfCheck() }.start()
+        if (LudusDebug.has("LUDUS_SELFCHECK")) Thread { LudusDice.quietly { asSelfCheck() } }.start()
     }
 
     /** One right seat = one answer: 6 seats at I, one more a level, 10 from V on. */
@@ -728,8 +729,8 @@ private class SeatModel : ArcadeModel(GameID.torches.rawValue) {
             tapSeat(i)
             tapToken(st?.value ?: p.sol[i])
         } else {
-            val i = vals.indices.filter { vals[it] < 0 }.dicePick()!!
-            val wrong = (0 until p.n).filter { it != p.sol[i] && left(it) > 0 }.dicePick() ?: ((p.sol[i] + 1) % p.n)
+            val i = vals.indices.filter { vals[it] < 0 }.botPick()!!
+            val wrong = (0 until p.n).filter { it != p.sol[i] && left(it) > 0 }.botPick() ?: ((p.sol[i] + 1) % p.n)
             tapSeat(i)
             place(i, wrong)
         }

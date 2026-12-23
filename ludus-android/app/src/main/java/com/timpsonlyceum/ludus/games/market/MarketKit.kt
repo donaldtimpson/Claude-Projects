@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.games.market
 
+import com.timpsonlyceum.ludus.core.plainDisabled
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateFloatAsState
@@ -192,6 +193,7 @@ internal fun MarketChoiceButton(text: String, state: MarketChoiceState = MarketC
     Box(
         modifier
             .fillMaxWidth()
+            .plainDisabled(state == MarketChoiceState.open)   // `.disabled(state != .open)` on a plain Button
             .graphicsLayer { scaleX = grow; scaleY = grow; alpha = if (state == MarketChoiceState.faded) 0.4f else 1f }
             .drawBehind {
                 val k = density

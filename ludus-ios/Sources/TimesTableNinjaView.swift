@@ -168,8 +168,8 @@ private final class TTNEngine: ArcadeModel {
         tableIndex = idx
         if ttnTables[idx] == 0 {
             division = true
-            var q = Int.random(in: 2...9)
-            while avoidSame && q == target && tries < 8 { q = Int.random(in: 2...9); tries += 1 }
+            var q = LudusDice.int(2...9)
+            while avoidSame && q == target && tries < 8 { q = LudusDice.int(2...9); tries += 1 }
             target = q
         } else {
             division = false
@@ -386,7 +386,7 @@ private final class TTNEngine: ArcadeModel {
         if !correct { slipOwed = true }
         let wrongOnes = live.filter { ($0.bomb || !isRight($0)) && clear($0) }
         let pick: TTNFruit?
-        if slipOwed, let w = wrongOnes.randomElement() { slipOwed = false; pick = w }
+        if slipOwed, let w = wrongOnes.botPick() { slipOwed = false; pick = w }
         else if correct { pick = rightOnes.min { $0.y < $1.y } }
         else { pick = nil }
         guard let f = pick else { return }

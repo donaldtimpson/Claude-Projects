@@ -1,5 +1,9 @@
 package com.timpsonlyceum.ludus.games.market
 
+import com.timpsonlyceum.ludus.core.botPick
+import com.timpsonlyceum.ludus.core.diceShuffled
+import com.timpsonlyceum.ludus.core.dicePick
+import com.timpsonlyceum.ludus.core.LudusDice
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -243,11 +247,11 @@ private fun ctDistractors(t: Int, snap: Int): List<Int> {
     val out = ArrayList<Int>()
     for (x in c.map { mod(it, 720) }) if (x != t && x !in out) out.add(x)
     // The best three traps in random order first, so the right answer's neighbours vary.
-    return out.take(3).shuffled() + out.drop(3)
+    return out.take(3).diceShuffled() + out.drop(3)
 }
 
 private fun ctTask(m: ArcadeModel, read: Boolean): CTTask {
-    val anyStart = { Random.nextInt(0, 144) * 5 }
+    val anyStart = { LudusDice.below(144) * 5 }
     fun far(t: Int, s: Int): Int {          // a start at least 40 minutes from the target
         var x = s
         var n = 0
@@ -260,8 +264,8 @@ private fun ctTask(m: ArcadeModel, read: Boolean): CTTask {
     val task: CTTask
     when (k) {
         0 -> {
-            val c = ctDay.random()
-            val hr = c.hours.random()
+            val c = ctDay.dicePick()!!
+            val hr = c.hours.dicePick()!!
             val t = (hr % 12) * 60
             var s = rnd(1, 12) * 60 % 720
             while (s == t) s = rnd(1, 12) * 60 % 720
@@ -276,24 +280,24 @@ private fun ctTask(m: ArcadeModel, read: Boolean): CTTask {
         }
         1, 2 -> {
             val mins = if (k == 1) listOf(30, 30, 0) else listOf(15, 45, 30)
-            val t = (h % 12) * 60 + mins.random()
-            task = CTTask(t, far(t, anyStart()), 5, who = listOf("🧑‍🌾", "👵", "👨‍🍳", "👧").random(),
+            val t = (h % 12) * 60 + mins.dicePick()!!
+            task = CTTask(t, far(t, anyStart()), 5, who = listOf("🧑‍🌾", "👵", "👨‍🍳", "👧").dicePick()!!,
                 picture = "⏰", big = ctDigital(t), line = "Set it to ${ctWords(t)}!", say = "Set the clock to ${ctWords(t)}.")
         }
         3 -> {
             val t = (h % 12) * 60 + 5 * rnd(0, 11)
-            task = CTTask(t, far(t, anyStart()), 5, who = listOf("🧔", "👩‍🏫", "🧑‍🍳").random(),
+            task = CTTask(t, far(t, anyStart()), 5, who = listOf("🧔", "👩‍🏫", "🧑‍🍳").dicePick()!!,
                 picture = "⏰", big = ctDigital(t), line = "Set it to ${ctDigital(t)}!", say = "Set the clock to ${ctDigital(t)}.")
         }
         4 -> {
             val t = (h % 12) * 60 + 5 * rnd(1, 11)
-            task = CTTask(t, far(t, anyStart()), 5, who = listOf("👴", "👩‍🏫", "🧑‍🌾").random(),
+            task = CTTask(t, far(t, anyStart()), 5, who = listOf("👴", "👩‍🏫", "🧑‍🌾").dicePick()!!,
                 picture = "🗣️", big = "", line = "Set it to ${ctWords(t)}!", say = "Set the clock to ${ctWords(t)}.")
         }
         5 -> {
             var t = (h % 12) * 60 + rnd(1, 59)
             if (t % 5 == 0) t += 1
-            task = CTTask(t, far(t, anyStart()), 1, who = listOf("🧑‍🚀", "👩‍🔬", "🧑‍✈️").random(),
+            task = CTTask(t, far(t, anyStart()), 1, who = listOf("🧑‍🚀", "👩‍🔬", "🧑‍✈️").dicePick()!!,
                 picture = "⏱️", big = ctDigital(t), line = "Exactly ${ctDigital(t)}, please!", say = "Set the clock to exactly ${ctDigital(t)}.")
         }
         else -> return ctElapsed(m, k, read, nChoices)
@@ -306,7 +310,7 @@ private fun ctTask(m: ArcadeModel, read: Boolean): CTTask {
         val words = k == 4
         val wrong = ctDistractors(task.target, task.snap).take(max(1, nChoices - 1))
         val fmt: (Int) -> String = if (words) ::ctWords else ::ctDigital
-        val opts = (listOf(task.target) + wrong).shuffled()
+        val opts = (listOf(task.target) + wrong).diceShuffled()
         task.read = true
         task.choices = opts.map(fmt)
         task.answer = opts.indexOf(task.target)
@@ -330,22 +334,22 @@ private fun ctElapsed(m: ArcadeModel, k: Int, read: Boolean, n: Int): CTTask {
         listOf("🧔", "🚶", "We leave", "walk for"), listOf("👩‍🏫", "📝", "The test starts", "takes"))
     if (k == 6) {
         dur = 5 * rnd(m.rampInt(3, 5, from = 7.5, to = 9.0), m.rampInt(9, 11, from = 7.5, to = 9.0))
-        if (Random.nextBoolean()) {                                   // crosses noon
+        if (LudusDice.coin()) {                                   // crosses noon
             given24 = 11 * 60 + 5 * rnd(0, 11)
             while (given24 + dur <= 720) given24 += 5
         } else {
             given24 = 7 * 60 + 5 * rnd(0, 13 * 12)   // 7:00 a.m. … 8:00 p.m.
         }
-        story = Random.nextInt(0, jobs.size)
+        story = LudusDice.below(jobs.size)
     } else {
         dur = 60 + 5 * rnd(1, m.rampInt(14, 23, from = 9.0, to = 11.0))
-        if (Random.nextBoolean()) {
-            given24 = if (Random.nextBoolean()) 10 * 60 + 5 * rnd(0, 23) else 6 * 60 + 5 * rnd(0, 15 * 12)
+        if (LudusDice.coin()) {
+            given24 = if (LudusDice.coin()) 10 * 60 + 5 * rnd(0, 23) else 6 * 60 + 5 * rnd(0, 15 * 12)
             story = 10
         } else {
             forward = false
             // A late show that ends after midnight, or an afternoon/evening one.
-            given24 = if (Random.nextBoolean()) 5 * rnd(0, 18) else 13 * 60 + 5 * rnd(0, 10 * 12)
+            given24 = if (LudusDice.coin()) 5 * rnd(0, 18) else 13 * 60 + 5 * rnd(0, 10 * 12)
             story = 11
         }
     }
@@ -391,7 +395,7 @@ private fun ctElapsed(m: ArcadeModel, k: Int, read: Boolean, n: Int): CTTask {
         c.add(if (crosses) 0 else 2, ans24 + 720)
         val wrong = ArrayList<Int>()
         for (x in c.map { mod(it, 1440) }) if (x != ans24 && x != given24 && x !in wrong) wrong.add(x)
-        val opts = (listOf(ans24) + wrong.take(max(1, n - 1))).shuffled()
+        val opts = (listOf(ans24) + wrong.take(max(1, n - 1))).diceShuffled()
         t.read = true
         t.choices = opts.map(::ctAmPm)
         t.answer = opts.indexOf(ans24)
@@ -526,7 +530,7 @@ private class ClockModel : ArcadeModel(GameID.clockTower.rawValue) {
 
     fun next() {
         // Read and set rounds interleave: never three of one kind in a row.
-        val read = if (runOfKind >= 2) !lastRead else Random.nextDouble() < 0.45
+        val read = if (runOfKind >= 2) !lastRead else LudusDice.unit() < 0.45
         runOfKind = if (read == lastRead) runOfKind + 1 else 1
         lastRead = read
         task = ctTask(this, read)
@@ -661,10 +665,10 @@ private class ClockModel : ArcadeModel(GameID.clockTower.rawValue) {
         if (stage != Stage.setting) return
         if (botSerial != serial) { botSerial = serial; botGood = correct }
         if (task.read) {
-            pick(if (botGood) task.answer else (task.choices.indices.filter { it != task.answer }.randomOrNull() ?: task.answer))
+            pick(if (botGood) task.answer else (task.choices.indices.filter { it != task.answer }.botPick() ?: task.answer))
             return
         }
-        val goal = mod(task.target + if (botGood) 0 else (if (task.minuteLocked) 60 else task.snap * listOf(1, -1, 2).random()), 720)
+        val goal = mod(task.target + if (botGood) 0 else (if (task.minuteLocked) 60 else task.snap * listOf(1, -1, 2).botPick()!!), 720)
         if (task.askHalf && chosenHalf != task.half && botGood) { setHalf(task.half); return }
         if (time == goal) { ring(); return }
         // Like a child: hour hand first, then the minute hand, then a nudge or two.

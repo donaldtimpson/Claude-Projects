@@ -371,16 +371,16 @@ private final class TimeGuardModel: ArcadeModel {
     private var botFor = -1, botGood = true, botSlipAt = 0
     override func botAct(correct: Bool) {
         guard stage == .asking else { return }
-        if botFor != roundNo { botFor = roundNo; botGood = correct; botSlipAt = Int.random(in: 0..<max(1, round.intruderIDs.count)) }
+        if botFor != roundNo { botFor = roundNo; botGood = correct; botSlipAt = LudusDice.botInt(0..<max(1, round.intruderIDs.count)) }
         if round.kind == .when {
             let right = round.whens.firstIndex(of: round.scene.when)!
-            pickWhen(botGood ? right : round.whens.indices.filter { $0 != right }.randomElement()!)
+            pickWhen(botGood ? right : round.whens.indices.filter { $0 != right }.botPick()!)
             return
         }
         let todo = round.items.filter { $0.intruder && !found.contains($0.id) }
         let wrong = round.items.filter { !$0.intruder }
         let good = botGood || found.count != botSlipAt
-        tap(good ? todo.randomElement()!.id : (wrong.randomElement()?.id ?? -1))
+        tap(good ? todo.botPick()!.id : (wrong.botPick()?.id ?? -1))
     }
     override var botReady: Bool { stage != .asking || clockArmed }
 }

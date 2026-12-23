@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.games.temple
 
+import com.timpsonlyceum.ludus.core.botPick
 import com.timpsonlyceum.ludus.core.LudusDice
 import com.timpsonlyceum.ludus.core.dicePick
 import com.timpsonlyceum.ludus.core.diceShuffled
@@ -947,12 +948,12 @@ private class LibraModel : ArcadeModel(GameID.libra.rawValue) {
         if (botFor != roundID) {
             botFor = roundID
             val steps: List<Stage> = if (r.free) listOf(Stage.solve) else listOf(Stage.solve, Stage.naming) + (if (r.write) listOf(Stage.write) else emptyList())
-            botSlip = if (correct) null else steps.dicePick()!!
+            botSlip = if (correct) null else steps.botPick()!!
         }
         val ok = botSlip != stage
         when (stage) {
-            Stage.write -> write(if (ok) eqRight else (eqChoices.indices.filter { it != eqRight }.dicePick() ?: eqRight))
-            Stage.naming -> name(if (ok) r.x else (numChoices.filter { it != r.x }.dicePick() ?: (r.x + 1)))
+            Stage.write -> write(if (ok) eqRight else (eqChoices.indices.filter { it != eqRight }.botPick() ?: eqRight))
+            Stage.naming -> name(if (ok) r.x else (numChoices.filter { it != r.x }.botPick() ?: (r.x + 1)))
             Stage.solve -> {
                 if (!canTouch) return
                 if (leader != null) { undoPending(); return }
@@ -1007,7 +1008,7 @@ private class LibraModel : ArcadeModel(GameID.libra.rawValue) {
         fun selfCheckOnce() {
             if (checked) return
             checked = true
-            Thread { libraSelfCheck() }.start()
+            Thread { LudusDice.quietly { libraSelfCheck() } }.start()
         }
     }
 }

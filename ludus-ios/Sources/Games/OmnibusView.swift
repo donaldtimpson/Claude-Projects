@@ -91,7 +91,7 @@ private func obKnobs(_ m: ArcadeModel) -> OBKnobs {
     let t = OBTier(stops: stops, perStop: perStop, each: 1...hi, cap: m.rampInt(6, 60, to: 8.5),
                    crowd: m.chance(1, from: 4.0, to: 4.8), family: m.chance(1, from: 4.0, to: 4.8),
                    multi: m.chance(1, from: 7.2, to: 8.0), fraction: m.chance(1, from: 7.2, to: 8.2))
-    let kinds: [OBAsk] = [.now, .change, .offTotal, .fare(Int.random(in: 2...m.rampInt(3, 9, from: 8, to: 9.5)))]
+    let kinds: [OBAsk] = [.now, .change, .offTotal, .fare(LudusDice.int(2...m.rampInt(3, 9, from: 8, to: 9.5)))]
     // "How many now?" stays as review (keep 0.12 — it's the running-total skill itself, but at 0.45,
     // capped to 0.2, the older asks were over a third of the top rounds; now about a quarter).
     let ask = kinds[m.tier([1, 4.8, 7.2, 8.0], keep: 0.12)]
@@ -131,31 +131,31 @@ private struct OBGen {
     /// One random on/off event within the tier's limits.
     mutating func random(_ t: OBTier, offs: Bool, fractions: Bool) {
         let space = t.cap - r
-        let wantOn = !offs || r == 0 || (space >= 1 && Double.random(in: 0..<1) < (r < t.cap / 3 ? 0.7 : (r > t.cap * 3 / 4 ? 0.2 : 0.45)))
+        let wantOn = !offs || r == 0 || (space >= 1 && LudusDice.unit() < (r < t.cap / 3 ? 0.7 : (r > t.cap * 3 / 4 ? 0.2 : 0.45)))
         if wantOn {
             let room = max(1, space)
-            if t.multi && Double.random(in: 0..<1) < 0.35 {
-                let k = Int.random(in: 2...3), g = Int.random(in: 3...5)
+            if t.multi && LudusDice.unit() < 0.35 {
+                let k = LudusDice.int(2...3), g = LudusDice.int(3...5)
                 if k * g <= room {
                     on(k * g, label: "\(k) families of \(g) get on", groups: Array(repeating: g, count: k),
                        badge: "\(g)", term: "+ \(k) × \(g)"); return
                 }
             }
-            if t.family && Double.random(in: 0..<1) < 0.3 {
-                let g = Int.random(in: 3...5)
+            if t.family && LudusDice.unit() < 0.3 {
+                let g = LudusDice.int(3...5)
                 if g <= room { on(g, label: "A family of \(g) gets on", groups: [g]); return }
             }
-            let n = min(Int.random(in: t.each), room)
+            let n = min(LudusDice.int(t.each), room)
             on(n, crowd: t.crowd && n > 3)
         } else {
-            if fractions && t.fraction && !usedFraction && Double.random(in: 0..<1) < 0.45 {
+            if fractions && t.fraction && !usedFraction && LudusDice.unit() < 0.45 {
                 let opts = [(2, "Half", "½"), (3, "A third", "⅓"), (4, "A quarter", "¼")].filter { r % $0.0 == 0 && r >= $0.0 * 2 }
-                if let (d, name, sym) = opts.randomElement() {
+                if let (d, name, sym) = opts.dicePick() {
                     usedFraction = true
                     off(r / d, label: "\(name) get off", groups: [r / d], badge: sym, term: "− \(r / d) (\(sym) of \(r))"); return
                 }
             }
-            let n = Int.random(in: min(t.each.lowerBound, r)...min(t.each.upperBound, r))
+            let n = LudusDice.int(min(t.each.lowerBound, r)...min(t.each.upperBound, r))
             off(n, crowd: t.crowd && n > 3)
         }
     }
@@ -181,20 +181,20 @@ private func obLeg(_ m: ArcadeModel, riders: Int, forceShow: Bool) -> OBLeg {
         let nStops = ask == .change ? 1 : k.tier.stops
         for s in 0..<nStops {
             if s == 0 && pct {
-                let p = [10, 20, 25, 50, 75].filter { startR * $0 % 100 == 0 && startR * $0 / 100 >= 1 }.randomElement()!
+                let p = [10, 20, 25, 50, 75].filter { startR * $0 % 100 == 0 && startR * $0 / 100 >= 1 }.dicePick()!
                 let n = startR * p / 100
                 g.off(n, label: "\(p)% get off", groups: [n], badge: "\(p)%", term: "− \(n) (\(p)% of \(startR))")
             }
-            let events = ask == .change ? Int.random(in: 0...(k.tier.perStop - 1)) : k.tier.perStop
+            let events = ask == .change ? LudusDice.int(0...(k.tier.perStop - 1)) : k.tier.perStop
             for _ in 0..<events { g.random(k.tier, offs: k.offs, fractions: ask == .now) }
             if ask == .change {
                 // "Some get off…" (or on): the count is the question; the badge then says how many are left.
-                let offWay = g.r >= 2 && (Bool.random() || g.r > k.tier.cap * 2 / 3)
+                let offWay = g.r >= 2 && (LudusDice.coin() || g.r > k.tier.cap * 2 / 3)
                 if offWay {
-                    let n = Int.random(in: 1...min(g.r - 1, max(1, k.tier.each.upperBound)))
+                    let n = LudusDice.int(1...min(g.r - 1, max(1, k.tier.each.upperBound)))
                     g.off(n, label: "Some get off…", groups: [n], badge: "?", term: "− ?", hidden: true)
                 } else {
-                    let n = Int.random(in: 1...max(1, min(k.tier.each.upperBound, k.tier.cap - g.r)))
+                    let n = LudusDice.int(1...max(1, min(k.tier.each.upperBound, k.tier.cap - g.r)))
                     g.on(n, label: "Some get on…", groups: [n], badge: "?", term: "+ ?", hidden: true)
                 }
             }
@@ -207,7 +207,7 @@ private func obLeg(_ m: ArcadeModel, riders: Int, forceShow: Bool) -> OBLeg {
             if case .fare = ask, g.onTotal < 2 || g.onTotal > 30 { continue }
             if g.r < 0 || g.r > k.tier.cap + 10 { continue }
             // Once riders also get off, a two-event leg should usually show both ways.
-            if k.offs && events.count >= 2 && (g.onTotal == 0 || g.offEvents == 0) && Bool.random() { continue }
+            if k.offs && events.count >= 2 && (g.onTotal == 0 || g.offEvents == 0) && LudusDice.coin() { continue }
         }
 
         let answer: Int, sum: String
@@ -236,7 +236,7 @@ private func obLeg(_ m: ArcadeModel, riders: Int, forceShow: Bool) -> OBLeg {
         let n = k.choices
         var opts = [answer]
         let picked = k.tight ? cands.filter { abs($0 - answer) <= 2 } : cands
-        for c in picked.shuffled() where c >= 0 && !opts.contains(c) && opts.count < n { opts.append(c) }
+        for c in picked.diceShuffled() where c >= 0 && !opts.contains(c) && opts.count < n { opts.append(c) }
         for c in [answer + 1, answer + 2, answer + 3] where opts.count < n && !opts.contains(c) { opts.append(c) }
         let show = forceShow || terminus || !k.hideCount || (ask == .change && m.d < 7.5)
         // The windows seat 10: a fuller bus is always misted (counted in your head, not by eye).
@@ -291,7 +291,7 @@ private final class OmnibusModel: ArcadeModel {
     init() { super.init(key: GameID.omnibus.rawValue) }
 
     override func onBegin() {
-        riders = Int.random(in: 0...rampInt(2, 12, from: 1, to: 8))
+        riders = LudusDice.int(0...rampInt(2, 12, from: 1, to: 8))
         mustShow = true; atStop = false
         still { tokens = []; busX = -1.4 }
         newLeg()
@@ -333,7 +333,7 @@ private final class OmnibusModel: ArcadeModel {
     private func token(_ n: Int, badge: String?, at loc: OBLoc) -> OBToken {
         nextID += 1
         let hidden = badge == "?"
-        let faces = (0..<(hidden ? 2 : min(n, n > 5 ? 3 : n))).map { _ in obPeople.randomElement()! }
+        let faces = (0..<(hidden ? 2 : min(n, n > 5 ? 3 : n))).map { _ in obPeople.dicePick()! }
         return OBToken(id: nextID, faces: faces, badge: n > 1 || hidden ? (badge ?? "\(n)") : nil, loc: loc, hidden: hidden)
     }
 
@@ -448,7 +448,7 @@ private final class OmnibusModel: ArcadeModel {
                             let t = token(g, badge: ev.badge, at: .inside)
                             still { tokens.append(t) }
                             leaving.append(t.id)
-                        } else if let t = seated.filter({ !leaving.contains($0.id) }).randomElement() {
+                        } else if let t = seated.filter({ !leaving.contains($0.id) }).dicePick() {
                             leaving.append(t.id)
                         }
                     }
@@ -535,7 +535,7 @@ private final class OmnibusModel: ArcadeModel {
         guard stage == .asking else { return }
         let right = route.options.firstIndex(of: route.answer) ?? 0
         let wrong = route.options.indices.filter { $0 != right }
-        choose(correct || wrong.isEmpty ? right : wrong.randomElement()!)
+        choose(correct || wrong.isEmpty ? right : wrong.botPick()!)
     }
 
     #if DEBUG

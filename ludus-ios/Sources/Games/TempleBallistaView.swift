@@ -185,8 +185,8 @@ private final class BallistaModel: ArcadeModel {
 
     override func botAct(correct: Bool) {
         guard stage == .aiming else { return }
-        if correct { fire(at: q.target + LudusDice.double(-0.5...0.5) * q.tol); return }
-        var v = q.target + (LudusDice.coin() ? 1 : -1) * q.tol * LudusDice.double(2.5...5)
+        if correct { fire(at: q.target + LudusDice.botDouble(-0.5...0.5) * q.tol); return }
+        var v = q.target + (LudusDice.botCoin() ? 1 : -1) * q.tol * LudusDice.botDouble(2.5...5)
         if v < q.lo || v > q.hi { v = q.target + (q.target - v) }
         fire(at: v)
     }

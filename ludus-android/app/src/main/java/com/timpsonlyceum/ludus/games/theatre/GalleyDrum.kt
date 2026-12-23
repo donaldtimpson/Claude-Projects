@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.games.theatre
 
+import com.timpsonlyceum.ludus.core.LudusDice
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -226,7 +227,7 @@ private class GalleyModel : ArcadeModel(GameID.galleyDrum.rawValue) {
         if (kind == 0) {
             val n = if (d >= 3.2) 8 else 4
             return GDRound(false, List(n) { GDCell.ta }, relaxed(bpm),
-                guide = Random.nextDouble() < ramp(1.0, 0.0, from = 1.5, to = 2.5), showCards = true)
+                guide = LudusDice.unit() < ramp(1.0, 0.0, from = 1.5, to = 2.5), showCards = true)
         }
         // Echo: fill 4 (or 8) beats with cells whose kinds fade in with d.
         val bars = if (chance(0.6, from = 5.5, to = 8.0)) 2 else 1
@@ -239,7 +240,7 @@ private class GalleyModel : ArcadeModel(GameID.galleyDrum.rawValue) {
         )
         fun draw(maxBeats: Int): GDCell {
             val ok = pool.filter { it.first.beats <= maxBeats && it.second > 0 }
-            var r = Random.nextDouble(0.0, ok.sumOf { it.second })
+            var r = LudusDice.unit() * ok.sumOf { it.second }
             for ((c, w) in ok) { if (r < w) return c; r -= w }
             return GDCell.ta
         }
@@ -257,7 +258,7 @@ private class GalleyModel : ArcadeModel(GameID.galleyDrum.rawValue) {
         }
         if (GDCell.tika in cells) bpm = min(bpm, 116.0)
         bpm = relaxed(bpm)
-        return GDRound(true, cells, bpm, guide = false, showCards = Random.nextDouble() >= ramp(0.0, 0.8, from = 6.0, to = 9.0))
+        return GDRound(true, cells, bpm, guide = false, showCards = LudusDice.unit() >= ramp(0.0, 0.8, from = 6.0, to = 9.0))
     }
 
     fun next(after: Double) {
@@ -382,7 +383,7 @@ private class GalleyModel : ArcadeModel(GameID.galleyDrum.rawValue) {
         if (phase != Phase.playing || (stage != GDStage.countIn && stage != GDStage.captain) || botPlanned == token) return
         botPlanned = token
         val times = expected.toMutableList()
-        if (!correct && times.isNotEmpty()) times.removeAt(Random.nextInt(0, times.size))
+        if (!correct && times.isNotEmpty()) times.removeAt(LudusDice.botBelow(times.size))
         val now = Main.now()
         for (t in times) {
             val whenT = t + Random.nextDouble(-0.025, 0.025)

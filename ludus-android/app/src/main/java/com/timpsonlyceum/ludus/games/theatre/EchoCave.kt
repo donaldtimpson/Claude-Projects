@@ -1,5 +1,8 @@
 package com.timpsonlyceum.ludus.games.theatre
 
+import com.timpsonlyceum.ludus.core.botPick
+import com.timpsonlyceum.ludus.core.LudusDice
+import com.timpsonlyceum.ludus.core.dicePick
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.Animatable
@@ -161,7 +164,7 @@ private class EchoModel : ArcadeModel(GameID.echoCave.rawValue) {
 
     fun pickKind(): ECKind {
         val w = kindWeights()
-        var r = Random.nextDouble(0.0, w.sum())
+        var r = LudusDice.unit() * w.sum()
         for ((i, x) in w.withIndex()) { if (r < x) return ECKind.entries[i]; r -= x }
         return ECKind.song
     }
@@ -184,17 +187,17 @@ private class EchoModel : ArcadeModel(GameID.echoCave.rawValue) {
         when (k) {
             ECKind.highLow -> {
                 val len = if (chance(1.0, from = 1.4, to = 2.2)) 2 else 1
-                val t = MutableList(len) { Random.nextInt(0, 2) }
-                if (len == 2 && t[0] == t[1] && Random.nextBoolean()) t[1] = 1 - t[0]
+                val t = MutableList(len) { LudusDice.below(2) }
+                if (len == 2 && t[0] == t[1] && LudusDice.coin()) t[1] = 1 - t[0]
                 return Round(k, null, listOf(60, 72), t, t.map { 1.5 }, null)
             }
             ECKind.random -> {
                 val n = rampInt(4, 8, from = 3.2, to = 7.5)
                 val ps = ecWhites(60, 72).take(n)
                 val len = rampInt(3, 7, from = 3.2, to = 9.5)
-                val t = mutableListOf(Random.nextInt(0, n))
+                val t = mutableListOf(LudusDice.below(n))
                 while (t.size < len) {
-                    val nx = if (Random.nextDouble() < 0.75) t.last() + listOf(-2, -1, -1, 0, 1, 1, 2).random() else Random.nextInt(0, n)
+                    val nx = if (LudusDice.unit() < 0.75) t.last() + listOf(-2, -1, -1, 0, 1, 1, 2).dicePick()!! else LudusDice.below(n)
                     t.add(max(0, min(n - 1, nx)))
                 }
                 if (t.toSet().size == 1) t[t.size - 1] = if (t[0] == 0) 1 else t[0] - 1
@@ -204,7 +207,7 @@ private class EchoModel : ArcadeModel(GameID.echoCave.rawValue) {
                 val odd = k == ECKind.oddNote
                 val cap = if (odd) max(7, rampInt(7, 11, from = 5.5, to = 9.0)) else rampInt(3, 14, from = 1.2, to = 7.5)
                 val pool = folkSongs.filter { s -> (!odd || s.famous) && songOpening(s, cap)?.let { !odd || it.size >= 6 } == true }
-                val s = pool.filter { it.name != song?.name }.randomOrNull() ?: pool.randomOrNull() ?: folkSongs[0]
+                val s = pool.filter { it.name != song?.name }.dicePick() ?: pool.dicePick() ?: folkSongs[0]
                 val notes = songOpening(s, cap) ?: s.opening(1)
                 // The crystals: the tune's own span (at least 3), plus decoys either side as `d` climbs.
                 var lo = notes.minOf { it.midi }
@@ -222,10 +225,10 @@ private class EchoModel : ArcadeModel(GameID.echoCave.rawValue) {
                 var oddInfo: Pair<Int, List<Int>>? = null
                 if (odd) {
                     // One note (never the first two — they set the key) moved a step or two off.
-                    val at = Random.nextInt(2, t.size)
+                    val at = LudusDice.int(2 until t.size)
                     val sung = t.toMutableList()
                     val moves = listOf(-2, -1, 1, 2).map { t[at] + it }.filter { it >= 0 && it < ps.size }
-                    sung[at] = moves.random()
+                    sung[at] = moves.dicePick()!!
                     oddInfo = at to sung
                 }
                 return Round(k, s, ps, t, notes.map { it.beats }, oddInfo)
@@ -249,10 +252,10 @@ private class EchoModel : ArcadeModel(GameID.echoCave.rawValue) {
             bpm = ramp(88.0, 132.0, to = 9.0)
             // Lights out: 0 → 70% (2.5 → 4.3), → 90% by 8. Wrong-note rounds are always dark.
             val pDark = ramp(0.0, 0.7, from = 2.5, to = 4.3) + ramp(0.0, 0.2, from = 6.5, to = 8.0)
-            dark = r.kind == ECKind.oddNote || (r.kind != ECKind.highLow && Random.nextDouble() < pDark)
+            dark = r.kind == ECKind.oddNote || (r.kind != ECKind.highLow && LudusDice.unit() < pDark)
             showNames = showNames || d >= 4     // once learned, the names stay for the run
             played = 0; wrong = null; sad = false; lesson = null; cheer = null
-            val starter = dark && r.kind != ECKind.oddNote && Random.nextDouble() < ramp(1.0, 0.0, from = 4.2, to = 5.5)
+            val starter = dark && r.kind != ECKind.oddNote && LudusDice.unit() < ramp(1.0, 0.0, from = 4.2, to = 5.5)
             sing(if (r.kind == ECKind.oddNote) oddSung else tune, lights = !dark, firstLit = starter) {
                 stage = ECStage.yours; echoAt = null
             }
@@ -390,18 +393,18 @@ private class EchoModel : ArcadeModel(GameID.echoCave.rawValue) {
         if (phase != Phase.playing || stage != ECStage.yours) return
         if (botFor != token) {
             botFor = token
-            botSlipAt = if (correct) null else Random.nextInt(0, max(1, tune.size))
+            botSlipAt = if (correct) null else LudusDice.botBelow(max(1, tune.size))
         }
         val odd = oddAt
         if (kind == ECKind.oddNote && odd != null) {
             val others = tune.indices.filter { it != odd }
-            pickBead(if (botSlipAt == null || others.isEmpty()) odd else others.random())
+            pickBead(if (botSlipAt == null || others.isEmpty()) odd else others.botPick()!!)
             return
         }
         if (played >= tune.size) return
         val want = tune[played]
         val wrongs = pitches.indices.filter { it != want }
-        tap(if (botSlipAt != played || wrongs.isEmpty()) want else wrongs.random())
+        tap(if (botSlipAt != played || wrongs.isEmpty()) want else wrongs.botPick()!!)
     }
 
     companion object {

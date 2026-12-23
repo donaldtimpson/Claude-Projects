@@ -1,5 +1,8 @@
 package com.timpsonlyceum.ludus.games.market
 
+import com.timpsonlyceum.ludus.core.diceShuffled
+import com.timpsonlyceum.ludus.core.dicePick
+import com.timpsonlyceum.ludus.core.LudusDice
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
@@ -146,7 +149,7 @@ private fun fsPick(prices: List<Int>): List<String> {
     val out = ArrayList<String>()
     for (p in prices) {
         val fits = fsFruits.filter { p >= it.lo && p <= it.hi && it.id !in out }
-        out.add((fits.randomOrNull() ?: fsFruits.filter { it.id !in out }.random()).id)
+        out.add((fits.dicePick() ?: fsFruits.filter { it.id !in out }.dicePick()!!).id)
     }
     return out
 }
@@ -214,7 +217,7 @@ private fun fsSale(m: ArcadeModel): FSSale {
             FSSale(fsPick(listOf(a, b)).zip(listOf(a, b)), listOf(USMoney.one), coinsTill)
         }
         5 -> {
-            val bill = if (m.d > 7.5 && Random.nextBoolean()) USMoney.ten else USMoney.five
+            val bill = if (m.d > 7.5 && LudusDice.coin()) USMoney.ten else USMoney.five
             val p = 5 * rnd(21, if (bill == USMoney.five) 95 else 190)
             FSSale(listOf(fsPick(listOf(p))[0] to p), listOf(bill),
                 listOf(USMoney.penny, USMoney.nickel, USMoney.dime, USMoney.quarter, USMoney.one, USMoney.five))
@@ -259,7 +262,7 @@ private class FigStallModel : ArcadeModel(GameID.figStall.rawValue) {
 
     var sale by mutableStateOf(FSSale(listOf("fig" to 3), listOf(USMoney.nickel), listOf(USMoney.penny)))
     var customer by mutableStateOf(fsCustomers[0])
-    var queue by mutableStateOf(fsCustomers.shuffled().take(3))
+    var queue by mutableStateOf(fsCustomers.diceShuffled().take(3))
     var served by mutableIntStateOf(0)
     var given by mutableStateOf(listOf<USMoney>())
     var stage by mutableStateOf(Stage.giving)
@@ -286,10 +289,10 @@ private class FigStallModel : ArcadeModel(GameID.figStall.rawValue) {
     fun next() {
         // The next in the queue steps up; a new face joins the back.
         val q = queue.toMutableList()
-        val c = if (q.isEmpty()) fsCustomers.random() else q.removeAt(0)
+        val c = if (q.isEmpty()) fsCustomers.dicePick()!! else q.removeAt(0)
         customer = c
-        var add = fsCustomers.random()
-        while (add == c || add in q) add = fsCustomers.random()
+        var add = fsCustomers.dicePick()!!
+        while (add == c || add in q) add = fsCustomers.dicePick()!!
         q.add(add)
         queue = q
         sale = fsSale(this)

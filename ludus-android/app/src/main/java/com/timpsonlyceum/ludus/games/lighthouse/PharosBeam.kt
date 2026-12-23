@@ -1,5 +1,9 @@
 package com.timpsonlyceum.ludus.games.lighthouse
 
+import com.timpsonlyceum.ludus.core.botPick
+import com.timpsonlyceum.ludus.core.LudusDice
+import com.timpsonlyceum.ludus.core.diceShuffled
+import com.timpsonlyceum.ludus.core.dicePick
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -246,7 +250,7 @@ private fun pbDelta(a: Double, b: Double): Double {
 
 /** A probability that ramps from 0 at `from` to `p` at `to` (the model's `chance`, for a given d). */
 private fun pbChance(p: Double, d: Double, from: Double, to: Double): Boolean =
-    Random.nextDouble() < p * max(0.0, min(1.0, (d - from) / (to - from)))
+    LudusDice.unit() < p * max(0.0, min(1.0, (d - from) / (to - from)))
 
 /** How to find a direction when only some letters are printed. */
 private fun pbHint(i8: Int, labels: PBLabels): String = when (labels) {
@@ -261,39 +265,39 @@ private fun pbHint(i8: Int, labels: PBLabels): String = when (labels) {
 private fun makeRound(kind: Int, d: Double, turned: Boolean = false): PBRound {
     val four = listOf(0.0, 90.0, 180.0, 270.0)
     val eight = (0 until 8).map { it * 45.0 }
-    val anyTurn = (Random.nextInt(1, 8) * 45).toDouble()
+    val anyTurn = (LudusDice.int(1..7) * 45).toDouble()
     // Turned roses never carry E/S/W (the letters would just turn with the answer); late on, not even N.
     val turnedLabels = if (pbChance(1.0, d, 7.0, 9.0)) PBLabels.none else PBLabels.north
     val r: PBRound
     when (kind) {
         0 -> {
-            val i = Random.nextInt(0, 4)
+            val i = LudusDice.below(4)
             val words = listOf("TOP" to "⬆️", "RIGHT" to "➡️", "BOTTOM" to "⬇️", "LEFT" to "⬅️")[i]
             r = PBRound(bearings = four, answer = i, fog = false, title = "${words.first} ${words.second}", sub = "That's ${pbNames8[i * 2]}!")
         }
         1 -> {
-            val i = Random.nextInt(0, 4)
+            val i = LudusDice.below(4)
             val labels = if (pbChance(1.0, d, 3.0, 4.5)) (if (pbChance(1.0, d, 7.0, 9.0)) PBLabels.none else PBLabels.north) else PBLabels.four
             r = PBRound(bearings = four, answer = i, labels = labels, title = pbNames8[i * 2], sub = pbHint(i * 2, labels))
         }
         2 -> {
-            val i = Random.nextInt(0, 8)
+            val i = LudusDice.below(8)
             var labels = if (pbChance(1.0, d, 3.8, 5.0)) PBLabels.cardinal else PBLabels.eight
             if (labels == PBLabels.cardinal && pbChance(1.0, d, 5.5, 7.0)) labels = if (pbChance(1.0, d, 7.0, 9.0)) PBLabels.none else PBLabels.north
             r = PBRound(bearings = eight, answer = i, labels = labels, title = pbNames8[i], sub = pbHint(i, labels))
         }
         3 -> {
-            val i = Random.nextInt(0, 4)
-            r = PBRound(bearings = four, answer = i, rose = (Random.nextInt(1, 4) * 90).toDouble(), labels = turnedLabels,
+            val i = LudusDice.below(4)
+            r = PBRound(bearings = four, answer = i, rose = (LudusDice.int(1..3) * 90).toDouble(), labels = turnedLabels,
                 title = pbNames8[i * 2], sub = "Chart turned! " + pbHint(i * 2, PBLabels.north))
         }
         4 -> {
-            val i = Random.nextInt(0, 8)
+            val i = LudusDice.below(8)
             r = PBRound(bearings = eight, answer = i, rose = anyTurn, labels = turnedLabels, title = pbNames8[i],
                 sub = if (i == 0) "Find the red N point" else "Find N first! " + pbHint(i, PBLabels.north))
         }
         5 -> {
-            val p = pbPlaces.random()
+            val p = pbPlaces.dicePick()!!
             val rose = if (turned) anyTurn else 0.0
             val labels = if (turned) turnedLabels else (if (pbChance(1.0, d, 6.8, 8.0)) PBLabels.north else PBLabels.cardinal)
             // The ship waits where the place really lies on the drawn chart.
@@ -308,16 +312,16 @@ private fun makeRound(kind: Int, d: Double, turned: Boolean = false): PBRound {
                 sub = "Which way is it from Alexandria?", traveller = if (p.caravan) "🐪" else "⛵️", mapStrong = true)
         }
         6 -> {
-            val i = Random.nextInt(0, 8)
+            val i = LudusDice.below(8)
             val labels = if (turned || pbChance(1.0, d, 7.8, 9.0)) PBLabels.degNorth else PBLabels.degrees
             r = PBRound(bearings = eight, answer = i, rose = if (turned) anyTurn else 0.0, labels = labels, lead = "A ship at bearing",
                 title = pbDeg(eight[i]), sub = "0° is North · count clockwise", ticks = 8)
         }
         7 -> {
             val b = (0 until 12).map { it * 30.0 }
-            val i = Random.nextInt(0, 12)
+            val i = LudusDice.below(12)
             val labels = if (turned || pbChance(1.0, d, 8.6, 9.6)) PBLabels.degNorth else PBLabels.degrees
-            r = PBRound(bearings = b, answer = i, rose = if (turned) (Random.nextInt(1, 12) * 30).toDouble() else 0.0, labels = labels,
+            r = PBRound(bearings = b, answer = i, rose = if (turned) (LudusDice.int(1..11) * 30).toDouble() else 0.0, labels = labels,
                 lead = "A ship at bearing", title = pbDeg(b[i]), sub = "0° is North · count clockwise", ticks = 12)
         }
         else -> r = makeNavRound(d, turned)
@@ -346,16 +350,16 @@ private fun makeNavRound(d: Double, turned: Boolean): PBRound {
     fun ok(s: S) = PBChart.atSea(PBChart.point(s.b.toDouble(), s.ring * PBChart.ringStep, PBChart.close), 0.7f)
     fun apart(s: S, list: List<S>) = list.all { t -> val a = pos(s); val b = pos(t); hypot(a.x - b.x, a.y - b.y) > 0.21f }
     val sea = (0 until 12).flatMap { b -> (2..4).map { S(b * 30, it) } }.filter(::ok)
-    val ans = sea.random()
+    val ans = sea.dicePick()!!
     val spots = arrayListOf(ans)
-    val sameB = sea.filter { it.b == ans.b && it.ring != ans.ring }.shuffled()
-    val sameR = sea.filter { it.ring == ans.ring && it.b != ans.b }.shuffled()
-    for (s in sameB.take(2) + sameR.take(2) + sea.shuffled()) {
+    val sameB = sea.filter { it.b == ans.b && it.ring != ans.ring }.diceShuffled()
+    val sameR = sea.filter { it.ring == ans.ring && it.b != ans.b }.diceShuffled()
+    for (s in sameB.take(2) + sameR.take(2) + sea.diceShuffled()) {
         if (spots.size < 6 && s !in spots && apart(s, spots)) spots.add(s)
     }
-    spots.shuffle()
+    spots.diceShuffled().let { spots.clear(); spots.addAll(it) }
     val ai = spots.indexOf(ans)
-    val rose = if (turned) (Random.nextInt(1, 12) * 30).toDouble() else 0.0
+    val rose = if (turned) (LudusDice.int(1..11) * 30).toDouble() else 0.0
     val labels = if (turned || pbChance(1.0, d, 9.6, 10.6)) PBLabels.degNorth else PBLabels.degrees
     return PBRound(bearings = spots.map { it.b.toDouble() }, radii = spots.map { it.ring * PBChart.ringStep },
         answer = ai, rose = rose, labels = labels, lead = "A ship calls at", title = "${pbDeg(ans.b.toDouble())} · ${ans.ring * 100} mi",
@@ -368,8 +372,8 @@ private fun pbRocks(r: PBRound): List<PBRock> {
     val want = if (r.nav) 7 else 6
     for (n in 0 until 120) {
         if (out.size >= want) break
-        val b = Random.nextDouble(0.0, 360.0)
-        val f = if (r.nav) Random.nextDouble(0.25, 0.95) else Random.nextDouble(0.36, 0.95)
+        val b = LudusDice.unit() * 360
+        val f = if (r.nav) LudusDice.double(0.25, 0.95) else LudusDice.double(0.36, 0.95)
         val a = (b - 90) * PI / 180
         val px = cos(a) * f
         val py = sin(a) * f
@@ -384,7 +388,7 @@ private fun pbRocks(r: PBRound): List<PBRock> {
         if (!clear) continue
         if (!out.all { hypot(cos((it.bearing - 90) * PI / 180) * it.frac - px, sin((it.bearing - 90) * PI / 180) * it.frac - py) > 0.16 }) continue
         if (!PBChart.atSea(PBChart.point(b, f, r.span), if (r.nav) 0.4f else 1.2f)) continue
-        out.add(PBRock(b, f, Random.nextDouble(0.8, 1.25).toFloat(), Random.nextInt(0, 1000)))
+        out.add(PBRock(b, f, LudusDice.double(0.8, 1.25).toFloat(), LudusDice.below(1000)))
     }
     return out
 }
@@ -559,10 +563,10 @@ private class PharosModel : ArcadeModel(GameID.pharosBeam.rawValue) {
     override fun botAct(correct: Boolean) {
         if (locked) return
         val wrong = round.bearings.indices.filter { it != round.answer }
-        val i = if (correct) round.answer else wrong.random()
+        val i = if (correct) round.answer else wrong.botPick()!!
         // A finger is never exact.
-        aim(round.screen(i) + (if (round.nav) Random.nextDouble(-5.0, 5.0) else Random.nextDouble(-8.0, 8.0)),
-            round.radius(i) + Random.nextDouble(-0.03, 0.03))
+        aim(round.screen(i) + (if (round.nav) LudusDice.botDouble(-5.0, 5.0) else LudusDice.botDouble(-8.0, 8.0)),
+            round.radius(i) + LudusDice.botDouble(-0.03, 0.03))
         release()
     }
 }
@@ -804,7 +808,7 @@ fun PharosBeamView(onClose: () -> Unit) {
         }
     }
     LaunchedEffect(Unit) {
-        if (LudusDebug.has("LUDUS_SELFCHECK")) pbSelfCheck()
+        if (LudusDebug.has("LUDUS_SELFCHECK")) LudusDice.quietly { pbSelfCheck() }
         while (true) { delay(100); m.tick(0.1) }
     }
 }

@@ -142,7 +142,7 @@ private func pbDelta(_ a: Double, _ b: Double) -> Double {
 
 /// A probability that ramps from 0 at `from` to `p` at `to` (the model's `chance`, for a given d).
 private func pbChance(_ p: Double, _ d: Double, from: Double, to: Double) -> Bool {
-    Double.random(in: 0..<1) < p * max(0, min(1, (d - from) / (to - from)))
+    LudusDice.unit() < p * max(0, min(1, (d - from) / (to - from)))
 }
 
 /// How to find a direction when only some letters are printed.
@@ -161,34 +161,34 @@ private func pbHint(_ i8: Int, _ labels: PBLabels) -> String {
 private func makeRound(_ kind: Int, d: Double, turned: Bool = false) -> PBRound {
     let four: [Double] = [0, 90, 180, 270]
     let eight: [Double] = (0..<8).map { Double($0) * 45 }
-    let anyTurn = Double(Int.random(in: 1...7) * 45)
+    let anyTurn = Double(LudusDice.int(1...7) * 45)
     // Turned roses never carry E/S/W (the letters would just turn with the answer); late on, not even N.
     let turnedLabels: PBLabels = pbChance(1, d, from: 7, to: 9) ? .none : .north
     var r: PBRound
     switch kind {
     case 0:
-        let i = Int.random(in: 0..<4)
+        let i = LudusDice.below(4)
         let words = [("TOP", "⬆️"), ("RIGHT", "➡️"), ("BOTTOM", "⬇️"), ("LEFT", "⬅️")][i]
         r = PBRound(bearings: four, answer: i, fog: false, title: "\(words.0) \(words.1)", sub: "That's \(pbNames8[i * 2])!")
     case 1:
-        let i = Int.random(in: 0..<4)
+        let i = LudusDice.below(4)
         let labels: PBLabels = pbChance(1, d, from: 3, to: 4.5) ? (pbChance(1, d, from: 7, to: 9) ? .none : .north) : .four
         r = PBRound(bearings: four, answer: i, labels: labels, title: pbNames8[i * 2], sub: pbHint(i * 2, labels))
     case 2:
-        let i = Int.random(in: 0..<8)
+        let i = LudusDice.below(8)
         var labels: PBLabels = pbChance(1, d, from: 3.8, to: 5) ? .cardinal : .eight
         if labels == .cardinal && pbChance(1, d, from: 5.5, to: 7) { labels = pbChance(1, d, from: 7, to: 9) ? .none : .north }
         r = PBRound(bearings: eight, answer: i, labels: labels, title: pbNames8[i], sub: pbHint(i, labels))
     case 3:
-        let i = Int.random(in: 0..<4)
-        r = PBRound(bearings: four, answer: i, rose: Double(Int.random(in: 1...3) * 90), labels: turnedLabels,
+        let i = LudusDice.below(4)
+        r = PBRound(bearings: four, answer: i, rose: Double(LudusDice.int(1...3) * 90), labels: turnedLabels,
                     title: pbNames8[i * 2], sub: "Chart turned! " + pbHint(i * 2, .north))
     case 4:
-        let i = Int.random(in: 0..<8)
+        let i = LudusDice.below(8)
         r = PBRound(bearings: eight, answer: i, rose: anyTurn, labels: turnedLabels, title: pbNames8[i],
                     sub: i == 0 ? "Find the red N point" : "Find N first! " + pbHint(i, .north))
     case 5:
-        let p = pbPlaces.randomElement()!
+        let p = pbPlaces.dicePick()!
         let rose: Double = turned ? anyTurn : 0
         let labels: PBLabels = turned ? turnedLabels : (pbChance(1, d, from: 6.8, to: 8) ? .north : .cardinal)
         // The ship waits where the place really lies on the drawn chart: its true (map) bearing and
@@ -204,15 +204,15 @@ private func makeRound(_ kind: Int, d: Double, turned: Bool = false) -> PBRound 
                     title: "\(p.name.prefix(1).uppercased() + p.name.dropFirst()) \(p.flag)",
                     sub: "Which way is it from Alexandria?", traveller: p.caravan ? "🐪" : "⛵️", mapStrong: true)
     case 6:
-        let i = Int.random(in: 0..<8)
+        let i = LudusDice.below(8)
         let labels: PBLabels = turned || pbChance(1, d, from: 7.8, to: 9) ? .degNorth : .degrees
         r = PBRound(bearings: eight, answer: i, rose: turned ? anyTurn : 0, labels: labels, lead: "A ship at bearing",
                     title: pbDeg(eight[i]), sub: "0° is North · count clockwise", ticks: 8)
     case 7:
         let b = (0..<12).map { Double($0) * 30 }
-        let i = Int.random(in: 0..<12)
+        let i = LudusDice.below(12)
         let labels: PBLabels = turned || pbChance(1, d, from: 8.6, to: 9.6) ? .degNorth : .degrees
-        r = PBRound(bearings: b, answer: i, rose: turned ? Double(Int.random(in: 1...11) * 30) : 0, labels: labels,
+        r = PBRound(bearings: b, answer: i, rose: turned ? Double(LudusDice.int(1...11) * 30) : 0, labels: labels,
                     lead: "A ship at bearing", title: pbDeg(b[i]), sub: "0° is North · count clockwise", ticks: 12)
     default:
         r = makeNavRound(d: d, turned: turned)
@@ -248,16 +248,16 @@ private func makeNavRound(d: Double, turned: Bool) -> PBRound {
         list.allSatisfy { t in let a = pos(s), b = pos(t); return hypot(a.x - b.x, a.y - b.y) > 0.21 }
     }
     let sea = (0..<12).flatMap { b in (2...4).map { S(b: b * 30, ring: $0) } }.filter(ok)
-    let ans = sea.randomElement()!
+    let ans = sea.dicePick()!
     var spots = [ans]
-    let sameB = sea.filter { $0.b == ans.b && $0.ring != ans.ring }.shuffled()
-    let sameR = sea.filter { $0.ring == ans.ring && $0.b != ans.b }.shuffled()
-    for s in sameB.prefix(2) + sameR.prefix(2) + sea.shuffled() where spots.count < 6 && !spots.contains(s) && apart(s, spots) {
+    let sameB = sea.filter { $0.b == ans.b && $0.ring != ans.ring }.diceShuffled()
+    let sameR = sea.filter { $0.ring == ans.ring && $0.b != ans.b }.diceShuffled()
+    for s in sameB.prefix(2) + sameR.prefix(2) + sea.diceShuffled() where spots.count < 6 && !spots.contains(s) && apart(s, spots) {
         spots.append(s)
     }
-    spots.shuffle()
+    spots = spots.diceShuffled()
     let ai = spots.firstIndex(of: ans)!
-    let rose: Double = turned ? Double(Int.random(in: 1...11) * 30) : 0
+    let rose: Double = turned ? Double(LudusDice.int(1...11) * 30) : 0
     let labels: PBLabels = turned || pbChance(1, d, from: 9.6, to: 10.6) ? .degNorth : .degrees
     return PBRound(bearings: spots.map { Double($0.b) }, radii: spots.map { Double($0.ring) * PBChart.ringStep },
                    answer: ai, rose: rose, labels: labels, lead: "A ship calls at", title: "\(pbDeg(Double(ans.b))) · \(ans.ring * 100) mi",
@@ -269,7 +269,7 @@ private func pbRocks(for r: PBRound) -> [PBRock] {
     var out: [PBRock] = []
     let want = r.nav ? 7 : 6
     for _ in 0..<120 where out.count < want {
-        let b = Double.random(in: 0..<360), f = Double.random(in: r.nav ? 0.25...0.95 : 0.36...0.95)
+        let b = LudusDice.unit() * 360, f = LudusDice.double(r.nav ? 0.25...0.95 : 0.36...0.95)
         let a = (b - 90) * .pi / 180
         let p = CGPoint(x: cos(a) * f, y: sin(a) * f)
         let clear = r.bearings.indices.allSatisfy { i in
@@ -282,7 +282,7 @@ private func pbRocks(for r: PBRound) -> [PBRock] {
         guard clear, out.allSatisfy({ hypot(cos(($0.bearing - 90) * .pi / 180) * $0.frac - p.x,
                                              sin(($0.bearing - 90) * .pi / 180) * $0.frac - p.y) > 0.16 }),
               PBChart.atSea(PBChart.point(bearing: b, frac: f, span: r.span), margin: r.nav ? 0.4 : 1.2) else { continue }
-        out.append(PBRock(bearing: b, frac: f, size: CGFloat.random(in: 0.8...1.25), seed: Int.random(in: 0..<1000)))
+        out.append(PBRock(bearing: b, frac: f, size: CGFloat(LudusDice.double(0.8...1.25)), seed: LudusDice.below(1000)))
     }
     return out
 }
@@ -365,7 +365,7 @@ private final class PharosModel: ArcadeModel {
     init() {
         super.init(key: GameID.pharosBeam.rawValue)
         #if DEBUG
-        pbSelfCheck()
+        LudusDice.quietly { pbSelfCheck() }
         #endif
     }
 
@@ -493,9 +493,9 @@ private final class PharosModel: ArcadeModel {
     override func botAct(correct: Bool) {
         guard !locked else { return }
         let wrong = round.bearings.indices.filter { $0 != round.answer }
-        let i = correct ? round.answer : wrong.randomElement()!
+        let i = correct ? round.answer : wrong.botPick()!
         // A finger is never exact.
-        aim(round.screen(i) + Double.random(in: round.nav ? -5...5 : -8...8), out: round.radius(i) + Double.random(in: -0.03...0.03))
+        aim(round.screen(i) + LudusDice.botDouble(round.nav ? -5...5 : -8...8), out: round.radius(i) + LudusDice.botDouble(-0.03...0.03))
         release()
     }
 }

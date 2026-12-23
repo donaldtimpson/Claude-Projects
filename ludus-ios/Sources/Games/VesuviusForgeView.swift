@@ -150,7 +150,7 @@ private func fOrder(tier t: Int, d: Double) -> FOrder {
     func m(_ k: String) -> FMat { fMats[k]! }
     switch t {
     case 0:
-        if Bool.random() {
+        if LudusDice.coin() {
             return FOrder(mat: fWater, start: .solid, startT: -12, goal: .state(.liquid), lo: 0, hi: 99, ruinBoilDry: true,
                           say: "Melt the ice into water — then let it sit!", done: "Ice → water!", icon: "💧", title: "MAKE IT LIQUID")
         }
@@ -159,7 +159,7 @@ private func fOrder(tier t: Int, d: Double) -> FOrder {
                       ruinAbove: 52, ruinWhy: "Burnt! Chocolate scorches above about 50°C",
                       say: "Melt the chocolate, but keep it under 50°C!", done: "Melted chocolate! 😋", icon: "🫗", title: "MAKE IT LIQUID")
     case 1:
-        switch Int.random(in: 0..<(d > 3.2 ? 5 : 3)) {
+        switch LudusDice.below(d > 3.2 ? 5 : 3) {
         case 0: return FOrder(mat: fWater, start: .liquid, startT: 20, goal: .boiling, lo: 100, hi: 100, ruinBoilDry: true,
                               say: "Boil the water — but don't let it boil dry!", done: "Bubbling away! ♨️", icon: "♨️", title: "KEEP IT BOILING")
         case 1: return FOrder(mat: fWater, start: .liquid, startT: 18, goal: .state(.solid), lo: -30, hi: -1,
@@ -175,14 +175,14 @@ private func fOrder(tier t: Int, d: Double) -> FOrder {
                           icon: "🥤", title: "MAKE IT COLD")
         }
     case 2, 4:
-        let k = t == 4 ? "rock" : ["tin", "lead", "silver", "gold", "iron"].randomElement()!
+        let k = t == 4 ? "rock" : ["tin", "lead", "silver", "gold", "iron"].dicePick()!
         let mat = m(k)
         let w = max(0.1, min(0.2, 0.2 - (d - 3.8) / 5.2 * 0.1))
         let step: Double = mat.span > 1000 ? 50 : 10
         // Rock: lava is about 1,000–1,250°C, so its window stops there.
         let ceil = k == "rock" ? 1250 : niceUp(mat.melt + w * mat.span, step)
         let what = k == "rock" ? "the rock into lava" : "the \(mat.name)"
-        if Bool.random() {
+        if LudusDice.coin() {
             return FOrder(mat: mat, start: .solid, startT: 20, goal: .state(.liquid), lo: mat.melt, hi: ceil,
                           ruinAbove: ceil + mat.span * 0.04,
                           ruinWhy: k == "rock" ? "Too hot — that's hotter than real lava!" : "Too hot! Overheated metal spoils the casting",
@@ -213,10 +213,10 @@ private let fPairsEasy: [(String, String)] = [("water", "wax"), ("tin", "gold"),
 private let fPairsHard: [(String, String)] = [("water", "chocolate"), ("chocolate", "wax"), ("tin", "lead"), ("lead", "silver"), ("silver", "gold"), ("gold", "iron")]
 
 private func fPredict(d: Double) -> FPredict {
-    let roll = Double.random(in: 0..<1)
+    let roll = LudusDice.unit()
     if d >= 6.5 && roll < 0.3 {
         // Sublimation: dry ice (gas) — or, as a check, ordinary ice (liquid).
-        let dry = Double.random(in: 0..<1) < 0.7
+        let dry = LudusDice.unit() < 0.7
         let mat = dry ? fMats["dryice"]! : fWater
         return FPredict(kind: .sublime, mats: [mat], labels: [dry ? "dry ice" : "ice"], answer: dry ? 1 : 0,
                         say: dry ? "Dry ice is frozen carbon dioxide. Warm it: does it turn into a LIQUID or a GAS?"
@@ -224,9 +224,9 @@ private func fPredict(d: Double) -> FPredict {
                         fact: dry ? mat.fact : "Ice melts into liquid water first — it only boils into steam at 100°C",
                         from: dry ? -95 : -20, to: dry ? 10 : 30)
     }
-    let hard = Double.random(in: 0..<1) < max(0, min(0.8, (d - 4.6) / 3))
-    let p = (hard ? fPairsHard : fPairsEasy).randomElement()!
-    var mats = [fMats[p.0]!, fMats[p.1]!].shuffled()
+    let hard = LudusDice.unit() < max(0, min(0.8, (d - 4.6) / 3))
+    let p = (hard ? fPairsHard : fPairsEasy).dicePick()!
+    var mats = [fMats[p.0]!, fMats[p.1]!].diceShuffled()
     let freeze = d >= 6.5 && roll < 0.65
     if mats[0].melt == mats[1].melt { mats = [fWater, fMats["iron"]!] }
     let low = mats[0].melt < mats[1].melt ? 0 : 1
@@ -483,7 +483,7 @@ private final class ForgeModel: ArcadeModel {
     private var fuelLit = false               // the fuel burns only once the order has been said
     #if DEBUG
     private static let checked: Bool = {
-        let bad = fgSelfCheck()
+        let bad = LudusDice.quietly { fgSelfCheck() }
         if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { print("SELFCHECK forge: \(bad ?? "OK")") }
         if let bad { assertionFailure("Forge self-check: \(bad)") }
         return true
@@ -533,7 +533,7 @@ private final class ForgeModel: ArcadeModel {
         picked = nil
         bellows = false; snow = false
         let t = tier([1, 2.3, 3.8, 4.6, 5.3, 6.5])
-        if t == 3 || (t == 5 && Bool.random()) {
+        if t == 3 || (t == 5 && LudusDice.coin()) {
             let q = fPredict(d: d)
             predict = q
             predT = q.from

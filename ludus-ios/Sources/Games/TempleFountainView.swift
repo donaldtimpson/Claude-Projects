@@ -212,10 +212,10 @@ private final class FountainModel: ArcadeModel {
         guard stage == .ready else { return }
         // A slip misses by 1.8–3 tolerances, up or down at random — but only a way the jug has room
         // for (clamped near the brim or the bottom, it would land back inside the tolerance).
-        let off = tol * Double.random(in: 1.8...3)
+        let off = tol * LudusDice.botDouble(1.8...3)
         let ways = [1.0, -1.0].filter { order.target + $0 * off <= 0.99 && order.target + $0 * off >= 0.01 }
-        let aim = correct ? order.target + Double.random(in: -0.3...0.3) * tol
-                          : order.target + (ways.randomElement() ?? (order.target < 0.5 ? 1 : -1)) * off
+        let aim = correct ? order.target + LudusDice.botDouble(-0.3...0.3) * tol
+                          : order.target + (ways.botPick() ?? (order.target < 0.5 ? 1 : -1)) * off
         setLevel(min(0.99, max(0.01, aim)))
         serve()
     }
@@ -223,7 +223,7 @@ private final class FountainModel: ArcadeModel {
     // MARK: Orders
 
     private func makeOrder() -> FOrder {
-        func r(_ a: Int, _ b: Int) -> Int { Int.random(in: a...b) }
+        func r(_ a: Int, _ b: Int) -> Int { LudusDice.int(a...b) }
         let starts: [Double] = [1, 2, 3, 4.2, 5.2, 6.2, 7.0, 7.8]
         let k = tier(starts, keep: 0.15)
         // The jug's side marks fade out ~2 levels after this kind arrived (never with it).
@@ -237,23 +237,23 @@ private final class FountainModel: ArcadeModel {
         switch k {
         case 0:   // halves and quarters, with a ribbon at the level
             if hard { return eighths(marksGone: hardMarksGone) }
-            let (n, dd) = [(1, 2), (1, 4), (3, 4), (1, 2)].randomElement()!
+            let (n, dd) = [(1, 2), (1, 4), (3, 4), (1, 2)].dicePick()!
             return FOrder(target: Double(n) / Double(dd), parts: [.frac(n, dd)], say: fSay(n, dd),
                           ribbon: d < 1.8, marks: marksGone ? 0 : dd, picture: d < 2.6)
         case 1:   // halves & quarters (and 2⁄4), marks only
             if hard { return eighths(marksGone: hardMarksGone) }
-            let (n, dd) = [(1, 2), (1, 4), (3, 4), (2, 4)].randomElement()!
+            let (n, dd) = [(1, 2), (1, 4), (3, 4), (2, 4)].dicePick()!
             return FOrder(target: Double(n) / Double(dd), parts: [.frac(n, dd)], say: fSay(n, dd),
                           marks: marksGone ? 0 : 4, picture: d < 2.6)
         case 2:   // thirds & fifths, then sixths & eighths; at the top ninths, tenths, twelfths
             // sixths & eighths from 3.8, so they've had 1.2 levels with marks before marks fade (5)
             let dens = hard ? [6, 8, 9, 10, 12] : (d < 3.8 ? [3, 5] : [3, 5, 6, 8])
             let gone = hard ? hardMarksGone : marksGone
-            let dd = dens.randomElement()!
+            let dd = dens.dicePick()!
             var n = r(1, dd - 1)
             while fGcd(n, dd) != 1 || (hard && n == 1) { n = r(1, dd - 1) }
             return FOrder(target: Double(n) / Double(dd), parts: [.frac(n, dd)], say: fSay(n, dd),
-                          marks: gone ? (chance(1, from: 5, to: 7) ? [4, 10].filter { $0 != dd }.randomElement()! : 0) : dd)
+                          marks: gone ? (chance(1, from: 5, to: 7) ? [4, 10].filter { $0 != dd }.dicePick()! : 0) : dd)
         case 3:   // decimals: tenths, then hundredths in fives
             let hundredths = hard || chance(0.5, from: 5.5, to: 7)
             let t = hundredths ? Double(r(1, 9) * 10 + 5) / 100 : Double(r(1, 9)) / 10
@@ -261,36 +261,36 @@ private final class FountainModel: ArcadeModel {
             let gone = hundredths ? chance(1, from: 6.7, to: 8.5) : marksGone
             return FOrder(target: t, parts: [.txt(fDec(t))], say: fSayDec(t), marks: gone ? 0 : (hundredths ? 20 : 10))
         case 4:   // percentages: tens and quarters, then any five
-            let p = hard ? [15, 35, 45, 55, 65, 85, 95, 5].randomElement()! : [10, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90].randomElement()!
+            let p = hard ? [15, 35, 45, 55, 65, 85, 95, 5].dicePick()! : [10, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90].dicePick()!
             return FOrder(target: Double(p) / 100, parts: [.txt("\(p)%")], say: "\(p) percent",
                           marks: (hard ? hardMarksGone : marksGone) ? 0 : (p % 10 == 0 ? 10 : (p % 25 == 0 ? 4 : 20)))
         case 5:   // equivalent names: 6⁄8 on a jug marked in quarters
-            let base = [(1, 2), (1, 3), (2, 3), (1, 4), (3, 4), (2, 5), (3, 5), (4, 5)].randomElement()!
+            let base = [(1, 2), (1, 3), (2, 3), (1, 4), (3, 4), (2, 5), (3, 5), (4, 5)].dicePick()!
             let m = hard ? r(3, 5) : r(2, 3)
             let n = base.0 * m, dd = base.1 * m
             return FOrder(target: Double(base.0) / Double(base.1), parts: [.frac(n, dd)], say: fSay(n, dd),
                           marks: (hard ? hardMarksGone : marksGone) ? 0 : base.1, result: .frac(base.0, base.1))
         case 6:   // two jugs: match Leo's little jug, or fill to the bigger of two amounts
-            return Bool.random() ? matchJug(hard: hard, marksGone: hardMarksGone) : bigger(hard: hard, marksGone: hard ? hardMarksGone : marksGone)
+            return LudusDice.coin() ? matchJug(hard: hard, marksGone: hardMarksGone) : bigger(hard: hard, marksGone: hard ? hardMarksGone : marksGone)
         default:  // arithmetic
             switch r(0, 3) {
             case 0:   // a/b + c/d
                 let pairs = [((1, 2), (1, 4)), ((1, 3), (1, 3)), ((1, 4), (1, 4)), ((1, 3), (1, 6)), ((1, 2), (1, 3)),
                              ((1, 4), (1, 2)), ((2, 5), (1, 5)), ((1, 6), (1, 2)), ((1, 8), (1, 2)), ((1, 4), (1, 3)),
                              ((3, 8), (1, 4)), ((1, 5), (1, 2))]
-                let (a, b) = pairs.randomElement()!
+                let (a, b) = pairs.dicePick()!
                 let t = Double(a.0) / Double(a.1) + Double(b.0) / Double(b.1)
                 let lcm = fLcm(a.1, b.1)
                 return FOrder(target: t, parts: [.frac(a.0, a.1), .txt("+"), .frac(b.0, b.1)],
                               say: fSay(a.0, a.1) + " plus " + fSay(b.0, b.1), marks: marksGone ? 0 : lcm,
                               result: fReduced(a.0 * (lcm / a.1) + b.0 * (lcm / b.1), lcm))
             case 1:   // 1 − a/b
-                let (n, dd) = [(1, 3), (1, 4), (3, 4), (2, 5), (1, 6), (3, 8), (5, 8), (3, 10)].randomElement()!
+                let (n, dd) = [(1, 3), (1, 4), (3, 4), (2, 5), (1, 6), (3, 8), (5, 8), (3, 10)].dicePick()!
                 return FOrder(target: 1 - Double(n) / Double(dd), parts: [.txt("1 −"), .frac(n, dd)],
                               say: "one minus " + fSay(n, dd), marks: marksGone ? 0 : dd, result: fReduced(dd - n, dd))
             case 2:   // a fraction of a fraction
                 let (a, b) = [((1, 2), (1, 2)), ((1, 2), (3, 4)), ((2, 3), (3, 4)), ((1, 3), (3, 4)), ((1, 2), (4, 5)),
-                              ((3, 4), (2, 3)), ((1, 2), (2, 3))].randomElement()!
+                              ((3, 4), (2, 3)), ((1, 2), (2, 3))].dicePick()!
                 let t = Double(a.0 * b.0) / Double(a.1 * b.1)
                 return FOrder(target: t, parts: [.frac(a.0, a.1), .txt("of"), .frac(b.0, b.1)],
                               say: fSay(a.0, a.1) + " of " + fSay(b.0, b.1), marks: marksGone || a.1 * b.1 > 12 ? 0 : a.1 * b.1,
@@ -305,21 +305,21 @@ private final class FountainModel: ArcadeModel {
     }
 
     private func eighths(marksGone: Bool) -> FOrder {
-        let n = [1, 3, 5, 7].randomElement()!
+        let n = [1, 3, 5, 7].dicePick()!
         return FOrder(target: Double(n) / 8, parts: [.frac(n, 8)], say: fSay(n, 8), marks: marksGone ? 0 : 8)
     }
 
     /// Leo's little jug holds a/b (it's labelled); yours is marked in OTHER parts — fill yours just
     /// as full: 2⁄3 = ?⁄6. At the top the label may be a decimal or a percent, and your jug unmarked.
     private func matchJug(hard: Bool, marksGone: Bool) -> FOrder {
-        let base = [(1, 2), (1, 3), (2, 3), (1, 4), (3, 4), (2, 5), (3, 5), (4, 5), (1, 5)].randomElement()!
-        let m = base.1 == 2 ? [3, 4, 5].randomElement()! : (base.1 == 5 ? 2 : [2, 3].randomElement()!)
+        let base = [(1, 2), (1, 3), (2, 3), (1, 4), (3, 4), (2, 5), (3, 5), (4, 5), (1, 5)].dicePick()!
+        let m = base.1 == 2 ? [3, 4, 5].dicePick()! : (base.1 == 5 ? 2 : [2, 3].dicePick()!)
         let big = base.1 * m
         let t = Double(base.0) / Double(base.1)
         var label = FPart.frac(base.0, base.1)
-        if hard && (base.1 == 2 || base.1 == 4 || base.1 == 5) && Bool.random() {
+        if hard && (base.1 == 2 || base.1 == 4 || base.1 == 5) && LudusDice.coin() {
             let pct = Int((t * 100).rounded())
-            label = Bool.random() ? .txt("\(pct)%") : .txt(fDec(t))
+            label = LudusDice.coin() ? .txt("\(pct)%") : .txt(fDec(t))
         }
         return FOrder(target: t, parts: [label, .txt("="), .blank(big)],
                       say: "Make your jug as full as Leo's: " + fSayPart(label) + " is how many " + (fSay(2, big).split(separator: " ").last.map(String.init) ?? "") + "?",
@@ -331,20 +331,20 @@ private final class FountainModel: ArcadeModel {
     private func bigger(hard: Bool, marksGone: Bool) -> FOrder {
         let fr = [(1, 2), (1, 3), (2, 3), (1, 4), (3, 4), (2, 5), (3, 5), (4, 5), (3, 8), (5, 8), (5, 6), (1, 6), (7, 10), (3, 10)]
         for _ in 0..<60 {
-            let a = fr.randomElement()!
+            let a = fr.dicePick()!
             var bPart: FPart
-            if hard && Bool.random() {
-                let v = [0.3, 0.45, 0.55, 0.6, 0.7, 0.8, 0.35, 0.65].randomElement()!
-                bPart = Bool.random() ? .txt(fDec(v)) : .txt("\(Int((v * 100).rounded()))%")
+            if hard && LudusDice.coin() {
+                let v = [0.3, 0.45, 0.55, 0.6, 0.7, 0.8, 0.35, 0.65].dicePick()!
+                bPart = LudusDice.coin() ? .txt(fDec(v)) : .txt("\(Int((v * 100).rounded()))%")
             } else {
-                let b = fr.randomElement()!
+                let b = fr.dicePick()!
                 bPart = .frac(b.0, b.1)
             }
             let aPart = FPart.frac(a.0, a.1)
             guard let av = fValue(aPart), let bv = fValue(bPart) else { continue }
             // Far enough apart to tell by the level, close enough to need thought.
             guard abs(av - bv) > tol * 1.6, abs(av - bv) < 0.3 else { continue }
-            let parts = Bool.random() ? [aPart, .txt("or"), bPart] : [bPart, .txt("or"), aPart]
+            let parts = LudusDice.coin() ? [aPart, .txt("or"), bPart] : [bPart, .txt("or"), aPart]
             let win = av > bv ? aPart : bPart
             let dens = [aPart, bPart].compactMap { p -> Int? in if case .frac(_, let d) = p { return d }; return nil }
             let l = dens.reduce(1) { fLcm($0, $1) }

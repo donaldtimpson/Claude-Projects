@@ -224,10 +224,10 @@ enum LCGen {
     }
 
     static func layout(_ p: Params) -> LCLayout {
-        let pal = Array(LCColour.allCases.shuffled().prefix(max(2, p.colours)))
+        let pal = Array(LCColour.allCases.diceShuffled().prefix(max(2, p.colours)))
         var cs: [LCColour] = []
-        repeat { cs = (0..<p.n).map { _ in pal.randomElement()! } } while Set(cs).count < 2
-        let es: [LCEmblem?] = p.emblems ? Array(LCEmblem.allCases.shuffled().prefix(p.n))
+        repeat { cs = (0..<p.n).map { _ in pal.dicePick()! } } while Set(cs).count < 2
+        let es: [LCEmblem?] = p.emblems ? Array(LCEmblem.allCases.diceShuffled().prefix(p.n))
                                         : Array(repeating: nil, count: p.n)
         return LCLayout(colours: cs, emblems: es)
     }
@@ -288,27 +288,27 @@ enum LCGen {
         let full: UInt32 = (1 << UInt32(W.count)) - 1
         for _ in 0..<60 {
             let L = layout(pr)
-            let ai = Int.random(in: 0..<W.count)
+            let ai = LudusDice.int(0..<W.count)
             var seen = Set<UInt32>()
             var truths: [(LCClue, UInt32)] = [], lies: [(LCClue, UInt32)] = []
-            for c in pool(kind, L).shuffled() {
+            for c in pool(kind, L).diceShuffled() {
                 var m: UInt32 = 0
                 for (i, w) in W.enumerated() where c.holds(w, L) { m |= 1 << UInt32(i) }
                 guard m != 0, m != full, seen.insert(m).inserted else { continue }
                 if m & (1 << UInt32(ai)) != 0 { truths.append((c, m)) } else { lies.append((c, m)) }
             }
             for _ in 0..<120 {
-                let k = pr.ks.randomElement()!
+                let k = pr.ks.dicePick()!
                 var pick: [(LCClue, UInt32)]
                 var liar: Int?
                 if kind == .lie {
-                    guard truths.count >= k - 1, let f = lies.randomElement() else { break }
-                    pick = Array(truths.shuffled().prefix(k - 1))
-                    let at = Int.random(in: 0...pick.count)
+                    guard truths.count >= k - 1, let f = lies.dicePick() else { break }
+                    pick = Array(truths.diceShuffled().prefix(k - 1))
+                    let at = LudusDice.int(0...pick.count)
                     pick.insert(f, at: at); liar = at
                 } else {
                     guard truths.count >= k else { break }
-                    pick = Array(truths.shuffled().prefix(k))
+                    pick = Array(truths.diceShuffled().prefix(k))
                 }
                 let p = LCPuzzle(kind: kind, layout: L, clues: pick.map(\.0), answer: W[ai], liar: liar)
                 guard meetsKind(p), quickOK(pick.map(\.1), W, ai, lie: liar != nil, n: pr.n) else { continue }
@@ -580,7 +580,7 @@ private final class LeoCluesModel: ArcadeModel {
         #if DEBUG
         forceBonus = ProcessInfo.processInfo.environment["LUDUS_LEO_BONUS"] != nil   // screenshot the bonus round
         #endif
-        if forceBonus || (d >= 2.2 && sinceBonus >= 5 && Double.random(in: 0..<1) < 0.3) {
+        if forceBonus || (d >= 2.2 && sinceBonus >= 5 && LudusDice.unit() < 0.3) {
             sinceBonus = 0
             newBonus()
             return
@@ -600,7 +600,7 @@ private final class LeoCluesModel: ArcadeModel {
     }
 
     private func start(_ p: LCPuzzle) {
-        let junk = hlJunk.shuffled()
+        let junk = hlJunk.diceShuffled()
         var t = Transaction(); t.disablesAnimations = true
         withTransaction(t) {
             bonus = false
@@ -756,14 +756,14 @@ private final class LeoCluesModel: ArcadeModel {
 
     private func newBonus() {
         let n = rampInt(3, 4, from: 2.2, to: 6)
-        let junk = hlJunk.shuffled()
+        let junk = hlJunk.diceShuffled()
         var t = Transaction(); t.disablesAnimations = true
         withTransaction(t) {
             bonus = true
             puzzle = LCGen.fallback()
             helps = []
             helmets = (0..<n).map { HLHelmet(id: $0, slot: $0, junk: junk[$0]) }
-            leoID = Int.random(in: 0..<n); musID = nil
+            leoID = LudusDice.int(0..<n); musID = nil
             lifted = Set(helmets.map(\.id)); dropped = Set(helmets.map(\.id))
             hop = [:]; picked = nil; right = false
             marks = [:]; chalk = []; applied = []; pulse = nil; blamed = []
@@ -783,8 +783,8 @@ private final class LeoCluesModel: ArcadeModel {
     private func plan() -> [(Int, Int)] {
         let n = count
         return (0..<rampInt(3, 7, from: 2, to: 9)).map { _ in
-            if n == 2 || Bool.random() { let a = Int.random(in: 0..<(n - 1)); return (a, a + 1) }
-            let s = (0..<n).shuffled(); return (s[0], s[1])
+            if n == 2 || LudusDice.coin() { let a = LudusDice.int(0..<(n - 1)); return (a, a + 1) }
+            let s = (0..<n).diceShuffled(); return (s[0], s[1])
         }
     }
 
@@ -848,7 +848,7 @@ private final class LeoCluesModel: ArcadeModel {
         }
         if good { lift(leoID); return }
         let open = helmets.filter { $0.id != leoID && (bonus || !cellOut(LCCell(who: .leo, h: $0.id))) }
-        lift(open.randomElement()?.id ?? leoID)
+        lift(open.botPick()?.id ?? leoID)
     }
 
     /// The tablets (and any spoken help) have been said: a child could choose now.
@@ -1273,7 +1273,7 @@ struct WhereLeoView: View {
         }
         .onAppear {
             withAnimation(.easeInOut(duration: 0.4).repeatForever(autoreverses: true)) { wave = true }
-            if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { lcSelfCheck() }
+            if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { LudusDice.quietly { lcSelfCheck() } }
         }
     }
 }

@@ -453,17 +453,17 @@ private func pRoundTry(_ plan: PPlan) -> PRound {
     case 4: sets = pRhymes
     case 5: sets = pAffixes
     case 6: sets = pBeatSets + pStressSets
-    default: sets = [pSilentSet, pSilentSet] + pHomographs.shuffled().prefix(2)
+    default: sets = [pSilentSet, pSilentSet] + pHomographs.diceShuffled().prefix(2)
     }
-    let s = sets.randomElement()!
-    let right = s.yes.filter { $0.word != s.cue.word }.randomElement()!
-    var wrong = s.no.filter { $0.word != s.cue.word }.shuffled()
+    let s = sets.dicePick()!
+    let right = s.yes.filter { $0.word != s.cue.word }.dicePick()!
+    var wrong = s.no.filter { $0.word != s.cue.word }.diceShuffled()
     // A homograph always offers its other sound's rhyme: that's the real choice.
     if s.kind == .homograph, let other = s.no.first { wrong = [other] + wrong.filter { $0 != other } }
     // No two plates with the same picture (two cakes would be a guess).
     var foods = [right]
     for x in wrong where foods.count < plan.n && (x.emoji.isEmpty || !foods.contains { $0.emoji == x.emoji }) { foods.append(x) }
-    foods.shuffle()
+    foods = foods.diceShuffled()
     let pictured = (s.kind == .syllables || s.kind == .stress || [PKind.start, .end, .vowel].contains(s.kind)) && !plan.dropPictures
     return PRound(kind: s.kind, bib: s.bib, cue: s.cue, foods: foods,
                   correct: foods.firstIndex(of: right) ?? 0,
@@ -473,15 +473,15 @@ private func pRoundTry(_ plan: PPlan) -> PRound {
 /// Levels I–II: the first sound. Wrong plates start with another letter AND another sound.
 private func pLetterRound(easy: Bool, n: Int) -> PRound {
     let pool = easy ? pLetters.filter { !$0.easy.isEmpty } : pLetters
-    let target = pool.randomElement()!
-    let right = (easy ? target.easy : target.all).randomElement()!
+    let target = pool.dicePick()!
+    let right = (easy ? target.easy : target.all).dicePick()!
     var others = pool.filter { $0.letter != target.letter && $0.sound != target.sound }
     if easy { others = others.filter { !pConfusable($0.sound, target.sound) } }
     var foods = [right]
-    for o in others.shuffled() where foods.count < n {
-        if let food = (easy ? o.easy : o.all).randomElement() { foods.append(food) }
+    for o in others.diceShuffled() where foods.count < n {
+        if let food = (easy ? o.easy : o.all).dicePick() { foods.append(food) }
     }
-    foods.shuffle()
+    foods = foods.diceShuffled()
     return PRound(kind: .letter, bib: target.letter, cue: target.cue, foods: foods,
                   correct: foods.firstIndex(of: right) ?? 0,
                   pictures: true, labels: !easy, key: target.letter)
@@ -602,7 +602,7 @@ private final class PolyModel: ArcadeModel {
     init() {
         super.init(key: GameID.polyphemus.rawValue)
         #if DEBUG
-        if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { pSelfCheck() }
+        if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { LudusDice.quietly { pSelfCheck() } }
         #endif
     }
 
@@ -706,7 +706,7 @@ private final class PolyModel: ArcadeModel {
     override func botAct(correct: Bool) {
         guard stage == .waiting, !round.foods.isEmpty else { return }
         let wrong = round.foods.indices.filter { $0 != round.correct }
-        feed(correct || wrong.isEmpty ? round.correct : wrong.randomElement()!)
+        feed(correct || wrong.isEmpty ? round.correct : wrong.botPick()!)
     }
 }
 

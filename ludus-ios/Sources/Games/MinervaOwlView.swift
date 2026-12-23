@@ -198,7 +198,7 @@ private final class OwlModel: ArcadeModel {
     init() {
         super.init(key: GameID.minervaOwl.rawValue)
         #if DEBUG
-        if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { oSelfCheck() }
+        if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { LudusDice.quietly { oSelfCheck() } }
         #endif
     }
 
@@ -218,7 +218,7 @@ private final class OwlModel: ArcadeModel {
     private func next() {
         gen += 1
         let tags = oTiers[tier(oTierStarts)]
-        let want = tags.randomElement()!
+        let want = tags.dicePick()!
         let maxLen = rampInt(3, 10, from: 1, to: 8)
         // The early parts only meet the plain sentences; the complements and verbals draw from both.
         let all = oSentences + oAdvanced
@@ -229,7 +229,7 @@ private final class OwlModel: ArcadeModel {
         }
         if pool.isEmpty { pool = source.filter { i in all[i].contains { $0.tags.contains(want) } } }
         let long = pool.filter { all[$0].count >= maxLen - 3 }
-        let pick = (long.isEmpty || Double.random(in: 0..<1) < 0.3 ? pool : long).randomElement()!
+        let pick = (long.isEmpty || LudusDice.unit() < 0.3 ? pool : long).dicePick()!
         recent = Array((recent + [pick]).suffix(8))
         tokens = all[pick]
         target = want
@@ -397,7 +397,7 @@ private final class OwlModel: ArcadeModel {
         guard !busy, centers.count == tokens.count else { return }
         let open = targets.filter { !caught.contains($0) }
         let wrong = tokens.indices.filter { !tokens[$0].tags.contains(target) }
-        guard let i = (correct || wrong.isEmpty ? open.randomElement() : wrong.randomElement()) else { return }
+        guard let i = (correct || wrong.isEmpty ? open.botPick() : wrong.botPick()) else { return }
         launch(moth: i, toward: centers[i])
     }
 }

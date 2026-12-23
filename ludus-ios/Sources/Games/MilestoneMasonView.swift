@@ -434,18 +434,18 @@ private final class MasonModel: ArcadeModel {
         let letters = benchLetters.map(\.0)
         if botFor != roundNo {
             botFor = roundNo; botGood = correct
-            botSlipAt = LudusDice.int(0...ans.count)      // carve: where the wrong letter goes (count = an extra one)
-            botSlipTap = LudusDice.coin()                       // fix: the wrong letter tapped, or the wrong one carved
+            botSlipAt = LudusDice.botInt(0...ans.count)      // carve: where the wrong letter goes (count = an extra one)
+            botSlipTap = LudusDice.botCoin()                       // fix: the wrong letter tapped, or the wrong one carved
         }
         switch order.kind {
         case .read:
-            pick(botGood ? order.n : order.choices.filter { $0 != order.n }.dicePick()!)
+            pick(botGood ? order.n : order.choices.filter { $0 != order.n }.botPick()!)
         case .fix:
             if let p = picked {
-                carve(botGood ? ans[p] : (letters.filter { $0 != ans[p] && $0 != order.faulty[p] }.dicePick() ?? "I"))
+                carve(botGood ? ans[p] : (letters.filter { $0 != ans[p] && $0 != order.faulty[p] }.botPick() ?? "I"))
             } else {
                 let others = order.faulty.indices.filter { $0 != order.wrongAt }
-                tapLetter(botGood || !botSlipTap || others.isEmpty ? order.wrongAt : others.dicePick()!)
+                tapLetter(botGood || !botSlipTap || others.isEmpty ? order.wrongAt : others.botPick()!)
             }
         case .carve, .sum:
             // One tap per act, like a child. A wrong stone carves one wrong letter (never one that
@@ -461,7 +461,7 @@ private final class MasonModel: ArcadeModel {
                     let s = carved + [c]
                     return (carved.count >= ans.count || c != ans[carved.count]) && romanValue(s) != n && !ok.contains(String(s))
                 }
-                carve(slips.dicePick() ?? "I")
+                carve(slips.botPick() ?? "I")
             } else {
                 if botGood { undo() } else { done() }
             }

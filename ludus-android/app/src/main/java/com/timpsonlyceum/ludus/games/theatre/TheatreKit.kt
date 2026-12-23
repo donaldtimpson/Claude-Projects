@@ -1,5 +1,7 @@
 package com.timpsonlyceum.ludus.games.theatre
 
+import com.timpsonlyceum.ludus.core.iosLineBox
+import com.timpsonlyceum.ludus.core.PLAIN_DISABLED_ALPHA
 import android.content.Context
 import android.database.ContentObserver
 import android.media.AudioManager
@@ -189,14 +191,14 @@ fun NoteName(note: Spelled, size: Float = 30f, color: Color = colorHex(Lu.ink), 
             append(Spelled.letters[note.letter])
             if (sym.isNotEmpty()) withStyle(SpanStyle(fontSize = (size * 0.74f).sp, fontWeight = FontWeight.Bold)) { append(sym) }
         }
-        BasicText(s, modifier.semantics { contentDescription = note.spokenName }, style = letterStyle, maxLines = 1, softWrap = false)
+        BasicText(s, modifier.semantics { contentDescription = note.spokenName }.iosLineBox(letterStyle), style = letterStyle, maxLines = 1, softWrap = false)
         return
     }
     val sharp = note.acc > 0
     val S = size
     Layout(
         content = {
-            BasicText(Spelled.letters[note.letter], style = letterStyle, maxLines = 1, softWrap = false)
+            BasicText(Spelled.letters[note.letter], Modifier.iosLineBox(letterStyle), style = letterStyle, maxLines = 1, softWrap = false)
             Canvas(Modifier) { drawAccidental(sharp, color, S * density) }
         },
         modifier = modifier.semantics { contentDescription = note.spokenName },
@@ -313,7 +315,7 @@ fun SoundHint() {
 fun ReplayButton(enabled: Boolean = true, modifier: Modifier = Modifier, action: () -> Unit) {
     Row(
         modifier
-            .alpha(if (enabled) 1f else 0.45f)
+            .alpha(if (enabled) 1f else 0.45f * PLAIN_DISABLED_ALPHA)   // .opacity(0.45) + .disabled
             .tap("Hear it again", enabled) { action() }
             .drawBehind {
                 val r = CornerRadius(size.height / 2)

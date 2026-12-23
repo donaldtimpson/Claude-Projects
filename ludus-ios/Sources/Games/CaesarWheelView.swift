@@ -148,24 +148,24 @@ private enum CWGen {
         switch k {
         case 0:
             // Augustus's shift of 1 first, then 2, then mostly Caesar's own 3.
-            let shift = d < 1.7 ? 1 : d < 2.6 ? Int.random(in: 1...2) : [3, 3, 3, 1, 2].randomElement()!
+            let shift = d < 1.7 ? 1 : d < 2.6 ? LudusDice.int(1...2) : [3, 3, 3, 1, 2].dicePick()!
             return decode(pool: words, shift: shift, told: true, live: true, glow: true, n: n, pics: true, hint: d < 3.5, spell: spell, avoid: avoid)
         case 1:
-            return decode(pool: cwPic4 + cwPic5, shift: Int.random(in: 1...25), told: false, live: true, glow: true, n: n, pics: true, hint: false, spell: spell, avoid: avoid)
+            return decode(pool: cwPic4 + cwPic5, shift: LudusDice.int(1...25), told: false, live: true, glow: true, n: n, pics: true, hint: false, spell: spell, avoid: avoid)
         case 2:
             // Roman orders: whole phrases, found by turning until the read-out makes words — then the
             // wheel itself is the answer ("Read it!"), so there's nothing to copy down.
-            let ans = phrasePool.filter { $0.word != avoid }.randomElement()!
-            return CWPuzzle(mode: .decode, answerBy: .setKey, plain: ans.word, shift: Int.random(in: 1...25), told: false,
+            let ans = phrasePool.filter { $0.word != avoid }.dicePick()!
+            return CWPuzzle(mode: .decode, answerBy: .setKey, plain: ans.word, shift: LudusDice.int(1...25), told: false,
                             live: true, glow: false, turnHint: false, choices: [], correct: 0)
         case 3:
-            return encode(pool: cwPic4 + cwPic5, shift: Int.random(in: 4...12), n: max(3, n), spell: spell, avoid: avoid)
+            return encode(pool: cwPic4 + cwPic5, shift: LudusDice.int(4...12), n: max(3, n), spell: spell, avoid: avoid)
         case 4:
-            return decode(pool: cwPic4 + cwPic5 + cwRoman, shift: Int.random(in: 4...22), told: true, live: false, glow: false, n: n, pics: false, hint: false, spell: spell, avoid: avoid)
+            return decode(pool: cwPic4 + cwPic5 + cwRoman, shift: LudusDice.int(4...22), told: true, live: false, glow: false, n: n, pics: false, hint: false, spell: spell, avoid: avoid)
         case 5:
-            return Bool.random()
-                ? decode(pool: phrasePool, shift: Int.random(in: 2...24), told: true, live: false, glow: false, n: n, pics: false, hint: false, spell: true, avoid: avoid)
-                : encode(pool: phrasePool, shift: Int.random(in: 2...24), n: n, spell: true, avoid: avoid)
+            return LudusDice.coin()
+                ? decode(pool: phrasePool, shift: LudusDice.int(2...24), told: true, live: false, glow: false, n: n, pics: false, hint: false, spell: true, avoid: avoid)
+                : encode(pool: phrasePool, shift: LudusDice.int(2...24), n: n, spell: true, avoid: avoid)
         default:
             return crack(avoid: avoid)
         }
@@ -186,7 +186,7 @@ private enum CWGen {
         let fresh = pool.filter { $0.word != avoid }
         if spell {
             // Spelled answers never have the read-out: each letter is read off the wheel.
-            let ans = fresh.randomElement()!
+            let ans = fresh.dicePick()!
             return CWPuzzle(mode: .decode, answerBy: .spell, plain: ans.word, shift: shift, told: told, live: false, glow: glow,
                             turnHint: hint && told && shift <= 3, choices: [], correct: 0)
         }
@@ -199,9 +199,9 @@ private enum CWGen {
             want -= 1
         }
         if candidates.isEmpty { candidates = fresh.filter { mates(of: $0, in: pool).count >= 1 }; want = 2 }
-        let ans = candidates.randomElement()!
-        let picks = [ans] + mates(of: ans, in: pool).shuffled().prefix(want - 1)
-        let choices = picks.map { CWChoice(text: $0.word, emoji: pics ? $0.emoji : nil) }.shuffled()
+        let ans = candidates.dicePick()!
+        let picks = [ans] + mates(of: ans, in: pool).diceShuffled().prefix(want - 1)
+        let choices = picks.map { CWChoice(text: $0.word, emoji: pics ? $0.emoji : nil) }.diceShuffled()
         return CWPuzzle(mode: .decode, answerBy: .pick, plain: ans.word, shift: shift, told: told, live: live, glow: glow,
                         turnHint: hint && told && shift <= 3, choices: choices,
                         correct: choices.firstIndex { $0.text == ans.word }!)
@@ -210,7 +210,7 @@ private enum CWGen {
     /// Encode: the right code plus the usual slips — one click off either way, or turned backwards
     /// (all shifts of the same word, so they share its pattern).
     static func encode(pool: [CWWord], shift: Int, n: Int, spell: Bool, avoid: String?) -> CWPuzzle {
-        let ans = pool.filter { $0.word != avoid }.randomElement()!
+        let ans = pool.filter { $0.word != avoid }.dicePick()!
         let right = caesar(ans.word, shift)
         if spell {
             return CWPuzzle(mode: .encode, answerBy: .spell, plain: ans.word, shift: shift, told: true, live: false, glow: false,
@@ -221,15 +221,15 @@ private enum CWGen {
             let s = caesar(ans.word, k)
             if !opts.contains(s) && s != ans.word { opts.append(s) }
         }
-        let choices = opts.shuffled().map { CWChoice(text: $0, emoji: nil) }
+        let choices = opts.diceShuffled().map { CWChoice(text: $0, emoji: nil) }
         return CWPuzzle(mode: .encode, answerBy: .pick, plain: ans.word, shift: shift, told: true, live: false, glow: false,
                         turnHint: false, choices: choices, correct: choices.firstIndex { $0.text == right }!)
     }
 
     /// No key: a long message to crack by letter frequency (E is the commonest letter).
     static func crack(avoid: String?) -> CWPuzzle {
-        let m = cwLongMessages.filter { $0 != avoid }.randomElement()!
-        return CWPuzzle(mode: .decode, answerBy: .crack, plain: m, shift: Int.random(in: 3...23), told: false,
+        let m = cwLongMessages.filter { $0 != avoid }.dicePick()!
+        return CWPuzzle(mode: .decode, answerBy: .crack, plain: m, shift: LudusDice.int(3...23), told: false,
                         live: false, glow: false, turnHint: false, choices: [], correct: 0)
     }
 
@@ -475,9 +475,9 @@ private final class CaesarWheelModel: ArcadeModel {
         if botFor != puzzleNo {
             botFor = puzzleNo; botGood = correct
             // A wrong key is the slip on wheel rounds; on pick rounds half the time; never on spelling.
-            let wrongKey = !correct && (p.byWheel || (p.answerBy == .pick && Bool.random()))
-            botKey = wrongKey ? (1...25).filter { $0 != p.shift }.randomElement()! : p.shift
-            botSlipAt = Int.random(in: 0..<max(1, p.spellLetters.count))
+            let wrongKey = !correct && (p.byWheel || (p.answerBy == .pick && LudusDice.botCoin()))
+            botKey = wrongKey ? (1...25).filter { $0 != p.shift }.botPick()! : p.shift
+            botSlipAt = LudusDice.botInt(0..<max(1, p.spellLetters.count))
         }
         if rot != botKey && (p.answerBy != .spell || typed.isEmpty) {
             if p.told {
@@ -491,14 +491,14 @@ private final class CaesarWheelModel: ArcadeModel {
         }
         switch p.answerBy {
         case .pick:
-            choose(botGood ? p.correct : p.choices.indices.filter { $0 != p.correct }.randomElement()!)
+            choose(botGood ? p.correct : p.choices.indices.filter { $0 != p.correct }.botPick()!)
         case .crack, .setKey:
             crack()
         case .spell:
             let want = p.spellLetters
             let k = typed.count
             guard k < want.count else { return }
-            type(botGood || k != botSlipAt ? want[k] : cwAlphabet.filter { $0 != want[k] }.randomElement()!)
+            type(botGood || k != botSlipAt ? want[k] : cwAlphabet.filter { $0 != want[k] }.botPick()!)
         }
     }
 

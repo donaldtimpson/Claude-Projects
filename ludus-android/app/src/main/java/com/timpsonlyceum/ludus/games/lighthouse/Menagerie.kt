@@ -1,5 +1,10 @@
 package com.timpsonlyceum.ludus.games.lighthouse
 
+import com.timpsonlyceum.ludus.core.botPick
+import com.timpsonlyceum.ludus.core.botShuffled
+import com.timpsonlyceum.ludus.core.LudusDice
+import com.timpsonlyceum.ludus.core.diceShuffled
+import com.timpsonlyceum.ludus.core.dicePick
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animate
@@ -238,7 +243,7 @@ private class MenagerieModel(probe: Boolean = false) : ArcadeModel(GameID.zooFer
             if (only.isNotEmpty()) pool = only
         }
         val ok = pool.filter { it.id !in recent }
-        val pick = (if (ok.isEmpty()) pool else ok).randomOrNull() ?: EM.deck.randomOrNull()
+        val pick = (if (ok.isEmpty()) pool else ok).dicePick() ?: EM.deck.dicePick()
             ?: return EMAnimal("kangaroo", EMLook.Emoji("🦘"), "Kangaroo", 1, true, listOf("Oceania"), null, null, emptyList(),
                 "Kangaroos hop across Australia, in Oceania.", listOf(EMPart.Country("Australia", null, null)))
         recent.add(pick.id); if (recent.size > 8) recent.removeAt(0)
@@ -256,7 +261,7 @@ private class MenagerieModel(probe: Boolean = false) : ArcadeModel(GameID.zooFer
             1 -> continentRound()
             2 -> biomeRound()
             3 -> countryRound()
-            else -> (if (Random.nextBoolean()) trapRound() else null) ?: reverseRound()
+            else -> (if (LudusDice.coin()) trapRound() else null) ?: reverseRound()
         }
     }
 
@@ -265,8 +270,8 @@ private class MenagerieModel(probe: Boolean = false) : ArcadeModel(GameID.zooFer
         val pool = EM.deck.filter { it.cont && it.fame == 1 }
         val a = forced ?: fresh(pool)
         val home = a.homes.maxByOrNull { EM.stats(a).continentShare[it] ?: 0.0 } ?: a.homes[0]
-        val wrong = (neighbours[home] ?: emptyList()).filter { !EM.livesOn(a, it) }.randomOrNull() ?: "Europe"
-        val pair = if (Random.nextBoolean()) listOf(home, wrong) else listOf(wrong, home)
+        val wrong = (neighbours[home] ?: emptyList()).filter { !EM.livesOn(a, it) }.dicePick() ?: "Europe"
+        val pair = if (LudusDice.coin()) listOf(home, wrong) else listOf(wrong, home)
         var cam: Rect
         if ("Antarctica" in pair) {
             val o = EM.region(pair.first { it != "Antarctica" })
@@ -313,7 +318,7 @@ private class MenagerieModel(probe: Boolean = false) : ArcadeModel(GameID.zooFer
     fun trapRound(forced: EMAnimal? = null): EMRound? {
         val pool = EM.deck.filter { EM.twins(it).isNotEmpty() }
         val a = forced ?: (if (pool.isEmpty()) null else fresh(pool)) ?: return null
-        val t = EM.twins(a).randomOrNull() ?: return null
+        val t = EM.twins(a).dicePick() ?: return null
         var box = EM.stats(a).box.unionR(EM.stats(t).box)
         if (box.width > 640 || a.polar || t.polar) box = worldStart()
         var cam = if (box.width > 640) box else box.insetBy(-max(20f, box.width * 0.15f), -max(20f, box.height * 0.15f))
@@ -326,7 +331,7 @@ private class MenagerieModel(probe: Boolean = false) : ArcadeModel(GameID.zooFer
     /** "Who lives here?" — a place glows; drag the one animal (of 3–4) that lives there onto it. */
     fun reverseRound(): EMRound {
         val n = rampInt(3, 4, from = 8.0, to = 10.0)
-        val byCountry = d >= 8.5 && Random.nextBoolean()     // well before the clock (9.6)
+        val byCountry = d >= 8.5 && LudusDice.coin()     // well before the clock (9.6)
         val answer: EMAnimal
         val place: EMPlace
         var cam: Rect
@@ -343,19 +348,19 @@ private class MenagerieModel(probe: Boolean = false) : ArcadeModel(GameID.zooFer
         } else {
             val pool = EM.deck.filter { it.cont }
             answer = fresh(pool)
-            val c = answer.homes.random()
+            val c = answer.homes.dicePick()!!
             place = EMPlace.Continent(c)
             cam = EM.region(c).insetBy(-30f, -30f)
             if (c == "Antarctica") cam = rectXYWH(250f, LH.iceTop - 200, 500f, 290f)
             distract = EM.deck.filter { it.cont && !EM.livesOn(it, c) }.map { it to s(it, answer, "") }.sortedByDescending { it.second }.map { it.first }
         }
         // Keep the top few hard ones, then mix (so the same twin isn't always the trap).
-        val top = distract.take(6).shuffled()
+        val top = distract.take(6).diceShuffled()
         val tray = arrayListOf(answer)
-        for (x in top + distract.shuffled()) {
+        for (x in top + distract.diceShuffled()) {
             if (tray.size < n && x !in tray && tray.none { it.look == x.look }) tray.add(x)
         }
-        tray.shuffle()
+        tray.diceShuffled().let { tray.clear(); tray.addAll(it) }
         val where = EM.place(place.name)
         return EMRound(EMKind.reverse, answer, tray, place = place, camera = cam, fill = false,
             line = "Who lives in $where? Drag it there.",
@@ -363,12 +368,12 @@ private class MenagerieModel(probe: Boolean = false) : ArcadeModel(GameID.zooFer
     }
     /** Distractor score: twins first, then the same continent, then the rest. */
     private fun s(x: EMAnimal, a: EMAnimal, cont: String): Int =
-        (if (x in EM.twins(a)) 10 else 0) + (if (cont.isNotEmpty() && EM.livesOn(x, cont)) 3 else 0) + Random.nextInt(0, 3)
+        (if (x in EM.twins(a)) 10 else 0) + (if (cont.isNotEmpty() && EM.livesOn(x, cont)) 3 else 0) + LudusDice.int(0..2)
 
     /** The whole world, starting with a random side in view (so the middle isn't the answer). */
-    private fun worldStart(): Rect = LH.world.offsetBy(listOf(-250f, 0f, 0f, 260f, 400f).random(), 0f)
+    private fun worldStart(): Rect = LH.world.offsetBy(listOf(-250f, 0f, 0f, 260f, 400f).dicePick()!!, 0f)
 
-    private fun rnd(a: Float, b: Float): Float = a + Random.nextFloat() * (b - a)
+    private fun rnd(a: Float, b: Float): Float = a + LudusDice.unit().toFloat() * (b - a)   // through LudusDice, as iOS
 
     /** A country's continent (or, for a small one, its neighbourhood) — off-centre if `jitter`. */
     fun countryCamera(name: String, jitter: Boolean): Rect {
@@ -567,7 +572,7 @@ private class MenagerieModel(probe: Boolean = false) : ArcadeModel(GameID.zooFer
             EMKind.reverse -> placePin(r.place!!, a)
             EMKind.biome -> {
                 val probes = listOf(23.0 to 10.0, -5.0 to -62.0, 75.0 to -40.0, 33.0 to 88.0, -2.0 to 36.0, 51.0 to 10.0)
-                for ((la, lo) in probes.shuffled()) {
+                for ((la, lo) in probes.botShuffled()) {
                     val p = LH.point(la, lo)
                     if (judge(a, p, 3f) is EMVerdict.Wrong) return p
                 }
@@ -575,10 +580,10 @@ private class MenagerieModel(probe: Boolean = false) : ArcadeModel(GameID.zooFer
             }
             EMKind.country, EMKind.trap -> {
                 val cont = EM.continent(EM.homePin(a)) ?: "Africa"
-                GeoAtlas.countries.filter { LH.continent(it) == cont && !EM.livesIn(a, it.name) && !EM.inRange(a, LH.pin(it), 4f) }.randomOrNull()
+                GeoAtlas.countries.filter { LH.continent(it) == cont && !EM.livesIn(a, it.name) && !EM.inRange(a, LH.pin(it), 4f) }.botPick()
                     ?.let { LH.pin(it) } ?: EM.anchor(if (cont == "Africa") "Europe" else "Africa")
             }
-            else -> EM.anchor(LH.continents.filter { !EM.livesOn(a, it) }.randomOrNull() ?: "Antarctica")
+            else -> EM.anchor(LH.continents.filter { !EM.livesOn(a, it) }.botPick() ?: "Antarctica")
         }
     }
 
@@ -812,7 +817,7 @@ fun MenagerieView(onClose: () -> Unit) {
         // (Android: off the main thread — the emulator can't afford iOS's main-actor slices.)
         val probe = MenagerieModel(probe = true)
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-            emSelfCheck()
+            emSelfCheck()   // (LUDUS_SELFCHECK only: don't combine it with LUDUS_SEED)
             probe.selfCheckRounds()
         }
         LudusDebug.log(String.format(Locale.US, "SELFCHECK menagerie took %.1f s (in slices, after launch)", Main.now() - t0))

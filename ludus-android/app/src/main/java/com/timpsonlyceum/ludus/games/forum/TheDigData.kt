@@ -1,5 +1,7 @@
 package com.timpsonlyceum.ludus.games.forum
 
+import com.timpsonlyceum.ludus.core.diceShuffled
+import com.timpsonlyceum.ludus.core.dicePick
 import com.timpsonlyceum.ludus.core.LudusDebug
 import java.text.NumberFormat
 import java.util.Locale
@@ -159,16 +161,16 @@ object DigGen {
     fun section(n: Int, gap: Int, dates0: Boolean, tie: Boolean, trap: DigTrap, easy: Boolean): DigSection {
         val dates = dates0 || tie
         val pool = digFinds.filter { !it.fossil && (dates || !it.datesOnly) && (!easy || it.easy) }
-        val base: List<DigFind> = if (tie) (tiePairs().randomOrNull() ?: emptyList()) else emptyList()
+        val base: List<DigFind> = if (tie) (tiePairs().dicePick() ?: emptyList()) else emptyList()
         val want = max(2, if (trap == DigTrap.fossil) n - 1 else n)
         var best: List<DigFind> = base
         if (dates) {
             var w = 1
             for (attempt in 0 until 800) {
                 if (attempt > 0 && attempt % 200 == 0) w += 1
-                val anchor = base.firstOrNull() ?: pool.randomOrNull() ?: break
+                val anchor = base.firstOrNull() ?: pool.dicePick() ?: break
                 val cur = ArrayList(if (base.isEmpty()) listOf(anchor) else base)
-                for (f in pool.shuffled()) {
+                for (f in pool.diceShuffled()) {
                     if (cur.size < want && abs(rank(f) - rank(anchor)) <= w && cur.all { it.id != f.id && !overlap(it, f) }) cur.add(f)
                 }
                 if (cur.size > best.size) best = cur
@@ -179,16 +181,16 @@ object DigGen {
             for (attempt in 0 until 800) {
                 if (attempt > 0 && attempt % 200 == 0) g = max(1, g - 1)
                 val cur = ArrayList<DigFind>()
-                for (f in pool.shuffled()) {
+                for (f in pool.diceShuffled()) {
                     if (cur.size < want && cur.all { !overlap(it, f) && abs(rank(it) - rank(f)) >= g }) cur.add(f)
                 }
                 if (cur.size > best.size) best = cur
                 if (cur.size >= want) break
             }
         }
-        val finds = best.shuffled().toMutableList()
+        val finds = best.diceShuffled().toMutableList()
         if (trap == DigTrap.fossil) {
-            digFinds.filter { it.fossil }.randomOrNull()?.let { fos -> finds.add((1..finds.size).random(), fos) }
+            digFinds.filter { it.fossil }.dicePick()?.let { fos -> finds.add((1..finds.size).dicePick()!!, fos) }
         }
         var pit = false
         if (trap == DigTrap.pit && finds.size >= 4) {

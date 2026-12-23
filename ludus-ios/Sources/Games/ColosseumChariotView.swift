@@ -239,7 +239,7 @@ private final class ChariotModel: ArcadeModel {
         #if DEBUG
         if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil && !Self.checking {
             Self.checking = true
-            ccSelfCheck()
+            LudusDice.quietly { ccSelfCheck() }
         }
         #endif
     }
@@ -272,19 +272,19 @@ private final class ChariotModel: ArcadeModel {
         let rows = rampInt(3, 7, to: 9)
         let want = rampInt(2, 13, to: 9)
         let density = ramp(0, 0.28, from: 1.5, to: 7.5)
-        let appleN = Int((ramp(0, 2.6, from: 2.6, to: 9) + Double.random(in: 0..<0.8)).rounded(.down))
+        let appleN = Int((ramp(0, 2.6, from: 2.6, to: 9) + LudusDice.unit() * 0.8).rounded(.down))
         let loopsOn = d >= 3.5 && (chance(1, from: 3.5, to: 5) || want > 8)
         let spare = rampInt(3, 0, from: 1, to: 8)
         let preview = !chance(1, from: 2.5, to: 5)
         var best: (CCPuzzle, Int)?
         for attempt in 0..<400 {
             var cells = Array(repeating: Array(repeating: CCThing.empty, count: cols), count: rows)
-            let all = (0..<rows).flatMap { r in (0..<cols).map { CCPos(r: r, c: $0) } }.shuffled()
+            let all = (0..<rows).flatMap { r in (0..<cols).map { CCPos(r: r, c: $0) } }.diceShuffled()
             let start = all[0], goal = all[1]
             if abs(start.r - goal.r) + abs(start.c - goal.c) < min(want, 2) { continue }
             let kinds: [CCThing] = [.hay, .hay, .jar, .lion]
             let nObs = Int(Double(rows * cols) * density)
-            for p in all.dropFirst(2).prefix(nObs) { cells[p.r][p.c] = kinds.randomElement()! }
+            for p in all.dropFirst(2).prefix(nObs) { cells[p.r][p.c] = kinds.dicePick()! }
             let apples = Array(all.dropFirst(2 + nObs).prefix(appleN))
             for a in apples { cells[a.r][a.c] = .apple }
             var pz = CCPuzzle(rows: rows, cols: cols, cells: cells, start: start, goal: goal, apples: apples,
@@ -318,11 +318,11 @@ private final class ChariotModel: ArcadeModel {
             [.right, .down, .right, .up], [.down, .right, .up, .right],
         ]
         for _ in 0..<300 {
-            let motif = motifs.randomElement()!
-            let reps = Int.random(in: 3...4)
+            let motif = motifs.dicePick()!
+            let reps = LudusDice.int(3...4)
             let route = Array(Array(repeating: motif, count: reps).joined())
             if route.count < 7 || route.count > 13 { continue }
-            let start = CCPos(r: Int.random(in: 0..<rows), c: Int.random(in: 0..<cols))
+            let start = CCPos(r: LudusDice.below(rows), c: LudusDice.below(cols))
             var path = [start], ok = true
             for d in route {
                 let n = CCPos(r: path.last!.r + d.dr, c: path.last!.c + d.dc)
@@ -334,12 +334,12 @@ private final class ChariotModel: ArcadeModel {
             let onPath = Set(path)
             let kinds: [CCThing] = [.hay, .hay, .jar, .lion]
             for r in 0..<rows { for c in 0..<cols where !onPath.contains(CCPos(r: r, c: c)) {
-                if Double.random(in: 0..<1) < 0.42 { cells[r][c] = kinds.randomElement()! }
+                if LudusDice.unit() < 0.42 { cells[r][c] = kinds.dicePick()! }
             } }
             // Apples on corners of the motif (where the direction turns), two or three of them.
             var corners: [CCPos] = []
             for i in 1..<route.count where route[i] != route[i - 1] { corners.append(path[i]) }
-            let apples = Array(corners.dropLast().shuffled().prefix(Int.random(in: 2...3)))
+            let apples = Array(corners.dropLast().diceShuffled().prefix(LudusDice.int(2...3)))
             for a in apples { cells[a.r][a.c] = .apple }
             var pz = CCPuzzle(rows: rows, cols: cols, cells: cells, start: start, goal: path.last!, apples: apples,
                               loops: true, slots: 0, preview: false, answer: [], moves: 0)
@@ -592,7 +592,7 @@ private final class ChariotModel: ArcadeModel {
             }
             if trace.won {
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.5)) { cheer = true }
-                bubble = ["Hay-hay!", "Whinny-ner!", "Neigh-ce!", "Gallop-tastic!"].randomElement()!
+                bubble = ["Hay-hay!", "Whinny-ner!", "Neigh-ce!", "Gallop-tastic!"].dicePick()!
                 Sfx.play(.coin)
                 // First time, as tidy as the solver's plan: 2. Fixed on the free try: 1.
                 let tidy = program.count <= puzzle.answer.count && !triedOnce
@@ -663,16 +663,16 @@ private final class ChariotModel: ArcadeModel {
             // arrow up front — never an empty plan (an all-P answer has no arrow to turn).
             let ans = puzzle.answer
             var tries: [[CCCmd]] = []
-            for i in ans.indices.shuffled() {
+            for i in ans.indices.botShuffled() {   // the bot sequence: a seeded miss shows the same slip
                 var w = ans
                 if w[i].proc {
                     if w[i].times > 1 { w[i].times -= 1 } else { w.remove(at: i) }
                 } else {
-                    w[i].dir = CCDir(rawValue: (w[i].dir.rawValue + 1 + Int.random(in: 0..<3)) % 4)!
+                    w[i].dir = CCDir(rawValue: (w[i].dir.rawValue + 1 + LudusDice.botBelow(3)) % 4)!
                 }
                 tries.append(w)
             }
-            for d in CCDir.allCases.shuffled() { tries.append([CCCmd(dir: d)] + ans) }
+            for d in CCDir.allCases.botShuffled() { tries.append([CCCmd(dir: d)] + ans) }
             let wrong = tries.first { !$0.isEmpty && !ccRun(puzzle, $0, proc: puzzle.answerProc).won } ?? [CCCmd(dir: .up)]
             program = Array(wrong.prefix(puzzle.slots))
             procProgram = puzzle.answerProc

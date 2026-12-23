@@ -140,7 +140,7 @@ final class MenagerieModel: ArcadeModel {
         }
         #endif
         let ok = pool.filter { !recent.contains($0.id) }
-        guard let pick = (ok.isEmpty ? pool : ok).randomElement() ?? EM.deck.randomElement() else {
+        guard let pick = (ok.isEmpty ? pool : ok).dicePick() ?? EM.deck.dicePick() else {
             return EMAnimal(id: "kangaroo", look: .emoji("🦘"), name: "Kangaroo", fame: 1, cont: true, homes: ["Oceania"],
                             biome: nil, star: nil, twins: [], fact: "Kangaroos hop across Australia, in Oceania.", parts: [.country("Australia", lat: nil, lon: nil)])
         }
@@ -163,7 +163,7 @@ final class MenagerieModel: ArcadeModel {
         case 2: return biomeRound()
         case 3: return countryRound()
         default:
-            if Bool.random(), let t = trapRound() { return t }
+            if LudusDice.coin(), let t = trapRound() { return t }
             return reverseRound()
         }
     }
@@ -183,8 +183,8 @@ final class MenagerieModel: ArcadeModel {
         let pool = EM.deck.filter { $0.cont && $0.fame == 1 }
         let a = forced ?? fresh(pool)
         let home = a.homes.max { (EM.stats(a).continentShare[$0] ?? 0) < (EM.stats(a).continentShare[$1] ?? 0) } ?? a.homes[0]
-        let wrong = (Self.neighbours[home] ?? []).filter { !EM.livesOn(a, $0) }.randomElement() ?? "Europe"
-        let pair = Bool.random() ? [home, wrong] : [wrong, home]
+        let wrong = (Self.neighbours[home] ?? []).filter { !EM.livesOn(a, $0) }.dicePick() ?? "Europe"
+        let pair = LudusDice.coin() ? [home, wrong] : [wrong, home]
         var cam: CGRect
         if pair.contains("Antarctica") {
             let o = EM.region(pair.first { $0 != "Antarctica" }!)
@@ -230,7 +230,7 @@ final class MenagerieModel: ArcadeModel {
     /// A look-alike: drop THIS one — not its twin — where it lives.
     func trapRound(_ forced: EMAnimal? = nil) -> EMRound? {
         let pool = EM.deck.filter { !EM.twins(of: $0).isEmpty }
-        guard let a = forced ?? (pool.isEmpty ? nil : fresh(pool)), let t = EM.twins(of: a).randomElement() else { return nil }
+        guard let a = forced ?? (pool.isEmpty ? nil : fresh(pool)), let t = EM.twins(of: a).dicePick() else { return nil }
         var box = EM.stats(a).box.union(EM.stats(t).box)
         if box.width > 640 || a.polar || t.polar { box = worldStart() }
         var cam = box.width > 640 ? box : box.insetBy(dx: -max(20, box.width * 0.15), dy: -max(20, box.height * 0.15))
@@ -243,7 +243,7 @@ final class MenagerieModel: ArcadeModel {
     /// "Who lives here?" — a place glows; drag the one animal (of 3–4) that lives there onto it.
     func reverseRound() -> EMRound {
         let n = rampInt(3, 4, from: 8, to: 10)
-        let byCountry = d >= 8.5 && Bool.random()     // well before the clock (9.6)
+        let byCountry = d >= 8.5 && LudusDice.coin()     // well before the clock (9.6)
         var answer: EMAnimal, place: EMPlace, cam: CGRect
         var distract: [EMAnimal]
         if byCountry {
@@ -255,37 +255,43 @@ final class MenagerieModel: ArcadeModel {
             distract = EM.deck.filter { !EM.livesIn($0, country: c) && $0.id != answer.id }
             // Hardest distractors first: the twins, then animals of the same continent.
             let cont = EM.continent(at: GeoAtlas.named(c).map(LH.pin) ?? .zero) ?? ""
-            distract.sort { s($0, answer, cont) > s($1, answer, cont) }
+            distract = ranked(distract, answer, cont)
         } else {
             let pool = EM.deck.filter { $0.cont }
             answer = fresh(pool)
-            let c = answer.homes.randomElement()!
+            let c = answer.homes.dicePick()!
             place = .continent(c)
             cam = EM.region(c).insetBy(dx: -30, dy: -30)
             if c == "Antarctica" { cam = CGRect(x: 250, y: LH.iceTop - 200, width: 500, height: 290) }
             distract = EM.deck.filter { $0.cont && !EM.livesOn($0, c) }
-            distract.sort { s($0, answer, "") > s($1, answer, "") }
+            distract = ranked(distract, answer, "")
         }
         // Keep the top few hard ones, then mix (so the same twin isn't always the trap).
-        let top = Array(distract.prefix(6)).shuffled()
+        let top = Array(distract.prefix(6)).diceShuffled()
         var tray = [answer]
-        for x in top + distract.shuffled() where tray.count < n && !tray.contains(x) && !tray.contains(where: { $0.look == x.look }) {
+        for x in top + distract.diceShuffled() where tray.count < n && !tray.contains(x) && !tray.contains(where: { $0.look == x.look }) {
             tray.append(x)
         }
-        tray.shuffle()
+        tray = tray.diceShuffled()
         let where_ = EM.place(place.name)
         return EMRound(kind: .reverse, animal: answer, tray: tray, place: place, camera: cam, fill: false,
                        line: "Who lives in \(where_)? Drag it there.",
                        spoken: "Who lives in \(where_)? Drag that animal onto it.")
     }
+    /// Hardest first: each scored once, in deck order (the random part through LudusDice), then a
+    /// stable sort, so LUDUS_SEED ranks them as Android does.
+    private func ranked(_ xs: [EMAnimal], _ a: EMAnimal, _ cont: String) -> [EMAnimal] {
+        xs.enumerated().map { ($0.element, s($0.element, a, cont), $0.offset) }
+            .sorted { $0.1 != $1.1 ? $0.1 > $1.1 : $0.2 < $1.2 }.map(\.0)
+    }
     /// Distractor score: twins first, then the same continent, then the rest.
     private func s(_ x: EMAnimal, _ a: EMAnimal, _ cont: String) -> Int {
-        (EM.twins(of: a).contains(x) ? 10 : 0) + (!cont.isEmpty && EM.livesOn(x, cont) ? 3 : 0) + Int.random(in: 0...2)
+        (EM.twins(of: a).contains(x) ? 10 : 0) + (!cont.isEmpty && EM.livesOn(x, cont) ? 3 : 0) + LudusDice.int(0...2)
     }
 
     /// The whole world, starting with a random side in view (so the middle isn't the answer).
     private func worldStart() -> CGRect {
-        LH.world.offsetBy(dx: [-250, 0, 0, 260, 400].randomElement()!, dy: 0)
+        LH.world.offsetBy(dx: [-250, 0, 0, 260, 400].dicePick()!, dy: 0)
     }
 
     /// A country's continent (or, for a small one, its neighbourhood) — off-centre if `jitter`.
@@ -302,7 +308,7 @@ final class MenagerieModel: ArcadeModel {
             cam = CGRect(x: mb.midX - w / 2, y: mb.midY - h / 2, width: w, height: h)
         }
         if jitter {
-            cam = cam.offsetBy(dx: CGFloat.random(in: -0.15...0.15) * cam.width, dy: CGFloat.random(in: -0.12...0.12) * cam.height)
+            cam = cam.offsetBy(dx: CGFloat(LudusDice.double(-0.15...0.15)) * cam.width, dy: CGFloat(LudusDice.double(-0.12...0.12)) * cam.height)
             if !cam.insetBy(dx: cam.width * 0.08, dy: cam.height * 0.08).contains(pin) {
                 cam = cam.offsetBy(dx: pin.x - cam.midX, dy: pin.y - cam.midY)
             }
@@ -494,19 +500,19 @@ final class MenagerieModel: ArcadeModel {
         case .reverse: return placePin(r.place!, for: a)
         case .biome:
             let probes: [(Double, Double)] = [(23, 10), (-5, -62), (75, -40), (33, 88), (-2, 36), (51, 10)]
-            for (la, lo) in probes.shuffled() {
+            for (la, lo) in probes.botShuffled() {
                 let p = LH.point(lat: la, lon: lo)
                 if case .wrong = judge(a, p, tol: 3) { return p }
             }
             return LH.point(lat: 23, lon: 10)
         case .country, .trap:
             let cont = EM.continent(at: EM.homePin(a)) ?? "Africa"
-            if let c = GeoAtlas.countries.filter({ LH.continent(of: $0) == cont && !EM.livesIn(a, country: $0.name) && !EM.inRange(a, LH.pin($0), tol: 4) }).randomElement() {
+            if let c = GeoAtlas.countries.filter({ LH.continent(of: $0) == cont && !EM.livesIn(a, country: $0.name) && !EM.inRange(a, LH.pin($0), tol: 4) }).botPick() {
                 return LH.pin(c)
             }
             return EM.anchor(cont == "Africa" ? "Europe" : "Africa")
         default:
-            let c = LH.continents.filter { !EM.livesOn(a, $0) }.randomElement() ?? "Antarctica"
+            let c = LH.continents.filter { !EM.livesOn(a, $0) }.botPick() ?? "Antarctica"
             return EM.anchor(c)
         }
     }

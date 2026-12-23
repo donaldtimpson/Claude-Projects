@@ -184,16 +184,16 @@ enum DigGen {
     static func section(n: Int, gap: Int, dates: Bool, tie: Bool, trap: DigTrap, easy: Bool) -> DigSection {
         let dates = dates || tie
         let pool = digFinds.filter { !$0.fossil && (dates || !$0.datesOnly) && (!easy || $0.easy) }
-        let base: [DigFind] = tie ? (tiePairs().randomElement() ?? []) : []
+        let base: [DigFind] = tie ? (tiePairs().dicePick() ?? []) : []
         let want = max(2, trap == .fossil ? n - 1 : n)
         var best: [DigFind] = base
         if dates {
             var w = 1
             for attempt in 0..<800 {
                 if attempt > 0 && attempt % 200 == 0 { w += 1 }
-                guard let anchor = base.first ?? pool.randomElement() else { break }
+                guard let anchor = base.first ?? pool.dicePick() else { break }
                 var cur = base.isEmpty ? [anchor] : base
-                for f in pool.shuffled() where cur.count < want && abs(rank(f) - rank(anchor)) <= w
+                for f in pool.diceShuffled() where cur.count < want && abs(rank(f) - rank(anchor)) <= w
                     && cur.allSatisfy({ $0.id != f.id && !overlap($0, f) }) { cur.append(f) }
                 if cur.count > best.count { best = cur }
                 if cur.count >= want { break }
@@ -203,15 +203,15 @@ enum DigGen {
             for attempt in 0..<800 {
                 if attempt > 0 && attempt % 200 == 0 { g = max(1, g - 1) }
                 var cur: [DigFind] = []
-                for f in pool.shuffled() where cur.count < want
+                for f in pool.diceShuffled() where cur.count < want
                     && cur.allSatisfy({ !overlap($0, f) && abs(rank($0) - rank(f)) >= g }) { cur.append(f) }
                 if cur.count > best.count { best = cur }
                 if cur.count >= want { break }
             }
         }
-        var finds = best.shuffled()
-        if trap == .fossil, let fos = digFinds.filter(\.fossil).randomElement() {
-            finds.insert(fos, at: Int.random(in: 1...finds.count))
+        var finds = best.diceShuffled()
+        if trap == .fossil, let fos = digFinds.filter(\.fossil).dicePick() {
+            finds.insert(fos, at: LudusDice.int(1...finds.count))
         }
         var pit = false
         if trap == .pit, finds.count >= 4, let newest = finds.max(by: { $0.lo < $1.lo }),
@@ -369,7 +369,7 @@ private final class DigModel: ArcadeModel {
         let gap = rampInt(5, 2, from: 1, to: 5.5)
         tiesOn = d >= 7.9
         let tie = tiesOn && chance(0.55, from: 7.9, to: 9.2)
-        var trap: DigTrap = chance(0.55, from: 8.4, to: 9.6) ? (Bool.random() ? .fossil : .pit) : .none
+        var trap: DigTrap = chance(0.55, from: 8.4, to: 9.6) ? (LudusDice.coin() ? .fossil : .pit) : .none
         #if DEBUG
         // LUDUS_DIG_TRAP=pit|fossil forces that trap into every section (for checking it).
         if let t = ProcessInfo.processInfo.environment["LUDUS_DIG_TRAP"] { trap = t == "pit" ? .pit : .fossil }
@@ -402,7 +402,7 @@ private final class DigModel: ArcadeModel {
         let f = queue.removeFirst()
         current = f
         missedLayer = nil
-        pitBeside = (pit && queue.isEmpty && layers.count >= 2) ? Int.random(in: 0...(layers.count - 2)) : nil
+        pitBeside = (pit && queue.isEmpty && layers.count >= 2) ? LudusDice.int(0...(layers.count - 2)) : nil
         stage = .waiting
         good = true
         line = f.name
@@ -429,7 +429,7 @@ private final class DigModel: ArcadeModel {
         switch s {
         case .gap(let k):
             let near = Set([k > 0 ? layers[k - 1].soil : -1, k < layers.count ? layers[k].soil : -1])
-            let soil = (0..<DigSoil.palette.count).filter { !near.contains($0) }.randomElement() ?? 0
+            let soil = (0..<DigSoil.palette.count).filter { !near.contains($0) }.dicePick() ?? 0
             layerSerial += 1
             layers.insert(Layer(id: layerSerial, finds: [f], soil: soil), at: k)
             lastPlaced = layerSerial
@@ -452,7 +452,7 @@ private final class DigModel: ArcadeModel {
             good = true
             hit()
             Sfx.play(.thud)
-            line = f.fossil ? "A fossil — deepest of all!" : (wasPit ? "The pit was dug down from the top!" : ["Yes!", "Right!", "Spot on!", "Good digging!"].randomElement()!)
+            line = f.fossil ? "A fossil — deepest of all!" : (wasPit ? "The pit was dug down from the top!" : ["Yes!", "Right!", "Spot on!", "Good digging!"].dicePick()!)
             sub = f.fossil ? "Millions of years before people." : (wasPit ? "So it's newer than every layer it cuts." : (datesShown ? f.dates : ""))
             later(1.2) { $0.nextFind() }
         } else {
@@ -516,7 +516,7 @@ private final class DigModel: ArcadeModel {
     override var botReady: Bool { stage != .waiting || namedFor == roundNo }
     override func botAct(correct: Bool) {
         guard stage == .waiting, let right = rightSlot else { return }
-        drop(correct ? right : (openSlots.filter { $0 != right }.randomElement() ?? right))
+        drop(correct ? right : (openSlots.filter { $0 != right }.botPick() ?? right))
     }
 }
 

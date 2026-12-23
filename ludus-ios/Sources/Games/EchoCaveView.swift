@@ -81,7 +81,7 @@ private final class EchoModel: ArcadeModel {
 
     func pickKind() -> ECKind {
         let w = kindWeights()
-        var r = Double.random(in: 0..<w.reduce(0, +))
+        var r = LudusDice.unit() * w.reduce(0, +)
         for (i, x) in w.enumerated() { if r < x { return [.highLow, .song, .random, .oddNote][i] }; r -= x }
         return .song
     }
@@ -102,16 +102,16 @@ private final class EchoModel: ArcadeModel {
         switch k {
         case .highLow:
             let len = chance(1, from: 1.4, to: 2.2) ? 2 : 1
-            var t = (0..<len).map { _ in Int.random(in: 0..<2) }
-            if len == 2 && t[0] == t[1] && Bool.random() { t[1] = 1 - t[0] }
+            var t = (0..<len).map { _ in LudusDice.below(2) }
+            if len == 2 && t[0] == t[1] && LudusDice.coin() { t[1] = 1 - t[0] }
             return Round(kind: k, song: nil, pitches: [60, 72], tune: t, beats: t.map { _ in 1.5 }, odd: nil)
         case .random:
             let n = rampInt(4, 8, from: 3.2, to: 7.5)
             let ps = Array(ecWhites(60, 72).prefix(n))
             let len = rampInt(3, 7, from: 3.2, to: 9.5)
-            var t = [Int.random(in: 0..<n)]
+            var t = [LudusDice.below(n)]
             while t.count < len {
-                let nx = Double.random(in: 0..<1) < 0.75 ? t.last! + [-2, -1, -1, 0, 1, 1, 2].randomElement()! : Int.random(in: 0..<n)
+                let nx = LudusDice.unit() < 0.75 ? t.last! + [-2, -1, -1, 0, 1, 1, 2].dicePick()! : LudusDice.below(n)
                 t.append(max(0, min(n - 1, nx)))
             }
             if Set(t).count == 1 { t[t.count - 1] = t[0] == 0 ? 1 : t[0] - 1 }
@@ -120,7 +120,7 @@ private final class EchoModel: ArcadeModel {
             let odd = k == .oddNote
             let cap = odd ? max(7, rampInt(7, 11, from: 5.5, to: 9)) : rampInt(3, 14, from: 1.2, to: 7.5)
             let pool = folkSongs.filter { (!odd || $0.famous) && songOpening($0, cap: cap).map { !odd || $0.count >= 6 } == true }
-            let s = pool.filter { $0.name != song?.name }.randomElement() ?? pool.randomElement() ?? folkSongs[0]
+            let s = pool.filter { $0.name != song?.name }.dicePick() ?? pool.dicePick() ?? folkSongs[0]
             let notes = songOpening(s, cap: cap) ?? s.opening(1)
             // The crystals: the tune's own span (at least 3), plus decoys either side as `d` climbs.
             var lo = notes.map(\.midi).min()!, hi = notes.map(\.midi).max()!
@@ -132,10 +132,10 @@ private final class EchoModel: ArcadeModel {
             var oddInfo: (Int, [Int])?
             if odd {
                 // One note (never the first two — they set the key) moved a step or two off.
-                let at = Int.random(in: 2..<t.count)
+                let at = LudusDice.int(2..<t.count)
                 var sung = t
                 let moves = [-2, -1, 1, 2].map { t[at] + $0 }.filter { $0 >= 0 && $0 < ps.count }
-                sung[at] = moves.randomElement()!
+                sung[at] = moves.dicePick()!
                 oddInfo = (at, sung)
             }
             return Round(kind: k, song: s, pitches: ps, tune: t, beats: notes.map(\.beats), odd: oddInfo)
@@ -159,10 +159,10 @@ private final class EchoModel: ArcadeModel {
             self.bpm = self.ramp(88, 132, to: 9)
             // Lights out: 0 → 70% (2.5 → 4.3), → 90% by 8. Wrong-note rounds are always dark.
             let pDark = self.ramp(0, 0.7, from: 2.5, to: 4.3) + self.ramp(0, 0.2, from: 6.5, to: 8)
-            self.dark = r.kind == .oddNote || (r.kind != .highLow && Double.random(in: 0..<1) < pDark)
+            self.dark = r.kind == .oddNote || (r.kind != .highLow && LudusDice.unit() < pDark)
             self.showNames = self.showNames || self.d >= 4     // once learned, the names stay for the run
             self.played = 0; self.wrong = nil; self.sad = false; self.lesson = nil; self.cheer = nil
-            let starter = self.dark && r.kind != .oddNote && Double.random(in: 0..<1) < self.ramp(1, 0, from: 4.2, to: 5.5)
+            let starter = self.dark && r.kind != .oddNote && LudusDice.unit() < self.ramp(1, 0, from: 4.2, to: 5.5)
             self.sing(r.kind == .oddNote ? self.oddSung : self.tune, lights: !self.dark, firstLit: starter) { [weak self] in
                 self?.stage = .yours; self?.echoAt = nil
             }
@@ -298,17 +298,17 @@ private final class EchoModel: ArcadeModel {
         guard phase == .playing, stage == .yours else { return }
         if botFor != token {
             botFor = token
-            botSlipAt = correct ? nil : Int.random(in: 0..<max(1, tune.count))
+            botSlipAt = correct ? nil : LudusDice.botBelow(max(1, tune.count))
         }
         if kind == .oddNote, let odd = oddAt {
             let others = tune.indices.filter { $0 != odd }
-            pickBead(botSlipAt == nil || others.isEmpty ? odd : others.randomElement()!)
+            pickBead(botSlipAt == nil || others.isEmpty ? odd : others.botPick()!)
             return
         }
         guard played < tune.count else { return }
         let want = tune[played]
         let wrongs = pitches.indices.filter { $0 != want }
-        tap(botSlipAt != played || wrongs.isEmpty ? want : wrongs.randomElement()!)
+        tap(botSlipAt != played || wrongs.isEmpty ? want : wrongs.botPick()!)
     }
 }
 

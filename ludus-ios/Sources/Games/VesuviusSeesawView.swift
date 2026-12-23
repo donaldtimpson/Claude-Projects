@@ -55,18 +55,18 @@ private func ssPairRound(pegs n: Int, maxW: Int, base: Int) -> SSRound {
     for _ in 0..<600 {
         var fixed: [SSWeight] = []
         var id = base
-        let count = Int.random(in: 1...2)
+        let count = LudusDice.int(1...2)
         var used = Set<Int>()
         for _ in 0..<count {
-            let p = (Bool.random() ? 1 : -1) * Int.random(in: 1...n)
+            let p = (LudusDice.coin() ? 1 : -1) * LudusDice.int(1...n)
             guard !used.contains(p) else { continue }
             used.insert(p)
-            fixed.append(SSWeight(id: id, w: Int.random(in: 1...maxW), peg: p)); id += 1
+            fixed.append(SSWeight(id: id, w: LudusDice.int(1...maxW), peg: p)); id += 1
         }
         let t = fixed.reduce(0) { $0 + $1.w * $1.peg }
         guard t != 0 else { continue }
-        let wa = Int.random(in: 1...maxW), wb = Int.random(in: 1...maxW)
-        let pa = (Bool.random() ? 1 : -1) * Int.random(in: 1...n)
+        let wa = LudusDice.int(1...maxW), wb = LudusDice.int(1...maxW)
+        let pa = (LudusDice.coin() ? 1 : -1) * LudusDice.int(1...n)
         guard !used.contains(pa) else { continue }
         let rest = -(t + wa * pa)
         guard rest != 0, rest % wb == 0 else { continue }
@@ -74,7 +74,7 @@ private func ssPairRound(pegs n: Int, maxW: Int, base: Int) -> SSRound {
         guard abs(pb) <= n, pb != pa, !used.contains(pb) else { continue }
         // Not "both on the same side as everything" trivia: the two must not simply copy a fixed weight.
         let a = SSWeight(id: id, w: wa), b = SSWeight(id: id + 1, w: wb)
-        var r = SSRound(pegs: n, fixed: fixed, bench: [a, b].shuffled())
+        var r = SSRound(pegs: n, fixed: fixed, bench: [a, b].diceShuffled())
         r.needs = 2
         r.answer2 = [a.id: pa, b.id: pb]
         r.answerID = a.id; r.answerPeg = pa
@@ -88,7 +88,7 @@ private func ssPairRound(pegs n: Int, maxW: Int, base: Int) -> SSRound {
 /// Builds a round with exactly one (bench weight, free peg) that balances the beam.
 private func ssRound(pegs n: Int, maxW: Int, kind: Int, benchCount: Int, base: Int) -> SSRound {
     for _ in 0..<400 {
-        let wa = Int.random(in: 1...maxW), pa = Int.random(in: 1...n)
+        let wa = LudusDice.int(1...maxW), pa = LudusDice.int(1...n)
         let need = wa * pa                     // torque the answer adds on the right
         var fixed: [SSWeight] = []
         var id = base
@@ -102,33 +102,33 @@ private func ssRound(pegs n: Int, maxW: Int, kind: Int, benchCount: Int, base: I
             // One weight on the left. Prefer a different shape from the answer when there is one.
             let s = splits(need)
             let other = s.filter { $0.0 != wa }
-            guard let (w, p) = (other.isEmpty || Bool.random() && maxW <= 2 ? s : other).randomElement() else { continue }
+            guard let (w, p) = (other.isEmpty || LudusDice.coin() && maxW <= 2 ? s : other).dicePick() else { continue }
             put(w, -p)
         case 1:
             // Two weights on the left, on different pegs.
             guard need >= 2 else { continue }
-            let t1 = Int.random(in: 1..<need)
-            guard let a = splits(t1).randomElement(), let b = splits(need - t1).filter({ $0.1 != a.1 }).randomElement() else { continue }
+            let t1 = LudusDice.int(1..<need)
+            guard let a = splits(t1).dicePick(), let b = splits(need - t1).filter({ $0.1 != a.1 }).dicePick() else { continue }
             put(a.0, -a.1); put(b.0, -b.1)
         default:
             // Weights on both sides: one on the right (not on the answer peg), the rest on the left.
-            let rw = Int.random(in: 1...maxW)
+            let rw = LudusDice.int(1...maxW)
             let rpChoices = (1...n).filter { $0 != pa }
-            guard let rp = rpChoices.randomElement() else { continue }
+            guard let rp = rpChoices.dicePick() else { continue }
             let left = need + rw * rp
             let s = splits(left)
-            if let (w, p) = s.randomElement() { put(w, -p) }
+            if let (w, p) = s.dicePick() { put(w, -p) }
             else {
                 // Two on the left.
-                let t1 = Int.random(in: 1..<left)
-                guard let a = splits(t1).randomElement(), let b = splits(left - t1).filter({ $0.1 != a.1 }).randomElement() else { continue }
+                let t1 = LudusDice.int(1..<left)
+                guard let a = splits(t1).dicePick(), let b = splits(left - t1).filter({ $0.1 != a.1 }).dicePick() else { continue }
                 put(a.0, -a.1); put(b.0, -b.1)
             }
             put(rw, rp)
         }
         var r = SSRound(pegs: n, fixed: fixed)
         // Mirror half the "both sides" rounds so the answer sits on the LEFT.
-        let flip = kind == 2 && Bool.random()
+        let flip = kind == 2 && LudusDice.coin()
         if flip { r.fixed = r.fixed.map { var x = $0; x.peg = -x.peg; return x } }
         let answerPeg = flip ? -pa : pa
         // The bench: the answer + weights that can't balance on ANY free peg.
@@ -139,10 +139,10 @@ private func ssRound(pegs n: Int, maxW: Int, kind: Int, benchCount: Int, base: I
         guard works(wa) == [answerPeg] else { continue }
         var bench = [SSWeight(id: id, w: wa)]
         let answerID = id; id += 1
-        for w in (1...max(maxW, 5)).shuffled() where bench.count < benchCount && w != wa && works(w).isEmpty {
+        for w in (1...max(maxW, 5)).diceShuffled() where bench.count < benchCount && w != wa && works(w).isEmpty {
             bench.append(SSWeight(id: id, w: w)); id += 1
         }
-        r.bench = bench.shuffled()
+        r.bench = bench.diceShuffled()
         r.answerID = answerID
         r.answerPeg = answerPeg
         return r
@@ -209,7 +209,7 @@ private final class SeesawModel: ArcadeModel {
     private let clock = VesRunClock()
     #if DEBUG
     private static let checked: Bool = {
-        let bad = ssSelfCheck()
+        let bad = LudusDice.quietly { ssSelfCheck() }
         if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil {
             print("SELFCHECK seesaw: \(bad ?? "OK")")
         }
@@ -379,8 +379,8 @@ private final class SeesawModel: ArcadeModel {
         let free = (-round.pegs...round.pegs).filter(isFree)
         let moves = round.bench.flatMap { b in free.map { (b, $0) } }.filter { round.torque + $0.0.w * $0.1 != 0 }
         let rightWeight = moves.filter { $0.0.id == round.answerID }, wrongWeight = moves.filter { $0.0.id != round.answerID }
-        let pool = wrongWeight.isEmpty || (!rightWeight.isEmpty && Bool.random()) ? rightWeight : wrongWeight
-        if let (b, p) = pool.randomElement() { place(b.id, on: p) }
+        let pool = wrongWeight.isEmpty || (!rightWeight.isEmpty && LudusDice.botCoin()) ? rightWeight : wrongWeight
+        if let (b, p) = pool.botPick() { place(b.id, on: p) }
     }
 }
 

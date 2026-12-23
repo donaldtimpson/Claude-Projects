@@ -1,5 +1,8 @@
 package com.timpsonlyceum.ludus.games.temple
 
+import com.timpsonlyceum.ludus.core.botPick
+import com.timpsonlyceum.ludus.core.dicePick
+import com.timpsonlyceum.ludus.core.LudusDice
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -202,7 +205,7 @@ private fun fSayPart(p: FPart): String = when (p) {
     is FPart.Blank -> "how many " + (fSay(2, p.d).split(" ").lastOrNull() ?: "parts")
 }
 
-private fun <T> pick(vararg xs: T): T = xs.random()
+private fun <T> pick(vararg xs: T): T = xs[LudusDice.below(xs.size)]   // the orders: through LudusDice (LUDUS_SEED)
 
 // MARK: Model
 
@@ -317,10 +320,10 @@ private class FountainModel : ArcadeModel(GameID.fountain.rawValue) {
         if (stage != Stage.ready) return
         // A slip misses by 1.8–3 tolerances, up or down at random — but only a way the jug has room
         // for (clamped near the brim or the bottom, it would land back inside the tolerance).
-        val off = tol * Random.nextDouble(1.8, 3.0)
+        val off = tol * LudusDice.botDouble(1.8, 3.0)
         val ways = listOf(1.0, -1.0).filter { order.target + it * off <= 0.99 && order.target + it * off >= 0.01 }
-        val aim = if (correct) order.target + Random.nextDouble(-0.3, 0.3) * tol
-        else order.target + (ways.randomOrNull() ?: (if (order.target < 0.5) 1.0 else -1.0)) * off
+        val aim = if (correct) order.target + LudusDice.botDouble(-0.3, 0.3) * tol
+        else order.target + (ways.botPick() ?: (if (order.target < 0.5) 1.0 else -1.0)) * off
         setLevel(min(0.99, max(0.01, aim)))
         serve()
     }
@@ -328,7 +331,7 @@ private class FountainModel : ArcadeModel(GameID.fountain.rawValue) {
     // MARK: Orders
 
     fun makeOrder(): FOrder {
-        fun r(a: Int, b: Int): Int = (a..b).random()
+        fun r(a: Int, b: Int): Int = LudusDice.int(a..b)
         val starts = listOf(1.0, 2.0, 3.0, 4.2, 5.2, 6.2, 7.0, 7.8)
         val k = tier(starts, keep = 0.15)
         // The jug's side marks fade out ~2 levels after this kind arrived (never with it).
@@ -356,11 +359,11 @@ private class FountainModel : ArcadeModel(GameID.fountain.rawValue) {
                 // sixths & eighths from 3.8, so they've had 1.2 levels with marks before marks fade (5)
                 val dens = if (hard) listOf(6, 8, 9, 10, 12) else (if (d < 3.8) listOf(3, 5) else listOf(3, 5, 6, 8))
                 val gone = if (hard) hardMarksGone else marksGone
-                val dd = dens.random()
+                val dd = dens.dicePick()!!
                 var n = r(1, dd - 1)
                 while (fGcd(n, dd) != 1 || (hard && n == 1)) n = r(1, dd - 1)
                 return FOrder(n.toDouble() / dd, listOf(FPart.Frac(n, dd)), fSay(n, dd),
-                    marks = if (gone) (if (chance(1.0, from = 5.0, to = 7.0)) listOf(4, 10).filter { it != dd }.random() else 0) else dd)
+                    marks = if (gone) (if (chance(1.0, from = 5.0, to = 7.0)) listOf(4, 10).filter { it != dd }.dicePick()!! else 0) else dd)
             }
             3 -> {   // decimals: tenths, then hundredths in fives
                 val hundredths = hard || chance(0.5, from = 5.5, to = 7.0)
@@ -370,7 +373,7 @@ private class FountainModel : ArcadeModel(GameID.fountain.rawValue) {
                 return FOrder(t, listOf(FPart.Txt(fDec(t))), fSayDec(t), marks = if (gone) 0 else (if (hundredths) 20 else 10))
             }
             4 -> {   // percentages: tens and quarters, then any five
-                val p = if (hard) listOf(15, 35, 45, 55, 65, 85, 95, 5).random() else listOf(10, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90).random()
+                val p = if (hard) listOf(15, 35, 45, 55, 65, 85, 95, 5).dicePick()!! else listOf(10, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90).dicePick()!!
                 return FOrder(p.toDouble() / 100, listOf(FPart.Txt("$p%")), "$p percent",
                     marks = if (if (hard) hardMarksGone else marksGone) 0 else (if (p % 10 == 0) 10 else (if (p % 25 == 0) 4 else 20)))
             }
@@ -383,7 +386,7 @@ private class FountainModel : ArcadeModel(GameID.fountain.rawValue) {
                     marks = if (if (hard) hardMarksGone else marksGone) 0 else base.second, result = FPart.Frac(base.first, base.second))
             }
             6 -> {   // two jugs: match Leo's little jug, or fill to the bigger of two amounts
-                return if (Random.nextBoolean()) matchJug(hard, hardMarksGone) else bigger(hard, if (hard) hardMarksGone else marksGone)
+                return if (LudusDice.coin()) matchJug(hard, hardMarksGone) else bigger(hard, if (hard) hardMarksGone else marksGone)
             }
             else -> {  // arithmetic
                 when (r(0, 3)) {
@@ -391,7 +394,7 @@ private class FountainModel : ArcadeModel(GameID.fountain.rawValue) {
                         val pairs = listOf((1 to 2) to (1 to 4), (1 to 3) to (1 to 3), (1 to 4) to (1 to 4), (1 to 3) to (1 to 6), (1 to 2) to (1 to 3),
                             (1 to 4) to (1 to 2), (2 to 5) to (1 to 5), (1 to 6) to (1 to 2), (1 to 8) to (1 to 2), (1 to 4) to (1 to 3),
                             (3 to 8) to (1 to 4), (1 to 5) to (1 to 2))
-                        val (a, b) = pairs.random()
+                        val (a, b) = pairs.dicePick()!!
                         val t = a.first.toDouble() / a.second + b.first.toDouble() / b.second
                         val lcm = fLcm(a.second, b.second)
                         return FOrder(t, listOf(FPart.Frac(a.first, a.second), FPart.Txt("+"), FPart.Frac(b.first, b.second)),
@@ -425,7 +428,7 @@ private class FountainModel : ArcadeModel(GameID.fountain.rawValue) {
     }
 
     private fun eighths(marksGone: Boolean): FOrder {
-        val n = listOf(1, 3, 5, 7).random()
+        val n = listOf(1, 3, 5, 7).dicePick()!!
         return FOrder(n.toDouble() / 8, listOf(FPart.Frac(n, 8)), fSay(n, 8), marks = if (marksGone) 0 else 8)
     }
 
@@ -433,13 +436,13 @@ private class FountainModel : ArcadeModel(GameID.fountain.rawValue) {
      *  as full: 2⁄3 = ?⁄6. At the top the label may be a decimal or a percent, and your jug unmarked. */
     private fun matchJug(hard: Boolean, marksGone: Boolean): FOrder {
         val base = pick(1 to 2, 1 to 3, 2 to 3, 1 to 4, 3 to 4, 2 to 5, 3 to 5, 4 to 5, 1 to 5)
-        val m = if (base.second == 2) listOf(3, 4, 5).random() else (if (base.second == 5) 2 else listOf(2, 3).random())
+        val m = if (base.second == 2) listOf(3, 4, 5).dicePick()!! else (if (base.second == 5) 2 else listOf(2, 3).dicePick()!!)
         val big = base.second * m
         val t = base.first.toDouble() / base.second
         var label: FPart = FPart.Frac(base.first, base.second)
-        if (hard && (base.second == 2 || base.second == 4 || base.second == 5) && Random.nextBoolean()) {
+        if (hard && (base.second == 2 || base.second == 4 || base.second == 5) && LudusDice.coin()) {
             val pct = (t * 100).rounded().toInt()
-            label = if (Random.nextBoolean()) FPart.Txt("$pct%") else FPart.Txt(fDec(t))
+            label = if (LudusDice.coin()) FPart.Txt("$pct%") else FPart.Txt(fDec(t))
         }
         return FOrder(t, listOf(label, FPart.Txt("="), FPart.Blank(big)),
             "Make your jug as full as Leo's: " + fSayPart(label) + " is how many " + (fSay(2, big).split(" ").lastOrNull() ?: "") + "?",
@@ -451,13 +454,13 @@ private class FountainModel : ArcadeModel(GameID.fountain.rawValue) {
     private fun bigger(hard: Boolean, marksGone: Boolean): FOrder {
         val fr = listOf(1 to 2, 1 to 3, 2 to 3, 1 to 4, 3 to 4, 2 to 5, 3 to 5, 4 to 5, 3 to 8, 5 to 8, 5 to 6, 1 to 6, 7 to 10, 3 to 10)
         repeat(60) {
-            val a = fr.random()
+            val a = fr.dicePick()!!
             val bPart: FPart
-            if (hard && Random.nextBoolean()) {
-                val v = listOf(0.3, 0.45, 0.55, 0.6, 0.7, 0.8, 0.35, 0.65).random()
-                bPart = if (Random.nextBoolean()) FPart.Txt(fDec(v)) else FPart.Txt("${(v * 100).rounded().toInt()}%")
+            if (hard && LudusDice.coin()) {
+                val v = listOf(0.3, 0.45, 0.55, 0.6, 0.7, 0.8, 0.35, 0.65).dicePick()!!
+                bPart = if (LudusDice.coin()) FPart.Txt(fDec(v)) else FPart.Txt("${(v * 100).rounded().toInt()}%")
             } else {
-                val b = fr.random()
+                val b = fr.dicePick()!!
                 bPart = FPart.Frac(b.first, b.second)
             }
             val aPart = FPart.Frac(a.first, a.second)
@@ -465,7 +468,7 @@ private class FountainModel : ArcadeModel(GameID.fountain.rawValue) {
             val bv = fValue(bPart) ?: return@repeat
             // Far enough apart to tell by the level, close enough to need thought.
             if (!(abs(av - bv) > tol * 1.6 && abs(av - bv) < 0.3)) return@repeat
-            val parts = if (Random.nextBoolean()) listOf(aPart, FPart.Txt("or"), bPart) else listOf(bPart, FPart.Txt("or"), aPart)
+            val parts = if (LudusDice.coin()) listOf(aPart, FPart.Txt("or"), bPart) else listOf(bPart, FPart.Txt("or"), aPart)
             val win = if (av > bv) aPart else bPart
             val dens = listOf(aPart, bPart).mapNotNull { (it as? FPart.Frac)?.d }
             val l = dens.fold(1) { acc, x -> fLcm(acc, x) }

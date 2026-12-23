@@ -1,5 +1,9 @@
 package com.timpsonlyceum.ludus.games.library
 
+import com.timpsonlyceum.ludus.core.botPick
+import com.timpsonlyceum.ludus.core.LudusDice
+import com.timpsonlyceum.ludus.core.diceShuffled
+import com.timpsonlyceum.ludus.core.dicePick
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -493,17 +497,17 @@ private fun pRoundTry(plan: PPlan): PRound {
         4 -> pRhymes
         5 -> pAffixes
         6 -> pBeatSets + pStressSets
-        else -> listOf(pSilentSet, pSilentSet) + pHomographs.shuffled().take(2)
+        else -> listOf(pSilentSet, pSilentSet) + pHomographs.diceShuffled().take(2)
     }
-    val s = sets.random()
-    val right = s.yes.filter { it.word != s.cue.word }.random()
-    var wrong = s.no.filter { it.word != s.cue.word }.shuffled()
+    val s = sets.dicePick()!!
+    val right = s.yes.filter { it.word != s.cue.word }.dicePick()!!
+    var wrong = s.no.filter { it.word != s.cue.word }.diceShuffled()
     // A homograph always offers its other sound's rhyme: that's the real choice.
     if (s.kind == PKind.homograph) s.no.firstOrNull()?.let { other -> wrong = listOf(other) + wrong.filter { it != other } }
     // No two plates with the same picture (two cakes would be a guess).
     val foods = mutableListOf(right)
     for (x in wrong) if (foods.size < plan.n && (x.emoji.isEmpty() || foods.none { it.emoji == x.emoji })) foods.add(x)
-    foods.shuffle()
+    foods.diceShuffled().let { foods.clear(); foods.addAll(it) }
     val pictured = (s.kind == PKind.syllables || s.kind == PKind.stress || s.kind in listOf(PKind.start, PKind.end, PKind.vowel)) && !plan.dropPictures
     return PRound(s.kind, s.bib, s.cue, foods, foods.indexOf(right).let { if (it < 0) 0 else it }, pictured, true, s.bib)
 }
@@ -511,13 +515,13 @@ private fun pRoundTry(plan: PPlan): PRound {
 /** Levels I–II: the first sound. Wrong plates start with another letter AND another sound. */
 private fun pLetterRound(easy: Boolean, n: Int): PRound {
     val pool = if (easy) pLetters.filter { it.easy.isNotEmpty() } else pLetters
-    val target = pool.random()
-    val right = (if (easy) target.easy else target.all).random()
+    val target = pool.dicePick()!!
+    val right = (if (easy) target.easy else target.all).dicePick()!!
     var others = pool.filter { it.letter != target.letter && it.sound != target.sound }
     if (easy) others = others.filter { !pConfusable(it.sound, target.sound) }
     val foods = mutableListOf(right)
-    for (o in others.shuffled()) if (foods.size < n) (if (easy) o.easy else o.all).randomOrNull()?.let { foods.add(it) }
-    foods.shuffle()
+    for (o in others.diceShuffled()) if (foods.size < n) (if (easy) o.easy else o.all).dicePick()?.let { foods.add(it) }
+    foods.diceShuffled().let { foods.clear(); foods.addAll(it) }
     return PRound(PKind.letter, target.letter, target.cue, foods, foods.indexOf(right).let { if (it < 0) 0 else it },
         true, !easy, target.letter)
 }
@@ -625,7 +629,7 @@ private class PolyModel : ArcadeModel(GameID.polyphemus.rawValue) {
     /** About 75 s a level for a child: ~6 s a plate at I → 8 s by VI: 10 a level. */
     override fun perLevel(level: Int): Int = 10
 
-    init { if (LudusDebug.has("LUDUS_SELFCHECK")) pSelfCheck() }
+    init { if (LudusDebug.has("LUDUS_SELFCHECK")) LudusDice.quietly { pSelfCheck() } }
 
     /** Seconds of patience for the next round (0 = none): none until d 5, then 18 s → 8 s by d 10. */
     val patience: Double get() = if (d < 5) 0.0 else ramp(18.0, 8.0, from = 5.0, to = 10.0)
@@ -714,7 +718,7 @@ private class PolyModel : ArcadeModel(GameID.polyphemus.rawValue) {
     override fun botAct(correct: Boolean) {
         if (stage != Stage.waiting || round.foods.isEmpty()) return
         val wrong = round.foods.indices.filter { it != round.correct }
-        feed(if (correct || wrong.isEmpty()) round.correct else wrong.random())
+        feed(if (correct || wrong.isEmpty()) round.correct else wrong.botPick()!!)
     }
 }
 

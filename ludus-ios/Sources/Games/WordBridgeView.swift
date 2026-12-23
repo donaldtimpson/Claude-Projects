@@ -112,7 +112,7 @@ private final class BridgeModel: ArcadeModel {
             deck = deck.filter { $0.orders[0].count - 1 <= most }
         }
         let fresh = deck.filter { !recent.contains($0.id) }
-        item = (fresh.isEmpty ? deck : fresh).randomElement()!
+        item = (fresh.isEmpty ? deck : fresh).dicePick()!
         recent = Array((recent + [item.id]).suffix(14))
         ghost = k == .hear && !chance(1, from: 1.3, to: 1.8)
         // The new round replaces the old one outright (no animated hand-over between sentences).
@@ -120,7 +120,7 @@ private final class BridgeModel: ArcadeModel {
         t.disablesAnimations = true
         withTransaction(t) {
             var id = 0
-            pile = item.pile.shuffled().map { s in id += 1; return WBStone(id: id, text: s) }
+            pile = item.pile.diceShuffled().map { s in id += 1; return WBStone(id: id, text: s) }
             placed = isFix ? item.shown.map { s in id += 1; return WBStone(id: id, text: s) } : []
             sinking = nil; wobble = nil; glow = nil; frogAt = -1; home = false; busy = false
             lesson = nil; lessonRule = nil; selected = nil; mended = []; nudge = false; found = []
@@ -322,16 +322,16 @@ private final class BridgeModel: ArcadeModel {
             if let sel = selected {
                 let right = pile.first { $0.text == item.fixes[sel] }
                 let wrong = pile.filter { $0.text != item.fixes[sel] }
-                if correct || wrong.isEmpty { if let r = right { tap(r) } } else { tap(wrong.randomElement()!) }
+                if correct || wrong.isEmpty { if let r = right { tap(r) } } else { tap(wrong.botPick()!) }
             } else {
-                let bad = item.fixes.keys.filter { !mended.contains($0) }
+                let bad = item.fixes.keys.sorted().filter { !mended.contains($0) }
                 let good = placed.indices.filter { item.fixes[$0] == nil }
-                if correct || good.isEmpty { if let b = bad.randomElement() { tapRiver(b) } } else { tapRiver(good.randomElement()!) }
+                if correct || good.isEmpty { if let b = bad.botPick() { tapRiver(b) } } else { tapRiver(good.botPick()!) }
             }
             return
         }
         let wrong = pile.filter { !fits($0.text) }
-        if correct || wrong.isEmpty { if let r = rightNext { tap(r) } } else { tap(wrong.randomElement()!) }
+        if correct || wrong.isEmpty { if let r = rightNext { tap(r) } } else { tap(wrong.botPick()!) }
     }
 }
 

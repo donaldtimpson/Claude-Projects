@@ -1,5 +1,8 @@
 package com.timpsonlyceum.ludus.games.theatre
 
+import com.timpsonlyceum.ludus.core.botPick
+import com.timpsonlyceum.ludus.core.LudusDice
+import com.timpsonlyceum.ludus.core.dicePick
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -232,7 +235,7 @@ private class ComedyModel : ArcadeModel(GameID.comedyTragedy.rawValue) {
             ramp(0.0, 1.0, from = 1.6, to = 2.4),
             ramp(0.0, 0.35, from = 3.6, to = 4.4),
             ramp(0.0, 0.3, from = 9.0, to = 10.0))
-        var r = Random.nextDouble(0.0, max(0.0001, w.sum()))
+        var r = LudusDice.unit() * max(0.0001, w.sum())
         for ((i, x) in w.withIndex()) { if (r < x) return i; r -= x }
         return 1
     }
@@ -296,29 +299,29 @@ private class ComedyModel : ArcadeModel(GameID.comedyTragedy.rawValue) {
         // Each new mood fades in and leads for a while, then the four settle evenly.
         val spooky = ramp(0.0, 0.5, from = 5.2, to = 6.4)
         val dreamy = if (d < 7.7) ramp(0.0, 0.7, from = 6.5, to = 7.7) else ramp(0.7, 0.5, from = 7.7, to = 8.7)
-        val roll = Random.nextDouble(0.0, 1 + spooky + dreamy)
-        mood = if (roll >= 1 + spooky) CTMood.dreamy else if (roll >= 1) CTMood.spooky else (if (Random.nextBoolean()) CTMood.happy else CTMood.sad)
-        if (pres != 1) mood = if (Random.nextBoolean()) CTMood.happy else CTMood.sad          // pairs and cadences: happy vs sad
-        if (mood == last && Random.nextBoolean() && pres == 1) mood = moods.random()   // fewer long runs
+        val roll = LudusDice.unit() * (1 + spooky + dreamy)
+        mood = if (roll >= 1 + spooky) CTMood.dreamy else if (roll >= 1) CTMood.spooky else (if (LudusDice.coin()) CTMood.happy else CTMood.sad)
+        if (pres != 1) mood = if (LudusDice.coin()) CTMood.happy else CTMood.sad          // pairs and cadences: happy vs sad
+        if (mood == last && LudusDice.coin() && pres == 1) mood = moods.dicePick()!!   // fewer long runs
         val names = pres == 1 && chance(1.0, from = 7.2, to = 8.2)
         var root = Spelled.of("C")
-        if (Random.nextDouble() < ramp(0.0, 0.85, from = 2.3, to = 3.6)) {
+        if (LudusDice.unit() < ramp(0.0, 0.85, from = 2.3, to = 3.6)) {
             val pool = if (mood.quality == ChordQuality.minor || mood.quality == ChordQuality.diminished || pres != 1) ctRootsMinor else ctRoots
-            do { root = pool.random() } while (!ctRootOK(root, mood.quality, if (pres == 1) moods else listOf(CTMood.happy, CTMood.sad), named = names))
+            do { root = pool.dicePick()!! } while (!ctRootOK(root, mood.quality, if (pres == 1) moods else listOf(CTMood.happy, CTMood.sad), named = names))
         }
         val r = if (root.pc <= 6) 60 + root.pc else 48 + root.pc          // G3 … F♯4
         val q = mood.quality
-        val tune = ctTunes.random()
+        val tune = ctTunes.dicePick()!!
         when (pres) {
             0, 2 -> {
                 // The pair: the same thing twice, major and minor, in a random order.
                 val kind = if (pres == 0) CTKind.block else CTKind.melody
-                val first = if (Random.nextBoolean()) CTMood.happy else CTMood.sad
+                val first = if (LudusDice.coin()) CTMood.happy else CTMood.sad
                 val second = if (first == CTMood.happy) CTMood.sad else CTMood.happy
                 val a = voice(kind, r, first.quality, null, 0, false, tune, 0.0)
                 val split = (a.maxOfOrNull { it.at + it.dur } ?: 2.0) + 0.45
                 val b = voice(kind, r, second.quality, null, 0, false, tune, split)
-                val ask = if (Random.nextBoolean()) CTMood.happy else CTMood.sad
+                val ask = if (LudusDice.coin()) CTMood.happy else CTMood.sad
                 return CTItem(ask, root, kind, a + b, listOf(CTMood.happy, CTMood.sad), false, null, CTPair(first, ask, split))
             }
             3 -> return CTItem(mood, root, CTKind.cadence, voice(CTKind.cadence, r, q, null, 0, false, tune, 0.0),
@@ -328,7 +331,7 @@ private class ComedyModel : ArcadeModel(GameID.comedyTragedy.rawValue) {
                 if (kind == CTKind.melody && q.rawValue > 1) kind = CTKind.arpeggio
                 val close = chance(0.5, from = 8.0, to = 10.0)
                 val sev = if (kind != CTKind.melody && chance(0.4, from = 9.0, to = 10.5)) ctSeventh(mood) else null
-                val inv = if (kind == CTKind.block && sev == null && chance(0.5, from = 8.5, to = 10.0)) Random.nextInt(1, 3) else 0
+                val inv = if (kind == CTKind.block && sev == null && chance(0.5, from = 8.5, to = 10.0)) LudusDice.int(1..2) else 0
                 return CTItem(mood, root, kind, voice(kind, r, q, sev, inv, close, tune, 0.0), moods, names,
                     if (names && sev == null && chance(1.0, from = 8.0, to = 9.5)) spellTriad(root, q) else null,
                     seventh = sev != null, inversion = inv)
@@ -459,7 +462,7 @@ private class ComedyModel : ArcadeModel(GameID.comedyTragedy.rawValue) {
         if (phase != Phase.playing || !heard || revealed) return
         item.pairAnswer?.let { ans -> chooseSlot(if (correct) ans else 1 - ans); return }
         val wrong = item.options.filter { it != item.mood }
-        choose(if (correct || wrong.isEmpty()) item.mood else wrong.random())
+        choose(if (correct || wrong.isEmpty()) item.mood else wrong.botPick()!!)
     }
 
     companion object {

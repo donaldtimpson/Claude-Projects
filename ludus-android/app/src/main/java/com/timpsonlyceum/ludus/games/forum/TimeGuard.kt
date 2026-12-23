@@ -1,5 +1,8 @@
 package com.timpsonlyceum.ludus.games.forum
 
+import com.timpsonlyceum.ludus.core.LudusDice
+import com.timpsonlyceum.ludus.core.botPick
+import com.timpsonlyceum.ludus.core.plainDisabled
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.width
@@ -378,16 +381,16 @@ private class TimeGuardModel : ArcadeModel(GameID.timeGuard.rawValue) {
     private var botSlipAt = 0
     override fun botAct(correct: Boolean) {
         if (stage != Stage.asking) return
-        if (botFor != roundNo) { botFor = roundNo; botGood = correct; botSlipAt = (0 until max(1, round.intruderIDs.size)).random() }
+        if (botFor != roundNo) { botFor = roundNo; botGood = correct; botSlipAt = LudusDice.botInt(0 until max(1, round.intruderIDs.size)) }
         if (round.kind == TGKind.`when`) {
             val right = round.whens.indexOf(round.scene.`when`)
-            pickWhen(if (botGood) right else round.whens.indices.filter { it != right }.random())
+            pickWhen(if (botGood) right else round.whens.indices.filter { it != right }.botPick()!!)
             return
         }
         val todo = round.items.filter { it.intruder && it.id !in found }
         val wrong = round.items.filter { !it.intruder }
         val good = botGood || found.size != botSlipAt
-        tap(if (good) todo.random().id else (wrong.randomOrNull()?.id ?: -1))
+        tap(if (good) todo.botPick()!!.id else (wrong.botPick()?.id ?: -1))
     }
     override val botReady: Boolean get() = stage != Stage.asking || clockArmed
 }
@@ -612,6 +615,7 @@ private fun TGThingView(
     Box(
         modifier
             .size(box.dp)
+            .plainDisabled(active)   // `.disabled(!active)` on a plain Button
             .graphicsLayer { alpha = fade }
             .semantics {
                 contentDescription = if (item.key.startsWith("#")) item.key.drop(1) else item.key

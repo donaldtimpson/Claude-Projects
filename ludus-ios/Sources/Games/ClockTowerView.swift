@@ -134,12 +134,12 @@ private func ctDistractors(_ t: Int, snap: Int) -> [Int] {
     var out: [Int] = []
     for x in norm where x != t && !out.contains(x) { out.append(x) }
     // The best three traps in random order first, so the right answer's neighbours vary.
-    return Array(out.prefix(3)).shuffled() + out.dropFirst(3)
+    return Array(out.prefix(3)).diceShuffled() + out.dropFirst(3)
 }
 
 @MainActor
 private func ctTask(_ m: ArcadeModel, read: Bool) -> CTTask {
-    let anyStart = { Int.random(in: 0..<144) * 5 }
+    let anyStart = { LudusDice.int(0..<144) * 5 }
     func far(_ t: Int, _ s: Int) -> Int {          // a start at least 40 minutes from the target
         var x = s; var n = 0
         while (abs(x - t) < 40 || abs(x - t) > 680) && n < 50 { x = anyStart(); n += 1 }
@@ -147,15 +147,15 @@ private func ctTask(_ m: ArcadeModel, read: Bool) -> CTTask {
     }
     let k = m.tier(ctTiers, keep: 0.08)
     let nChoices = m.rampInt(2, 4, from: 1.5, to: 4.5)
-    let h = Int.random(in: 1...12)
+    let h = LudusDice.int(1...12)
     var task: CTTask
     switch k {
     case 0:
-        let c = ctDay.randomElement()!
-        let hr = Int.random(in: c.hours)
+        let c = ctDay.dicePick()!
+        let hr = LudusDice.int(c.hours)
         let t = (hr % 12) * 60
-        var s = Int.random(in: 1...12) * 60 % 720
-        while s == t { s = Int.random(in: 1...12) * 60 % 720 }
+        var s = LudusDice.int(1...12) * 60 % 720
+        while s == t { s = LudusDice.int(1...12) * 60 % 720 }
         let half = c.half ?? (hr == 12 ? 1 : 0)
         task = CTTask(target: t, start: s, snap: 60, minuteLocked: true, who: c.who, picture: c.pic, big: ctDigital(t),
                       line: "\(c.text) \(hr) o'clock!", say: "\(c.text) \(ctWords(t)).", half: half, fixedHalf: half)
@@ -166,21 +166,21 @@ private func ctTask(_ m: ArcadeModel, read: Bool) -> CTTask {
         }
     case 1, 2:
         let mins = k == 1 ? [30, 30, 0] : [15, 45, 30]
-        let t = (h % 12) * 60 + mins.randomElement()!
-        task = CTTask(target: t, start: far(t, anyStart()), snap: 5, who: ["🧑‍🌾", "👵", "👨‍🍳", "👧"].randomElement()!,
+        let t = (h % 12) * 60 + mins.dicePick()!
+        task = CTTask(target: t, start: far(t, anyStart()), snap: 5, who: ["🧑‍🌾", "👵", "👨‍🍳", "👧"].dicePick()!,
                       picture: "⏰", big: ctDigital(t), line: "Set it to \(ctWords(t))!", say: "Set the clock to \(ctWords(t)).")
     case 3:
-        let t = (h % 12) * 60 + 5 * Int.random(in: 0...11)
-        task = CTTask(target: t, start: far(t, anyStart()), snap: 5, who: ["🧔", "👩‍🏫", "🧑‍🍳"].randomElement()!,
+        let t = (h % 12) * 60 + 5 * LudusDice.int(0...11)
+        task = CTTask(target: t, start: far(t, anyStart()), snap: 5, who: ["🧔", "👩‍🏫", "🧑‍🍳"].dicePick()!,
                       picture: "⏰", big: ctDigital(t), line: "Set it to \(ctDigital(t))!", say: "Set the clock to \(ctDigital(t)).")
     case 4:
-        let t = (h % 12) * 60 + 5 * Int.random(in: 1...11)
-        task = CTTask(target: t, start: far(t, anyStart()), snap: 5, who: ["👴", "👩‍🏫", "🧑‍🌾"].randomElement()!,
+        let t = (h % 12) * 60 + 5 * LudusDice.int(1...11)
+        task = CTTask(target: t, start: far(t, anyStart()), snap: 5, who: ["👴", "👩‍🏫", "🧑‍🌾"].dicePick()!,
                       picture: "🗣️", big: "", line: "Set it to \(ctWords(t))!", say: "Set the clock to \(ctWords(t)).")
     case 5:
-        var t = (h % 12) * 60 + Int.random(in: 1...59)
+        var t = (h % 12) * 60 + LudusDice.int(1...59)
         if t % 5 == 0 { t += 1 }
-        task = CTTask(target: t, start: far(t, anyStart()), snap: 1, who: ["🧑‍🚀", "👩‍🔬", "🧑‍✈️"].randomElement()!,
+        task = CTTask(target: t, start: far(t, anyStart()), snap: 1, who: ["🧑‍🚀", "👩‍🔬", "🧑‍✈️"].dicePick()!,
                       picture: "⏱️", big: ctDigital(t), line: "Exactly \(ctDigital(t)), please!", say: "Set the clock to exactly \(ctDigital(t)).")
     default:
         return ctElapsed(m, k: k, read: read, n: nChoices)
@@ -194,7 +194,7 @@ private func ctTask(_ m: ArcadeModel, read: Bool) -> CTTask {
         let wrong = ctDistractors(task.target, snap: task.snap).prefix(max(1, nChoices - 1))
         let fmt: (Int) -> String = words ? ctWords : ctDigital
         var opts = [task.target] + wrong
-        opts.shuffle()
+        opts = opts.diceShuffled()
         task.read = true
         task.choices = opts.map(fmt)
         task.answer = opts.firstIndex(of: task.target)!
@@ -218,23 +218,23 @@ private func ctElapsed(_ m: ArcadeModel, k: Int, read: Bool, n: Int) -> CTTask {
     let jobs = [("🧑‍🍳", "🍞", "The bread goes in", "bakes for"), ("👧", "📺", "The show starts", "lasts"),
                 ("🧔", "🚶", "We leave", "walk for"), ("👩‍🏫", "📝", "The test starts", "takes")]
     if k == 6 {
-        dur = 5 * Int.random(in: m.rampInt(3, 5, from: 7.5, to: 9)...m.rampInt(9, 11, from: 7.5, to: 9))
-        if Bool.random() {                                   // crosses noon
-            given24 = 11 * 60 + 5 * Int.random(in: 0...11)
+        dur = 5 * LudusDice.int(m.rampInt(3, 5, from: 7.5, to: 9)...m.rampInt(9, 11, from: 7.5, to: 9))
+        if LudusDice.coin() {                                   // crosses noon
+            given24 = 11 * 60 + 5 * LudusDice.int(0...11)
             while given24 + dur <= 720 { given24 += 5 }
         } else {
-            given24 = 7 * 60 + 5 * Int.random(in: 0...(13 * 12))   // 7:00 a.m. … 8:00 p.m.
+            given24 = 7 * 60 + 5 * LudusDice.int(0...(13 * 12))   // 7:00 a.m. … 8:00 p.m.
         }
-        story = .job(Int.random(in: 0..<jobs.count))
+        story = .job(LudusDice.int(0..<jobs.count))
     } else {
-        dur = 60 + 5 * Int.random(in: 1...m.rampInt(14, 23, from: 9, to: 11))
-        if Bool.random() {
-            given24 = Bool.random() ? 10 * 60 + 5 * Int.random(in: 0...23) : 6 * 60 + 5 * Int.random(in: 0...(15 * 12))
+        dur = 60 + 5 * LudusDice.int(1...m.rampInt(14, 23, from: 9, to: 11))
+        if LudusDice.coin() {
+            given24 = LudusDice.coin() ? 10 * 60 + 5 * LudusDice.int(0...23) : 6 * 60 + 5 * LudusDice.int(0...(15 * 12))
             story = .train
         } else {
             forward = false
             // A late show that ends after midnight, or an afternoon/evening one.
-            given24 = Bool.random() ? 5 * Int.random(in: 0...18) : 13 * 60 + 5 * Int.random(in: 0...(10 * 12))
+            given24 = LudusDice.coin() ? 5 * LudusDice.int(0...18) : 13 * 60 + 5 * LudusDice.int(0...(10 * 12))
             story = .movie
         }
     }
@@ -278,7 +278,7 @@ private func ctElapsed(_ m: ArcadeModel, k: Int, read: Bool, n: Int) -> CTTask {
         var wrong: [Int] = []
         for x in c.map({ (($0 % 1440) + 1440) % 1440 }) where x != ans24 && x != given24 && !wrong.contains(x) { wrong.append(x) }
         var opts = [ans24] + wrong.prefix(max(1, n - 1))
-        opts.shuffle()
+        opts = opts.diceShuffled()
         t.read = true
         t.choices = opts.map(ctAmPm)
         t.answer = opts.firstIndex(of: ans24)!
@@ -437,7 +437,7 @@ private final class ClockModel: ArcadeModel {
 
     func next() {
         // Read and set rounds interleave: never three of one kind in a row.
-        let read = runOfKind >= 2 ? !lastRead : Double.random(in: 0..<1) < 0.45
+        let read = runOfKind >= 2 ? !lastRead : LudusDice.unit() < 0.45
         runOfKind = read == lastRead ? runOfKind + 1 : 1
         lastRead = read
         task = ctTask(self, read: read)
@@ -582,10 +582,10 @@ private final class ClockModel: ArcadeModel {
         guard stage == .setting else { return }
         if botSerial != serial { botSerial = serial; botGood = correct }
         if task.read {
-            pick(botGood ? task.answer : (task.choices.indices.filter { $0 != task.answer }.randomElement() ?? task.answer))
+            pick(botGood ? task.answer : (task.choices.indices.filter { $0 != task.answer }.botPick() ?? task.answer))
             return
         }
-        let goal = ((task.target + (botGood ? 0 : (task.minuteLocked ? 60 : task.snap * [1, -1, 2].randomElement()!))) % 720 + 720) % 720
+        let goal = ((task.target + (botGood ? 0 : (task.minuteLocked ? 60 : task.snap * [1, -1, 2].botPick()!))) % 720 + 720) % 720
         if task.askHalf && chosenHalf != task.half && botGood { setHalf(task.half); return }
         if time == goal { ring(); return }
         // Like a child: hour hand first, then the minute hand, then a nudge or two.

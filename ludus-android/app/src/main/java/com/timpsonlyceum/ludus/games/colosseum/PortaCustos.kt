@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.games.colosseum
 
+import com.timpsonlyceum.ludus.core.PLAIN_DISABLED_ALPHA
 import com.timpsonlyceum.ludus.core.LudusDice
 import com.timpsonlyceum.ludus.core.dicePick
 import com.timpsonlyceum.ludus.core.diceShuffled
@@ -475,7 +476,7 @@ private class PortaModel : ArcadeModel(GameID.portaCustos.rawValue) {
     override fun perLevel(level: Int): Int = if (level == 1) 12 else 14
 
     init {
-        if (LudusDebug.has("LUDUS_SELFCHECK")) Thread { pcSelfCheck() }.start()
+        if (LudusDebug.has("LUDUS_SELFCHECK")) Thread { LudusDice.quietly { pcSelfCheck() } }.start()
     }
 
     override fun onBegin() {
@@ -1155,7 +1156,7 @@ private fun PCButtons(model: PortaModel) {
 @Composable
 private fun PCBigButton(icon: String, title: String, hex: Int, enabled: Boolean, label: String, tag: String, modifier: Modifier, action: () -> Unit) {
     Row(
-        modifier.heightIn(min = 84.dp).fadeLayer(8.dp) { alpha = if (enabled) 1f else 0.45f }
+        modifier.heightIn(min = 84.dp).fadeLayer(8.dp) { alpha = if (enabled) 1f else 0.45f * PLAIN_DISABLED_ALPHA }   // .opacity(0.45) + .disabled
             .drawBehind {
                 val k = density
                 val r = CornerRadius(20 * k)

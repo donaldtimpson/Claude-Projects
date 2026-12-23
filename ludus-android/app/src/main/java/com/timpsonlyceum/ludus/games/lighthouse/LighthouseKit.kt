@@ -57,6 +57,7 @@ import com.timpsonlyceum.ludus.core.AtlasCountry
 import com.timpsonlyceum.ludus.core.GeoAtlas
 import com.timpsonlyceum.ludus.core.Lu
 import com.timpsonlyceum.ludus.core.LuText
+import com.timpsonlyceum.ludus.core.iosLineBox
 import com.timpsonlyceum.ludus.core.Ludus
 import com.timpsonlyceum.ludus.core.LudusDebug
 import com.timpsonlyceum.ludus.core.colorHex
@@ -751,7 +752,8 @@ internal fun LHText(
     val isos = remember(text) { LHFlags.split(text).second }
     Layout(
         content = {},
-        modifier = modifier
+        // iOS's line box, as LuText (the whole node moves up by half the trim, drawing included)
+        modifier = (if (com.timpsonlyceum.ludus.core.LocalIosLineBox.current) Modifier.iosLineBox(st) else Modifier).then(modifier)
             .semantics { this.text = AnnotatedString(text) }
             .drawWithContent {
                 holder.value?.let { r ->

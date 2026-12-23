@@ -1,5 +1,8 @@
 package com.timpsonlyceum.ludus.games.forum
 
+import com.timpsonlyceum.ludus.core.botPick
+import com.timpsonlyceum.ludus.core.dicePick
+import com.timpsonlyceum.ludus.core.LudusDice
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -158,7 +161,7 @@ private class DigModel : ArcadeModel(GameID.dig.rawValue) {
         val gap = rampInt(5, 2, from = 1.0, to = 5.5)
         tiesOn = d >= 7.9
         val tie = tiesOn && chance(0.55, from = 7.9, to = 9.2)
-        var trap = if (chance(0.55, from = 8.4, to = 9.6)) (if (Random.nextBoolean()) DigTrap.fossil else DigTrap.pit) else DigTrap.none
+        var trap = if (chance(0.55, from = 8.4, to = 9.6)) (if (LudusDice.coin()) DigTrap.fossil else DigTrap.pit) else DigTrap.none
         // LUDUS_DIG_TRAP=pit|fossil forces that trap into every section (for checking it).
         LudusDebug.env("LUDUS_DIG_TRAP")?.let { trap = if (it == "pit") DigTrap.pit else DigTrap.fossil }
         val s = DigGen.section(n, gap, datesShown, tie, trap, easy = d < 2.5)
@@ -188,7 +191,7 @@ private class DigModel : ArcadeModel(GameID.dig.rawValue) {
         val f = queue.removeAt(0)
         current = f
         missedLayer = null
-        pitBeside = if (pit && queue.isEmpty() && layers.size >= 2) (0..(layers.size - 2)).random() else null
+        pitBeside = if (pit && queue.isEmpty() && layers.size >= 2) LudusDice.int(0..(layers.size - 2)) else null
         stage = Stage.waiting
         good = true
         line = f.name
@@ -214,7 +217,7 @@ private class DigModel : ArcadeModel(GameID.dig.rawValue) {
             is DigSlot.gap -> {
                 val k = s.k
                 val near = setOf(if (k > 0) layers[k - 1].soil else -1, if (k < layers.size) layers[k].soil else -1)
-                val soil = DigSoil.palette.indices.filter { it !in near }.randomOrNull() ?: 0
+                val soil = DigSoil.palette.indices.filter { it !in near }.dicePick() ?: 0
                 layerSerial += 1
                 layers = layers.toMutableList().also { it.add(k, Layer(layerSerial, listOf(f), soil)) }
                 lastPlaced = layerSerial
@@ -243,7 +246,7 @@ private class DigModel : ArcadeModel(GameID.dig.rawValue) {
             hit()
             Sfx.play(SfxKind.thud)
             line = if (f.fossil) "A fossil — deepest of all!" else if (wasPit) "The pit was dug down from the top!"
-            else listOf("Yes!", "Right!", "Spot on!", "Good digging!").random()
+            else listOf("Yes!", "Right!", "Spot on!", "Good digging!").dicePick()!!
             sub = if (f.fossil) "Millions of years before people." else if (wasPit) "So it's newer than every layer it cuts."
             else if (datesShown) f.dates else ""
             later(1.2) { it.nextFind() }
@@ -311,7 +314,7 @@ private class DigModel : ArcadeModel(GameID.dig.rawValue) {
     override fun botAct(correct: Boolean) {
         if (stage != Stage.waiting) return
         val right = rightSlot ?: return
-        drop(if (correct) right else (openSlots.filter { it != right }.randomOrNull() ?: right))
+        drop(if (correct) right else (openSlots.filter { it != right }.botPick() ?: right))
     }
 }
 

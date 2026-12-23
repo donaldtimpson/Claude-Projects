@@ -167,7 +167,8 @@ internal object EM {
     fun twins(a: EMAnimal): List<EMAnimal> {
         val ids = a.twins.toMutableSet()
         for (b in deck) if (a.id in b.twins) ids.add(b.id)
-        return ids.mapNotNull { byID[it] }
+        // In deck order, as on iOS (where a Set's order changes from launch to launch).
+        return deck.filter { it.id in ids }
     }
 
     // MARK: Biomes
