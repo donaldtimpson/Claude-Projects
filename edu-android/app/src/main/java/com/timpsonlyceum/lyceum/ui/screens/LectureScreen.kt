@@ -392,6 +392,9 @@ private fun TurnRow(icon: ImageVector, eyebrow: String, title: String, onClick: 
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        // iOS's Spacer(minLength: 0) still takes the HStack's 12 pt spacing, so the
+        // title stops 12 short of the edge there; this zero-width spacer does the same.
+        Spacer(Modifier.width(0.dp))
     }
 }
 

@@ -98,7 +98,9 @@ fun CourseLinkRow(
             if (external) Icons.Filled.NorthEast else Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = if (external) "Opens in browser" else null,
             tint = Theme.inkSoft.copy(alpha = 0.6f),
-            modifier = Modifier.size(if (external) 16.dp else 20.dp),
+            // iOS: 12 pt for its Spacer's spacing plus the glyph (a 20 dp chevron box
+            // covers both; the ↗ is ~10.5 pt, so it gets the rest as leading room).
+            modifier = if (external) Modifier.padding(start = 6.5.dp).size(16.dp) else Modifier.size(20.dp),
         )
     }
 }

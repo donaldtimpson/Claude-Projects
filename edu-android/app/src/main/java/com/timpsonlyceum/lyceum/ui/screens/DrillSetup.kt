@@ -488,7 +488,7 @@ fun <T> SegmentedRow(
             .fillMaxWidth()
             .height(32.dp)
             .clip(CircleShape)
-            .background(Theme.tint)
+            .background(Theme.segmentTrack)
             .onSizeChanged { width = it.width },
     ) {
         if (width > 0) {

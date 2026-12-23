@@ -609,6 +609,8 @@ private fun LensHero(course: MapCourse, onOpenCourse: (String) -> Unit) {
                     Text(course.title, style = ui(13).copy(color = Theme.inkSoft), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
+            // iOS's Spacer(minLength: 0) keeps the HStack's 8 pt spacing.
+            Spacer(Modifier.width(0.dp))
             if (course.isCurrent == true) Pill("Live", PillTone.Accent)
         }
         Row(

@@ -107,6 +107,9 @@ final class AuthViewModel: ObservableObject {
         for key in defaults.dictionaryRepresentation().keys where key.hasPrefix("rapidbest_") {
             defaults.removeObject(forKey: key)
         }
+        // The Drills tab's recently-opened row goes too, as on Android (its drill store
+        // is cleared whole): it was showing the deleted student's drills to the next one.
+        defaults.removeObject(forKey: "drill_recents")
     }
 
     func logout() async {

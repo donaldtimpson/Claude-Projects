@@ -245,15 +245,20 @@ internal fun AcctTextField(
     textStyle: androidx.compose.ui.text.TextStyle = ui(17),
     visual: androidx.compose.ui.text.input.VisualTransformation = androidx.compose.ui.text.input.VisualTransformation.None,
     contentDescription: String = placeholder,
+    // iOS's plain `.padding()` TextField (handle, DELETE): 16 all round around a 22 pt
+    // system-font line, 54 tall.
+    roomy: Boolean = false,
 ) {
     val shape = RoundedCornerShape(radius)
     Box(
         modifier
             .fillMaxWidth()
+            .heightIn(min = if (roomy) 54.dp else 0.dp)
             .clip(shape)
             .background(fill)
             .border(borderWidth, Theme.line, shape)
-            .padding(horizontal = 14.dp, vertical = 14.dp),
+            .padding(horizontal = if (roomy) 16.dp else 14.dp, vertical = 14.dp),
+        contentAlignment = androidx.compose.ui.Alignment.CenterStart,
     ) {
         if (value.isEmpty()) Text(placeholder, style = textStyle.copy(color = Theme.inkSoft.copy(alpha = 0.7f)), maxLines = 1)
         androidx.compose.foundation.text.BasicTextField(

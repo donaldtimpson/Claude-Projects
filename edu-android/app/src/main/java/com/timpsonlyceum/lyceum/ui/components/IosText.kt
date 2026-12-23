@@ -37,7 +37,24 @@ fun noOrphan(s: String): String {
 internal fun lonelyLastWord(text: String, r: TextLayoutResult): Boolean {
     if (r.lineCount != 2 || r.hasVisualOverflow) return false
     val last = text.substring(r.getLineStart(1).coerceAtMost(text.length)).trim()
-    return last.isNotEmpty() && ' ' !in last && last.count { it.isLetterOrDigit() } <= 9
+    // "Ax = b" held together by no-break spaces (keepMathTogether) is three words to iOS.
+    return last.isNotEmpty() && last.none { it == ' ' || it == '\u00A0' } && last.count { it.isLetterOrDigit() } <= 9
+}
+
+/**
+ * Where an ellipsized layout of [shown] stops, when the cut lands just after a space:
+ * the offset to cut at, with the space dropped. iOS sets "…and Linear…" where Android
+ * keeps the space ("…and Linear …"). Null when there's nothing to fix.
+ */
+internal fun spaceBeforeEllipsis(shown: CharSequence, r: TextLayoutResult): Int? {
+    if (!r.hasVisualOverflow || r.lineCount == 0) return null
+    val line = r.lineCount - 1
+    if (!r.isLineEllipsized(line)) return null
+    val end = r.getLineEnd(line, visibleEnd = true).coerceAtMost(shown.length)
+    if (end <= 0 || !shown[end - 1].isWhitespace()) return null
+    var cut = end
+    while (cut > 0 && shown[cut - 1].isWhitespace()) cut--
+    return cut.takeIf { it > 0 }
 }
 
 /**
@@ -69,21 +86,36 @@ fun Text(
     style: TextStyle = LocalTextStyle.current,
 ) {
     var joined by remember(text) { mutableStateOf(false) }
+    var cut by remember(text) { mutableStateOf<String?>(null) }
+    val shown = cut ?: if (joined) noOrphan(text) else text
     androidx.compose.material3.Text(
-        text = if (joined) noOrphan(text) else text,
+        text = shown,
         modifier = modifier, color = color, fontSize = fontSize, fontStyle = fontStyle,
         fontWeight = fontWeight, fontFamily = fontFamily, letterSpacing = letterSpacing,
         textDecoration = textDecoration, textAlign = textAlign, lineHeight = lineHeight,
         overflow = overflow, softWrap = softWrap, maxLines = maxLines, minLines = minLines,
         onTextLayout = { r ->
-            if (!joined && softWrap && maxLines >= 2 && lonelyLastWord(text, r)) joined = true
+            if (!joined && softWrap && maxLines >= 2 && lonelyLastWord(text, r)) {
+                joined = true
+            } else if (cut == null && overflow == TextOverflow.Ellipsis) {
+                spaceBeforeEllipsis(shown, r)?.let { cut = shown.substring(0, it) + "…" }
+            }
             onTextLayout?.invoke(r)
         },
         style = style,
     )
 }
 
-/** Styled text: Material's, unchanged. */
+/** [s] with its last two words joined by a no-break space, styles kept (same length). */
+fun noOrphan(s: AnnotatedString): AnnotatedString {
+    val t = s.text.trimEnd()
+    val i = t.lastIndexOf(' ')
+    if (i <= 0 || '\n' in t || t.count { it == ' ' } < 2) return s
+    val joined = s.text.substring(0, i) + " " + s.text.substring(i + 1)
+    return AnnotatedString(joined, s.spanStyles, s.paragraphStyles)
+}
+
+/** Styled text: Material's, wrapping like iOS as the plain [Text] above does. */
 @Composable
 fun Text(
     text: AnnotatedString,
@@ -104,10 +136,25 @@ fun Text(
     inlineContent: Map<String, InlineTextContent> = mapOf(),
     onTextLayout: (TextLayoutResult) -> Unit = {},
     style: TextStyle = LocalTextStyle.current,
-) = androidx.compose.material3.Text(
-    text = text, modifier = modifier, color = color, fontSize = fontSize, fontStyle = fontStyle,
-    fontWeight = fontWeight, fontFamily = fontFamily, letterSpacing = letterSpacing,
-    textDecoration = textDecoration, textAlign = textAlign, lineHeight = lineHeight,
-    overflow = overflow, softWrap = softWrap, maxLines = maxLines, minLines = minLines,
-    inlineContent = inlineContent, onTextLayout = onTextLayout, style = style,
-)
+) {
+    var joined by remember(text) { mutableStateOf(false) }
+    var cut by remember(text) { mutableStateOf<AnnotatedString?>(null) }
+    val shown = cut ?: if (joined) noOrphan(text) else text
+    androidx.compose.material3.Text(
+        text = shown,
+        modifier = modifier, color = color, fontSize = fontSize, fontStyle = fontStyle,
+        fontWeight = fontWeight, fontFamily = fontFamily, letterSpacing = letterSpacing,
+        textDecoration = textDecoration, textAlign = textAlign, lineHeight = lineHeight,
+        overflow = overflow, softWrap = softWrap, maxLines = maxLines, minLines = minLines,
+        inlineContent = inlineContent,
+        onTextLayout = { r ->
+            if (!joined && softWrap && maxLines >= 2 && inlineContent.isEmpty() && lonelyLastWord(text.text, r)) {
+                joined = true
+            } else if (cut == null && overflow == TextOverflow.Ellipsis && inlineContent.isEmpty()) {
+                spaceBeforeEllipsis(shown.text, r)?.let { cut = shown.subSequence(0, it) + AnnotatedString("…") }
+            }
+            onTextLayout(r)
+        },
+        style = style,
+    )
+}

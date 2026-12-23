@@ -173,6 +173,8 @@ private fun OmniscientCard(badge: Badge) {
             )
             Text(badge.blurb, style = serif(15).copy(color = Theme.inkSoft))
         }
+        // iOS's trailing Spacer(minLength: 0) keeps the HStack's 14 pt spacing.
+        Spacer(Modifier.width(0.dp))
     }
 }
 
@@ -184,13 +186,16 @@ private fun BadgeDetailSheet(badge: Badge, onDismiss: () -> Unit) {
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = Theme.page,
         scrimColor = com.timpsonlyceum.lyceum.ui.theme.sheetScrim,
+        // iOS: a .medium detent (half the screen, past the home indicator) with no grabber.
+        dragHandle = null,
     ) {
+        val half = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp / 2 + 24
         Column(
-            Modifier.fillMaxWidth().padding(bottom = 40.dp),
+            Modifier.fillMaxWidth().height(half.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            BadgeMedallion(badge, size = 120.dp, modifier = Modifier.padding(top = 12.dp))
+            BadgeMedallion(badge, size = 120.dp, modifier = Modifier.padding(top = 28.dp))
             Text(badge.name, style = serif(24, FontWeight.Bold).copy(textAlign = TextAlign.Center))
             Text(
                 BadgeMeta.tierLabel(badge.tier).uppercase(),
@@ -214,7 +219,7 @@ private fun BadgeDetailSheet(badge: Badge, onDismiss: () -> Unit) {
 internal fun SegmentedPicker(options: List<String>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
     val shape = RoundedCornerShape(50)
     Row(
-        modifier.clip(shape).background(Theme.tint).padding(2.dp),
+        modifier.clip(shape).background(Theme.segmentTrack).padding(2.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         options.forEachIndexed { i, label ->
