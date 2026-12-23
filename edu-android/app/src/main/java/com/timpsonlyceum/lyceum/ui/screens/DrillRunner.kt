@@ -92,6 +92,9 @@ fun PracticeRunner(
     var finished by remember(config) { mutableStateOf(false) }
     var flash by remember(config) { mutableStateOf<Boolean?>(null) }
     var locked by remember(config) { mutableStateOf(false) }
+    // The question on screen, 1-based. `answered` counts it as soon as it's answered, so
+    // while its result is showing (or flashing) the counter must not run ahead to the next.
+    val questionNumber = (if (revealed || locked) answered else answered + 1).coerceIn(1, count)
 
     SideEffect { onImmersive(def.landscape && !finished) }
 
@@ -178,7 +181,7 @@ fun PracticeRunner(
         ) {
             LocateTopBar(onClose) {
                 QuizProgressBar(answered.toFloat() / count, Modifier.weight(1f))
-                Text("${minOf(answered + 1, count)} / $count", style = ui(13).copy(color = Theme.inkSoft))
+                Text("$questionNumber / $count", style = ui(13).copy(color = Theme.inkSoft))
                 StreakPill(streak)
             }
         }
@@ -191,7 +194,7 @@ fun PracticeRunner(
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 QuizProgressBar(answered.toFloat() / count)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${minOf(answered + 1, count)} / $count", style = ui(14).copy(color = Theme.inkSoft))
+                    Text("$questionNumber / $count", style = ui(14).copy(color = Theme.inkSoft))
                     Spacer(Modifier.weight(1f))
                     StreakPill(streak)
                 }
@@ -294,7 +297,7 @@ private fun RevealedFeedback(correct: Boolean, explanation: String?, last: Boole
 @Composable
 internal fun DrillPrompt(prompt: String, top: androidx.compose.ui.unit.Dp) {
     Box(Modifier.fillMaxWidth().padding(top = top), contentAlignment = Alignment.Center) {
-        Text(prompt, style = ui(28, FontWeight.Bold).copy(color = Theme.ink))
+        Text(flagsScaled(prompt), style = ui(28, FontWeight.Bold).copy(color = Theme.ink))
     }
 }
 
@@ -322,7 +325,7 @@ internal fun DrillFeedback(correct: Boolean, explanation: String?) {
                 if (correct) "Correct ✓" else "Not quite ✗",
                 style = serif(17, FontWeight.SemiBold).copy(color = if (correct) Theme.success else Theme.danger),
             )
-            if (explanation != null) Text(explanation, style = ui(15).copy(color = Theme.ink))
+            if (explanation != null) Text(flagsScaled(explanation), style = ui(15).copy(color = Theme.ink))
         }
     }
 }
@@ -410,7 +413,7 @@ internal fun DrillOptions(
                             .heightIn(min = 92.dp)
                             .clip(shape)
                             .background(bg)
-                            .border(2.dp, edge, shape)
+                            .border(1.dp, edge, shape)   // as QuizKit tiles: the 1 pt iOS shows
                             .clickable(enabled = !revealed) {
                                 view.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
                                 onSelect(i)

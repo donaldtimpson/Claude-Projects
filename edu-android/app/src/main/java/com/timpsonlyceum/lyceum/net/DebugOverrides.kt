@@ -7,12 +7,14 @@ import com.timpsonlyceum.lyceum.BuildConfig
 /**
  * Debug-build-only switches, set from the launch intent and kept until changed,
  * so later deep links (which carry no extras) still see them. The iOS debug build
- * reads the same two from its launch environment (API_BASE_URL, LYCEUM_COMMENTS).
+ * reads the same from its launch environment (API_BASE_URL, LYCEUM_COMMENTS, LYCEUM_SEED).
  *
  *   adb shell am start -n com.timpsonlyceum.lyceum/.MainActivity \
- *       --es apiBase http://10.0.2.2:3000 --ez comments true
+ *       --es apiBase http://10.0.2.2:3000 --ez comments true --es seed 7
  *
- * `--es apiBase ""` goes back to production. Release builds ignore all of it.
+ * `--es apiBase ""` goes back to production, `--es seed ""` back to random drills
+ * (a seed makes every drill session play the same problems as iOS with the same seed;
+ * see drills/DrillRandom). Release builds ignore all of it.
  */
 object DebugOverrides {
     /** Lecture discussion on (off in every release build, as on iOS). */
@@ -26,9 +28,11 @@ object DebugOverrides {
             val e = prefs.edit()
             if (it.hasExtra("apiBase")) e.putString("apiBase", it.getStringExtra("apiBase").orEmpty())
             if (it.hasExtra("comments")) e.putBoolean("comments", it.getBooleanExtra("comments", false))
+            if (it.hasExtra("seed")) e.putString("seed", it.getStringExtra("seed").orEmpty())
             e.apply()
         }
         AppConfig.override = prefs.getString("apiBase", null)?.takeIf { it.isNotBlank() }
         commentsEnabled = prefs.getBoolean("comments", false)
+        com.timpsonlyceum.lyceum.drills.DrillRandom.seed = prefs.getString("seed", null)?.toLongOrNull()
     }
 }

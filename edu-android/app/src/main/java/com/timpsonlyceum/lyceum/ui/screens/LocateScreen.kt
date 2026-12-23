@@ -42,6 +42,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.timpsonlyceum.lyceum.ui.components.FLAG_EMOJI_SCALE
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -85,13 +87,16 @@ fun FlagImage(name: String, height: Dp, modifier: Modifier = Modifier) {
 }
 
 /**
- * The flag beside the "Find X" prompt. iOS shows the emoji flag for a country;
- * Android can't compose regional-indicator flags (see GeoDrills), so countries
- * go without. U.S. states use the bundled image, as on iOS.
+ * The flag beside the "Find X" prompt, as on iOS: a country's emoji flag (its own run,
+ * so the emoji font composes it), a U.S. state's bundled image.
  */
 @Composable
 fun LocateFlag(kind: GeoMapKind, id: String) {
-    if (kind != GeoMapKind.US_STATES) return
+    if (kind == GeoMapKind.WORLD) {
+        val flag = atlas(kind).region(id)?.flag.orEmpty()
+        if (flag.isNotEmpty()) Text(flag, fontSize = (26 * FLAG_EMOJI_SCALE).sp)
+        return
+    }
     val iso = atlas(kind).region(id)?.iso ?: return
     FlagImage("us-${iso.lowercase()}", 22.dp)
 }

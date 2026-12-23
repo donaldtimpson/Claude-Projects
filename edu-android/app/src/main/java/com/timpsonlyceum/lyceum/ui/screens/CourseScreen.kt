@@ -431,7 +431,7 @@ private fun RegisterCard(signedIn: Boolean, onSignIn: () -> Unit, onRegistered: 
                         .weight(1f)
                         .clip(fieldShape)
                         .background(Theme.field)
-                        .border(1.dp, Theme.line, fieldShape)
+                        .border(0.5.dp, Theme.line, fieldShape)   // iOS strokes 1 then clips: 0.5 shows
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                 ) {
                     if (code.isEmpty()) Text("Class code", style = ui(17, FontWeight.SemiBold).copy(color = Theme.inkSoft.copy(alpha = 0.5f)))

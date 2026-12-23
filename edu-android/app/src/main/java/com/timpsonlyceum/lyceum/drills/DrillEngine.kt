@@ -1,7 +1,6 @@
 package com.timpsonlyceum.lyceum.drills
 
 import kotlin.math.abs
-import kotlin.random.Random
 
 // Native Kotlin reimplementation of the drill generators, ported from the iOS
 // app's DrillEngine.swift (edu-web keeps the canonical TypeScript copy in
@@ -138,7 +137,7 @@ object DrillEngine {
     @Synchronized
     fun draw(key: String, domain: () -> List<Int>): Int {
         val bag = bags[key]
-        if (bag == null || bag.isEmpty()) bags[key] = domain().shuffled().toMutableList()
+        if (bag == null || bag.isEmpty()) bags[key] = domain().drillShuffled().toMutableList()
         return bags[key]!!.removeAt(bags[key]!!.lastIndex)
     }
 
@@ -214,11 +213,11 @@ object DrillEngine {
             if (seen.add(f)) d += f
             pad++
         }
-        val opts = (listOf(correct) + d).shuffled()
+        val opts = (listOf(correct) + d).drillShuffled()
         return opts to opts.indexOf(correct).coerceAtLeast(0)
     }
 
-    private fun <T> sampleDistinct(pool: List<T>, n: Int): List<T> = pool.shuffled().take(n)
+    private fun <T> sampleDistinct(pool: List<T>, n: Int): List<T> = pool.drillShuffled().take(n)
 
     private fun isPrime(n: Int): Boolean {
         if (n < 2) return false
@@ -232,7 +231,7 @@ object DrillEngine {
         return true
     }
 
-    private fun rand(range: IntRange) = Random.nextInt(range.first, range.last + 1)
+    private fun rand(range: IntRange) = DrillRandom.int(range)
 
     // ---- Arithmetic ----
 
@@ -259,7 +258,7 @@ object DrillEngine {
             explanation = "$a $sym $b = $answer",
         )
 
-        when (ops.random()) {
+        when (ops.drillRandom()) {
             "+" -> {
                 val a = rand(add); val b = rand(add)
                 problem(a, "+", b, a + b)
@@ -268,7 +267,7 @@ object DrillEngine {
                 // The inverse of a + b: the minuend is the sum, so nothing goes negative.
                 val a = rand(add); val b = rand(add)
                 val sum = a + b
-                val s = if (Random.nextBoolean()) a else b
+                val s = if (DrillRandom.bool()) a else b
                 problem(sum, "−", s, sum - s)
             }
             "×" -> {
@@ -279,7 +278,7 @@ object DrillEngine {
                 // The inverse of a × b: the dividend is the product, so it divides evenly.
                 val a = rand(mulA); val b = rand(mulB)
                 val product = a * b
-                val divisor = if (Random.nextBoolean()) a else b
+                val divisor = if (DrillRandom.bool()) a else b
                 problem(product, "÷", divisor, product / divisor)
             }
         }
@@ -297,7 +296,7 @@ object DrillEngine {
             2 -> listOf(5, 10, 15, 20, 25, 50)
             else -> listOf(5, 15, 20, 25, 40, 60, 75)
         }
-        val p = ps.random()
+        val p = ps.drillRandom()
         val step = 100 / gcd(p, 100)   // the smallest n that keeps the answer whole
         val k = rand(2..(if (level == 1) 10 else if (level == 2) 16 else 25))
         val n = step * k
@@ -319,7 +318,7 @@ object DrillEngine {
         val a = rand(2..hi); val b = rand(2..9); val c = rand(2..hi)
         // Two shapes, so the × term lands on either side and the habit of going
         // left to right gets caught both ways.
-        if (Random.nextBoolean()) {
+        if (DrillRandom.bool()) {
             DrillProblem(
                 prompt = "$a + $b × $c",
                 input = DrillInput.Numeric(a + b * c),
@@ -358,7 +357,7 @@ object DrillEngine {
     ) { level ->
         val hi = if (level == 1) 12 else if (level == 2) 20 else 30
         val n = draw("sq_$level") { (2..hi).toList() }
-        if (Random.nextBoolean()) {
+        if (DrillRandom.bool()) {
             DrillProblem("$n²", DrillInput.Numeric(n * n), "$n² = ${n * n}")
         } else {
             DrillProblem("√${n * n}", DrillInput.Numeric(n), "√${n * n} = $n")
@@ -413,7 +412,7 @@ object DrillEngine {
         blurb = "Spot the pattern and give the next term.",
         icon = "🔗",
     ) { level ->
-        if (Random.nextBoolean()) {
+        if (DrillRandom.bool()) {
             val a = rand(1..9); val d = rand(2..(if (level == 1) 5 else 9))
             val terms = (0 until 4).map { a + it * d }
             DrillProblem(
@@ -445,7 +444,7 @@ object DrillEngine {
             2 -> listOf(2, 3)
             else -> listOf(2, 3, 5, 10)
         }
-        val b = bases.random()
+        val b = bases.drillRandom()
         val maxK = if (b == 2) (if (level == 1) 8 else 12) else if (b == 3) 5 else 4
         val k = draw("log_${b}_$level") { (1..maxK).toList() }
         var value = 1
@@ -552,8 +551,8 @@ object DrillEngine {
         val x = rand(solR); val y = rand(solR)
         var a1: Int; var b1: Int; var a2: Int; var b2: Int
         do {
-            a1 = coefR.random(); b1 = coefR.random()
-            a2 = coefR.random(); b2 = coefR.random()
+            a1 = coefR.drillRandom(); b1 = coefR.drillRandom()
+            a2 = coefR.drillRandom(); b2 = coefR.drillRandom()
         } while (a1 * b2 - a2 * b1 == 0)   // the two equations must be independent
         val c1 = a1 * x + b1 * y
         val c2 = a2 * x + b2 * y
@@ -662,8 +661,8 @@ object DrillEngine {
     ) { level ->
         val fns = if (level == 1) listOf("sin", "cos") else listOf("sin", "cos", "tan")
         val angleCount = if (level == 1) 5 else if (level == 2) 9 else angles.size
-        val angle = angles[Random.nextInt(angleCount)]
-        val fn = fns.random()
+        val angle = angles[DrillRandom.int(0, angleCount - 1)]
+        val fn = fns.drillRandom()
         val correct = when (fn) {
             "sin" -> angle.sin
             "cos" -> angle.cos
@@ -672,7 +671,7 @@ object DrillEngine {
         // Distractors are drawn from the values this function actually takes, so a
         // wrong answer is always a plausible one.
         val pool = (if (fn == "tan") tanPool else sinCosPool).filter { it != correct }
-        val options = (listOf(correct) + sampleDistinct(pool, 3)).shuffled()
+        val options = (listOf(correct) + sampleDistinct(pool, 3)).drillShuffled()
         DrillProblem(
             prompt = "$fn(${angle.display}) = ?",
             input = DrillInput.Choice(options, options.indexOf(correct).coerceAtLeast(0)),
@@ -738,8 +737,8 @@ object DrillEngine {
         val angleCount = if (level == 1) 5 else if (level == 2) 9 else vecAngles.size
         val k = rand(kRange)
         val r = 2 * k
-        val angle = vecAngles[Random.nextInt(angleCount)]
-        val axis = if (Random.nextBoolean()) "x" else "y"
+        val angle = vecAngles[DrillRandom.int(0, angleCount - 1)]
+        val axis = if (DrillRandom.bool()) "x" else "y"
         val correct = scale(if (axis == "x") angle.cos else angle.sin, k)
 
         // Distractors are values a component of THIS magnitude can actually take.
@@ -751,7 +750,7 @@ object DrillEngine {
             Comp(k, 3), Comp(-k, 3),
         ).filter { it != correct }.distinct()
 
-        val optionComps = (listOf(correct) + sampleDistinct(poolComps, 3)).shuffled()
+        val optionComps = (listOf(correct) + sampleDistinct(poolComps, 3)).drillShuffled()
         val options = optionComps.map { compDisplay(it) }
         val fn = if (axis == "x") "cos" else "sin"
         DrillProblem(

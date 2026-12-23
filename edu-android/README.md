@@ -80,10 +80,21 @@ same names.
 emulator (title, controls, full-screen button) but the emulator does not decode
 video, exactly as the iOS Simulator doesn't.
 
-**No emoji flags for countries.** Android frequently cannot compose a
-regional-indicator pair and falls back to two boxed letters, and it is not
-reliably detectable. US states use bundled flag images (`assets/drills/flags`),
-as on iOS.
+**Country flags are emoji, as on iOS.** Each flag is drawn as its own text run so
+the system emoji font composes it, at 0.77× iOS's point size because Noto's flags
+are larger than Apple's (`FLAG_EMOJI_SCALE` in QuizKit). The app carries
+EmojiCompat (androidx.emoji2, through Compose), so a device font without a flag
+gets EmojiCompat's glyph rather than two boxed letters. US states use bundled flag
+images (`assets/drills/flags`), as on iOS.
+
+**Type follows iOS's optical sizing.** Inter and Source Serif 4 have an `opsz` axis
+that iOS sets to the point size automatically; `serif()`/`ui()` in `Theme.kt` pin
+it the same way, so a line sets to the same width on both.
+
+**Same problems on both, for comparison.** A debug build started with
+`--es seed 7` (iOS: launch environment `LYCEUM_SEED=7`) restarts one shared
+SplitMix64 stream at every drill session, so both apps show identical drill
+problems and option orders (`drills/DrillRandom.kt`). `--es seed ""` turns it off.
 
 **No Play Store account yet.** Everything else for release is ready; see
 `PLAY_STORE.md`.

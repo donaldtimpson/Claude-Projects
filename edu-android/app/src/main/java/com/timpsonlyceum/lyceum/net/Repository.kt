@@ -205,8 +205,10 @@ object Repository {
     // Off in 1.0 on iOS (no report/block, so Guideline 1.2 applies); the calls are
     // kept so turning the feature on is a UI change, not a networking one.
 
+    // Signed in, the token goes along: the server leaves out authors this viewer has
+    // blocked, so a block holds after a reload (signed out, the read is anonymous).
     suspend fun comments(videoId: String): CommentsResponse =
-        ApiClient.get("/comments?videoId=${enc(videoId)}", CommentsResponse.serializer(), auth = false)
+        ApiClient.get("/comments?videoId=${enc(videoId)}", CommentsResponse.serializer())
 
     suspend fun addComment(body: NewCommentBody): EmptyResponse = ApiClient.post(
         "/comments",

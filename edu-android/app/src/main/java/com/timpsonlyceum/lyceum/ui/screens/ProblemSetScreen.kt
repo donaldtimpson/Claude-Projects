@@ -185,7 +185,7 @@ fun ProblemSetScreen(
                                                 .lyceumPress(50.dp) { nav?.navigate(Routes.lecture(courseId, lecture.id)) }
                                                 .clip(CircleShape)
                                                 .background(Theme.field)
-                                                .border(1.dp, Theme.line, CircleShape)
+                                                .border(0.5.dp, Theme.line, CircleShape)   // iOS strokes 1 then clips
                                                 .padding(horizontal = 10.dp, vertical = 5.dp)
                                                 .semantics { contentDescription = lecture.title },
                                         )

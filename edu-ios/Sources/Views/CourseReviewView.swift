@@ -108,7 +108,8 @@ struct CourseReviewView: View {
             PrimaryButton(title: "Review again") { start(endless: false) }
             SecondaryButton(title: "Endless mode", systemImage: "infinity") {
                 endless = true
-                queue = Array(pool.indices).shuffled()
+                DrillRandom.beginSession()
+                queue = Array(pool.indices).drillShuffled()
                 cardId = UUID()
                 phase = .playing
             }
@@ -118,7 +119,8 @@ struct CourseReviewView: View {
 
     private func start(endless: Bool) {
         self.endless = endless
-        queue = Array(pool.indices).shuffled()
+        DrillRandom.beginSession()
+        queue = Array(pool.indices).drillShuffled()
         mastered = []
         everMissed = []
         answers = 0
@@ -144,7 +146,7 @@ struct CourseReviewView: View {
         }
         if rest.isEmpty {
             if endless {
-                rest = Array(pool.indices).shuffled()
+                rest = Array(pool.indices).drillShuffled()
             } else {
                 reportCleared()
                 phase = .cleared

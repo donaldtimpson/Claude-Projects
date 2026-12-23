@@ -92,6 +92,7 @@ fun RapidFireView(
     }
 
     LaunchedEffect(round) {
+        DrillRandom.beginSession()
         DrillEngine.resetBag(def.slug, level)
         nextProblem()
         // Off the wall clock, not by counting ticks: a busy frame mustn't stretch the round.
@@ -289,6 +290,7 @@ fun LearnDrillView(def: DrillDef, level: Int, userId: String, auth: AuthViewMode
     val scope = rememberCoroutineScope()
     val view = LocalView.current
     val session = remember(def.slug, level) {
+        DrillRandom.beginSession()
         LearnSession(userId, def.slug, def.poolItems?.invoke(level).orEmpty())
     }
     val startedAt = remember { System.currentTimeMillis() }

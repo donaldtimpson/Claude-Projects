@@ -19,8 +19,10 @@ struct LectureView: View {
     @State private var shareItem: ShareItem?
     @State private var generatingPDF = false
     @State private var comments: [CommentItem] = []
-    @State private var showCompose = false
-    @State private var composeReplyTo: CommentItem?
+    // The open compose sheet and what it replies to (nil = a new comment). One value, so
+    // the sheet is built from the tapped comment: with a Bool plus a separate reply target,
+    // SwiftUI could build the sheet from the stale target and show "New comment".
+    @State private var compose: ComposeTarget?
     @State private var moderationNotice: String?
     @State private var watched = false
     @State private var markingWatched = false
@@ -59,8 +61,8 @@ struct LectureView: View {
         content
             .leatherBar(detail?.video.label ?? "Lecture")
             .task(id: auth.user?.id) { await load() }
-            .sheet(isPresented: $showCompose) {
-                CommentComposeSheet(replyingTo: composeReplyTo, onSubmit: postComment)
+            .sheet(item: $compose) { target in
+                CommentComposeSheet(replyingTo: target.replyingTo, onSubmit: postComment)
             }
             .sheet(item: $shareItem) { ShareSheet(url: $0.url) }
             // The Delete / Report / Block confirmations live on the buttons that ask for
@@ -347,8 +349,8 @@ struct LectureView: View {
             comments: comments,
             isSignedIn: auth.isSignedIn,
             currentUserId: auth.user?.id,
-            onAdd: { composeReplyTo = nil; showCompose = true },
-            onReply: { composeReplyTo = $0; showCompose = true },
+            onAdd: { compose = ComposeTarget(replyingTo: nil) },
+            onReply: { compose = ComposeTarget(replyingTo: $0) },
             onDelete: { comment in Task { await deleteComment(comment) } },
             onReport: { comment, reason in Task { await reportComment(comment, reason: reason) } },
             onBlock: { comment in Task { await blockUser(comment) } }
@@ -388,8 +390,10 @@ struct LectureView: View {
 
     private func reloadComments() async {
         guard let videoId = detail?.video.id else { return }
+        // Signed in, the token goes along: the server leaves out authors this viewer has
+        // blocked, so a block holds after a reload (signed out, the read is anonymous).
         if let res: CommentsResponse = try? await APIClient.shared.get(
-            "/comments?videoId=\(videoId)", auth: false) {
+            "/comments?videoId=\(videoId)") {
             comments = res.comments
         }
     }
@@ -400,7 +404,7 @@ struct LectureView: View {
         do {
             let _: CommentItem = try await APIClient.shared.post(
                 "/comments",
-                body: NewCommentBody(videoId: videoId, body: body, parentId: composeReplyTo?.id)
+                body: NewCommentBody(videoId: videoId, body: body, parentId: compose?.replyingTo?.id)
             )
             await reloadComments()
             return true
@@ -470,4 +474,10 @@ struct LectureView: View {
         }
         loading = false
     }
+}
+
+/// What the compose sheet is for: a new comment, or a reply to `replyingTo`.
+private struct ComposeTarget: Identifiable {
+    let id = UUID()
+    let replyingTo: CommentItem?
 }

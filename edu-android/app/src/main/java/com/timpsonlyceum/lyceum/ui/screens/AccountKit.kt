@@ -241,7 +241,7 @@ internal fun AcctTextField(
     keyboardActions: androidx.compose.foundation.text.KeyboardActions = androidx.compose.foundation.text.KeyboardActions.Default,
     fill: Color = Theme.card,
     radius: Dp = 8.dp,
-    borderWidth: Dp = 1.5.dp,
+    borderWidth: Dp = 0.75.dp,   // iOS strokes 1.5 then clips: 0.75 shows
     textStyle: androidx.compose.ui.text.TextStyle = ui(17),
     visual: androidx.compose.ui.text.input.VisualTransformation = androidx.compose.ui.text.input.VisualTransformation.None,
     contentDescription: String = placeholder,

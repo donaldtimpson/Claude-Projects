@@ -63,6 +63,11 @@ struct DrillRunnerView: View {
     // Geography drills auto-advance after a brief reveal; `flash` blinks the background.
     @State private var flash: Bool?
     @State private var locked = false     // Rapid-Fire-style guard for the instant-advance drills
+    /// The question on screen, 1-based. `answered` counts it as soon as it's answered, so
+    /// while its result is showing (or flashing) the counter must not run ahead to the next.
+    private var questionNumber: Int {
+        min(max(revealed || locked ? answered : answered + 1, 1), count)
+    }
     // Remembered across launches (global last-used config) so you don't reconfigure every
     // time; sanitized per-drill in setup() when a stored choice isn't available for a drill.
     @AppStorage("drill_last_mode") private var mode: DrillMode = .practice
@@ -263,7 +268,7 @@ struct DrillRunnerView: View {
                     }
                     .contentShape(Circle())
                     QuizProgressBar(fraction: Double(answered) / Double(count))
-                    Text("\(min(answered + 1, count)) / \(count)").font(.ui(13)).foregroundStyle(Theme.inkSoft)
+                    Text("\(questionNumber) / \(count)").font(.ui(13)).foregroundStyle(Theme.inkSoft)
                     StreakPill(streak: streak)
                 }
             }
@@ -295,7 +300,7 @@ struct DrillRunnerView: View {
         VStack(spacing: 8) {
             QuizProgressBar(fraction: Double(answered) / Double(count))
             HStack {
-                Text("\(min(answered + 1, count)) / \(count)")
+                Text("\(questionNumber) / \(count)")
                     .font(.ui(14)).foregroundStyle(Theme.inkSoft)
                 Spacer()
                 StreakPill(streak: streak)
@@ -472,6 +477,7 @@ struct DrillRunnerView: View {
                 count = practiceLen == 0 ? (def.poolSize?(value) ?? 20) : practiceLen
             }
             // Fresh shuffle bag so the session (esp. "All") walks every region once, in order.
+            DrillRandom.beginSession()
             DrillCatalog.resetBag(slug: slug, level: value)
             level = value
             startedAt = Date()

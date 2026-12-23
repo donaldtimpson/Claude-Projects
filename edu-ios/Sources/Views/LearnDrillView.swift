@@ -127,6 +127,7 @@ struct LearnDrillView: View {
 
     // MARK: logic
     private func setup() {
+        DrillRandom.beginSession()
         let s = LearnSession(userId: userId, slug: def.slug, items: def.poolItems?(level) ?? [])
         session = s
         total = s.items.count

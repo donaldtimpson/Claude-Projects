@@ -284,7 +284,7 @@ fun DrillRunnerView(slug: String, auth: AuthViewModel, onClose: () -> Unit, onSi
                             if (practiceLen == 0) def.poolSize?.invoke(level) ?: 20 else practiceLen
                         }
                         // A fresh shuffle bag, so "All" walks every item once.
-                        DrillEngine.resetBag(def.slug, level)
+                        DrillRandom.beginSession(); DrillEngine.resetBag(def.slug, level)
                         practice = PracticeConfig(level, count, System.currentTimeMillis())
                     }
                 }

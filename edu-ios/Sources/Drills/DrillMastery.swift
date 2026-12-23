@@ -155,14 +155,14 @@ final class LearnSession {
     init(userId: String, slug: String, items: [String]) {
         self.userId = userId; self.slug = slug; self.items = items
         self.maxLearning = min(8, max(4, items.count / 75))
-        for id in items.shuffled() {
+        for id in items.drillShuffled() {
             let box = store.box(userId: userId, slug: slug, item: id)
             if box == 0 {
                 newQueue.append(id)          // never introduced, or missed all the way back down
             } else {
                 // Already known to some degree ⇒ a REVIEW, spaced by how well it's known.
                 // Not a learning card: it must not consume the introduction cap.
-                scheduled.append(Card(id: id, due: Int.random(in: 1...reviewGap(box)),
+                scheduled.append(Card(id: id, due: DrillRandom.int(in: 1...reviewGap(box)),
                                       step: steps.count, intro: false))
             }
         }
@@ -221,7 +221,7 @@ final class LearnSession {
             scheduled[i].step += 1
             if scheduled[i].step >= steps.count { scheduled[i].intro = false }   // introduced; frees a slot
         } else {
-            scheduled[i].due = t + reviewGap(box) + Int.random(in: 0...4)
+            scheduled[i].due = t + reviewGap(box) + DrillRandom.int(in: 0...4)
         }
     }
 
