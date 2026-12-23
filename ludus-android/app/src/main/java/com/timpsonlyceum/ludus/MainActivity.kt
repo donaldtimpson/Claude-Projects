@@ -10,6 +10,8 @@ import androidx.compose.runtime.key
 import com.timpsonlyceum.ludus.core.LibraryVoice
 import com.timpsonlyceum.ludus.core.LudusDebug
 import com.timpsonlyceum.ludus.core.LudusProfiles
+import com.timpsonlyceum.ludus.core.LudusProgress
+import com.timpsonlyceum.ludus.core.LudusStore
 import com.timpsonlyceum.ludus.core.Sfx
 import com.timpsonlyceum.ludus.core.ToneSynth
 import com.timpsonlyceum.ludus.kit.ArcadeModel
@@ -31,6 +33,10 @@ class MainActivity : ComponentActivity() {
             ActivityInfo.SCREEN_ORIENTATION_FULL_USER else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         enableEdgeToEdge()
         LudusProfiles.start()          // picks the player's save before any screen reads it
+        // DEBUG LUDUS_BEST=n: LUDUS_GAME's best level is n (its laurels up to n already won).
+        val bestGame = LudusDebug.env("LUDUS_GAME")
+        val best = LudusDebug.int("LUDUS_BEST")
+        if (bestGame != null && best != null) LudusStore.defaults.set(LudusProgress.levelKey(bestGame), best)
         installHome()
         installAlbum()
         LibraryVoice.warm()            // the speech engine takes a moment to wake

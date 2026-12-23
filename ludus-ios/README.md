@@ -235,7 +235,13 @@ pay and migration: "ALBUM SELFCHECK … PASS") · `LUDUS_TOUR` (map tour) ·
 before "Who's playing?" is asked again; default 600; skipped at launch when LUDUS_GAME / SCREEN /
 WORLD is set) · `LUDUS_VOICE_LOG=1` (every shell line on the console — checks speech order muted) ·
 `LUDUS_SFX_LOG=1` (every sound effect on the console, even muted) · `LUDUS_FX_HOLD=n` (shell
-effects last n× longer, for screenshots).
+effects last n× longer, for screenshots) · `LUDUS_STALL=id,id,id` (the album stall) and
+`LUDUS_GOAL=<card id | prize:id>` (the saving goal), so the game-over row matches between devices ·
+`LUDUS_BEST=n` (with `LUDUS_GAME`: that game's best level is n, its laurels up to n already won).
+The voice log also prints every spoken line as `[LibraryVoice] …` (game prompts and how-tos too).
+Android has the same hooks as intent extras, plus `LUDUS_FONTPROBE` / `LUDUS_TEXTLOG` (its iOS
+line-break model, `core/IosLines.kt`). `UITests/ScriptTests` drives taps and rotation for captures
+(`TEST_RUNNER_SCRIPT="launch K=V,…; wait 3; tap <label>; orient landscape; shot name"`).
 
 ## The games
 

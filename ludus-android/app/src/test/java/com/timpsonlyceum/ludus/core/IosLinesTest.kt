@@ -17,12 +17,12 @@ class IosLinesTest {
     }
 
     @Test fun loneLastWordIsPushedOut() {
-        // "aaaa bb" / "ccc" → the lone word takes "bb" with it (6 ≤ 1.71 × 4)
+        // "aaaa bb" / "ccc" → the lone word takes "bb" with it (6 ≤ 1.755 × 4)
         assertEquals(listOf("aaaa", "bb ccc"), IosLines.lines("aaaa bb ccc", 8f, mono))
     }
 
     @Test fun pushOutStopsAtTheRatio() {
-        // "Minerva's Owl!" (14) is 2 × "You won" (7): over 1.71, so iOS leaves "Owl!" alone
+        // "Minerva's Owl!" (14) is 2 × "You won" (7): over 1.755, so iOS leaves "Owl!" alone
         assertEquals(listOf("You won Minerva's", "Owl!"), IosLines.lines("You won Minerva's Owl!", 18f, mono))
     }
 
@@ -38,6 +38,11 @@ class IosLinesTest {
     @Test fun dashStaysWithTheWordBefore() {
         val t = iosBreaks("Drum his rhythms back — beat the rival to port!")
         assertEquals(listOf("Drum his rhythms back —", "beat the rival to port!"), IosLines.lines(t, 24f, mono))
+    }
+
+    @Test fun aDashStartsTheLineWhenTheWordBeforeFitsButTheDashDoesNot() {
+        val t = iosBreaks("A mirror! Reflect it — which fits?")
+        assertEquals(listOf("A mirror! Reflect it", "— which fits?"), IosLines.lines(t, 21f, mono))
     }
 
     @Test fun hardBreaksAreKept() {

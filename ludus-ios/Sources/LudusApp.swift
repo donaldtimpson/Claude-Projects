@@ -47,6 +47,10 @@ struct LudusApp: App {
             Album.store(s)
         }
         if let g = denv["LUDUS_GOAL"] { var s = Album.load(); s.goal = g; Album.store(s) }
+        // LUDUS_BEST=n: LUDUS_GAME's best level is n (its laurels up to n already won).
+        if let g = denv["LUDUS_GAME"], let n = Int(denv["LUDUS_BEST"] ?? "") {
+            LudusStore.defaults.set(n, forKey: LudusProgress.levelKey(g))
+        }
         #endif
         #if DEBUG
         if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { AlbumCheck.run(); Sfx.selfCheck(); ArcadePraise.selfCheck() }

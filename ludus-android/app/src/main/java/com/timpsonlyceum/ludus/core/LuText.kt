@@ -120,12 +120,23 @@ fun LuText(
         var kx = 1f
         if (c.hasBoundedWidth && IosLines.widthFn(st) != null) {
             val wPt = c.maxWidth / density
+            fun linesAt(k: Float): List<String>? = IosLines.lines(text, wPt, IosLines.widthFn(st, k)!!)
+                ?.takeIf { it.size <= maxLines }
+            // SwiftUI shrinks to the largest scale (down to minimumScaleFactor) at which the text fits
+            // its lines — a continuous search, not steps: "You won / Archimedes' Seesaw!" fits at 0.92.
             var kk = 1f
-            while (true) {
-                val ls = IosLines.lines(text, wPt, IosLines.widthFn(st, kk)!!)
-                if (textLog) LudusDebug.log("[LuText] w=$wPt k=$kk ${IosLines.widthFn(st, kk)!!(text)} \"$text\" -> $ls")
-                if (ls == null) break
-                if (ls.size <= maxLines) {
+            if (linesAt(1f) == null && minimumScaleFactor < 1f) {
+                var lo = minimumScaleFactor
+                var hi = 1f
+                if (linesAt(lo) != null) {
+                    repeat(14) { val mid = (lo + hi) / 2; if (linesAt(mid) != null) lo = mid else hi = mid }
+                }
+                kk = lo
+            }
+            run {
+                val ls = linesAt(kk)
+                if (textLog) LudusDebug.log("[LuText] w=$wPt k=$kk \"$text\" -> $ls")
+                if (ls != null) {
                     val forced = IosLines.join(ls)
                     val natural = measurer.measure(iosGlyphs(forced, st), scaled(kk), softWrap = false)
                     var widest = 0f
@@ -138,10 +149,8 @@ fun LuText(
                         kd *= 0.985f; tries++
                         rr = measure(kd, t = forced, cons = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight))
                     }
-                    if (!rr.didOverflowHeight || kk <= minimumScaleFactor) { exact = rr; kx = kd; break }
+                    if (!rr.didOverflowHeight || kk <= minimumScaleFactor) { exact = rr; kx = kd }
                 }
-                if (minimumScaleFactor >= 1f || kk <= minimumScaleFactor) break
-                kk = maxOf(minimumScaleFactor, kk - 0.04f)
             }
         }
         var k = 1f
@@ -190,6 +199,17 @@ fun LuText(
                     w = ceil(tight).toInt().coerceIn(c.minWidth, c.maxWidth)
                     dx = -l + (w - tight) * alignFactor(align)
                 }
+            }
+        }
+        // An emoji on its own (a game's emblem, a row's icon) takes Apple Color Emoji's room on iOS:
+        // its advance is ~1.13 em — 41 pt at 36 pt — where Noto's at 0.86× takes ~5 pt less, and the
+        // text beside it got that much more width. Keep iOS's box, the glyph centred in it.
+        if (st.fontFamily == null && r.lineCount == 1) {
+            val n = emojiCount(text)
+            if (n > 0) {
+                val iosW = kotlin.math.round(st.fontSize.value / emojiScale * 1.13f) * n * density
+                val want = ceil(iosW).toInt().coerceIn(c.minWidth, c.maxWidth)
+                if (want > w) { dx += (want - w) / 2f; w = want }
             }
         }
         val v = r to dx
@@ -420,3 +440,23 @@ private val probeCorpus = listOf(
 )
 
 private val textLog: Boolean by lazy { LudusDebug.has("LUDUS_TEXTLOG") }
+
+/** How many emoji [s] is, when it is nothing but emoji (pictographs with their joiners and
+ *  variation selectors); 0 for any text with a letter, digit or ordinary symbol in it. */
+internal fun emojiCount(s: String): Int {
+    if (s.isEmpty()) return 0
+    val it = java.text.BreakIterator.getCharacterInstance()
+    it.setText(s)
+    var n = 0
+    var start = it.first()
+    var end = it.next()
+    while (end != java.text.BreakIterator.DONE) {
+        val cp = s.codePointAt(start)
+        val pict = cp >= 0x1F000 || cp in 0x2600..0x27BF || cp in 0x2B00..0x2BFF ||
+            (cp in 0x2190..0x21FF && s.substring(start, end).contains('️')) || cp == 0x231A || cp == 0x231B || cp in 0x23E9..0x23FA
+        if (!pict) return 0
+        n++
+        start = end; end = it.next()
+    }
+    return n
+}
