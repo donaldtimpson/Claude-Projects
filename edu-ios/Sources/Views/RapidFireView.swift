@@ -70,7 +70,7 @@ struct RapidFireView: View {
             }
         }
         .onReceive(tick) { _ in step() }
-        .onAppear { startedAt = Date(); DrillCatalog.resetBag(slug: def.slug, level: level); nextProblem() }
+        .onAppear { startedAt = Date(); DrillRandom.beginSession(); DrillCatalog.resetBag(slug: def.slug, level: level); nextProblem() }
     }
 
     private var flashColor: Color {
@@ -266,7 +266,7 @@ struct RapidFireView: View {
         score = 0; combo = 0; bestCombo = 0; answered = 0; correctCount = 0
         locked = false; flash = nil
         startedAt = Date()
-        DrillCatalog.resetBag(slug: def.slug, level: level)
+        DrillRandom.beginSession(); DrillCatalog.resetBag(slug: def.slug, level: level)
         nextProblem()
     }
 }

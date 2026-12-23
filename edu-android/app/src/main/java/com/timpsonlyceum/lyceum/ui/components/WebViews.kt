@@ -273,8 +273,25 @@ th{font:600 13px 'Inter',sans-serif}
 td{color:var(--soft)}
 .katex{font-size:1.06em;color:var(--ink)}
 .katex-display{overflow-x:auto;overflow-y:hidden;max-width:100%;padding-bottom:4px}
-"""
+""" + opticalSizes
     }
+
+    /**
+     * Optical size, pinned to what iOS draws. Both faces have an `opsz` axis; Chrome's
+     * automatic optical sizing uses the CSS px size, but WebKit (the iOS notes) uses
+     * 4/3 of it, so the same 17px body came out about 4% wider here and wrapped
+     * differently. Each sized selector gets WebKit's value; `body` prefixes outrank the
+     * problem-set page's later `font:` shorthands, which would otherwise reset it.
+     */
+    private const val opticalSizes = """
+body{font-variation-settings:'opsz' 22.67}
+body h1{font-variation-settings:'opsz' 26.67}
+body h2,body th{font-variation-settings:'opsz' 17.33}
+body h3{font-variation-settings:'opsz' 22.67}
+body table{font-variation-settings:'opsz' 20}
+body details.sol summary{font-variation-settings:'opsz' 20}
+body .eyebrow{font-variation-settings:'opsz' 16}
+"""
 
     /**
      * Renders the JSON-encoded markdown [payload] into #c, then reports the content

@@ -23,6 +23,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -173,13 +174,51 @@ val Cinzel = FontFamily(
 /** Kept for the notes WebView and anything that still names it. */
 val EBGaramond = SourceSerif
 
+// Optical size. Inter and Source Serif 4 carry an `opsz` axis (kept in the static
+// cuts), and iOS's Core Text sets it to the point size automatically: a 28 pt Inter
+// title is drawn from the tighter display design, a 13 pt serif caption from the
+// looser text design. Android draws every size at the axis default (Inter 14, Source
+// Serif 20), which set large labels about 5% wider than iOS and changed where lines
+// wrapped. So serif() and ui() pick a family pinned to their size's optical size,
+// clamped to the axis range. Only `opsz` varies here — weight is baked into each file.
+private data class Face(val res: Int, val weight: FontWeight, val style: FontStyle = FontStyle.Normal)
+
+private val serifFaces = listOf(
+    Face(R.font.source_serif4_400, FontWeight.Normal), Face(R.font.source_serif4_500, FontWeight.Medium),
+    Face(R.font.source_serif4_600, FontWeight.SemiBold), Face(R.font.source_serif4_700, FontWeight.Bold),
+    Face(R.font.source_serif4_italic_400, FontWeight.Normal, FontStyle.Italic),
+    Face(R.font.source_serif4_italic_500, FontWeight.Medium, FontStyle.Italic),
+    Face(R.font.source_serif4_italic_600, FontWeight.SemiBold, FontStyle.Italic),
+    Face(R.font.source_serif4_italic_700, FontWeight.Bold, FontStyle.Italic),
+)
+private val interFaces = listOf(
+    Face(R.font.inter_400, FontWeight.Normal), Face(R.font.inter_500, FontWeight.Medium),
+    Face(R.font.inter_600, FontWeight.SemiBold), Face(R.font.inter_700, FontWeight.Bold),
+)
+private val opticalFamilies = HashMap<String, FontFamily>()
+
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+private fun optical(name: String, faces: List<Face>, opsz: Float): FontFamily = synchronized(opticalFamilies) {
+    opticalFamilies.getOrPut("$name@$opsz") {
+        FontFamily(faces.map { f ->
+            Font(f.res, f.weight, f.style, variationSettings = FontVariation.Settings(FontVariation.Setting("opsz", opsz)))
+        })
+    }
+}
+
+/** Source Serif 4 at the optical size iOS uses for [size] (axis 8…60). */
+fun serifFamily(size: Float): FontFamily = optical("serif", serifFaces, size.coerceIn(8f, 60f))
+
+/** Inter at the optical size iOS uses for [size] (axis 14…32). */
+fun interFamily(size: Float): FontFamily = optical("inter", interFaces, size.coerceIn(14f, 32f))
+
 /** Reading text and titles — iOS `.serif(_:_:)`. */
 fun serif(size: Number, weight: FontWeight = FontWeight.Normal) =
-    TextStyle(fontFamily = SourceSerif, fontSize = size.toFloat().sp, fontWeight = weight, color = Theme.ink)
+    TextStyle(fontFamily = serifFamily(size.toFloat()), fontSize = size.toFloat().sp, fontWeight = weight, color = Theme.ink)
 
 /** Labels, metadata, buttons, chips, numbers — iOS `.ui(_:_:)`. */
 fun ui(size: Number, weight: FontWeight = FontWeight.Normal) =
-    TextStyle(fontFamily = Inter, fontSize = size.toFloat().sp, fontWeight = weight, color = Theme.ink)
+    TextStyle(fontFamily = interFamily(size.toFloat()), fontSize = size.toFloat().sp, fontWeight = weight, color = Theme.ink)
 
 /** Section titles and the wordmark only — iOS `.display(_:)` (always bold). */
 fun display(size: Number) =

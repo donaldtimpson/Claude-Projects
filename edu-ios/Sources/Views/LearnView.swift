@@ -303,11 +303,16 @@ struct LearnView: View {
 
     private func runSearch(_ q: String) async {
         let encoded = q.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? q
+        let found: SearchResults
         do {
-            results = try await APIClient.shared.get("/search?q=\(encoded)", auth: false)
+            found = try await APIClient.shared.get("/search?q=\(encoded)", auth: false)
         } catch {
-            results = SearchResults(courses: [], lectures: [], fuzzy: nil)
+            found = SearchResults(courses: [], lectures: [], fuzzy: nil)
         }
+        // Only the current query may write: a superseded keystroke's request (cancelled,
+        // or simply slower) must not replace newer results or end the spinner early.
+        guard !Task.isCancelled else { return }
+        results = found
         searching = false
     }
 }

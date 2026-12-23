@@ -138,7 +138,18 @@ fun CatalogScreen(auth: AuthViewModel, nav: NavHostController) {
         }
         searching = true
         delay(300)
-        results = runCatching { Repository.search(q) }.getOrElse { SearchResults() }
+        // Only the current query may write. runCatching would also swallow the
+        // CancellationException of a superseded keystroke, so a slow earlier request
+        // ("ve") could land after "vector" and replace its hits with nothing.
+        val found = try {
+            Repository.search(q)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            SearchResults()
+        }
+        kotlinx.coroutines.yield()   // throws if this query was superseded meanwhile
+        results = found
         searching = false
     }
 

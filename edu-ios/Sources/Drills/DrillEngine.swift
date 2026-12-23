@@ -77,7 +77,7 @@ struct DrillDef: Identifiable {
 
 // Sample `n` distinct elements from `pool` (already de-duped), excluding none.
 private func sampleDistinct<T>(_ pool: [T], _ n: Int) -> [T] {
-    Array(pool.shuffled().prefix(n))
+    Array(pool.drillShuffled().prefix(n))
 }
 
 enum DrillCatalog {
@@ -139,7 +139,7 @@ enum DrillCatalog {
     private static let bagLock = NSRecursiveLock()
     static func draw(_ key: String, _ domain: () -> [Int]) -> Int {
         bagLock.withLock {
-            if bags[key]?.isEmpty ?? true { bags[key] = domain().shuffled() }
+            if bags[key]?.isEmpty ?? true { bags[key] = domain().drillShuffled() }
             // An empty domain (no items) still returns an index; callers guard their pools.
             return bags[key]?.popLast() ?? 0
         }
@@ -148,6 +148,8 @@ enum DrillCatalog {
     // Practice's "All" cover every region exactly once. Key matches the map drills' bag
     // key ("<slug>-L<level>"); a no-op for drills that key their bag differently.
     static func resetBag(slug: String, level: Int) { bagLock.withLock { bags["\(slug)-L\(level)"] = nil } }
+    // Empty every bag (DrillRandom.beginSession, when a debug build fixes the seed).
+    static func resetAllBags() { bagLock.withLock { bags = [:] } }
 
     // Difficulty pools for the map drills, shared by generate() and poolSize().
     static func countryPool(_ level: Int) -> [GeoRegion] {
@@ -200,7 +202,7 @@ enum DrillCatalog {
         for x in pool where seen.insert(x).inserted { d.append(x); if d.count == 3 { break } }
         var pad = 2
         while d.count < 3 { let f = "\(pad)"; if seen.insert(f).inserted { d.append(f) }; pad += 1 }
-        let opts = ([correct] + d).shuffled()
+        let opts = ([correct] + d).drillShuffled()
         return (opts, opts.firstIndex(of: correct) ?? 0)
     }
     private static func isPrime(_ n: Int) -> Bool {
@@ -220,9 +222,9 @@ enum DrillCatalog {
         icon: "％"
     ) { level in
         let ps = level == 1 ? [5, 10, 20, 25, 50] : level == 2 ? [5, 10, 15, 20, 25, 50] : [5, 15, 20, 25, 40, 60, 75]
-        let p = ps.randomElement()!
+        let p = ps.drillRandomElement()!
         let step = 100 / gcd(p, 100)          // smallest N that keeps the answer whole
-        let k = Int.random(in: 2...(level == 1 ? 10 : level == 2 ? 16 : 25))
+        let k = DrillRandom.int(in: 2...(level == 1 ? 10 : level == 2 ? 16 : 25))
         let n = step * k
         let answer = p * n / 100
         return DrillProblem(prompt: "\(p)% of \(n)",
@@ -238,9 +240,9 @@ enum DrillCatalog {
         icon: "🔢"
     ) { level in
         let hi = level == 1 ? 9 : level == 2 ? 12 : 20
-        let a = Int.random(in: 2...hi), b = Int.random(in: 2...9), c = Int.random(in: 2...hi)
+        let a = DrillRandom.int(in: 2...hi), b = DrillRandom.int(in: 2...9), c = DrillRandom.int(in: 2...hi)
         // Two shapes so the ×-term lands on either side; answer respects precedence.
-        if Bool.random() {
+        if DrillRandom.bool() {
             return DrillProblem(prompt: "\(a) + \(b) × \(c)",
                                 input: .numeric(answer: a + b * c, unit: nil),
                                 explanation: "\(b) × \(c) first = \(b * c), then + \(a) = \(a + b * c)")
@@ -275,7 +277,7 @@ enum DrillCatalog {
     ) { level in
         let hi = level == 1 ? 12 : level == 2 ? 20 : 30
         let n = draw("sq_\(level)") { Array(2...hi) }
-        if Bool.random() {
+        if DrillRandom.bool() {
             return DrillProblem(prompt: "\(n)²",
                                 input: .numeric(answer: n * n, unit: nil),
                                 explanation: "\(n)² = \(n * n)")
@@ -294,7 +296,7 @@ enum DrillCatalog {
         icon: "🧩"
     ) { level in
         let hi = level == 1 ? 40 : level == 2 ? 80 : 150
-        let n = Int.random(in: 2...hi)
+        let n = DrillRandom.int(in: 2...hi)
         let options = ["Prime", "Composite"]
         let correctIndex = isPrime(n) ? 0 : 1
         var why = ""
@@ -324,7 +326,7 @@ enum DrillCatalog {
         case 2: ops = ["+", "−", "×", "÷"];       add = 1...50;  mulA = 1...13; mulB = 1...13
         default: ops = ["+", "−", "×", "÷"];      add = 1...500; mulA = 1...13; mulB = 11...20
         }
-        let op = ops.randomElement()!
+        let op = ops.drillRandomElement()!
 
         func problem(_ a: Int, _ sym: String, _ b: Int, _ answer: Int) -> DrillProblem {
             DrillProblem(prompt: "\(a) \(sym) \(b)",
@@ -334,21 +336,21 @@ enum DrillCatalog {
 
         switch op {
         case "+":
-            let a = Int.random(in: add), b = Int.random(in: add)
+            let a = DrillRandom.int(in: add), b = DrillRandom.int(in: add)
             return problem(a, "+", b, a + b)
         case "−":
             // Inverse of a+b: minuend is the sum; subtract one operand back out.
-            let a = Int.random(in: add), b = Int.random(in: add)
+            let a = DrillRandom.int(in: add), b = DrillRandom.int(in: add)
             let sum = a + b
-            let sub = Bool.random() ? a : b
+            let sub = DrillRandom.bool() ? a : b
             return problem(sum, "−", sub, sum - sub)
         case "×":
-            let a = Int.random(in: mulA), b = Int.random(in: mulB)
+            let a = DrillRandom.int(in: mulA), b = DrillRandom.int(in: mulB)
             return problem(a, "×", b, a * b)
         default: // ÷ — inverse of a×b: dividend is the product; divide by one operand.
-            let a = Int.random(in: mulA), b = Int.random(in: mulB)
+            let a = DrillRandom.int(in: mulA), b = DrillRandom.int(in: mulB)
             let product = a * b
-            let divisor = Bool.random() ? a : b
+            let divisor = DrillRandom.bool() ? a : b
             return problem(product, "÷", divisor, product / divisor)
         }
     }
@@ -361,7 +363,7 @@ enum DrillCatalog {
         icon: "㏒"
     ) { level in
         let bases = level == 1 ? [2] : level == 2 ? [2, 3] : [2, 3, 5, 10]
-        let b = bases.randomElement()!
+        let b = bases.drillRandomElement()!
         let maxK = b == 2 ? (level == 1 ? 8 : 12) : b == 3 ? 5 : 4
         let k = draw("log_\(b)_\(level)") { Array(1...maxK) }
         let value = Int(pow(Double(b), Double(k)))
@@ -378,7 +380,7 @@ enum DrillCatalog {
         icon: "∩"
     ) { level in
         let hi = level == 1 ? 20 : level == 2 ? 60 : 120
-        let a = Int.random(in: 2...hi), b = Int.random(in: 2...hi)
+        let a = DrillRandom.int(in: 2...hi), b = DrillRandom.int(in: 2...hi)
         return DrillProblem(prompt: "gcd(\(a), \(b))",
                             input: .numeric(answer: gcd(a, b), unit: nil),
                             explanation: "gcd(\(a), \(b)) = \(gcd(a, b))")
@@ -391,14 +393,14 @@ enum DrillCatalog {
         blurb: "Spot the pattern and give the next term.",
         icon: "🔗"
     ) { level in
-        if Bool.random() {
-            let a = Int.random(in: 1...9), d = Int.random(in: 2...(level == 1 ? 5 : 9))
+        if DrillRandom.bool() {
+            let a = DrillRandom.int(in: 1...9), d = DrillRandom.int(in: 2...(level == 1 ? 5 : 9))
             let terms = (0..<4).map { a + $0 * d }
             return DrillProblem(prompt: "\(terms.map(String.init).joined(separator: ",  ")),  ?",
                                 input: .numeric(answer: a + 4 * d, unit: nil),
                                 explanation: "Arithmetic, +\(d) each step → \(a + 4 * d)")
         } else {
-            let a = Int.random(in: 1...4), r = Int.random(in: 2...(level == 1 ? 3 : 4))
+            let a = DrillRandom.int(in: 1...4), r = DrillRandom.int(in: 2...(level == 1 ? 3 : 4))
             let terms = (0..<4).map { a * Int(pow(Double(r), Double($0))) }
             return DrillProblem(prompt: "\(terms.map(String.init).joined(separator: ",  ")),  ?",
                                 input: .numeric(answer: a * Int(pow(Double(r), 4)), unit: nil),
@@ -413,8 +415,8 @@ enum DrillCatalog {
         blurb: "Differentiate c·xⁿ with the power rule.",
         icon: "ƒ′"
     ) { level in
-        let n = Int.random(in: 2...(level == 1 ? 5 : level == 2 ? 7 : 9))
-        let c = level == 1 ? Int.random(in: 1...5) : Int.random(in: 2...9)
+        let n = DrillRandom.int(in: 2...(level == 1 ? 5 : level == 2 ? 7 : 9))
+        let c = level == 1 ? DrillRandom.int(in: 1...5) : DrillRandom.int(in: 2...9)
         let correct = powTerm(c * n, n - 1)
         let (options, correctIndex) = fourChoices(correct, [
             powTerm(c, n),            // forgot to differentiate
@@ -434,9 +436,9 @@ enum DrillCatalog {
         blurb: "Integrate c·xⁿ with the power rule — don't forget + C.",
         icon: "∫"
     ) { level in
-        let n = Int.random(in: 1...(level == 1 ? 4 : level == 2 ? 6 : 8))
+        let n = DrillRandom.int(in: 1...(level == 1 ? 4 : level == 2 ? 6 : 8))
         let m = n + 1
-        let k = level == 1 ? Int.random(in: 1...3) : Int.random(in: 1...5)
+        let k = level == 1 ? DrillRandom.int(in: 1...3) : DrillRandom.int(in: 1...5)
         let c = k * m
         // Every option carries + C, so it's never a giveaway.
         let correct = "\(powTerm(k, m)) + C"
@@ -459,7 +461,7 @@ enum DrillCatalog {
         icon: "▦"
     ) { level in
         let range = level == 1 ? 1...6 : level == 2 ? -6...9 : -12...12
-        func e() -> Int { Int.random(in: range) }
+        func e() -> Int { DrillRandom.int(in: range) }
         let a = e(), b = e(), c = e(), d = e()
         let det = a * d - b * c
         let (options, correctIndex) = fourChoices(neg(det), [
@@ -483,11 +485,11 @@ enum DrillCatalog {
     ) { level in
         let solR = level == 1 ? 0...4 : level == 2 ? -3...4 : -5...5
         let coefR = level == 1 ? [-2, -1, 1, 2] : [-3, -2, -1, 1, 2, 3]
-        let x = Int.random(in: solR), y = Int.random(in: solR)
+        let x = DrillRandom.int(in: solR), y = DrillRandom.int(in: solR)
         var a1 = 1, b1 = 1, a2 = 1, b2 = 1
         repeat {
-            a1 = coefR.randomElement()!; b1 = coefR.randomElement()!
-            a2 = coefR.randomElement()!; b2 = coefR.randomElement()!
+            a1 = coefR.drillRandomElement()!; b1 = coefR.drillRandomElement()!
+            a2 = coefR.drillRandomElement()!; b2 = coefR.drillRandomElement()!
         } while a1 * b2 - a2 * b1 == 0   // must be independent
         let c1 = a1 * x + b1 * y, c2 = a2 * x + b2 * y
         let (options, correctIndex) = fourChoices(pair(x, y), [
@@ -508,7 +510,7 @@ enum DrillCatalog {
         icon: "⧉"
     ) { level in
         let r = level == 1 ? -2...3 : level == 2 ? -3...4 : -5...5
-        func e() -> Int { Int.random(in: r) }
+        func e() -> Int { DrillRandom.int(in: r) }
         let a = e(), b = e(), c = e(), d = e(), x = e(), y = e()
         let p = a * x + b * y, q = c * x + d * y
         let (options, correctIndex) = fourChoices(pair(p, q), [
@@ -531,7 +533,7 @@ enum DrillCatalog {
         icon: "•"
     ) { level in
         let r = level == 1 ? -3...4 : level == 2 ? -5...6 : -8...8
-        func e() -> Int { Int.random(in: r) }
+        func e() -> Int { DrillRandom.int(in: r) }
         let a1 = e(), a2 = e(), b1 = e(), b2 = e()
         let dot = a1 * b1 + a2 * b2
         let (options, correctIndex) = fourChoices(neg(dot), [
@@ -576,11 +578,11 @@ enum DrillCatalog {
     ) { level in
         let fns = level == 1 ? ["sin", "cos"] : ["sin", "cos", "tan"]
         let angleCount = level == 1 ? 5 : level == 2 ? 9 : angles.count
-        let angle = angles[Int.random(in: 0..<angleCount)]
-        let fn = fns.randomElement()!
+        let angle = angles[DrillRandom.int(in: 0..<angleCount)]
+        let fn = fns.drillRandomElement()!
         let correct = fn == "sin" ? angle.sin : fn == "cos" ? angle.cos : angle.tan
         let pool = (fn == "tan" ? tanPool : sinCosPool).filter { $0 != correct }
-        let options = ([correct] + sampleDistinct(pool, 3)).shuffled()
+        let options = ([correct] + sampleDistinct(pool, 3)).drillShuffled()
         return DrillProblem(
             prompt: "\(fn)(\(angle.display)) = ?",
             input: .choice(options: options, correctIndex: options.firstIndex(of: correct) ?? 0),
@@ -642,10 +644,10 @@ enum DrillCatalog {
     ) { level in
         let kRange = level == 1 ? 1...5 : level == 2 ? 1...6 : 2...8
         let angleCount = level == 1 ? 5 : level == 2 ? 9 : vecAngles.count
-        let k = Int.random(in: kRange)
+        let k = DrillRandom.int(in: kRange)
         let r = 2 * k
-        let angle = vecAngles[Int.random(in: 0..<angleCount)]
-        let axis = Bool.random() ? "x" : "y"
+        let angle = vecAngles[DrillRandom.int(in: 0..<angleCount)]
+        let axis = DrillRandom.bool() ? "x" : "y"
         let correct = scale(axis == "x" ? angle.cos : angle.sin, k)
 
         // Plausible exact distractors: values components of THIS magnitude can take.
@@ -658,7 +660,7 @@ enum DrillCatalog {
         ].filter { $0 != correct }
         var seen = Set<String>()
         let dedup = poolComps.filter { seen.insert("\($0.coeff)_\($0.root)").inserted }
-        let optionComps = ([correct] + sampleDistinct(dedup, 3)).shuffled()
+        let optionComps = ([correct] + sampleDistinct(dedup, 3)).drillShuffled()
         let options = optionComps.map(compDisplay)
         let correctIndex = optionComps.firstIndex(of: correct) ?? 0
 
@@ -685,14 +687,14 @@ enum DrillCatalog {
         let sameGroup = all.filter { $0.continent == target.continent && $0.id != target.id }
         var distractors: [GeoRegion] = []
         var seen: Set<String> = [target.id]
-        for r in sameGroup.shuffled() + all.shuffled() {
+        for r in sameGroup.drillShuffled() + all.drillShuffled() {
             if seen.insert(r.id).inserted { distractors.append(r) }
             if distractors.count == 3 { break }
         }
         func label(_ r: GeoRegion) -> String {
             emojiFlag && !r.flag.isEmpty ? "\(r.flag) \(r.name)" : r.name
         }
-        let picks = ([target] + distractors).shuffled()
+        let picks = ([target] + distractors).drillShuffled()
         return DrillProblem(
             prompt: "",   // the map IS the question; the nav title names the drill
             input: .choice(options: picks.map(label), correctIndex: picks.firstIndex { $0.id == target.id } ?? 0),
@@ -723,7 +725,7 @@ enum DrillCatalog {
         // Difficulty = how obscure the target can be (see countryPool). Draw from a
         // shuffle bag so a quiz cycles the whole pool before repeating.
         let pool = countryPool(level)
-        let target = pool.isEmpty ? GeoAtlas.world.askable.randomElement()!
+        let target = pool.isEmpty ? GeoAtlas.world.askable.drillRandomElement()!
             : pool[draw("name-country-L\(level)") { Array(0..<pool.count) }]
         return countryProblem(target)
     }
@@ -740,7 +742,7 @@ enum DrillCatalog {
     ) { level in
         // Difficulty by size tier (see statePool).
         let pool = statePool(level)
-        let target = pool.isEmpty ? GeoAtlas.usStates.askable.randomElement()!
+        let target = pool.isEmpty ? GeoAtlas.usStates.askable.drillRandomElement()!
             : pool[draw("name-state-L\(level)") { Array(0..<pool.count) }]
         return stateProblem(target)
     }
@@ -755,12 +757,12 @@ enum DrillCatalog {
         let sameGroup = all.filter { $0.continent == target.continent && $0.id != target.id }
         var distractors: [GeoRegion] = []
         var seen: Set<String> = [target.id]
-        for r in sameGroup.shuffled() + all.shuffled() {
+        for r in sameGroup.drillShuffled() + all.drillShuffled() {
             if seen.insert(r.id).inserted { distractors.append(r) }
             if distractors.count == 3 { break }
         }
         func cap(_ r: GeoRegion) -> String { capitals[r.id] ?? r.name }
-        let picks = ([target] + distractors).shuffled()
+        let picks = ([target] + distractors).drillShuffled()
         // Name the region in the prompt, with its emoji flag for countries. States have no
         // emoji flag (their iso is a postal code, not a country code) — the map shows it.
         let flag = kind == .world && !target.flag.isEmpty ? " \(target.flag)" : ""
@@ -790,7 +792,7 @@ enum DrillCatalog {
         problemForItem: { id, _ in capitalCountryProblem(GeoAtlas.world.region(id) ?? GeoAtlas.world.askable[0]) }
     ) { level in
         let pool = countryPool(level)
-        let target = pool.isEmpty ? GeoAtlas.world.askable.randomElement()!
+        let target = pool.isEmpty ? GeoAtlas.world.askable.drillRandomElement()!
             : pool[draw("capital-country-L\(level)") { Array(0..<pool.count) }]
         return capitalCountryProblem(target)
     }
@@ -805,7 +807,7 @@ enum DrillCatalog {
         problemForItem: { id, _ in capitalStateProblem(GeoAtlas.usStates.region(id) ?? GeoAtlas.usStates.askable[0]) }
     ) { level in
         let pool = statePool(level)
-        let target = pool.isEmpty ? GeoAtlas.usStates.askable.randomElement()!
+        let target = pool.isEmpty ? GeoAtlas.usStates.askable.drillRandomElement()!
             : pool[draw("capital-state-L\(level)") { Array(0..<pool.count) }]
         return capitalStateProblem(target)
     }
@@ -831,7 +833,7 @@ enum DrillCatalog {
         landscape: true
     ) { level in
         let pool = countryPool(level)
-        let target = pool.isEmpty ? GeoAtlas.world.askable.randomElement()!
+        let target = pool.isEmpty ? GeoAtlas.world.askable.drillRandomElement()!
             : pool[draw("locate-country-L\(level)") { Array(0..<pool.count) }]
         return locateProblem(target, kind: .world)
     }
@@ -847,7 +849,7 @@ enum DrillCatalog {
         landscape: true
     ) { level in
         let pool = statePool(level)
-        let target = pool.isEmpty ? GeoAtlas.usStates.askable.randomElement()!
+        let target = pool.isEmpty ? GeoAtlas.usStates.askable.drillRandomElement()!
             : pool[draw("locate-state-L\(level)") { Array(0..<pool.count) }]
         return locateProblem(target, kind: .usStates)
     }

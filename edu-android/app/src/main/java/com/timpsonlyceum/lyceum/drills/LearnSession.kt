@@ -1,6 +1,5 @@
 package com.timpsonlyceum.lyceum.drills
 
-import kotlin.random.Random
 
 /**
  * A never-ending Learn session — iOS `LearnSession`, ported rule for rule.
@@ -43,12 +42,12 @@ class LearnSession(
         private set
 
     init {
-        for (id in items.shuffled()) {
+        for (id in items.drillShuffled()) {
             val box = DrillStore.box(userId, slug, id)
             if (box == 0) {
                 newQueue.addLast(id)
             } else {
-                scheduled += Card(id, Random.nextInt(1, reviewGap(box) + 1), steps.size, intro = false)
+                scheduled += Card(id, DrillRandom.int(1, reviewGap(box)), steps.size, intro = false)
             }
         }
     }
@@ -98,7 +97,7 @@ class LearnSession(
             c.step += 1
             if (c.step >= steps.size) c.intro = false
         } else {
-            c.due = t + reviewGap(box) + Random.nextInt(0, 5)
+            c.due = t + reviewGap(box) + DrillRandom.int(0, 4)
         }
     }
 

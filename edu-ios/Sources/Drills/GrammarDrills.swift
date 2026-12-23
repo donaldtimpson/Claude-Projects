@@ -58,7 +58,7 @@ extension DrillCatalog {
         let correct = it.options[min(max(it.answer, 0), it.options.count - 1)]
         let opts = order == "fixed"
             ? it.options.sorted { $0.lowercased() < $1.lowercased() }
-            : it.options.shuffled()
+            : it.options.drillShuffled()
         return DrillProblem(
             prompt: it.prompt,
             input: .choice(options: opts, correctIndex: opts.firstIndex(of: correct) ?? 0),

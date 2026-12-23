@@ -1,5 +1,7 @@
 package com.timpsonlyceum.lyceum.ui.screens
 
+import com.timpsonlyceum.lyceum.drills.drillShuffled
+import com.timpsonlyceum.lyceum.drills.DrillRandom
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -77,7 +79,8 @@ fun CourseReviewScreen(
 
     fun start(isEndless: Boolean) {
         endless = isEndless
-        queue = pool.indices.shuffled()
+        DrillRandom.beginSession()
+        queue = pool.indices.drillShuffled()
         mastered = emptySet()
         answers = 0
         stumbles = 0
@@ -111,7 +114,7 @@ fun CourseReviewScreen(
         }
         if (rest.isEmpty()) {
             if (endless) {
-                rest.addAll(pool.indices.shuffled())
+                rest.addAll(pool.indices.drillShuffled())
             } else {
                 reportCleared()
                 phase = CourseReviewPhase.Cleared
@@ -216,7 +219,8 @@ fun CourseReviewScreen(
                         PrimaryButton("Review again") { start(false) }
                         SecondaryButton("Endless mode", icon = Icons.Filled.AllInclusive) {
                             endless = true
-                            queue = pool.indices.shuffled()
+                            DrillRandom.beginSession()
+                            queue = pool.indices.drillShuffled()
                             cardId++
                             phase = CourseReviewPhase.Playing
                         }

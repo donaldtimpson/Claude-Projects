@@ -139,7 +139,7 @@ fun <T> CourseChipFlow(items: List<Pair<String, T>>, onClick: (T) -> Unit) {
                     .lyceumPress(20.dp) { onClick(value) }
                     .clip(CircleShape)
                     .background(Theme.field)
-                    .border(1.dp, Theme.line, CircleShape)
+                    .border(0.5.dp, Theme.line, CircleShape)   // iOS strokes 1 then clips
                     .padding(horizontal = 12.dp, vertical = 7.dp),
             )
         }

@@ -128,7 +128,7 @@ object GrammarDrills {
         val opts = if (order == "fixed") {
             item.options.sortedBy { it.lowercase() }
         } else {
-            item.options.shuffled()
+            item.options.drillShuffled()
         }
         return DrillProblem(
             prompt = item.prompt,

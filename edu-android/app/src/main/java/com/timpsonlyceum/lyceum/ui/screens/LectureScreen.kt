@@ -317,7 +317,7 @@ private fun WatchedButton(watched: Boolean, marking: Boolean, modifier: Modifier
             .lyceumPress(50.dp, enabled = !marking, onClick = onClick)
             .clip(CircleShape)
             .background(if (watched) Theme.successFill else Theme.button)
-            .border(1.dp, if (watched) Theme.successLine else Theme.line, CircleShape)
+            .border(0.5.dp, if (watched) Theme.successLine else Theme.line, CircleShape)   // iOS strokes 1 then clips: 0.5 shows
             .padding(horizontal = 14.dp, vertical = 9.dp)
             .semantics { if (!watched) contentDescription = "Mark as watched. Counts toward attendance in your class." },
         verticalAlignment = Alignment.CenterVertically,

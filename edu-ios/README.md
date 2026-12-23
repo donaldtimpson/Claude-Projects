@@ -30,6 +30,12 @@ API_BASE_URL = http://<your-Mac-LAN-IP>:3000
 
 Use the LAN IP, not `localhost` (a device/simulator's localhost is itself).
 
+Two more debug-only launch variables (ignored in Release): `LYCEUM_COMMENTS=1` turns the
+lecture discussion on, and `LYCEUM_SEED=<n>` fixes the drill seed: every drill session
+restarts one SplitMix64 stream (`Drills/DrillRandom.swift`) that the Android debug build
+reproduces bit for bit with `--es seed <n>`, so both apps show the same problems for
+side-by-side comparison. From the command line: `SIMCTL_CHILD_LYCEUM_SEED=7 xcrun simctl launch …`.
+
 ## Layout
 
 - `project.yml` — xcodegen spec (universal iPhone/iPad, iOS 18+, SwiftData, test target).

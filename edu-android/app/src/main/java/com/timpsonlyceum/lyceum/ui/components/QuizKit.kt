@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -115,6 +116,34 @@ fun StreakPill(streak: Int) {
         Text("$streak", style = ui(15, FontWeight.Bold).copy(color = Theme.ink, fontFeatureSettings = "tnum"))
     }
 }
+
+/**
+ * Android's emoji font (Noto) draws a flag about 1.3× the size Apple's does at the same
+ * point size (34×25 dp against 26×18 pt at 30), so every flag here is set at this
+ * fraction of the size iOS uses for it, and the two read the same.
+ */
+const val FLAG_EMOJI_SCALE = 0.77f
+
+/** [text] with each flag (a regional-indicator pair) at [FLAG_EMOJI_SCALE] of the run's size. */
+fun flagsScaled(text: String): androidx.compose.ui.text.AnnotatedString =
+    androidx.compose.ui.text.buildAnnotatedString {
+        var i = 0
+        while (i < text.length) {
+            val cp = text.codePointAt(i)
+            val n = Character.charCount(cp)
+            if (cp in 0x1F1E6..0x1F1FF) {
+                var end = i + n
+                if (end < text.length && text.codePointAt(end) in 0x1F1E6..0x1F1FF) end += Character.charCount(text.codePointAt(end))
+                withStyle(androidx.compose.ui.text.SpanStyle(fontSize = androidx.compose.ui.unit.TextUnit(FLAG_EMOJI_SCALE, androidx.compose.ui.unit.TextUnitType.Em))) {
+                    append(text.substring(i, end))
+                }
+                i = end
+            } else {
+                append(text.substring(i, i + n))
+                i += n
+            }
+        }
+    }
 
 /**
  * Splits a leading flag emoji off the front of an option label.
@@ -245,7 +274,7 @@ private fun OptionRow(
             .testTag("answerOption")
             .clip(shape)
             .background(fill)
-            .border(1.5.dp, border, shape)
+            .border(0.75.dp, border, shape)   // iOS strokes 1.5 on the edge, then clips: 0.75 shows
             // Once revealed the option takes no touches at all (iOS allowsHitTesting(false)),
             // so a tap on it falls through to the card's tap-to-continue.
             .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
@@ -253,7 +282,7 @@ private fun OptionRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (flag != null) Text(flag, fontSize = 20.sp)
+        if (flag != null) Text(flag, fontSize = (20 * FLAG_EMOJI_SCALE).sp)
         Text(
             keepMathTogether(rest),
             style = serif(17, if (bold) FontWeight.SemiBold else FontWeight.Normal).copy(color = ink),
@@ -284,14 +313,14 @@ private fun OptionTile(
             .heightIn(min = if (flag == null) 92.dp else 108.dp)
             .clip(shape)
             .background(fill)
-            .border(2.dp, border, shape)
+            .border(1.dp, border, shape)   // iOS strokes 2 on the edge, then clips: 1 shows
             .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (flag != null) {
-            Text(flag, fontSize = 30.sp)
+            Text(flag, fontSize = (30 * FLAG_EMOJI_SCALE).sp)
             Spacer(Modifier.height(5.dp))
         }
         Text(
@@ -362,7 +391,7 @@ fun NumericKeypad(
                             .heightIn(min = 54.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(Theme.field)
-                            .border(1.dp, Theme.line, RoundedCornerShape(12.dp))
+                            .border(0.5.dp, Theme.line, RoundedCornerShape(12.dp))   // iOS: stroke 1, clipped to 0.5
                             .clickable(enabled = enabled) { tap(key) },
                         contentAlignment = Alignment.Center,
                     ) {

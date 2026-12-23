@@ -2,14 +2,13 @@ package com.timpsonlyceum.lyceum.drills
 
 // The geography drills: identify a highlighted region, or name its capital.
 //
-// No emoji flags, unlike iOS. iOS composes 🇩🇪 from "DE" on every device, so the
-// iOS options carry a flag before the country name. Android does not, and the
-// fallback is two boxed letters — "[D][E] Germany" — which is worse than no flag.
-// It cannot be detected reliably either: on the API 36 emulator both
-// Paint.hasGlyph and text measurement report the sequence as composed while the
-// raster still shows boxes. So the name and the highlighted map carry the
-// question here, which they already did; the flag was only ever a garnish.
-// GeoRegion.flag is kept for a platform where this becomes safe.
+// Countries carry their emoji flag (🇩🇪 from "DE") exactly where iOS shows one: before
+// the name on each answer tile and in the capital prompt; the locate screen shows it
+// beside "Find …". The flag is always drawn as its own run or span (QuizKit flagSplit /
+// flagsScaled) so the system emoji font composes it, and the app ships EmojiCompat
+// (androidx.emoji2, via Compose), which substitutes its own glyph on a device whose
+// font lacks one. States have no emoji flag (their iso is a postal code) and use the
+// bundled images instead, as on iOS.
 //
 // Difficulty is obscurity, not size of number — Easy asks about the countries
 // everyone can place, Hard reaches the whole atlas. Distractors are drawn from
@@ -43,7 +42,7 @@ object GeoDrills {
         val seen = mutableSetOf(target.id)
         val out = mutableListOf<GeoRegion>()
         val sameGroup = all.filter { it.continent == target.continent && it.id != target.id }
-        for (r in sameGroup.shuffled() + all.shuffled()) {
+        for (r in sameGroup.drillShuffled() + all.drillShuffled()) {
             if (seen.add(r.id)) out += r
             if (out.size == 3) break
         }
@@ -56,10 +55,10 @@ object GeoDrills {
         all: List<GeoRegion>,
         kind: GeoMapKind,
     ): DrillProblem {
-        fun label(r: GeoRegion) = r.name
-        // States carry a bundled flag image (their iso is a postal code, so there is
-        // no emoji flag); countries carry none here — see the note at the top.
-        val picks = (listOf(target) + distractors(target, all)).shuffled()
+        // Countries lead with their emoji flag, as on iOS; states carry a bundled flag
+        // image instead (their iso is a postal code, so there is no emoji flag).
+        fun label(r: GeoRegion) = if (kind == GeoMapKind.WORLD && r.flag.isNotEmpty()) "${r.flag} ${r.name}" else r.name
+        val picks = (listOf(target) + distractors(target, all)).drillShuffled()
         return DrillProblem(
             prompt = "",
             input = DrillInput.Choice(picks.map { label(it) }, picks.indexOfFirst { it.id == target.id }.coerceAtLeast(0)),
@@ -79,11 +78,12 @@ object GeoDrills {
         capitals: Map<String, String>,
     ): DrillProblem {
         fun cap(r: GeoRegion) = capitals[r.id] ?: r.name
-        val picks = (listOf(target) + distractors(target, all)).shuffled()
+        val picks = (listOf(target) + distractors(target, all)).drillShuffled()
         // Countries get their flag in the prompt; states have no emoji flag, so
         // the map alone identifies them.
+        val flag = if (kind == GeoMapKind.WORLD && target.flag.isNotEmpty()) " ${target.flag}" else ""
         return DrillProblem(
-            prompt = "Capital of ${target.name}?",
+            prompt = "Capital of ${target.name}$flag?",
             input = DrillInput.Choice(picks.map { cap(it) }, picks.indexOfFirst { it.id == target.id }.coerceAtLeast(0)),
             explanation = "${cap(target)} — capital of ${target.name}.",
             diagram = DrillDiagram.GeoMap(kind, target.id),
@@ -94,7 +94,7 @@ object GeoDrills {
 
     /** Draw from a shuffle bag, so a run cycles the whole pool before repeating. */
     private fun pick(pool: List<GeoRegion>, fallback: List<GeoRegion>, bagKey: String): GeoRegion? {
-        if (pool.isEmpty()) return fallback.randomOrNull()
+        if (pool.isEmpty()) return fallback.drillRandomOrNull()
         return pool[DrillEngine.draw(bagKey) { pool.indices.toList() }]
     }
 
