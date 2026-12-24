@@ -16,7 +16,7 @@ final class Celebrations: ObservableObject {
         dismissTask?.cancel()
         dismissTask = Task {
             // Capture mode (debug) keeps it up longer, so both apps' toasts can be caught together.
-            try? await Task.sleep(for: .seconds(CaptureMode.still ? 25 : 6))
+            try? await Task.sleep(for: .seconds(CaptureMode.still ? 45 : 6))
             if !Task.isCancelled { dismiss() }
         }
     }
