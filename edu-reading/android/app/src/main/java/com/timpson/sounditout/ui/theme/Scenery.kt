@@ -5,6 +5,7 @@ import android.provider.Settings
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -56,6 +57,9 @@ fun Backdrop(modifier: Modifier = Modifier, world: World = Skin.live.world) {
     // The status bar's height, so a tall phone's scene can sit where the iPhone's does.
     val density = LocalDensity.current
     val top = WindowInsets.statusBars.getTop(density) / density.density
+    // And the gesture bar's, so a ground that belongs to the bottom of the screen (the
+    // Space planet's horizon) keeps its distance from the cards' bottom edge.
+    val bottom = WindowInsets.navigationBars.getBottom(density) / density.density
     val reduceMotion = remember(context) {
         Settings.Global.getFloat(
             context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f
@@ -65,10 +69,10 @@ fun Backdrop(modifier: Modifier = Modifier, world: World = Skin.live.world) {
     // it just repaints an unchanging picture. Draw it once instead. Reduced motion
     // makes every world still, so it takes the same quiet path.
     if (reduceMotion || !LivingScene.isAnimated(world)) {
-        Canvas(modifier.fillMaxSize()) { LivingScene.draw(world, 0.0, size, this, top) }
+        Canvas(modifier.fillMaxSize()) { LivingScene.draw(world, 0.0, size, this, top, bottom) }
     } else if (SceneDebug.frozenT != null) {
         val t = SceneDebug.frozenT!!
-        Canvas(modifier.fillMaxSize()) { LivingScene.draw(world, t, size, this, top) }
+        Canvas(modifier.fillMaxSize()) { LivingScene.draw(world, t, size, this, top, bottom) }
     } else {
         val t by produceState(sceneNow()) {
             while (true) {
@@ -80,7 +84,7 @@ fun Backdrop(modifier: Modifier = Modifier, world: World = Skin.live.world) {
         }
         // `t` is read only inside the draw lambda, so ticks invalidate drawing, not
         // composition.
-        Canvas(modifier.fillMaxSize()) { LivingScene.draw(world, t, size, this, top) }
+        Canvas(modifier.fillMaxSize()) { LivingScene.draw(world, t, size, this, top, bottom) }
     }
 }
 
@@ -105,7 +109,7 @@ object LivingScene {
      *  moves. Keep this in step with `draw`. */
     fun isAnimated(w: World): Boolean = w.id != "classroom"
 
-    fun draw(w: World, t: Double, size: Size, scope: DrawScope, statusBar: Float = 0f) {
+    fun draw(w: World, t: Double, size: Size, scope: DrawScope, statusBar: Float = 0f, navBar: Float = 0f) {
         val dn = scope.density
         val W = size.width / dn.toDouble()
         val screenH = size.height / dn.toDouble()
@@ -119,6 +123,11 @@ object LivingScene {
         val oy = if (tall) statusBar - 62.0 else 0.0
         val H = if (tall) 874.0 else screenH
         floorY = screenH - oy
+        // The Space horizon sits just below the deck card's bottom edge on the iPhone
+        // (88 pt above the home indicator's safe area). The card is laid out from the
+        // bottom too, so on a taller phone the horizon keeps that distance from the
+        // bottom rather than hanging from the top, or the card would run over it.
+        horizonFromFloor = if (tall) navBar + 874.0 * 0.14 - 34.0 else null
         scope.withTransform({
             translate(0f, (oy * dn).toFloat())
             scale(dn, dn, Offset.Zero)
@@ -141,6 +150,9 @@ object LivingScene {
     /** Where the screen's bottom edge falls in scene coordinates: grounds (snow, sand,
      *  hills, sea) close their shapes here so they always reach the edge. */
     private var floorY = 0.0
+
+    /** On a tall phone, how far above the screen's bottom edge the Space horizon sits. */
+    private var horizonFromFloor: Double? = null
 
     /** SwiftUI's `.opacity(x)`: multiplies the colour's alpha (clamped, since
      *  Compose rejects out-of-range alpha). */
@@ -418,12 +430,12 @@ object LivingScene {
 
         // The planet you're standing on: a great curved horizon across the bottom,
         // rimmed with a glowing atmosphere. The scene's foreground and its anchor.
-        val horizonY = H * 0.86
+        val horizonY = horizonFromFloor?.let { floorY - it } ?: (H * 0.86)
         val pr = W * 2.6
         val pc = pt(W * 0.5, horizonY + pr)
         glow(d, W * 0.5, horizonY, W * 0.7, hex(0x6FA8FF), 0.16)
         d.drawCircle(
-            brush = vGradient(listOf(hex(0x1B2450), hex(0x090C1A)), W / 2, horizonY, H),
+            brush = vGradient(listOf(hex(0x1B2450), hex(0x090C1A)), W / 2, horizonY, horizonY + H * 0.14),
             radius = pr.toFloat(), center = pc,
         )
         d.drawCircle(hex(0x8FC0FF).op(0.55), radius = pr.toFloat(), center = pc, style = Stroke(width = 2.5f))
