@@ -242,7 +242,8 @@ fun ChromeScreen(
                     .fillMaxWidth()
                     .padding(top = statusTop)
                     .height(ChromeBarHeight)
-                    .padding(horizontal = 12.dp),
+                    // iOS's bar buttons sit 15 pt in from the edges (disc centre 34 pt).
+                    .padding(horizontal = 15.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.widthIn(min = 38.dp)) {
@@ -275,7 +276,14 @@ fun Modifier.chromeTopPadding(extra: Dp = 0.dp): Modifier = padding(top = LocalC
 
 /** A bar button's face: a dark disc with a gilt hairline and a cream glyph. */
 @Composable
-fun ChromeDisc(icon: ImageVector, label: String, onClick: () -> Unit) {
+fun ChromeDisc(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    // iOS's bars draw their 16 pt symbols at the large image scale: SF glyphs (drawn at the
+    // symbol's point size) grow to match; the older chrome glyphs already carry that size.
+    scale: Float = if (icon.name.startsWith("sf_")) 1.27f else 1f,
+) {
     Box(
         Modifier
             .size(38.dp)
@@ -288,7 +296,7 @@ fun ChromeDisc(icon: ImageVector, label: String, onClick: () -> Unit) {
     ) {
         // Material icons (24 dp) sit at 20 dp; drawn SF stand-ins (ChromeGlyphs) carry their own size.
         val size = if (icon.defaultWidth == 24.dp) androidx.compose.ui.unit.DpSize(20.dp, 20.dp)
-        else androidx.compose.ui.unit.DpSize(icon.defaultWidth, icon.defaultHeight)
+        else androidx.compose.ui.unit.DpSize(icon.defaultWidth * scale, icon.defaultHeight * scale)
         Icon(icon, contentDescription = null, tint = Leather.onLeather, modifier = Modifier.size(size))
     }
 }

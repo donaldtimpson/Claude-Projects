@@ -213,16 +213,27 @@ struct LiveBadge: View {
         }
         .padding(.horizontal, 8).padding(.vertical, 3)
         .background(Capsule().fill(Theme.dangerFill))
-        .onAppear { pulse = !LiveBadge.still }
+        .onAppear { pulse = !CaptureMode.still }
         .accessibilityLabel("Live")
     }
+}
 
-    /// DEBUG only: LYCEUM_STILL=1 holds the dot solid, so captures catch it alike (Android `--ez still true`).
+/// DEBUG only: LYCEUM_STILL=1 (Android `--ez still true`) is for side-by-side screenshots: the
+/// LIVE dot holds solid and the home indicator stays out of the frame, so every capture
+/// catches the same thing. Release builds never set it.
+enum CaptureMode {
     static var still: Bool {
         #if DEBUG
         ProcessInfo.processInfo.environment["LYCEUM_STILL"] == "1"
         #else
         false
         #endif
+    }
+}
+
+extension View {
+    /// Hides the home indicator in capture mode (see `CaptureMode`); unchanged otherwise.
+    func captureOverlays() -> some View {
+        persistentSystemOverlays(CaptureMode.still ? .hidden : .automatic)
     }
 }

@@ -92,7 +92,7 @@ struct SettingsView: View {
         }
         .background(Theme.page)
         .leatherBar("Settings")
-        .sheet(isPresented: $showDelete) { DeleteAccountSheet() }
+        .sheet(isPresented: $showDelete) { DeleteAccountSheet().captureOverlays() }
         // Signing out or deleting the account here returns to the Progress tab's
         // root, which is the sign-in form when signed out: a fresh stack, not a pop
         // racing the root's own switch from My Progress to the sign-in form.
