@@ -248,7 +248,12 @@ line, `[Sfx] win`, `[LibraryVoice] …`, `[Notice] …` — the app stops itself
 holds that exact moment for a side-by-side screenshot; `LudusFreeze.swift`, Android `LudusDebug.log`;
 on Android the line must be logged, so set `LUDUS_PACE` / `LUDUS_SFX_LOG` / `LUDUS_VOICE_LOG` too).
 Bot runs (`LUDUS_BOT`) log each HUD notice as
-`[Notice] …`.
+`[Notice] …`. With `LUDUS_PACE` both platforms also log moments on a game's own clock, to freeze on:
+`[Nudge] hand n` (the idle hint hand appears), `[FF] spawn n` (Flag Festival balloons), `[Ninja] spawn n`,
+`[Snake] step n`, `[Forge] done|fail 47°C` (the thermometer as the pot stops), `[Zoo] wrong` (the
+Menagerie's ✗ is up). Flag Festival's, Times Table Ninja's and Synonym Snake's bots act on that game
+clock (not the shell's wall-clock timer), and Vulcan's Forge steps its heat in fixed 1/60 s steps, so a
+loaded machine can't put the two platforms at different moments.
 The voice log also prints every spoken line as `[LibraryVoice] …` (game prompts and how-tos too).
 Android has the same hooks as intent extras, plus `LUDUS_FONTPROBE` / `LUDUS_TEXTLOG` (its iOS
 line-break model, `core/IosLines.kt`). `UITests/ScriptTests` drives taps and rotation for captures
