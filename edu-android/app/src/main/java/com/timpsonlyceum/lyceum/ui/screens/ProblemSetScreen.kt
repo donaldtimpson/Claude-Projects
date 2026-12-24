@@ -213,10 +213,12 @@ fun ProblemSetScreen(
                                     style = ui(15, FontWeight.SemiBold).copy(color = Theme.link),
                                     modifier = Modifier.lyceumPress(6.dp) { revealAll = !revealAll },
                                 )
+                                // A fixed measure, so the caption breaks after "for" in both
+                                // states and on every phone width (iOS sets the same 150).
                                 Text(
                                     "Worked solutions for every problem.",
                                     style = ui(13).copy(color = Theme.inkSoft),
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier.widthIn(max = 150.dp),
                                 )
                             }
                         }

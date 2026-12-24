@@ -131,10 +131,7 @@ fun DrillResultCard(ok: Boolean, detail: String?, modifier: Modifier = Modifier)
             .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Text(
-            if (ok) "Correct ✓" else "Not quite ✗",
-            style = ui(15, FontWeight.Bold).copy(color = if (ok) Theme.success else Theme.danger),
-        )
+        CorrectLabel(ok, ui(15, FontWeight.Bold), 12f)
         if (detail != null) Text(detail, style = ui(13).copy(color = Theme.ink))
     }
 }
@@ -147,8 +144,9 @@ fun GlassClose(label: String = "Close", onClick: () -> Unit) {
             .size(42.dp)
             .shadow(6.dp, CircleShape)
             .clip(CircleShape)
-            .background(Theme.card.copy(alpha = 0.8f))
-            .border(0.5.dp, Color.White.copy(alpha = 0.2f), CircleShape)
+            // iOS's ultra-thin material over the parchment: a soft grey by day, a warm
+            // charcoal by night (sampled from the simulator); its hairline edge doesn't show.
+            .background(Color(if (com.timpsonlyceum.lyceum.ui.theme.ThemeState.dark) 0xFF262020 else 0xFFECEAE5))
             .clickable(onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
@@ -223,7 +221,7 @@ fun LocateScreen(
         Column(
             Modifier
                 .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.displayCutout.union(WindowInsets.navigationBars))
+                .symmetricSafeArea()
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -275,3 +273,21 @@ fun LocateTopBar(onClose: () -> Unit, content: @Composable RowScope.() -> Unit) 
     }
 }
 
+
+/**
+ * The cutout and navigation bar insets with the larger side margin on both sides, and at
+ * least iPhone's 62 pt landscape margin: the map and its bar stay centred on the screen,
+ * the same size as on iPhone, whichever way the phone is turned.
+ */
+@Composable
+private fun Modifier.symmetricSafeArea(): Modifier {
+    val insets = WindowInsets.displayCutout.union(WindowInsets.navigationBars)
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val dir = androidx.compose.ui.platform.LocalLayoutDirection.current
+    // (A tablet, like iPad, has no landscape margin of its own.)
+    val phone = androidx.compose.ui.platform.LocalContext.current.findActivity()?.isTablet() != true
+    val side = maxOf(if (phone) 62.dp else 0.dp, with(density) { maxOf(insets.getLeft(this, dir), insets.getRight(this, dir)).toDp() })
+    val top = with(density) { insets.getTop(this).toDp() }
+    val bottom = with(density) { insets.getBottom(this).toDp() }
+    return this.padding(start = side, end = side, top = top, bottom = bottom)
+}

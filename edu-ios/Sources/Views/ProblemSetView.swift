@@ -134,7 +134,10 @@ struct ProblemSetView: View {
                     .font(.ui(15, .semibold)).foregroundStyle(Theme.link)
             }
             .buttonStyle(.plain)
+            // A fixed measure, so the caption breaks after "for" in both states and on every
+            // phone width (Android sets the same 150).
             Text("Worked solutions for every problem.").font(.ui(13)).foregroundStyle(Theme.inkSoft)
+                .frame(maxWidth: 150, alignment: .leading)
             Spacer(minLength: 0)
         }
     }

@@ -267,7 +267,10 @@ fun LectureScreen(
                                     NotesPrint.export(context, note.content, "${d.video.title} — Notes") { generatingPDF = false }
                                 }
                             }
-                            MathWebView(note.content, Modifier.lyceumCard())
+                            // Chrome sets this serif a hair narrower than WebKit, so a line iOS
+                            // breaks could still fit here; 2 px off the measure keeps the notes
+                            // breaking at the same words as on iPhone.
+                            MathWebView(note.content, Modifier.lyceumCard(), extraCss = "body{padding-right:4px}")
                         }
                     } else {
                         EmptyNote("No study notes for this lecture yet.")

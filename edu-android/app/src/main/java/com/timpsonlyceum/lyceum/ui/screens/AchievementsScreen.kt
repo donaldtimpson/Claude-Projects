@@ -171,10 +171,10 @@ private fun OmniscientCard(badge: Badge) {
                 if (badge.unlocked) "Attained · 10,000 pts" else "Unclaimed · 10,000 pts",
                 if (badge.unlocked) PillTone.Accent else PillTone.Quiet,
             )
-            Text(badge.blurb, style = serif(15).copy(color = Theme.inkSoft))
+            // A set measure (iOS's 254.5 pt), so the blurb breaks at the
+            // same words on both rather than wherever a phone's width happens to fall.
+            Text(badge.blurb, style = serif(15).copy(color = Theme.inkSoft), modifier = Modifier.widthIn(max = 254.5.dp))
         }
-        // iOS's trailing Spacer(minLength: 0) keeps the HStack's 14 pt spacing.
-        Spacer(Modifier.width(0.dp))
     }
 }
 

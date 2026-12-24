@@ -270,7 +270,7 @@ private fun Lectures(
         ) {
             com.timpsonlyceum.lyceum.ui.components.SfIcon(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.magnifyingglass, 17f, Theme.inkSoft)
             Box(Modifier.weight(1f)) {
-                if (query.isEmpty()) Text("Filter lectures", style = ui(16).copy(color = Theme.inkSoft.copy(alpha = 0.7f)))
+                if (query.isEmpty()) Text("Filter lectures", style = ui(16).copy(color = Theme.placeholder))
                 BasicTextField(
                     value = query,
                     onValueChange = onQuery,
@@ -422,7 +422,7 @@ private fun RegisterCard(signedIn: Boolean, onSignIn: () -> Unit, onRegistered: 
                         .border(0.5.dp, Theme.line, fieldShape)   // iOS strokes 1 then clips: 0.5 shows
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                 ) {
-                    if (code.isEmpty()) Text("Class code", style = ui(17, FontWeight.SemiBold).copy(color = Theme.inkSoft.copy(alpha = 0.5f)))
+                    if (code.isEmpty()) Text("Class code", style = ui(17, FontWeight.SemiBold).copy(color = Theme.placeholder))
                     BasicTextField(
                         value = code,
                         onValueChange = { code = it },

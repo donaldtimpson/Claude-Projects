@@ -9,8 +9,7 @@ struct DrillResultCard: View {
     let detail: String?
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(ok ? "Correct ✓" : "Not quite ✗")
-                .font(.ui(15, .bold))
+            CorrectLabel(ok: ok, font: .ui(15, .bold), checkSize: 12)
                 .foregroundStyle(ok ? Theme.success : Theme.danger)
             if let detail {
                 Text(detail).font(.ui(13)).foregroundStyle(Theme.ink)
@@ -22,6 +21,26 @@ struct DrillResultCard: View {
         .frame(maxWidth: 260, alignment: .leading)
         .shadow(color: .black.opacity(0.25), radius: 8, y: 2)
         .transition(.opacity)
+    }
+}
+
+// "Correct" with a drawn check mark (the ✓ character reads as a square-root sign in the
+// serif face), or "Not quite ✗". Android draws the same check.
+struct CorrectLabel: View {
+    let ok: Bool
+    let font: Font
+    let checkSize: CGFloat
+    var body: some View {
+        if ok {
+            HStack(spacing: 5) {
+                Text("Correct").font(font)
+                Image(systemName: "checkmark").font(.system(size: checkSize, weight: .bold))
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Correct")
+        } else {
+            Text("Not quite ✗").font(font)
+        }
     }
 }
 
@@ -404,8 +423,7 @@ struct DrillRunnerView: View {
 
     @ViewBuilder private func feedback(_ problem: DrillProblem) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(wasCorrect ? "Correct ✓" : "Not quite ✗")
-                .font(.serif(17, .semibold))
+            CorrectLabel(ok: wasCorrect, font: .serif(17, .semibold), checkSize: 13)
                 .foregroundStyle(wasCorrect ? Theme.success : Theme.danger)
             if let explanation = problem.explanation {
                 Text(explanation).font(.ui(15)).foregroundStyle(Theme.ink)
