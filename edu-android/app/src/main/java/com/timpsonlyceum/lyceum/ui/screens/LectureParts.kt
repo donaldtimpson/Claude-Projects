@@ -103,7 +103,7 @@ internal fun LectureProblemSetRow(ps: ProblemSetItem) {
 
 @Composable
 internal fun LectureChevron(tint: Color = Theme.inkSoft.copy(alpha = 0.6f)) {
-    com.timpsonlyceum.lyceum.ui.components.SfIcon(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 13f, tint)
+    com.timpsonlyceum.lyceum.ui.components.SfIcon(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 13f, tint, Modifier.size(20.dp).wrapContentSize())
 }
 
 /**

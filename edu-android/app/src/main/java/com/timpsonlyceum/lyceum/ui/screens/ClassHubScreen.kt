@@ -142,7 +142,7 @@ private fun HubHeader(hub: ClassHub, onCourse: () -> Unit) {
                 Text(hub.courseTitle, style = ui(14, FontWeight.Medium).copy(color = Leather.giltText))
                 Icon(
                     com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, contentDescription = null,
-                    tint = Leather.giltText, modifier = Modifier.size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 11f)),
+                    tint = Leather.giltText, modifier = Modifier.size(16.dp).wrapContentSize().size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 11f)),
                 )
             }
         }

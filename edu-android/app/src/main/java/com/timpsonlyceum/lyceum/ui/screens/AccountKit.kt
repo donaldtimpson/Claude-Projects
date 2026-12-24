@@ -88,7 +88,7 @@ internal fun AccountLinkRow(
             contentDescription = null,
             tint = Theme.inkSoft.copy(alpha = 0.6f),
             // iOS: arrow.up.right / chevron.right at 13 pt semibold.
-            modifier = Modifier.size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(if (external) com.timpsonlyceum.lyceum.ui.components.SfGlyphs.arrowUpRight else com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 13f)),
+            modifier = Modifier.size(if (external) 15.dp else 20.dp).wrapContentSize().size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(if (external) com.timpsonlyceum.lyceum.ui.components.SfGlyphs.arrowUpRight else com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 13f)),
         )
     }
 }
@@ -98,7 +98,7 @@ internal fun AccountLinkRow(
 internal fun AcctChevron(size: Dp = 18.dp) {
     Icon(
         com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, contentDescription = null,
-        tint = Theme.inkSoft.copy(alpha = 0.6f), modifier = Modifier.size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 13f)),
+        tint = Theme.inkSoft.copy(alpha = 0.6f), modifier = Modifier.size(size).wrapContentSize().size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 13f)),
     )
 }
 

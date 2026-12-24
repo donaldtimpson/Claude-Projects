@@ -226,7 +226,7 @@ private fun CategoryRow(cat: DrillCategoryRoute, userId: String, query: String =
 private fun Chevron() {
     Icon(
         com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, contentDescription = null,
-        tint = Theme.inkSoft.copy(alpha = 0.6f), modifier = Modifier.size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 13f)),
+        tint = Theme.inkSoft.copy(alpha = 0.6f), modifier = Modifier.size(20.dp).wrapContentSize().size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 13f)),
     )
 }
 

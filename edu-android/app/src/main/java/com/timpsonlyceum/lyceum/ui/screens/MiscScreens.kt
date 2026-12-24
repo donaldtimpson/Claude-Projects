@@ -288,7 +288,7 @@ private fun ScholarRow(entry: ScholarEntry, rank: Int, isMe: Boolean, onClick: (
         )
         Icon(
             com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, contentDescription = null,
-            tint = Theme.inkSoft.copy(alpha = 0.6f), modifier = Modifier.size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 12f)),
+            tint = Theme.inkSoft.copy(alpha = 0.6f), modifier = Modifier.size(18.dp).wrapContentSize().size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 12f)),
         )
     }
 }
@@ -653,7 +653,7 @@ private fun NeighbourRow(c: MapCourse, opens: Int, onClick: () -> Unit) {
             if (opens > 0) Text("opens $opens more", style = ui(13).copy(color = Theme.inkSoft))
         }
         if (c.isCurrent == true) Pill("Live", PillTone.Accent)
-        com.timpsonlyceum.lyceum.ui.components.SfIcon(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 13f, Theme.inkSoft)
+        com.timpsonlyceum.lyceum.ui.components.SfIcon(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 13f, Theme.inkSoft, Modifier.size(20.dp).wrapContentSize())
     }
 }
 
@@ -669,7 +669,7 @@ private fun Breadcrumb(trail: List<MapCourse>, focusId: String?, onFocus: (Strin
         ) {
             trail.forEachIndexed { i, c ->
                 if (i > 0) {
-                    com.timpsonlyceum.lyceum.ui.components.SfIcon(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 12f, Theme.inkSoft)
+                    com.timpsonlyceum.lyceum.ui.components.SfIcon(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 12f, Theme.inkSoft, Modifier.size(14.dp).wrapContentSize())
                 }
                 val on = c.id == focusId
                 Text(

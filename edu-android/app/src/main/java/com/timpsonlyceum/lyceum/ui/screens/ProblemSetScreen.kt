@@ -326,7 +326,7 @@ private fun HomeworkBanner(homework: ProblemSetHomework, onClick: () -> Unit) {
             Text(statusText, style = ui(14, FontWeight.SemiBold).copy(color = statusColor))
         }
         Text(if (homework.submission == null) "Turn it in" else "View", style = ui(15, FontWeight.SemiBold).copy(color = Theme.link))
-        com.timpsonlyceum.lyceum.ui.components.SfIcon(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 13f, Theme.link)
+        com.timpsonlyceum.lyceum.ui.components.SfIcon(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 13f, Theme.link, Modifier.size(18.dp).wrapContentSize())
     }
 }
 

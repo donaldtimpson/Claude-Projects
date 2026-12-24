@@ -389,7 +389,7 @@ private fun CourseRow(c: CourseProgressItem, done: Boolean, onClick: () -> Unit)
         }
         Icon(
             com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, contentDescription = null,
-            tint = Theme.inkSoft.copy(alpha = 0.6f), modifier = Modifier.size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 13f)),
+            tint = Theme.inkSoft.copy(alpha = 0.6f), modifier = Modifier.size(18.dp).wrapContentSize().size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 13f)),
         )
     }
 }
@@ -433,7 +433,7 @@ private fun ClassCard(grade: ClassGrade, onClick: () -> Unit) {
             Text("Grade, homework & quizzes", style = ui(14, FontWeight.SemiBold).copy(color = Theme.link))
             Icon(
                 com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, contentDescription = null,
-                tint = Theme.link, modifier = Modifier.size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 12f)),
+                tint = Theme.link, modifier = Modifier.size(16.dp).wrapContentSize().size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 12f)),
             )
         }
     }

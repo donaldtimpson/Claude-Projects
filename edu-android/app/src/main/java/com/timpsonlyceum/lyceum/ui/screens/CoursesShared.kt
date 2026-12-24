@@ -97,7 +97,7 @@ fun CourseLinkRow(
             tint = Theme.inkSoft.copy(alpha = 0.6f),
             // iOS: 12 pt for its Spacer's spacing plus the glyph (a 20 dp chevron box
             // covers both; the ↗ is ~10.5 pt, so it gets the rest as leading room).
-            modifier = Modifier.size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(if (external) com.timpsonlyceum.lyceum.ui.components.SfGlyphs.arrowUpRight else com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 13f)),
+            modifier = (if (external) Modifier.padding(start = 6.5.dp).size(16.dp) else Modifier.size(20.dp)).wrapContentSize().size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(if (external) com.timpsonlyceum.lyceum.ui.components.SfGlyphs.arrowUpRight else com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 13f)),
         )
     }
 }

@@ -119,7 +119,7 @@ private fun RowChevron() {
         SfGlyphs.chevronRight,
         contentDescription = null,
         tint = Theme.inkSoft.copy(alpha = 0.6f),
-        modifier = Modifier.size(SfGlyphs.sized(SfGlyphs.chevronRight, 13f)),
+        modifier = Modifier.size(20.dp).wrapContentSize().size(SfGlyphs.sized(SfGlyphs.chevronRight, 13f)),
     )
 }
 
