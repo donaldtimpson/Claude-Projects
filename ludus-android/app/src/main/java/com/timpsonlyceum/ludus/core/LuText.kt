@@ -422,6 +422,9 @@ internal fun dashBreak(text: String, r: TextLayoutResult, fits: (String) -> Bool
         val m = dashLead.find(text.substring(start)) ?: continue
         val head = m.groupValues[1]
         if (text[start - 1] == '\n') continue
+        // A dash glued to its word with a no-break space (the premises, "…really eats — then…") never
+        // starts a line on iOS: the word and dash move down together, or the text shrinks.
+        if (text.getOrNull(start + head.length) == ' ') continue
         val prev = text.substring(r.getLineStart(i - 1), start).trimEnd(' ', '​')
         if (prev.isEmpty() || !fits("$prev $head")) continue
         return text.substring(0, start) + head + "\n" + text.substring(start + head.length + 1)
