@@ -588,7 +588,9 @@ struct EMCam {
     }
 
     static func fit(_ r: CGRect, fill: Bool, _ size: CGSize) -> EMCam {
-        let sw = size.width / max(r.width, 1), sh = size.height / max(r.height, 1)
+        // The fit reads the box as at most 1.25× as tall as wide, so a taller box (a phone with
+        // shorter system bars) shows a little more sea above and below, not a bigger map.
+        let sw = size.width / max(r.width, 1), sh = min(size.height, size.width * 1.25) / max(r.height, 1)
         // Fit, but a wide view may lose a sliver at the sides (the map pans sideways) — never top or bottom.
         var s = fill ? max(sw, sh) : (sw < sh ? min(sh, sw * 1.12) : sh)
         s = min(s, 9)
@@ -634,6 +636,9 @@ struct MenagerieView: View {
                                 Color.clear.onAppear { mapFrame = g.frame(in: .named("em")) }
                                     .onChange(of: g.frame(in: .named("em"))) { mapFrame = $0 }
                             })
+                            // At most 1.25× as tall as wide (as on Android); spare height stays below it.
+                            .frame(maxHeight: (root.size.width - 20) * 1.25)
+                            .frame(maxHeight: .infinity, alignment: .top)
                         wagon.frame(height: m.round.tray.count > 1 ? 138 : 124)
                     }
                     .padding(.horizontal, 10).padding(.bottom, 4)

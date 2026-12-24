@@ -675,7 +675,9 @@ private data class EMCam(val center: Offset, val scale: Float, val size: Size) {
     companion object {
         fun fit(r: Rect, fill: Boolean, size: Size): EMCam {
             val sw = size.width / max(r.width, 1f)
-            val sh = size.height / max(r.height, 1f)
+            // The fit reads the box as at most 1.25× as tall as wide, so a taller box (a phone with
+            // shorter system bars) shows a little more sea above and below, not a bigger map.
+            val sh = min(size.height, size.width * 1.25f) / max(r.height, 1f)
             // Fit, but a wide view may lose a sliver at the sides (the map pans sideways) — never top or bottom.
             var s = if (fill) max(sw, sh) else (if (sw < sh) min(sh, sw * 1.12f) else sh)
             s = min(s, 9f)
@@ -780,7 +782,10 @@ fun MenagerieView(onClose: () -> Unit) {
             Column(Modifier.fillMaxSize().padding(start = 10.dp, end = 10.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 HUDSpace(56f)
                 EMCard(m)
-                EMMapArea(m, v, { hover }, Modifier.fillMaxWidth().weight(1f).onGloballyPositioned { v.mapFrame = it.boundsInWindow() })
+                // The map box is at most 1.25× as tall as wide (as on iOS); spare height stays below it.
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+                    EMMapArea(m, v, { hover }, Modifier.fillMaxWidth().height(minOf(maxHeight, maxWidth * 1.25f)).onGloballyPositioned { v.mapFrame = it.boundsInWindow() })
+                }
                 EMWagonView(m, drag, Modifier.fillMaxWidth().height((if (m.round.tray.size > 1) 138 else 124).dp))
             }
             dragging?.let { EMDragToken(it, dragPoint) }
