@@ -44,6 +44,7 @@ enum LibraryVoice {
         #if DEBUG
         // LUDUS_VOICE_LOG=1: every spoken line (game prompts and the how-to too), as Android logs it.
         if ProcessInfo.processInfo.environment["LUDUS_VOICE_LOG"] != nil { NSLog("[LibraryVoice] %@", text) }
+        LudusFreeze.see("[LibraryVoice] \(text)")
         #endif
         // The Tabularium's sound switch silences speech too (and `LUDUS_MUTE`, via `Sfx.muted`).
         guard !Sfx.muted, !text.isEmpty else {

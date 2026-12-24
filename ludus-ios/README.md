@@ -242,7 +242,12 @@ effects last n× longer, for screenshots) · `LUDUS_STALL=id,id,id` (the album s
 `LUDUS_PLAYS=n` (with `LUDUS_GAME`: started n times — 2+ skips the spoken how-to) ·
 `LUDUS_STREAK=n` (the last run's best streak reads as n: the "Beat ×n" dare on every 3-2-1) ·
 `LUDUS_COUNT_HOLD=n` (a game's or the duel's 3-2-1 stops on n) ·
-`LUDUS_SEED=n` (every game's content picks — rounds, words, prices, tunes, puzzles, answer order — and every `tier` / `chance` follow a fixed SplitMix64 sequence, `LudusDice` in `LudusDice.swift`, the same on Android, so both platforms deal the same round; not seeded: the bots' moves, particles, and the timer-driven spawns of Times Table Ninja's fruit and Flag Frenzy's balloons; self-checks run inside `LudusDice.quietly` so they never use the sequence up) · `LUDUS_DICE_LOG=1` (with the seed: every draw numbered on the console, to find where the two platforms part). `LUDUS_GLYPHPROBE=1` (both: the text symbols — arrows, ✗ ✓, ♭ ♯ ♪ ♫ — big, to compare the two platforms' glyphs; Android sets them in its bundled `ludus_symbols.ttf`). Bot runs (`LUDUS_BOT`) log each HUD notice as
+`LUDUS_SEED=n` (every game's content picks — rounds, words, prices, tunes, puzzles, answer order — and every `tier` / `chance` follow a fixed SplitMix64 sequence, `LudusDice` in `LudusDice.swift`, the same on Android, so both platforms deal the same round; not seeded: the bots' moves, particles, and the timer-driven spawns of Times Table Ninja's fruit and Flag Frenzy's balloons; self-checks run inside `LudusDice.quietly` so they never use the sequence up) · `LUDUS_DICE_LOG=1` (with the seed: every draw numbered on the console, to find where the two platforms part). `LUDUS_GLYPHPROBE=1` (both: the text symbols — arrows, ✗ ✓, ♭ ♯ ♪ ♫ — big, to compare the two platforms' glyphs; Android sets them in its bundled `ludus_symbols.ttf`). `LUDUS_FREEZE=<text>` (+`LUDUS_FREEZE_N=n`,
+`LUDUS_FREEZE_AFTER=s`; both: s seconds after the n-th debug console line containing <text> — a PACE
+line, `[Sfx] win`, `[LibraryVoice] …`, `[Notice] …` — the app stops itself with SIGSTOP so the screen
+holds that exact moment for a side-by-side screenshot; `LudusFreeze.swift`, Android `LudusDebug.log`;
+on Android the line must be logged, so set `LUDUS_PACE` / `LUDUS_SFX_LOG` / `LUDUS_VOICE_LOG` too).
+Bot runs (`LUDUS_BOT`) log each HUD notice as
 `[Notice] …`.
 The voice log also prints every spoken line as `[LibraryVoice] …` (game prompts and how-tos too).
 Android has the same hooks as intent extras, plus `LUDUS_FONTPROBE` / `LUDUS_TEXTLOG` (its iOS

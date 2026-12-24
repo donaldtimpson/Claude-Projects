@@ -271,6 +271,7 @@ class ArcadeModel: ObservableObject {
         Haptics.prime()
         #if DEBUG
         if Self.paceLog { NSLog("PACE begin %@ t=%.3f lv=%d", key, Date().timeIntervalSince1970, lv) }
+        LudusFreeze.see("PACE begin \(key)")
         #endif
         onBegin()
     }
@@ -399,6 +400,7 @@ class ArcadeModel: ObservableObject {
         sinceHeart = hearts < maxHearts ? sinceHeart + 1 : 0   // counts only while a heart is missing
         #if DEBUG
         if Self.paceLog { NSLog("PACE hit %@ t=%.3f lv=%d prog=%d den=%d", key, Date().timeIntervalSince1970, level, progress, den) }
+        LudusFreeze.see("PACE hit \(key)")
         #endif
         if progress >= perLevel(level) {
             let share = payout(.rightAnswer)          // the level's last share, at the level it finishes
@@ -406,6 +408,7 @@ class ArcadeModel: ObservableObject {
             pay(share + payout(.levelUp))
             #if DEBUG
             if Self.paceLog { NSLog("PACE up %@ t=%.3f lv=%d den=%d", key, Date().timeIntervalSince1970, level, den) }
+            LudusFreeze.see("PACE up \(key)")
             #endif
             heartBack = hearts < maxHearts
             hearts = min(maxHearts, hearts + 1)
@@ -443,6 +446,7 @@ class ArcadeModel: ObservableObject {
         lastMiss += 1
         #if DEBUG
         if Self.paceLog { NSLog("PACE miss %@ t=%.3f lv=%d", key, Date().timeIntervalSince1970, level) }
+        LudusFreeze.see("PACE miss \(key)")
         #endif
         ease = min(1.2, ease + 0.4)
         Sfx.play(.wrong)
@@ -519,6 +523,7 @@ class ArcadeModel: ObservableObject {
         phase = .over
         #if DEBUG
         if Self.paceLog { NSLog("PACE over %@ t=%.3f lv=%d den=%d", key, Date().timeIntervalSince1970, level, den) }
+        LudusFreeze.see("PACE over \(key)")
         #endif
         if Self.live === self { Self.live = nil }
         // (A laurel won mid-run already had its fanfare.)
@@ -1010,6 +1015,7 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
         // Bot runs log each HUD notice as it comes up ("[Notice] Now hearts count!", as on Android),
         // so the order can be checked and a capture can wait for the right one.
         if ProcessInfo.processInfo.environment["LUDUS_BOT"] != nil { print("[Notice] \(n.text)"); fflush(stdout) }
+        LudusFreeze.see("[Notice] \(n.text)")
         #endif
         withAnimation(LudusMotion.anim(.spring(response: 0.35, dampingFraction: 0.7))) { notice = n }   // Reduce Motion: a plain fade
         DispatchQueue.main.asyncAfter(deadline: .now() + n.duration * ArcadeFX.hold) {

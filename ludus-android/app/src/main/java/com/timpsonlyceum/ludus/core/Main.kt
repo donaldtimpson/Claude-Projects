@@ -108,5 +108,28 @@ object LudusDebug {
     /** `NSLog` — logcat tag "Ludus" (`adb logcat -s Ludus`). */
     fun log(msg: String) {
         Log.i("Ludus", msg)
+        freezeSee(msg)
+    }
+
+    private var freezeSeen = 0
+
+    /**
+     * DEBUG `LUDUS_FREEZE=<text>` (+ `LUDUS_FREEZE_N=n`, default 1, and `LUDUS_FREEZE_AFTER=s`,
+     * default 0): `s` seconds after the n-th debug log line containing <text> (a PACE line,
+     * `[Sfx] win`, `[LibraryVoice] …`, `[Notice] …`) the app stops itself (SIGSTOP), so the screen
+     * holds that exact moment for a screenshot — the same hook as iOS's `LudusFreeze`.
+     */
+    private fun freezeSee(msg: String) {
+        if (!BuildConfig.DEBUG) return
+        val text = extras["LUDUS_FREEZE"] ?: return
+        if (text.isEmpty() || msg.startsWith("debug hooks") || msg.startsWith("[Freeze]") || !msg.contains(text)) return
+        freezeSeen += 1
+        if (freezeSeen != (int("LUDUS_FREEZE_N") ?: 1)) return
+        val after = double("LUDUS_FREEZE_AFTER") ?: 0.0
+        Log.i("Ludus", "[Freeze] %.2fs after: %s".format(after, msg))
+        Main.after(after) {
+            Log.i("Ludus", "[Freeze] now")
+            android.os.Process.sendSignal(android.os.Process.myPid(), 19)   // SIGSTOP
+        }
     }
 }

@@ -96,6 +96,7 @@ enum Sfx {
     static func play(_ kind: SfxKind, volume: Float = 1) {
         #if DEBUG
         if logging { NSLog("[Sfx] %@ (%@)", "\(kind)", "\(timbre)") }
+        LudusFreeze.see("[Sfx] \(kind) (\(timbre))")
         #endif
         guard !muted else { return }
         let key: CacheKey
