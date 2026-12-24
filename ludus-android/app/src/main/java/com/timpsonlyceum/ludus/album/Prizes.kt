@@ -544,6 +544,14 @@ object GrownUpPIN {
         version++
     }
     fun clearMisses() { for (k in listOf(missesKey, lockedUntilKey, lockoutsKey)) d.remove(k); version++ }
+
+    /** DEBUG `LUDUS_PIN=1234`: the grown-up PIN is already set. `LUDUS_PIN_RESET=1`: "Reset prizes
+     *  PIN" was just turned on, so this launch clears the PIN and shows the reset notice (captures). */
+    fun debugSeed() {
+        if (!LudusDebug.isDebug) return
+        LudusDebug.env("LUDUS_PIN")?.takeIf { it.isNotEmpty() }?.let { set(it) }
+        if (LudusDebug.has("LUDUS_PIN_RESET")) d.set(resetKey, true)
+    }
 }
 
 /** "The prizes PIN was reset on …" — on the prize board until a grown-up has seen it in grown-up mode. */
@@ -595,7 +603,10 @@ private fun GrownUpSheet(onDismiss: () -> Unit, content: @Composable (dismiss: (
             val screenH = constraints.maxHeight.toFloat()
             Box(
                 (if (form) Modifier.align(Alignment.Center).size(minOf(580.dp / k, maxWidth - 20.dp), minOf(660.dp / k, maxHeight - 40.dp))
-                else Modifier.fillMaxSize().padding(top = maxOf(top, 24.dp) + 10.dp))
+                // iOS's phone sheet starts 6 pt above the safe-area top, so it covers the screen's
+                // header (which sits just below that top); the same rule here, or the album header
+                // peeks out above the sheet once the status bar is hidden.
+                else Modifier.fillMaxSize().padding(top = maxOf(top - 6.dp, 6.dp)))
                     .graphicsLayer { translationY = (1 - up.value) * (if (form) screenH else size.height) }
                     .clip(if (form) RoundedCornerShape(26.dp) else RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp))
                     .background(Fr.parchment)

@@ -226,7 +226,7 @@ The shell is built for a 7-year-old who can barely read:
 `LUDUS_RECALL=<card id>` (+`LUDUS_RECALL_POLISH=1`, `LUDUS_RECALL_GIFT=1`, `LUDUS_RECALL_ASK=1` past
 the reveal, `LUDUS_RECALL_ANSWER=right|wrong`, `LUDUS_CHOICES=n`) open a card's reveal/question ·
 `LUDUS_GIFT=<game id>` (with `LUDUS_ALBUM`) leaves that game's laurel gift due · `LUDUS_MIGRATE_DEMO=1`
-(an old villa save, migrated at launch: shows the welcome card) · `LUDUS_PRIZES_DEMO=1` ·
+(an old villa save, migrated at launch: shows the welcome card) · `LUDUS_PRIZES_DEMO=1` · `LUDUS_GROWNUP=confirm|pin|manage` (grown-up mode at that step) · `LUDUS_PIN=1234` (the grown-up PIN already set) · `LUDUS_PIN_RESET=1` ("Reset prizes PIN" just turned on: this launch clears the PIN and shows the reset notice) · `LUDUS_TARNISH_ONLY=id,id` (with `LUDUS_ALBUM`: only these cards stay dull, a small polishing round) ·
 `LUDUS_MUTE=1` · `LUDUS_PACE=1` (every begin / right answer / level-up / game over on the console
 with a timestamp and the purse — seconds per level, coins per minute) · `LUDUS_SELFCHECK=1` (per-game content checks + the Album's cards, stall, tarnish,
 pay and migration: "ALBUM SELFCHECK … PASS") · `LUDUS_TOUR` (map tour) ·
