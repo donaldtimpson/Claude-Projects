@@ -317,8 +317,9 @@ fun ListeningPill(level: Double, active: Boolean, accent: Color, modifier: Modif
  */
 @Composable
 fun ReadItCelebration(accent: Color, modifier: Modifier = Modifier) {
-    val go = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { go.animateTo(1f, tween(900, easing = SwiftEaseOut)) }
+    val frozen = CelebrationDebug.frozenG
+    val go = remember { Animatable(frozen ?: 0f) }
+    LaunchedEffect(Unit) { if (frozen == null) go.animateTo(1f, tween(900, easing = SwiftEaseOut)) }
     val palette = listOf(Theme.vowel, Theme.go, Theme.heart, accent)
     val density = LocalDensity.current
     Canvas(modifier.size(200.dp)) {
@@ -368,6 +369,12 @@ fun ReadItCelebration(accent: Color, modifier: Modifier = Modifier) {
             }
         }
     }
+}
+
+/** DEBUG `--es bursttime <g>` (iOS `-bursttime g`): the burst holds still at that point
+ *  of its run (0–1, after easing), so both apps can be photographed at the same moment. */
+object CelebrationDebug {
+    @Volatile var frozenG: Float? = null
 }
 
 /** The grown-up's "they read it" — a press-and-hold on a reading card when the
