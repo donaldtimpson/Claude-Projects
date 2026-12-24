@@ -54,7 +54,7 @@ object Awards {
         Award("spell-ten", "Ten Words Built", "Ten words spelled", "🔠", 0x4E8FBF),
         Award("first-rhyme", "First Rhyme", "You found a rhyme", "🎵", 0x7A5EA8),
         Award("rhyme-ten", "Rhyme Time", "Ten rhymes found", "🎶", 0xD9646E),
-        Award("first-match", "First Match", "You matched a pair", "🃏", 0x3E8FA8),
+        Award("first-match", "First Match", "You found every pair", "🃏", 0x3E8FA8),
         Award("match-five", "Memory Master", "Five boards cleared", "🧠", 0x6FA368),
     )
 

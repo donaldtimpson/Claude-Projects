@@ -78,7 +78,7 @@ enum Awards {
               face: "🎵", tint: 0x7A5EA8),
         Award(id: "rhyme-ten", name: "Rhyme Time", blurb: "Ten rhymes found",
               face: "🎶", tint: 0xD9646E),
-        Award(id: "first-match", name: "First Match", blurb: "You matched a pair",
+        Award(id: "first-match", name: "First Match", blurb: "You found every pair",
               face: "🃏", tint: 0x3E8FA8),
         Award(id: "match-five", name: "Memory Master", blurb: "Five boards cleared",
               face: "🧠", tint: 0x6FA368),

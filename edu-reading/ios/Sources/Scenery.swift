@@ -25,6 +25,17 @@ struct Backdrop: View {
     var world: World = Skin.live.world
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// DEBUG `-scenetime t`: every place's scene holds still at moment `t` on the
+    /// scene clock, so both apps can be photographed with the fish, planets and
+    /// blossom in the same place.
+    static let frozenT: Double? = {
+        #if DEBUG
+        let a = ProcessInfo.processInfo.arguments
+        if let i = a.firstIndex(of: "-scenetime"), i + 1 < a.count { return Double(a[i + 1]) }
+        #endif
+        return nil
+    }()
+
     var body: some View {
         Group {
             // A still world — classroom — has nothing to animate, so driving a 30fps
@@ -33,6 +44,8 @@ struct Backdrop: View {
             // every world still, so it takes the same quiet path.
             if reduceMotion || !LivingScene.isAnimated(world) {
                 Canvas { ctx, size in LivingScene.draw(world, 0, size, &ctx) }
+            } else if let t = Self.frozenT {
+                Canvas { ctx, size in LivingScene.draw(world, t, size, &ctx) }
             } else {
                 TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { tl in
                     let t = tl.date.timeIntervalSinceReferenceDate

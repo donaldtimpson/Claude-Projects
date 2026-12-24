@@ -44,6 +44,8 @@ class MainActivity : ComponentActivity() {
         // `-soundhold n`: a sounding-out stops on its n-th sound, so both can be photographed lit.
         // `-drawtime t`: living pictures hold still at that moment, for photographs.
         if (debug) com.timpson.sounditout.draw.DrawArtDebug.frozenT = intent.getStringExtra("drawtime")?.toDoubleOrNull()
+        // `-scenetime t`: every place's scene holds still at that moment, for photographs.
+        if (debug) com.timpson.sounditout.ui.theme.SceneDebug.frozenT = intent.getStringExtra("scenetime")?.toDoubleOrNull()
         if (debug) intent.getIntExtra("soundhold", -1).takeIf { it >= 0 }?.let { com.timpson.sounditout.core.Voice.soundHold = it }
 
         // RootView.onAppear. Also after process death: Android then restores the

@@ -160,6 +160,9 @@ struct NumbersView: View {
             // them a margin, so the corner buttons never sit on the first row's counters.
             // (Listening already moves them down, under its pill.)
             let roomy = n > 20 && !settings.listenForVoice
+            // The side margin stays whether or not listening is on, so the hundred-square
+            // keeps its size and only moves down under the pill.
+            let narrow = n > 20
             AdaptiveCard {
                 ZStack {
                     Skin.live.card
@@ -168,7 +171,7 @@ struct NumbersView: View {
                         // leads and the numeral supports it.
                         VStack(spacing: geo.size.height * 0.05) {
                             Grouped(n: n, token: tokens[n % tokens.count],
-                                    size: CGSize(width: geo.size.width * (roomy ? 0.88 : 1), height: geo.size.height * 0.62))
+                                    size: CGSize(width: geo.size.width * (narrow ? 0.88 : 1), height: geo.size.height * 0.62))
                                 .frame(height: geo.size.height * 0.62)
                             Text("\(n)")
                                 .font(.andika(min(geo.size.height * 0.26, 84), bold: true))
