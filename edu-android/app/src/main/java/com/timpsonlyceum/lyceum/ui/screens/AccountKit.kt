@@ -178,9 +178,12 @@ internal fun LyceumSheet(
         containerColor = Theme.page,
         scrimColor = com.timpsonlyceum.lyceum.ui.theme.sheetScrim,
         dragHandle = null,
-        shape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp),
+        // iOS 26's large sheet: 38 pt corners, its top 62 pt down the screen, and it stays there
+        // when the keyboard comes up (the keyboard covers its lower part).
+        shape = RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp),
+        contentWindowInsets = { androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0) },
     ) {
-        Column(Modifier.fillMaxWidth().fillMaxHeight(0.94f)) {
+        Column(Modifier.fillMaxWidth().height(largeSheetHeight()).imePadding()) {
             Row(
                 Modifier.fillMaxWidth().leather().height(56.dp).padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -280,3 +283,15 @@ internal object AccountCache {
 }
 
 
+
+/** iOS 26's large sheet height: the whole window (which the keyboard doesn't change) less 62 dp at the top. */
+@Composable
+internal fun largeSheetHeight(): androidx.compose.ui.unit.Dp {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val windowPx = androidx.compose.runtime.remember(context) {
+        if (android.os.Build.VERSION.SDK_INT >= 30)
+            context.getSystemService(android.view.WindowManager::class.java).currentWindowMetrics.bounds.height()
+        else context.resources.displayMetrics.heightPixels
+    }
+    return with(androidx.compose.ui.platform.LocalDensity.current) { windowPx.toDp() } - 62.dp
+}

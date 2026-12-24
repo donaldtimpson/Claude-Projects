@@ -205,7 +205,8 @@ fun LoadFailed(
     ) {
         Icon(SfGlyphs.wifiSlash, contentDescription = null, tint = Theme.inkSoft)
         Spacer(Modifier.height(12.dp))
-        Text(title, style = serif(20, FontWeight.SemiBold).copy(textAlign = TextAlign.Center))
+        // iOS's ContentUnavailableView sets its label bold over the semibold we ask for.
+        Text(title, style = serif(20, FontWeight.Bold).copy(textAlign = TextAlign.Center))
         Spacer(Modifier.height(6.dp))
         Text(message, style = serif(16).copy(color = Theme.inkSoft, textAlign = TextAlign.Center))
         if (onRetry != null) {
