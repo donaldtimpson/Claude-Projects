@@ -56,7 +56,8 @@ fun CelebrationToast() {
             val shape = RoundedCornerShape(14.dp)
             Column(
                 Modifier
-                    .padding(horizontal = 16.dp)
+                    // 14 dp, a little inside iOS's 16, so it fully covers the bar's 15 dp-inset buttons and their rims.
+                    .padding(horizontal = 14.dp)
                     .fillMaxWidth()
                     .shadow(16.dp, shape, ambientColor = Color(0x40000000), spotColor = Color(0x40000000))
                     .clip(shape)
