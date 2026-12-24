@@ -52,10 +52,13 @@ fun ProfileSelfTestView() {
         verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // .font(.headline) = 17 pt semibold; .font(.caption) = 12 pt
+        // .font(.headline) = 17 pt semibold; .font(.caption) = 12 pt — in the system sans at its real size
+        // (sysFont is sized for emoji: 0.86×, which set these words a size small).
+        fun sys(size: Float, w: FontWeight) = androidx.compose.ui.text.TextStyle(fontSize = androidx.compose.ui.unit.TextUnit(size, androidx.compose.ui.unit.TextUnitType.Sp),
+            fontWeight = w, lineHeight = androidx.compose.ui.unit.TextUnit(size * 1.2f, androidx.compose.ui.unit.TextUnitType.Sp))
         LuText(if (fails.isEmpty()) "PROFILE SELFTEST PASS" else "PROFILE SELFTEST FAIL",
-            sysFont(17f, FontWeight.SemiBold), Color.White, Modifier.testTag("selftest-verdict"))
-        for (f in fails) LuText(f, sysFont(12f), Color.White, align = TextAlign.Center)
+            sys(17f, FontWeight.SemiBold), Color.White, Modifier.testTag("selftest-verdict"))
+        for (f in fails) LuText(f, sys(12f, FontWeight.Normal), Color.White, align = TextAlign.Center)
     }
 }
 

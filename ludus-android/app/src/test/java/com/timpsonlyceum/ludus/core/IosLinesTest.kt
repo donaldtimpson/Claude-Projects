@@ -12,6 +12,13 @@ class IosLinesTest {
         assertEquals(listOf("Tap the drum on", "every beat"), IosLines.lines("Tap the drum on every beat", 16f, mono))
     }
 
+    @Test fun aLineExactlyAsWideAsTheBoxFitsAndAHairOverWraps() {
+        // Eureka's crown question: iOS's "tells it): is the king's crown" is 300.0009 pt in a 300-pt box, and wraps.
+        val hair: (String) -> Float? = { s -> mono(s)?.let { if (s.endsWith("cc")) it + 0.001f else it } }
+        assertEquals(listOf("aa bb"), IosLines.lines("aa bb", 5f, mono))
+        assertEquals(listOf("aa", "cc"), IosLines.lines("aa cc", 5f, hair))
+    }
+
     @Test fun fitsOnOneLine() {
         assertEquals(listOf("Watch who gets on and off"), IosLines.lines("Watch who gets on and off", 25f, mono))
     }

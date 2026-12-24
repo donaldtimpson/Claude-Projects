@@ -662,7 +662,17 @@ private fun DuelLeaveCard(onStay: () -> Unit, onLeave: () -> Unit) {
         contentAlignment = Alignment.Center) {
         Column(Modifier
             .widthIn(max = 400.dp).fillMaxWidth()   // iOS: .padding(24).frame(maxWidth: 400) — no outer margin
-            .luGlass(24.dp)
+            // iOS's luGlass here is a blurring material over the busy arena: the chips and their
+            // words behind it melt into a dark wash. luGlass's tint (no blur) left them readable
+            // through the card, so this card takes the wash's own colour, measured off iOS (≈ #2E2A26),
+            // nearly opaque, with luGlass's rim.
+            .drawBehind {
+                val r = CornerRadius(24.dp.toPx())
+                drawRoundRect(Color(0xFF2E2A26).opacity(0.98f), cornerRadius = r)
+                val w = 1.dp.toPx()
+                drawRoundRect(Color.White.opacity(0.22f), topLeft = Offset(w / 2, w / 2), size = Size(size.width - w, size.height - w),
+                    cornerRadius = CornerRadius(max(0f, r.x - w / 2)), style = Stroke(w))
+            }
             .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
             LuText("Leave the duel?", luSerif(30f, FontWeight.Black), colorHex(Lu.ink))
