@@ -283,6 +283,25 @@ val IosLines = LineHeightStyle(alignment = LineHeightStyle.Alignment.Proportiona
 object DynType {
     var scale: Float = 1f
 
+    /**
+     * The window's density, for its font-scale converter: since Android 14 a font scale is
+     * applied less to large text than to small (non-linear), so a size is set by asking the
+     * converter which sp gives the wanted dp, not by dividing by [scale].
+     */
+    var density: androidx.compose.ui.unit.Density? = null
+
+    /** The sp that Android draws at [dp] dp, whatever its (possibly non-linear) font scaling. */
+    fun spFor(dp: Float): androidx.compose.ui.unit.TextUnit {
+        val d = density
+        return if (d == null || scale <= 1.001f) dp.sp else with(d) { dp.dp.toSp() }
+    }
+
+    /** The dp Android draws an sp size at. */
+    fun dpOf(sp: androidx.compose.ui.unit.TextUnit): Float {
+        val d = density
+        return if (d == null || scale <= 1.001f || !sp.isSp) sp.value else with(d) { sp.toDp().value }
+    }
+
     // (Android font scale, iOS growth) at Large, Extra Large, XXL, XXXL.
     val BODY = listOf(1f to 1f, 1.15f to 19f / 17f, 1.3f to 21f / 17f, 1.5f to 23f / 17f)
     val SUBHEADLINE = listOf(1f to 1f, 1.15f to 17f / 15f, 1.3f to 19f / 15f, 1.5f to 21f / 15f)
@@ -305,21 +324,21 @@ object DynType {
 /** Reading text and titles — iOS `.serif(_:_:)` (Dynamic Type relative to body). */
 fun serif(size: Number, weight: FontWeight = FontWeight.Normal) =
     iosPointSize(size.toFloat()).let { pt ->
-        val k = DynType.correction(DynType.BODY)
-        TextStyle(fontFamily = serifFamily(pt), fontSize = (pt * k).sp, fontWeight = weight, color = Theme.ink, textMotion = TextMotion.Animated, lineHeight = (pt * k * SERIF_LINE).sp, lineHeightStyle = IosLines)
+        val g = DynType.growth(DynType.BODY)
+        TextStyle(fontFamily = serifFamily(pt), fontSize = DynType.spFor(pt * g), fontWeight = weight, color = Theme.ink, textMotion = TextMotion.Animated, lineHeight = DynType.spFor(pt * g * SERIF_LINE), lineHeightStyle = IosLines)
     }
 
 /** Labels, metadata, buttons, chips, numbers — iOS `.ui(_:_:)` (relative to subheadline). */
 fun ui(size: Number, weight: FontWeight = FontWeight.Normal) =
     iosPointSize(size.toFloat()).let { pt ->
-        val k = DynType.correction(DynType.SUBHEADLINE)
-        TextStyle(fontFamily = interFamily(pt), fontSize = (pt * k).sp, fontWeight = weight, color = Theme.ink, textMotion = TextMotion.Animated, lineHeight = (pt * k * UI_LINE).sp, lineHeightStyle = IosLines)
+        val g = DynType.growth(DynType.SUBHEADLINE)
+        TextStyle(fontFamily = interFamily(pt), fontSize = DynType.spFor(pt * g), fontWeight = weight, color = Theme.ink, textMotion = TextMotion.Animated, lineHeight = DynType.spFor(pt * g * UI_LINE), lineHeightStyle = IosLines)
     }
 
 /** Section titles and the wordmark only — iOS `.display(_:)` (always bold). */
 fun display(size: Number) =
     // Relative to headline on iOS, which grows like body.
-    TextStyle(fontFamily = Cinzel, fontSize = (size.toFloat() * DynType.correction(DynType.BODY)).sp, fontWeight = FontWeight.Bold, color = Theme.ink, textMotion = TextMotion.Animated)
+    TextStyle(fontFamily = Cinzel, fontSize = DynType.spFor(size.toFloat() * DynType.growth(DynType.BODY)), fontWeight = FontWeight.Bold, color = Theme.ink, textMotion = TextMotion.Animated)
 
 @Composable
 fun LyceumTheme(content: @Composable () -> Unit) {
@@ -331,8 +350,9 @@ fun LyceumTheme(content: @Composable () -> Unit) {
     }
     // Set during composition (not in an effect) so the very first frame is right.
     if (ThemeState.dark != dark) ThemeState.dark = dark
-    val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
-    if (DynType.scale != fontScale) DynType.scale = fontScale
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    if (DynType.scale != density.fontScale) DynType.scale = density.fontScale
+    if (DynType.density != density) DynType.density = density
 
     val colors = if (dark) darkColorScheme(
         primary = Theme.accent, onPrimary = Theme.onAccent, secondary = Theme.link,
@@ -389,8 +409,12 @@ val sheetScrim: androidx.compose.ui.graphics.Color
 @Composable
 fun TextStyle.unscaled(): TextStyle {
     // A ui() style already carries the subheadline correction: take out the whole growth.
-    val g = androidx.compose.ui.platform.LocalDensity.current.fontScale * DynType.correction(DynType.SUBHEADLINE)
-    return copy(fontSize = (fontSize.value / g).sp, lineHeight = if (lineHeight.isSp) (lineHeight.value / g).sp else lineHeight)
+    val g = DynType.growth(DynType.SUBHEADLINE)
+    if (DynType.scale <= 1.001f) return this
+    return copy(
+        fontSize = DynType.spFor(DynType.dpOf(fontSize) / g),
+        lineHeight = if (lineHeight.isSp) DynType.spFor(DynType.dpOf(lineHeight) / g) else lineHeight,
+    )
 }
 
 /**
@@ -402,5 +426,8 @@ fun TextStyle.unscaled(): TextStyle {
 fun TextStyle.captionScaled(caption2: Boolean = false): TextStyle {
     // Applied to a ui() style, which already grows like subheadline: swap in the caption's step.
     val k = DynType.growth(if (caption2) DynType.CAPTION2 else DynType.CAPTION) / DynType.growth(DynType.SUBHEADLINE)
-    return if (k == 1f) this else copy(fontSize = (fontSize.value * k).sp, lineHeight = if (lineHeight.isSp) (lineHeight.value * k).sp else lineHeight)
+    return if (k == 1f) this else copy(
+        fontSize = DynType.spFor(DynType.dpOf(fontSize) * k),
+        lineHeight = if (lineHeight.isSp) DynType.spFor(DynType.dpOf(lineHeight) * k) else lineHeight,
+    )
 }
