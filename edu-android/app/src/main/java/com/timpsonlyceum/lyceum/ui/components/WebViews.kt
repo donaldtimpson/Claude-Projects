@@ -201,7 +201,7 @@ var AT=${com.timpsonlyceum.lyceum.net.DebugOverrides.videoAt ?: -1.0}, slowed=fa
 function onYouTubeIframeAPIReady(){
   new YT.Player('player',{
     width:'100%',height:'100%',videoId:'$videoId',
-    playerVars:{playsinline:1,rel:0,modestbranding:1,start:$start,origin:'$EMBED_ORIGIN'},
+    playerVars:{playsinline:1,rel:0,modestbranding:1,start:$start,origin:'$EMBED_ORIGIN',controls:(AT>=0?0:1)},
     events:{
       onReady:function(e){if(AT>=0){e.target.seekTo(AT,true);e.target.playVideo()}},
       onStateChange:function(e){if(AT>=0&&e.data==1&&!slowed){slowed=true;var p=e.target;p.setPlaybackRate(0.25);p.seekTo(AT,true);setInterval(function(){if(p.getCurrentTime()>AT+2)p.seekTo(AT,true)},200)}},
