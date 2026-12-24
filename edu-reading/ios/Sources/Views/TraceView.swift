@@ -78,7 +78,7 @@ struct TraceView: View {
             // Clear of the back chevron and the a/A/1 toggle, which sit at the top —
             // and in a Play session of its skip button and dots along the bottom,
             // which otherwise covered the → arrow.
-            .padding(.horizontal, 18).padding(.bottom, session == nil ? 18 : 44).padding(.top, 56)
+            .padding(.horizontal, 18).padding(.bottom, session == nil ? 18 : 54).padding(.top, 56)
         }
         .overlay(alignment: .topLeading) { BackChevron { dismiss() }.padding(.leading, 10).padding(.top, 6) }
         .overlay(alignment: .topTrailing) {

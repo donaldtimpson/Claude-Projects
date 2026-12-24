@@ -53,6 +53,8 @@ adb shell am start -n com.timpson.sounditout/.MainActivity --es screen home --ei
 | `realunlocks true` (bool) | `-realunlocks` | places open only when earned, as in release (debug builds otherwise open all six), so My World's locked places can be photographed |
 | `pathfloor <n>` (int) | `-pathfloor n` | set the path floor as "Start them at" does (step n, 0-based; after `seed`, which resets), to open a session further along the path |
 | `soundhold <n>` (int) | `-soundhold n` | a sounding-out (Words, books, Build a Word) stops on its n-th sound (0-based), lit, so both platforms can be photographed on the same sound |
+| `drawstate part` | `-drawstate part` | only the first part traced, as the example draws it (with `screen drawpic`, or launched from Home into a Play session's draw step) |
+| `drawtime <t>` | `-drawtime t` | every living picture (the fridge's fish, the session's rain) holds still at moment `t`, for photographs |
 | `drawstate choose` / `drawstate scribble` | `-drawstate choose` / `-drawstate scribble` | `choose` (with `screen drawpic`): every part before the first choose-your-own part already traced, as the example draws it. `scribble` (with `screen freedraw`): the blank page starts with the same two blue strokes on both, so where Finished puts a sticker matches |
 
 With `fixeddeal`, picks made where a view can be built many times (a new player card's face and colour, the parental gate's numbers) use `pickedElement` / `Dice.pickInt`: always the key's first draw, never counted, because SwiftUI runs a view's init far more often than Compose remembers a value.

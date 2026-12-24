@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -131,6 +132,12 @@ fun ParentGateScreen() {
     }
 }
 
+@Composable
+private fun adultMargin(): androidx.compose.ui.unit.Dp {
+    val w = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    return if (w in 403..599) ((w - 362) / 2f).dp else 20.dp
+}
+
 internal fun spelledDigit(n: Int): String =
     listOf("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")[n]
 
@@ -155,15 +162,19 @@ private fun AdultView() {
     // Android's system dialog has no room for one, so the same words come first, here.
     var explainMic by remember { mutableStateOf(false) }
     if (explainMic) AppAlert(
-        title = "\u201cSound It Out\u201d would like to use the microphone",
+        title = "Allow \u201cSound It Out\u201d to access your microphone?",
         message = MIC_REASON,
-        cancel = AlertButton("Not Now") { explainMic = false },
-        confirm = AlertButton("Continue") { explainMic = false; askMic.launch(Manifest.permission.RECORD_AUDIO) },
+        cancel = AlertButton("Don\u2019t Allow") { explainMic = false },
+        confirm = AlertButton("Allow") { explainMic = false; askMic.launch(Manifest.permission.RECORD_AUDIO) },
         onDismiss = { explainMic = false },
     )
 
     Column(
-        Modifier.fillMaxSize().barScroll().padding(20.dp),
+        // On a phone the text column is the width the iPhone gives it, so
+        // the grown-ups' paragraphs break at the same words on both: a Pixel is 9dp
+        // wider, which was enough to rewrap several descriptions.
+        Modifier.fillMaxSize().barScroll()
+            .padding(horizontal = adultMargin(), vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(22.dp),
     ) {
         AdultSection("THE PATH") { PathSummary() }
@@ -176,7 +187,7 @@ private fun AdultView() {
             CountRow("Letters met", "${progress.seenLetters.size} of ${c.letters.size}")
             CountRow("Sentences read", "${progress.readSentences.size}")
             CountRow("Badges", "${progress.awards.size} of ${Awards.all.size}")
-            Text("Nothing here is uploaded. It never leaves this device.", style = andika(13), color = Theme.inkSoft)
+            Text("Progress and drawings stay on this device.", style = andika(13), color = Theme.inkSoft)
         }
 
         AdultSection("SETTINGS") {
@@ -188,6 +199,8 @@ private fun AdultView() {
                 ToggleLabel(
                     "Listen for their voice",
                     "The card listens while it's up — for a read word, a number, a color or a shape — and moves on when they say it. It only ever says yes; it never tells a child they got it wrong.",
+                    // Honest about who hears it: the system recogniser, asked to stay on the device.
+                    "Google's speech service listens; the app asks it to stay on this device and keeps no recordings.",
                 )
             }
 
@@ -255,20 +268,20 @@ private fun AdultView() {
             ) { settings.spellDecoys = it; settings.save() }
 
             GamePicker(
-                "Rhyme Time — how many words", "How many words to choose the rhyme from.",
+                "Rhyme Time — how many pictures", "How many pictures to choose the rhyme from.",
                 listOf(2, 3, 4), settings.rhymeChoices,
             ) { settings.rhymeChoices = it; settings.save() }
 
             GamePicker(
-                "Match Up — how many matches",
-                "Pairs on the board. More pairs is a longer, harder memory game.",
+                "Match Up — how many pairs",
+                "More pairs on the board is a longer, harder memory game.",
                 listOf(3, 4, 6), settings.matchPairs,
             ) { settings.matchPairs = it; settings.save() }
         }
 
         AdultSection("THANK YOU") {
             // CC BY / CC BY-SA attribution for everything the app ships.
-            Credit("Andika", "SIL International, under the Open Font License. A typeface drawn for beginning readers — single-storey a and g, and letterforms that can't be confused with one another.")
+            Credit("Andika", "SIL International, under the Open Font License. A typeface drawn for beginning readers — single-story a and g, and letterforms that can't be confused with one another.")
             Credit("Phonics sounds", "Phonics sounds: Phonicademy (phonicademy.com). Used under the Phonicademy Audio License; trimmed and leveled.")
             Credit("/b/ /d/ /g/ /w/", "From FreeReading (freereading.net), under Creative Commons Attribution-ShareAlike 3.0; trimmed from their example words and leveled. These four clips are shared under the same license.")
             Credit("Lingua Libre & Wikimedia Commons", "Recorded English pronunciations, contributed by volunteers under CC BY-SA.")
@@ -362,7 +375,9 @@ private fun PathSummary() {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(steps[at].emoji, style = systemSize(30f))
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            // The text column ends where iOS's does (its emoji takes a little more room),
+            // so "Moves on when…" breaks at the same words.
+            Column(Modifier.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("Now: ${steps[at].title}", style = andika(16, bold = true), color = Theme.ink)
                 Text(
                     "Step ${at + 1} of ${steps.size}. Moves on when: ${steps[at].detail}",
@@ -403,9 +418,12 @@ private fun PathSummary() {
                 )
                 // A white menu in the app's typeface, as iOS draws it — Material's
                 // default container is a lavender tint that belongs to no palette here.
+                // Short enough to open below the choice and scroll, as iOS's menu does,
+                // rather than growing to the top of the screen over the page title.
                 DropdownMenu(
                     expanded = menu, onDismissRequest = { menu = false },
                     containerColor = Theme.paper, shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.heightIn(max = 400.dp),
                 ) {
                     steps.forEachIndexed { i, s ->
                         DropdownMenuItem(
@@ -456,10 +474,11 @@ private fun LetterGrid() {
                 }
             }
         }
-        Text(
-            "Dots: sound heard right twice · traced · met on a card. Green = secure.",
-            style = andika(12), color = Theme.inkSoft,
-        )
+        // Two lines, so neither phone leaves a word on its own.
+        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text("Dots: sound heard right twice · traced · met on a card.", style = andika(12), color = Theme.inkSoft)
+            Text("A green tile has all three.", style = andika(12), color = Theme.inkSoft)
+        }
         val shaky = letters.filter { l ->
             l.lower in progress.seenLetters &&
                 ((progress.soundHits[c.phoneme(l)] ?: 0) < 2 || l.lower !in progress.wroteLetters)

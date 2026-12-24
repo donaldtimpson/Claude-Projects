@@ -46,8 +46,10 @@ final class Listener {
     /// Asked for only from the grown-ups' area — App Store guideline 1.3 requires a
     /// parental gate before a Kids app requests permissions.
     static func requestAccess(_ done: @escaping (Bool) -> Void) {
-        SFSpeechRecognizer.requestAuthorization { status in
-            AVAudioApplication.requestRecordPermission { mic in
+        // The microphone first, then speech recognition: the same first question
+        // Android asks, with the same words (its rationale carries the mic reason).
+        AVAudioApplication.requestRecordPermission { mic in
+            SFSpeechRecognizer.requestAuthorization { status in
                 DispatchQueue.main.async { done(status == .authorized && mic) }
             }
         }

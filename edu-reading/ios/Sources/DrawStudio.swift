@@ -114,12 +114,22 @@ struct DrawArt: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var picture: DrawPicture? { drawing.picture.flatMap(DrawLibrary.find) }
 
+    /// DEBUG `-drawtime t`: every living picture holds still at that moment, so both
+    /// apps can be photographed with the fish (or the snow) in the same place.
+    static let frozenT: Double? = {
+        #if DEBUG
+        let a = ProcessInfo.processInfo.arguments
+        if let i = a.firstIndex(of: "-drawtime"), i + 1 < a.count { return Double(a[i + 1]) }
+        #endif
+        return nil
+    }()
+
     var body: some View {
         // Reduce Motion: the finished picture holds still (no bobbing, no falling snow).
         let alive = alive && !reduceMotion
         let pouring = pour.map { Date().timeIntervalSince($0.start) < 0.6 } ?? false
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: !alive && !pouring)) { tl in
-            let t = tl.date.timeIntervalSinceReferenceDate
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: (!alive || Self.frozenT != nil) && !pouring)) { tl in
+            let t = Self.frozenT ?? tl.date.timeIntervalSinceReferenceDate
             Canvas { ctx, size in
                 let side = min(size.width, size.height)
                 let ox = (size.width - side) / 2, oy = (size.height - side) / 2
@@ -471,7 +481,7 @@ struct GuidedDrawView: View {
                 }
                 // In a Play session the session's skip button and dots sit along the
                 // bottom edge; without room for them, skip covered the ✓ (Finished).
-                .padding(.horizontal, 16).padding(.bottom, session == nil ? 12 : 40)
+                .padding(.horizontal, 16).padding(.bottom, session == nil ? 12 : 56)
             }
         }
         .overlay(alignment: .topLeading) { BackChevron { dismiss() }.padding(.leading, 10).padding(.top, 6) }
@@ -875,6 +885,13 @@ struct GuidedDrawView: View {
                 // the example draws it (a finger in a UI test leaves corners).
                 drawing.lines = ex.lines.filter { l in order.prefix(c).contains(l.part ?? -1) }
                 step = c
+                return
+            }
+            if a[i + 1] == "part" {
+                // Only the first part traced, as the example draws it, so both apps
+                // show the same crayon line (a finger or an adb swipe leaves wobbles).
+                drawing.lines = ex.lines.filter { $0.part == order.first }
+                step = 1
                 return
             }
             if a[i + 1] == "freegrass" {

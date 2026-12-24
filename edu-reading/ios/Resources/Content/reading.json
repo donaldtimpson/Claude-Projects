@@ -6020,20 +6020,20 @@
           "picture": "🐱💤"
         },
         {
-          "text": "A rat ran in.",
-          "picture": "🐀"
+          "text": "A fox ran in.",
+          "picture": "🦊"
         },
         {
-          "text": "The cat ran at the rat!",
-          "picture": "🐱🐀"
+          "text": "The cat ran at the fox!",
+          "picture": "🐱🦊"
         },
         {
-          "text": "The rat hid in a box.",
-          "picture": "🐀📦"
+          "text": "The fox hid in a box.",
+          "picture": "🦊📦"
         }
       ],
       "question": {
-        "prompt": "Where did the rat hide?",
+        "prompt": "Where did the fox hide?",
         "answer": "📦",
         "choices": [
           "📦",

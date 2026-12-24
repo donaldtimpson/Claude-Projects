@@ -191,7 +191,7 @@ fun GuidedDrawScreen(picture: DrawPicture, next: DrawPicture? = null) {
             // SwiftUI's two spacers share what is left equally (the top one at least 78).
             // In a Play session the session's skip button and dots sit along the bottom
             // edge; without room for them, skip covered the ✓ (Finished).
-            val bottomPad = if (session == null) 12.dp else 40.dp
+            val bottomPad = if (session == null) 12.dp else 56.dp
             val portSide = minOf(maxWidth - 32.dp, maxHeight - bottomPad - 42.dp - 150.dp - 78.dp - 4.dp)
             if (compact) {
                 // A phone in landscape: canvas and tools side by side.

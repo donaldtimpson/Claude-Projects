@@ -27,6 +27,11 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.composed
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.runtime.setValue
+import com.timpson.sounditout.ui.theme.mixed
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
@@ -60,17 +65,44 @@ fun Modifier.noBackSwipe(): Modifier = this.systemGestureExclusion()
  *  over the ground, even the snow and reef nights). Space was once measured smoky, but
  *  re-measured side by side (iOS 27 Simulator, a deck and Rhyme Time) it is the same
  *  bright frosted disc, about 55% white over the night sky. A wide soft shadow. */
-fun Modifier.glassCircle(): Modifier = this
-    .softShadow(Color.Black.copy(alpha = 0.10f), 10.dp, 3.dp, cornerRadius = 100.dp)
-    .drawBehind {
-        drawCircle(Color.White.copy(alpha = if (Skin.live.isDark) 0.58f else 0.8f))
-        drawCircle(
-            Color.White.copy(alpha = 0.6f),
-            radius = size.minDimension / 2 - 0.25.dp.toPx(),
-            style = Stroke(0.5.dp.toPx()),
-        )
-    }
-    .clip(CircleShape)
+///
+/// On a light page the glass is the page itself, lifted a little (about 30% white),
+/// with the pattern behind it blurred away and a dark hairline rim: measured side by
+/// side on the classroom decks. Android cannot blur what is behind a view, so the
+/// disc is painted opaque in the colour of the ground at its own height (the world's
+/// sky gradient, tinted like the deck's ground), then lifted the same way.
+fun Modifier.glassCircle(): Modifier = composed {
+    val view = androidx.compose.ui.platform.LocalView.current
+    var mid by androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(0.1f) }
+    val world = Skin.live.world
+    val accent = com.timpson.sounditout.ui.theme.GroundTint.accent
+    val dark = Skin.live.isDark
+    this
+        .onGloballyPositioned { c ->
+            val h = view.height.takeIf { it > 0 } ?: return@onGloballyPositioned
+            mid = ((c.positionInWindow().y + c.size.height / 2f) / h).coerceIn(0f, 1f)
+        }
+        .drawBehind {
+            val sky = world.sky.map { com.timpson.sounditout.ui.theme.hex(it) }
+            val f = mid * (sky.size - 1)
+            val i = f.toInt().coerceAtMost(sky.size - 2).coerceAtLeast(0)
+            var ground = if (sky.size == 1) sky[0] else androidx.compose.ui.graphics.lerp(sky[i], sky[i + 1], (f - i).coerceIn(0f, 1f))
+            if (accent != null) ground = ground.mixed(accent, 0.14)
+            drawCircle(androidx.compose.ui.graphics.lerp(ground, Color.White, if (dark) 0.58f else 0.3f))
+            // The rim: a dark hairline, lit along its inner edge.
+            drawCircle(
+                Color.Black.copy(alpha = if (dark) 0.12f else 0.2f),
+                radius = size.minDimension / 2 - 0.3.dp.toPx(),
+                style = Stroke(0.6.dp.toPx()),
+            )
+            drawCircle(
+                Color.White.copy(alpha = 0.55f),
+                radius = size.minDimension / 2 - 1.dp.toPx(),
+                style = Stroke(0.6.dp.toPx()),
+            )
+        }
+        .clip(CircleShape)
+}
 
 /** The way out of a deck. Translucent on purpose: the card fills most of the
  *  screen, so a solid disc would punch a hole in the picture.

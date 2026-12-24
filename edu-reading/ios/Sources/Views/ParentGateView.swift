@@ -79,7 +79,7 @@ private struct AdultView: View {
                     row("Letters met", "\(progress.seenLetters.count) of \(c.letters.count)")
                     row("Sentences read", "\(progress.readSentences.count)")
                     row("Badges", "\(progress.awards.count) of \(Awards.all.count)")
-                    Text("Nothing here is uploaded. It never leaves this device.")
+                    Text("Progress and drawings stay on this device.")
                         .font(.andika(13)).foregroundStyle(Theme.inkSoft)
                 }
 
@@ -102,6 +102,9 @@ private struct AdultView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Listen for their voice").font(.andika(16)).foregroundStyle(Theme.ink)
                             Text("The card listens while it's up — for a read word, a number, a color or a shape — and moves on when they say it. It only ever says yes; it never tells a child they got it wrong.")
+                                .font(.andika(12)).foregroundStyle(Theme.inkSoft)
+                            // Honest about who hears it: the system recogniser, asked to stay on the device.
+                            Text("Apple's speech service listens; the app asks it to stay on this device and keeps no recordings.")
                                 .font(.andika(12)).foregroundStyle(Theme.inkSoft)
                         }
                     }
@@ -196,20 +199,20 @@ private struct AdultView: View {
                                [0, 2, 4], get: { settings.spellDecoys },
                                set: { settings.spellDecoys = $0 })
 
-                    gamePicker("Rhyme Time — how many words",
-                               "How many words to choose the rhyme from.",
+                    gamePicker("Rhyme Time — how many pictures",
+                               "How many pictures to choose the rhyme from.",
                                [2, 3, 4], get: { settings.rhymeChoices },
                                set: { settings.rhymeChoices = $0 })
 
-                    gamePicker("Match Up — how many matches",
-                               "Pairs on the board. More pairs is a longer, harder memory game.",
+                    gamePicker("Match Up — how many pairs",
+                               "More pairs on the board is a longer, harder memory game.",
                                [3, 4, 6], get: { settings.matchPairs },
                                set: { settings.matchPairs = $0 })
                 }
 
                 section("THANK YOU") {
                     // CC BY / CC BY-SA attribution for everything the app ships.
-                    credit("Andika", "SIL International, under the Open Font License. A typeface drawn for beginning readers — single-storey a and g, and letterforms that can't be confused with one another.")
+                    credit("Andika", "SIL International, under the Open Font License. A typeface drawn for beginning readers — single-story a and g, and letterforms that can't be confused with one another.")
                     credit("Phonics sounds", "Phonics sounds: Phonicademy (phonicademy.com). Used under the Phonicademy Audio License; trimmed and leveled.")
                     credit("/b/ /d/ /g/ /w/", "From FreeReading (freereading.net), under Creative Commons Attribution-ShareAlike 3.0; trimmed from their example words and leveled. These four clips are shared under the same license.")
                     credit("Lingua Libre & Wikimedia Commons", "Recorded English pronunciations, contributed by volunteers under CC BY-SA.")
@@ -368,8 +371,12 @@ private struct LetterGrid: View {
                     .background(secure ? Theme.go : Theme.paperDim, in: RoundedRectangle(cornerRadius: 10))
                 }
             }
-            Text("Dots: sound heard right twice · traced · met on a card. Green = secure.")
-                .font(.andika(12)).foregroundStyle(Theme.inkSoft)
+            // Two lines, so neither phone leaves a word on its own.
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Dots: sound heard right twice · traced · met on a card.")
+                Text("A green tile has all three.")
+            }
+            .font(.andika(12)).foregroundStyle(Theme.inkSoft)
             let shaky = letters.filter { l in
                 progress.seenLetters.contains(l.lower) &&
                 ((progress.soundHits[c.phoneme(of: l)] ?? 0) < 2 || !progress.wroteLetters.contains(l.lower))

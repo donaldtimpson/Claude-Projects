@@ -163,7 +163,7 @@ fun TraceScreen(only: List<String>? = null) {
             Column(
                 // In a Play session, clear of its skip button and dots along the bottom
                 // (they covered the → arrow).
-                Modifier.fillMaxSize().padding(start = 18.dp, end = 18.dp, bottom = if (session == null) 18.dp else 44.dp, top = 56.dp),
+                Modifier.fillMaxSize().padding(start = 18.dp, end = 18.dp, bottom = if (session == null) 18.dp else 54.dp, top = 56.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 key(itemKey) {
@@ -217,7 +217,18 @@ private fun StrokeTracer(
     DisposableEffect(m) { onDispose { m.dispose() } }
     // The demo's 60 Hz timer.
     val demoOn = m.demo != null
-    LaunchedEffect(demoOn) { while (m.demo != null) { delay(1000L / 60); m.tickDemo() } }
+    // Paced by the clock, not by frames: on a busy phone a frame can take longer than
+    // 1/60 s, and counting frames then stretched the demo until it never paused.
+    LaunchedEffect(demoOn) {
+        val tick = 1_000_000_000L / 60
+        var last = System.nanoTime()
+        while (m.demo != null) {
+            delay(1000L / 60)
+            val n = ((System.nanoTime() - last) / tick).coerceIn(1, 30)
+            repeat(n.toInt()) { if (m.demo != null) m.tickDemo() }
+            last += n * tick
+        }
+    }
 
     BoxWithConstraints(modifier) {
         val density = LocalDensity.current

@@ -61,7 +61,10 @@ internal fun AppAlert(
         // iOS dims the screen behind an alert only lightly.
         val view = androidx.compose.ui.platform.LocalView.current
         val density = androidx.compose.ui.platform.LocalDensity.current
-        val glass = android.os.Build.VERSION.SDK_INT >= 31
+        // Where the window can blur (Android 12+, not switched off by battery saver),
+        // it also blurs what lies under the panel. The panel itself is solid.
+        val glass = android.os.Build.VERSION.SDK_INT >= 31 &&
+            view.context.getSystemService(android.view.WindowManager::class.java)?.isCrossWindowBlurEnabled == true
         androidx.compose.runtime.SideEffect {
             val w = (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window ?: return@SideEffect
             w.setDimAmount(0.22f)
@@ -81,7 +84,9 @@ internal fun AppAlert(
             Modifier
                 .width(320.dp)
                 .softShadow(Color.Black.copy(alpha = 0.18f), 24.dp, 8.dp, 34.dp)
-                .background(Color(0xFFF7F8F9).copy(alpha = if (glass) 0.9f else 0.97f), shape)
+                // Solid: even where the window claims to blur, a GPU may not, and any
+                // see-through left the settings text behind showing through the words.
+                .background(Color(0xFFF7F8F9), shape)
                 .border(0.5.dp, Color.White.copy(alpha = 0.7f), shape)
                 .padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 16.dp),
             horizontalAlignment = if (field != null) Alignment.Start else Alignment.CenterHorizontally,

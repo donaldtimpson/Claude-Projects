@@ -88,12 +88,14 @@ internal fun TitledPage(
     titleColor: Color,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    /** Shown inside a sheet (which already sits below the status bar): the bar starts at the sheet's top. */
+    sheet: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val layer = androidx.compose.ui.graphics.rememberGraphicsLayer()
     val scrolled = remember { androidx.compose.runtime.mutableStateOf(false) }
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val top = with(density) { WindowInsets.safeArea.getTop(density).toDp() }
+    val top = if (sheet) 6.dp else with(density) { WindowInsets.safeArea.getTop(density).toDp() }
     // The bar's items centre 22pt below the safe area (a 44pt row); the content
     // starts 54pt down — but it scrolls UNDER the bar, which frosts what passes
     // beneath it, as iOS 26's navigation bar does.
@@ -112,8 +114,17 @@ internal fun TitledPage(
                 ) { content() }
             }
         }
-        EdgeFrost(layer, bar.inset, on = scrolled.value, hard = true)
-        Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeArea).height(54.dp)) {
+        // iOS 26's edge effect reaches a little below the bar itself, so a line of
+        // text just under the bar is frosted rather than left sharp.
+        EdgeFrost(layer, bar.inset + 14.dp, on = scrolled.value, hard = true)
+        Box(
+            Modifier.fillMaxWidth()
+                .then(
+                    if (sheet) Modifier.padding(top = top).windowInsetsPadding(WindowInsets.safeArea.only(androidx.compose.foundation.layout.WindowInsetsSides.Horizontal))
+                    else Modifier.windowInsetsPadding(WindowInsets.safeArea)
+                )
+                .height(54.dp)
+        ) {
             Box(Modifier.fillMaxWidth().height(44.dp)) {
                 Text(
                     title, style = navTitleStyle, color = titleColor, maxLines = 1,
@@ -272,7 +283,8 @@ internal fun <T> Segmented(options: List<T>, selected: T, label: (T) -> String, 
 internal fun TintedToggle(checked: Boolean, onChange: (Boolean) -> Unit, label: @Composable ColumnScope.() -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp), content = label)
-        Spacer(Modifier.width(12.dp))
+        // iOS keeps a wider gap before the switch: the label wraps where iOS's does.
+        Spacer(Modifier.width(24.dp))
         val t by androidx.compose.animation.core.animateFloatAsState(
             if (checked) 1f else 0f, swiftSpring(0.3f, 0.8f), label = "toggle",
         )
@@ -303,7 +315,8 @@ internal fun TintedToggle(checked: Boolean, onChange: (Boolean) -> Unit, label: 
 
 /** Toggle label pair used across the grown-ups' settings. */
 @Composable
-internal fun ToggleLabel(title: String, blurb: String) {
+internal fun ToggleLabel(title: String, blurb: String, more: String? = null) {
     Text(title, style = andika(16), color = Theme.ink)
     Text(blurb.noLoneLastWord(), style = andika(12), color = Theme.inkSoft)
+    if (more != null) Text(more.noLoneLastWord(), style = andika(12), color = Theme.inkSoft)
 }

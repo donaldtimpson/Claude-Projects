@@ -105,8 +105,9 @@ fun DrawArt(
     // Reduce Motion: the finished picture holds still (no bobbing, no falling snow).
     val moving = alive && !reduceMotion()
     val pouring = pour?.let { DrawClock.now() - it.start < 0.6 } ?: false
+    val frozen = DrawArtDebug.frozenT
     val time by produceState(DrawClock.now(), moving, pouring, pour) {
-        if (!moving && !pouring) return@produceState
+        if ((!moving || frozen != null) && !pouring) return@produceState
         while (true) {
             withFrameNanos { }
             val n = DrawClock.now()
@@ -117,8 +118,15 @@ fun DrawArt(
     }
     val picture = remember(drawing.picture) { drawing.picture?.let { DrawLibrary.find(it) } }
     Canvas(modifier.aspectRatio(1f)) {
-        renderDrawing(this, drawing, picture, moving, scenery, guides, current, liveInk, liveColour, liveFaint, pour, time)
+        renderDrawing(this, drawing, picture, moving, scenery, guides, current, liveInk, liveColour, liveFaint, pour,
+            if (moving && frozen != null) frozen else time)
     }
+}
+
+/** DEBUG `--es drawtime <t>` (iOS `-drawtime t`): every living picture holds still at
+ *  that moment, so both apps can be photographed with the fish in the same place. */
+object DrawArtDebug {
+    @Volatile var frozenT: Double? = null
 }
 
 private val glyphPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }

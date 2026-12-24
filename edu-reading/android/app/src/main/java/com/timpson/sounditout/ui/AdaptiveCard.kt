@@ -35,6 +35,10 @@ import com.timpson.sounditout.ui.theme.Skin
 fun AdaptiveCard(
     modifier: Modifier = Modifier,
     aspect: Float? = null,
+    /** How far the wash is blurred. A drawing (an emoji, drawn crisper here than by
+     *  SwiftUI's scaled bitmap) needs a softer one to read as iOS's near-plain wash. */
+    washBlur: androidx.compose.ui.unit.Dp = 30.dp,
+    washAlpha: Float = 0.45f,
     art: @Composable () -> Unit,
     caption: @Composable () -> Unit,
 ) {
@@ -57,8 +61,8 @@ fun AdaptiveCard(
                     Box(
                         Modifier
                             .size(w, maxArt)
-                            .graphicsLayer { alpha = 0.45f }
-                            .blur(30.dp, BlurredEdgeTreatment.Rectangle)
+                            .graphicsLayer { alpha = washAlpha }
+                            .blur(washBlur, BlurredEdgeTreatment.Rectangle)
                             .clearAndSetSemantics {},
                         contentAlignment = Alignment.Center,
                     ) {

@@ -156,6 +156,10 @@ struct NumbersView: View {
         DeckScreen(title: "Numbers", count: pool.count, index: $index, accent: accent,
                    ordered: $ordered, advance: advanceReq) { i in
             let n = pool[min(i, max(pool.count - 1, 0))]
+            // Rows of ten (past twenty) fill the card's width and reach its top: give
+            // them a margin, so the corner buttons never sit on the first row's counters.
+            // (Listening already moves them down, under its pill.)
+            let roomy = n > 20 && !settings.listenForVoice
             AdaptiveCard {
                 ZStack {
                     Skin.live.card
@@ -164,7 +168,7 @@ struct NumbersView: View {
                         // leads and the numeral supports it.
                         VStack(spacing: geo.size.height * 0.05) {
                             Grouped(n: n, token: tokens[n % tokens.count],
-                                    size: CGSize(width: geo.size.width, height: geo.size.height * 0.62))
+                                    size: CGSize(width: geo.size.width * (roomy ? 0.88 : 1), height: geo.size.height * 0.62))
                                 .frame(height: geo.size.height * 0.62)
                             Text("\(n)")
                                 .font(.andika(min(geo.size.height * 0.26, 84), bold: true))
@@ -172,7 +176,7 @@ struct NumbersView: View {
                         }
                         // From the top with a small fixed margin: centred, the counters'
                         // distance from the card's top edge changed with the phone's height.
-                        .padding(.top, 10)
+                        .padding(.top, roomy ? 28 : 10)
                         .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
                     }
                     // Listening puts a pill at the top of the card; keep the
