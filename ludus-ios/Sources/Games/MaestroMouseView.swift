@@ -1233,10 +1233,10 @@ private struct MMScore: View {
             ZStack(alignment: .topLeading) {
                 MMScoreStrip(model: model, base: Int(base), washes: true, sections: model.sections, size: g.size).equatable()
                     .offset(x: shift)
-                MMScoreStill(top: false).equatable()
+                MMScoreStill(top: false).equatable().frame(width: g.size.width, height: g.size.height)   // the score's width, not the wider strip's
                 MMScoreStrip(model: model, base: Int(base), washes: false, sections: model.sections, size: g.size).equatable()
                     .offset(x: shift)
-                MMScoreStill(top: true).equatable()
+                MMScoreStill(top: true).equatable().frame(width: g.size.width, height: g.size.height)
             }
         }
         .background(RoundedRectangle(cornerRadius: 14)

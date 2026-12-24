@@ -291,9 +291,16 @@ private final class ComedyModel: ArcadeModel {
         }
         if let p = item.pair {
             singing = 0
+            #if DEBUG
+            // LUDUS_PACE: which mask starts singing, so a capture can freeze both platforms on it.
+            if ArcadeModel.paceLog { print("[Comedy] mask 1"); fflush(stdout); LudusFreeze.see("[Comedy] mask 1") }
+            #endif
             DispatchQueue.main.asyncAfter(deadline: .now() + p.split) { [weak self] in
                 guard let self, self.playToken == tok else { return }
                 self.singing = 1
+                #if DEBUG
+                if ArcadeModel.paceLog { print("[Comedy] mask 2"); fflush(stdout); LudusFreeze.see("[Comedy] mask 2") }
+                #endif
             }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + d) { [weak self] in
