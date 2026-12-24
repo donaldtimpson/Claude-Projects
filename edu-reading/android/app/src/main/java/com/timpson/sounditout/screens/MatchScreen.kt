@@ -7,7 +7,9 @@ import com.timpson.sounditout.core.dealtElement
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -34,7 +36,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.dp
 import com.timpson.sounditout.core.Buzz
 import com.timpson.sounditout.core.Main
@@ -172,6 +176,9 @@ fun MatchScreen() {
     }
 }
 
+/** Room around a card for the outer half of its outline (the 3 dp ring sits 1.5 dp out). */
+private val RING_ROOM = 2.dp
+
 @Composable
 private fun CardView(m: MatchModel, card: MatchModel.Card, side: Dp, accent: androidx.compose.ui.graphics.Color) {
     val isMatched = card.id in m.matched
@@ -185,10 +192,29 @@ private fun CardView(m: MatchModel, card: MatchModel.Card, side: Dp, accent: and
     // already ignores taps on busy / face-up / matched cards.
     Box(
         Modifier
+            // A faded (matched) card is drawn through an offscreen layer, which is cut
+            // to the layer's bounds: give the layer a little room around the card for
+            // the outer half of the ring, without changing the card's laid-out size.
+            .layout { mm, c ->
+                val pad = RING_ROOM.roundToPx()
+                val p = mm.measure(c.offset(2 * pad, 2 * pad))
+                layout(p.width - 2 * pad, p.height - 2 * pad) { p.placeRelative(-pad, -pad) }
+            }
             .graphicsLayer { alpha = dim; scaleX = scale; scaleY = scale }
+            .padding(RING_ROOM)
             .plainButton(if (isUp) card.word else "Card") { m.tap(card) }
             .size(side)
-            .border(if (isMatched) 3.dp else 1.dp, if (isMatched) RightGreen else Skin.live.cardInk.copy(alpha = 0.12f), shape),
+            // SwiftUI's `.stroke` on the card's outline: centred on the edge, half
+            // of it outside the card. Modifier.border draws wholly inside, which
+            // laid a darker line along the inside of every face-down card.
+            .drawWithContent {
+                drawContent()
+                val w = (if (isMatched) 3.dp else 1.dp).toPx()
+                drawRoundRect(
+                    if (isMatched) RightGreen else Skin.live.cardInk.copy(alpha = 0.12f),
+                    cornerRadius = CornerRadius(16.dp.toPx()), style = Stroke(w),
+                )
+            },
     ) {
         // The back.
         Box(

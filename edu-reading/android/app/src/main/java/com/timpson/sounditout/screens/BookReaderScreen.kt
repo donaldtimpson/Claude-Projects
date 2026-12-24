@@ -55,7 +55,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextStyle
@@ -229,28 +229,39 @@ private fun PageCard(content: @Composable () -> Unit) {
 /**
  * The page at its natural height, a third of the spare room above it (what the
  * pages' Spacer weights 1 : 2 do). If it's taller than the card, it shrinks to fit
- * rather than being clipped: Android's landscape safe area also loses the status
- * bar, so a phone in landscape has less room than an iPhone, where these sizes fit.
+ * rather than being clipped, as iOS's FitPage does.
+ *
+ * Every page is three weighted Spacers around its content. SwiftUI measures a
+ * page's natural height with each Spacer at its minimum length (8 pt), while a
+ * Compose Spacer's is 0, so the natural height here adds those 3 x 8 dp and the
+ * page is laid out at that height before it shrinks. Without them a page that
+ * just fits on Android (the landscape question) stayed full width while the
+ * iPhone's shrank, and its answer tiles reached almost to the card's edges.
  */
 @Composable
 private fun FitPage(content: @Composable () -> Unit) {
-    Layout(content, Modifier.fillMaxSize()) { measurables, c ->
+    SubcomposeLayout(Modifier.fillMaxSize()) { c ->
         val loose = c.copy(minHeight = 0, maxHeight = Constraints.Infinity)
-        val placeables = measurables.map { it.measure(loose) }
-        val h = placeables.maxOfOrNull { it.height } ?: 0
-        val s = if (h > c.maxHeight && h > 0) c.maxHeight.toFloat() / h else 1f
+        val bare = subcompose("natural", content).maxOfOrNull { it.measure(loose).height } ?: 0
+        val natural = bare + 3 * PAGE_SPACER_MIN.roundToPx()
+        val s = if (natural > c.maxHeight && natural > 0) c.maxHeight.toFloat() / natural else 1f
+        val h = if (s < 1f) natural else c.maxHeight
+        val placeables = subcompose("page", content).map { it.measure(c.copy(minHeight = h, maxHeight = h)) }
         layout(c.maxWidth, c.maxHeight) {
             placeables.forEach { p ->
                 val x = (c.maxWidth - p.width) / 2
                 if (s < 1f) {
                     p.placeWithLayer(x, 0) { scaleX = s; scaleY = s; transformOrigin = TransformOrigin(0.5f, 0f) }
                 } else {
-                    p.place(x, (c.maxHeight - h) / 3)
+                    p.place(x, 0)
                 }
             }
         }
     }
 }
+
+/** SwiftUI's default Spacer minimum length. */
+private val PAGE_SPACER_MIN = 8.dp
 
 @Composable
 private fun BookWord(token: String, k: Float, tapped: String?, active: Int?) {
