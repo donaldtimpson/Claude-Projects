@@ -1421,7 +1421,7 @@ private fun LCTagBadge(tags: List<Int>, lie: Boolean) {
         horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         if (lie) LuText(colX("✗"), luFont(13f, FontWeight.Black), Color.White, maxLines = 1)
-        LuText(colX(tags.joinToString(if (lie) " ✗ " else " ") { lcRoman[it] }), luSerif(13f, FontWeight.Black), Color.White, maxLines = 1)
+        LuText(tags.joinToString(if (lie) " ✕ " else " ") { lcRoman[it] }, luSerif(13f, FontWeight.Black), Color.White, maxLines = 1)
     }
 }
 
