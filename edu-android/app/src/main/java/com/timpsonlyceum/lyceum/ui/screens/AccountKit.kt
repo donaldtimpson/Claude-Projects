@@ -303,10 +303,36 @@ internal fun largeSheetHeight(): androidx.compose.ui.unit.Dp {
  */
 @Composable
 internal fun Modifier.largeSheet(): Modifier {
+    SheetWindowEdgeToEdge()
     val fallback = largeSheetHeight()
     return this.layout { m, c ->
         val h = if (c.hasBoundedHeight) c.maxHeight - 62.dp.roundToPx() else fallback.roundToPx()
         val p = m.measure(c.copy(minHeight = h, maxHeight = h))
         layout(p.width, h) { p.place(0, 0) }
+    }
+}
+
+/**
+ * A bottom sheet's own window draws under the status bar, transparent, so the dimmed page
+ * shows there as on iOS (otherwise Android paints a black strip above the scrim).
+ */
+@Composable
+internal fun SheetWindowEdgeToEdge() {
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.SideEffect {
+        var v: android.view.ViewParent? = view.parent
+        var window: android.view.Window? = null
+        while (v != null && window == null) {
+            window = (v as? androidx.compose.ui.window.DialogWindowProvider)?.window
+            v = v.parent
+        }
+        window?.let {
+            androidx.core.view.WindowCompat.setDecorFitsSystemWindows(it, false)
+            @Suppress("DEPRECATION")
+            it.statusBarColor = android.graphics.Color.TRANSPARENT
+            @Suppress("DEPRECATION")
+            it.navigationBarColor = android.graphics.Color.TRANSPARENT
+            androidx.core.view.WindowCompat.getInsetsController(it, it.decorView).isAppearanceLightStatusBars = false
+        }
     }
 }
