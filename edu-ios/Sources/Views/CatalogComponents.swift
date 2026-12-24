@@ -219,8 +219,7 @@ struct LiveBadge: View {
 }
 
 /// DEBUG only: LYCEUM_STILL=1 (Android `--ez still true`) is for side-by-side screenshots: the
-/// LIVE dot holds solid and the home indicator stays out of the frame, so every capture
-/// catches the same thing. Release builds never set it.
+/// LIVE dot holds solid, so every capture catches it alike. Release builds never set it.
 enum CaptureMode {
     static var still: Bool {
         #if DEBUG
@@ -228,12 +227,5 @@ enum CaptureMode {
         #else
         false
         #endif
-    }
-}
-
-extension View {
-    /// Hides the home indicator in capture mode (see `CaptureMode`); unchanged otherwise.
-    func captureOverlays() -> some View {
-        persistentSystemOverlays(CaptureMode.still ? .hidden : .automatic)
     }
 }

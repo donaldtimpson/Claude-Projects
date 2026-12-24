@@ -282,7 +282,8 @@ fun ChromeDisc(
     onClick: () -> Unit,
     // iOS's bars draw their 16 pt symbols at the large image scale: SF glyphs (drawn at the
     // symbol's point size) grow to match; the older chrome glyphs already carry that size.
-    scale: Float = if (icon.name.startsWith("sf_")) 1.27f else 1f,
+    // (sf_flagCheckered is drawn at its bar size already.)
+    scale: Float = if (icon.name.startsWith("sf_") && icon.name != "sf_flagCheckered") 1.27f else 1f,
 ) {
     Box(
         Modifier

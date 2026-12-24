@@ -538,7 +538,7 @@ internal fun DrillSignInPrompt(message: String, onSignIn: () -> Unit) {
         Text(
             "Sign in to save it",
             style = ui(15, FontWeight.SemiBold).copy(color = Theme.link),
-            modifier = Modifier.clickable(onClick = onSignIn).padding(4.dp),
+            modifier = Modifier.clickable(onClick = onSignIn).padding(horizontal = 4.dp),
         )
     }
 }

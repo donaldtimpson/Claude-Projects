@@ -35,7 +35,6 @@ struct RootView: View {
                 }
             }
             .tabViewStyle(.sidebarAdaptable)
-            .captureOverlays()
             .overlay(alignment: .top) { CelebrationToast() }
             // Every drill opens here, above the tabs (see Router.activeDrill for why not
             // from the screen that opened it).
@@ -43,7 +42,6 @@ struct RootView: View {
                 NavigationStack {
                     DrillRunnerView(slug: drill.id)
                 }
-                .captureOverlays()
                 // The cover hides the root's toast; a badge earned by this drill shows here.
                 .overlay(alignment: .top) { CelebrationToast() }
             }

@@ -52,7 +52,7 @@ struct SignInGate: View {
         .background(Theme.page)
         .mastheadChrome(title, crest: true)
         .sheet(isPresented: $showAuth) {
-            AuthSheet(reason: reason).captureOverlays()
+            AuthSheet(reason: reason)
         }
     }
 }
@@ -91,6 +91,6 @@ struct SignInPrompt: View {
                 .font(.ui(15, .semibold))
                 .tint(Theme.link)
         }
-        .sheet(isPresented: $showAuth) { AuthSheet(reason: reason).captureOverlays() }
+        .sheet(isPresented: $showAuth) { AuthSheet(reason: reason) }
     }
 }
