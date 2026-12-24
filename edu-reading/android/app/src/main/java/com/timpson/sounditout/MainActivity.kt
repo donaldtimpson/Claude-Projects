@@ -42,6 +42,8 @@ class MainActivity : ComponentActivity() {
         // `-realunlocks`: places open only when earned, as in release, so locked ones can be photographed.
         if (debug && intent.getBooleanExtra("realunlocks", false)) progress.debugUnlocksAllWorlds = false
         // `-soundhold n`: a sounding-out stops on its n-th sound, so both can be photographed lit.
+        // `-drawtime t`: living pictures hold still at that moment, for photographs.
+        if (debug) com.timpson.sounditout.draw.DrawArtDebug.frozenT = intent.getStringExtra("drawtime")?.toDoubleOrNull()
         if (debug) intent.getIntExtra("soundhold", -1).takeIf { it >= 0 }?.let { com.timpson.sounditout.core.Voice.soundHold = it }
 
         // RootView.onAppear. Also after process death: Android then restores the
@@ -107,6 +109,11 @@ object Seed {
         val c = ReadingContent.shared
         for (w in c.pictureWords.take(n)) p.readWord(w.word)
         for (l in c.letters.take(minOf(n, 26))) p.metLetter(l.lower)
+        // A child this far along has heard the first sounds right in First Sound,
+        // so the grown-ups' letter grid reads like a real child's, not a blank one.
+        if (n >= 20 && drawings) for (l in c.letters.filter { it.lower in "satpin" }) {
+            p.heardFirstSound(c.phoneme(l)); p.heardFirstSound(c.phoneme(l))
+        }
         p.pending.clear()          // seeding should not fire a stack of toasts
         if (drawings) {
             val store = DrawingStore.shared

@@ -57,14 +57,19 @@ import com.timpson.sounditout.ui.theme.systemSize
 // Making a card, or changing one. The same screen does both: a live preview at the
 // top shows the child exactly what they are building as they pick a face and a
 // colour. No reading required to use it — the name is the one optional, adult part.
-// A sheet on iOS (Cancel / Done in its toolbar); a pushed route here.
+// A sheet over the player list, as on iOS (Cancel / Done in its toolbar); the
+// `profileeditor` debug route still pushes it on its own.
 @Composable
-fun ProfileEditorScreen(editing: Profile? = null) {
+fun ProfileEditorScreen(editing: Profile? = null, sheet: Boolean = false, onClose: (() -> Unit)? = null) {
     val profiles = LocalProfiles.current
     val progress = LocalProgress.current
     val nav = LocalNav.current
     // Held for the life of the screen, so removing the card doesn't blank it mid-exit.
     val card = remember { editing }
+    fun close() { if (onClose != null) onClose() else nav.back() }
+    // The name a card gets if no one types one: a new card is the next player, so it
+    // never arrives with the same name as the child already playing ("Me").
+    val fallbackName = remember { if (card == null) "Player ${profiles.all.size + 1}" else "Me" }
 
     var name by rememberSaveable { mutableStateOf(card?.name ?: "") }
     var face by rememberSaveable { mutableStateOf(card?.face ?: Profiles.faces.pickedElement("profile.face.new")!!) }
@@ -76,7 +81,7 @@ fun ProfileEditorScreen(editing: Profile? = null) {
     var gateB by remember { mutableIntStateOf(7) }
 
     fun done() {
-        val finalName = name.trim().ifEmpty { "Me" }
+        val finalName = name.trim().ifEmpty { fallbackName }
         if (card != null) {
             profiles.update(card, finalName, face, colour)
         } else {
@@ -84,15 +89,16 @@ fun ProfileEditorScreen(editing: Profile? = null) {
             progress.load(p.id)
         }
         Voice.chime()
-        nav.back()
+        close()
     }
 
     TitledPage(
         title = if (card == null) "Make a card" else "Your card",
         ground = { Box(Modifier.fillMaxSize().background(Theme.ground)) },
         titleColor = Skin.live.onSky,   // NavInk: every bar title is the world's onSky ink
-        leading = { BarButton("Cancel") { nav.back() } },
+        leading = { BarButton("Cancel") { close() } },
         trailing = { BarButton("Done") { done() } },
+        sheet = sheet,
     ) {
         Column(
             Modifier.fillMaxSize().barScroll().padding(20.dp),
@@ -109,7 +115,7 @@ fun ProfileEditorScreen(editing: Profile? = null) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(face, style = systemSize(76f))
-                Text(name.trim().ifEmpty { "Me" }, style = andika(22, bold = true), color = Theme.ink)
+                Text(name.trim().ifEmpty { fallbackName }, style = andika(22, bold = true), color = Theme.ink)
             }
 
             EditorSection("FACE") {
@@ -160,7 +166,7 @@ fun ProfileEditorScreen(editing: Profile? = null) {
                                 .border(1.5.dp, Theme.line, RoundedCornerShape(12.dp))
                                 .padding(12.dp),
                         ) {
-                            if (name.isEmpty()) Text("Me", style = andika(20, bold = true), color = Theme.inkSoft.copy(alpha = 0.5f))
+                            if (name.isEmpty()) Text(fallbackName, style = andika(20, bold = true), color = Theme.inkSoft.copy(alpha = 0.5f))
                             inner()
                         }
                     },
@@ -200,7 +206,7 @@ fun ProfileEditorScreen(editing: Profile? = null) {
                     val wasCurrent = card.id == profiles.currentID
                     profiles.remove(card)
                     if (wasCurrent) progress.load(profiles.currentID)
-                    nav.back()
+                    close()
                 }
             },
             onDismiss = { confirmDelete = false },

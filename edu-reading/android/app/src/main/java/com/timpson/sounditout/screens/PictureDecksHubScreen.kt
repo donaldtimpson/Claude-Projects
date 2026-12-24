@@ -72,7 +72,7 @@ object DeckStyle {
         "Bugs & Little Ones" to "🐝", "Fruits & Veggies" to "🍎", "Food & Drink" to "🍞",
         "At Home" to "🛋️", "Bath & Bedtime" to "🛁", "In the Kitchen" to "🥄",
         "Things That Go" to "🚒", "Sky & Weather" to "☀️", "Out in the Wild" to "🌳",
-        "Places We Go" to "🏰", "Toys & Play" to "🧸", "Family & Helpers" to "👩‍👧",
+        "Places We Go" to "🏰", "Toys & Play" to "🧸", "Family & Helpers" to "👵",
         "My Body" to "👂", "Feelings" to "😀", "Clothes" to "👕", "Doing Things" to "🏃",
     )
 }

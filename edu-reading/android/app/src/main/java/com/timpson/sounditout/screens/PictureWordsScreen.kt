@@ -81,6 +81,8 @@ fun PictureWordsScreen(deck: String? = null, mix: Boolean = false, mixSize: Int 
             AdaptiveCard(
                 Modifier.fillMaxSize(),
                 aspect = art?.let { it.width.toFloat() / maxOf(it.height, 1) } ?: 1f,
+                washBlur = if (card.drawing) 72.dp else 30.dp,
+                washAlpha = if (card.drawing) 0.18f else 0.45f,
                 art = {
                     if (card.drawing) {
                         if (p != null && p.images.isNotEmpty()) {

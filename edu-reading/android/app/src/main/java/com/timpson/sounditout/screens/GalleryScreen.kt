@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -153,7 +154,9 @@ fun GalleryScreen() {
                     Modifier.weight(1f, fill = false).padding(horizontal = 24.dp)
                         .softShadow(Color.Black.copy(alpha = 0.12f), 8.dp, 4.dp, 8.dp)
                         .background(Color.White, RoundedCornerShape(8.dp))
-                        .padding(12.dp),
+                        .padding(12.dp)
+                        // A swimming fish stays inside its picture, as on iOS.
+                        .clipToBounds(),
                     alive = true, scenery = true,
                 )
                 d.picture?.let { name -> Phonics(name, 40f, Modifier.plainButton { Voice.say(name) }) }

@@ -177,7 +177,11 @@ fun InkText(
     }.toAnnotatedString() else text
     val m = if (underlines.isEmpty()) modifier else modifier.drawBehind {
         val l = layout ?: return@drawBehind
-        val thickness = (style.fontSize.value / 14f).coerceAtLeast(1f) * density
+        // Where and how thick SwiftUI draws Andika's underline (the font's own
+        // metrics), measured on the simulator: about 3% of the type size thick, its
+        // centre about 5.4% of the type size below the baseline — just under the letters.
+        val fs = style.fontSize.toPx()
+        val thickness = maxOf(fs * 0.031f, 1f * density)
         for (u in underlines) {
             if (u.end <= u.start || u.end > l.layoutInput.text.length) continue
             for (line in l.getLineForOffset(u.start)..l.getLineForOffset(u.end - 1)) {
@@ -186,7 +190,7 @@ fun InkText(
                 if (e <= s) continue
                 val x0 = l.getBoundingBox(s).left
                 val x1 = l.getBoundingBox(e - 1).right
-                val y = l.getLineBaseline(line) + thickness * 1.6f
+                val y = l.getLineBaseline(line) + fs * 0.054f
                 drawLine(u.color, Offset(x0, y), Offset(x1, y), strokeWidth = thickness)
             }
         }

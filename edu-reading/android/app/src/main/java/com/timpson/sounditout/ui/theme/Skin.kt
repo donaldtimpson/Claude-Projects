@@ -134,10 +134,17 @@ object SkinStyle {
     val tileFill: Color get() = Skin.live.card
 }
 
+/** The tint of the ground now on screen (a deck's accent, or none for the plain
+ *  world), so the round chrome buttons can be painted in the ground's own colour. */
+object GroundTint {
+    var accent: Color? by mutableStateOf(null)
+}
+
 /** A deck's own ground: the world's sky, tinted toward that deck's colour so each
  *  deck still feels like a different room inside the same world. */
 @Composable
 fun DeckGround(accent: Color, modifier: Modifier = Modifier) {
+    androidx.compose.runtime.SideEffect { GroundTint.accent = accent }
     Box(modifier.fillMaxSize()) {
         Box(
             Modifier.fillMaxSize().background(
@@ -151,6 +158,7 @@ fun DeckGround(accent: Color, modifier: Modifier = Modifier) {
 /** Home and hub ground — the world itself, untinted, with its living backdrop. */
 @Composable
 fun AppGround(modifier: Modifier = Modifier) {
+    androidx.compose.runtime.SideEffect { GroundTint.accent = null }
     Box(modifier.fillMaxSize()) {
         WorldGround()
         Backdrop()

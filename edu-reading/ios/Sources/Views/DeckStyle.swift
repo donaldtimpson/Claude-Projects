@@ -26,7 +26,7 @@ enum DeckStyle {
         "Bugs & Little Ones": "🐝", "Fruits & Veggies": "🍎", "Food & Drink": "🍞",
         "At Home": "🛋️", "Bath & Bedtime": "🛁", "In the Kitchen": "🥄",
         "Things That Go": "🚒", "Sky & Weather": "☀️", "Out in the Wild": "🌳",
-        "Places We Go": "🏰", "Toys & Play": "🧸", "Family & Helpers": "👩‍👧",
+        "Places We Go": "🏰", "Toys & Play": "🧸", "Family & Helpers": "👵",
         "My Body": "👂", "Feelings": "😀", "Clothes": "👕", "Doing Things": "🏃",
     ]
 }

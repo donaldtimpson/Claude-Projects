@@ -111,13 +111,17 @@ fun NumbersScreen(start: Int = 0) {
                             // The numeral means nothing to a pre-reader, so the count
                             // leads and the numeral supports it.
                             // From the top with a small fixed margin, as on iOS.
+                            // Rows of ten (past twenty) fill the card's width and reach its top: give
+                            // them a margin, so the corner buttons never sit on the first row's counters.
+                            // (Listening already moves them down, under its pill.)
+                            val roomy = n > 20 && !LocalSettings.current.listenForVoice
                             Column(
-                                Modifier.align(Alignment.TopCenter).padding(top = 10.dp),
+                                Modifier.align(Alignment.TopCenter).padding(top = if (roomy) 28.dp else 10.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(h * 0.05f),
                             ) {
                                 Box(Modifier.height(h * 0.62f), contentAlignment = Alignment.Center) {
-                                    Grouped(n, tokens[n % tokens.size], w, h * 0.62f)
+                                    Grouped(n, tokens[n % tokens.size], if (roomy) w * 0.88f else w, h * 0.62f)
                                 }
                                 val numeral = with(density) { minOf(h * 0.26f, 84.dp).toSp() }
                                 Text("$n", style = andika(numeral.value, bold = true), color = accent)

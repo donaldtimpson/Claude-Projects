@@ -104,7 +104,7 @@ struct BookReader: View {
                         .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
                 }
                 // In a Play session it sits above the session's skip button, which it overlapped.
-                .buttonStyle(.plain).padding(.trailing, 20).padding(.bottom, session == nil ? 34 : 54)
+                .buttonStyle(.plain).padding(.trailing, 20).padding(.bottom, session == nil ? 34 : 62)
                 .accessibilityLabel("Next page")
             }
         }
@@ -291,7 +291,7 @@ struct FlowLayout: Layout {
             rows[rows.count - 1].width += w
             rows[rows.count - 1].height = max(rows[rows.count - 1].height, s.height)
         }
-        // No lone last word ("The rat hid in a / box."): as the system's own text
+        // No lone last word ("The fox hid in a / box."): as the system's own text
         // does, the line before gives up its last word when that still fits.
         if rows.count >= 2, rows[rows.count - 1].items.count == 1, rows[rows.count - 2].items.count >= 2 {
             let moved = rows[rows.count - 2].items.removeLast()

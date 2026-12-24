@@ -197,7 +197,7 @@ fun BookReaderScreen(book: ReadingContent.Book) {
                     .align(Alignment.BottomEnd)
                     .windowInsetsPadding(WindowInsets.safeArea)
                     // In a Play session it sits above the session's skip button, which it overlapped.
-                    .padding(end = 20.dp, bottom = if (session == null) 34.dp else 54.dp)
+                    .padding(end = 20.dp, bottom = if (session == null) 34.dp else 62.dp)
                     .plainButton("Next page") { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } }
                     .size(54.dp)
                     .softShadow(Color.Black.copy(alpha = 0.15f), 4.dp, 2.dp, cornerRadius = 27.dp)
@@ -345,7 +345,7 @@ private fun QuestionPage(
 }
 
 /** WrapWords + FlowLayout: words left to right, wrapping, each line centred and the
- *  words in a line sitting on its bottom edge. No lone last word ("The rat hid in a
+ *  words in a line sitting on its bottom edge. No lone last word ("The fox hid in a
  *  / box."): the line before gives up its last word when that still fits, as the
  *  iOS FlowLayout does. */
 @Composable

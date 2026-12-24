@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -47,12 +50,15 @@ import com.timpson.sounditout.ui.theme.systemSize
 // is a small game a child enjoys, so the pencil is right there on the card rather
 // than hidden behind the grown-up gate.
 //
-// iOS presents the editor as a sheet; here it is pushed (Route.ProfileEditor).
+// The editor opens as a sheet over this list, as on iOS.
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun ProfilePickerScreen() {
     val profiles = LocalProfiles.current
     val progress = LocalProgress.current
     val nav = LocalNav.current
+    // The card open in the editor sheet: NEW_CARD for a new one, else a profile id.
+    var editing by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
 
     fun play(p: Profile) {
         profiles.select(p)
@@ -80,13 +86,38 @@ fun ProfilePickerScreen() {
             Text("Who's playing?", style = andika(26, bold = true), color = Skin.live.onSky)
             AdaptiveCells(profiles.all + listOf<Profile?>(null), min = 104.dp, spacing = 12.dp, rowSpacing = 12.dp) { p ->
                 if (p != null) ProfileCard(p, mine = p.id == profiles.currentID, onPlay = { play(p) }) {
-                    nav.go(Route.ProfileEditor(p.id))
-                } else AddTile { nav.go(Route.ProfileEditor(null)) }
+                    editing = p.id
+                } else AddTile { editing = NEW_CARD }
             }
         }
-        BackChevron(Modifier.windowInsetsPadding(WindowInsets.safeArea).padding(start = 10.dp, top = 6.dp))
+        // Behind the open sheet iOS shows only the dimmed strip above it.
+        if (editing == null) BackChevron(Modifier.windowInsetsPadding(WindowInsets.safeArea).padding(start = 10.dp, top = 6.dp))
+    }
+
+    editing?.let { id ->
+        val sheet = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        androidx.compose.material3.ModalBottomSheet(
+            onDismissRequest = { editing = null },
+            sheetState = sheet,
+            // iOS's large sheet stops just below the status bar, with the list dimmed
+            // above it (as far down as on an iPhone, whose status bar is taller), and
+            // has no grabber (one detent).
+            modifier = Modifier.statusBarsPadding().padding(top = 30.dp),
+            containerColor = com.timpson.sounditout.ui.theme.Theme.ground,
+            dragHandle = null,
+        ) {
+            Box(Modifier.fillMaxSize()) {
+                ProfileEditorScreen(
+                    editing = if (id == NEW_CARD) null else profiles.all.firstOrNull { it.id == id },
+                    sheet = true,
+                    onClose = { editing = null },
+                )
+            }
+        }
     }
 }
+
+private const val NEW_CARD = "new"
 
 /** A child's card: their face on their own colour, big enough to point at. Tap to
  *  play as them; the small pencil opens the card for editing. */

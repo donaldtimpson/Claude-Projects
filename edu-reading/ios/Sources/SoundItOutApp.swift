@@ -141,6 +141,14 @@ enum Seed {
         p.reset()
         for w in ReadingContent.shared.pictureWords.prefix(n) { p.readWord(w.word) }
         for l in ReadingContent.shared.letters.prefix(min(n, 26)) { p.metLetter(l.lower) }
+        // A child this far along has heard the first sounds right in First Sound,
+        // so the grown-ups' letter grid reads like a real child's, not a blank one.
+        if n >= 20, a.contains("-seeddrawings") {
+            for l in ReadingContent.shared.letters where "satpin".contains(l.lower) {
+                p.heardFirstSound(ReadingContent.shared.phoneme(of: l))
+                p.heardFirstSound(ReadingContent.shared.phoneme(of: l))
+            }
+        }
         p.pending.removeAll()          // seeding should not fire a stack of toasts
         // `-seeddrawings`: a fridge with finished pictures, for screenshots.
         if a.contains("-seeddrawings") {

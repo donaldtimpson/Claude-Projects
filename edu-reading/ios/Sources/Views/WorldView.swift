@@ -357,7 +357,7 @@ struct ProfileEditor: View {
                         }
                     }
                     section("NAME") {
-                        TextField("Me", text: $name)
+                        TextField(fallbackName, text: $name)
                             .font(.andika(20, bold: true))
                             .textInputAutocapitalization(.words)
                             .padding(12)
@@ -378,11 +378,17 @@ struct ProfileEditor: View {
         }
     }
 
+    /// The name a card gets if no one types one: a new card is the next player, so it
+    /// never arrives with the same name as the child already playing ("Me").
+    private var fallbackName: String {
+        editing == nil ? "Player \(profiles.all.count + 1)" : "Me"
+    }
+
     /// The card as it will appear in the picker, updating under the child's finger.
     private var preview: some View {
         VStack(spacing: 8) {
             Text(face).font(.system(size: 76))
-            Text(name.trimmingCharacters(in: .whitespaces).isEmpty ? "Me" : name)
+            Text(name.trimmingCharacters(in: .whitespaces).isEmpty ? fallbackName : name)
                 .font(.andika(22, bold: true)).foregroundStyle(Theme.ink)
         }
         .frame(maxWidth: .infinity).padding(.vertical, 26)
@@ -422,7 +428,7 @@ struct ProfileEditor: View {
 
     private func done() {
         let finalName = name.trimmingCharacters(in: .whitespaces).isEmpty
-            ? "Me" : name.trimmingCharacters(in: .whitespaces)
+            ? fallbackName : name.trimmingCharacters(in: .whitespaces)
         if let e = editing {
             profiles.update(e, name: finalName, face: face, colour: colour)
         } else {

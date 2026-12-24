@@ -388,8 +388,11 @@ drawn; the pick is saved with the drawing. Tracing accepts a closed shape either
 way round, never lets a quick swipe skip a small circle (reach is measured along
 the line and 60% of it must be travelled), and keeps each touch a separate line. Every Play session ends with the next undrawn picture.
 `-screen drawsheet` (DEBUG) renders every finished example at once;
-`-screen drawpic -drawstate colour|alive|choose <name>` opens a picture mid-way
-(`choose`: traced up to its first choose-your-own part); `-screen freedraw
+`-screen drawpic -drawstate colour|alive|choose|part <name>` opens a picture mid-way
+(`choose`: traced up to its first choose-your-own part; `part`: only its first part).
+The drawstate also applies to the draw step of a Play session launched with it.
+`-drawtime t` holds every living picture still at moment `t`, so the swimming fish
+or the rain sits in the same place on both phones; `-screen freedraw
 -drawstate scribble` starts the blank page with two fixed blue strokes.
 `-soundhold n` stops any sounding-out on its n-th sound, lit. With `-fixeddeal`,
 picks made in a view's init (a new player card's face and colour, the gate's

@@ -326,6 +326,13 @@ class GuidedDrawModel(
                 step = c
                 return
             }
+            if (drawState == "part") {
+                // Only the first part traced, as the example draws it, so both apps
+                // show the same crayon line (a finger or an adb swipe leaves wobbles).
+                drawing = drawing.copy(lines = ex.lines.filter { it.part == order.first() })
+                step = 1
+                return
+            }
             if (drawState == "freegrass") {
                 // Everything traced but the last (free) part — to test free drawing.
                 drawing = drawing.copy(lines = ex.lines.filter { it.part != order.last() })
