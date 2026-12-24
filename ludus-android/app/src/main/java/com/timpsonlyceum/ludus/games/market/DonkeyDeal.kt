@@ -55,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.timpsonlyceum.ludus.core.AnswerMark
 import com.timpsonlyceum.ludus.core.AnswerVerdict
 import com.timpsonlyceum.ludus.core.GameID
@@ -900,7 +901,7 @@ private fun mdHash(i: Int): Int {
 private fun DrawScope.mdSky(sz: Size) {
     drawRect(Brush.verticalGradient(listOf(colorHex(0x7cc3e8), colorHex(0xbfe2ef), colorHex(0xf7e3b5)), 0f, sz.height), Offset.Zero, sz)
     val sun = Offset(sz.width * 0.82f, sz.height * 0.2f)
-    drawCircle(Brush.radialGradient(0f to colorHex(0xfff6c8), 10f / 80f to colorHex(0xfff6c8), 1f to colorHex(0xffd86b).opacity(0f), center = sun, radius = 80f), 80f, sun)
+    drawCircle(Brush.radialGradient(0f to colorHex(0xfff6c8), 10f / 80f to colorHex(0xfff6c8), 1f to colorHex(0xfff6c8).opacity(0f), center = sun, radius = 80f), 80f, sun)
     drawCircle(colorHex(0xfff1a8), 23f, sun)
     drawMarketCloud(Offset(sz.width * 0.22f, sz.height * 0.16f), 120f)
     drawMarketCloud(Offset(sz.width * 0.6f, sz.height * 0.26f), 80f, 0.8f)
@@ -1478,7 +1479,11 @@ private fun MDListBar(model: MarketDayModel) {
                         .drawBehind { drawRoundRect(Color.White.opacity(if (s == MarketDayModel.Got.pending) 0.5f else 0.85f), cornerRadius = CornerRadius(8 * density)) }
                         .padding(horizontal = if (four) 3.dp else 5.dp, vertical = 3.dp),
                         horizontalArrangement = Arrangement.spacedBy(1.dp), verticalAlignment = Alignment.CenterVertically) {
-                        LuText(item.first, sysFont(pic), maxLines = 1)
+                        // Apple Color Emoji draws a 16–20 pt picture ~1.3× as wide as Noto at the app's
+                        // usual 0.86× (measured on the list: a 19.4 pt melon against 14.9 pt), with a
+                        // wider box; at the shared scale every chip came out ~7 pt narrower than on
+                        // iOS and the picture butted against its price. Draw the list's pictures up.
+                        LuText(item.first, sysFont(pic * 1.25f).copy(lineHeight = (pic * 1.2f).sp), maxLines = 1)
                         if (item.second.isNotEmpty()) LuText(item.second, luFont(13f), colorHex(0x4e2e15), maxLines = 1)
                     }
                     if (s != MarketDayModel.Got.pending || mark > 0.01f) {

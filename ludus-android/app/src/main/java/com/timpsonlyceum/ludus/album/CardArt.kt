@@ -775,6 +775,7 @@ private fun CardWindow(card: AlbumCard, look: CardLook, width: Float, r: Float, 
 @Composable
 private fun NamePlate(card: AlbumCard, look: CardLook, width: Float, r: Float, nameSize: Float) {
     val grey = look == CardLook.grey
+    val oneWord = !card.name.contains(' ')
     Box(
         Modifier.fillMaxWidth().height(max(width * 0.26f, nameSize * 2.8f).dp)
             .drawBehind { drawRoundRect(if (grey) colorHex(0xe9ebee) else Fr.parchment, cornerRadius = CornerRadius(r * 0.5f * density)) }
@@ -782,7 +783,9 @@ private fun NamePlate(card: AlbumCard, look: CardLook, width: Float, r: Float, n
         contentAlignment = Alignment.Center,
     ) {
         LuText(card.name, luCinzel(nameSize, bold = true), if (grey) colorHex(0x3a3f47) else Fr.ink,
-            maxLines = 2, minimumScaleFactor = 12f / nameSize, align = TextAlign.Center)
+            // A one-word name ("Knucklebones") stays one word: one line, shrunk to fit, rather than
+            // broken mid-word over two lines (iOS: the same rule). Longer names wrap at their spaces.
+            maxLines = if (oneWord) 1 else 2, minimumScaleFactor = if (oneWord) 0.5f else 12f / nameSize, align = TextAlign.Center)
     }
 }
 

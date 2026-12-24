@@ -3,6 +3,7 @@ package com.timpsonlyceum.ludus.games.forum
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -160,7 +161,9 @@ fun tgSlotPoint(s: TGSlot, scene: TGSceneDef, size: Size): Offset {
 @Composable
 fun TGScenePainting(era: TGEra, modifier: Modifier) {
     val measurer = rememberTextMeasurer()
-    PtCanvas(modifier) { sz ->
+    // A SwiftUI Canvas clips to its frame: the cave's rock-texture ovals near the bottom spilled
+    // past the scene (a dark arc over the bottom edge) on Android until the canvas clipped too.
+    PtCanvas(modifier.clipToBounds()) { sz ->
         val p = TGPainter(this, sz.width, sz.height, measurer)
         when (era) {
             TGEra.rome -> p.rome()

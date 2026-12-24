@@ -1244,7 +1244,9 @@ private struct WrittenWord: View {
                                     .padding(.bottom, 2)
                             }
                         }
-                        .frame(width: slot, height: slot * 1.55)
+                        // bottom: a slot with no letter yet is only its 1.5-pt rule, which the frame
+                        // centred — the rules floated at mid-height and dropped to the line as letters came.
+                        .frame(width: slot, height: slot * 1.55, alignment: .bottom)
                     }
                 }
             }

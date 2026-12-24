@@ -175,14 +175,16 @@ struct TabulariumView: View {
                     .background(Circle().fill(Tb.redDeep).overlay(Circle().stroke(Tb.gold, lineWidth: 1.5)))
             }
             .buttonStyle(PlaqueButtonStyle()).accessibilityLabel("Back to the map")
-            Spacer(minLength: 4)
+            // On a tablet the title keeps clear of the round buttons (at 30 pt it otherwise filled
+            // the 360-pt side column edge to edge and all but touched them).
+            Spacer(minLength: wide ? 20 : 4)
             VStack(spacing: 2) {
                 Text("TABULARIUM").font(luCinzel(wide ? 30 : 26)).tracking(wide ? 3 : 2.5).foregroundStyle(Tb.parchment)
                     .lineLimit(1).minimumScaleFactor(0.7)
                 Text("The hall of records").font(luGaramond(wide ? 18 : 16, semibold: true)).foregroundStyle(Tb.gold)
             }
             .padding(.top, 2)
-            Spacer(minLength: 4)
+            Spacer(minLength: wide ? 20 : 4)
             Button {
                 sound.toggle(); LudusSettings.sound = sound
                 if sound { Sfx.play(.tick) }

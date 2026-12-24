@@ -57,6 +57,9 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -782,14 +785,20 @@ private fun StoneView(text: String, small: Boolean, glow: Boolean = false, wrong
     val pk by animateFloatAsState(if (picked) 1f else 0f, swiftSpring(0.3, 0.6), label = "pk")
     val sc = 1f + 0.1f * pulse + 0.08f * pk
     val verdict = if (glow || mended) AnswerVerdict.right else if (wrong) AnswerVerdict.wrong else null
-    val stroke = colorHex(if (glow) 0xffd23f else if (wrong || picked) Lu.coral else if (mended) Lu.mint else 0x6f6a60)
-    val lw = if (glow || wrong || picked) 4f else if (mended) 2.5f else 1.5f
+    // iOS animates every glow-driven property with the repeating ease (`.animation(…repeatForever, value: glow)`):
+    // the outline's colour and width, the shadow, the scale — and the ✓'s fade-in transition, so the tick
+    // pulses with it. `pulse` is that animation's progress.
+    val baseStroke = colorHex(if (wrong || picked) Lu.coral else if (mended) Lu.mint else 0x6f6a60)
+    val baseLw = if (wrong || picked) 4f else if (mended) 2.5f else 1.5f
+    val stroke = androidx.compose.ui.graphics.lerp(baseStroke, colorHex(0xffd23f), pulse)
+    val lw = baseLw + (4f - baseLw) * pulse
+    val markA = if (glow) pulse else 1f
+    val shadowC = androidx.compose.ui.graphics.lerp(Color.Black.opacity(0.25f), colorHex(0xffd23f).opacity(0.9f), pulse)
     val shape = RoundedCornerShape(16.dp)
+    Box(Modifier.graphicsLayer { scaleX = sc; scaleY = sc; translationY = -6f * pk * density; alpha = if (sunk) 0.55f else 1f }) {
     Box(
         Modifier
-            .graphicsLayer { scaleX = sc; scaleY = sc; translationY = -6f * pk * density; alpha = if (sunk) 0.55f else 1f }
-            .answerMark(verdict, (if (small) 18 else 20).dp, Alignment.TopEnd, 4.dp)
-            .dropShadow(shape, if (glow) colorHex(0xffd23f).opacity(0.9f * (0.4f + 0.6f * pulse)) else Color.Black.opacity(0.25f), (if (glow) 12 else 3).dp, y = 2.dp)
+            .dropShadow(shape, shadowC, (3f + 9f * pulse).dp, y = 2.dp)
             .drawBehind {
                 val k = density
                 val r = CornerRadius(16 * k)
@@ -805,6 +814,8 @@ private fun StoneView(text: String, small: Boolean, glow: Boolean = false, wrong
     ) {
         LuText(text, luFont(if (isMark) (if (small) 30f else 34f) else (if (small) 17f else 20f), Heavy), colorHex(0x2b2620),
             Modifier.graphicsLayer { translationY = (if (isMark && text != "?" && text != "!") -7f else 0f) * density }, maxLines = 1)
+    }
+    Box(Modifier.matchParentSize().graphicsLayer { alpha = markA }.answerMark(verdict, (if (small) 18 else 20).dp, Alignment.TopEnd, 4.dp))
     }
 }
 
@@ -829,10 +840,24 @@ private fun FrogView(happy: Boolean, sad: Boolean) {
     val measurer = rememberTextMeasurer()
     Canvas(Modifier.fillMaxSize()) {
         val k = density
+        // soft shadow (.shadow black .25, radius 3, y 3) of the body, legs and eye bumps — blurred in
+        // pixels, outside the points scale, so the blur is the same width as iOS's
+        drawIntoCanvas { cv ->
+            val p = android.graphics.Paint().apply {
+                isAntiAlias = true
+                color = Color.Black.opacity(0.25f).toArgb()
+                maskFilter = android.graphics.BlurMaskFilter(((3f - 0.5f) / 0.57735f) * k, android.graphics.BlurMaskFilter.Blur.NORMAL)
+            }
+            val sp = android.graphics.Path()
+            fun oval(cx: Float, cy: Float, w: Float, h: Float) =
+                sp.addOval(android.graphics.RectF((cx - w / 2) * k, (cy + 3 - h / 2) * k, (cx + w / 2) * k, (cy + 3 + h / 2) * k), android.graphics.Path.Direction.CW)
+            oval(35f - 24, 32f + 14, 24f, 16f); oval(35f + 24, 32f + 14, 24f, 16f)
+            oval(35f, 32f, 58f, 44f)
+            oval(35f - 14, 32f - 20, 24f, 24f); oval(35f + 14, 32f - 20, 24f, 24f)
+            cv.nativeCanvas.drawPath(sp, p)
+        }
         scale(k, k, Offset.Zero) {
             val c = Offset(35f, 32f)
-            // soft shadow (black .25, r3, y3)
-            drawOval(Color.Black.opacity(0.18f), Offset(c.x - 30, c.y - 19), Size(60f, 46f))
             // the editor's pencil
             val pc = Offset(c.x + 24, c.y - 30)
             rotate(-28f, pc) {
@@ -852,8 +877,7 @@ private fun FrogView(happy: Boolean, sad: Boolean) {
                 if (happy) drawTextPt(measurer, "^", sysFont(14f / 0.86f, FontWeight.Black).copy(color = Color.Black), Offset(ec.x, ec.y + 2))
                 else drawCircle(Color.Black, 4f, Offset(ec.x, ec.y + if (sad) 3 else 0))
             }
-            val mouth = Path().apply { moveTo(c.x - 12, c.y); quadraticTo(c.x, c.y + if (sad) -6 else 8, c.x + 12, c.y) }
-            drawPath(mouth, colorHex(0x1f4f1a), style = Stroke(2.5f, cap = StrokeCap.Round))
+            // (iOS strokes a mouth Path inside a zero-size frame, which SwiftUI never draws: Rana has no mouth.)
             drawCircle(colorHex(0xf28b82).opacity(0.6f), 4f, Offset(c.x - 18, c.y - 2))
             drawCircle(colorHex(0xf28b82).opacity(0.6f), 4f, Offset(c.x + 18, c.y - 2))
         }

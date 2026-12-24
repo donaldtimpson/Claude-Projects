@@ -846,12 +846,28 @@ private fun MysteryCrate(clues: List<String>) {
 private fun HouseView(house: CHouse, state: HMark, compact: Boolean, resident: CCritter?) {
     val sc by animateFloatAsState(if (state == HMark.right) 1.08f else 1f, swiftSpring(0.3, 0.5), label = "house")
     val shape = RoundedCornerShape(8.dp)
+    // iOS shadows what is drawn: the corners beside the roof are empty, so no shadow shows there.
+    val roofHdp = if (compact) 26f else 30f
+    val shadowShape = object : androidx.compose.ui.graphics.Shape {
+        override fun createOutline(size: Size, layoutDirection: androidx.compose.ui.unit.LayoutDirection, density: androidx.compose.ui.unit.Density): androidx.compose.ui.graphics.Outline {
+            val k = density.density
+            val rh = roofHdp * k
+            val r = 8f * k
+            val round = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, size.width, size.height, CornerRadius(r))) }
+            val drawn = Path().apply {
+                moveTo(-4f * k, rh); lineTo(size.width / 2, 0f); lineTo(size.width + 4f * k, rh); close()
+                addRect(Rect(0f, rh, size.width, size.height))
+            }
+            val both = Path().apply { op(round, drawn, androidx.compose.ui.graphics.PathOperation.Intersect) }
+            return androidx.compose.ui.graphics.Outline.Generic(both)
+        }
+    }
     Box(
         Modifier
             .fillMaxSize()
             .graphicsLayer { scaleX = sc; scaleY = sc }
             .answerMark(if (state == HMark.right) AnswerVerdict.right else (if (state == HMark.wrong) AnswerVerdict.wrong else null), (if (compact) 24 else 28).dp)
-            .dropShadow(shape, if (state == HMark.right) colorHex(Lu.mint).opacity(0.9f) else Color.Black.opacity(0.25f),
+            .dropShadow(shadowShape, if (state == HMark.right) colorHex(Lu.mint).opacity(0.9f) else Color.Black.opacity(0.25f),
                 (if (state == HMark.right) 14 else 3).dp, 0.dp, 3.dp),
     ) {
         Column(Modifier.fillMaxSize().graphicsLayer { clip = true; this.shape = shape }) {

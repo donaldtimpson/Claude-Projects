@@ -1173,7 +1173,9 @@ private struct ItemArt: View {
             let w = g.size.width, h = g.size.height
             switch item.art {
             case .emoji(let e):
-                Text(e).font(.system(size: min(w, h) * 0.9)).frame(width: w, height: h)
+                // fixedSize: Apple Color Emoji's advance (~1.13 em) is wider than a square box at
+                // 0.9 em, and a Text squeezed into a narrower frame clips — the steel ship lost its stern.
+                Text(e).font(.system(size: min(w, h) * 0.9)).fixedSize().frame(width: w, height: h)
             case .duck:
                 ZStack {
                     Ellipse().fill(Color(hex: 0xffd23f)).frame(width: w * 0.86, height: h * 0.52).position(x: w * 0.46, y: h * 0.7)

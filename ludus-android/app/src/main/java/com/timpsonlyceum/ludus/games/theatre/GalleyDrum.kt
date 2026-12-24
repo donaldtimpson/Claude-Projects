@@ -298,6 +298,11 @@ private class GalleyModel : ArcadeModel(GameID.galleyDrum.rawValue) {
             Main.after(max(0.0, t - now)) { if (phase == Phase.playing && token == tok) f() }
         }
         if (round.echo) at(t0 + 4 * b - 0.05) { stage = GDStage.captain }
+        // LUDUS_PACE: each count-in click on the audio clock, so a capture can freeze both platforms
+        // on the same moment of the count-in (LUDUS_FREEZE=[Galley] count n).
+        if (com.timpsonlyceum.ludus.core.LudusDebug.isDebug && com.timpsonlyceum.ludus.core.LudusDebug.has("LUDUS_PACE")) {
+            for (i in 0 until 4) at(t0 + i * b) { com.timpsonlyceum.ludus.core.LudusDebug.log("[Galley] count ${i + 1}") }
+        }
         at(t0 + yourStart * b - window - 0.02) { stage = GDStage.yours }
         at((expected.lastOrNull() ?: t0) + window + 0.15) { judge() }
     }

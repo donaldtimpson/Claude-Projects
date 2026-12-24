@@ -1165,8 +1165,10 @@ private fun ASBoardBody(model: SeatModel, p: ASPuzzle, g: ASGeom, dropTarget: In
             .drawBehind {
                 val k = density
                 drawRoundRect(Brush.verticalGradient(listOf(colorHex(0x6a4a30), colorHex(0x4a3222))), cornerRadius = CornerRadius(16 * k))
-                drawRoundRect(colorHex(0xf0e2c0), Offset(2 * k, 2 * k), Size(size.width - 4 * k, size.height - 4 * k), CornerRadius(14 * k), style = Stroke(4 * k))
-                drawRoundRect(colorHex(0xb8862e), Offset(5.75f * k, 5.75f * k), Size(size.width - 11.5f * k, size.height - 11.5f * k), CornerRadius(12 * k), style = Stroke(1.5f * k))
+                // SwiftUI strokes straddle the shape's edge: the rim reaches 2 pt outside the stone (and
+                // covers the clue tablets' chevrons, cream on cream, as on iOS).
+                drawRoundRect(colorHex(0xf0e2c0), Offset.Zero, size, CornerRadius(16 * k), style = Stroke(4 * k))
+                drawRoundRect(colorHex(0xb8862e), Offset(5f * k, 5f * k), Size(size.width - 10f * k, size.height - 10f * k), CornerRadius(12 * k), style = Stroke(1.5f * k))
             })
         for (i in 0 until p.n * p.n) {
             val r = g.rect(i)

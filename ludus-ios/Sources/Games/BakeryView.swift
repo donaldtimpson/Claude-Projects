@@ -1005,6 +1005,9 @@ private struct BKPlay: View {
             .padding(.horizontal, 14).padding(.vertical, 6)
             .background(Capsule().fill(Color(hex: 0xfffaf0).opacity(0.92)))
             .overlay(Capsule().stroke(Color(hex: model.revealed ? Lu.mint : 0xc9a46a), lineWidth: 2))
+            // Nothing scooped yet on an "only this cup" step: the strip keeps its room but isn't
+            // drawn (an empty capsule read as a stray disc over the bowl).
+            .opacity(text.trimmingCharacters(in: .whitespaces).isEmpty ? 0 : 1)
             // No spring on the swap: a spring cross-fades the old and new words inside a capsule
             // sized for neither ("Tap a cup to scoop!" over "1 cup"). The new sum just appears.
             .transaction { $0.animation = nil }

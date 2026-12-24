@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -797,11 +798,17 @@ private fun UrsaBear(playing: Boolean, mood: BakeryModel.Mood, modifier: Modifie
             drawCircle(Brush.radialGradient(0f to fur0, 2f / 60f to fur0, 1f to fur1, center = Offset(cx - 53 + 106 * 0.4f, cy - 53 + 106 * 0.35f), radius = 60f), 53f, Offset(cx, cy))
             // The baker's hat
             val hy = cy - 66
-            drawRoundRect(Color.Black.opacity(0.12f), Offset(cx - 35, hy + 18 - 10 + 1), Size(70f, 20f), CornerRadius(6f))
+            // SwiftUI's `.shadow` on the hat's ZStack shades every piece on its own (no compositing
+            // group), so each puff casts a soft rim over the one before it: three puffs, not one dome.
+            val hatShade = Color.Black.opacity(0.12f)
+            drawRoundRect(hatShade.copy(alpha = 0.06f), Offset(cx - 36, hy + 18 - 11 + 1), Size(72f, 22f), CornerRadius(7f))
+            drawRoundRect(hatShade, Offset(cx - 35, hy + 18 - 10 + 1), Size(70f, 20f), CornerRadius(6f))
             drawRoundRect(Color.White, Offset(cx - 35, hy + 18 - 10), Size(70f, 20f), CornerRadius(6f))
-            drawCircle(Color.White, 18f, Offset(cx - 18, hy))
-            drawCircle(Color.White, 21f, Offset(cx, hy - 6))
-            drawCircle(Color.White, 18f, Offset(cx + 18, hy))
+            for ((dx, dy, r) in listOf(Triple(-18f, 0f, 18f), Triple(0f, -6f, 21f), Triple(18f, 0f, 18f))) {
+                drawCircle(hatShade.copy(alpha = 0.06f), r + 1f, Offset(cx + dx, hy + dy + 1))
+                drawCircle(hatShade, r, Offset(cx + dx, hy + dy + 1))
+                drawCircle(Color.White, r, Offset(cx + dx, hy + dy))
+            }
             drawOval(colorHex(0xe6c39a), Offset(cx - 26, cy + 18 - 20), Size(52f, 40f))
             drawOval(colorHex(0x2a1a10), Offset(cx - 9, cy + 8 - 6), Size(18f, 12f))
             // Mouth
@@ -1012,7 +1019,11 @@ private fun BKStation(model: BakeryModel, modifier: Modifier) {
                 verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.Bottom), horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (!baking) BKSumStrip(model)
-                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                // SwiftUI centres an HStack wider than its column and lets it spill evenly past both
+                // edges; a Compose Row is clamped to the column and spills only to the right, which
+                // pushed the cup and bowl ~20 pt right, over the oven. Measure it unbounded, centred.
+                Row(Modifier.wrapContentWidth(Alignment.CenterHorizontally, unbounded = true),
+                    verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (t.kind == BKTask.Kind.choice && !baking) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             BKToolView(t.choiceTool, ing.color, t.choiceTool.drawSize * 1.3f)
@@ -1062,7 +1073,9 @@ private fun BKSumStrip(model: BakeryModel) {
     }
     LuText(text, luFont(if (model.scoops.isEmpty()) 17f else 22f, Heavy), colorHex(if (model.revealed) 0x2f7a3a else 0x3a2510),
         maxLines = 1, minimumScaleFactor = 0.6f,
-        modifier = Modifier.drawBehind {
+        // Nothing scooped yet on an "only this cup" step: the strip keeps its room but isn't drawn
+        // (an empty capsule read as a stray disc over the bowl).
+        modifier = Modifier.graphicsLayer { alpha = if (text.isBlank()) 0f else 1f }.drawBehind {
             val k = density
             val r = CornerRadius(size.height / 2)
             drawRoundRect(colorHex(0xfffaf0).opacity(0.92f), cornerRadius = r)

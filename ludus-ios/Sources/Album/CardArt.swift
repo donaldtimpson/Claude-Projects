@@ -437,6 +437,7 @@ struct AlbumCardView: View {
     private var showsName: Bool { width >= 64 }
     /// Names are never set smaller than 12 pt.
     private var nameSize: CGFloat { max(12, width * 0.115) }
+    private var oneWord: Bool { !card.name.contains(" ") }
     private var rim: CGFloat { max(2, width * 0.028) }
 
     var body: some View {
@@ -562,7 +563,9 @@ struct AlbumCardView: View {
         Text(card.name)
             .font(luCinzel(nameSize, bold: true))
             .foregroundStyle(look == .grey ? Color(hex: 0x3a3f47) : Fr.ink)
-            .lineLimit(2).minimumScaleFactor(12 / nameSize).multilineTextAlignment(.center)
+            // A one-word name ("Knucklebones") stays one word: one line, shrunk to fit, rather than
+            // broken mid-word over two lines. Longer names wrap at their spaces as before.
+            .lineLimit(oneWord ? 1 : 2).minimumScaleFactor(oneWord ? 0.5 : 12 / nameSize).multilineTextAlignment(.center)
             .padding(.horizontal, 2)
             .frame(maxWidth: .infinity).frame(height: max(width * 0.26, nameSize * 2.8))
             .background(RoundedRectangle(cornerRadius: r * 0.5)

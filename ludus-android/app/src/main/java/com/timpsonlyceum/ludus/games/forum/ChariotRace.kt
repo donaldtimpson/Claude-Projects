@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.games.forum
 
+import androidx.compose.ui.draw.clipToBounds
 import com.timpsonlyceum.ludus.core.botPick
 import com.timpsonlyceum.ludus.core.LudusDice
 import androidx.compose.animation.AnimatedVisibility
@@ -896,8 +897,8 @@ private fun CRTrack(model: CircusModel, w: Float, h: Float) {
                 }
             },
     ) {
-        PtCanvas(Modifier.fillMaxSize()) { crDrawSand(w, h) }
-        PtCanvas(Modifier.fillMaxSize()) {
+        PtCanvas(Modifier.fillMaxSize().clipToBounds()) { crDrawSand(w, h) }
+        PtCanvas(Modifier.fillMaxSize().clipToBounds()) {
             val t = time.value
             val st = model.stage
             val moving = st == CircusModel.Stage.asking || st == CircusModel.Stage.charging || st == CircusModel.Stage.result ||
@@ -905,11 +906,11 @@ private fun CRTrack(model: CircusModel, w: Float, h: Float) {
             val fast = st == CircusModel.Stage.charging || (st == CircusModel.Stage.result && model.lastRight)
             crDrawStones(w, h, if (moving) t * (if (fast) 1.5 else 0.8) else 0.0)
         }
-        PtCanvas(Modifier.fillMaxSize()) {
+        PtCanvas(Modifier.fillMaxSize().clipToBounds()) {
             crDrawRuts(w, h)
             crDrawSpina(w, h)
         }
-        PtCanvas(Modifier.fillMaxSize()) {
+        PtCanvas(Modifier.fillMaxSize().clipToBounds()) {
             val t = time.value
             val st = model.stage
             val moving = st == CircusModel.Stage.asking || st == CircusModel.Stage.charging || st == CircusModel.Stage.result ||

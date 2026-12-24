@@ -224,6 +224,13 @@ private final class GalleyModel: ArcadeModel {
             }
         }
         if round.echo { at(t0 + 4 * b - 0.05) { self.stage = .captain } }
+        #if DEBUG
+        // LUDUS_PACE: each count-in click on the audio clock, so a capture can freeze both platforms
+        // on the same moment of the count-in (LUDUS_FREEZE=[Galley] count n).
+        if ArcadeModel.paceLog {
+            for i in 0..<4 { at(t0 + Double(i) * b) { let tag = "[Galley] count \(i + 1)"; print(tag); fflush(stdout); LudusFreeze.see(tag) } }
+        }
+        #endif
         at(t0 + yourStart * b - window - 0.02) { self.stage = .yours }
         at((expected.last ?? t0) + window + 0.15) { self.judge() }
     }

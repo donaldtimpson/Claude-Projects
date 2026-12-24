@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.games.forum
 
+import com.timpsonlyceum.ludus.core.drawSwiftCircleShadow
 import com.timpsonlyceum.ludus.core.botPick
 import com.timpsonlyceum.ludus.core.LudusDice
 import com.timpsonlyceum.ludus.core.dicePick
@@ -1057,8 +1058,7 @@ private fun MMRoadScene() {
         drawRect(Brush.verticalGradient(listOf(colorHex(0x6fb2e6), colorHex(0xbfe0f2), colorHex(0xf6dfb0)), 0f, h * 0.4f), Offset.Zero, sz)
         val sun = Offset(w * 0.18f, h * 0.13f)
         val sr = w * 0.11f
-        drawCircle(Brush.radialGradient(0f to colorHex(0xffe08a).opacity(0.9f), sr / (sr + 30) to colorHex(0xffe08a).opacity(0.55f),
-            1f to colorHex(0xffe08a).opacity(0f), center = sun, radius = sr + 30), sr + 30, sun)
+        drawSwiftCircleShadow(colorHex(0xffe08a), sr, 30f, sun)
         drawCircle(colorHex(0xfff3c4), sr, sun)
         // Far hills.
         drawOval(colorHex(0x9cbf7a), Offset(w * 0.2f - w * 0.55f, horizon + h * 0.02f - h * 0.08f), Size(w * 1.1f, h * 0.16f))
