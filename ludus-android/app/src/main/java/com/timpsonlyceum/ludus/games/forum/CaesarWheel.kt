@@ -364,7 +364,9 @@ private class CaesarWheelModel : ArcadeModel(GameID.caesarWheel.rawValue) {
 
     fun next() {
         val spell = chance(1.0, from = 4.6, to = 5.6)
-        val made = CWGen.puzzle(tier(listOf(1.0, 3.5, 4.8, 5.8, 7.0, 8.5, 9.2)), d, rampInt(2, 4, to = 4.5), spell, puzzle.plain)
+        // DEBUG LUDUS_CW_KIND=0…6: always that puzzle kind (captures).
+        val kind = LudusDebug.int("LUDUS_CW_KIND") ?: tier(listOf(1.0, 3.5, 4.8, 5.8, 7.0, 8.5, 9.2))
+        val made = CWGen.puzzle(kind, d, rampInt(2, 4, to = 4.5), spell, puzzle.plain)
         puzzle = made
         stage = Stage.asking
         lit = null; read = emptySet(); typed = emptyList()
