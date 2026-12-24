@@ -230,7 +230,7 @@ the reveal, `LUDUS_RECALL_ANSWER=right|wrong`, `LUDUS_CHOICES=n`) open a card's 
 `LUDUS_MUTE=1` · `LUDUS_PACE=1` (every begin / right answer / level-up / game over on the console
 with a timestamp and the purse — seconds per level, coins per minute) · `LUDUS_SELFCHECK=1` (per-game content checks + the Album's cards, stall, tarnish,
 pay and migration: "ALBUM SELFCHECK … PASS") · `LUDUS_TOUR` (map tour) ·
-`LUDUS_INTRO=full|quick|count` · `LUDUS_PAUSE=1` (open the ? card, 2 s into the run) ·
+`LUDUS_INTRO=full|quick|count` · `LUDUS_PAUSE=s` (open the ? card, s seconds — 1 for any non-number — into the run) ·
 `LUDUS_DIG_TRAP=pit|fossil` (The Dig: that trap in every section; the pit find logs `[Dig] pit: <name>`) · `LUDUS_ONBOARD=1|temple` /
 `LUDUS_NO_ONBOARD=1` (first-launch tour; UI tests turn it off) · `LUDUS_REASK_AFTER=s` (seconds away
 before "Who's playing?" is asked again; default 600; skipped at launch when LUDUS_GAME / SCREEN /

@@ -782,7 +782,7 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
             if env["LUDUS_INTRO"] == "count" { startCount(at: 1); return }
             if env["LUDUS_PAUSE"] != nil {   // straight into a run, then the "?" card (screenshots)
                 model.begin()
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2) { openHelp() }
+                DispatchQueue.main.asyncAfter(deadline: .now() + (Double(env["LUDUS_PAUSE"] ?? "") ?? 1)) { openHelp() }
                 return
             }
             #endif

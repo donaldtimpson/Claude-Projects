@@ -76,6 +76,25 @@ object LudusDice {
     fun botCoin(): Boolean = botBelow(2) == 1
     fun botUnit(): Double = if (!botSeeded()) Random.nextDouble() else (botNext() shr 11).toDouble() / 9007199254740992.0
     fun botDouble(lo: Double, hi: Double): Double = lo + botUnit() * (hi - lo)
+
+    // Times Table Ninja's launches (value, skin, arc of each fruit) come from a third sequence of
+    // the same seed, so a seeded run throws the same fruit in the same order on both platforms
+    // (when each is thrown still follows the frame clock). Unseeded: plain system randomness.
+    private var spawnState: ULong? = null
+    private var spawnLoaded = false
+    private fun spawnNext(): ULong {
+        spawnState = spawnState!! + 0x9E3779B97F4A7C15uL
+        var z = spawnState!!
+        z = (z xor (z shr 30)) * 0xBF58476D1CE4E5B9uL
+        z = (z xor (z shr 27)) * 0x94D049BB133111EBuL
+        return z xor (z shr 31)
+    }
+    private fun spawnSeeded(): Boolean {
+        if (!spawnLoaded) { spawnLoaded = true; spawnState = LudusDebug.env("LUDUS_SEED")?.trim()?.toULongOrNull()?.let { it xor 0x5BA3F00DuL } }
+        return spawnState != null
+    }
+    fun spawnUnit(): Double = if (!spawnSeeded()) Random.nextDouble() else (spawnNext() shr 11).toDouble() / 9007199254740992.0
+    fun spawnBelow(n: Int): Int = if (!spawnSeeded()) Random.nextInt(maxOf(1, n)) else (spawnNext() % maxOf(1, n).toULong()).toInt()
 }
 
 /** `random()` for a bot's move (the bot sequence). */

@@ -74,6 +74,25 @@ enum LudusDice {
     static func botCoin() -> Bool { botBelow(2) == 1 }
     static func botUnit() -> Double { botState == nil ? Double.random(in: 0..<1) : Double(botNext() >> 11) / 9007199254740992.0 }
     static func botDouble(_ r: ClosedRange<Double>) -> Double { r.lowerBound + botUnit() * (r.upperBound - r.lowerBound) }
+
+    // Times Table Ninja's launches (value, skin, arc of each fruit) come from a third sequence of
+    // the same seed, so a seeded run throws the same fruit in the same order on both platforms
+    // (when each is thrown still follows the frame clock). Unseeded: plain system randomness.
+    private static var spawnState: UInt64? = {
+        #if DEBUG
+        if let s = UInt64(ProcessInfo.processInfo.environment["LUDUS_SEED"] ?? "") { return s ^ 0x5BA3_F00D }
+        #endif
+        return nil
+    }()
+    private static func spawnNext() -> UInt64 {
+        spawnState = spawnState! &+ 0x9E3779B97F4A7C15
+        var z = spawnState!
+        z = (z ^ (z >> 30)) &* 0xBF58476D1CE4E5B9
+        z = (z ^ (z >> 27)) &* 0x94D049BB133111EB
+        return z ^ (z >> 31)
+    }
+    static func spawnUnit() -> Double { spawnState == nil ? Double.random(in: 0..<1) : Double(spawnNext() >> 11) / 9007199254740992.0 }
+    static func spawnBelow(_ n: Int) -> Int { spawnState == nil ? Int.random(in: 0..<max(1, n)) : Int(spawnNext() % UInt64(max(1, n))) }
 }
 
 extension Collection {
