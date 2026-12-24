@@ -7,7 +7,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.CircularProgressIndicator
@@ -37,6 +36,7 @@ import com.timpsonlyceum.lyceum.ui.theme.display
 import com.timpsonlyceum.lyceum.ui.theme.lyceumCard
 import com.timpsonlyceum.lyceum.ui.theme.serif
 import com.timpsonlyceum.lyceum.ui.theme.ui
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.ViewModel
@@ -100,11 +100,15 @@ internal class ReviewViewModel : ViewModel() {
         val card = session.getOrNull(i) ?: return
         if (wasCorrect) correct++
         index = i + 1
-        viewModelScope.launch { runCatching { Repository.gradeReview(ReviewGradeBody(card.id, wasCorrect, makeClientId())) } }
+        lastGrade = viewModelScope.launch { runCatching { Repository.gradeReview(ReviewGradeBody(card.id, wasCorrect, makeClientId())) } }
     }
+
+    /** The last grade in flight: /review/finish waits for it, or a quick Continue could miss Clean Slate. */
+    private var lastGrade: Job? = null
 
     fun finish(auth: AuthViewModel) {
         viewModelScope.launch {
+            lastGrade?.join()
             runCatching { Repository.finishReview() } // celebrates any badge it unlocked
             auth.refresh()
         }
@@ -316,7 +320,7 @@ private fun ReviewRunning(
     onFinished: () -> Unit,
 ) {
     val items = remember(cards) { cards.map { QuizItem(it.id, it.prompt, it.options, it.correctIndex, it.explanation) } }
-    ChromeScreen("Daily Review", leading = ChromeAction(Icons.Filled.Close, "End review", onEnd), masthead = false) {
+    ChromeScreen("Daily Review", leading = ChromeAction(ChromeGlyphs.xmark, "End review", onEnd), masthead = false) {
         Column(
             Modifier
                 .fillMaxSize()

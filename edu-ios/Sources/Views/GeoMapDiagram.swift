@@ -142,7 +142,13 @@ struct GeoMapDiagram: View {
             displayed = map.viewBox
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
                 withAnimation(.easeInOut(duration: 1.0)) { displayed = portFor(targetId) }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { introDone = true }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                    introDone = true
+                    // The phone turned to landscape during the intro (measure ignores
+                    // changes until it's done): settle on the frame's shape as it is now.
+                    let settled = portFor(targetId)
+                    if settled != displayed { withAnimation(.easeInOut(duration: 0.3)) { displayed = settled } }
+                }
             }
         } else if introDone {
             displayed = portFor(targetId)   // aspect changed after settle → re-frame

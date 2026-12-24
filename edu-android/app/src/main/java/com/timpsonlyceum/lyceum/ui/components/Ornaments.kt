@@ -290,7 +290,9 @@ fun ChromeDisc(icon: ImageVector, label: String, onClick: () -> Unit) {
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = Leather.onLeather, modifier = Modifier.size(20.dp))
+        // Material icons (24 dp) sit at 20 dp; drawn SF stand-ins (ChromeGlyphs) carry their own size.
+        val size = if (icon.defaultWidth == 24.dp) 20.dp else icon.defaultWidth
+        Icon(icon, contentDescription = null, tint = Leather.onLeather, modifier = Modifier.size(size))
     }
 }
 

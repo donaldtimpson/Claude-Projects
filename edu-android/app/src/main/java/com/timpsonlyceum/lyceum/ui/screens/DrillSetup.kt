@@ -16,7 +16,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import com.timpsonlyceum.lyceum.ui.components.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -243,7 +242,7 @@ fun DrillRunnerView(slug: String, auth: AuthViewModel, onClose: () -> Unit, onSi
     val immersive = running && def?.landscape == true && childImmersive
 
     if (def == null) {
-        ChromeScreen("Drill", leading = ChromeAction(Icons.Filled.Close, "Close", onClose), masthead = false) {
+        ChromeScreen("Drill", leading = ChromeAction(ChromeGlyphs.xmark, "Close", onClose), masthead = false) {
             Box(Modifier.fillMaxSize().chromeTopPadding(), contentAlignment = Alignment.Center) {
                 Text("Unknown drill.", style = serif(16).copy(color = Theme.inkSoft))
             }
@@ -325,7 +324,7 @@ private fun DrillBar(title: String, statusTop: androidx.compose.ui.unit.Dp, onCl
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.widthIn(min = 38.dp)) { ChromeDisc(Icons.Filled.Close, "Close", onClose) }
+            Box(Modifier.widthIn(min = 38.dp)) { ChromeDisc(ChromeGlyphs.xmark, "Close", onClose) }
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 Text(
                     title,

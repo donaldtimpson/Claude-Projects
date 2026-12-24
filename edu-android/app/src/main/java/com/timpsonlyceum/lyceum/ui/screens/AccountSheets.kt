@@ -54,7 +54,13 @@ fun HandleEditorSheet(auth: AuthViewModel, current: String?, assigned: String?, 
                 Text("Handle", style = ui(13).copy(color = Theme.inkSoft))
                 AcctTextField(
                     value = handle,
-                    onValueChange = { handle = it.take(maxLength); error = null },
+                    onValueChange = {
+                        val v = it.take(maxLength)
+                        // Only an edit clears the server's message; the keyboard re-sending the
+                        // same text (it does on an appearance change) must not.
+                        if (v != handle) error = null
+                        handle = v
+                    },
                     placeholder = "Scholar", roomy = true,
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, capitalization = KeyboardCapitalization.None),
                 )

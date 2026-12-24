@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.NorthEast
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -35,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.timpsonlyceum.lyceum.ui.components.ChromeDisc
+import com.timpsonlyceum.lyceum.ui.components.ChromeGlyphs
 import com.timpsonlyceum.lyceum.ui.components.Gilt
 import com.timpsonlyceum.lyceum.ui.components.Leather
 import com.timpsonlyceum.lyceum.ui.components.Medallion
@@ -215,7 +215,7 @@ internal fun LyceumSheet(
                 Modifier.fillMaxWidth().leather().height(56.dp).padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.width(38.dp)) { ChromeDisc(Icons.Filled.Close, closeLabel, close) }
+                Box(Modifier.width(38.dp)) { ChromeDisc(ChromeGlyphs.xmark, closeLabel, close) }
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                     Text(
                         title,
