@@ -39,7 +39,7 @@ object Celebrations {
         dismissJob?.cancel()
         dismissJob = scope.launch {
             // Capture mode (debug, --ez still true) keeps it up longer, so both apps' toasts can be caught together.
-            delay(if (com.timpsonlyceum.lyceum.net.DebugOverrides.still) 45_000L else AUTO_DISMISS_MS)
+            delay(if (com.timpsonlyceum.lyceum.net.DebugOverrides.still) 120_000L else AUTO_DISMISS_MS)
             dismiss()
         }
     }
