@@ -249,7 +249,7 @@ private final class FlagFrenzyModel: ArcadeModel {
         // Keep a right answer findable: if none is low enough to tap, launch one now.
         let live = bubbles.filter { $0.pop == 0 && $0.burst == 0 }
         if !live.contains(where: { target.isRight($0.country) && $0.y > size.height * 0.35 }) {
-            spawn(target.kinds.filter(target.isRight).randomElement()!)
+            spawn(ffPick(target.kinds.filter(target.isRight))!)
         }
 
         for i in bubbles.indices.reversed() {
@@ -294,14 +294,14 @@ private final class FlagFrenzyModel: ArcadeModel {
     private func seed() {
         guard size.width > 0 else { return }
         let rights = target.kinds.filter(target.isRight)
-        spawn(rights.randomElement()!, atY: size.height * 0.62)
+        spawn(ffPick(rights)!, atY: size.height * 0.62)
         for k in 0..<2 { spawnOne(atY: size.height * (0.78 + CGFloat(k) * 0.14)) }
     }
 
     private func spawnOne(atY y: CGFloat? = nil) {
         // About a third of spawns are a right answer.
         let rights = target.kinds.filter(target.isRight), wrongs = target.kinds.filter { !target.isRight($0) }
-        let pick = (Double.random(in: 0..<1) < 0.33 || wrongs.isEmpty) ? rights.randomElement()! : wrongs.randomElement()!
+        let pick = (LudusDice.spawnUnit() < 0.33 || wrongs.isEmpty) ? ffPick(rights)! : ffPick(wrongs)!
         spawn(pick, atY: y)
     }
 
@@ -309,14 +309,20 @@ private final class FlagFrenzyModel: ArcadeModel {
         guard size.width > 0 else { return }
         let r = radius
         // Spread out: try a few x positions and keep the one farthest from nearby bubbles.
-        var best = CGFloat.random(in: r...(size.width - r)), bestGap: CGFloat = -1
+        var best = ffSpan(r, size.width - r), bestGap: CGFloat = -1
         for _ in 0..<6 {
-            let x = CGFloat.random(in: r...(size.width - r))
+            let x = ffSpan(r, size.width - r)
             let gap = bubbles.filter { $0.y > size.height * 0.6 }.map { abs($0.x - x) }.min() ?? .infinity
             if gap > bestGap { best = x; bestGap = gap }
         }
-        bubbles.append(FFBubble(x: best, y: y ?? size.height + r, r: r, vx: .random(in: -12...12),
-                                phase: .random(in: 0...6.28), country: country, hex: ffBalloonHexes.randomElement()!))
+        bubbles.append(FFBubble(x: best, y: y ?? size.height + r, r: r, vx: ffSpan(-12, 12),
+                                phase: ffSpan(0, 6.28), country: country, hex: ffPick(ffBalloonHexes)!))
+    }
+
+    /// The launch picks (LudusDice's spawn sequence: seeded under LUDUS_SEED, the same balloons in
+    /// the same order as Android; else system random).
+    private func ffPick<T>(_ a: [T]) -> T? { a.isEmpty ? nil : a[LudusDice.spawnBelow(a.count)] }
+    private func ffSpan(_ lo: CGFloat, _ hi: CGFloat) -> CGFloat { hi > lo ? lo + CGFloat(LudusDice.spawnUnit()) * (hi - lo) : lo
     }
 
     // MARK: Input

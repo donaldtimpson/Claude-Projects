@@ -254,13 +254,15 @@ private class MenagerieModel(probe: Boolean = false) : ArcadeModel(GameID.zooFer
 
     fun makeRound(): EMRound {
         var k = tier(listOf(1.0, 2.5, 4.5, 6.5, 8.0))
-        // LUDUS_EM_KIND=pair|continent|biome|country|top forces a round kind (for screenshots).
-        LudusDebug.env("LUDUS_EM_KIND")?.let { f -> listOf("pair", "continent", "biome", "country", "top").indexOf(f).takeIf { it >= 0 }?.let { k = it } }
+        // LUDUS_EM_KIND=pair|continent|biome|country|trap|top forces a round kind (for screenshots):
+        // trap = the top tier as dealt (a trap round or a reversed one), top = the reversed round.
+        LudusDebug.env("LUDUS_EM_KIND")?.let { f -> listOf("pair", "continent", "biome", "country", "trap", "top").indexOf(f).takeIf { it >= 0 }?.let { k = it } }
         return when (k) {
             0 -> if (d < 3.5) pairRound() else continentRound()     // review at today's level, not Gradus I
             1 -> continentRound()
             2 -> biomeRound()
             3 -> countryRound()
+            5 -> reverseRound()
             else -> (if (LudusDice.coin()) trapRound() else null) ?: reverseRound()
         }
     }

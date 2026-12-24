@@ -153,15 +153,17 @@ final class MenagerieModel: ArcadeModel {
     func makeRound() -> EMRound {
         var k = tier([1, 2.5, 4.5, 6.5, 8])
         #if DEBUG
-        // LUDUS_EM_KIND=pair|continent|biome|country|top forces a round kind (for screenshots).
+        // LUDUS_EM_KIND=pair|continent|biome|country|trap|top forces a round kind (for screenshots):
+        // trap = the top tier as dealt (a trap round or a reversed one), top = the reversed round.
         if let f = ProcessInfo.processInfo.environment["LUDUS_EM_KIND"],
-           let i = ["pair", "continent", "biome", "country", "top"].firstIndex(of: f) { k = i }
+           let i = ["pair", "continent", "biome", "country", "trap", "top"].firstIndex(of: f) { k = i }
         #endif
         switch k {
         case 0: return d < 3.5 ? pairRound() : continentRound()     // review at today's level, not Gradus I
         case 1: return continentRound()
         case 2: return biomeRound()
         case 3: return countryRound()
+        case 5: return reverseRound()
         default:
             if LudusDice.coin(), let t = trapRound() { return t }
             return reverseRound()

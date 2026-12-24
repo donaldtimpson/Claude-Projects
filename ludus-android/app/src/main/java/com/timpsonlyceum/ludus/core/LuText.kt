@@ -176,11 +176,13 @@ fun LuText(
                     var tries = 0
                     // (A line that re-wraps at maxLines shows as truncated — didOverflowHeight — not as
                     // an extra line: "…Which / is the BEST DEAL?" lost iOS's lines that way.)
-                    while ((rr.lineCount > ls.size || (rr.didOverflowHeight && ls.size >= maxLines)) && tries < 4) {
+                    // A single line a hair too wide would be ellipsized below ("…in the NOR…" where iOS
+                    // shrinks the whole line): shrink a step more instead.
+                    while ((rr.lineCount > ls.size || (rr.didOverflowHeight && ls.size >= maxLines) || rr.didOverflowWidth) && tries < 6) {
                         kd *= 0.985f; tries++
                         rr = measure(kd, t = forced, cons = Constraints(maxWidth = c.maxWidth, maxHeight = maxH), lk = kk)
                     }
-                    if (textLog) LudusDebug.log("[LuText]   widest=$widest max=${c.maxWidth} maxH=${c.maxHeight} kd=$kd lines=${rr.lineCount} ovH=${rr.didOverflowHeight}")
+                    if (textLog) LudusDebug.log("[LuText]   widest=$widest max=${c.maxWidth} maxH=${c.maxHeight} kd=$kd lines=${rr.lineCount} ovH=${rr.didOverflowHeight} ovW=${rr.didOverflowWidth} vis=${rr.hasVisualOverflow} w=${rr.size.width}")
                     if (!rr.didOverflowHeight || kk <= minimumScaleFactor) { exact = rr; kx = kd; lkx = kk }
                 }
             }
