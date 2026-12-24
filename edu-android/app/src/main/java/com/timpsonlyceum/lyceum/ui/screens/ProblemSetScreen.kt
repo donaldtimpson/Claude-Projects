@@ -321,7 +321,8 @@ private fun HomeworkBanner(homework: ProblemSetHomework, onClick: () -> Unit) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Eyebrow("Homework", color = Theme.accentText)
             var sub = "Assigned in ${homework.sectionName}"
-            homework.dueAt?.let { sub += " · due ${formatDueDate(it)}" }
+            // A no-break space keeps "· due" together, so a wrap always falls before the dot (as on iOS).
+            homework.dueAt?.let { sub += " ·\u00A0due ${formatDueDate(it)}" }
             Text(sub, style = ui(14).copy(color = Theme.inkSoft))
             Text(statusText, style = ui(14, FontWeight.SemiBold).copy(color = statusColor))
         }

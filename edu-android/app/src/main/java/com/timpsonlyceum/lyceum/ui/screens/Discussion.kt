@@ -270,10 +270,20 @@ internal fun CommentComposeSheet(
         containerColor = Theme.page,
         scrimColor = com.timpsonlyceum.lyceum.ui.theme.sheetScrim,
         dragHandle = null,
-        // iOS 26's large sheet: 38 pt corners, its top 62 pt down the screen.
+        // iOS 26's large sheet: 38 pt corners, its top 62 pt down the screen, and it stays there
+        // when the keyboard comes up (the keyboard covers its lower part; the editor shrinks).
         shape = RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp),
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
-        Column(Modifier.fillMaxWidth().fillMaxHeight(0.928f)) {
+        // The whole window's height, which the keyboard doesn't change.
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val windowPx = remember(context) {
+            if (android.os.Build.VERSION.SDK_INT >= 30)
+                context.getSystemService(android.view.WindowManager::class.java).currentWindowMetrics.bounds.height()
+            else context.resources.displayMetrics.heightPixels
+        }
+        val screenH = with(androidx.compose.ui.platform.LocalDensity.current) { windowPx.toDp() }
+        Column(Modifier.fillMaxWidth().height(screenH - 62.dp).imePadding()) {
             // iOS's sheet bar: the page itself, Cancel and Post in capsules either side.
             Box(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 12.dp)) {
                 BarCapsule("Cancel", enabled = true, Modifier.align(Alignment.CenterStart), close)
@@ -468,8 +478,10 @@ internal fun NoticeAlert(title: String, message: String, onDismiss: () -> Unit) 
                 .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(title, style = ui(20, FontWeight.SemiBold).copy(color = Theme.ink), modifier = Modifier.padding(horizontal = 14.dp))
-            Text(message, style = ui(16).copy(color = Theme.inkSoft), modifier = Modifier.padding(horizontal = 14.dp))
+            // iOS sets an alert in SF Pro (17 pt title, 15 pt message); Inter runs wider, so a step
+            // smaller here gives the same lines.
+            Text(title, style = ui(17, FontWeight.SemiBold).copy(color = Theme.ink), modifier = Modifier.padding(horizontal = 14.dp))
+            Text(message, style = ui(14).copy(color = Theme.inkSoft), modifier = Modifier.padding(horizontal = 14.dp))
             Spacer(Modifier.height(14.dp))
             PillButton("OK", Theme.link, FontWeight.Medium, 48.dp, onClick = onDismiss)
         }
