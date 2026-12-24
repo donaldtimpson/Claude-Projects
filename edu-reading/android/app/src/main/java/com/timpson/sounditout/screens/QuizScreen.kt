@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -222,11 +223,16 @@ fun QuizScreen() {
                     val cols = if (two) 1 else 2
                     val rows = if (two) 2 else ceil(round.choices.size / 2.0).toInt()
                     val h = (maxHeight.value - (rows + 1) * 12) / rows
+                    val cw = (maxWidth.value - (cols - 1) * 12) / cols
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        // Rows of `cols`, each centred, so a lone last picture (three
+                        // choices) sits in the middle rather than against the left edge.
                         for (row in round.choices.chunked(cols)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                for (w in row) QuizChoice(m, w, h.dp, Modifier.weight(1f))
-                                repeat(cols - row.size) { Box(Modifier.weight(1f)) }
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                            ) {
+                                for (w in row) QuizChoice(m, w, h.dp, Modifier.width(cw.dp))
                             }
                         }
                     }
@@ -247,8 +253,9 @@ private fun QuizChoice(m: QuizModel, w: String, height: Dp, modifier: Modifier) 
     )
     val alpha by animateFloatAsState(
         // …times SwiftUI's own dimming of the `.disabled(!armed || out || right != nil)` button.
-        (if (out && !isWrong) 0.35f else (if (m.armed) 1f else 0.55f)) *
-            (if (!m.armed || out || m.right != null) DISABLED_ALPHA else 1f),
+        // The right answer keeps full strength, as on iOS.
+        (if (out && !isWrong) 0.35f else (if (m.armed || isRight) 1f else 0.55f)) *
+            (if ((!m.armed || out || m.right != null) && !isRight) DISABLED_ALPHA else 1f),
         swiftSpring(0.3f, 0.7f), label = "alpha",
     )
     val shake = wrongShake(isWrong)

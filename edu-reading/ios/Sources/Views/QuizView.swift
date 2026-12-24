@@ -73,10 +73,19 @@ struct QuizView: View {
                     let cols = two ? 1 : 2
                     let rows = two ? 2 : Int(ceil(Double(round.choices.count) / 2))
                     let h = (geo.size.height - CGFloat(rows + 1) * 12) / CGFloat(rows)
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12),
-                                             count: cols), spacing: 12) {
-                        ForEach(round.choices, id: \.self) { w in
-                            choice(w, in: round, height: h)
+                    let cw = (geo.size.width - CGFloat(cols - 1) * 12) / CGFloat(cols)
+                    // Rows of `cols`, each centred, so a lone last picture (three
+                    // choices) sits in the middle rather than against the left edge.
+                    let lines = stride(from: 0, to: round.choices.count, by: cols).map {
+                        Array(round.choices[$0 ..< min($0 + cols, round.choices.count)])
+                    }
+                    VStack(spacing: 12) {
+                        ForEach(lines.indices, id: \.self) { r in
+                            HStack(spacing: 12) {
+                                ForEach(lines[r], id: \.self) { w in
+                                    choice(w, in: round, height: h).frame(width: cw)
+                                }
+                            }
                         }
                     }
                     .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
@@ -172,14 +181,16 @@ struct QuizView: View {
                 .shadow(color: .black.opacity(0.07), radius: 5, y: 3)
         }
         .buttonStyle(.plain)
-        .disabled(!armed || out || right != nil)
+        // The right answer keeps full strength (not dimmed with the rest while the
+        // next round is chosen), so it never looks grayed out under its green ring.
+        .disabled((!armed || out || right != nil) && !isRight)
         // Ruled out: dimmed and left on screen, so the child can see what
         // they tried without it looking like a mistake to feel bad about.
         // On the button, not inside its label: a disabled plain button's own
         // dimming replaced an opacity set inside the label, so a ruled-out
         // choice stayed at full strength.
         .grayscale(out && !isWrong ? 0.9 : 0)
-        .opacity(out && !isWrong ? 0.35 : (armed ? 1 : 0.55))
+        .opacity(out && !isWrong ? 0.35 : (armed || isRight ? 1 : 0.55))
         .accessibilityLabel(w)
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: armed)
     }

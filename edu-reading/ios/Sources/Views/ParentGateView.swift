@@ -104,7 +104,7 @@ private struct AdultView: View {
                             Text("The card listens while it's up — for a read word, a number, a color or a shape — and moves on when they say it. It only ever says yes; it never tells a child they got it wrong.")
                                 .font(.andika(12)).foregroundStyle(Theme.inkSoft)
                             // Honest about who hears it: the system recogniser, asked to stay on the device.
-                            Text("Apple's speech service listens; the app asks it to stay on this device and keeps no recordings.")
+                            Text("Apple's speech service listens; the app asks Apple to keep it on this device where it can, and keeps no recordings.")
                                 .font(.andika(12)).foregroundStyle(Theme.inkSoft)
                         }
                     }

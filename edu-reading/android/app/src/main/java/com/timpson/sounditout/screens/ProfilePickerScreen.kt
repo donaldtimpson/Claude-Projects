@@ -99,12 +99,14 @@ fun ProfilePickerScreen() {
         androidx.compose.material3.ModalBottomSheet(
             onDismissRequest = { editing = null },
             sheetState = sheet,
-            // iOS's large sheet stops just below the status bar, with the list dimmed
-            // above it (as far down as on an iPhone, whose status bar is taller), and
-            // has no grabber (one detent).
-            modifier = Modifier.statusBarsPadding().padding(top = 30.dp),
+            // iOS's large sheet stops just below the status bar (62 pt from the top on
+            // an iPhone, as the fridge's sheet does here), with the list dimmed above it,
+            // and has no grabber (one detent).
+            modifier = Modifier.statusBarsPadding().padding(top = 10.dp),
             containerColor = com.timpson.sounditout.ui.theme.Theme.ground,
             dragHandle = null,
+            // iOS dims the screen above a sheet lightly; Material's default scrim is darker.
+            scrimColor = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.2f),
         ) {
             Box(Modifier.fillMaxSize()) {
                 ProfileEditorScreen(

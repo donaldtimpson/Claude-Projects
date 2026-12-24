@@ -199,7 +199,8 @@ struct BookReader: View {
                                         lineWidth: right ? 4 : 1))
                     }
                     .buttonStyle(.plain)
-                    .disabled(out || picked != nil)
+                    // The right picture stays at full strength under its green ring.
+                    .disabled((out || picked != nil) && !right)
                     // On the button, not inside its label: see QuizView.choice.
                     .grayscale(out ? 0.9 : 0).opacity(out ? 0.35 : 1)
                 }
@@ -217,6 +218,7 @@ struct BookReader: View {
     }
 
     private func choose(_ e: String) {
+        guard picked == nil else { return }
         if e == book.question.answer {
             withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { picked = e }
             Buzz.yes()

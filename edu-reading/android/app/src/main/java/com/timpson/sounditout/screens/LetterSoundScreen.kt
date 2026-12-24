@@ -191,8 +191,9 @@ private fun LetterChoice(m: LetterSoundModel, l: ReadingContent.Letter, side: Dp
     val scale by animateFloatAsState(if (isRight) 1.08f else 1f, swiftSpring(0.3f, 0.6f), label = "scale")
     val alpha by animateFloatAsState(
         // …times SwiftUI's own dimming of the `.disabled(!armed || out || right != nil)` button.
-        (if (out && !isWrong) 0.3f else (if (m.armed) 1f else 0.6f)) *
-            (if (!m.armed || out || m.right != null) DISABLED_ALPHA else 1f),
+        // The right answer keeps full strength, as on iOS.
+        (if (out && !isWrong) 0.3f else (if (m.armed || isRight) 1f else 0.6f)) *
+            (if ((!m.armed || out || m.right != null) && !isRight) DISABLED_ALPHA else 1f),
         swiftSpring(0.3f, 0.7f), label = "alpha",
     )
     val shake = wrongShake(isWrong)

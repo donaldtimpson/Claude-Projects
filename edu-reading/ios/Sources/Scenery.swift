@@ -330,7 +330,7 @@ enum LivingScene {
 
         // A planet, simply placed. It drifts a little but does not spin — an emoji
         // rotating in-plane can't turn about its own tilted axis, and read as wrong.
-        emoji(&ctx, "🪐", at: CGPoint(x: W * 0.8, y: H * 0.14 + 8 * CGFloat(sin(t * 0.4))),
+        emoji(&ctx, "🪐", at: CGPoint(x: W * 0.8, y: H * 0.19 + 8 * CGFloat(sin(t * 0.4))),
               size: m * 0.26, opacity: 0.95)
     }
 
