@@ -411,8 +411,9 @@ private class CritterModel : ArcadeModel(GameID.critterSort.rawValue) {
         val h = chHouses.first { it.id == critter.cls }
         val art = article(critter.name).replaceFirstChar { it.uppercase() }
         val reason = critter.tricky ?: ("it " + h.why)
-        lesson = if (h.id == "other") "$art ${critter.name} goes in OTHER: $reason"
-        else "$art ${critter.name} is ${article(h.id)} ${h.title}: $reason"
+        val end = if (reason.lastOrNull()?.let { it in ".!?" } == true) "" else "."
+        lesson = if (h.id == "other") "$art ${critter.name} goes in OTHER: $reason$end"
+        else "$art ${critter.name} is ${article(h.id)} ${h.title}: $reason$end"
         clock.after(0.9) {
             Sfx.play(SfxKind.whoosh)
             stage = CStage.walking
@@ -603,7 +604,7 @@ private fun CritterPlay(model: CritterModel) {
             modifier = Modifier.position(w / 2, h - 46),
             transitionSpec = {
                 LudusMotion.enter(fadeIn(swiftSpring(0.3, 0.7)) + scaleIn(swiftSpring(0.3, 0.7), 0.8f)) togetherWith
-                    LudusMotion.exit(fadeOut(swiftSpring(0.3, 0.7)) + scaleOut(swiftSpring(0.3, 0.7), 0.8f))
+                    LudusMotion.exit(fadeOut(swiftSpring(0.3, 0.7)) + scaleOut(swiftSpring(0.3, 0.7), 0.8f)) using androidx.compose.animation.SizeTransform(clip = false)
             },
             contentAlignment = Alignment.Center,
             label = "lesson",
@@ -882,7 +883,7 @@ private fun HouseView(house: CHouse, state: HMark, compact: Boolean, resident: C
                     contentKey = { it?.name },
                     transitionSpec = {
                         LudusMotion.enter(fadeIn(swiftSpring(0.4, 0.6)) + scaleIn(swiftSpring(0.4, 0.6), 0f)) togetherWith
-                            LudusMotion.exit(fadeOut(swiftSpring(0.4, 0.6)) + scaleOut(swiftSpring(0.4, 0.6), 0f))
+                            LudusMotion.exit(fadeOut(swiftSpring(0.4, 0.6)) + scaleOut(swiftSpring(0.4, 0.6), 0f)) using androidx.compose.animation.SizeTransform(clip = false)
                     },
                     contentAlignment = Alignment.BottomCenter,
                     label = "resident",
@@ -1138,7 +1139,8 @@ private fun Courtyard(paused: Boolean) {
                 drawTextPt(measurer, "🌴", sysFont(44f), Offset(cx, top + eh / 2))
                 pot(cx, top + eh - 6, 34f, 26f, 0xb5523b)
             }
-            for (x in listOf(0.3f, 0.7f)) {
+            // (out by the wall's ends: at 0.3 / 0.7 they poked through the intro's "Critter Sort")
+            for (x in listOf(0.12f, 0.88f)) {
                 val cx = w * x
                 val cy = h * 0.315f
                 val eh = 26 * 1.2f

@@ -126,6 +126,7 @@ private sealed class EBArt {
     data object peeledOrange : EBArt()
     data object cork : EBArt()
     data object marble : EBArt()
+    data object goldRing : EBArt()
     data class block(val c: Int) : EBArt()      // a wooden block of this colour
     data class cube(val c: Int) : EBArt()       // a test block (compute rounds)
 }
@@ -152,7 +153,7 @@ private data class EBItem(
                 EBArt.duck -> Size(s, s * 0.86f)
                 EBArt.clayLump -> Size(s, s * 0.62f)
                 EBArt.clayBoat -> Size(s * 1.3f, s * 0.5f)
-                EBArt.peeledOrange, EBArt.marble -> Size(s * 0.9f, s * 0.9f)
+                EBArt.peeledOrange, EBArt.marble, EBArt.goldRing -> Size(s * 0.9f, s * 0.9f)
                 EBArt.cork -> Size(s * 0.62f, s * 0.78f)
                 is EBArt.block -> Size(s, s * 0.62f)
                 is EBArt.cube -> Size(s * 0.86f, s * 0.86f)
@@ -222,7 +223,7 @@ private object EB {
     val pencil = EBItem("Pencil", "the pencil", EBArt.emoji("✏️"), 0.6, 0.9f, "A pencil is mostly wood — it floats!")
     val bread = EBItem("Bread", "the bread", EBArt.emoji("🍞"), 0.25, 0.9f, "Bread is full of air bubbles — it floats!")
     val marble = EBItem("Glass marble", "the marble", EBArt.marble, 2.5, 0.45f, "Tiny, but glass is heavy for its size — the marble sinks.")
-    val ring = EBItem("Gold ring", "the gold ring", EBArt.emoji("💍"), 19.3, 0.55f, "Gold is over 19 times denser than water — the ring sinks.")
+    val ring = EBItem("Gold ring", "the gold ring", EBArt.goldRing, 19.3, 0.55f, "Gold is over 19 times denser than water — the ring sinks.")
     val surpriseSink = listOf(coin, grapes, egg, potato, marble, ring)
     val surpriseFloat = listOf(log, apple, pumpkin, orange, candle, pencil, bread, ice)
 
@@ -1239,6 +1240,18 @@ private fun DrawScope.drawItemArt(item: EBItem, sz: Size, measurer: TextMeasurer
                 drawCircle(colorHex(0x7a5228).opacity(0.6f), 1.5f,
                     Offset(w * (0.3f + 0.4f * ((k * 37) % 10) / 10f), h * (0.15f + 0.7f * ((k * 53) % 10) / 10f)))
             }
+        }
+        EBArt.goldRing -> {
+            // A plain gold band (the 💍 emoji is a diamond ring — not what the fact is about).
+            val c = Offset(w / 2, h / 2)
+            fun oval(fw: Float, fh: Float) = Pair(Offset(c.x - w * fw / 2, c.y - h * fh / 2), Size(w * fw, h * fh))
+            val (o, sz) = oval(0.82f, 0.58f)
+            drawOval(Brush.verticalGradient(listOf(colorHex(0xfff1a8), colorHex(0xe5b23a), colorHex(0xa8721c)), o.y - w * 0.075f, o.y + sz.height + w * 0.075f),
+                o, sz, style = Stroke(w * 0.15f))
+            oval(0.97f, 0.73f).let { (a, b) -> drawOval(colorHex(0x7a5212).opacity(0.55f), a, b, style = Stroke(1f)) }
+            oval(0.67f, 0.43f).let { (a, b) -> drawOval(colorHex(0x7a5212).opacity(0.55f), a, b, style = Stroke(1f)) }
+            // the glint: SwiftUI's trim(0.55…0.8) of the ellipse, which starts at 3 o'clock and runs clockwise
+            drawArc(Color.White.opacity(0.75f), 0.55f * 360f, 0.25f * 360f, false, o, sz, style = Stroke(w * 0.035f, cap = StrokeCap.Round))
         }
         EBArt.marble -> {
             val c = Offset(w / 2, h / 2)

@@ -5,6 +5,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -80,8 +81,13 @@ fun LuText(
     val text = iosBreaks(text)
     val iosBox = LocalIosLineBox.current
     if (minimumScaleFactor >= 1f && maxLines <= 1) {
-        // SwiftUI truncates the tail ("…") when a line doesn't fit; it never clips mid-glyph.
-        BasicText(text = iosGlyphs(text, st), modifier = if (iosBox) modifier.iosLineBox(st) else modifier, style = st,
+        // SwiftUI truncates the tail ("…") when a line doesn't fit; it never clips mid-glyph. A lone
+        // emoji or symbol it never truncates: it overflows its box, centred (a 🌀 over a smaller item).
+        val lone = text.isNotEmpty() && !text.contains(' ') && java.text.BreakIterator.getCharacterInstance().let {
+            it.setText(text); it.first(); it.next() == text.length
+        }
+        val m = if (lone) modifier.wrapContentSize(unbounded = true) else modifier
+        BasicText(text = iosGlyphs(text, st), modifier = if (iosBox) m.iosLineBox(st) else m, style = st,
             maxLines = maxLines, overflow = TextOverflow.Ellipsis, softWrap = false)
         return
     }
@@ -356,6 +362,19 @@ private val hyphenInWord = Regex("(?<=[\\p{L}\\p{N}])-(?=\\p{L})")   // "food- /
  * set in the system sans, light, as iOS's fallback looks.
  */
 fun iosGlyphs(text: String, style: TextStyle): AnnotatedString {
+    if (style.fontFamily === NunitoFamily || style.fontFamily == null || style.fontFamily == androidx.compose.ui.text.font.FontFamily.Default) {
+        // (Only for SF Rounded's and SF's stand-ins: the bundled Garamond and Cinzel are the same files
+        // on both platforms and draw their own.)
+        // SF Rounded / SF set these symbols in the text's own heavy weight; Nunito and Roboto have none
+        // of them, so Android fell back to thin Noto Symbols (hairline arrows, a calligraphic ✗, tiny
+        // ♭ ♯). Ludus Symbols has them heavy: arrows, ✗ ✓ from Inter Black, drawn ♭ ♯ ♪ ♫.
+        if (text.none { it in heavySymbols }) return AnnotatedString(text)
+        return androidx.compose.ui.text.buildAnnotatedString {
+            for (ch in text) {
+                if (ch in heavySymbols) withStyle(symbolSpan) { append(ch) } else append(ch)
+            }
+        }
+    }
     if (style.fontFamily !== SerifFamily || text.indexOf('→') < 0) return AnnotatedString(text)
     return androidx.compose.ui.text.buildAnnotatedString {
         for (ch in text) {
@@ -363,6 +382,12 @@ fun iosGlyphs(text: String, style: TextStyle): AnnotatedString {
             else append(ch)
         }
     }
+}
+
+private const val heavySymbols = "→←↑↓✗✓♭♯♪♫"
+private val symbolSpan by lazy {
+    androidx.compose.ui.text.SpanStyle(fontFamily = androidx.compose.ui.text.font.FontFamily(
+        androidx.compose.ui.text.font.Font(com.timpsonlyceum.ludus.R.font.ludus_symbols)))
 }
 
 // Measured against iOS's "A→D" (New York black 20): a hairline shaft ~0.9 em long, a small open head,

@@ -186,7 +186,8 @@ fun TextStyle.shadow(color: Color, radius: Float = 0f, x: Float = 0f, y: Float =
  *   .background(luGlass(14))   →   Modifier.luGlass(14.dp)   (before the padding it backs, as SwiftUI's
  *                                  `.padding(…).background(…)` = Compose `.luGlass(…).padding(…)`)
  */
-fun Modifier.luGlass(radius: Dp): Modifier = drawBehind {
+@androidx.compose.runtime.Composable
+fun Modifier.luGlass(radius: Dp): Modifier = backdropBlur(radius).drawBehind {
     val r = CornerRadius(radius.toPx())
     drawRoundRect(GlassMaterial, cornerRadius = r)
     drawRoundRect(Color.Black.opacity(0.22f), cornerRadius = r)

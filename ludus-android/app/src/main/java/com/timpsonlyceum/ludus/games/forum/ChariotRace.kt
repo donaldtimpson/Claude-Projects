@@ -1238,6 +1238,7 @@ private fun CRMappa(goAt: Double, paused: Boolean, modifier: Modifier) {
 // MARK: Team pick + podium
 
 /** The team picker's and the podium's card: the house glass over a near-opaque dusk-brown fill. */
+@Composable
 private fun Modifier.crCardBacking(): Modifier = this
     .drawBehind { drawRoundRect(colorHex(0x24160c).opacity(0.94f), cornerRadius = CornerRadius(22 * density)) }
     .luGlass(22.dp)

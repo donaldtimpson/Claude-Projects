@@ -39,10 +39,10 @@ private let oParts: [Character: OPart] = [
     "n": OPart(tag: "n", name: "NOUN", kid: "naming word", hint: "a person, place or thing", icon: "🧸"),
     // (Hints mark words talked about with *stars*: shown as “italic in quotes”, never spoken.)
     "v": OPart(tag: "v", name: "VERB", kid: "doing word", hint: "an action, or a being word like *is*", icon: "🏃"),
-    "a": OPart(tag: "a", name: "ADJECTIVE", kid: "describing word", hint: "what kind, which, how many — *a*, *an*, *the* too", icon: "🌈"),
+    "a": OPart(tag: "a", name: "ADJECTIVE", kid: "describing word", hint: "what kind, how many — even *a* and *the*", icon: "🌈"),
     "r": OPart(tag: "r", name: "ADVERB", kid: "how / when / where word", hint: "tells how, when or where", icon: "⏱️"),
-    "p": OPart(tag: "p", name: "PRONOUN", kid: "stand-in word", hint: "takes a noun's place: *he*, *she*, *it*, *we*", icon: "👉"),
-    "e": OPart(tag: "e", name: "PREPOSITION", kid: "link word", hint: "links a noun to the rest: *in*, *on*, *for*, *about*", icon: "📦"),
+    "p": OPart(tag: "p", name: "PRONOUN", kid: "stand-in word", hint: "takes a noun's place: *he*, *she*, *it*", icon: "👉"),
+    "e": OPart(tag: "e", name: "PREPOSITION", kid: "link word", hint: "links a noun: *in*, *on*, *for*, *about*", icon: "📦"),
     "c": OPart(tag: "c", name: "CONJUNCTION", kid: "joining word", hint: "joins words or ideas: *and*, *but*, *or*", icon: "🔗"),
     "i": OPart(tag: "i", name: "INTERJECTION", kid: "feeling word", hint: "a burst of feeling: *Wow!* *Ouch!*", icon: "❗"),
     "s": OPart(tag: "s", name: "SUBJECT", kid: "who-or-what word", hint: "who or what the sentence is about", icon: "🎯"),
@@ -50,11 +50,11 @@ private let oParts: [Character: OPart] = [
     // The 12-year-old tiers. Predicate noun / adjective, participle, participial noun and infinitive
     // are Harvey's terms; "indirect object" is the modern name for what he parses as an objective
     // with *to* (or *for*) understood ("gave [to] me a kite").
-    "k": OPart(tag: "k", name: "PREDICATE NOUN", kid: "renaming word", hint: "after *is* / *was* / *became* — renames the subject", icon: "🪪"),
-    "j": OPart(tag: "j", name: "PREDICATE ADJECTIVE", kid: "describes the subject", hint: "after *is* / *seems* / *looks* — describes the subject", icon: "🎨"),
-    "g": OPart(tag: "g", name: "INDIRECT OBJECT", kid: "to-whom word", hint: "to or for whom, *to* understood: gave (to) *him* a kite", icon: "📬"),
-    "t": OPart(tag: "t", name: "PARTICIPLE", kid: "verb that describes", hint: "a verb form describing a noun: the *broken* cup", icon: "🧩"),
-    "u": OPart(tag: "u", name: "PARTICIPIAL NOUN", kid: "-ing naming word", hint: "an -ing word naming an action: I like *skating*", icon: "⛸️"),
+    "k": OPart(tag: "k", name: "PREDICATE NOUN", kid: "renaming word", hint: "after *is* or *was*: renames the subject", icon: "🪪"),
+    "j": OPart(tag: "j", name: "PREDICATE ADJECTIVE", kid: "describes the subject", hint: "after *is*: describes the subject", icon: "🎨"),
+    "g": OPart(tag: "g", name: "INDIRECT OBJECT", kid: "to-whom word", hint: "to or for whom: gave *him* a kite", icon: "📬"),
+    "t": OPart(tag: "t", name: "PARTICIPLE", kid: "verb that describes", hint: "a verb used to describe: the *broken* cup", icon: "🧩"),
+    "u": OPart(tag: "u", name: "PARTICIPIAL NOUN", kid: "-ing naming word", hint: "an -ing word naming an action: *skating*", icon: "⛸️"),
     "f": OPart(tag: "f", name: "INFINITIVE", kid: "to + verb", hint: "to + a verb, asserting nothing: *to swim*", icon: "🏹"),
 ]
 

@@ -59,6 +59,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.sp
 import com.timpsonlyceum.ludus.core.Heavy
 import com.timpsonlyceum.ludus.core.Lu
@@ -328,7 +329,7 @@ fun ReplayButton(enabled: Boolean = true, modifier: Modifier = Modifier, action:
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        LuText("🔁", sysFont(26f))
+        ReplayKeycap()
         LuText("Hear again", luFont(18f, Heavy), colorHex(Lu.ink))
     }
 }
@@ -614,3 +615,23 @@ fun folkSongCheck(): MutableList<String> {
 /** `Array(Set(fails)).prefix(n)` for the self-check lines. */
 internal fun failText(fails: List<String>, n: Int = 10): String =
     if (fails.isEmpty()) "PASS" else "FAIL " + fails.toSet().take(n).toString()
+
+/** iOS's 🔁 (Apple's steel-blue keycap with white loop arrows), drawn: Noto's is an orange square,
+ *  which read as "still lit" when the button is dimmed. 26-pt square, as the emoji at 26 pt. */
+@Composable
+internal fun ReplayKeycap() {
+    com.timpsonlyceum.ludus.core.PtCanvas(Modifier.size(27.dp)) {
+        val o = 0.5f
+        drawRoundRect(Brush.verticalGradient(listOf(colorHex(0x9ab9d6), colorHex(0x5a80a5)), o, o + 26f),
+            Offset(o, o), Size(26f, 26f), CornerRadius(5.5f))
+        drawRoundRect(colorHex(0x4c7194), Offset(o, o), Size(26f, 26f), CornerRadius(5.5f),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(0.6f))
+        val st = androidx.compose.ui.graphics.drawscope.Stroke(2.7f, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+        val top = Path().apply { moveTo(o + 6.5f, o + 16.5f); lineTo(o + 6.5f, o + 12f); quadraticTo(o + 6.5f, o + 9f, o + 9.5f, o + 9f); lineTo(o + 16.5f, o + 9f) }
+        val bot = Path().apply { moveTo(o + 19.5f, o + 9.5f); lineTo(o + 19.5f, o + 14f); quadraticTo(o + 19.5f, o + 17f, o + 16.5f, o + 17f); lineTo(o + 9.5f, o + 17f) }
+        drawPath(top, Color.White, style = st)
+        drawPath(bot, Color.White, style = st)
+        drawPath(Path().apply { moveTo(o + 15.5f, o + 5f); lineTo(o + 21.5f, o + 9f); lineTo(o + 15.5f, o + 13f); close() }, Color.White)
+        drawPath(Path().apply { moveTo(o + 10.5f, o + 13f); lineTo(o + 4.5f, o + 17f); lineTo(o + 10.5f, o + 21f); close() }, Color.White)
+    }
+}

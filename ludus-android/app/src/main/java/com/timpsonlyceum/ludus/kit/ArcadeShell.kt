@@ -159,10 +159,14 @@ fun <M : ArcadeModel> ArcadeShell(
 ) {
     LudusStage(arcade = true) {
         HideStatusBar()
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxSize()) { backdrop() }
-            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-                ShellStage(model, spec, showHearts, onClose, content)
+        // The scenery and the play area are recorded for the glass over them (cards, HUD) to blur.
+        val glass = remember { com.timpsonlyceum.ludus.core.Backdrop() }
+        androidx.compose.runtime.CompositionLocalProvider(com.timpsonlyceum.ludus.core.LocalBackdrop provides glass) {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                com.timpsonlyceum.ludus.core.BackdropSource(glass, 0, Modifier.fillMaxSize()) { backdrop() }
+                Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                    ShellStage(model, spec, showHearts, onClose, content)
+                }
             }
         }
     }
@@ -365,6 +369,12 @@ private fun <M : ArcadeModel> ShellStage(model: M, spec: GameSpec, showHearts: B
 
     LaunchedEffect(model) {
         launch { snapshotFlow { model.pays }.drop(1).collect { flyCoins() } }
+        launch {
+            snapshotFlow { model.combo }.drop(1).collect { c ->
+                s.notice?.let { n -> if (n.kind == HUDNotice.Kind.cheer) s.notice = n.counting(c) }
+                for (i in s.noticeQueue.indices) s.noticeQueue[i] = s.noticeQueue[i].counting(c)
+            }
+        }
         // The notice sources in ONE collector, handled in iOS's `.onChange` order (levelUps, then
         // streakMarks, then level): a 5th answer in a row that also climbs a level shows "Level 2!"
         // first, then "On fire ×5", then "Now hearts count!" — separate collectors raced for the slot.
@@ -529,17 +539,18 @@ private fun <M : ArcadeModel> ShellStage(model: M, spec: GameSpec, showHearts: B
             val result = model.result
             // Off the tree under the intro; under a laurel-celebrating game-over card, the scene alone.
             if (phase != ArcadeModel.Phase.intro && !(phase == ArcadeModel.Phase.over && result?.newMedal == true)) {
-                Box(
+                com.timpsonlyceum.ludus.core.BackdropSource(com.timpsonlyceum.ludus.core.LocalBackdrop.current, 1,
                     Modifier
                         .fillMaxSize()
                         .graphicsLayer { translationX = arcadeShake(s.shakeT.value) * density },
-                    contentAlignment = Alignment.TopCenter,
                 ) {
+                  Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                     CompositionLocalProvider(LocalLudusHUDOnTop provides !layout.column, LocalLudusColumnBleed provides layout.bleed) {
                         Box(if (layout.column) Modifier.width(ArcadeLayout.columnWidth.dp).fillMaxHeight() else Modifier.fillMaxSize()) {
                             content()
                         }
                     }
+                }
                 }
             }
             // Always in the tree (at 0 it isn't drawn), so the glow can fade out rather than vanish.
@@ -624,7 +635,7 @@ private fun PathPill(model: ArcadeModel, s: ShellState, feel: ArcadeFeel, modifi
             targetState = notice,
             transitionSpec = {
                 enter(fadeIn(swiftSpring(0.35, 0.7)) + scaleIn(swiftSpring(0.35, 0.7), 0.6f)) togetherWith
-                    exit(fadeOut(easeIn(0.25)) + scaleOut(easeIn(0.25), 0.6f))
+                    exit(fadeOut(easeIn(0.25)) + scaleOut(easeIn(0.25), 0.6f)) using androidx.compose.animation.SizeTransform(clip = false)
             },
             contentKey = { it?.id },
             label = "notice",

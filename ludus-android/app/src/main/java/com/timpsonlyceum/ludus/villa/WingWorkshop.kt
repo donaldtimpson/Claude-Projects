@@ -527,7 +527,8 @@ private fun WD.wkBeaker(w: Float, h: Float) {
 }
 
 /** One fill every 40 seconds: the water rises, the float lifts the pointer up the hours. */
-private fun wkClockLevel(t: Double): Double = 0.86 - 0.34 * ((t / 40) % 1.0)
+/** One fill every 40 s; at rest (t = 0) it stands 60 % through one, so a still cover shows its water. */
+private fun wkClockLevel(t: Double): Double = 0.86 - 0.34 * ((t / 40 + 0.6) % 1.0)
 
 private fun WD.wkWaterClock(w: Float, h: Float) {
     val all = Rect(0f, 0f, w, h)

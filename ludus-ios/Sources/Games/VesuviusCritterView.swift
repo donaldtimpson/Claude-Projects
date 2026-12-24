@@ -333,8 +333,9 @@ private final class CritterModel: ArcadeModel {
         let h = chHouses.first { $0.id == critter.cls }!
         let art = article(critter.name).capitalized
         let reason = critter.tricky ?? "it " + h.why
-        lesson = h.id == "other" ? "\(art) \(critter.name) goes in OTHER: \(reason)"
-                                 : "\(art) \(critter.name) is \(article(h.id)) \(h.title): \(reason)"
+        let end = reason.last.map { ".!?".contains($0) } == true ? "" : "."
+        lesson = h.id == "other" ? "\(art) \(critter.name) goes in OTHER: \(reason)\(end)"
+                                 : "\(art) \(critter.name) is \(article(h.id)) \(h.title): \(reason)\(end)"
         clock.after(0.9) {
             Sfx.play(.whoosh)
             withAnimation(.easeInOut(duration: 0.9)) { self.stage = .walking }
@@ -962,7 +963,8 @@ private struct Courtyard: View {
                     }
                     .position(x: W * x, y: H * 0.9)
                 }
-                ForEach([0.3, 0.7] as [CGFloat], id: \.self) { x in
+                // (out by the wall's ends: at 0.3 / 0.7 they poked through the intro's "Critter Sort")
+                ForEach([0.12, 0.88] as [CGFloat], id: \.self) { x in
                     VStack(spacing: -4) {
                         Text("🌳").font(.system(size: 26))
                         PotShape().fill(Color(hex: 0xa04a34)).frame(width: 20, height: 14)

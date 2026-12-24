@@ -469,7 +469,7 @@ private fun MapLayer(model: HomeModel, w: Float, h: Float, atlas: Boolean, rankI
             // The name hangs below the seal on a little scroll; it unrolls on tap and stays open while
             // the traveler is there.
             NamePlate(lm.name, world.subject, lm.wax, open = { if (isSel) model.plateOpen.value else 0f },
-                modifier = Modifier.topCenterAt(cx + lm.labelDX, cy - 24 * sealScale + 47 * sealScale))
+                modifier = Modifier.topCenterAt(cx + lm.labelDX, cy - 24 * sealScale + (if (lm.plateAbove) -47 else 47) * sealScale))
             // First launch: a hand points at the Temple (Onboarding.kt).
             AnimatedVisibility(Onboarding.stage == Onboarding.Stage.toTemple && lm.subject == "Math" && !isSel,
                 modifier = Modifier.topCenterAt(cx, cy - 24 * sealScale + 40 * sealScale),

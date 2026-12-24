@@ -710,7 +710,7 @@ private struct CTWeather: View {
                             .frame(width: w * 0.7, height: 60).blur(radius: 14)
                             .position(x: w * (go ? 0.7 : 0.3) + CGFloat(i % 2) * 40, y: h * (0.35 + 0.14 * Double(i)))
                     }
-                    Text("🌕").font(.system(size: 50)).position(x: w * 0.8, y: 36)
+                    CTMoon().frame(width: 46, height: 46).position(x: w * 0.8, y: 36)
                 case .dreamy:
                     ForEach(0..<16, id: \.self) { i in
                         Text(i % 3 == 0 ? "✨" : "⭐️").font(.system(size: 14 + 10 * libHash(i, 3)))
@@ -1099,3 +1099,22 @@ private struct CTMaskFace: View {
     NSLog("ComedyTragedy self-check: %@", fails.isEmpty ? "PASS" : "FAIL \(Array(Set(fails)).prefix(10))")
 }
 #endif
+
+/// The spooky scene's full moon, drawn (the 🌕 emoji is yellow on iOS but grey-beige on Android).
+private struct CTMoon: View {
+    var body: some View {
+        Canvas { ctx, s in
+            let r = min(s.width, s.height) / 2
+            let c = CGPoint(x: s.width / 2, y: s.height / 2)
+            ctx.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)),
+                     with: .radialGradient(Gradient(colors: [Color(hex: 0xfff4b8), Color(hex: 0xf6d04d), Color(hex: 0xd9a12c)]),
+                                           center: CGPoint(x: c.x - r * 0.3, y: c.y - r * 0.35), startRadius: 0, endRadius: r * 1.45))
+            for (x, y, k) in [(0.62, 0.36, 0.13), (0.34, 0.62, 0.1), (0.68, 0.7, 0.075), (0.4, 0.3, 0.06)] as [(CGFloat, CGFloat, CGFloat)] {
+                let cr = 2 * r * k
+                ctx.fill(Path(ellipseIn: CGRect(x: 2 * r * x - cr + c.x - r, y: 2 * r * y - cr + c.y - r, width: 2 * cr, height: 2 * cr)),
+                         with: .color(Color(hex: 0xc8922a).opacity(0.42)))
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}

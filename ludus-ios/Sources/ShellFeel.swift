@@ -249,11 +249,20 @@ struct HUDNotice: Equatable, Identifiable {
     enum Kind { case level, hearts, cheer }
     let id = UUID()
     let kind: Kind
-    let text: String
-    let level: Int
+    private(set) var text: String
+    private(set) var level: Int
     static func level(_ n: Int) -> HUDNotice { HUDNotice(kind: .level, text: "Level \(n)!", level: n) }
     static var hearts: HUDNotice { HUDNotice(kind: .hearts, text: "Now hearts count!", level: 0) }
     static func cheer(_ text: String, _ streak: Int) -> HUDNotice { HUDNotice(kind: .cheer, text: "\(text) ×\(streak)", level: streak) }
+    /// A cheer keeps counting while it shows (or waits): "Unstoppable! ×12", never ×10 beside the
+    /// HUD's ×12 flame. The same notice (id), so it doesn't pop in again.
+    func counting(_ streak: Int) -> HUDNotice {
+        guard kind == .cheer, streak > level else { return self }
+        var n = self
+        n.level = streak
+        n.text = "\(ArcadePraise.streak(streak)) ×\(streak)"
+        return n
+    }
     var duration: Double {
         switch kind { case .level: return 1.5; case .hearts: return 2.4; case .cheer: return 1.6 }
     }

@@ -332,7 +332,9 @@ struct GalleyDrumView: View {
             // A short stage (an iPad held sideways, any phone shorter than a Pro Max): the ship, map and drum give up
             // some height so the drum stays on screen.
             GeometryReader { g in
-            let short = g.size.height < 800
+            // (A phone goes by its whole screen, so the safe area's size — the Dynamic Island, Android's
+            // shorter bars — never flips a 874-pt phone between the two layouts.)
+            let short = LudusStage<EmptyView>.screen.width < 600 ? LudusStage<EmptyView>.screen.height < 900 : g.size.height < 800
             VStack(spacing: 6) {
                 HUDSpace(58)
                 GDShip(model: model).frame(height: short ? 172 : 230)

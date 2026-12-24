@@ -441,12 +441,14 @@ private final class TTNEngine: ArcadeModel {
         for f in floaters {
             ctx.opacity = Double(max(0, min(1, f.life)))
             let t = ctx.resolve(Text(f.text).font(luFont(f.size)).foregroundColor(Color(hex: f.hex)))
+            // The why-line is wider than any fruit: keep its whole pill on screen.
+            let w = t.measure(in: size).width + 24
+            let x = w + 16 >= size.width ? size.width / 2 : min(max(f.x, w / 2 + 8), size.width - w / 2 - 8)
             if f.hex == Lu.coral {
-                let w = t.measure(in: size).width + 24
-                ctx.fill(Path(roundedRect: CGRect(x: f.x - w / 2, y: f.y - f.size * 0.75, width: w, height: f.size * 1.5),
+                ctx.fill(Path(roundedRect: CGRect(x: x - w / 2, y: f.y - f.size * 0.75, width: w, height: f.size * 1.5),
                               cornerRadius: 12), with: .color(Color(hex: 0x0e1430).opacity(0.9)))
             }
-            ctx.draw(t, at: CGPoint(x: f.x, y: f.y))
+            ctx.draw(t, at: CGPoint(x: x, y: f.y))
         }
         ctx.opacity = 1
     }

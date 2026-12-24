@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -687,7 +688,8 @@ private fun TGPortal(size: Float) {
         close.animateTo(1f, easeIn(0.35, delay = 0.95))
     }
     val reduced = LudusMotion.reduced
-    LuText("🌀", sysFont(size), modifier = Modifier.graphicsLayer {
+    // Wider than the item it swirls over: unbounded, or it ellipsised to "…" (iOS lets it overflow).
+    LuText("🌀", sysFont(size), modifier = Modifier.wrapContentSize(unbounded = true).graphicsLayer {
         rotationZ = if (reduced) 0f else -540f * t.value
         val s = if (close.value > 0f) 1.1f * t.value + (0.01f - 1.1f * t.value) * close.value else 0.1f + 1.0f * t.value
         scaleX = s; scaleY = s

@@ -770,7 +770,7 @@ private fun OrderCard(model: FountainModel) {
         targetState = model.roundID,
         transitionSpec = {
             LudusMotion.enter(fadeIn(swiftSpring(0.35, 0.7)) + scaleIn(swiftSpring(0.35, 0.7), 0.9f)) togetherWith
-                LudusMotion.exit(fadeOut(swiftSpring(0.35, 0.7)) + scaleOut(swiftSpring(0.35, 0.7), 0.9f))
+                LudusMotion.exit(fadeOut(swiftSpring(0.35, 0.7)) + scaleOut(swiftSpring(0.35, 0.7), 0.9f)) using androidx.compose.animation.SizeTransform(clip = false)
         },
         label = "order",
     ) { _ ->

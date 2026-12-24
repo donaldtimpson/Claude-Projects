@@ -872,7 +872,7 @@ struct LaurelMoment: View {
 
     private var headline: String {
         switch medal {
-        case .bronze: return "You won \(spec.title)!"
+        case .bronze: return "You won \(spec.inSentence)!"
         case .silver: return "Silver laurel!"
         default: return "Gold laurel!"
         }
@@ -886,9 +886,9 @@ struct LaurelMoment: View {
     }
     private var spoken: String {
         switch medal {
-        case .bronze: return "Bronze laurel! You won \(spec.title)! Keep going for silver!"
+        case .bronze: return "Bronze laurel! You won \(spec.inSentence)! Keep going for silver!"
         case .silver: return "Silver laurel! Keep going for gold!"
-        default: return "Gold laurel! You mastered \(spec.title)!"
+        default: return "Gold laurel! You mastered \(spec.inSentence)!"
         }
     }
 
@@ -999,7 +999,7 @@ struct ArcadeOverView: View {
 
     private var headline: String {
         if result.freshMedal {
-            return result.medalAfter == .bronze ? "You won \(spec.title)!" : result.medalAfter.name + "!"
+            return result.medalAfter == .bronze ? "You won \(spec.inSentence)!" : result.medalAfter.name + "!"
         }
         if result.newBestLevel { return "New best: level \(result.level)!" }
         if result.level > result.startLevel { return "You climbed to \(result.level)!" }
@@ -1013,7 +1013,7 @@ struct ArcadeOverView: View {
         }
         var s: String
         if result.freshMedal {
-            s = result.medalAfter == .bronze ? "Bronze laurel! You won \(spec.title)!" : "\(result.medalAfter.name)!"
+            s = result.medalAfter == .bronze ? "Bronze laurel! You won \(spec.inSentence)!" : "\(result.medalAfter.name)!"
         } else if result.newBestLevel {
             s = "New best! You reached level \(result.level)!"
         } else {

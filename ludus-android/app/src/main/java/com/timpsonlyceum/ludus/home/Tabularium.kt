@@ -1,5 +1,7 @@
 package com.timpsonlyceum.ludus.home
 
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -141,7 +143,9 @@ fun TabulariumView(onClose: () -> Unit) {
         .fillMaxSize()
         .testTag("tabularium")
         .drawBehind { drawRect(Brush.verticalGradient(listOf(Tb.red, Tb.redDeep))) }
-        .windowInsetsPadding(WindowInsets.safeDrawing)) {
+        // iOS ScrollView: the content runs on under the home indicator (its bottom inset is padding
+        // inside the scroll, not a clip ~30 pt above the gesture bar).
+        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
         val w = maxWidth.value
         val h = maxHeight.value
         val wide = w >= 600
@@ -151,7 +155,7 @@ fun TabulariumView(onClose: () -> Unit) {
                 // The back button and sound switch stay put; the rest scrolls if it must.
                 Column(Modifier.width(360.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     TopBar(true, onClose)
-                    Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 12.dp),
+                    Column(Modifier.verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)).padding(bottom = 12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Ladder()
                         PlayerButton(true, onClose)
@@ -159,13 +163,13 @@ fun TabulariumView(onClose: () -> Unit) {
                         RelaxedButton(true)
                     }
                 }
-                Column(Modifier.width((w - 360 - 3 * 28).dp).verticalScroll(rememberScrollState())) {
+                Column(Modifier.width((w - 360 - 3 * 28).dp).verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) {
                     // SwiftUI's .frame(minHeight:) centres the wall in the column when it is shorter.
                     Box(Modifier.heightIn(min = (h - 24).dp), contentAlignment = Alignment.Center) { Wall(columns = 2, wide = true, emblem = 54f) }
                 }
             }
         } else {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)), horizontalAlignment = Alignment.CenterHorizontally) {
                 Column(Modifier
                     .then(if (wide) Modifier.widthIn(max = 640.dp) else Modifier)
                     .fillMaxWidth()

@@ -591,7 +591,7 @@ struct GrownUpGate<Content: View>: View {
                 cancel
                 Image(systemName: "lock.shield.fill").font(.system(size: 40)).foregroundStyle(Fr.frame)
                 Text("GROWN-UP MODE").font(luCinzel(22, bold: true)).tracking(2).foregroundStyle(Fr.ink)
-                Text("Grown-up mode lets you write prizes, hand them out and give refunds. You'll choose a 4-digit PIN that only grown-ups know.\n\nChildren: please go and fetch a grown-up!")
+                Text("Grown-up mode lets you write prizes, hand them out and give refunds. You'll choose a PIN of 4 digits that only grown-ups know.\n\nChildren: please go and fetch a grown-up!")
                     .font(luGaramond(18)).foregroundStyle(Fr.ink.opacity(0.85)).multilineTextAlignment(.center).padding(.horizontal, 28)
                 VStack(alignment: .leading, spacing: 6) {
                     Text("If you forget the PIN").font(luCinzel(14, bold: true)).tracking(0.8).foregroundStyle(Fr.frame)

@@ -30,7 +30,7 @@ import SwiftUI
 
 private enum EBArt: Equatable {
     case emoji(String)
-    case duck, clayLump, clayBoat, peeledOrange, cork, marble
+    case duck, clayLump, clayBoat, peeledOrange, cork, marble, goldRing
     case block(UInt)          // a wooden block of this colour
     case cube(UInt)           // a test block (compute rounds)
 }
@@ -56,7 +56,7 @@ private struct EBItem: Equatable {
         case .duck: return CGSize(width: s, height: s * 0.86)
         case .clayLump: return CGSize(width: s, height: s * 0.62)
         case .clayBoat: return CGSize(width: s * 1.3, height: s * 0.5)
-        case .peeledOrange, .marble: return CGSize(width: s * 0.9, height: s * 0.9)
+        case .peeledOrange, .marble, .goldRing: return CGSize(width: s * 0.9, height: s * 0.9)
         case .cork: return CGSize(width: s * 0.62, height: s * 0.78)
         case .block: return CGSize(width: s, height: s * 0.62)
         case .cube: return CGSize(width: s * 0.86, height: s * 0.86)
@@ -151,7 +151,7 @@ private enum EB {
                               why: "Bread is full of air bubbles — it floats!")
     static let marble = EBItem(name: "Glass marble", noun: "the marble", art: .marble, rho: 2.5, size: 0.45,
                                why: "Tiny, but glass is heavy for its size — the marble sinks.")
-    static let ring = EBItem(name: "Gold ring", noun: "the gold ring", art: .emoji("💍"), rho: 19.3, size: 0.55,
+    static let ring = EBItem(name: "Gold ring", noun: "the gold ring", art: .goldRing, rho: 19.3, size: 0.55,
                              why: "Gold is over 19 times denser than water — the ring sinks.")
     static let surpriseSink = [coin, grapes, egg, potato, marble, ring]
     static let surpriseFloat = [log, apple, pumpkin, orange, candle, pencil, bread, ice]
@@ -1210,6 +1210,16 @@ private struct ItemArt: View {
                         Circle().fill(Color(hex: 0x7a5228).opacity(0.6)).frame(width: 3)
                             .position(x: w * (0.3 + 0.4 * CGFloat((k * 37) % 10) / 10), y: h * (0.15 + 0.7 * CGFloat((k * 53) % 10) / 10))
                     }
+                }
+            case .goldRing:
+                // A plain gold band (the 💍 emoji is a diamond ring — not what the fact is about).
+                ZStack {
+                    Ellipse().stroke(LinearGradient(colors: [Color(hex: 0xfff1a8), Color(hex: 0xe5b23a), Color(hex: 0xa8721c)], startPoint: .top, endPoint: .bottom), lineWidth: w * 0.15)
+                        .frame(width: w * 0.82, height: h * 0.58)
+                    Ellipse().stroke(Color(hex: 0x7a5212).opacity(0.55), lineWidth: 1).frame(width: w * 0.97, height: h * 0.73)
+                    Ellipse().stroke(Color(hex: 0x7a5212).opacity(0.55), lineWidth: 1).frame(width: w * 0.67, height: h * 0.43)
+                    Ellipse().trim(from: 0.55, to: 0.8).stroke(Color.white.opacity(0.75), style: StrokeStyle(lineWidth: w * 0.035, lineCap: .round))
+                        .frame(width: w * 0.82, height: h * 0.58)
                 }
             case .marble:
                 ZStack {

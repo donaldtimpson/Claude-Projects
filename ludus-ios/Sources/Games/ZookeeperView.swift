@@ -275,7 +275,7 @@ private func roleRound(base: Int) -> ZKRound {
     return ZKRound(kind: .roles, question: "Is \(asked) a producer, a consumer or a decomposer?",
                    tray: [ZKItem(id: base, emoji: t.0, label: t.1)], zones: roleZones,
                    answerItem: base, answerZone: role.rawValue,
-                   lesson: "\(t.0) \(cap(subject)) \(z.sub) — a \(z.title.lowercased())")
+                   lesson: "\(t.0) \(cap(subject)) \(z.sub) — a \(z.title.lowercased()).")
 }
 
 /// Fill the gap in a food chain. Wrong choices are picked by role so none of them can fit:
@@ -301,8 +301,8 @@ private func chainRound(links: Int?, choices: Int, base: Int) -> ZKRound {
     picks = picks.diceShuffled()
     let tray = picks.enumerated().map { ZKItem(id: base + $0.offset, emoji: $0.element.emoji, label: $0.element.name) }
     let lesson: String
-    if gap + 1 < c.count { lesson = "\(c[gap + 1].emoji) The \(c[gap + 1].name) eats the \(right.name) \(right.emoji)" }
-    else { lesson = "\(right.emoji) The \(right.name) eats the \(c[gap - 1].name) \(c[gap - 1].emoji)" }
+    if gap + 1 < c.count { lesson = "\(c[gap + 1].emoji) The \(c[gap + 1].name) eats the \(right.name). \(right.emoji)" }
+    else { lesson = "\(right.emoji) The \(right.name) eats the \(c[gap - 1].name). \(c[gap - 1].emoji)" }
     return ZKRound(kind: .chain, question: "What fills the gap in the food chain?", tray: tray,
                    zones: [ZKZone(id: 0, emoji: "❓", title: "", sub: "")],
                    answerItem: tray.first { $0.emoji == right.emoji }!.id, answerZone: 0,
@@ -318,8 +318,8 @@ private func webRound(base: Int) -> ZKRound {
     let opts = ([q.answer] + q.wrong).diceShuffled()
     let tray = opts.enumerated().map { ZKItem(id: base + $0.offset, emoji: w.nodes[$0.element].emoji, label: w.nodes[$0.element].name) }
     let question = q.eats ? "Follow the arrows: what does the \(s.name) eat?" : "Follow the arrows: who eats the \(s.name)?"
-    let lesson = q.eats ? "\(a.emoji) → \(s.emoji)  The \(s.name) eats the \(a.name)"
-                        : "\(s.emoji) → \(a.emoji)  The \(a.name) eats the \(s.name)"
+    let lesson = q.eats ? "\(a.emoji) → \(s.emoji)  The \(s.name) eats the \(a.name)."
+                        : "\(s.emoji) → \(a.emoji)  The \(a.name) eats the \(s.name)."
     return ZKRound(kind: .web, question: question, tray: tray, zones: [ZKZone(id: 0, emoji: "", title: "", sub: "")],
                    answerItem: tray.first { $0.label == a.name }!.id, answerZone: 0,
                    web: wi, webAsk: q, lesson: lesson)
@@ -661,7 +661,7 @@ struct ZookeeperView: View {
             .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
             .frame(maxWidth: .infinity, minHeight: 46)
             .padding(.horizontal, 10)
-            .background(RoundedRectangle(cornerRadius: 14).fill(Color.black.opacity(0.45)))
+            .background(RoundedRectangle(cornerRadius: 14).fill(Color.black.opacity(0.7)))
             .opacity(model.showing && (model.outcome == .yum || model.revealing) ? 1 : 0)
     }
 

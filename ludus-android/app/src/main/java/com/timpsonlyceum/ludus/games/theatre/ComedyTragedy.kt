@@ -889,7 +889,7 @@ private fun CTWeather(mood: CTMood, running: Boolean) {
                             Offset(cx, cy), 0f, w * 0.35f + 14), w * 0.35f + 14, Offset(cx, cy))
                     }
                 }
-                drawTextPt(measurer, "🌕", sysFont(50f), Offset(w * 0.8f, 36f))
+                drawCTMoon(Offset(w * 0.8f, 36f), 23f)
             }
             CTMood.dreamy -> {
                 for (i in 0 until 16) {
@@ -1249,5 +1249,15 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMask(s: Size, m
             }
             drawPath(d, colorHex(0x6ac0f0))
         }
+    }
+}
+
+/** The spooky scene's full moon, drawn as on iOS (Noto's 🌕 is grey-beige; Apple's is yellow). Points. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCTMoon(c: Offset, r: Float) {
+    drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(
+        listOf(colorHex(0xfff4b8), colorHex(0xf6d04d), colorHex(0xd9a12c)),
+        Offset(c.x - r * 0.3f, c.y - r * 0.35f), r * 1.45f), r, c)
+    for ((x, y, k) in listOf(Triple(0.62f, 0.36f, 0.13f), Triple(0.34f, 0.62f, 0.1f), Triple(0.68f, 0.7f, 0.075f), Triple(0.4f, 0.3f, 0.06f))) {
+        drawCircle(colorHex(0xc8922a).opacity(0.42f), 2 * r * k, Offset(c.x - r + 2 * r * x, c.y - r + 2 * r * y))
     }
 }

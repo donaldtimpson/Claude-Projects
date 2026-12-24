@@ -583,8 +583,9 @@ private struct GlassBeaker: View {
 }
 
 private struct WaterClock: View {
-    /// One fill every 40 seconds: the water rises, the float lifts the pointer up the hours.
-    private static func level(_ t: Double) -> Double { 0.86 - 0.34 * (t / 40).truncatingRemainder(dividingBy: 1) }
+    /// One fill every 40 seconds: the water rises, the float lifts the pointer up the hours. At rest
+    /// (t = 0) it stands 60 % through a fill, so a still cover shows its water.
+    private static func level(_ t: Double) -> Double { 0.86 - 0.34 * (t / 40 + 0.6).truncatingRemainder(dividingBy: 1) }
     var body: some View {
         Art { s in
             // marble pillar ruled with the hours
