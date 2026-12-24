@@ -260,6 +260,13 @@ fun LuText(
         } else if (ratio != 1f) {
             r = measure(k, cons = Constraints(maxWidth = c.maxWidth, maxHeight = maxH))
         }
+        // A single line still a hair too wide in the real box (an emoji runs wider here than on iOS,
+        // "⬅️ Tap the LOWEST key"): SwiftUI would shrink it, so shrink a step more before any "…".
+        var guard = 0
+        while (overflows(r) && maxLines == 1 && minimumScaleFactor < 1f && k * 0.985f >= minimumScaleFactor && guard < 24) {
+            k *= 0.985f; comp *= 0.985f; guard++
+            r = measure(k, cons = Constraints(maxWidth = c.maxWidth, maxHeight = maxH), lk = k / comp)
+        }
         // Still too big at the smallest scale: SwiftUI truncates the tail with "…" (never a clip).
         if (overflows(r)) r = measure(k, TextOverflow.Ellipsis, cons = Constraints(maxWidth = c.maxWidth, maxHeight = maxH), lk = k / comp)
         var w = ceil(r.size.width.toFloat()).toInt().coerceIn(c.minWidth, c.maxWidth)
@@ -614,7 +621,10 @@ internal fun emojiCount(s: String): Int {
         val cp = s.codePointAt(start)
         val pict = cp >= 0x1F000 || cp in 0x2600..0x27BF || cp in 0x2B00..0x2BFF ||
             (cp in 0x2190..0x21FF && s.substring(start, end).contains('️')) || cp == 0x231A || cp == 0x231B || cp in 0x23E9..0x23FA
-        if (!pict) return 0
+        // ♪ ♫ ♭ ♯ ✗ ✓ are set as text (SF / Ludus Symbols), not as emoji: no emoji box for them
+        // (the box spread Comedy & Tragedy's "♪ ♫ Listen…" wide apart).
+        val textSymbol = s[start] in heavySymbols && !s.substring(start, end).contains('️')
+        if (!pict || textSymbol) return 0
         n++
         start = end; end = it.next()
     }
