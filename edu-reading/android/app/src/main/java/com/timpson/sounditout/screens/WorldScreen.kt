@@ -191,7 +191,7 @@ fun WorldScreen() {
 
             WorldSection("WHAT I'VE READ", "${progress.readWords.size}") {
                 if (progress.readWords.isEmpty()) {
-                    WorldHint("Read a word out loud and it comes to live here.")
+                    WorldHint("Every word you read comes to live here.")
                 } else {
                     // Every word read, in content order: picture words first, then the
                     // decodable words, then anything else (a word met only inside a sentence).

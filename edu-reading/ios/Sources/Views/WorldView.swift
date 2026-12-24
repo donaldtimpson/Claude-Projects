@@ -119,7 +119,7 @@ struct WorldView: View {
 
                 section("WHAT I'VE READ", "\(progress.readWords.count)") {
                     if progress.readWords.isEmpty {
-                        hint("Read a word out loud and it comes to live here.")
+                        hint("Every word you read comes to live here.")
                     } else {
                         wordGrid(read)
                     }
@@ -337,7 +337,7 @@ struct ProfileEditor: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 22) {
+                VStack(spacing: 16) {
                     preview
                     section("FACE") {
                         LazyVGrid(columns: faceColumns, spacing: 8) {

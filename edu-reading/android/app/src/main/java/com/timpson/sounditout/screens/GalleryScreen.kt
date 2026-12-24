@@ -25,7 +25,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
@@ -43,6 +42,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.Canvas
 import androidx.compose.ui.unit.dp
 import com.timpson.sounditout.core.DrawingStore
 import com.timpson.sounditout.core.SavedDrawing
@@ -180,7 +185,7 @@ fun GalleryScreen() {
                 Box(
                     Modifier.size(44.dp).plainButton("Take it off the fridge") { confirmDelete = d },
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Outlined.Delete, null, tint = hex(0x9AA3AB), modifier = Modifier.size(19.dp)) }
+                ) { TrashGlyph(hex(0x9AA3AB)) }
             }
             confirmDelete?.let { x ->
                 AppAlert(
@@ -191,5 +196,31 @@ fun GalleryScreen() {
                 )
             }
         }
+    }
+}
+
+/** The bin, drawn like the iPhone's outline bin (lid with a handle, a tapering can
+ *  with three ridges) rather than Material's plain one, so both read the same. */
+@Composable
+private fun TrashGlyph(tint: Color) {
+    Canvas(Modifier.size(15.dp, 17.dp)) {
+        val u = size.width / 12f
+        val v = size.height / 15f
+        val w = 1.2.dp.toPx()
+        val st = Stroke(width = w, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val handle = Path().apply {
+            moveTo(4.2f * u, 2.5f * v); lineTo(4.2f * u, 1.3f * v)
+            quadraticTo(4.2f * u, 0.6f * v, 4.9f * u, 0.6f * v); lineTo(7.1f * u, 0.6f * v)
+            quadraticTo(7.8f * u, 0.6f * v, 7.8f * u, 1.3f * v); lineTo(7.8f * u, 2.5f * v)
+        }
+        drawPath(handle, tint, style = st)
+        drawLine(tint, Offset(0.7f * u, 2.6f * v), Offset(11.3f * u, 2.6f * v), w, StrokeCap.Round)
+        val can = Path().apply {
+            moveTo(1.8f * u, 2.6f * v); lineTo(2.5f * u, 13.2f * v)
+            quadraticTo(2.6f * u, 14.3f * v, 3.7f * u, 14.3f * v); lineTo(8.3f * u, 14.3f * v)
+            quadraticTo(9.4f * u, 14.3f * v, 9.5f * u, 13.2f * v); lineTo(10.2f * u, 2.6f * v)
+        }
+        drawPath(can, tint, style = st)
+        for (x in listOf(4.3f, 6f, 7.7f)) drawLine(tint, Offset(x * u, 5f * v), Offset(x * u, 12f * v), w * 0.9f, StrokeCap.Round)
     }
 }

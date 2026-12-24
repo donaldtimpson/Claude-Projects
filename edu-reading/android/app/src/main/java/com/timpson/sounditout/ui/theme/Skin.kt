@@ -71,6 +71,14 @@ class Skin2 {
             return (0.299 * r + 0.587 * g + 0.114 * b) > 140
         }
 
+    /** The night places (snow, space, reef) have dark cards and tiles. */
+    val darkCard: Boolean
+        get() {
+            val c = world.card
+            val l = 0.299 * ((c shr 16) and 0xFF) + 0.587 * ((c shr 8) and 0xFF) + 0.114 * (c and 0xFF)
+            return l < 110
+        }
+
     /** For text and chrome drawn on the ground, not on a card. */
     val onSky: Color get() = hex(world.onSky)
     val onSkySoft: Color get() = hex(world.onSky).copy(alpha = 0.65f)
