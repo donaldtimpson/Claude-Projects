@@ -492,7 +492,9 @@ private final class DigModel: ArcadeModel {
                 return (text, "BC comes before AD — and there's no year 0.")
             }
             if f.hi < 0 && other.hi < 0 && max(f.lo, other.lo) > -5_000 { return (text, "BC years count down: bigger is older.") }
-            return (text, "\(f.dates)  ·  \(other.dates)")
+            // Each date range stays whole on its line ("38,000–33,000 BC" never splits at the dash).
+            func whole(_ d: String) -> String { d.replacingOccurrences(of: "–", with: "–\u{2060}").replacingOccurrences(of: " ", with: "\u{00A0}") }
+            return (text, "\(whole(f.dates))  ·  \(whole(other.dates))")
         }
     }
 

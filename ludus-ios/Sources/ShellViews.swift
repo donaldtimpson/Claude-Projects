@@ -1030,8 +1030,11 @@ struct ArcadeOverView: View {
             if result.freshMedal { LeafFall(hex: result.medalAfter.hex) }
             VStack(spacing: 14) {
                 if celebrated {
-                    // Coins first, then what they're for; the path still shows the laurel won.
-                    coinRow(big: true).padding(.top, 4)
+                    // The laurel had its own moment: a heading still says how the run went, then the
+                    // coins and what they're for; the path still shows the laurel won.
+                    Text(headline).font(luSerif(26, .black)).foregroundStyle(Color(hex: Lu.ink))
+                        .multilineTextAlignment(.center).minimumScaleFactor(0.6).lineLimit(2)
+                    coinRow(big: true)
                     if let g = ArcadeHooks.goalView { g(result) }
                     pathPanel
                 } else {

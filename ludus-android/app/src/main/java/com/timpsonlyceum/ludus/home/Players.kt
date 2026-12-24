@@ -29,6 +29,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -256,6 +258,12 @@ fun PlayerChip(compact: Boolean = true, modifier: Modifier = Modifier) {
     }
 }
 
+/** A page that hides the status bar still keeps the status bar's room at the top (iOS keeps its
+ *  safe area under a hidden status bar), so its back button never hugs the screen's top edge. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+internal val pageInsets: WindowInsets
+    @Composable get() = WindowInsets.safeDrawing.union(WindowInsets.statusBarsIgnoringVisibility)
+
 /** iOS `.statusBarHidden(true)` for a full-screen page. */
 @Composable
 internal fun HideStatusBar() {
@@ -336,9 +344,9 @@ fun ProfilePickerView(onClose: () -> Unit = { LudusProfiles.showPicker = false }
         val wide = w > h
         val dd = androidx.compose.ui.platform.LocalDensity.current
         // iOS's GeometryReader is the safe area (above the keyboard when it's up)
-        val sd = WindowInsets.safeDrawing
+        val sd = pageInsets
         val safeH = h - (sd.getTop(dd) + sd.getBottom(dd)) / dd.density
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Column(Modifier.fillMaxSize().windowInsetsPadding(pageInsets)) {
             // the back button (not while a choice is required)
             Row(Modifier.padding(horizontal = 16.dp).padding(top = 6.dp).height(44.dp)) {
                 if (!profiles.mustPick) {

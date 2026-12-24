@@ -1210,8 +1210,10 @@ private struct HLBackdrop: View {
                 // Awning: red/cream scallops
                 HStack(spacing: 0) {
                     ForEach(0..<9, id: \.self) { i in
+                        // Hung from the top of the play area (under the HUD), not from the screen's
+                        // edge, so the question below it clears its scallops on any phone.
                         HLScallop().fill(Color(hex: i % 2 == 0 ? 0xc0392b : 0xf3e3c3))
-                            .frame(width: w / 9, height: h * 0.12)
+                            .frame(width: w / 9, height: g.safeAreaInsets.top + 43)
                     }
                 }
                 .shadow(color: .black.opacity(0.35), radius: 6, y: 4)
@@ -1488,7 +1490,7 @@ private struct LCStage: View {
             let text: String = {
                 if model.puzzle.liar != nil && model.anyHelp { return "Tap each tablet. Two ✗ on a helmet = not Leo." }
                 if model.puzzle.two { return model.anyHelp ? "Tap tablets (again as ✗s pile up), then lift Leo." : "✗ = can't be there · tap a helmet to lift it" }
-                if model.anyHelp { return "Tap a tablet to cross helmets out." }
+                if model.anyHelp { return "Tap a tablet to cross out wrong helmets." }
                 return "Tap ✗ to cross out · tap a helmet to lift it"
             }()
             Text(text).font(luFont(15, .heavy)).foregroundStyle(Color(hex: Lu.ink).opacity(0.9))

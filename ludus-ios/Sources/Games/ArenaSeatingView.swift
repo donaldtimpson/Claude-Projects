@@ -1286,12 +1286,17 @@ struct ArenaSeatingView: View {
         .frame(height: 44)
     }
 
+    /// Three rule chips at once (boxes + sightlines or cages) are set a size down, so each stays on
+    /// one line.
+    private var threeChips: Bool { model.p?.boxed == true && (model.p?.kind == .sight || model.p?.kind == .killer) }
+
     private func chip(_ icon: String, _ text: String) -> some View {
-        HStack(spacing: 4) {
-            Text(icon).font(.system(size: 14, weight: .bold)).foregroundStyle(Color(hex: Lu.gold))
-            Text(text).font(luFont(13, .heavy)).foregroundStyle(Color(hex: Lu.ink))
+        HStack(spacing: threeChips ? 3 : 4) {
+            Text(icon).font(.system(size: threeChips ? 12 : 14, weight: .bold)).foregroundStyle(Color(hex: Lu.gold))
+            Text(text).font(luFont(threeChips ? 12 : 13, .heavy)).foregroundStyle(Color(hex: Lu.ink))
+                .lineLimit(1).fixedSize()
         }
-        .padding(.horizontal, 8).padding(.vertical, 6)
+        .padding(.horizontal, threeChips ? 6 : 8).padding(.vertical, 6)
         .background(luGlass(10))
     }
 

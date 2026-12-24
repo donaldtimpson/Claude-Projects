@@ -145,7 +145,7 @@ fun TabulariumView(onClose: () -> Unit) {
         .drawBehind { drawRect(Brush.verticalGradient(listOf(Tb.red, Tb.redDeep))) }
         // iOS ScrollView: the content runs on under the home indicator (its bottom inset is padding
         // inside the scroll, not a clip ~30 pt above the gesture bar).
-        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
+        .windowInsetsPadding(pageInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
         val w = maxWidth.value
         val h = maxHeight.value
         val wide = w >= 600

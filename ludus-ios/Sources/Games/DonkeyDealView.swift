@@ -1576,11 +1576,13 @@ private struct MDBakery: View {
 private struct MDListBar: View {
     @ObservedObject var model: MarketDayModel
     var body: some View {
-        // A four-thing list draws its pictures a size down, so the purse always has room for "$24.04".
-        let pic: CGFloat = model.list.count >= 4 ? 16 : 20
+        // A four-thing list draws everything a size down (pictures, gaps, the scroll and the purse),
+        // so a purse like "$24.04" fits at one size on every phone instead of being shrunk to fit.
+        let four = model.list.count >= 4
+        let pic: CGFloat = four ? 16 : 20
         HStack(spacing: 6) {
-            Text("📜").font(.system(size: 22)).fixedSize()
-            HStack(spacing: 5) {
+            Text("📜").font(.system(size: four ? 18 : 22)).fixedSize()
+            HStack(spacing: four ? 3 : 5) {
                 ForEach(Array(model.list.enumerated()), id: \.offset) { k, item in
                     let s = k < model.got.count ? model.got[k] : .pending
                     HStack(spacing: 1) {
@@ -1590,7 +1592,7 @@ private struct MDListBar: View {
                                 .lineLimit(1).fixedSize()
                         }
                     }
-                    .padding(.horizontal, 5).padding(.vertical, 3)
+                    .padding(.horizontal, four ? 3 : 5).padding(.vertical, 3)
                     .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(s == .pending ? 0.5 : 0.85)))
                     .overlay(alignment: .topTrailing) {
                         if s != .pending {
@@ -1608,7 +1610,7 @@ private struct MDListBar: View {
             Spacer(minLength: 4)
             HStack(spacing: 4) {
                 Text("👛").font(.system(size: 22))
-                Text(usMoney(model.purse)).font(luFont(20, .black)).foregroundStyle(Color(hex: 0x4e2e15))
+                Text(usMoney(model.purse)).font(luFont(four ? 18 : 20, .black)).foregroundStyle(Color(hex: 0x4e2e15))
                     .monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)   // a long list and a $17.20 purse: shrink, never "$17…"
             }
             .padding(.horizontal, 10).padding(.vertical, 4)

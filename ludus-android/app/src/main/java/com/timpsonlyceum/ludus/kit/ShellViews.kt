@@ -1065,7 +1065,9 @@ fun ArcadeOverView(
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             if (celebrated) {
-                Box(Modifier.padding(top = 4.dp)) { coinRow(big = true) }
+                // The laurel had its own moment: a heading still says how the run went.
+                LuText(headline, luSerif(26f, FontWeight.Black), colorHex(Lu.ink), maxLines = 2, minimumScaleFactor = 0.6f, align = TextAlign.Center)
+                coinRow(big = true)
                 ArcadeHooks.goalView?.invoke(result)
                 pathPanel()
             } else {

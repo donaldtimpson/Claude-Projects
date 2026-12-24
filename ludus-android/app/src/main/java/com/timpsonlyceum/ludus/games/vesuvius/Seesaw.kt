@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -459,7 +460,13 @@ private fun SeesawPlay(model: SeesawModel) {
         val beamW = min(w - 24, 560f)
         val n = model.round.pegs
         val gap = beamW / 2 / (n + 0.55f)
-        val pivot = Offset(w / 2, h * 0.6f)
+        // The beam sits at a fixed height on the SCREEN (the garden behind it is laid out full-screen,
+        // the play area inside the safe area), so its tallies always clear the terrace's mosaic band.
+        val dens = androidx.compose.ui.platform.LocalDensity.current
+        val ins = androidx.compose.foundation.layout.WindowInsets.safeDrawing
+        val top = ins.getTop(dens) / dens.density
+        val fullH = h + top + ins.getBottom(dens) / dens.density
+        val pivot = Offset(w / 2, if (w < 600) fullH * 0.58f - top else h * 0.6f)
         val blockW = min(54f, gap * 0.9f)
 
         /** The signed peg nearest to a point (null if far from the beam). */
@@ -536,8 +543,8 @@ private fun SeesawPlay(model: SeesawModel) {
             }
 
             // Minerva's owl stands on the terrace and watches the beam (and the weight you carry).
-            val look = drag?.let { max(-1f, min(1f, (it.second.x - (w - 44)) / 160)) } ?: 0f
-            SeesawOwl(model, look, Modifier.position(w - 44, pivot.y + 84))
+            val look = drag?.let { max(-1f, min(1f, (it.second.x - (w - 52)) / 160)) } ?: 0f
+            SeesawOwl(model, look, Modifier.position(w - 52, pivot.y + 84))
 
             // Bench of weights
             Bench(model, w, h - 110, min(56f, max(44f, blockW * 1.1f)), drag?.first, benchCoords)

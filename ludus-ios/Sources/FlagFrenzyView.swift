@@ -352,7 +352,7 @@ private final class FlagFrenzyModel: ArcadeModel {
             retireAmbiguous()
         } else {
             bubbles[i].burst = 0.001
-            floaters.append(FFFloater(x: b.x, y: b.y - b.r - 10, text: "✗ \(b.country.flag) \(b.country.name)", life: 1.6, hex: Lu.coral))
+            floaters.append(FFFloater(x: b.x, y: b.y - b.r - 10, text: "× \(b.country.flag) \(b.country.name)", life: 1.6, hex: Lu.coral))
             glowUntil = Date().addingTimeInterval(1.8)
             let why: String
             switch target.mode {
@@ -487,7 +487,7 @@ private final class FlagFrenzyModel: ArcadeModel {
             let t = ctx.resolve(Text(f.text).font(luFont(20)).foregroundColor(Color(hex: f.hex)))
             let m = t.measure(in: CGSize(width: 400, height: 40))
             let half = m.width / 2 + 10
-            let p = CGPoint(x: min(max(f.x, half), size.width - half), y: f.y)
+            let p = CGPoint(x: min(max(f.x, half + 8), size.width - half - 8), y: f.y)   // a margin from the edge
             ctx.fill(Path(roundedRect: CGRect(x: p.x - half, y: p.y - m.height / 2 - 4, width: half * 2, height: m.height + 8), cornerRadius: 10),
                      with: .color(.black.opacity(0.45)))
             ctx.draw(t, at: p)
@@ -688,6 +688,11 @@ private struct FFFestival: View {
     }
 
     var body: some View {
+        GeometryReader { g in festival(top: g.safeAreaInsets.top) }
+    }
+
+    /// `top`: where the play area starts (the bunting hangs just under the herald's banner).
+    private func festival(top: CGFloat) -> some View {
         ZStack {
             Canvas { ctx, size in
                 let w = size.width, h = size.height
@@ -738,9 +743,9 @@ private struct FFFestival: View {
                     let wx = CGFloat((k * 97) % 100) / 100 * w * 0.7 + 10
                     ctx.fill(Path(CGRect(x: wx, y: base - 22, width: 7, height: 10)), with: .color(Color(hex: 0xffd27a).opacity(0.8)))
                 }
-                // Bunting across the top (behind the herald's banner).
+                // Bunting across the top, hung from the play area's top just under the herald's banner.
                 for row in 0..<2 {
-                    let y0 = h * (0.2 + CGFloat(row) * 0.06)
+                    let y0 = top + 160 + h * CGFloat(row) * 0.06
                     var rope = Path()
                     rope.move(to: CGPoint(x: -10, y: y0))
                     rope.addQuadCurve(to: CGPoint(x: w + 10, y: y0), control: CGPoint(x: w / 2, y: y0 + 40))

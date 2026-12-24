@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -1197,6 +1198,10 @@ private fun LCTablet(
 /** Backstage at the Colosseum: a striped awning, warm lamplight, and a wooden stage. */
 @Composable
 private fun HLBackdrop() {
+    // The awning hangs from the top of the play area (under the HUD), not from the screen's edge,
+    // so the question below it clears its scallops on any phone.
+    val dens = androidx.compose.ui.platform.LocalDensity.current
+    val top = androidx.compose.foundation.layout.WindowInsets.safeDrawing.getTop(dens) / dens.density
     PtCanvas(Modifier.fillMaxSize()) { sz ->
         val w = sz.width
         val h = sz.height
@@ -1222,7 +1227,7 @@ private fun HLBackdrop() {
         }
         // Awning: red/cream scallops (with their soft shadow).
         val sw = w / 9
-        val shH = h * 0.12f
+        val shH = top + 43f
         val scallops = (0 until 9).map { i ->
             val x0 = i * sw
             Path().apply {
@@ -1466,7 +1471,7 @@ private fun LCFooter(model: LeoCluesModel, w: Float, h: Float, floorY: Float, sl
         val text = when {
             model.puzzle.liar != null && model.anyHelp -> "Tap each tablet. Two ✗ on a helmet = not Leo."
             model.puzzle.two -> if (model.anyHelp) "Tap tablets (again as ✗s pile up), then lift Leo." else "✗ = can't be there · tap a helmet to lift it"
-            model.anyHelp -> "Tap a tablet to cross helmets out."
+            model.anyHelp -> "Tap a tablet to cross out wrong helmets."
             else -> "Tap ✗ to cross out · tap a helmet to lift it"
         }
         Box(Modifier.position(w / 2, y).widthIn(max = (w - 20).dp)

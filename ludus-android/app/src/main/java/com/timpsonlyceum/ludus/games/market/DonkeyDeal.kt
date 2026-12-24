@@ -1463,10 +1463,12 @@ private fun MDListBar(model: MarketDayModel) {
             .padding(horizontal = 10.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        LuText("📜", sysFont(22f), maxLines = 1)
-        // A four-thing list draws its pictures a size down, so the purse always has room for "$24.04".
-        val pic = if (model.list.size >= 4) 16f else 20f
-        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+        // A four-thing list draws everything a size down (pictures, gaps, the scroll and the purse),
+        // so a purse like "$24.04" fits at one size on every phone instead of being shrunk to fit.
+        val four = model.list.size >= 4
+        val pic = if (four) 16f else 20f
+        LuText("📜", sysFont(if (four) 18f else 22f), maxLines = 1)
+        Row(horizontalArrangement = Arrangement.spacedBy(if (four) 3.dp else 5.dp), verticalAlignment = Alignment.CenterVertically) {
             model.list.forEachIndexed { k, item ->
                 val s = model.got.getOrElse(k) { MarketDayModel.Got.pending }
                 val mark by animateFloatAsState(if (s != MarketDayModel.Got.pending) 1f else 0f, swiftSpring(0.3, 0.6), label = "mark")
@@ -1474,7 +1476,7 @@ private fun MDListBar(model: MarketDayModel) {
                     Row(Modifier
                         .graphicsLayer { alpha = if (s == MarketDayModel.Got.missed) 0.6f else 1f }
                         .drawBehind { drawRoundRect(Color.White.opacity(if (s == MarketDayModel.Got.pending) 0.5f else 0.85f), cornerRadius = CornerRadius(8 * density)) }
-                        .padding(horizontal = 5.dp, vertical = 3.dp),
+                        .padding(horizontal = if (four) 3.dp else 5.dp, vertical = 3.dp),
                         horizontalArrangement = Arrangement.spacedBy(1.dp), verticalAlignment = Alignment.CenterVertically) {
                         LuText(item.first, sysFont(pic), maxLines = 1)
                         if (item.second.isNotEmpty()) LuText(item.second, luFont(13f), colorHex(0x4e2e15), maxLines = 1)
@@ -1501,7 +1503,7 @@ private fun MDListBar(model: MarketDayModel) {
             .padding(horizontal = 10.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             LuText("👛", sysFont(22f), maxLines = 1)
-            LuText(usMoney(model.purse), luFont(20f).mono(), colorHex(0x4e2e15), maxLines = 1, minimumScaleFactor = 0.5f)
+            LuText(usMoney(model.purse), luFont(if (four) 18f else 20f).mono(), colorHex(0x4e2e15), maxLines = 1, minimumScaleFactor = 0.5f)
         }
     }
 }

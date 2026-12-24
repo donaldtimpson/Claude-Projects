@@ -751,7 +751,7 @@ private struct PBNight: View {
                         ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)), with: .color(.white.opacity(tw)))
                     }
                     // Moon.
-                    let mc = CGPoint(x: w * 0.84, y: h * 0.13)
+                    let mc = CGPoint(x: w * 0.66, y: h * 0.155)   // clear of the HUD and the intro's speaker
                     ctx.fill(Path(ellipseIn: CGRect(x: mc.x - 46, y: mc.y - 46, width: 92, height: 92)), with: .color(Color(hex: 0xfff4c8).opacity(0.12)))
                     ctx.fill(Path(ellipseIn: CGRect(x: mc.x - 22, y: mc.y - 22, width: 44, height: 44)), with: .color(Color(hex: 0xfff4c8)))
                     ctx.fill(Path(ellipseIn: CGRect(x: mc.x - 9, y: mc.y - 12, width: 9, height: 9)), with: .color(Color(hex: 0xe6d9a8)))

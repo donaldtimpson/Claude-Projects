@@ -174,9 +174,9 @@ object LudusProfiles {
     fun selfTest(): List<String> {
         val fails = mutableListOf<String>()
         fun check(ok: Boolean, what: String) { if (!ok) fails.add(what) }
-        if (!sandboxed || all.isNotEmpty()) return listOf("needs LUDUS_DEMO_PLAYERS=0")
+        if (!sandboxed || all.isNotEmpty()) return listOf("needs a fresh sandbox with no players")
         val preBank = LudusStore.denarii
-        check(preBank > 0, "pre-existing bank seeded (LUDUS_DEMO_BANK)")
+        check(preBank > 0, "the old save starts with coins")
 
         val one = add("  Prima   Ludens ", 0, 0)
         check(one.id == firstID, "player one takes the pre-profiles save")

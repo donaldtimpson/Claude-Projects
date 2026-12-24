@@ -412,7 +412,12 @@ private struct SeesawPlay: View {
             let beamW = min(W - 24, 560)
             let n = model.round.pegs
             let gap = beamW / 2 / (CGFloat(n) + 0.55)
-            let pivot = CGPoint(x: W / 2, y: H * 0.6)
+            // The beam sits at a fixed height on the SCREEN (the garden behind it is laid out
+            // full-screen, the play area inside the safe area), so its tallies always clear the
+            // terrace's mosaic band.
+            let top = g.frame(in: .global).minY
+            let fullH = LudusStage<EmptyView>.screen.height
+            let pivot = CGPoint(x: W / 2, y: W < 600 ? fullH * 0.58 - top : H * 0.6)
             let blockW = min(54, gap * 0.9)
             ZStack {
                 // Prompt
@@ -458,7 +463,7 @@ private struct SeesawPlay: View {
                 // Minerva's owl stands on the terrace and watches the beam (and the weight you carry).
                 SeesawOwl(mood: model.stage == .balanced ? .cheer : (model.stage == .slam || model.stage == .fix ? .shock : .watch),
                           lean: model.angle,
-                          look: drag.map { max(-1, min(1, ($0.at.x - (W - 44)) / 160)) } ?? 0,
+                          look: drag.map { max(-1, min(1, ($0.at.x - (W - 52)) / 160)) } ?? 0,
                           beat: model.owlBeat)
                     .frame(width: 64, height: 70)
                     .overlay(alignment: .bottomTrailing) {
@@ -471,7 +476,7 @@ private struct SeesawPlay: View {
                         }
                     }
                     .animation(.spring(response: 0.3, dampingFraction: 0.6), value: model.owlSays)
-                    .position(x: W - 44, y: pivot.y + 84)
+                    .position(x: W - 52, y: pivot.y + 84)
 
                 // Bench of weights
                 bench(width: W, y: H - 110, blockW: min(56, max(44, blockW * 1.1)), pivot: pivot, gap: gap)
@@ -513,14 +518,6 @@ private struct SeesawPlay: View {
         let s = r.answerPeg > 0 ? 1 : -1
         let each = r.fixed.filter { $0.peg * s > 0 }.reduce(a * abs(r.answerPeg)) { $0 + $1.w * abs($1.peg) }
         return "\(a) on peg \(abs(r.answerPeg)): weight × distance = \(each) on each side"
-    }
-
-    /// Where the garden's right-hand column ends (the backdrop is laid out full-screen, the play
-    /// area inside the safe area).
-    private func columnTop(_ g: GeometryProxy) -> CGFloat {
-        let top = g.frame(in: .named(LudusStage<EmptyView>.space)).minY
-        let fullH = g.size.height + top + g.safeAreaInsets.bottom
-        return fullH * 0.42 - fullH * 0.25 - top
     }
 
     /// The signed peg nearest to a point (nil if far from the beam).

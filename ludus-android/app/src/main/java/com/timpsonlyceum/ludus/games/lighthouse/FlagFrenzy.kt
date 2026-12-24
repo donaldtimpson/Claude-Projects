@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -433,7 +434,7 @@ private class FlagFrenzyModel : ArcadeModel(GameID.flagFrenzy.rawValue) {
             retireAmbiguous()
         } else {
             b.burst = 0.001f
-            floaters.add(FFFloater(b.x, b.y - b.r - 10, "✗ ${b.country.flag} ${b.country.name}", 1.6f, Lu.coral))
+            floaters.add(FFFloater(b.x, b.y - b.r - 10, "× ${b.country.flag} ${b.country.name}", 1.6f, Lu.coral))
             glowUntil = Main.now() + 1.8
             val why = when (t.mode) {
                 FFMode.continent -> {
@@ -577,7 +578,7 @@ private class FlagFrenzyModel : ArcadeModel(GameID.flagFrenzy.rawValue) {
             val lay = LHFlags.layout(measurer, f.text, style)
             val m = Size(lay.size.width.toFloat(), lay.size.height.toFloat())
             val half = m.width / 2 + 10
-            val p = Offset(min(max(f.x, half), area.width - half), f.y)
+            val p = Offset(min(max(f.x, half + 8), area.width - half - 8), f.y)   // a margin from the edge
             drawRoundRect(Color.Black.opacity(0.45f), Offset(p.x - half, p.y - m.height / 2 - 4), Size(half * 2, m.height + 8),
                 CornerRadius(10f), alpha = a)
             LHFlags.drawLayout(this, lay, f.text, p, alpha = a)
@@ -791,6 +792,9 @@ private fun FFFestival(paused: Boolean) {
     }
     val beaconGlow = remember { AmbientArt(Size(52f, 52f)) { s -> drawOval(colorHex(0xffd27a).opacity(0.45f), Offset(s.width / 2 - 22, s.height / 2 - 22), Size(44f, 44f)) } }
     val beaconCore = remember { AmbientArt(Size(14f, 20f)) { s -> drawOval(colorHex(0xfff1b8), Offset.Zero, s) } }
+    // Where the play area starts (the bunting hangs just under the herald's banner).
+    val dens = androidx.compose.ui.platform.LocalDensity.current
+    val top = androidx.compose.foundation.layout.WindowInsets.safeDrawing.getTop(dens) / dens.density
     Box(Modifier.fillMaxSize()) {
         PtCanvas(Modifier.fillMaxSize()) { sz ->
             val w = sz.width
@@ -844,9 +848,9 @@ private fun FFFestival(paused: Boolean) {
                 val wx = ((k * 97) % 100) / 100f * w * 0.7f + 10
                 drawRect(colorHex(0xffd27a).opacity(0.8f), Offset(wx, base - 22), Size(7f, 10f))
             }
-            // Bunting across the top (behind the herald's banner).
+            // Bunting across the top, hung from the play area's top just under the herald's banner.
             for (row in 0 until 2) {
-                val y0 = h * (0.2f + row * 0.06f)
+                val y0 = top + 160f + h * row * 0.06f
                 val rope = Path().apply { moveTo(-10f, y0); quadraticTo(w / 2, y0 + 40, w + 10, y0) }
                 drawPath(rope, Color.White.opacity(0.5f), style = Stroke(1.2f))
                 for (k in 0 until 12) {

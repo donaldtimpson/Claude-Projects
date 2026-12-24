@@ -294,6 +294,9 @@ fun LuText(
                 }
             }
         }
+        // One line (no wrapping) is measured only as wide as itself: in a wider box (a fixed-width
+        // label) place it by its alignment, as SwiftUI does — "duck" sat at the left of its web tile.
+        if (r.lineCount == 1 && w > r.size.width) dx += (w - r.size.width) * alignFactor(align)
         // An emoji on its own (a game's emblem, a row's icon) takes Apple Color Emoji's room on iOS:
         // its advance is ~1.13 em — 41 pt at 36 pt — where Noto's at 0.86× takes ~5 pt less, and the
         // text beside it got that much more width. Keep iOS's box, the glyph centred in it.

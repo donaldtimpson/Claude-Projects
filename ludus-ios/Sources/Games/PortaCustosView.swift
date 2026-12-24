@@ -1255,10 +1255,13 @@ private struct PCArena: View {
     var body: some View {
         GeometryReader { geo in
             let w = geo.size.width, h = geo.size.height
-            let gateW = min(112, w * 0.29), gateH = h * 0.78
+            // The gate and the gladiator are sized for an arena at most 345 tall, so a taller phone
+            // shows the same gate (more wall above it), not a bigger one.
+            let hs = min(h, 345)
+            let gateW = min(112, w * 0.29), gateH = hs * 0.78
             let footY = h * 0.86
             let gateX = w - gateW / 2 - 8
-            let fig = min(150, h * 0.56)
+            let fig = min(150, hs * 0.56)
             let start = -fig * 0.35, stop = gateX - gateW / 2 - fig * 0.36
             ZStack {
                 // The sand: from the gladiator's feet down past the buttons to the screen's edge
