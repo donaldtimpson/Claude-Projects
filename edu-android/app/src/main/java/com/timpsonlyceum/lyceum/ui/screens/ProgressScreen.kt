@@ -15,7 +15,6 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Icon
@@ -66,7 +65,7 @@ fun ProgressScreen(auth: AuthViewModel, nav: NavHostController) {
     ChromeScreen(
         if (signedIn) "My Progress" else "Account",
         crest = true,
-        actions = listOf(ChromeAction(Icons.Filled.Settings, "Settings") { nav.navigate(Routes.SETTINGS) }),
+        actions = listOf(ChromeAction(ChromeGlyphs.gear, "Settings") { nav.navigate(Routes.SETTINGS) }),
     ) {
         if (signedIn) {
             ProgressSignedIn(auth, nav)

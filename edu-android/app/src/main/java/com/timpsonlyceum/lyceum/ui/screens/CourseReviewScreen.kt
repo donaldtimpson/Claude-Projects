@@ -8,7 +8,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AllInclusive
-import androidx.compose.material.icons.filled.SportsScore
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material3.Icon
 import com.timpsonlyceum.lyceum.ui.components.Text
@@ -129,7 +128,7 @@ fun CourseReviewScreen(
         onBack = onBack,
         masthead = false,
         actions = if (phase == CourseReviewPhase.Playing && pool.isNotEmpty()) {
-            listOf(ChromeAction(Icons.Filled.SportsScore, "End") { phase = CourseReviewPhase.Intro })
+            listOf(ChromeAction(ChromeGlyphs.flagCheckered, "End") { phase = CourseReviewPhase.Intro })
         } else emptyList(),
     ) {
         when {

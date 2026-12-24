@@ -38,7 +38,9 @@ internal fun lonelyLastWord(text: String, r: TextLayoutResult): Boolean {
     if (r.lineCount != 2 || r.hasVisualOverflow) return false
     val last = text.substring(r.getLineStart(1).coerceAtMost(text.length)).trim()
     // "Ax = b" held together by no-break spaces (keepMathTogether) is three words to iOS.
-    return last.isNotEmpty() && last.none { it == ' ' || it == '\u00A0' } && last.count { it.isLetterOrDigit() } <= 9
+    // A year or number alone is left where it falls ("First-Order Predicate Logic / (2024)").
+    return last.isNotEmpty() && last.none { it == ' ' || it == '\u00A0' } && last.any { it.isLetter() } &&
+        last.count { it.isLetterOrDigit() } <= 9
 }
 
 /**

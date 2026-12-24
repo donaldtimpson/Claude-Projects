@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -384,5 +383,5 @@ fun ExpandableText(text: String, modifier: Modifier = Modifier, lineLimit: Int =
  */
 @Composable
 fun DrillCloseButton(onClose: () -> Unit, modifier: Modifier = Modifier) {
-    Box(modifier) { ChromeDisc(Icons.Filled.Close, "Close drill", onClose) }
+    Box(modifier) { ChromeDisc(ChromeGlyphs.xmark, "Close drill", onClose) }
 }

@@ -172,14 +172,16 @@ struct ReviewView: View {
                     ) { _, wasCorrect in
                         if wasCorrect { correct += 1 }
                         let id = makeClientId()
-                        Task {
-                            _ = await queue.submit(
-                                path: "/review/grade",
-                                body: ReviewGradeBody(questionId: card.id, correct: wasCorrect, clientId: id),
-                                clientId: id
-                            )
+                        let body = ReviewGradeBody(questionId: card.id, correct: wasCorrect, clientId: id)
+                        let grade = { _ = await queue.submit(path: "/review/grade", body: body, clientId: id) }
+                        if index + 1 < cards.count {
+                            Task { await grade() }
+                            index += 1
+                        } else {
+                            // The last grade must land before /review/finish checks the day's
+                            // deck, or a cleared deck misses Clean Slate (Android grades on tap).
+                            finish(after: grade)
                         }
-                        if index + 1 < cards.count { index += 1 } else { finish() }
                     }
                     .id(card.id)
                 }
@@ -229,8 +231,9 @@ struct ReviewView: View {
         .sensoryFeedback(.success, trigger: phase == .done)
     }
 
-    private func finish() {
+    private func finish(after lastGrade: @escaping () async -> Void) {
         Task {
+            await lastGrade()
             if let res: BadgesResponse = try? await APIClient.shared.post("/review/finish", body: [String: String]()) {
                 Celebrations.shared.celebrate(res.badges)
             }

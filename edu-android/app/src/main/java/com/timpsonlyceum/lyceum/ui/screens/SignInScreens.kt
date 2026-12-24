@@ -10,7 +10,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalance
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import com.timpsonlyceum.lyceum.ui.components.Text
 import androidx.compose.runtime.*
@@ -279,7 +278,7 @@ fun AuthSheet(auth: AuthViewModel, reason: String? = null, onDismiss: () -> Unit
  */
 @Composable
 fun SignInScreen(auth: AuthViewModel, reason: String? = null, onDone: () -> Unit) {
-    ChromeScreen("Account", leading = ChromeAction(Icons.Filled.Close, "Not now", onDone)) {
+    ChromeScreen("Account", leading = ChromeAction(ChromeGlyphs.xmark, "Not now", onDone)) {
         AuthView(auth, reason = reason, onDone = onDone)
     }
 }

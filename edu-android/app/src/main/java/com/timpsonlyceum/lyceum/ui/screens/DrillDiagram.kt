@@ -386,15 +386,22 @@ fun GeoMapDiagram(
     // A new target flies there; a far one zooms out to a bridge first.
     LaunchedEffect(kind, targetId) {
         if (fillFrame) snapshotFlow { frameSize }.first { it.height > 0f }
-        val dest = portFor(targetId)
+        // The frame's shape as it is now, not as it was when this effect launched: the
+        // phone turns to landscape while the intro runs.
+        fun destNow() = if (locateTargetId != null) GeoViewport.locate(map, targetId, kind, aspectNow)
+            else if (!focus) vb else GeoViewport.settled(map, targetId, aspectNow)
+        val dest = destNow()
         val prev = lastTarget
         lastTarget = targetId
         when {
             prev == null && fillFrame -> {
                 port.snapTo(vb)
                 delay(350)
-                port.animateTo(dest, tween(1000, easing = EaseInOut))
+                port.animateTo(destNow(), tween(1000, easing = EaseInOut))
                 introDone = true
+                // Turned mid-glide: the re-frame effect skipped it, so settle on the new shape.
+                val settled = destNow()
+                if (settled != port.value) port.animateTo(settled, tween(300, easing = EaseInOut))
             }
             prev == null -> port.snapTo(dest)
             prev != targetId -> {

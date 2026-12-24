@@ -18,8 +18,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.outlined.EmojiEvents
-import androidx.compose.material.icons.outlined.Route
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -171,8 +169,8 @@ fun CatalogScreen(auth: AuthViewModel, nav: NavHostController) {
     ChromeScreen(
         title = "Courses",
         actions = listOf(
-            ChromeAction(Icons.Outlined.Route, "Course Map") { nav.navigate(Routes.MAP) },
-            ChromeAction(Icons.Outlined.EmojiEvents, "Hall of Scholars") { nav.navigate(Routes.SCHOLARS) },
+            ChromeAction(ChromeGlyphs.curvePath, "Course Map") { nav.navigate(Routes.MAP) },
+            ChromeAction(ChromeGlyphs.trophy, "Hall of Scholars") { nav.navigate(Routes.SCHOLARS) },
         ),
     ) {
         val pull = rememberPullToRefreshState()
