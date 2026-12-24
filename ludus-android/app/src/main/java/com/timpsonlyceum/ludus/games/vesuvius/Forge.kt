@@ -582,7 +582,7 @@ private class ForgeModel : ArcadeModel(GameID.forge.rawValue) {
     override fun onBegin() {
         clock.reset()
         newOrder()
-        last = Main.now()
+        last = Main.now(); stepAcc = 0.0
         timerGen += 1
         val g = timerGen
         fun loop() {
@@ -644,6 +644,18 @@ private class ForgeModel : ArcadeModel(GameID.forge.rawValue) {
             }
             return
         }
+        // Fixed 1/60 s steps (the clock's own frame time wobbles), so the pot follows the same curve
+        // on every device: the thermometer reads the same at the same moment on both platforms.
+        stepAcc += dt
+        while (stepAcc >= STEP_DT) {
+            stepAcc -= STEP_DT
+            step(STEP_DT, now)
+        }
+    }
+
+    private var stepAcc = 0.0
+
+    private fun step(dt: Double, now: Double) {
         // The bot holds the buttons the way a finger would.
         val g = botGoal
         if (g != null && stage == Stage.working) {
@@ -706,6 +718,9 @@ private class ForgeModel : ArcadeModel(GameID.forge.rawValue) {
 
     private fun succeed() {
         stage = Stage.done
+        // LUDUS_PACE: the thermometer's reading as the pot stops (captures check both platforms match).
+        if (com.timpsonlyceum.ludus.core.LudusDebug.isDebug && com.timpsonlyceum.ludus.core.LudusDebug.has("LUDUS_PACE"))
+            com.timpsonlyceum.ludus.core.LudusDebug.log("[Forge] ${if (stage == Stage.done) "done" else "fail"} ${reading.t.rounded().toInt()}°C")
         bellows = false; snow = false; letGoHint = false
         line = order.done
         cheers += 1
@@ -717,6 +732,9 @@ private class ForgeModel : ArcadeModel(GameID.forge.rawValue) {
 
     private fun fail(why: String) {
         stage = Stage.failed
+        // LUDUS_PACE: the thermometer's reading as the pot stops (captures check both platforms match).
+        if (com.timpsonlyceum.ludus.core.LudusDebug.isDebug && com.timpsonlyceum.ludus.core.LudusDebug.has("LUDUS_PACE"))
+            com.timpsonlyceum.ludus.core.LudusDebug.log("[Forge] ${if (stage == Stage.done) "done" else "fail"} ${reading.t.rounded().toInt()}°C")
         bellows = false; snow = false; letGoHint = false
         line = why
         oops += 1
@@ -1579,3 +1597,5 @@ private fun ForgeCave(paused: Boolean) {
         }
     }
 }
+
+private const val STEP_DT = 1.0 / 60

@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.album
 
+import com.timpsonlyceum.ludus.core.ludusSafeInsets
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -59,7 +60,7 @@ class PinResetActivity : ComponentActivity() {
         setContent {
             var on by remember { mutableStateOf(d.bool(GrownUpPIN.resetKey)) }
             Column(
-                Modifier.fillMaxSize().background(Fr.parchment).windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp),
+                Modifier.fillMaxSize().background(Fr.parchment).windowInsetsPadding(ludusSafeInsets).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 LuText("LUDUS", luCinzel(22f, bold = true).tracking(2f), Fr.frame, Modifier.padding(vertical = 12.dp))

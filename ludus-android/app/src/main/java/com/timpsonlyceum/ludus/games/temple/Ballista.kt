@@ -960,8 +960,8 @@ private fun Reveal(model: BallistaModel, q: BQ, lineY: Float, xOf: (Double) -> F
                 PotOnPost(
                     if (q.sub == null) q.call else bFmt(q.target),
                     Modifier.position(tx, lineY - 44).graphicsLayer { scaleX = 0.9f; scaleY = 0.9f }
-                        // Where it really was: beside the pot, clear of its number tag.
-                        .answerMark(AnswerVerdict.right, 26.dp, if (tx < 80) Alignment.CenterEnd else Alignment.CenterStart, 30.dp),
+                        // Where it really was: on its own post, under the raised pot (clear of its number tag).
+                        .answerMark(AnswerVerdict.right, 26.dp, Alignment.BottomCenter, 0.dp),
                 )
             }
         }

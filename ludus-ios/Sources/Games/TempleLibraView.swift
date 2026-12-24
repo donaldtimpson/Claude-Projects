@@ -907,7 +907,9 @@ private struct Treasury: View {
                         Text("🪔").font(.system(size: 22))
                             .shadow(color: Color(hex: 0xffcf6a).opacity(0.9), radius: 10)
                     }
-                    .position(x: w * fx, y: h * 0.165)
+                    // Hung from the play area's top, like the prompt card in front of them (62 pt + 82 =
+                    // the old h × 0.165 on an iPhone Pro), so they peek out the same on every screen.
+                    .position(x: w * fx, y: LudusStage<EmptyView>.arcadeTop + 82)
                 }
                 // Mosaic floor
                 Canvas { ctx, sz in
@@ -1466,7 +1468,7 @@ private struct LibraPlay: View {
         switch model.stage {
         case .write: return "Which equation does the scale show?"
         case .name: return r.apples ? "The sack is alone! How many apples is it?" : "The sack is alone! What is \(x)?"
-        case .done: return r.free ? "Level!" : "Solved!"
+        case .done: return r.free ? "Just right!" : "Solved!"
         case .demo: return r.free ? "Watch: the same on each pan balances" : "Watch: the same move on both pans"
         case .solve:
             if r.free { return "Make it balance — add apples!" }

@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.core
 
+import com.timpsonlyceum.ludus.core.ludusSafeInsets
 import android.os.Build
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -93,7 +94,7 @@ fun Modifier.backdropBlur(corner: Dp, radius: Dp = 22.dp, bleed: Boolean = false
     val blur = rememberGraphicsLayer()
     val pos = remember { mutableStateOf(Offset.Zero) }
     val d = androidx.compose.ui.platform.LocalDensity.current
-    val ins = androidx.compose.foundation.layout.WindowInsets.safeDrawing
+    val ins = ludusSafeInsets
     return this
         .onGloballyPositioned { pos.value = it.positionInRoot() }
         .drawBehind {

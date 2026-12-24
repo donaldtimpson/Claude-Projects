@@ -143,7 +143,7 @@ let ludusWorlds: [LudusWorld] = [
     ]),
     LudusWorld(name: "Brain Benders", subject: "Logic & Puzzles", emoji: "🧩", colorHex: Lu.grape, games: [
         .init(title: "Leo's Clues", mechanic: "deduce", premise: "Leo the lion cub is hiding under a helmet\u{00A0}— read the clue tablets and work out which!", game: .whereLeo,
-              icon: "🦁", howTo: how(("📜", "Read the clue tablets"), ("❌", "Tap one to cross out wrong helmets"), ("🦁", "Lift the helmet Leo must be under!"))),
+              icon: "🦁", howTo: how(("📜", "Read the clue tablets"), ("❌", "Tap a tablet to cross out the helmets Leo isn't under"), ("🦁", "Lift the helmet Leo must be under!"))),
         .init(title: "Mosaic Mender", mechanic: "pattern", premise: "Mus the mouse stole a tile from the Emperor's mosaic! Find the one that fits the pattern.", game: .mosaicMender,
               icon: "👑", howTo: how(("👑", "Look at the Emperor's pattern"), ("🧺", "Pick the tile that fits"), ("☝️", "Drag it up into the gap"))),
         .init(title: "Chariot Code", mechanic: "coding", premise: "Plan the chariot's route with arrows, then press GO\u{00A0}— crash, and you get one free fix.", game: .chariotCode,

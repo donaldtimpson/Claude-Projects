@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.home
 
+import com.timpsonlyceum.ludus.core.ludusSafeInsets
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
@@ -345,7 +346,7 @@ internal fun HomeView() {
     LaunchedEffect(Unit) { if (model.entered != null && LudusNav.top == Route.Home) model.leave() }
     LaunchedEffect(Unit) { LudusImages.warm("ProvinceMap") }
     BoxWithConstraints(Modifier.fillMaxSize().testTag("home")) {
-        val ins = WindowInsets.safeDrawing
+        val ins = ludusSafeInsets
         val insets = Insets(ins.getTop(d) / d.density, ins.getBottom(d) / d.density,
             ins.getLeft(d, LayoutDirection.Ltr) / d.density, ins.getRight(d, LayoutDirection.Ltr) / d.density)
         val lay = HomeLayout(Size(maxWidth.value, maxHeight.value), insets)
@@ -635,7 +636,7 @@ internal fun DestinationCardView(model: HomeModel, lm: Landmark, width: Float, m
             .align(Alignment.BottomCenter)
             .layout { m, c ->
                 val p = m.measure(androidx.compose.ui.unit.Constraints())
-                layout(p.width, p.height) { p.place((width * 0.22f * density).roundToInt(), (30 * density).roundToInt()) }   // clear of the laurel count below
+                layout(p.width, p.height) { p.place((width * 0.265f * density).roundToInt(), (30 * density).roundToInt()) }   // between the rank's laurel sprigs and the laurel count below
             }, enter = fadeIn(), exit = fadeOut()) {
             PointingHand(label = "TAP PLAY")
         }

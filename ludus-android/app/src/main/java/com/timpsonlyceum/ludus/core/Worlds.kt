@@ -133,7 +133,7 @@ val ludusWorlds: List<LudusWorld> = listOf(
     )),
     LudusWorld("Brain Benders", "Logic & Puzzles", "🧩", Lu.grape, listOf(
         GameSpec("Leo's Clues", "deduce", "Leo the lion cub is hiding under a helmet\u00A0— read the clue tablets and work out which!", GameID.whereLeo,
-            icon = "🦁", howTo = how("📜" to "Read the clue tablets", "❌" to "Tap one to cross out wrong helmets", "🦁" to "Lift the helmet Leo must be under!")),
+            icon = "🦁", howTo = how("📜" to "Read the clue tablets", "❌" to "Tap a tablet to cross out the helmets Leo isn't under", "🦁" to "Lift the helmet Leo must be under!")),
         GameSpec("Mosaic Mender", "pattern", "Mus the mouse stole a tile from the Emperor's mosaic! Find the one that fits the pattern.", GameID.mosaicMender,
             icon = "👑", howTo = how("👑" to "Look at the Emperor's pattern", "🧺" to "Pick the tile that fits", "☝️" to "Drag it up into the gap")),
         GameSpec("Chariot Code", "coding", "Plan the chariot's route with arrows, then press GO\u00A0— crash, and you get one free fix.", GameID.chariotCode,

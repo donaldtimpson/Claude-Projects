@@ -105,6 +105,9 @@ private final class TTNEngine: ArcadeModel {
     private var blade: [TTNBladePoint] = []
     private var size: CGSize = .zero
     private var spawnAcc = 0.0
+    #if DEBUG
+    private var spawnCount = 0
+    #endif
     private var lastTick: Date?
     private var shake: CGFloat = 0
     private var swiping = false
@@ -288,6 +291,11 @@ private final class TTNEngine: ArcadeModel {
 
     private func spawnOne() {
         guard size.width > 0, size.height > 0 else { return }
+        #if DEBUG
+        // LUDUS_PACE: each launch numbered, on the game's own clock, so a capture can freeze both
+        // platforms on the same launch (LUDUS_FREEZE=[Ninja] spawn) with the same pieces in the air.
+        if ArcadeModel.paceLog { spawnCount += 1; let tag = "[Ninja] spawn \(spawnCount)"; print(tag); fflush(stdout); LudusFreeze.see(tag) }
+        #endif
         let r = radius
         let g = gravity * size.height / 800
         let bomb = LudusDice.spawnUnit() < bombChance

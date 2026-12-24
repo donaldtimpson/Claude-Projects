@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.home
 
+import com.timpsonlyceum.ludus.core.ludusSafeInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.animation.core.animateFloatAsState
@@ -155,7 +156,7 @@ fun TabulariumView(onClose: () -> Unit) {
                 // The back button and sound switch stay put; the rest scrolls if it must.
                 Column(Modifier.width(360.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     TopBar(true, onClose)
-                    Column(Modifier.verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)).padding(bottom = 12.dp),
+                    Column(Modifier.verticalScroll(rememberScrollState()).windowInsetsPadding(ludusSafeInsets.only(WindowInsetsSides.Bottom)).padding(bottom = 12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Ladder()
                         PlayerButton(true, onClose)
@@ -163,13 +164,13 @@ fun TabulariumView(onClose: () -> Unit) {
                         RelaxedButton(true)
                     }
                 }
-                Column(Modifier.width((w - 360 - 3 * 28).dp).verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) {
+                Column(Modifier.width((w - 360 - 3 * 28).dp).verticalScroll(rememberScrollState()).windowInsetsPadding(ludusSafeInsets.only(WindowInsetsSides.Bottom))) {
                     // SwiftUI's .frame(minHeight:) centres the wall in the column when it is shorter.
                     Box(Modifier.heightIn(min = (h - 24).dp), contentAlignment = Alignment.Center) { Wall(columns = 2, wide = true, emblem = 54f) }
                 }
             }
         } else {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).windowInsetsPadding(ludusSafeInsets.only(WindowInsetsSides.Bottom)), horizontalAlignment = Alignment.CenterHorizontally) {
                 Column(Modifier
                     .then(if (wide) Modifier.widthIn(max = 640.dp) else Modifier)
                     .fillMaxWidth()

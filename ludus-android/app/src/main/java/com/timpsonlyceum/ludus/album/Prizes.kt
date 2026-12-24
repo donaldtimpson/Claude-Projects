@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.album
 
+import com.timpsonlyceum.ludus.core.ludusSafeInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.ui.unit.Density
@@ -302,7 +303,7 @@ fun PrizeBoard(album: AlbumBook, onClose: () -> Unit) {
         val gw = maxWidth.value
         val gh = maxHeight.value
         val wide = gw > gh && gw >= 900
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {   // the scrolls run on under the gesture bar (iOS)
+        Column(Modifier.fillMaxSize().windowInsetsPadding(ludusSafeInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {   // the scrolls run on under the gesture bar (iOS)
             AlbumHeader("Prizes", "Praemia", silver = album.denarii, gold = album.aurei, onBack = onClose)
             if (wide) {
                 // A sideways tablet: the prize hall large on the left, the list beside it.
@@ -312,13 +313,13 @@ fun PrizeBoard(album: AlbumBook, onClose: () -> Unit) {
                         AlbumFrame(Modifier.fillMaxWidth().height((minOf(gh - 220, gw * 0.42f * 0.8f) + 12).dp)) { PrizeHall(book) }
                         GrownUpHold { manage = true }
                     }
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)).padding(top = 4.dp, bottom = 30.dp)) {
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).windowInsetsPadding(ludusSafeInsets.only(WindowInsetsSides.Bottom)).padding(top = 4.dp, bottom = 30.dp)) {
                         PrizeList(book, album, wanting) { wanting = it }
                     }
                 }
             } else {
                 Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)).padding(horizontal = 16.dp).padding(top = 6.dp),
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).windowInsetsPadding(ludusSafeInsets.only(WindowInsetsSides.Bottom)).padding(horizontal = 16.dp).padding(top = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Column(Modifier.widthIn(max = 640.dp), verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -590,7 +591,7 @@ private fun GrownUpSheet(onDismiss: () -> Unit, content: @Composable (dismiss: (
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = up.value }.background(Color.Black.opacity(0.4f))
             .clickable(remember { MutableInteractionSource() }, null) { dismiss() })
-        val top = with(LocalDensity.current) { WindowInsets.safeDrawing.getTop(this).toDp() }
+        val top = with(LocalDensity.current) { ludusSafeInsets.getTop(this).toDp() }
         BoxWithConstraints(Modifier.fillMaxSize()) {
             // A regular-width screen (a tablet): SwiftUI's `.sheet` is a form sheet — a card of about
             // 580 × 660 pt centred on the screen (measured on the iPad Pro 11" simulator), not a
@@ -651,7 +652,7 @@ fun GrownUpGate(dismiss: () -> Unit, content: @Composable () -> Unit) {
     when {
         open -> content()
         !confirmed -> Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)).padding(top = 12.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).windowInsetsPadding(ludusSafeInsets.only(WindowInsetsSides.Bottom)).padding(top = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             cancel()
@@ -814,7 +815,7 @@ private fun PrizeManager(dismiss: () -> Unit) {
                     }
                     .padding(horizontal = 16.dp, vertical = 10.dp))
         }
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)).padding(bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).windowInsetsPadding(ludusSafeInsets.only(WindowInsetsSides.Bottom)).padding(bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
             resetNotice?.let { whenAt ->
                 GrownUpSection("PIN reset", listOf(
                     { LuText("The prizes PIN was reset from the settings on ${abbreviatedDateTime(whenAt)}. If that wasn't you, a child may have reset it: check the prizes and claims below.", body, Fr.ink) },

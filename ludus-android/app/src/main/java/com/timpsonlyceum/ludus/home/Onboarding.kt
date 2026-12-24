@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.home
 
+import com.timpsonlyceum.ludus.core.ludusSafeInsets
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ScrollState
@@ -246,7 +247,7 @@ fun OnboardingNameView() {
         .drawBehind { drawRect(Brush.verticalGradient(listOf(colorHex(0x8f2a1e), colorHex(0x5e1812)))) }
         .pointerInput(Unit) { detectTapGestures { focus.clearFocus() } }) {
         val wide = maxWidth.value > 700
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
+        Column(Modifier.fillMaxSize().windowInsetsPadding(ludusSafeInsets).imePadding()) {
             Column(Modifier
                 .weight(1f)
                 .fillMaxWidth()

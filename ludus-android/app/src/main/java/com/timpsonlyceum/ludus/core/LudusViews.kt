@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.core
 
+import com.timpsonlyceum.ludus.core.ludusSafeInsets
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -82,7 +83,7 @@ fun Modifier.pressDip(label: String? = null, enabled: Boolean = true, scale: Flo
 /** Fills this view's bounds AND the safe-area insets around it (`.ignoresSafeArea()` on a colour). */
 fun Modifier.bleedFill(color: Color): Modifier = composed {
     val d = LocalDensity.current
-    val ins = WindowInsets.safeDrawing
+    val ins = ludusSafeInsets
     drawBehind {
         val l = ins.getLeft(d, layoutDirection).toFloat()
         val t = ins.getTop(d).toFloat()
@@ -96,7 +97,7 @@ fun Modifier.bleedFill(color: Color): Modifier = composed {
  *  safe area): it grows by the insets on every side and shifts so it covers the whole screen. */
 fun Modifier.fullBleed(): Modifier = composed {
     val d = LocalDensity.current
-    val ins = WindowInsets.safeDrawing
+    val ins = ludusSafeInsets
     layout { m, c ->
         val l = ins.getLeft(d, layoutDirection)
         val t = ins.getTop(d)
@@ -106,6 +107,19 @@ fun Modifier.fullBleed(): Modifier = composed {
         val h = if (c.hasBoundedHeight) c.maxHeight + t + b else c.maxHeight
         val p = m.measure(androidx.compose.ui.unit.Constraints.fixed(w, h))
         layout(c.maxWidth, c.maxHeight) { p.place(-l, -t) }
+    }
+}
+
+/** `.ignoresSafeArea(edges: .bottom)`: laid out taller by the bottom inset, so it runs on under the
+ *  gesture bar (a play area whose pieces rise from the screen's bottom edge). */
+fun Modifier.bottomBleed(): Modifier = composed {
+    val d = LocalDensity.current
+    val ins = ludusSafeInsets
+    layout { m, c ->
+        val b = ins.getBottom(d)
+        val h = if (c.hasBoundedHeight) c.maxHeight + b else c.maxHeight
+        val p = m.measure(androidx.compose.ui.unit.Constraints.fixed(c.maxWidth, h))
+        layout(c.maxWidth, c.maxHeight) { p.place(0, 0) }
     }
 }
 

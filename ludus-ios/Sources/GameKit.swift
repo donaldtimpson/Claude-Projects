@@ -859,6 +859,10 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
             lastAct = Date()
             ShellVoice.say(step.text)
             withAnimation(.easeOut(duration: 0.25)) { nudgeHand = true }
+            #if DEBUG
+            // The hand's appearance is a moment a capture can freeze on (LUDUS_FREEZE=[Nudge]).
+            if ArcadeModel.paceLog { print("[Nudge] hand \(nudges)"); fflush(stdout); LudusFreeze.see("[Nudge] hand \(nudges)") }
+            #endif
             try? await Task.sleep(nanoseconds: 2_600_000_000)
             withAnimation(.easeIn(duration: 0.3)) { nudgeHand = false }
         }

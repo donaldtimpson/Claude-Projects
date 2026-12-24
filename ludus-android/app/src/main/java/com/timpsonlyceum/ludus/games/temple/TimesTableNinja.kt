@@ -369,8 +369,15 @@ private class TTNEngine : ArcadeModel(GameID.timesTableNinja.rawValue) {
         blade.clear()
     }
 
+    private var spawnCount = 0
+
     private fun spawnOne() {
         if (size.width <= 0 || size.height <= 0) return
+        // LUDUS_PACE: each launch numbered, on the game's own clock, so a capture can freeze both
+        // platforms on the same launch (LUDUS_FREEZE=[Ninja] spawn) with the same pieces in the air.
+        if (com.timpsonlyceum.ludus.core.LudusDebug.isDebug && com.timpsonlyceum.ludus.core.LudusDebug.has("LUDUS_PACE")) {
+            spawnCount += 1; com.timpsonlyceum.ludus.core.LudusDebug.log("[Ninja] spawn $spawnCount")
+        }
         val r = radius
         val g = gravity * size.height / 800
         val bomb = LudusDice.spawnUnit() < bombChance

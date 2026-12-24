@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.kit
 
+import com.timpsonlyceum.ludus.core.ludusSafeInsets
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -166,11 +167,19 @@ fun <M : ArcadeModel> ArcadeShell(
         // prompt or a bubble half-shows, legible, past the card's edge — on any screen shape.
         val veiled = remember { mutableStateOf(false) }
         val veil by animateFloatAsState(if (veiled.value) ArcadeLayout.VEIL_BLUR else 0f, tween(200), label = "veil")
-        androidx.compose.runtime.CompositionLocalProvider(com.timpsonlyceum.ludus.core.LocalBackdrop provides glass) {
+        // On a phone the game lays out on the iPhone's play area (ArcadeSafeArea): the same room above
+        // the top bar and below the play area, so every scene comes out the size it is on iOS.
+        val phone = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600
+        val floor = remember(phone) {
+            if (phone) WindowInsets(top = com.timpsonlyceum.ludus.core.ArcadeSafeArea.TOP.dp,
+                bottom = com.timpsonlyceum.ludus.core.ArcadeSafeArea.BOTTOM.dp) else null
+        }
+        androidx.compose.runtime.CompositionLocalProvider(com.timpsonlyceum.ludus.core.LocalBackdrop provides glass,
+            com.timpsonlyceum.ludus.core.LocalSafeFloor provides floor) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 com.timpsonlyceum.ludus.core.BackdropSource(glass, 0,
                     Modifier.fillMaxSize().blur(veil.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle)) { backdrop() }
-                Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                Box(Modifier.fillMaxSize().windowInsetsPadding(ludusSafeInsets)) {
                     ShellStage(model, spec, showHearts, onClose, veiled, veil, content)
                 }
             }
@@ -496,6 +505,9 @@ private fun <M : ArcadeModel> ShellStage(model: M, spec: GameSpec, showHearts: B
             s.lastAct = Main.now()
             ShellVoice.say(step.text)
             s.nudgeHand = true
+            // The hand's appearance is a moment a capture can freeze on (LUDUS_FREEZE=[Nudge]).
+            if (com.timpsonlyceum.ludus.core.LudusDebug.isDebug && com.timpsonlyceum.ludus.core.LudusDebug.has("LUDUS_PACE"))
+                com.timpsonlyceum.ludus.core.LudusDebug.log("[Nudge] hand ${s.nudges}")
             delay(2600)
             s.nudgeHand = false
         }

@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.games.vesuvius
 
+import com.timpsonlyceum.ludus.core.ludusSafeInsets
 import com.timpsonlyceum.ludus.core.botPick
 import com.timpsonlyceum.ludus.core.diceShuffled
 import com.timpsonlyceum.ludus.core.dicePick
@@ -463,7 +464,7 @@ private fun SeesawPlay(model: SeesawModel) {
         // The beam sits at a fixed height on the SCREEN (the garden behind it is laid out full-screen,
         // the play area inside the safe area), so its tallies always clear the terrace's mosaic band.
         val dens = androidx.compose.ui.platform.LocalDensity.current
-        val ins = androidx.compose.foundation.layout.WindowInsets.safeDrawing
+        val ins = ludusSafeInsets
         val top = ins.getTop(dens) / dens.density
         val fullH = h + top + ins.getBottom(dens) / dens.density
         val pivot = Offset(w / 2, if (w < 600) fullH * 0.58f - top else h * 0.6f)
@@ -539,7 +540,8 @@ private fun SeesawPlay(model: SeesawModel) {
             val ta = model.tallyAlpha
             if (ta > 0.01) for (side in listOf(-1, 1)) {
                 TallyPill(model.tally(side), model.stage == SeesawModel.Stage.balanced || model.stage == SeesawModel.Stage.fix,
-                    Modifier.position(pivot.x + side * beamW * 0.29f, pivot.y + 40).graphicsLayer { alpha = ta.toFloat() })
+                    // (Lower while the beam is tipped: its low end would run through the pill.)
+                    Modifier.position(pivot.x + side * beamW * 0.29f, pivot.y + (if (abs(model.angle) > 3) 72 else 40)).graphicsLayer { alpha = ta.toFloat() })
             }
 
             // Minerva's owl stands on the terrace and watches the beam (and the weight you carry).

@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.home
 
+import com.timpsonlyceum.ludus.core.ludusSafeInsets
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -128,7 +129,7 @@ fun WorldView(world: LudusWorld, onBack: () -> Unit) {
             // flat paper where the vista fades out (no seam), deepening further down
             drawRect(Brush.verticalGradient(0f to Page.paper, 0.45f to Page.paper, 1f to Page.paper2))
         }) {
-        val ins = WindowInsets.safeDrawing
+        val ins = ludusSafeInsets
         val top = ins.getTop(d) / d.density
         val bottom = ins.getBottom(d) / d.density
         val w = maxWidth.value

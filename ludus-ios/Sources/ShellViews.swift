@@ -279,13 +279,18 @@ struct LaurelPath: View {
     private var lit: Color { parchment ? Color(hex: 0xb8862a) : Color(hex: Lu.gold) }
     private var track: Color { parchment ? Prov.ink.opacity(0.18) : Color.white.opacity(0.22) }
 
+    /// The path's width, read from layout. (Not a GeometryReader closure: SwiftUI didn't re-run that
+    /// closure when only `level` changed, so the HUD's marker stayed on its first level until the
+    /// row's width happened to change.)
+    @State private var w: CGFloat = 0
+
     var body: some View {
-        GeometryReader { g in
-            let w = g.size.width
+        ZStack(alignment: .topLeading) {
+          if w > 0 {
             let pad = wreath / 2
             let step = (w - 2 * pad) / CGFloat(n - 1)
             let x: (Int) -> CGFloat = { i in pad + CGFloat(min(max(i, 1), n) - 1) * step }
-            let midY = g.size.height / 2
+            let midY = height / 2
             let climbed = min(best, n)
             let here = min(max(level, 1), n)
             ZStack(alignment: .topLeading) {
@@ -315,7 +320,11 @@ struct LaurelPath: View {
                         .animation(.spring(response: 0.45, dampingFraction: 0.7), value: here)
                 }
             }
+          }
         }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .background(GeometryReader { g in Color.clear.preference(key: LaurelPathWidthKey.self, value: g.size.width) })
+        .onPreferenceChange(LaurelPathWidthKey.self) { w = $0 }
         .frame(height: height)
         .onChange(of: pulse) { _ in
             withAnimation(.spring(response: 0.25, dampingFraction: 0.4)) { bounce = true }
@@ -372,6 +381,11 @@ struct LaurelPath: View {
         .shadow(color: Color(hex: Lu.gold).opacity(bounce ? 0.95 : 0.45), radius: bounce ? 12 : 5)
         .scaleEffect(bounce ? 1.35 : 1)
     }
+}
+
+private struct LaurelPathWidthKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
 // MARK: HUD pieces

@@ -201,6 +201,9 @@ private final class FlagFrenzyModel: ArcadeModel {
     private var size: CGSize = .zero
     private var lastTick: Date?
     private var spawnAcc = 0.0
+    #if DEBUG
+    private var spawnCount = 0
+    #endif
     private var glowUntil = Date.distantPast
     private var noteToken = UUID()
 
@@ -307,6 +310,11 @@ private final class FlagFrenzyModel: ArcadeModel {
 
     private func spawn(_ country: FFCountry, atY y: CGFloat? = nil) {
         guard size.width > 0 else { return }
+        #if DEBUG
+        // LUDUS_PACE: each launch numbered, on the game's own clock, so a capture can freeze both
+        // platforms on the same launch (LUDUS_FREEZE=[FF] spawn) with the same pieces in the air.
+        if ArcadeModel.paceLog { spawnCount += 1; let tag = "[FF] spawn \(spawnCount)"; print(tag); fflush(stdout); LudusFreeze.see(tag) }
+        #endif
         let r = radius
         // Spread out: try a few x positions and keep the one farthest from nearby bubbles.
         var best = ffSpan(r, size.width - r), bestGap: CGFloat = -1

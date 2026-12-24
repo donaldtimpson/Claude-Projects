@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.games.forum
 
+import com.timpsonlyceum.ludus.core.ludusSafeInsets
 import com.timpsonlyceum.ludus.core.LudusDice
 import com.timpsonlyceum.ludus.core.botPick
 import com.timpsonlyceum.ludus.core.plainDisabled
@@ -420,7 +421,7 @@ fun TimeGuardView(onClose: () -> Unit) {
                 val enter = remember { Animatable(if (model.roundNo <= 1) 1f else 0f) }
                 LaunchedEffect(Unit) { enter.animateTo(1f, easeOut(0.35)) }
                 // The scene runs up under the HUD to the screen's top edge (no flat band above it).
-                val topIn = androidx.compose.foundation.layout.WindowInsets.safeDrawing.getTop(androidx.compose.ui.platform.LocalDensity.current)
+                val topIn = ludusSafeInsets.getTop(androidx.compose.ui.platform.LocalDensity.current)
                 TGSceneView(model, Modifier.layout { m, c ->
                     val p = m.measure(c.copy(minHeight = c.minHeight + topIn, maxHeight = c.maxHeight + topIn))
                     layout(p.width, c.maxHeight) { p.place(0, -topIn) }

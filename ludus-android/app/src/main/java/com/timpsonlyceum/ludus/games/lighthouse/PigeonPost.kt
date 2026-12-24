@@ -910,8 +910,13 @@ private fun ppNorthSea(vis: Rect): Pair<Float, Float>? {
 
 /** When the whole world sits in a tall frame, the open sea above the Arctic gets an old chart's
  *  furniture: a compass rose (north up) on the left (and, on a phone, the chart's title scroll). */
+private var loggedRoom = -1f
+
 private fun DrawScope.drawNorthSea(vis: Rect, measurer: TextMeasurer) {
     val room = LH.world.top - vis.top
+    if (com.timpsonlyceum.ludus.core.LudusDebug.isDebug && com.timpsonlyceum.ludus.core.LudusDebug.has("LUDUS_PACE") && kotlin.math.abs(room - loggedRoom) > 1) {
+        loggedRoom = room; com.timpsonlyceum.ludus.core.LudusDebug.log("[Pigeon] sea room ${room.toInt()}")
+    }
     if (room <= 70) return
     val titled = room > 260
     val cy = vis.top + room * (if (titled) 0.64f else 0.55f)
