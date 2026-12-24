@@ -1207,7 +1207,8 @@ private fun ForgeThermometer(lo: Double, hi: Double, t: () -> Double, marks: Lis
             drawRect(Color.White.opacity(0.8f), Offset(left, yy - 1), Size(8f, 2f))
             drawTextPt(measurer, s, markStyle, Offset(left + 10, yy), anchor = Offset(0f, 0.5f))
         }
-        val rs = "${tv.rounded().toInt()}°C"
+        // SwiftUI's Text("\(Int)°C") groups thousands ("1,171°C"): the same here.
+        val rs = String.format(java.util.Locale.US, "%,d°C", tv.rounded().toInt())
         val rsz = measureTextPt(measurer, rs, readStyle)
         val k = if (rsz.width > 74) max(0.75f, 74 / rsz.width) else 1f
         scale(k, k, pivot = Offset(37f, hgt - 6)) { drawTextPt(measurer, rs, readStyle, Offset(37f, hgt - 6)) }

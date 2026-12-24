@@ -148,8 +148,12 @@ fun LuText(
         var lkx = 1f
         if (c.hasBoundedWidth && IosLines.widthFn(st) != null) {
             val wPt = c.maxWidth / density
+            // The lines must fit the height too: SwiftUI shrinks a text whose box is too short for its
+            // lines (Vulcan's Forge's two-line lesson under a laurel card) instead of truncating it.
             fun linesAt(k: Float): List<String>? = IosLines.lines(text, wPt, IosLines.widthFn(st, k)!!)
                 ?.takeIf { it.size <= maxLines }
+                ?.takeIf { ls -> !c.hasBoundedHeight || ls.size < 2 ||
+                    measurer.measure(iosGlyphs(IosLines.join(ls), st), scaled(k), softWrap = false).size.height <= maxH }
             // SwiftUI shrinks to the largest scale (down to minimumScaleFactor) at which the text fits
             // its lines — a continuous search, not steps: "You won / Archimedes' Seesaw!" fits at 0.92.
             var kk = 1f
