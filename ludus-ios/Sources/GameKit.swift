@@ -1299,6 +1299,17 @@ struct LudusStage<Content: View>: View {
         return CGSize(width: b.width / k, height: b.height / k)
     }
 
+    /// Where a game's play area starts below the screen's top edge, in stage points (the shell's
+    /// top inset: the safe area, at least the status bar's room on a tablet). Backdrop art that
+    /// must hang under the HUD (an awning, bunting) is placed from here, as on Android.
+    static var arcadeTop: CGFloat {
+        let win = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+        let ins = win?.safeAreaInsets.top ?? 0
+        let b = UIScreen.main.bounds.size
+        let k = scale(width: b.width, height: b.height, arcade: true)
+        return k == 1 ? ins : max(ins, 24) / k
+    }
+
     /// A game (`ArcadeShell`): the shorter sideways stage (`arcadeLandscapeHeight`).
     var arcade = false
     @ViewBuilder let content: () -> Content

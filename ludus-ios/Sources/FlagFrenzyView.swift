@@ -688,7 +688,7 @@ private struct FFFestival: View {
     }
 
     var body: some View {
-        GeometryReader { g in festival(top: g.safeAreaInsets.top) }
+        festival(top: LudusStage<EmptyView>.arcadeTop)
     }
 
     /// `top`: where the play area starts (the bunting hangs just under the herald's banner).

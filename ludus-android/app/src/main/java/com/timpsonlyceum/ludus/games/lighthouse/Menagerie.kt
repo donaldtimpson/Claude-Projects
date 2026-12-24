@@ -1156,14 +1156,16 @@ private fun DrawScope.drawEMLanded(m: MenagerieModel, c: EMCam, now: Double, mea
     val wrongSpot = m.stage == MenagerieModel.Stage.wrong && h == null
     val at = m.dropAt
     if (at != null && h != null) drawAnswerPin(AnswerVerdict.wrong, c.view(c.near(at)), 18f)   // where it was wrongly dropped
-    // The pin: a check mark where it really lives, a cross on a wrong drop (not colour alone).
-    if (!airborne) {
-        if (m.stage == MenagerieModel.Stage.right || h != null || wrongSpot) drawAnswerPin(if (wrongSpot) AnswerVerdict.wrong else AnswerVerdict.right, pos, 18f)
-        else { drawCircle(Color.White, 5f, pos); drawCircle(Color.White, 5f, pos, style = Stroke(2f)) }
+    if (!airborne && !(m.stage == MenagerieModel.Stage.right || h != null || wrongSpot)) {
+        drawCircle(Color.White, 5f, pos); drawCircle(Color.White, 5f, pos, style = Stroke(2f))
     }
     val ps = if (m.stage == MenagerieModel.Stage.right) 1.15f else 1f
     val pc = Offset(pos.x, pos.y - 24)
     rotate(if (wrongSpot) -8f else 0f, pc) { scale(ps, ps, pc) { drawEMPic(a.look, pc, 46f, measurer) } }
+    // The pin: a check mark where it really lives, a cross on a wrong drop (not colour alone) —
+    // drawn over the animal, so it always shows.
+    if (!airborne && (m.stage == MenagerieModel.Stage.right || h != null || wrongSpot))
+        drawAnswerPin(if (wrongSpot) AnswerVerdict.wrong else AnswerVerdict.right, pos, 18f)
     if (m.stage == MenagerieModel.Stage.right) drawTextPt(measurer, "♥", luFont(18f).copy(color = colorHex(Lu.coral)), Offset(pos.x + 22, pos.y - 52))
 }
 

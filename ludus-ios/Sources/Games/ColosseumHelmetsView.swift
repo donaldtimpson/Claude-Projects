@@ -1213,7 +1213,7 @@ private struct HLBackdrop: View {
                         // Hung from the top of the play area (under the HUD), not from the screen's
                         // edge, so the question below it clears its scallops on any phone.
                         HLScallop().fill(Color(hex: i % 2 == 0 ? 0xc0392b : 0xf3e3c3))
-                            .frame(width: w / 9, height: g.safeAreaInsets.top + 43)
+                            .frame(width: w / 9, height: LudusStage<EmptyView>.arcadeTop + 43)
                     }
                 }
                 .shadow(color: .black.opacity(0.35), radius: 6, y: 4)
