@@ -115,13 +115,16 @@ fun NumbersScreen(start: Int = 0) {
                             // them a margin, so the corner buttons never sit on the first row's counters.
                             // (Listening already moves them down, under its pill.)
                             val roomy = n > 20 && !LocalSettings.current.listenForVoice
+                            // The side margin stays whether or not listening is on, so the
+                            // hundred-square keeps its size and only moves down under the pill.
+                            val narrow = n > 20
                             Column(
                                 Modifier.align(Alignment.TopCenter).padding(top = if (roomy) 28.dp else 10.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(h * 0.05f),
                             ) {
                                 Box(Modifier.height(h * 0.62f), contentAlignment = Alignment.Center) {
-                                    Grouped(n, tokens[n % tokens.size], if (roomy) w * 0.88f else w, h * 0.62f)
+                                    Grouped(n, tokens[n % tokens.size], if (narrow) w * 0.88f else w, h * 0.62f)
                                 }
                                 val numeral = with(density) { minOf(h * 0.26f, 84.dp).toSp() }
                                 Text("$n", style = andika(numeral.value, bold = true), color = accent)

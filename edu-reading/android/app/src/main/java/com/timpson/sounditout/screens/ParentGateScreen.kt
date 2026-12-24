@@ -282,7 +282,7 @@ private fun AdultView() {
         AdultSection("THANK YOU") {
             // CC BY / CC BY-SA attribution for everything the app ships.
             Credit("Andika", "SIL International, under the Open Font License. A typeface drawn for beginning readers — single-story a and g, and letterforms that can't be confused with one another.")
-            Credit("Phonics sounds", "Phonics sounds: Phonicademy (phonicademy.com). Used under the Phonicademy Audio License; trimmed and leveled.")
+            Credit("Phonics sounds", "Phonicademy (phonicademy.com). Used under the Phonicademy Audio License; trimmed and leveled.")
             Credit("/b/ /d/ /g/ /w/", "From FreeReading (freereading.net), under Creative Commons Attribution-ShareAlike 3.0; trimmed from their example words and leveled. These four clips are shared under the same license.")
             Credit("Lingua Libre & Wikimedia Commons", "Recorded English pronunciations, contributed by volunteers under CC BY-SA.")
             Credit("Openverse", "How the photographs were found — an index of openly licensed images.")

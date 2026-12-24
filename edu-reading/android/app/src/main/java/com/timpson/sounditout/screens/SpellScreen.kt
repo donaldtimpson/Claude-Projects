@@ -279,6 +279,9 @@ private fun Tray(m: SpellModel, k: Float, width: Float, short: Boolean, accent: 
         // than the rest. SwiftUI lets the padded grid overflow evenly; so does this.
         Modifier.padding(horizontal = 6.dp).requiredWidth((tw * cols + gap * (cols - 1)).dp),
         verticalArrangement = Arrangement.spacedBy(gap.dp),
+        // Each row centred, so a short last row (seven letters: five and two) sits in
+        // the middle like every other tray.
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         for (row in tray.chunked(cols)) {
             Row(horizontalArrangement = Arrangement.spacedBy(gap.dp)) {

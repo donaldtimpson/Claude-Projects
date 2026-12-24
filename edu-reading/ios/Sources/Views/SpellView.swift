@@ -132,9 +132,13 @@ struct SpellView: View {
         let cols = max(1, min(tray.count, short ? 8 : 5))
         let gap = 12 * k
         let tw = min(72 * k, (width - gap * CGFloat(cols - 1)) / CGFloat(cols))
-        return LazyVGrid(columns: Array(repeating: GridItem(.fixed(tw), spacing: gap), count: cols),
-                  spacing: gap) {
-            ForEach(tray) { tile in
+        // Rows of `cols`, each centred, so a short last row (seven letters: five and
+        // two) sits in the middle like every other tray.
+        let rows = stride(from: 0, to: tray.count, by: cols).map { Array(tray[$0 ..< min($0 + cols, tray.count)]) }
+        return VStack(spacing: gap) {
+          ForEach(rows.indices, id: \.self) { r in
+           HStack(spacing: gap) {
+            ForEach(rows[r]) { tile in
                 Button { tap(tile) } label: {
                     phonics(tile.grapheme, size: 32 * tw / 72)
                         .frame(width: tw, height: tw * 0.92)
@@ -146,6 +150,8 @@ struct SpellView: View {
                 .buttonStyle(.plain)
                 .modifier(Shake(animatableData: wrongTile == tile.id ? shake : 0))
             }
+           }
+          }
         }
         .padding(.horizontal, 6)
     }

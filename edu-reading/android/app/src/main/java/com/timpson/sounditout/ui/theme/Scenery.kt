@@ -60,6 +60,9 @@ fun Backdrop(modifier: Modifier = Modifier, world: World = Skin.live.world) {
     // makes every world still, so it takes the same quiet path.
     if (reduceMotion || !LivingScene.isAnimated(world)) {
         Canvas(modifier.fillMaxSize()) { LivingScene.draw(world, 0.0, size, this) }
+    } else if (SceneDebug.frozenT != null) {
+        val t = SceneDebug.frozenT!!
+        Canvas(modifier.fillMaxSize()) { LivingScene.draw(world, t, size, this) }
     } else {
         val t by produceState(sceneNow()) {
             while (true) {
@@ -73,6 +76,12 @@ fun Backdrop(modifier: Modifier = Modifier, world: World = Skin.live.world) {
         // composition.
         Canvas(modifier.fillMaxSize()) { LivingScene.draw(world, t, size, this) }
     }
+}
+
+/** DEBUG `--es scenetime <t>` (iOS `-scenetime t`): every place's scene holds still
+ *  at moment `t`, so both apps can be photographed with the scene in the same place. */
+object SceneDebug {
+    @Volatile var frozenT: Double? = null
 }
 
 /** Seconds since Swift's reference date (2001-01-01), matching iOS's
