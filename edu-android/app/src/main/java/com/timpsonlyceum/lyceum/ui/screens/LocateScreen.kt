@@ -233,11 +233,11 @@ fun LocateScreen(
                 Text("Find $prompt", style = ui(22, FontWeight.Bold).copy(color = Theme.ink))
                 LocateFlag(kind, targetId)
             }
-            // The map is at most 2.2 times as wide as it is tall (iOS LocateScreen), so a phone's
+            // The map is at most twice as wide as it is tall (iOS LocateScreen), so a phone's
             // landscape frame, and with it the zoomed window, is the same shape on both.
             Box(
                 Modifier.fillMaxWidth().weight(1f).layout { m, c ->
-                    val w = minOf(c.maxWidth, (c.maxHeight * 2.2f).toInt())
+                    val w = minOf(c.maxWidth, (c.maxHeight * 2.0f).toInt())
                     val p = m.measure(androidx.compose.ui.unit.Constraints.fixed(w, c.maxHeight))
                     layout(c.maxWidth, c.maxHeight) { p.place((c.maxWidth - w) / 2, 0) }
                 },
