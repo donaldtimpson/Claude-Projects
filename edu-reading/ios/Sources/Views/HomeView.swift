@@ -165,7 +165,8 @@ private struct PlayCard: View {
 }
 
 /// The way into the Draw studio: the child's latest picture if there is one
-/// (their own work, moving), otherwise a snowman waiting to be drawn.
+/// (their own work, moving), otherwise a blank page waiting for their first one —
+/// never a ready-made picture a grown-up could mistake for the child's.
 private struct DrawCard: View {
     /// On a phone the cards stack: Draw is the smaller one, so Play stays the
     /// biggest, brightest thing on the screen.
@@ -178,7 +179,7 @@ private struct DrawCard: View {
         HStack(spacing: 18) {
             Group {
                 if let d = store.drawings.first { DrawArt(drawing: d, alive: true, scenery: true) }
-                else { DrawArt(drawing: DrawLibrary.example(DrawLibrary.find("snowman") ?? DrawLibrary.all[0]), alive: true) }
+                else { BlankPage() }
             }
             .padding(slim ? 5 : 8)
             .frame(width: slim ? 70 : 104, height: slim ? 70 : 104)
@@ -199,6 +200,28 @@ private struct DrawCard: View {
         .shadow(color: accent.opacity(0.35), radius: 12, y: 6)
         .onAppear { store.load(progress.profileID) }
         .accessibilityLabel("Draw")
+    }
+}
+
+/// A new child's Draw card: an empty page, a dashed edge and a plus. Drawn with
+/// plain strokes so it is the same shape on Android.
+private struct BlankPage: View {
+    var body: some View {
+        Canvas { ctx, size in
+            let ink = Color(hex: 0xB8C2CC)
+            let s = min(size.width, size.height)
+            let r = CGRect(x: (size.width - s) / 2, y: (size.height - s) / 2, width: s, height: s)
+                .insetBy(dx: s * 0.06, dy: s * 0.06)
+            ctx.stroke(Path(roundedRect: r, cornerRadius: s * 0.12),
+                       with: .color(ink),
+                       style: StrokeStyle(lineWidth: s * 0.04, lineCap: .round, dash: [s * 0.09, s * 0.07]))
+            let c = CGPoint(x: r.midX, y: r.midY), arm = s * 0.17
+            var plus = Path()
+            plus.move(to: CGPoint(x: c.x - arm, y: c.y)); plus.addLine(to: CGPoint(x: c.x + arm, y: c.y))
+            plus.move(to: CGPoint(x: c.x, y: c.y - arm)); plus.addLine(to: CGPoint(x: c.x, y: c.y + arm))
+            ctx.stroke(plus, with: .color(ink), style: StrokeStyle(lineWidth: s * 0.07, lineCap: .round))
+        }
+        .accessibilityHidden(true)
     }
 }
 

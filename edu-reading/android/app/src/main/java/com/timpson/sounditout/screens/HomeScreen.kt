@@ -324,7 +324,8 @@ private fun PlayCard(modifier: Modifier) {
 }
 
 /** The way into the Draw studio: the child's latest picture if there is one
- *  (their own work, moving), otherwise a snowman waiting to be drawn.
+ *  (their own work, moving), otherwise a blank page waiting for their first one —
+ *  never a ready-made picture a grown-up could mistake for the child's.
  *  On a phone the cards stack: Draw is the smaller one, so Play stays the
  *  biggest, brightest thing on the screen. */
 @Composable
@@ -343,15 +344,42 @@ private fun DrawCard(modifier: Modifier, slim: Boolean) {
         ) {
             val d = store.drawings.firstOrNull()
             if (d != null) DrawArt(d, Modifier.fillMaxSize(), alive = true, scenery = true)
-            else DrawArt(
-                DrawLibrary.example(DrawLibrary.find("snowman") ?: DrawLibrary.all[0]),
-                Modifier.fillMaxSize(), alive = true,
-            )
+            else BlankPage(Modifier.fillMaxSize())
         }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("🖍️", style = systemSize(if (slim) 32f else 44f))
             Text("Draw", style = andika(14, bold = true), color = Color.White.copy(alpha = 0.92f))
         }
+    }
+}
+
+/** A new child's Draw card: an empty page, a dashed edge and a plus — the same
+ *  plain strokes as iOS. */
+@Composable
+private fun BlankPage(modifier: Modifier) {
+    androidx.compose.foundation.Canvas(modifier) {
+        val ink = hex(0xB8C2CC)
+        val s = kotlin.math.min(size.width, size.height)
+        val inset = s * 0.06f
+        val left = (size.width - s) / 2 + inset
+        val top = (size.height - s) / 2 + inset
+        val side = s - 2 * inset
+        drawRoundRect(
+            ink,
+            topLeft = androidx.compose.ui.geometry.Offset(left, top),
+            size = androidx.compose.ui.geometry.Size(side, side),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(s * 0.12f),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(
+                width = s * 0.04f, cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(s * 0.09f, s * 0.07f)),
+            ),
+        )
+        val c = center
+        val arm = s * 0.17f
+        val w = s * 0.07f
+        val cap = androidx.compose.ui.graphics.StrokeCap.Round
+        drawLine(ink, androidx.compose.ui.geometry.Offset(c.x - arm, c.y), androidx.compose.ui.geometry.Offset(c.x + arm, c.y), w, cap)
+        drawLine(ink, androidx.compose.ui.geometry.Offset(c.x, c.y - arm), androidx.compose.ui.geometry.Offset(c.x, c.y + arm), w, cap)
     }
 }
 
