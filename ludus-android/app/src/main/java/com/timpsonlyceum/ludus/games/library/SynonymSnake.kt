@@ -915,7 +915,7 @@ private fun SSFoodView(food: SSFood, picture: Boolean, cell: Float, paused: Bool
                     drawRoundRect(Brush.verticalGradient(listOf(colorHex(0xfffaf0), colorHex(0xf0e2c0))), cornerRadius = r)
                     drawRoundRect(colorHex(0x6a4a22).opacity(0.6f), Offset(k, k), Size(size.width - 2 * k, size.height - 2 * k), CornerRadius(size.height / 2 - k), style = Stroke(2 * k))
                 }.padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
-                LuText(food.word, luFont(max(14f, min(18f, cell * 0.3f))), colorHex(0x2a1d10), maxLines = 1, minimumScaleFactor = 0.7f)
+                LuText(food.word, luFont(max(14f, min(18f, cell * 0.3f))), colorHex(0x2a1d10), maxLines = 1, minimumScaleFactor = 0.6f)
             }
         }
     }

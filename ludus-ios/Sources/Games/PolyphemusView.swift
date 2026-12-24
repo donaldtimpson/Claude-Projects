@@ -375,8 +375,8 @@ private struct PRound {
     /// Shown after a miss: why the right plate was right. *Starred* parts are highlighted.
     var why: String {
         let r = right
-        let pic = pictures && !r.emoji.isEmpty ? r.emoji + " " : ""
-        let cuePic = cue.emoji.isEmpty ? "" : cue.emoji + " "
+        let pic = pictures && !r.emoji.isEmpty ? r.emoji + "\u{00A0}" : ""
+        let cuePic = cue.emoji.isEmpty ? "" : cue.emoji + "\u{00A0}"
         switch kind {
         case .letter, .start: return "\(pic)\(r.word) starts with \(sound), like \(cuePic)\(cue.word)"
         case .end: return "\(pic)\(r.word) ends with \(sound), like \(cuePic)\(cue.word)"
