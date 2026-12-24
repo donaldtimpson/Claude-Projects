@@ -16,6 +16,12 @@ import androidx.compose.ui.text.font.FontWeight
  * lines it returns (in the Android font, set a hair smaller if a line would overrun the box).
  */
 object IosLines {
+    /** A line fits when it is no wider than the box — no slack. The tables hold every size the app
+     *  sets, at 5 decimals, with New York's kerning by optical size, so the model lands within ~0.001 pt
+     *  of CoreText: iOS wraps Eureka's "tells it): is the king's crown" (300.0009 pt in a 300-pt box),
+     *  which the old tables (3 decimals, 21 pt interpolated) and a 0.01-pt slack kept on one line. */
+    private const val FIT = 0f
+
     private class Table(val chars: Map<Char, Int>, val sizes: FloatArray, val rows: Map<String, Array<FloatArray>>)
 
     private val table: Table? by lazy {
@@ -38,22 +44,40 @@ object IosLines {
         }
     }
 
-    /** Pair kerning (em) per "family weight": `assets/ios_kerning.txt`, the nonzero pairs only. */
-    private val kerning: Map<String, HashMap<Long, Float>> by lazy {
-        val m = HashMap<String, HashMap<Long, Float>>()
+    /** Pair kerning (em), the nonzero pairs only: `assets/ios_kerning.txt`. A line is "family weight
+     *  pairs" (the font kerns the same at every size: SF Rounded) or "family weight size pairs" (New
+     *  York's optical sizes kern a little differently by size: a few sizes, interpolated between). */
+    private class Kern(val size: Float, val pairs: HashMap<Long, Float>)
+    private val kerning: Map<String, List<Kern>> by lazy {
+        val m = HashMap<String, ArrayList<Kern>>()
         try {
             Ludus.context.assets.open("ios_kerning.txt").bufferedReader().forEachLine { l ->
-                val p = l.split(' ', limit = 3)
+                val p = l.split(' ', limit = 4)
                 if (p.size < 3) return@forEachLine
+                val sized = p.size == 4 && ':' !in p[2]
+                val pairs = if (sized) p[3] else p.drop(2).joinToString(" ")
                 val d = HashMap<Long, Float>()
-                for (it in p[2].split(',')) {
+                for (it in pairs.split(',')) {
                     val q = it.split(':')
                     if (q.size == 3) d[(q[0].toLong() shl 32) or q[1].toLong()] = q[2].toFloat()
                 }
-                m["${p[0]} ${p[1]}"] = d
+                m.getOrPut("${p[0]} ${p[1]}") { ArrayList() }.add(Kern(if (sized) p[2].toFloat() else 0f, d))
             }
         } catch (e: Exception) { LudusDebug.log("[IosLines] no kerning: $e") }
+        m.values.forEach { it.sortBy { k -> k.size } }
         m
+    }
+
+    /** The pair's kerning (em) at [pt] in [ks], interpolated between the sizes listed. */
+    private fun kernAt(ks: List<Kern>?, key: Long, pt: Float): Float {
+        if (ks.isNullOrEmpty()) return 0f
+        if (ks.size == 1 || pt <= ks[0].size) return ks[0].pairs[key] ?: 0f
+        for (i in 1 until ks.size) if (pt <= ks[i].size) {
+            val u = ks[i - 1].pairs[key] ?: 0f
+            val v = ks[i].pairs[key] ?: 0f
+            return u + (v - u) * (pt - ks[i - 1].size) / (ks[i].size - ks[i - 1].size)
+        }
+        return ks.last().pairs[key] ?: 0f
     }
 
     /** A width function (in points) for [st]'s iOS font, or null when this style isn't one of the two. */
@@ -89,8 +113,8 @@ object IosLines {
         val kb = kerning["$name $hi"] ?: ka
         fun kern(x: Char, y: Char): Float {
             val key = (x.code.toLong() shl 32) or y.code.toLong()
-            val p = ka?.get(key) ?: 0f
-            val q = kb?.get(key) ?: 0f
+            val p = kernAt(ka, key, pt)
+            val q = kernAt(kb, key, pt)
             return p + (q - p) * fw
         }
         return { str ->
@@ -135,8 +159,8 @@ object IosLines {
             for (tok in toks) {
                 val cand = line.toString() + tok
                 val cw = width(trimEnd(cand)) ?: return null
-                if (cw <= w + 0.01f || lineToks == 0) {
-                    if (lineToks == 0 && cw > w + 0.01f) return null
+                if (cw <= w + FIT || lineToks == 0) {
+                    if (lineToks == 0 && cw > w + FIT) return null
                     line = StringBuilder(cand); lineToks++
                 } else {
                     // A spaced dash stays with the word before it ("alone —" / "then") — unless that
@@ -146,14 +170,14 @@ object IosLines {
                     if (nb > 0 && nb + 1 < tok.length && (tok[nb + 1] == '—' || tok[nb + 1] == '–')) {
                         val head = tok.substring(0, nb)
                         val hw = width(trimEnd(line.toString() + head)) ?: return null
-                        if (hw <= w + 0.01f) {
+                        if (hw <= w + FIT) {
                             out.add(line.toString() + head); paraOf.add(pi)
                             line = StringBuilder(tok.substring(nb + 1)); lineToks = 1
                             continue
                         }
                     }
                     out.add(line.toString()); paraOf.add(pi)
-                    if ((width(trimEnd(tok)) ?: return null) > w + 0.01f) return null
+                    if ((width(trimEnd(tok)) ?: return null) > w + FIT) return null
                     line = StringBuilder(tok); lineToks = 1
                 }
             }
@@ -174,7 +198,7 @@ object IosLines {
                 val newLast = moved + out[n - 1]
                 val lw = width(trimEnd(newLast))
                 val pw = width(trimEnd(newPrev))
-                if (lw != null && pw != null && lw <= w + 0.01f && lw <= 1.755f * pw) {
+                if (lw != null && pw != null && lw <= w + FIT && lw <= 1.755f * pw) {
                     out[n - 2] = newPrev; out[n - 1] = newLast
                 }
             }

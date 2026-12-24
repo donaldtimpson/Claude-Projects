@@ -86,6 +86,7 @@ import com.timpsonlyceum.ludus.core.opacity
 import com.timpsonlyceum.ludus.core.position
 import com.timpsonlyceum.ludus.core.rememberGameTime
 import com.timpsonlyceum.ludus.core.rounded
+import com.timpsonlyceum.ludus.core.shadow
 import com.timpsonlyceum.ludus.core.swiftSpring
 import com.timpsonlyceum.ludus.core.sysFont
 import com.timpsonlyceum.ludus.core.tap
@@ -854,8 +855,10 @@ private fun ChoiceFace(choice: EBChoice, round: EBRound, state: EBFaceState, mod
             .answerMark(if (state == EBFaceState.right) AnswerVerdict.right else (if (state == EBFaceState.wrong) AnswerVerdict.wrong else null), 26.dp)
             .drawBehind {
                 val cr = CornerRadius(20.dp.toPx())
+                // iOS's `.shadow(radius: 0, y: 4)` falls from each piece: face, rim and label (see Tablet).
                 translate(0f, 4.dp.toPx()) { drawRoundRect(Color.Black.opacity(0.3f), cornerRadius = cr) }
                 drawRoundRect(Brush.verticalGradient(listOf(luShade(fill, 30), colorHex(fill))), cornerRadius = cr)
+                translate(0f, 4.dp.toPx()) { drawRoundRect(Color.Black.opacity(0.3f), cornerRadius = cr, style = Stroke(2.5f * density)) }
                 drawRoundRect(luShade(fill, -60), cornerRadius = cr, style = Stroke(2.5f * density))
             }
             .padding(horizontal = 10.dp),
@@ -863,7 +866,9 @@ private fun ChoiceFace(choice: EBChoice, round: EBRound, state: EBFaceState, mod
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ChoiceIcon(choice, round)
-        LuText(if (isBig) choice.label.uppercase() else choice.label, if (isBig) luFont(22f) else luFont(16f, Heavy), Color.White,
+        val d = androidx.compose.ui.platform.LocalDensity.current.density
+        LuText(if (isBig) choice.label.uppercase() else choice.label,
+            (if (isBig) luFont(22f) else luFont(16f, Heavy)).shadow(Color.Black.opacity(0.3f), y = 4f, density = d), Color.White,
             maxLines = 2, minimumScaleFactor = 0.7f, align = TextAlign.Center)
     }
 }
@@ -1154,18 +1159,23 @@ private fun Tablet(lines: List<String>, w: Float, modifier: Modifier) {
             .width((w * 0.62f).dp)
             .drawBehind {
                 val cr = CornerRadius(10.dp.toPx())
-                translate(0f, 3.dp.toPx()) { drawRoundRect(Color.Black.opacity(0.3f), cornerRadius = cr) }
+                // iOS's `.shadow(radius: 0, y: 3)` on the tablet (no compositingGroup) is cast by each
+                // piece: the card, its rim and every line of text (the dark lip under the words).
+                val sh = Color.Black.opacity(0.3f)
+                translate(0f, 3.dp.toPx()) { drawRoundRect(sh, cornerRadius = cr) }
                 drawRoundRect(colorHex(0xd9b56a), cornerRadius = cr)
+                translate(0f, 3.dp.toPx()) { drawRoundRect(sh, cornerRadius = cr, style = Stroke(3.dp.toPx())) }
                 drawRoundRect(colorHex(0x6b4a1e), cornerRadius = cr, style = Stroke(3.dp.toPx()))
             }
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        val d = androidx.compose.ui.platform.LocalDensity.current.density
         lines.forEachIndexed { i, l ->
             val formula = i == 2 && l.startsWith("density")
             // `.italic()` on SF Rounded draws upright on iOS (there is no rounded italic): upright here too.
-            LuText(l, if (formula) luFont(13f, FontWeight.Bold) else luFont(16f, Heavy),
+            LuText(l, (if (formula) luFont(13f, FontWeight.Bold) else luFont(16f, Heavy)).shadow(Color.Black.opacity(0.3f), y = 3f, density = d),
                 colorHex(if (formula) 0x6b4a1e else 0x2a1606), maxLines = 1, minimumScaleFactor = 0.75f)
         }
     }

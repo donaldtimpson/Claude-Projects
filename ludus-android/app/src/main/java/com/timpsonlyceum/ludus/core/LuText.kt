@@ -183,11 +183,43 @@ fun LuText(
         var r = exact ?: measure(k)
         if (exact != null) k = kx
         var comp = if (exact != null && lkx > 0f) kx / lkx else 1f   // Android-wider shrink on top of iOS's scale
-        while (exact == null && minimumScaleFactor < 1f && overflows(r) && k > minimumScaleFactor) {
-            k = maxOf(minimumScaleFactor, k - 0.04f)
-            r = measure(k)
-        }
+        // SwiftUI shrinks to the LARGEST scale (down to minimumScaleFactor) at which the text fits — a
+        // continuous search, as for iOS's lines above. 4 % steps went a size too small, and the lines
+        // broke elsewhere: Flag Festival's premise (EB Garamond, the same font file on both) set
+        // "…the herald calls / — then…" where iOS's 0.9x keeps "…the herald / calls — then…".
         var shown = text
+        if (exact == null && minimumScaleFactor < 1f && overflows(r)) {
+            // Fits at scale kk — counting CoreText's break before a spaced dash (see dashBreak): iOS set
+            // Zookeeper's premise at full size as "…really eats" / "— then follow…", where the dash glued
+            // to "eats" made a third line here and the text shrank.
+            fun fitAt(kk: Float): Pair<TextLayoutResult, String>? {
+                val m = measure(kk)
+                if (!overflows(m)) return m to text
+                if (maxLines > 1 && c.hasBoundedWidth) {
+                    val fixed = dashBreak(text, m) { s -> measurer.measure(iosGlyphs(s, st), scaled(kk), softWrap = false, maxLines = 1).size.width <= modelW }
+                    if (fixed != null) { val m2 = measure(kk, t = fixed); if (!overflows(m2)) return m2 to fixed }
+                }
+                return null
+            }
+            val at1 = fitAt(1f)
+            if (at1 != null) { r = at1.first; shown = at1.second }
+            else {
+                val atMin = fitAt(minimumScaleFactor)
+                if (atMin == null) { k = minimumScaleFactor; r = measure(k) }
+                else {
+                    var lo = minimumScaleFactor
+                    var hi = 1f
+                    var best: Pair<TextLayoutResult, String> = atMin
+                    repeat(12) {
+                        val mid = (lo + hi) / 2
+                        val m = fitAt(mid)
+                        if (m == null) hi = mid else { lo = mid; best = m }
+                    }
+                    k = lo; r = best.first; shown = best.second
+                }
+            }
+            if (textLog) LudusDebug.log("[LuText] shrink w=${modelW / density} k=$k \"$text\" -> ${(0 until r.lineCount).map { shown.substring(r.getLineStart(it), minOf(r.getLineEnd(it), shown.length)) }}")
+        }
         if (exact == null && maxLines > 1 && c.hasBoundedWidth) {
             // A spaced dash stays with the word before it — unless that word fits on the line above
             // and the dash doesn't: then CoreText starts the next line with the dash ("…keep time" /
