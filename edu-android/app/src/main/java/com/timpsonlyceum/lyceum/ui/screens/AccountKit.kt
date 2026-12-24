@@ -319,7 +319,16 @@ internal fun Modifier.largeSheet(): Modifier {
 @Composable
 internal fun SheetWindowEdgeToEdge() {
     val view = androidx.compose.ui.platform.LocalView.current
+    // Posted as well, so it also runs once the sheet's window is attached: on the first
+    // composition the view may have no parent yet.
     androidx.compose.runtime.SideEffect {
+        applySheetEdgeToEdge(view)
+        view.post { applySheetEdgeToEdge(view) }
+    }
+}
+
+private fun applySheetEdgeToEdge(view: android.view.View) {
+    run {
         var v: android.view.ViewParent? = view.parent
         var window: android.view.Window? = null
         while (v != null && window == null) {
