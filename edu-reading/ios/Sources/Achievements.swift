@@ -21,7 +21,7 @@ struct Award: Identifiable, Hashable {
 enum Awards {
     static let all: [Award] = [
         // Early and easy: the first one should land in the first minute.
-        Award(id: "first-word", name: "First Word", blurb: "You read a word out loud",
+        Award(id: "first-word", name: "First Word", blurb: "You read your first word",
               face: "🌱", tint: 0x6FA368),
         // Places must be reachable by a child who only ever presses Play — reading
         // badges need the microphone or a grown-up, so these open the first places.

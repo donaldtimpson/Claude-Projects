@@ -41,6 +41,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -281,7 +282,13 @@ private fun GridTile(t: Tile) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
     ) {
-        Text(t.emoji, style = systemSize(44f))
+        // The music note is drawn in black ink: on a night place's dark tile it sits
+        // on a soft light disc so it can still be seen.
+        val disc = t.emoji == "🎵" && Skin.live.darkCard
+        Text(
+            t.emoji, style = systemSize(44f),
+            modifier = if (disc) Modifier.drawBehind { drawCircle(Color.White.copy(alpha = 0.7f), radius = 28.dp.toPx()) } else Modifier,
+        )
         // .lineLimit(1).minimumScaleFactor(0.7): shrink a long name to fit, down to 70%.
         var scale by remember(t.name) { mutableFloatStateOf(1f) }
         Text(

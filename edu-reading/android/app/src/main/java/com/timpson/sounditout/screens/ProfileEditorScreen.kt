@@ -102,7 +102,7 @@ fun ProfileEditorScreen(editing: Profile? = null, sheet: Boolean = false, onClos
     ) {
         Column(
             Modifier.fillMaxSize().barScroll().padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(22.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // The card as it will appear in the picker, updating under the child's finger.
             val c = hex(colour)

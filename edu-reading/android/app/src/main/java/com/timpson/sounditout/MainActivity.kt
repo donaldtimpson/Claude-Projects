@@ -113,8 +113,13 @@ object Seed {
         for (l in c.letters.take(minOf(n, 26))) p.metLetter(l.lower)
         // A child this far along has heard the first sounds right in First Sound,
         // so the grown-ups' letter grid reads like a real child's, not a blank one.
-        if (n >= 20 && drawings) for (l in c.letters.filter { it.lower in "satpin" }) {
-            p.heardFirstSound(c.phoneme(l)); p.heardFirstSound(c.phoneme(l))
+        // It has also done the ear work (rhymes, Sound Hunt), so the path has moved on
+        // to the first letters, not back at Hearing sounds.
+        if (n >= 20 && drawings) {
+            repeat(8) { p.rhymeGot(); p.blended() }
+            for (l in c.letters.filter { it.lower in "satpin" }) {
+                p.heardFirstSound(c.phoneme(l)); p.heardFirstSound(c.phoneme(l))
+            }
         }
         p.pending.clear()          // seeding should not fire a stack of toasts
         if (drawings) {

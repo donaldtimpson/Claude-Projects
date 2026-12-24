@@ -118,6 +118,12 @@ final class Skin2 {
     var accent: Color { Color(hex: world.accent) }
     /// A night sky: the bar's title and the status bar flip to light (World.lightInk).
     var isDark: Bool { world.lightInk }
+    /// The night places (snow, space, reef) have dark cards and tiles.
+    var darkCard: Bool {
+        let c = world.card
+        let l = 0.299 * Double((c >> 16) & 0xFF) + 0.587 * Double((c >> 8) & 0xFF) + 0.114 * Double(c & 0xFF)
+        return l < 110
+    }
     var onSky: Color { Color(hex: world.onSky) }
     var onSkySoft: Color { Color(hex: world.onSky).opacity(0.65) }
 

@@ -8,6 +8,8 @@ struct HomeView: View {
 
     /// Two columns on a phone, more as the screen allows — never giant empty tiles.
     private let grid = [GridItem(.adaptive(minimum: 150, maximum: 220), spacing: 12)]
+    /// Set once the page has moved: the frost under the status bar shows only then.
+    @State private var scrolled = false
 
     var body: some View {
         NavigationStack {
@@ -82,6 +84,17 @@ struct HomeView: View {
                     .frame(maxWidth: 980)
                     .frame(maxWidth: .infinity)
                 }
+                .homeScrollWatch($scrolled)
+                // The page's own frost under the status bar, the same strength and
+                // depth as Android's: the system's scroll edge effect is too faint to
+                // hide a tile passing under the clock.
+                .overlay(alignment: .top) {
+                    StatusFrost(height: geo.safeAreaInsets.top + 14)
+                        .opacity(scrolled ? 1 : 0)
+                        .animation(.easeOut(duration: 0.18), value: scrolled)
+                        .offset(y: -geo.safeAreaInsets.top)
+                        .allowsHitTesting(false)
+                }
             }
             .background(Skin.current.appGround.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
@@ -131,6 +144,34 @@ struct HomeView: View {
 
 /// The big button. The child sees a play triangle and today's picture; the small
 /// line underneath is for the grown-up — what today is working on.
+/// A strong blur that fades out downwards, under Home's status bar (Android's
+/// EdgeFrost draws the same strip).
+private struct StatusFrost: View {
+    let height: CGFloat
+    var body: some View {
+        Rectangle().fill(.regularMaterial)
+            .frame(height: height)
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.55),
+                                         .init(color: .clear, location: 1)],
+                                 startPoint: .top, endPoint: .bottom))
+    }
+}
+
+private extension View {
+    /// Tracks whether the page has left its top, and hides the system's own (fainter)
+    /// edge effect so only one frost is drawn.
+    @ViewBuilder func homeScrollWatch(_ scrolled: Binding<Bool>) -> some View {
+        let watched = onScrollGeometryChange(for: Bool.self) { g in
+            g.contentOffset.y + g.contentInsets.top > 0.5
+        } action: { _, v in scrolled.wrappedValue = v }
+        if #available(iOS 26, *) {
+            watched.scrollEdgeEffectHidden(true, for: .top)
+        } else {
+            watched
+        }
+    }
+}
+
 private struct PlayCard: View {
     @Environment(Progress.self) private var progress
 
@@ -238,6 +279,13 @@ private struct GridTile<Destination: View>: View {
         NavigationLink { destination() } label: {
             VStack(spacing: 6) {
                 Text(emoji).font(.system(size: 44))
+                    // The music note is drawn in black ink: on a night place's dark
+                    // tile it sits on a soft light disc so it can still be seen.
+                    .background {
+                        if emoji == "🎵" && Skin.live.darkCard {
+                            Circle().fill(Color.white.opacity(0.7)).frame(width: 56, height: 56)
+                        }
+                    }
                 Text(name).font(.andika(15, bold: true)).foregroundStyle(Skin.live.cardInk)
                     .lineLimit(1).minimumScaleFactor(0.7)
             }

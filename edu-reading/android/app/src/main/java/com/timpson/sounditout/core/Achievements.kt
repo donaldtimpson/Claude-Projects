@@ -23,7 +23,7 @@ data class Award(
 object Awards {
     val all: List<Award> = listOf(
         // Early and easy: the first one should land in the first minute.
-        Award("first-word", "First Word", "You read a word out loud", "🌱", 0x6FA368),
+        Award("first-word", "First Word", "You read your first word", "🌱", 0x6FA368),
         // Places must be reachable by a child who only ever presses Play — reading
         // badges need the microphone or a grown-up, so these open the first places.
         Award("three-plays", "Sticker Collector", "Three Plays finished", "🌟", 0xE0A038, unlocksWorld = "meadow"),

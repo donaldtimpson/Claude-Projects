@@ -143,7 +143,10 @@ enum Seed {
         for l in ReadingContent.shared.letters.prefix(min(n, 26)) { p.metLetter(l.lower) }
         // A child this far along has heard the first sounds right in First Sound,
         // so the grown-ups' letter grid reads like a real child's, not a blank one.
+        // A child this far along has also done the ear work (rhymes, Sound Hunt), so
+        // the path has moved on to the first letters, not back at Hearing sounds.
         if n >= 20, a.contains("-seeddrawings") {
+            for _ in 0..<8 { p.rhymeGot(); p.blended() }
             for l in ReadingContent.shared.letters where "satpin".contains(l.lower) {
                 p.heardFirstSound(ReadingContent.shared.phoneme(of: l))
                 p.heardFirstSound(ReadingContent.shared.phoneme(of: l))
