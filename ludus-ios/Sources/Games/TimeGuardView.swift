@@ -409,7 +409,9 @@ struct TimeGuardView: View {
                             .transaction { $0.animation = nil }
                     }) {
             ZStack {
+                // The scene runs up under the HUD to the screen's top edge (no flat band above it).
                 TGSceneView(model: model)
+                    .ignoresSafeArea(edges: .top)
                     .id(model.roundNo)
                     .transition(.asymmetric(insertion: .scale(scale: 1.04).combined(with: .opacity), removal: .identity))
                 VStack(spacing: 6) {

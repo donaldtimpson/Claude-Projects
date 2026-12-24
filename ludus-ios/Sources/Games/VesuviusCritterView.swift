@@ -545,8 +545,12 @@ private struct CritterPlay: View {
         case .home, .walking: return atHome(spot(model.critter.cls))
         case .bounced(let id):
             guard !id.isEmpty else { return center }
+            // Two-thirds of the way there, its name tag (at 0.8) ending above that house's sign, so
+            // the tag never covers what the house is called.
             let s = spot(id)
-            return CGPoint(x: (s.x * 2 + center.x) / 3, y: (s.y * 2 + center.y) / 3 + 20)
+            let sign: CGFloat = model.houses.count >= 4 ? 36 : 42
+            let signTop = s.y + houseSize.height / 2 - sign - 4
+            return CGPoint(x: (s.x * 2 + center.x) / 3, y: min((s.y * 2 + center.y) / 3 + 20, signTop - critterH * 0.8 / 2))
         }
     }
 

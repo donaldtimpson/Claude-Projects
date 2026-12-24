@@ -285,7 +285,9 @@ private class DigModel : ArcadeModel(GameID.dig.rawValue) {
                     return text to "BC comes before AD — and there's no year 0."
                 }
                 if (f.hi < 0 && other.hi < 0 && max(f.lo, other.lo) > -5_000) return text to "BC years count down: bigger is older."
-                return text to "${f.dates}  ·  ${other.dates}"
+                // Each date range stays whole on its line ("38,000–33,000 BC" never splits at the dash).
+                fun whole(d: String) = d.replace("–", "–\u2060").replace(" ", "\u00A0")
+                return text to "${whole(f.dates)}  ·  ${whole(other.dates)}"
             }
         }
     }

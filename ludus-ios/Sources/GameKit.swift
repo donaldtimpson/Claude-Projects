@@ -655,9 +655,26 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
         }
     }
 
+    /// A pause, laurel or game-over card is up (the scene behind it is veiled).
+    private var modalVeiled: Bool {
+        switch model.phase {
+        case .paused, .celebrating: return true
+        case .over: return model.result != nil && !leaving && count == nil
+        default: return false
+        }
+    }
+
     private func stage(_ layout: ArcadeLayout, size: CGSize) -> some View {
-        ZStack {
-            backdrop.ignoresSafeArea()
+        // Behind a pause, laurel or game-over card the scene goes soft (blurred), so no line of a
+        // prompt or a bubble half-shows, legible, past the card's edge — on any screen shape.
+        let veil: CGFloat = modalVeiled ? ArcadeLayout.veilBlur : 0
+        return ZStack {
+            // (Blurred inside the full-screen frame, so the soft edge reaches the screen's corners.)
+            backdrop
+                .compositingGroup()
+                .blur(radius: veil, opaque: true)
+                .animation(.easeOut(duration: 0.2), value: modalVeiled)
+                .ignoresSafeArea()
             // Off the tree under the intro, so a game's own animated scene isn't running
             // (or drawn a second time) behind it.
             // One branch for both shapes (column or full screen), so a turn of the iPad keeps the
@@ -671,6 +688,8 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
                     .frame(width: layout.column ? ArcadeLayout.columnWidth : nil)
                     .frame(maxWidth: .infinity)
                     .modifier(ArcadeShake(t: shakeT))
+                    .blur(radius: veil)
+                    .animation(.easeOut(duration: 0.2), value: modalVeiled)
             }
             // Always in the tree (at 0 it isn't drawn), so the glow can fade out rather than vanish.
             MissVignette().opacity(missGlow)
@@ -994,7 +1013,9 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
         }
         guard !reduceMotion else { return }
         shakeT = 0
-        withAnimation(.linear(duration: 0.32 * ArcadeFX.hold)) { shakeT = 1 }
+        // (The shake keeps its real speed under LUDUS_FX_HOLD: a held screenshot shows the glow
+        // with the scene already back in place, never caught mid-shake.)
+        withAnimation(.linear(duration: 0.32)) { shakeT = 1 }
     }
 
     /// Queue a HUD notice: shown now if the slot is free, else after the ones before it. A newer
@@ -1137,6 +1158,8 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
 /// (`columnWidth`, about what they were designed for) with the scene running on behind the side
 /// rails, which carry the HUD. Naturally wide games (`wideGames`) keep the full width.
 struct ArcadeLayout: Equatable {
+    /// How soft the scene goes behind a pause, laurel or game-over card (Android: the same look).
+    static let veilBlur: CGFloat = 7
     static let columnWidth: CGFloat = 600
     /// The least each side rail keeps beside the column (stage points): room for ✕ ? and the path.
     static let minRail: CGFloat = 170
@@ -1274,6 +1297,17 @@ struct LudusStage<Content: View>: View {
         let b = UIScreen.main.bounds.size
         let k = scale(width: b.width, height: b.height)
         return CGSize(width: b.width / k, height: b.height / k)
+    }
+
+    /// Where a game's play area starts below the screen's top edge, in stage points (the shell's
+    /// top inset: the safe area, at least the status bar's room on a tablet). Backdrop art that
+    /// must hang under the HUD (an awning, bunting) is placed from here, as on Android.
+    static var arcadeTop: CGFloat {
+        let win = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+        let ins = win?.safeAreaInsets.top ?? 0
+        let b = UIScreen.main.bounds.size
+        let k = scale(width: b.width, height: b.height, arcade: true)
+        return k == 1 ? ins : max(ins, 24) / k
     }
 
     /// A game (`ArcadeShell`): the shorter sideways stage (`arcadeLandscapeHeight`).

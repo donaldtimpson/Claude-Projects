@@ -512,12 +512,19 @@ private fun CritterPlay(model: CritterModel) {
             val bottom = s.y + size.height / 2 - sign - 3
             return Offset(s.x, bottom - critterH * 0.45f / 2)
         }
+        /** Bounced off the wrong house: two-thirds of the way there, its name tag (at 0.8) ending
+         *  above that house's sign, so the tag never covers what the house is called. */
+        fun bouncedAt(s: Offset): Offset {
+            val sign = if (n >= 4) 36f else 42f
+            val signTop = s.y + size.height / 2 - sign - 4
+            return Offset((s.x * 2 + center.x) / 3, min((s.y * 2 + center.y) / 3 + 20, signTop - critterH * 0.8f / 2))
+        }
         val st = model.stage
         val basePos = when (st) {
             CStage.waiting -> Offset(center.x, center.y - (if (model.mystery) 52f else 0f))
             is CStage.flying -> atHome(spot(st.id))     // lands in the doorway, already small
             CStage.home, CStage.walking -> atHome(spot(model.critter.cls))
-            is CStage.bounced -> if (st.id.isEmpty()) center else spot(st.id).let { s -> Offset((s.x * 2 + center.x) / 3, (s.y * 2 + center.y) / 3 + 20) }
+            is CStage.bounced -> if (st.id.isEmpty()) center else spot(st.id).let { s -> bouncedAt(s) }
         }
         val inHouse = st == CStage.home || st == CStage.walking || st is CStage.flying
         val baseScale = if (inHouse) 0.45f else (if (st == CStage.waiting) 1f else 0.8f)

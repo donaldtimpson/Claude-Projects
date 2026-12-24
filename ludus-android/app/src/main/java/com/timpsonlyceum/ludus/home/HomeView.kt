@@ -635,7 +635,7 @@ internal fun DestinationCardView(model: HomeModel, lm: Landmark, width: Float, m
             .align(Alignment.BottomCenter)
             .layout { m, c ->
                 val p = m.measure(androidx.compose.ui.unit.Constraints())
-                layout(p.width, p.height) { p.place((width * 0.3f * density).roundToInt(), (30 * density).roundToInt()) }
+                layout(p.width, p.height) { p.place((width * 0.22f * density).roundToInt(), (30 * density).roundToInt()) }   // clear of the laurel count below
             }, enter = fadeIn(), exit = fadeOut()) {
             PointingHand(label = "TAP PLAY")
         }

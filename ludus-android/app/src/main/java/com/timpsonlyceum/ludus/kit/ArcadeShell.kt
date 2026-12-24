@@ -49,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.geometry.Rect
@@ -161,11 +162,16 @@ fun <M : ArcadeModel> ArcadeShell(
         HideStatusBar()
         // The scenery and the play area are recorded for the glass over them (cards, HUD) to blur.
         val glass = remember { com.timpsonlyceum.ludus.core.Backdrop() }
+        // Behind a pause, laurel or game-over card the scene goes soft (blurred), so no line of a
+        // prompt or a bubble half-shows, legible, past the card's edge — on any screen shape.
+        val veiled = remember { mutableStateOf(false) }
+        val veil by animateFloatAsState(if (veiled.value) ArcadeLayout.VEIL_BLUR else 0f, tween(200), label = "veil")
         androidx.compose.runtime.CompositionLocalProvider(com.timpsonlyceum.ludus.core.LocalBackdrop provides glass) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
-                com.timpsonlyceum.ludus.core.BackdropSource(glass, 0, Modifier.fillMaxSize()) { backdrop() }
+                com.timpsonlyceum.ludus.core.BackdropSource(glass, 0,
+                    Modifier.fillMaxSize().blur(veil.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle)) { backdrop() }
                 Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-                    ShellStage(model, spec, showHearts, onClose, content)
+                    ShellStage(model, spec, showHearts, onClose, veiled, veil, content)
                 }
             }
         }
@@ -186,7 +192,9 @@ private fun HideStatusBar() {
 }
 
 @Composable
-private fun <M : ArcadeModel> ShellStage(model: M, spec: GameSpec, showHearts: Boolean, onClose: () -> Unit, content: @Composable () -> Unit) {
+private fun <M : ArcadeModel> ShellStage(model: M, spec: GameSpec, showHearts: Boolean, onClose: () -> Unit,
+                                         veiled: androidx.compose.runtime.MutableState<Boolean>, veil: Float,
+                                         content: @Composable () -> Unit) {
     val s = remember { ShellState() }
     val feel = remember(spec.game) { ArcadeFeel.of(spec.game) }
     val space = remember { ShellSpace() }
@@ -361,7 +369,9 @@ private fun <M : ArcadeModel> ShellStage(model: M, spec: GameSpec, showHearts: B
         if (reduceMotion) return
         scope.launch {
             s.shakeT.snapTo(0f)
-            s.shakeT.animateTo(1f, tween((320 * ArcadeFX.hold).toInt(), easing = LinearEasing))
+            // (The shake keeps its real speed under LUDUS_FX_HOLD: a held screenshot shows the glow
+            // with the scene already back in place, never caught mid-shake.)
+            s.shakeT.animateTo(1f, tween(320, easing = LinearEasing))
         }
     }
 
@@ -542,7 +552,8 @@ private fun <M : ArcadeModel> ShellStage(model: M, spec: GameSpec, showHearts: B
                 com.timpsonlyceum.ludus.core.BackdropSource(com.timpsonlyceum.ludus.core.LocalBackdrop.current, 1,
                     Modifier
                         .fillMaxSize()
-                        .graphicsLayer { translationX = arcadeShake(s.shakeT.value) * density },
+                        .graphicsLayer { translationX = arcadeShake(s.shakeT.value) * density }
+                        .blur(veil.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded),
                 ) {
                   Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                     CompositionLocalProvider(LocalLudusHUDOnTop provides !layout.column, LocalLudusColumnBleed provides layout.bleed) {
@@ -591,6 +602,8 @@ private fun <M : ArcadeModel> ShellStage(model: M, spec: GameSpec, showHearts: B
                     onResume = { s.helpMode = false; model.resume() }, onLeave = { leave() })
             }
             val overShown = phase == ArcadeModel.Phase.over && result != null && !s.leaving && s.count == null
+            val veilNow = phase == ArcadeModel.Phase.paused || phase == ArcadeModel.Phase.celebrating || overShown
+            androidx.compose.runtime.SideEffect { veiled.value = veilNow }
             AnimatedVisibility(overShown, enter = fadeIn(easeOut(0.2)), exit = fadeOut(easeOut(0.2))) {
                 val r = remember { arrayOf(result) }
                 if (result != null) r[0] = result

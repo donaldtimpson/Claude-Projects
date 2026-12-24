@@ -207,9 +207,9 @@ final class LudusProfiles: ObservableObject {
     func selfTest() -> [String] {
         var fails: [String] = []
         func check(_ ok: Bool, _ what: String) { if !ok { fails.append(what) } }
-        guard Self.sandboxed, all.isEmpty else { return ["needs LUDUS_DEMO_PLAYERS=0"] }
+        guard Self.sandboxed, all.isEmpty else { return ["needs a fresh sandbox with no players"] }
         let preBank = LudusStore.denarii
-        check(preBank > 0, "pre-existing bank seeded (LUDUS_DEMO_BANK)")
+        check(preBank > 0, "the old save starts with coins")
 
         let one = add(name: "  Prima   Ludens ", emblem: 0, wax: 0)
         check(one.id == Self.firstID, "player one takes the pre-profiles save")

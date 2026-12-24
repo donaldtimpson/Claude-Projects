@@ -1195,10 +1195,13 @@ private fun PCArena(model: PortaModel, modifier: Modifier) {
         val w = maxWidth.value
         val h = maxHeight.value
         val gateW = min(112f, w * 0.29f)
-        val gateH = h * 0.78f
+        // The gate and the gladiator are sized for an arena at most 345 tall, so a taller phone
+        // shows the same gate (more wall above it), not a bigger one.
+        val hs = min(h, 345f)
+        val gateH = hs * 0.78f
         val footY = h * 0.86f
         val gateX = w - gateW / 2 - 8
-        val fig = min(150f, h * 0.56f)
+        val fig = min(150f, hs * 0.56f)
         val start = -fig * 0.35f
         val stop = gateX - gateW / 2 - fig * 0.36f
         // The sand: from the gladiator's feet down past the buttons to the screen's edge.

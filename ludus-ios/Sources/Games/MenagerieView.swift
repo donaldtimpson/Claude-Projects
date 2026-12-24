@@ -987,11 +987,7 @@ struct MenagerieView: View {
                     Image(systemName: "xmark.circle.fill").font(.system(size: 18, weight: .bold))
                         .foregroundStyle(.white, Color(hex: Lu.coral)).position(c.view(c.near(at)))
                 }
-                // The pin: a check mark where it really lives, a cross on a wrong drop (not colour alone).
-                if m.stage == .right || m.hop != nil || wrongSpot {
-                    AnswerMark(verdict: wrongSpot ? .wrong : .right, size: 18)
-                        .position(pos).opacity(airborne ? 0 : 1)
-                } else {
+                if !(m.stage == .right || m.hop != nil || wrongSpot) {   // (a pin is drawn over the animal, below)
                     Circle().fill(Color.white)
                         .frame(width: 10, height: 10).overlay(Circle().stroke(.white, lineWidth: 2))
                         .position(pos).opacity(airborne ? 0 : 1)
@@ -1001,6 +997,12 @@ struct MenagerieView: View {
                     .rotationEffect(.degrees(wrongSpot ? -8 : 0))
                     .shadow(color: .black.opacity(0.35), radius: 3, y: 2)
                     .position(x: pos.x, y: pos.y - 24)
+                // The pin: a check mark where it really lives, a cross on a wrong drop (not colour
+                // alone) — drawn over the animal, so it always shows.
+                if m.stage == .right || m.hop != nil || wrongSpot {
+                    AnswerMark(verdict: wrongSpot ? .wrong : .right, size: 18)
+                        .position(pos).opacity(airborne ? 0 : 1)
+                }
                 if m.stage == .right {
                     Text("♥").font(.system(size: 18, weight: .black)).foregroundStyle(Color(hex: Lu.coral))
                         .position(x: pos.x + 22, y: pos.y - 52)

@@ -750,7 +750,7 @@ private fun PBNight(paused: Boolean) {
                 drawCircle(Color.White.opacity(tw), r, Offset(x, y))
             }
             // Moon.
-            val mc = Offset(w * 0.84f, h * 0.13f)
+            val mc = Offset(w * 0.66f, h * 0.155f)   // clear of the HUD and the intro's speaker
             drawCircle(colorHex(0xfff4c8).opacity(0.12f), 46f, mc)
             drawCircle(colorHex(0xfff4c8), 22f, mc)
             drawOval(colorHex(0xe6d9a8), Offset(mc.x - 9, mc.y - 12), Size(9f, 9f))

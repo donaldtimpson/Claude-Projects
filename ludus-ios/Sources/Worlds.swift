@@ -139,11 +139,11 @@ let ludusWorlds: [LudusWorld] = [
         .init(title: "Rana's Editor", mechanic: "build", premise: "Rana the frog hops home on your sentence\u{00A0}— build it right: capitals, commas, the right word.", game: .wordBridge,
               icon: "🐸", howTo: how(("🖼️", "Look at the picture"), ("🪨", "Tap stones to build a right sentence"), ("✏️", "Later: fix Rana's mistakes!"))),
         .init(title: "Synonym Snake", mechanic: "snake", premise: "Eat the words that fit the sign\u{00A0}— leave the rest.", game: .synonymSnake,
-              icon: "🐍", howTo: how(("👆", "Tap where to turn"), ("😋", "At a word, tap Yum! or Leave it"), ("🪜", "Later: mild to strong, in order"))),
+              icon: "🐍", howTo: how(("👆", "Tap where to turn"), ("😋", "Tap Yum! or Leave it for each word"), ("🪜", "Later: mild to strong, in order"))),
     ]),
     LudusWorld(name: "Brain Benders", subject: "Logic & Puzzles", emoji: "🧩", colorHex: Lu.grape, games: [
         .init(title: "Leo's Clues", mechanic: "deduce", premise: "Leo the lion cub is hiding under a helmet\u{00A0}— read the clue tablets and work out which!", game: .whereLeo,
-              icon: "🦁", howTo: how(("📜", "Read the clue tablets"), ("❌", "Tap one to cross helmets out"), ("🦁", "Lift the helmet Leo must be under!"))),
+              icon: "🦁", howTo: how(("📜", "Read the clue tablets"), ("❌", "Tap one to cross out wrong helmets"), ("🦁", "Lift the helmet Leo must be under!"))),
         .init(title: "Mosaic Mender", mechanic: "pattern", premise: "Mus the mouse stole a tile from the Emperor's mosaic! Find the one that fits the pattern.", game: .mosaicMender,
               icon: "👑", howTo: how(("👑", "Look at the Emperor's pattern"), ("🧺", "Pick the tile that fits"), ("☝️", "Drag it up into the gap"))),
         .init(title: "Chariot Code", mechanic: "coding", premise: "Plan the chariot's route with arrows, then press GO\u{00A0}— crash, and you get one free fix.", game: .chariotCode,

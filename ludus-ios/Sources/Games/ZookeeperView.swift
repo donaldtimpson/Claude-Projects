@@ -797,10 +797,12 @@ struct ZookeeperView: View {
                 let lit = model.outcome == .yum || model.revealing
                 FoodWebView(web: webs[wi], subject: q.subject, answer: q.answer, eats: q.eats, lit: lit,
                             wrongName: r.tray.first { $0.id == model.wrongItem }?.label)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    // At most 440 tall, so a taller screen doesn't stretch the web out of shape.
+                    .frame(maxWidth: .infinity, maxHeight: 440)
                     .background(luPanelShape(22))
                     .overlay(VesBurst(trigger: model.cheers, emojis: ["✨", "⭐️", "🌿"], radius: 110))
                     .vesDropZone(0, in: space)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
             }
             arrowKey
             tray(r.tray, big: false)

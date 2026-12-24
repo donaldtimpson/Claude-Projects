@@ -32,6 +32,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -417,7 +419,12 @@ fun TimeGuardView(onClose: () -> Unit) {
             key(model.roundNo) {
                 val enter = remember { Animatable(if (model.roundNo <= 1) 1f else 0f) }
                 LaunchedEffect(Unit) { enter.animateTo(1f, easeOut(0.35)) }
-                TGSceneView(model, Modifier.graphicsLayer {
+                // The scene runs up under the HUD to the screen's top edge (no flat band above it).
+                val topIn = androidx.compose.foundation.layout.WindowInsets.safeDrawing.getTop(androidx.compose.ui.platform.LocalDensity.current)
+                TGSceneView(model, Modifier.layout { m, c ->
+                    val p = m.measure(c.copy(minHeight = c.minHeight + topIn, maxHeight = c.maxHeight + topIn))
+                    layout(p.width, c.maxHeight) { p.place(0, -topIn) }
+                }.graphicsLayer {
                     val s = 1.04f - 0.04f * enter.value
                     scaleX = s; scaleY = s
                     alpha = enter.value

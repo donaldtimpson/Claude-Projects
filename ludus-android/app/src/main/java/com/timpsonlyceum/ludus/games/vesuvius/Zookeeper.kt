@@ -874,9 +874,12 @@ private fun ColumnScope.WebStage(model: ZooModel) {
     val q = r.webAsk
     if (wi != null && q != null) {
         val lit = model.outcome == ZooModel.Outcome.yum || model.revealing
-        Box(Modifier.weight(1f).fillMaxWidth().luPanel(22.dp).vesDropZone(0, model.space)) {
-            FoodWebView(webs[wi], q.subject, q.answer, q.eats, lit, r.tray.firstOrNull { it.id == model.wrongItem }?.label)
-            VesBurst(model.cheers, listOf("✨", "⭐️", "🌿"), Modifier.matchParentSize(), radius = 110f)
+        // At most 440 tall, so a taller screen doesn't stretch the web out of shape.
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+            Box(Modifier.fillMaxWidth().heightIn(max = 440.dp).fillMaxHeight().luPanel(22.dp).vesDropZone(0, model.space)) {
+                FoodWebView(webs[wi], q.subject, q.answer, q.eats, lit, r.tray.firstOrNull { it.id == model.wrongItem }?.label)
+                VesBurst(model.cheers, listOf("✨", "⭐️", "🌿"), Modifier.matchParentSize(), radius = 110f)
+            }
         }
     }
     Spacer(Modifier.height(12.dp))

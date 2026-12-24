@@ -552,9 +552,11 @@ fun CaesarWheelView(onClose: () -> Unit) {
             }
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                 val gw = maxWidth.value
-                val d = min(gw - 8, maxHeight.value)
+                // Under a keyboard the wheel has the least room: one size on every phone (not the
+                // screen's leftover), the turn buttons beside it rather than on its rim.
+                val d = min(gw - 8, min(maxHeight.value, if (model.puzzle.answerBy == CWAnswer.spell) CW_SPELL_WHEEL else Float.MAX_VALUE))
                 CWWheel(model, d)
-                CWTurnButtons(model, d)
+                CWTurnButtons(model, d, gw)
                 if (model.stage == CaesarWheelModel.Stage.right) {
                     CWScroll(if (model.puzzle.mode == CWMode.decode) model.puzzle.plain else model.puzzle.coded, model.scroll, min(gw - 16, 420f))
                 }
@@ -1000,9 +1002,11 @@ private fun CWWheel(model: CaesarWheelModel, size: Float) {
 }
 
 /** Big ↺ ↻ buttons in the wheel's lower corners (one click each). */
+private const val CW_SPELL_WHEEL = 232f
+
 @Composable
-private fun CWTurnButtons(model: CaesarWheelModel, size: Float) {
-    Row(Modifier.width((size + 8).dp).height(size.dp), verticalAlignment = Alignment.Bottom) {
+private fun CWTurnButtons(model: CaesarWheelModel, size: Float, room: Float) {
+    Row(Modifier.width(min(room, max(size + 8, size + 136)).dp).height(size.dp), verticalAlignment = Alignment.Bottom) {
         CWTurnButton(model, "arrow.counterclockwise", -1)
         Spacer(Modifier.weight(1f))
         CWTurnButton(model, "arrow.clockwise", 1)

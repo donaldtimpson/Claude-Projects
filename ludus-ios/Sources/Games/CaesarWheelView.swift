@@ -540,11 +540,13 @@ struct CaesarWheelView: View {
                         }
                     }
                 GeometryReader { g in
-                    let d = min(g.size.width - 8, g.size.height)
+                    // Under a keyboard the wheel has the least room: one size on every phone (not
+                    // the screen's leftover), the turn buttons beside it rather than on its rim.
+                    let d = min(g.size.width - 8, g.size.height, model.puzzle.answerBy == .spell ? 232 : .infinity)
                     ZStack {
                         CWWheel(model: model, size: d)
                             .frame(width: d, height: d)
-                        CWTurnButtons(model: model, size: d)
+                        CWTurnButtons(model: model, size: d, room: g.size.width)
                         if model.stage == .right {
                             CWScroll(text: model.puzzle.mode == .decode ? model.puzzle.plain : model.puzzle.coded,
                                      open: model.scroll, width: min(g.size.width - 16, 420))
@@ -991,6 +993,7 @@ private struct CWWheel: View {
 private struct CWTurnButtons: View {
     @ObservedObject var model: CaesarWheelModel
     let size: CGFloat
+    let room: CGFloat
     var body: some View {
         VStack {
             Spacer()
@@ -1000,7 +1003,7 @@ private struct CWTurnButtons: View {
                 button("arrow.clockwise", 1)
             }
         }
-        .frame(width: size + 8, height: size)
+        .frame(width: min(room, size + 136), height: size)
     }
     private func button(_ icon: String, _ d: Int) -> some View {
         let hint = model.puzzle.turnHint && d == 1 && !model.keyed && model.stage == .asking

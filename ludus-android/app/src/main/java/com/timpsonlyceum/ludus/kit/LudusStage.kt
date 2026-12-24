@@ -116,6 +116,9 @@ class ArcadeLayout(width: Float, height: Float, wide: Boolean) {
 
     companion object {
         const val columnWidth = 600f
+        /** How soft the scene goes behind a pause, laurel or game-over card (iOS `veilBlur` 7 pt:
+         *  Compose's blur radius reads ~0.58× as a Gaussian sigma, so 12 dp looks the same). */
+        const val VEIL_BLUR = 12f
         /** The least each side rail keeps beside the column (stage points). */
         const val minRail = 170f
         /** Rail HUD pieces draw a size up from the phone's. */

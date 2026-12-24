@@ -856,7 +856,8 @@ private fun PrizeManager(dismiss: () -> Unit) {
                 {
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (e in emojis) Box(
-                            Modifier.size(36.dp).drawBehind { if (e == emoji) drawCircle(Fr.gold.opacity(0.45f)) }
+                            // iOS: a 22-pt emoji (≈25 wide) padded 4 all round — 33 × 34, eight to a row.
+                            Modifier.size(33.dp, 34.dp).drawBehind { if (e == emoji) drawCircle(Fr.gold.opacity(0.45f)) }
                                 .clickable(remember { MutableInteractionSource() }, null) { emoji = e },
                             contentAlignment = Alignment.Center,
                         ) { LuText(e, sysFont(22f)) }

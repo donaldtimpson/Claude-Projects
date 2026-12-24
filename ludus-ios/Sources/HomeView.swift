@@ -750,7 +750,7 @@ struct HomeView: View {
                 .overlay(alignment: .bottom) {
                     if onboarding.stage == .toPlay && cardOpen > 0.9 {
                         PointingHand(label: "TAP PLAY")
-                            .offset(x: width * 0.3, y: 30)
+                            .offset(x: width * 0.22, y: 30)   // clear of the laurel count below
                             .transition(.opacity)
                     }
                 }

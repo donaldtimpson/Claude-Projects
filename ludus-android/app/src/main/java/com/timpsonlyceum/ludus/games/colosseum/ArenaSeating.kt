@@ -969,14 +969,12 @@ private fun ASRuleStrip(model: SeatModel) {
             },
             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Three chips don't fit the strip on iOS: SwiftUI's HStack squeezes the first one, and its
-            // text (no line limit) wraps "no / repeats". Compose would let the first chip take its
-            // full width and squeeze the last one instead.
+            // Three rule chips at once are set a size down, so each stays on one line.
             val three = model.p?.boxed == true && (model.p?.kind == ASKind.sight || model.p?.kind == ASKind.killer)
-            ASChip("↔︎↕︎", if (three) "no\nrepeats" else "no repeats")
-            if (model.p?.boxed == true) ASChip("▦", "boxes")
-            if (model.p?.kind == ASKind.sight) ASChip("👁", "sightlines")
-            if (model.p?.kind == ASKind.killer) ASChip("∑", "cages")
+            ASChip("↔︎↕︎", "no repeats", three)
+            if (model.p?.boxed == true) ASChip("▦", "boxes", three)
+            if (model.p?.kind == ASKind.sight) ASChip("👁", "sightlines", three)
+            if (model.p?.kind == ASKind.killer) ASChip("∑", "cages", three)
         }
         Spacer(Modifier.weight(1f))
         ASRoundButton("lightbulb.fill", Lu.gold, "Hint", "as.hint") { model.hintButton() }
@@ -984,13 +982,12 @@ private fun ASRuleStrip(model: SeatModel) {
 }
 
 @Composable
-private fun ASChip(icon: String, text: String) {
-    // Two lines ("no / repeats") are a hair taller than the 44-pt strip in Nunito; let the chip overhang
-    // rather than ellipsize, as SwiftUI does.
-    Row(Modifier.wrapContentHeight(unbounded = true).luGlass(10.dp).padding(horizontal = 8.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        LuText(icon, if (icon == "👁") sysFont(14f, FontWeight.Bold) else colSymFont(14f, FontWeight.Bold), colorHex(Lu.gold), maxLines = 1)
-        LuText(text, luFont(13f, Heavy), colorHex(Lu.ink), maxLines = 2)
+private fun ASChip(icon: String, text: String, small: Boolean = false) {
+    val isz = if (small) 12f else 14f
+    Row(Modifier.luGlass(10.dp).padding(horizontal = if (small) 6.dp else 8.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (small) 3.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        LuText(icon, if (icon == "👁") sysFont(isz, FontWeight.Bold) else colSymFont(isz, FontWeight.Bold), colorHex(Lu.gold), maxLines = 1)
+        LuText(text, luFont(if (small) 12f else 13f, Heavy), colorHex(Lu.ink), maxLines = 1)
     }
 }
 
