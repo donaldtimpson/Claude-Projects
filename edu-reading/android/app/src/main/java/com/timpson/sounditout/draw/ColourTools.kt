@@ -161,7 +161,12 @@ object ColourTools {
     /** The spot on the page furthest from any line or sticker, so a new sticker
      *  never lands on the snowman's eye. */
     fun emptySpot(d: SavedDrawing): Pt {
-        val taken = d.lines.flatMap { l -> (l.points.indices step 3).map { l.points[it] } } + d.stickers.map { it.at }
+        // A picture's traced parts count where the picture has them (every part, the
+        // given ones too), not where the finger wandered, as on iOS. Scribbles count.
+        val outline = d.picture?.let { DrawLibrary.find(it) }
+            ?.strokes(d.choices ?: emptyMap())?.flatMap { s -> s.flatMap { it.points } } ?: emptyList()
+        val own = d.lines.filter { outline.isEmpty() || it.part == null }
+        val taken = outline + own.flatMap { l -> (l.points.indices step 3).map { l.points[it] } } + d.stickers.map { it.at }
         var best = Pt(0.5f, 0.5f); var bestD = -1f
         for (gx in 0 until 7) for (gy in 0 until 7) {
             val p = Pt(0.12f + gx * 0.127f, 0.12f + gy * 0.127f)

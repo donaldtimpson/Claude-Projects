@@ -53,6 +53,23 @@ object Dice {
         return Gen(h)
     }
 
+    /** The same generator, but always the first draw for the key and never counted
+     *  (as iOS needs for a pick made in a view's init, which SwiftUI runs often). */
+    fun first(key: String): Gen {
+        var h = 0xCBF29CE484222325uL
+        for (b in "$key#0".encodeToByteArray()) {
+            h = h xor (b.toInt() and 0xFF).toULong()
+            h *= 0x100000001B3uL
+        }
+        return Gen(h)
+    }
+
+    /** [int] that does not count (see [first]). */
+    fun pickInt(r: IntRange, key: String): Int {
+        if (!fixed) return r.random()
+        return r.first + first(key).below(r.last - r.first + 1)
+    }
+
     fun int(r: IntRange, key: String): Int {
         if (!fixed) return r.random()
         return r.first + gen(key).below(r.last - r.first + 1)
@@ -76,4 +93,11 @@ fun <T> List<T>.dealtElement(key: String): T? {
     if (!Dice.fixed) return randomOrNull()
     if (isEmpty()) return null
     return this[Dice.gen(key).below(size)]
+}
+
+/** [dealtElement] that does not count (see [Dice.first]). */
+fun <T> List<T>.pickedElement(key: String): T? {
+    if (!Dice.fixed) return randomOrNull()
+    if (isEmpty()) return null
+    return this[Dice.first(key).below(size)]
 }

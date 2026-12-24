@@ -8,9 +8,9 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>So your child can read a word out loud and the app can cheer when they get it. Recording happens on this device only and is never saved or sent anywhere.</string>
+	<string>So your child can read a word out loud and the app can cheer when they get it. The phone’s own speech service does the listening; Sound It Out keeps no recordings.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Used on this device to notice when your child reads the word correctly. Nothing is recorded, stored, or sent anywhere.</string>
+	<string>So the app can tell when your child reads the word on the card. The phone’s own speech service does the recognising; Sound It Out keeps no recordings.</string>
 	<!-- The app pins a light colour scheme, so a view controller would always ask for
 	     dark status-bar ink. The ink follows the world instead (NavInk in World.swift):
 	     light over the night skies, dark over the day ones. -->

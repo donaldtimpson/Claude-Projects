@@ -337,6 +337,13 @@ final class Voice: NSObject {
     /// Sound a word out: each grapheme's phoneme in turn (onStep lights it up),
     /// a breath, then the whole word. Silent letters light up with their partner
     /// but make no sound. A new call cancels one in progress.
+    #if DEBUG
+    static let soundHold: Int? = {
+        let a = ProcessInfo.processInfo.arguments
+        return a.firstIndex(of: "-soundhold").flatMap { $0 + 1 < a.count ? Int(a[$0 + 1]) : nil }
+    }()
+    #endif
+
     func soundOut(_ sounds: [(grapheme: String, phoneme: String)], word: String,
                   onStep: @escaping (Int?) -> Void, then done: (() -> Void)? = nil) {
         soundOutRun += 1
@@ -366,6 +373,10 @@ final class Voice: NSObject {
             if sounds[i].phoneme == "_" { step(i + 1); return }
             voiceTrace("soundOut \"\(word)\" step \(i) \(sounds[i].grapheme)")
             onStep(i)
+            #if DEBUG
+            // Screenshots: `-soundhold n` stops a sounding-out on its n-th sound, lit.
+            if let h = Self.soundHold, h == i { return }
+            #endif
             phoneme(sounds[i].phoneme) {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) { step(i + 1) }
             }

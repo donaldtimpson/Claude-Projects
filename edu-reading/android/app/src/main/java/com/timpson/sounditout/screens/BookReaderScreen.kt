@@ -292,10 +292,12 @@ private fun QuestionPage(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.AutoMirrored.Rounded.VolumeUp, null, tint = tint, modifier = Modifier.size((24 * k).dp))
-                    Text(
-                        q.prompt, style = andika(24 * k, bold = true), color = Skin.live.cardInk,
-                        textAlign = TextAlign.Center,
+                    com.timpson.sounditout.ui.GlyphIcon(com.timpson.sounditout.ui.Glyphs.speakerWave2, tint, 17f * k)
+                    // One line, shrunk a little if it must be, as on iOS.
+                    com.timpson.sounditout.ui.FitText(
+                        androidx.compose.ui.text.AnnotatedString(q.prompt),
+                        andika(24 * k, bold = true).copy(color = Skin.live.cardInk),
+                        modifier = Modifier.weight(1f, fill = false), minScale = 0.7f,
                     )
                 }
                 Row(
@@ -343,16 +345,44 @@ private fun QuestionPage(
 }
 
 /** WrapWords + FlowLayout: words left to right, wrapping, each line centred and the
- *  words in a line sitting on its bottom edge. */
-@OptIn(ExperimentalLayoutApi::class)
+ *  words in a line sitting on its bottom edge. No lone last word ("The rat hid in a
+ *  / box."): the line before gives up its last word when that still fits, as the
+ *  iOS FlowLayout does. */
 @Composable
 private fun WrapWords(words: List<String>, modifier: Modifier = Modifier, item: @Composable (String) -> Unit) {
-    FlowRow(
-        modifier,
-        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        for (w in words) Box(Modifier.align(Alignment.Bottom)) { item(w) }
+    androidx.compose.ui.layout.Layout(content = { for (w in words) item(w) }, modifier = modifier) { ms, c ->
+        val ps = ms.map { it.measure(androidx.compose.ui.unit.Constraints()) }
+        val sp = 12.dp.roundToPx()
+        val ls = 8.dp.roundToPx()
+        val maxW = if (c.hasBoundedWidth) c.maxWidth else Int.MAX_VALUE
+        val rows = mutableListOf(mutableListOf<Int>())
+        var w = 0
+        ps.forEachIndexed { i, p ->
+            val extra = if (rows.last().isEmpty()) p.width else p.width + sp
+            if (w + extra > maxW && rows.last().isNotEmpty()) { rows.add(mutableListOf()); w = 0 }
+            w += if (rows.last().isEmpty()) p.width else p.width + sp
+            rows.last().add(i)
+        }
+        if (rows.size >= 2 && rows.last().size == 1 && rows[rows.size - 2].size >= 2) {
+            val moved = rows[rows.size - 2].last()
+            if (ps[moved].width + sp + ps[rows.last()[0]].width <= maxW) {
+                rows[rows.size - 2].removeAt(rows[rows.size - 2].size - 1)
+                rows.last().add(0, moved)
+            }
+        }
+        fun rowW(r: List<Int>) = r.sumOf { ps[it].width } + sp * maxOf(r.size - 1, 0)
+        fun rowH(r: List<Int>) = r.maxOfOrNull { ps[it].height } ?: 0
+        val width = if (c.hasBoundedWidth) c.maxWidth else rows.maxOf { rowW(it) }
+        val height = rows.sumOf { rowH(it) } + ls * maxOf(rows.size - 1, 0)
+        layout(width, height) {
+            var y = 0
+            for (r in rows) {
+                val h = rowH(r)
+                var x = (width - rowW(r)) / 2
+                for (i in r) { ps[i].place(x, y + h - ps[i].height); x += ps[i].width + sp }
+                y += h + ls
+            }
+        }
     }
 }
 

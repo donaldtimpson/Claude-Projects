@@ -1,5 +1,6 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.ui.noLoneLastWord
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -67,7 +68,7 @@ fun WorldScreen() {
         titleColor = Skin.live.onSky,
     ) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
+            Modifier.fillMaxSize().barScroll().padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(26.dp),
         ) {
             WorldSection("WHERE I CAN GO", "${progress.worlds.size} of ${World.all.size}") {
@@ -179,7 +180,7 @@ fun WorldScreen() {
                         )
                         if (!got) {
                             Text(
-                                a.blurb, style = andika(10), color = Skin.live.cardInkSoft,
+                                a.blurb.noLoneLastWord(), style = andika(10), color = Skin.live.cardInkSoft,
                                 textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
                             )
                         }
@@ -261,5 +262,5 @@ private fun WorldSection(title: String, tally: String, content: @Composable () -
 
 @Composable
 private fun WorldHint(t: String) {
-    Text(t, style = andika(13), color = Skin.live.onSkySoft)
+    Text(t.noLoneLastWord(), style = andika(13), color = Skin.live.onSkySoft)
 }

@@ -1093,9 +1093,7 @@
     {
       "word": "ship",
       "category": "Things That Go",
-      "images": [
-        "🚢"
-      ]
+      "images": []
     },
     {
       "word": "rocket",
@@ -2631,7 +2629,6 @@
     {
       "word": "ship",
       "level": "Digraphs",
-      "image": "🚢",
       "parts": [
         "sh",
         "i",

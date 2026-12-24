@@ -332,7 +332,7 @@ private fun StickerReward(done: () -> Unit) {
                         .background(Theme.go, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Rounded.Home, null, tint = Color.White, modifier = Modifier.size(34.dp))
+                    com.timpson.sounditout.ui.GlyphIcon(com.timpson.sounditout.ui.Glyphs.house, Color.White, 26f)
                 }
             }
         }

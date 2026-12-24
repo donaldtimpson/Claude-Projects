@@ -44,6 +44,9 @@ struct BooksView: View {
                 }
                 if read { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.go).font(.system(size: 13)) }
             }
+            // The same height read or not: a taller row under a read book sat it
+            // lower than its unread neighbour in the grid.
+            .frame(height: 16)
         }
         .padding(10)
         .background(Skin.live.card)
@@ -175,8 +178,10 @@ struct BookReader: View {
             Button { Voice.shared.say(q.prompt) } label: {
                 HStack(spacing: 10) {
                     Image(systemName: "speaker.wave.2.fill").foregroundStyle(tint)
+                    // One line, shrunk a little if it must be: the questions are short,
+                        // and a wrap decided by a few points of screen width differed by phone.
                     Text(q.prompt).font(.andika(24 * k, bold: true)).foregroundStyle(Skin.live.cardInk)
-                        .multilineTextAlignment(.center)
+                        .lineLimit(1).minimumScaleFactor(0.7)
                 }
                 .padding(.horizontal, 20)
             }
@@ -285,6 +290,24 @@ struct FlowLayout: Layout {
             rows[rows.count - 1].items.append(i)
             rows[rows.count - 1].width += w
             rows[rows.count - 1].height = max(rows[rows.count - 1].height, s.height)
+        }
+        // No lone last word ("The rat hid in a / box."): as the system's own text
+        // does, the line before gives up its last word when that still fits.
+        if rows.count >= 2, rows[rows.count - 1].items.count == 1, rows[rows.count - 2].items.count >= 2 {
+            let moved = rows[rows.count - 2].items.removeLast()
+            let last = rows[rows.count - 1].items[0]
+            let mw = subviews[moved].sizeThatFits(.unspecified).width
+            let lw = subviews[last].sizeThatFits(.unspecified).width
+            if mw + spacing + lw <= maxW {
+                rows[rows.count - 1].items.insert(moved, at: 0)
+                for r in [rows.count - 2, rows.count - 1] {
+                    let sizes = rows[r].items.map { subviews[$0].sizeThatFits(.unspecified) }
+                    rows[r].width = sizes.map(\.width).reduce(0, +) + spacing * CGFloat(max(sizes.count - 1, 0))
+                    rows[r].height = sizes.map(\.height).max() ?? 0
+                }
+            } else {
+                rows[rows.count - 2].items.append(moved)
+            }
         }
         return rows
     }

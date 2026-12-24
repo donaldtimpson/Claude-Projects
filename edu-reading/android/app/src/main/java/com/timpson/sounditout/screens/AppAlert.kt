@@ -1,5 +1,6 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.ui.noLoneLastWord
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -41,9 +42,10 @@ internal class AlertButton(val label: String, val destructive: Boolean = false, 
  * deleting something (a drawing off the fridge, a player's card). A rounded glass
  * panel with the title centred in semibold, an optional message and number field,
  * and the buttons as two capsules side by side — cancel on the left, the red
- * destructive one on the right. Android can't refract what is behind it as Liquid
- * Glass does, so the panel is a near-white frost. (Material's AlertDialog was a
- * lavender card with left-aligned Roboto and purple text buttons.)
+ * destructive one on the right. Like iOS 26's Liquid Glass, the panel takes its
+ * colour from what is behind it: the window blurs the screen under the panel
+ * (Android 12+) and the panel is a light frost over that. (Material's AlertDialog
+ * was a lavender card with left-aligned Roboto and purple text buttons.)
  */
 @Composable
 internal fun AppAlert(
@@ -58,15 +60,28 @@ internal fun AppAlert(
     Dialog(onDismissRequest = onDismiss) {
         // iOS dims the screen behind an alert only lightly.
         val view = androidx.compose.ui.platform.LocalView.current
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val glass = android.os.Build.VERSION.SDK_INT >= 31
         androidx.compose.runtime.SideEffect {
-            (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.setDimAmount(0.22f)
+            val w = (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window ?: return@SideEffect
+            w.setDimAmount(0.22f)
+            if (glass) {
+                // The window is the panel's size, its background the panel's shape, and
+                // the screen under it is blurred: the frost then lets that colour through.
+                w.setLayout(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT)
+                w.setBackgroundDrawable(android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = with(density) { 34.dp.toPx() }
+                    setColor(android.graphics.Color.TRANSPARENT)
+                })
+                w.setBackgroundBlurRadius(with(density) { 28.dp.roundToPx() })
+            }
         }
         val shape = RoundedCornerShape(34.dp)
         Column(
             Modifier
                 .width(320.dp)
                 .softShadow(Color.Black.copy(alpha = 0.18f), 24.dp, 8.dp, 34.dp)
-                .background(Color(0xFFF7F8F9).copy(alpha = 0.97f), shape)
+                .background(Color(0xFFF7F8F9).copy(alpha = if (glass) 0.9f else 0.97f), shape)
                 .border(0.5.dp, Color.White.copy(alpha = 0.7f), shape)
                 .padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 16.dp),
             horizontalAlignment = if (field != null) Alignment.Start else Alignment.CenterHorizontally,
@@ -74,13 +89,13 @@ internal fun AppAlert(
             // iOS 26 sets an alert with a text field ranged left, the rest centred.
             val align = if (field != null) TextAlign.Start else TextAlign.Center
             Text(
-                title,
+                title.noLoneLastWord(),
                 style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp),
                 color = Color(0xFF1C1C1E), textAlign = align,
                 modifier = Modifier.padding(horizontal = 8.dp),
             )
             if (message != null) Text(
-                message,
+                message.noLoneLastWord(),
                 style = TextStyle(fontSize = 15.sp, lineHeight = 20.sp),
                 color = Color(0xFF3C3C43).copy(alpha = 0.6f), textAlign = align,
                 modifier = Modifier.padding(top = 6.dp, start = 8.dp, end = 8.dp),

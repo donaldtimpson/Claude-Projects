@@ -50,6 +50,22 @@ enum Dice {
         return Gen(state: h)
     }
 
+    /// The same generator, but always the first draw for the key and never counted:
+    /// for a pick made where a view may be built many times (SwiftUI runs a view's
+    /// init on every parent update), so the fixed deal doesn't depend on how often.
+    static func first(_ key: String) -> Gen {
+        var h: UInt64 = 0xCBF2_9CE4_8422_2325
+        for b in "\(key)#0".utf8 { h ^= UInt64(b); h = h &* 0x0000_0100_0000_01B3 }
+        return Gen(state: h)
+    }
+
+    /// `int` that does not count (see `first`).
+    static func pickInt(in r: ClosedRange<Int>, _ key: String) -> Int {
+        guard fixed else { return Int.random(in: r) }
+        var g = first(key)
+        return r.lowerBound + g.below(r.count)
+    }
+
     static func int(in r: ClosedRange<Int>, _ key: String) -> Int {
         guard fixed else { return Int.random(in: r) }
         var g = gen(key)
@@ -65,6 +81,14 @@ extension Array {
         var i = a.count - 1
         while i > 0 { a.swapAt(i, g.below(i + 1)); i -= 1 }
         return a
+    }
+
+    /// `dealtElement` that does not count (see `Dice.first`).
+    func pickedElement(_ key: String) -> Element? {
+        guard Dice.fixed else { return randomElement() }
+        guard !isEmpty else { return nil }
+        var g = Dice.first(key)
+        return self[g.below(count)]
     }
 
     func dealtElement(_ key: String) -> Element? {

@@ -1,5 +1,6 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.ui.noLoneLastWord
 import com.timpson.sounditout.ui.safeArea
 import androidx.compose.runtime.remember
 
@@ -58,6 +59,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.timpson.sounditout.ui.BackChevron
+import com.timpson.sounditout.ui.EdgeFrost
+import com.timpson.sounditout.ui.frostSource
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.verticalScroll
 import com.timpson.sounditout.ui.plainButton
 import com.timpson.sounditout.ui.theme.Theme
 import com.timpson.sounditout.ui.theme.andika
@@ -85,26 +90,72 @@ internal fun TitledPage(
     trailing: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val layer = androidx.compose.ui.graphics.rememberGraphicsLayer()
+    val scrolled = remember { androidx.compose.runtime.mutableStateOf(false) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val top = with(density) { WindowInsets.safeArea.getTop(density).toDp() }
+    // The bar's items centre 22pt below the safe area (a 44pt row); the content
+    // starts 54pt down — but it scrolls UNDER the bar, which frosts what passes
+    // beneath it, as iOS 26's navigation bar does.
+    val bar = remember(top) { BarState(top + 54.dp, scrolled) }
     Box(Modifier.fillMaxSize()) {
-        ground()
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeArea)) {
-            // The bar's items centre 22pt below the safe area (a 44pt row); the content
-            // starts 54pt down. The back button is iOS 26's 44pt glass disc, 16pt in.
-            Box(Modifier.fillMaxWidth().height(54.dp)) {
-                Box(Modifier.fillMaxWidth().height(44.dp)) {
-                    Text(
-                        title, style = navTitleStyle, color = titleColor, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-                        modifier = Modifier.align(Alignment.Center).padding(horizontal = 90.dp),
-                    )
-                    Box(Modifier.align(Alignment.CenterStart).padding(start = 16.dp)) {
-                        if (leading != null) leading() else BackChevron(diameter = 44.dp, glyph = 24.dp)
-                    }
-                    if (trailing != null) Box(Modifier.align(Alignment.CenterEnd).padding(end = 16.dp)) { trailing() }
-                }
+        Box(Modifier.fillMaxSize().frostSource(layer)) {
+            ground()
+            androidx.compose.runtime.CompositionLocalProvider(LocalBar provides bar) {
+                Column(
+                    Modifier.fillMaxSize().windowInsetsPadding(
+                        WindowInsets.safeArea.only(
+                            androidx.compose.foundation.layout.WindowInsetsSides.Horizontal +
+                                androidx.compose.foundation.layout.WindowInsetsSides.Bottom
+                        )
+                    ),
+                ) { content() }
             }
-            content()
         }
+        EdgeFrost(layer, bar.inset, on = scrolled.value, hard = true)
+        Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeArea).height(54.dp)) {
+            Box(Modifier.fillMaxWidth().height(44.dp)) {
+                Text(
+                    title, style = navTitleStyle, color = titleColor, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                    modifier = Modifier.align(Alignment.Center).padding(horizontal = 90.dp),
+                )
+                // The back button is iOS 26's 44pt glass disc, 16pt in.
+                Box(Modifier.align(Alignment.CenterStart).padding(start = 16.dp)) {
+                    if (leading != null) leading() else BackChevron(diameter = 44.dp, glyph = 24.dp)
+                }
+                if (trailing != null) Box(Modifier.align(Alignment.CenterEnd).padding(end = 16.dp)) { trailing() }
+            }
+        }
+    }
+}
+
+/** What a [TitledPage]'s content needs to scroll under the bar: how far down the
+ *  content starts, and where to say it has scrolled (which turns the frost on). */
+internal class BarState(val inset: Dp, val scrolled: androidx.compose.runtime.MutableState<Boolean>)
+
+internal val LocalBar = androidx.compose.runtime.staticCompositionLocalOf<BarState?> { null }
+
+/** `verticalScroll` for a [TitledPage]'s content: starts below the bar, scrolls under it. */
+@Composable
+internal fun Modifier.barScroll(state: androidx.compose.foundation.ScrollState = androidx.compose.foundation.rememberScrollState()): Modifier {
+    val bar = LocalBar.current ?: return verticalScroll(state)
+    androidx.compose.runtime.LaunchedEffect(state, bar) {
+        androidx.compose.runtime.snapshotFlow { state.value > 0 }.collect { bar.scrolled.value = it }
+    }
+    return verticalScroll(state).padding(top = bar.inset)
+}
+
+/** A lazy list or grid inside a [TitledPage]: the top content padding it needs. */
+@Composable
+internal fun barTopPadding(): Dp = LocalBar.current?.inset ?: 0.dp
+
+/** A lazy list or grid inside a [TitledPage] says whether it has scrolled. */
+@Composable
+internal fun ReportBarScroll(scrolled: () -> Boolean) {
+    val bar = LocalBar.current ?: return
+    androidx.compose.runtime.LaunchedEffect(bar) {
+        androidx.compose.runtime.snapshotFlow { scrolled() }.collect { bar.scrolled.value = it }
     }
 }
 
@@ -254,5 +305,5 @@ internal fun TintedToggle(checked: Boolean, onChange: (Boolean) -> Unit, label: 
 @Composable
 internal fun ToggleLabel(title: String, blurb: String) {
     Text(title, style = andika(16), color = Theme.ink)
-    Text(blurb, style = andika(12), color = Theme.inkSoft)
+    Text(blurb.noLoneLastWord(), style = andika(12), color = Theme.inkSoft)
 }

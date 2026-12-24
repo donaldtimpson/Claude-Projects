@@ -330,7 +330,7 @@ private fun StrokeTracer(
                     .graphicsLayer { alpha = if (m.done) 0f else 1f }
                     .plainButton("Show me again") { m.runDemo() },
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Rounded.TouchApp, null, tint = accent, modifier = Modifier.size(22.dp)) }
+            ) { com.timpson.sounditout.ui.GlyphIcon(com.timpson.sounditout.ui.Glyphs.handPoint, accent, 17f) }
         }
     }
 }

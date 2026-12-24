@@ -496,6 +496,9 @@ object Voice {
     /** Sound a word out: each grapheme's phoneme in turn (onStep lights it up),
      *  a breath, then the whole word. Silent letters light up with their partner
      *  but make no sound. A new call cancels one in progress. */
+    /** Set from MainActivity's debug extras only (`soundhold n`). */
+    @Volatile var soundHold: Int? = null
+
     fun soundOut(sounds: List<Sound>, word: String, onStep: (Int?) -> Unit, then: (() -> Unit)? = null) {
         soundOutRun += 1
         val run = soundOutRun
@@ -525,6 +528,8 @@ object Voice {
             if (sounds[i].phoneme == "_") { step(i + 1); return }
             trace { "soundOut \"$word\" step $i ${sounds[i].grapheme}" }
             onStep(i)
+            // Screenshots (debug `soundhold n`): stop a sounding-out on its n-th sound, lit.
+            if (soundHold == i) return
             phoneme(sounds[i].phoneme) { Main.after(0.18) { step(i + 1) } }
         }
         step(0)

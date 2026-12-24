@@ -313,8 +313,8 @@ struct ProfileEditor: View {
     init(editing: Profile? = nil) {
         self.editing = editing
         _name = State(initialValue: editing?.name ?? "")
-        _face = State(initialValue: editing?.face ?? Profiles.faces.dealtElement("profile.face")!)
-        _colour = State(initialValue: editing?.colour ?? Profiles.colours.dealtElement("profile.colour")!)
+        _face = State(initialValue: editing?.face ?? Profiles.faces.pickedElement("profile.face.new")!)
+        _colour = State(initialValue: editing?.colour ?? Profiles.colours.pickedElement("profile.colour.new")!)
     }
 
     private let faceColumns = [GridItem(.adaptive(minimum: 52), spacing: 8)]
@@ -340,7 +340,7 @@ struct ProfileEditor: View {
                             }
                         }
                     }
-                    section("COLOUR") {
+                    section("COLOR") {
                         LazyVGrid(columns: colourColumns, spacing: 10) {
                             ForEach(Profiles.colours, id: \.self) { c in
                                 Button { colour = c; Buzz.pick() } label: {

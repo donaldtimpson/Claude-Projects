@@ -1,5 +1,6 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.core.pickedElement
 import com.timpson.sounditout.core.Dice
 import com.timpson.sounditout.core.dealt
 import com.timpson.sounditout.core.dealtElement
@@ -66,8 +67,8 @@ fun ProfileEditorScreen(editing: Profile? = null) {
     val card = remember { editing }
 
     var name by rememberSaveable { mutableStateOf(card?.name ?: "") }
-    var face by rememberSaveable { mutableStateOf(card?.face ?: Profiles.faces.dealtElement("profile.face")!!) }
-    var colour by rememberSaveable { mutableLongStateOf(card?.colour ?: Profiles.colours.dealtElement("profile.colour")!!) }
+    var face by rememberSaveable { mutableStateOf(card?.face ?: Profiles.faces.pickedElement("profile.face.new")!!) }
+    var colour by rememberSaveable { mutableLongStateOf(card?.colour ?: Profiles.colours.pickedElement("profile.colour.new")!!) }
     var confirmDelete by remember { mutableStateOf(false) }
     var answer by remember { mutableStateOf("") }
     // The same kind of question as the main parental gate, asked afresh each time.
@@ -94,7 +95,7 @@ fun ProfileEditorScreen(editing: Profile? = null) {
         trailing = { BarButton("Done") { done() } },
     ) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+            Modifier.fillMaxSize().barScroll().padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(22.dp),
         ) {
             // The card as it will appear in the picker, updating under the child's finger.
@@ -124,7 +125,7 @@ fun ProfileEditorScreen(editing: Profile? = null) {
                 }
             }
 
-            EditorSection("COLOUR") {
+            EditorSection("COLOR") {
                 AdaptiveCells(Profiles.colours, min = 46.dp, spacing = 10.dp, rowSpacing = 10.dp) { k ->
                     val on = colour == k
                     val kc = hex(k)

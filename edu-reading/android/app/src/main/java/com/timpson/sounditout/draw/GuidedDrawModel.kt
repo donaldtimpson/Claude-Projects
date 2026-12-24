@@ -317,6 +317,15 @@ class GuidedDrawModel(
             val ex = DrawLibrary.example(picture)
             drawing = drawing.copy(lines = ex.lines)
             step = order.size
+            val c = order.indexOfFirst { picture.parts[it].options != null }
+            if (drawState == "choose" && c >= 0) {
+                // Every part before the first choose-your-own one already traced, as
+                // the example draws it.
+                val before = order.take(c).toSet()
+                drawing = drawing.copy(lines = ex.lines.filter { it.part in before })
+                step = c
+                return
+            }
             if (drawState == "freegrass") {
                 // Everything traced but the last (free) part — to test free drawing.
                 drawing = drawing.copy(lines = ex.lines.filter { it.part != order.last() })

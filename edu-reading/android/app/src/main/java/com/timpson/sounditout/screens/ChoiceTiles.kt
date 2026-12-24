@@ -32,7 +32,7 @@ import com.timpson.sounditout.ui.theme.softShadow
  *  ring brightens while a sound is playing. */
 @Composable
 internal fun HearAgainButton(
-    icon: ImageVector, accent: Color, lit: Boolean, diameter: Dp, iconSize: Dp,
+    glyph: com.timpson.sounditout.ui.Glyph, accent: Color, lit: Boolean, diameter: Dp, pointSize: Float,
     label: String, onTap: () -> Unit,
 ) {
     val spring = swiftSpring<Float>(0.25f, 0.6f)
@@ -49,7 +49,7 @@ internal fun HearAgainButton(
             .border(ringW.dp, accent.copy(alpha = ringA), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, null, tint = accent, modifier = Modifier.size(iconSize))
+        com.timpson.sounditout.ui.GlyphIcon(glyph, accent, pointSize)
     }
 }
 

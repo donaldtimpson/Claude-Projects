@@ -39,9 +39,12 @@ fun PhotoCreditsScreen() {
         ground = { Box(Modifier.fillMaxSize().background(Theme.ground)) },
         titleColor = Skin.live.onSky,   // NavInk: every bar title is the world's onSky ink
     ) {
+        val list = androidx.compose.foundation.lazy.rememberLazyListState()
+        ReportBarScroll { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 0 }
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(20.dp),
+            state = list,
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 20.dp, top = 20.dp + barTopPadding()),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {

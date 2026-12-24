@@ -58,6 +58,8 @@ import com.timpson.sounditout.ui.LocalNav
 import com.timpson.sounditout.ui.LocalProfiles
 import com.timpson.sounditout.ui.LocalProgress
 import com.timpson.sounditout.ui.StickerBoard
+import com.timpson.sounditout.ui.EdgeFrost
+import com.timpson.sounditout.ui.frostSource
 import com.timpson.sounditout.ui.plainButton
 import com.timpson.sounditout.ui.theme.AppGround
 import com.timpson.sounditout.ui.theme.Skin
@@ -74,8 +76,13 @@ import com.timpson.sounditout.ui.theme.systemSize
 fun HomeScreen() {
     val progress = LocalProgress.current
     val nav = LocalNav.current
+    val scroll = rememberScrollState()
+    val layer = androidx.compose.ui.graphics.rememberGraphicsLayer()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val statusTop = with(density) { WindowInsets.safeArea.getTop(density).toDp() }
 
     Box(Modifier.fillMaxSize()) {
+      Box(Modifier.fillMaxSize().frostSource(layer)) {
         AppGround()
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val wide = maxWidth > 640.dp
@@ -94,7 +101,7 @@ fun HomeScreen() {
                 Modifier
                     .fillMaxSize()
                     .then(if (phoneLandscape) Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)) else Modifier)
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scroll)
                     .windowInsetsPadding(WindowInsets.safeArea),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -178,6 +185,9 @@ fun HomeScreen() {
                 }
             }
         }
+      }
+        // iOS 26 softens what scrolls up under the status bar (the scroll edge effect).
+        EdgeFrost(layer, statusTop + 14.dp, on = scroll.value > 0, hard = false)
     }
 }
 

@@ -157,9 +157,9 @@ fun LetterSoundScreen(only: List<String>? = null, known: List<String> = emptyLis
                 if (round != null) {
                     Spacer(Modifier.height(if (compact) 6.dp else if (wide) 90.dp else 64.dp))
                     HearAgainButton(
-                        Icons.Rounded.GraphicEq, accent, m.lit,
+                        com.timpson.sounditout.ui.Glyphs.waveform, accent, m.lit,
                         diameter = if (compact) 96.dp else 140.dp,
-                        iconSize = if (compact) 50.dp else 76.dp,  // the SF waveform at 60pt semibold is 57 x 63pt
+                        pointSize = if (compact) 40f else 60f,
                         label = "Hear the sound again",
                     ) { if (m.armed) m.play(round, m.generation, narrate = false) }
                     Spacer(Modifier.weight(1f))

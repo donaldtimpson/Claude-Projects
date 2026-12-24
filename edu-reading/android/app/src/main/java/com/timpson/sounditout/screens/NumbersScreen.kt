@@ -110,7 +110,9 @@ fun NumbersScreen(start: Int = 0) {
                             val density = LocalDensity.current
                             // The numeral means nothing to a pre-reader, so the count
                             // leads and the numeral supports it.
+                            // From the top with a small fixed margin, as on iOS.
                             Column(
+                                Modifier.align(Alignment.TopCenter).padding(top = 10.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(h * 0.05f),
                             ) {

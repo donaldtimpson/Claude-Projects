@@ -52,6 +52,10 @@ adb shell am start -n com.timpson.sounditout/.MainActivity --es screen home --ei
 | `fixeddeal true` (bool) | `-fixeddeal` | every shuffle and random pick comes from one seeded generator (core/Shuffle.kt `Dice`, written identically in Shuffle.swift), keyed by what is dealt, so the two platforms deal the same cards for side-by-side screenshots |
 | `realunlocks true` (bool) | `-realunlocks` | places open only when earned, as in release (debug builds otherwise open all six), so My World's locked places can be photographed |
 | `pathfloor <n>` (int) | `-pathfloor n` | set the path floor as "Start them at" does (step n, 0-based; after `seed`, which resets), to open a session further along the path |
+| `soundhold <n>` (int) | `-soundhold n` | a sounding-out (Words, books, Build a Word) stops on its n-th sound (0-based), lit, so both platforms can be photographed on the same sound |
+| `drawstate choose` / `drawstate scribble` | `-drawstate choose` / `-drawstate scribble` | `choose` (with `screen drawpic`): every part before the first choose-your-own part already traced, as the example draws it. `scribble` (with `screen freedraw`): the blank page starts with the same two blue strokes on both, so where Finished puts a sticker matches |
+
+With `fixeddeal`, picks made where a view can be built many times (a new player card's face and colour, the parental gate's numbers) use `pickedElement` / `Dice.pickInt`: always the key's first draw, never counted, because SwiftUI runs a view's init far more often than Compose remembers a value.
 
 See `Route.forDebugScreen` in `nav/Routes.kt`. When a debug screen is the start
 destination, back with nothing to pop exits the app.
@@ -65,7 +69,7 @@ through `androidComponents.onVariants`, so they run before `merge*Assets` and
 
 - `iosAssets` writes to `build/generated/ios/assets/`:
   - `reading.json` and `photo-credits.json`, from `ios/Resources/Content/`.
-  - `photos/<setname>.<ext>`: one file per `ios/Resources/Assets.xcassets/*.imageset`, with the filename read from each `Contents.json`. AppIcon is excluded. There are 391 photos: `dog`, `dog-2`, ….
+  - `photos/<setname>.<ext>`: one file per `ios/Resources/Assets.xcassets/*.imageset`, with the filename read from each `Contents.json`. AppIcon is excluded. There are 391 photos (by 324 photographers): `dog`, `dog-2`, ….
   - `sounds/*.m4a`: everything in `ios/Resources/Sounds/`, which is the 43 `ph_*.m4a` phoneme clips.
 - `iosFonts` writes `build/generated/ios/res/font/andika_regular.ttf` and `andika_bold.ttf`.
 
