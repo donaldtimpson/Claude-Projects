@@ -152,6 +152,12 @@ enum Seed {
                 p.heardFirstSound(ReadingContent.shared.phoneme(of: l))
             }
         }
+        // `-seedwriting`: every letter traced as well, so a child seeded with 100 words
+        // has honestly earned every place (Fifty Words: Snow, One Hundred: Space,
+        // Every Letter Written: Reef) for the places' screenshots.
+        if a.contains("-seedwriting") {
+            for l in ReadingContent.shared.letters { p.wroteLetter(l.lower) }
+        }
         p.pending.removeAll()          // seeding should not fire a stack of toasts
         // `-seeddrawings`: a fridge with finished pictures, for screenshots.
         if a.contains("-seeddrawings") {

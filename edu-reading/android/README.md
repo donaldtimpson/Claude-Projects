@@ -46,6 +46,7 @@ adb shell am start -n com.timpson.sounditout/.MainActivity --es screen home --ei
 | `world <id>` | `-world <id>` | force a theme (shown, not saved) |
 | `seed <n>` (int) | `-seed n` | reset, then read n words and meet n letters (toasts suppressed) |
 | `seeddrawings true` (bool) | `-seeddrawings` | also keep five pictures and five stickers (with seed ≥ 20: eight rhymes, eight Sound Hunt words and s a t p i n heard right, so the path is at Letters: s a t p i n) |
+| `seedwriting true` (bool) | `-seedwriting` | also trace all twenty-six letters (Every Letter Written opens the Reef); with `seed 100` the child has honestly earned every place, for the places' screenshots |
 | `drawstate colour\|alive\|freegrass` | `-drawstate …` | with `screen drawpic`: start with the example already traced (colouring / finished / all but the free part) |
 | `autoflip true` / `slowflip true` (bool) | `-autoflip` / `-slowflip` | decks turn by themselves every 3.2 s (9 s slowed), and slowflip slows the throw and turn right down, so a turn can be screenshotted mid-move |
 | `level <n>` | `-level n` | the Numbers deck counts to n, whatever the setting |

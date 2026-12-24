@@ -67,7 +67,7 @@ object Route {
 
     /**
      * The DEBUG launch extra: `adb shell am start -n com.timpson.sounditout/.MainActivity
-     * --es screen <name> [--es arg <value>] [--es world <id>] [--ei seed <n>] [--ez seeddrawings true]`.
+     * --es screen <name> [--es arg <value>] [--es world <id>] [--ei seed <n>] [--ez seeddrawings true] [--ez seedwriting true]`.
      * Same names as iOS `-screen <name>`; `arg` stands in for iOS's trailing argument
      * (letters/numbers start index, drawpic name, strokesheet set).
      */

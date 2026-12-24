@@ -65,7 +65,7 @@ class MainActivity : ComponentActivity() {
                     if (progress.opened(w)) Skin.live.set(w)
                 }
             }
-            if (debug && savedInstanceState == null) Seed.applyIfAsked(progress, intent.getIntExtra("seed", -1), intent.getBooleanExtra("seeddrawings", false))
+            if (debug && savedInstanceState == null) Seed.applyIfAsked(progress, intent.getIntExtra("seed", -1), intent.getBooleanExtra("seeddrawings", false), intent.getBooleanExtra("seedwriting", false))
             // `-pathfloor n`: what "Start them at" does, for a session further along the path.
             if (debug && savedInstanceState == null) intent.getIntExtra("pathfloor", -1).takeIf { it >= 0 }?.let { progress.setPathFloor(it) }
         }
@@ -103,9 +103,10 @@ class MainActivity : ComponentActivity() {
 
 /** DEBUG: puts the app in a state worth photographing. `--ei seed 30` reads thirty
  *  words and grants whatever that earns, so the badge shelf and the worlds are
- *  populated; `--ez seeddrawings true` adds a fridge of finished pictures. */
+ *  populated; `--ez seeddrawings true` adds a fridge of finished pictures, and
+ *  `--ez seedwriting true` every letter traced. */
 object Seed {
-    fun applyIfAsked(p: Progress, n: Int, drawings: Boolean) {
+    fun applyIfAsked(p: Progress, n: Int, drawings: Boolean, writing: Boolean = false) {
         if (n < 0) return
         p.reset()
         val c = ReadingContent.shared
@@ -121,6 +122,10 @@ object Seed {
                 p.heardFirstSound(c.phoneme(l)); p.heardFirstSound(c.phoneme(l))
             }
         }
+        // Every letter traced as well, so a child seeded with 100 words has honestly
+        // earned every place (Fifty Words: Snow, One Hundred: Space, Every Letter
+        // Written: Reef) for the places' screenshots. As iOS `-seedwriting`.
+        if (writing) for (l in c.letters) p.wroteLetter(l.lower)
         p.pending.clear()          // seeding should not fire a stack of toasts
         if (drawings) {
             val store = DrawingStore.shared
