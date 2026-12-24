@@ -151,10 +151,11 @@ fun WorldScreen() {
             }
 
             // Badges earned, in colour — and only the next three to aim for, not a
-            // wall of grey squares a child can do nothing about.
+            // wall of grey squares a child can do nothing about. The badge that opens
+            // the next place (named under the places) is always one of the three.
             WorldSection("MY BADGES", "${progress.awards.size}") {
                 val earned = Awards.all.filter { progress.has(it.id) }
-                val next = Awards.all.filter { !progress.has(it.id) }.take(3)
+                val next = nextBadges(progress)
                 AdaptiveCells(earned + next, min = 96.dp, spacing = 10.dp, rowSpacing = 10.dp) { a ->
                     val got = progress.has(a.id)
                     val shape = RoundedCornerShape(14.dp)
@@ -215,13 +216,25 @@ fun WorldScreen() {
     }
 }
 
-private fun nextWorldHint(progress: com.timpson.sounditout.core.Progress): String {
-    val next = Awards.all.firstOrNull { a ->
+/** The badge that opens the next locked place, if any place is still locked. */
+private fun nextWorldAward(progress: com.timpson.sounditout.core.Progress) =
+    Awards.all.firstOrNull { a ->
         val w = a.unlocksWorld ?: return@firstOrNull false
         if (progress.has(a.id)) return@firstOrNull false
         w !in progress.worlds
     }
+
+private fun nextWorldHint(progress: com.timpson.sounditout.core.Progress): String {
+    val next = nextWorldAward(progress)
     return if (next != null) "${next.name} opens a new place." else "Every place is open."
+}
+
+/** The next three badges to win, in their usual order, always including the one
+ *  the places hint names — so the badge it points to can be seen. */
+private fun nextBadges(progress: com.timpson.sounditout.core.Progress): List<com.timpson.sounditout.core.Award> {
+    val unearned = Awards.all.filter { !progress.has(it.id) }
+    val opener = nextWorldAward(progress)
+    return if (opener != null && opener !in unearned.take(3)) unearned.take(2) + opener else unearned.take(3)
 }
 
 private fun faceFor(word: String): String {

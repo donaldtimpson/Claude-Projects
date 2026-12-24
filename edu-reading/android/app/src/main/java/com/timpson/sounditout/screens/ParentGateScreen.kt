@@ -211,9 +211,9 @@ private fun AdultView() {
                 }
                 Text(
                     when (settings.pictureStyle) {
-                        Settings.PictureStyle.BOTH -> "Photographs and drawings of the same word, spread apart. Meeting a real dog and a drawn one is how a child learns that both are \"dog\"."
+                        Settings.PictureStyle.BOTH -> "Photographs and drawings of the same word, spread apart.\nA child learns a real dog and a drawn one are both “dog”."
                         Settings.PictureStyle.PHOTOS -> "Photographs only."
-                        Settings.PictureStyle.DRAWINGS -> "Drawings only — often easier for a younger child, with less to look past."
+                        Settings.PictureStyle.DRAWINGS -> "Drawings only: less to look past for a younger child."
                     },
                     style = andika(12), color = Theme.inkSoft,
                 )
@@ -243,7 +243,7 @@ private fun AdultView() {
             }
 
             TintedToggle(settings.showCardIds, { settings.showCardIds = it; settings.save() }) {
-                ToggleLabel("Show card numbers", "A small number on each card, so a wrong picture or word is easy to tell us about.")
+                ToggleLabel("Show card numbers", "A small number on each card.\nIf one looks wrong, tell us its number.")
             }
         }
 

@@ -87,10 +87,11 @@ struct WorldView: View {
                 }
 
                 // Badges earned, in colour — and only the next three to aim for, not a
-                // wall of grey squares a child can do nothing about.
+                // wall of grey squares a child can do nothing about. The badge that opens
+                // the next place (named under the places) is always one of the three.
                 section("MY BADGES", "\(progress.awards.count)") {
                     let earned = Awards.all.filter { progress.has($0.id) }
-                    let next = Array(Awards.all.filter { !progress.has($0.id) }.prefix(3))
+                    let next = nextBadges
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 10)], spacing: 10) {
                         ForEach(earned + next) { a in
                             let got = progress.has(a.id)
@@ -173,14 +174,27 @@ struct WorldView: View {
             }
         }
     }
-    private var nextWorldHint: String {
-        if let next = Awards.all.first(where: { a in
+    /// The badge that opens the next locked place, if any place is still locked.
+    private var nextWorldAward: Award? {
+        Awards.all.first { a in
             guard let w = a.unlocksWorld, !progress.has(a.id) else { return false }
             return !progress.worlds.contains(w)
-        }) {
-            return "\(next.name) opens a new place."
         }
+    }
+    private var nextWorldHint: String {
+        if let next = nextWorldAward { return "\(next.name) opens a new place." }
         return "Every place is open."
+    }
+    /// The next three badges to win, in their usual order, always including the one
+    /// the places hint names — so the badge it points to can be seen.
+    private var nextBadges: [Award] {
+        let unearned = Awards.all.filter { !progress.has($0.id) }
+        var next = Array(unearned.prefix(3))
+        if let o = nextWorldAward, !next.contains(o) {
+            next = Array(unearned.prefix(2))
+            next.append(o)
+        }
+        return next
     }
 
     @ViewBuilder
@@ -376,6 +390,8 @@ struct ProfileEditor: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }
         }
+        // Its own tint, whatever presents it: Cancel and Done are always the app's green.
+        .tint(Theme.go)
     }
 
     /// The name a card gets if no one types one: a new card is the next player, so it
@@ -401,7 +417,7 @@ struct ProfileEditor: View {
     private var deleteButton: some View {
         Button("Remove this card") {
             answer = ""
-            gateA = Dice.int(in: 3...9, "gate.a"); gateB = Dice.int(in: 4...9, "gate.b")
+            gateA = Dice.int(in: 3...9, "remove-gate.a"); gateB = Dice.int(in: 4...9, "remove-gate.b")
             confirmDelete = true
         }
         .font(.andika(16, bold: true))

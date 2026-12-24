@@ -182,7 +182,7 @@ fun ProfileEditorScreen(editing: Profile? = null, sheet: Boolean = false, onClos
                     modifier = Modifier.fillMaxWidth()
                         .plainButton {
                             answer = ""
-                            gateA = Dice.int(3..9, "gate.a"); gateB = Dice.int(4..9, "gate.b")
+                            gateA = Dice.int(3..9, "remove-gate.a"); gateB = Dice.int(4..9, "remove-gate.b")
                             confirmDelete = true
                         }
                         .background(Theme.paper, RoundedCornerShape(12.dp))

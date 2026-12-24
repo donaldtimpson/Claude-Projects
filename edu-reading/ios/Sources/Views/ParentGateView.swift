@@ -122,10 +122,10 @@ private struct AdultView: View {
                         }
                         .pickerStyle(.segmented)
                         Text(settings.pictureStyle == .both
-                             ? "Photographs and drawings of the same word, spread apart. Meeting a real dog and a drawn one is how a child learns that both are \"dog\"."
+                             ? "Photographs and drawings of the same word, spread apart.\nA child learns a real dog and a drawn one are both “dog”."
                              : settings.pictureStyle == .photos
                              ? "Photographs only."
-                             : "Drawings only — often easier for a younger child, with less to look past.")
+                             : "Drawings only: less to look past for a younger child.")
                             .font(.andika(12)).foregroundStyle(Theme.inkSoft)
                     }
 
@@ -169,7 +169,7 @@ private struct AdultView: View {
                                          set: { settings.showCardIds = $0; settings.save() })) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Show card numbers").font(.andika(16)).foregroundStyle(Theme.ink)
-                            Text("A small number on each card, so a wrong picture or word is easy to tell us about.")
+                            Text("A small number on each card.\nIf one looks wrong, tell us its number.")
                                 .font(.andika(12)).foregroundStyle(Theme.inkSoft)
                         }
                     }
