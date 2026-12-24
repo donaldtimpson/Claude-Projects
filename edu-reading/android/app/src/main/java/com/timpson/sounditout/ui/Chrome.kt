@@ -88,7 +88,12 @@ fun Modifier.glassCircle(): Modifier = composed {
             val i = f.toInt().coerceAtMost(sky.size - 2).coerceAtLeast(0)
             var ground = if (sky.size == 1) sky[0] else androidx.compose.ui.graphics.lerp(sky[i], sky[i + 1], (f - i).coerceIn(0f, 1f))
             if (accent != null) ground = ground.mixed(accent, 0.14)
-            drawCircle(androidx.compose.ui.graphics.lerp(ground, Color.White, if (dark) 0.58f else 0.3f))
+            // On a dark world the iOS glass is see-through: over the night sky it reads as
+            // a pale lilac, and where it overlaps a card the card's colour shows through.
+            // A faintly lilac white at about 55% over whatever is beneath gives the same colours
+            // (measured side by side on the Space deck), so there it is translucent.
+            if (dark) drawCircle(Color(0xFFF4EEFF).copy(alpha = 0.55f))
+            else drawCircle(androidx.compose.ui.graphics.lerp(ground, Color.White, 0.3f))
             // The rim: a dark hairline, lit along its inner edge.
             drawCircle(
                 Color.Black.copy(alpha = if (dark) 0.12f else 0.2f),
@@ -158,17 +163,26 @@ fun BackChevron(
     }
 }
 
-/** NavInk on iOS: the status-bar ink follows the world (light icons on the night skies). */
+/** NavInk on iOS: the status-bar ink follows the world (light icons on the night skies).
+ *  And, as an iPhone does, a phone on its side hides the status bar: the screen is
+ *  short that way, and the cards and pages get the height back (a swipe from the
+ *  top edge still shows it). Tablets keep it, as an iPad does. */
 @Composable
 fun SystemBarsInk() {
     val view = LocalView.current
     val dark = Skin.live.isDark
+    val config = androidx.compose.ui.platform.LocalConfiguration.current
+    val phoneOnSide = config.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE &&
+        config.smallestScreenWidthDp < 600
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as? Activity)?.window ?: return@SideEffect
             val c = WindowCompat.getInsetsController(window, view)
             c.isAppearanceLightStatusBars = !dark
             c.isAppearanceLightNavigationBars = !dark
+            c.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            if (phoneOnSide) c.hide(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+            else c.show(androidx.core.view.WindowInsetsCompat.Type.statusBars())
         }
     }
 }
