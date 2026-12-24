@@ -307,6 +307,21 @@ object DynType {
     val SUBHEADLINE = listOf(1f to 1f, 1.15f to 17f / 15f, 1.3f to 19f / 15f, 1.5f to 21f / 15f)
     val CAPTION = listOf(1f to 1f, 1.15f to 14f / 12f, 1.3f to 16f / 12f, 1.5f to 18f / 12f)
     val CAPTION2 = listOf(1f to 1f, 1.15f to 13f / 11f, 1.3f to 15f / 11f, 1.5f to 17f / 11f)
+    val TITLE2 = listOf(1f to 1f, 1.15f to 24f / 22f, 1.3f to 26f / 22f, 1.5f to 28f / 22f)
+    val TITLE1 = listOf(1f to 1f, 1.15f to 30f / 28f, 1.3f to 32f / 28f, 1.5f to 34f / 28f)
+    val LARGE_TITLE = listOf(1f to 1f, 1.15f to 36f / 34f, 1.3f to 38f / 34f, 1.5f to 40f / 34f)
+
+    /**
+     * The text style a serif size stands for. iOS sets its bold page titles relative to
+     * .title2 (23), .title (24–28) or .largeTitle (30+), which Dynamic Type grows less than
+     * body; everything else is body-relative.
+     */
+    fun serifSteps(pt: Float, weight: FontWeight): List<Pair<Float, Float>> = when {
+        weight < FontWeight.Bold || pt < 23f -> BODY
+        pt < 24f -> TITLE2
+        pt < 30f -> TITLE1
+        else -> LARGE_TITLE
+    }
 
     /** iOS's growth for a style at the current scale. */
     fun growth(steps: List<Pair<Float, Float>>): Float {
@@ -324,7 +339,7 @@ object DynType {
 /** Reading text and titles — iOS `.serif(_:_:)` (Dynamic Type relative to body). */
 fun serif(size: Number, weight: FontWeight = FontWeight.Normal) =
     iosPointSize(size.toFloat()).let { pt ->
-        val g = DynType.growth(DynType.BODY)
+        val g = DynType.growth(DynType.serifSteps(pt, weight))
         TextStyle(fontFamily = serifFamily(pt), fontSize = DynType.spFor(pt * g), fontWeight = weight, color = Theme.ink, textMotion = TextMotion.Animated, lineHeight = DynType.spFor(pt * g * SERIF_LINE), lineHeightStyle = IosLines)
     }
 
