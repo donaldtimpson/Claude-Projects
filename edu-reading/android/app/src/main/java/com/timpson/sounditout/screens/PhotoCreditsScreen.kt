@@ -49,7 +49,7 @@ fun PhotoCreditsScreen() {
         ) {
             item {
                 Text(
-                    "Every picture in Look and Say was taken by someone who chose to share it. Thank you.",
+                    "Every photo in Look and Say was taken by someone who chose to share it. Thank you.",
                     style = andika(15), color = Theme.inkSoft, modifier = Modifier.padding(bottom = 4.dp),
                 )
             }

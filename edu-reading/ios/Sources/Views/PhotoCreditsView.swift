@@ -8,7 +8,7 @@ struct PhotoCreditsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Every picture in Look and Say was taken by someone who chose to share it. Thank you.")
+                Text("Every photo in Look and Say was taken by someone who chose to share it. Thank you.")
                     .font(.andika(15)).foregroundStyle(Theme.inkSoft)
                     .padding(.bottom, 4)
 

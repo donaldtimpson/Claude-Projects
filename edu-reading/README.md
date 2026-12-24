@@ -393,7 +393,8 @@ the line and 60% of it must be travelled), and keeps each touch a separate line.
 The drawstate also applies to the draw step of a Play session launched with it.
 `-drawtime t` holds every living picture still at moment `t`, so the swimming fish
 or the rain sits in the same place on both phones; `-scenetime t` does the same
-for every place's scene (snow, planets, fish, blossom); `-screen freedraw
+for every place's scene (snow, planets, fish, blossom); `-bursttime g` holds the
+read-it burst (a word read, a Match Up board won) at point `g` (0 to 1) of its run; `-screen freedraw
 -drawstate scribble` starts the blank page with two fixed blue strokes.
 `-soundhold n` stops any sounding-out on its n-th sound, lit. With `-fixeddeal`,
 picks made in a view's init (a new player card's face and colour, the gate's

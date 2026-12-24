@@ -57,6 +57,7 @@ adb shell am start -n com.timpson.sounditout/.MainActivity --es screen home --ei
 | `drawstate part` | `-drawstate part` | only the first part traced, as the example draws it (with `screen drawpic`, or launched from Home into a Play session's draw step) |
 | `drawtime <t>` | `-drawtime t` | every living picture (the fridge's fish, the session's rain) holds still at moment `t`, for photographs |
 | `scenetime <t>` | `-scenetime t` | every place's scene (snow, planets, fish, blossom) holds still at moment `t` on the scene clock, so both phones show it in the same place |
+| `bursttime <g>` | `-bursttime g` | the read-it burst (a word read, a Match Up board won) holds still at point `g` of its run (0 to 1, after easing), so both phones catch the same moment |
 | `drawstate choose` / `drawstate scribble` | `-drawstate choose` / `-drawstate scribble` | `choose` (with `screen drawpic`): every part before the first choose-your-own part already traced, as the example draws it. `scribble` (with `screen freedraw`): the blank page starts with the same two blue strokes on both, so where Finished puts a sticker matches |
 
 With `fixeddeal`, picks made where a view can be built many times (a new player card's face and colour, the parental gate's numbers) use `pickedElement` / `Dice.pickInt`: always the key's first draw, never counted, because SwiftUI runs a view's init far more often than Compose remembers a value.

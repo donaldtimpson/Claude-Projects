@@ -46,6 +46,8 @@ class MainActivity : ComponentActivity() {
         if (debug) com.timpson.sounditout.draw.DrawArtDebug.frozenT = intent.getStringExtra("drawtime")?.toDoubleOrNull()
         // `-scenetime t`: every place's scene holds still at that moment, for photographs.
         if (debug) com.timpson.sounditout.ui.theme.SceneDebug.frozenT = intent.getStringExtra("scenetime")?.toDoubleOrNull()
+        // `-bursttime g`: the read-it burst holds still at that point of its run, for photographs.
+        if (debug) com.timpson.sounditout.ui.CelebrationDebug.frozenG = intent.getStringExtra("bursttime")?.toFloatOrNull()
         if (debug) intent.getIntExtra("soundhold", -1).takeIf { it >= 0 }?.let { com.timpson.sounditout.core.Voice.soundHold = it }
 
         // RootView.onAppear. Also after process death: Android then restores the

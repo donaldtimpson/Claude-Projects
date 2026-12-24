@@ -194,7 +194,18 @@ struct ListeningPill: View {
 /// yes without words, so it never talks over the child or goes stale as praise does.
 struct ReadItCelebration: View {
     let accent: Color
-    @State private var go = false
+    /// How far the burst has gone: 0 at the start, 1 when it has faded away.
+    @State private var g: CGFloat = 0
+
+    /// DEBUG `-bursttime g`: the burst holds still at that point of its run (0–1,
+    /// after easing), so both apps can be photographed at the same moment.
+    static let frozenG: CGFloat? = {
+        #if DEBUG
+        let a = ProcessInfo.processInfo.arguments
+        if let i = a.firstIndex(of: "-bursttime"), i + 1 < a.count, let v = Double(a[i + 1]) { return CGFloat(v) }
+        #endif
+        return nil
+    }()
 
     private var palette: [Color] { [Theme.vowel, Theme.go, Theme.heart, accent] }
 
@@ -204,19 +215,22 @@ struct ReadItCelebration: View {
                 .fill(Theme.heart)
                 .frame(width: 200, height: 200)
                 .blur(radius: 45)
-                .scaleEffect(go ? 1.5 : 0.6)
-                .opacity(go ? 0 : 0.55)
+                .scaleEffect(0.6 + 0.9 * g)
+                .opacity(0.55 * (1 - g))
 
             Circle()
                 .stroke(Theme.heart, lineWidth: 4)
                 .frame(width: 150, height: 150)
-                .scaleEffect(go ? 2.3 : 0.5)
-                .opacity(go ? 0 : 0.85)
+                .scaleEffect(0.5 + 1.8 * g)
+                .opacity(0.85 * (1 - g))
 
             ForEach(0..<16, id: \.self) { i in confetto(i) }
         }
         .allowsHitTesting(false)
-        .onAppear { withAnimation(.easeOut(duration: 0.9)) { go = true } }
+        .onAppear {
+            if let f = Self.frozenG { g = f; return }
+            withAnimation(.easeOut(duration: 0.9)) { g = 1 }
+        }
     }
 
     @ViewBuilder private func confetto(_ i: Int) -> some View {
@@ -231,10 +245,10 @@ struct ReadItCelebration: View {
                 Circle().fill(color).frame(width: sz, height: sz)
             }
         }
-        .offset(x: go ? cos(angle) * dist : 0, y: go ? sin(angle) * dist : 0)
-        .rotationEffect(.degrees(go ? Double(i) * 40 : 0))
-        .scaleEffect(go ? 0.4 : 1)
-        .opacity(go ? 0 : 1)
+        .offset(x: cos(angle) * dist * g, y: sin(angle) * dist * g)
+        .rotationEffect(.degrees(Double(i) * 40 * Double(g)))
+        .scaleEffect(1 - 0.6 * g)
+        .opacity(1 - g)
     }
 }
 
