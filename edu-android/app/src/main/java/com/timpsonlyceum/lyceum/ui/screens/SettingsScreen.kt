@@ -9,12 +9,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBalance
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.PanTool
-import androidx.compose.material.icons.filled.QuestionMark
-import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material3.Icon
 import com.timpsonlyceum.lyceum.ui.components.Text
 import androidx.compose.runtime.*
@@ -98,10 +92,10 @@ fun SettingsScreen(auth: AuthViewModel, onBack: () -> Unit, onSignedOut: () -> U
                         AppearanceSwatch(option)
                         Text(option.label, style = ui(14, FontWeight.Medium))
                         Icon(
-                            if (on) Icons.Filled.CheckCircle else Icons.Outlined.Circle,
+                            if (on) com.timpsonlyceum.lyceum.ui.components.SfGlyphs.checkCircleFill else com.timpsonlyceum.lyceum.ui.components.SfGlyphs.circle,
                             contentDescription = null,
                             tint = if (on) Theme.accent else Theme.inkSoft.copy(alpha = 0.5f),
-                            modifier = Modifier.size(22.dp),
+                            modifier = Modifier.size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.circle, 20f)),
                         )
                     }
                 }
@@ -112,17 +106,17 @@ fun SettingsScreen(auth: AuthViewModel, onBack: () -> Unit, onSignedOut: () -> U
             Codex(dividerInset = 60.dp) {
                 row {
                     Box(Modifier.lyceumRow { uri.openUri(AppConfig.assetUrl("/privacy")) }) {
-                        AccountLinkRow(Icons.Filled.PanTool, "Privacy Policy", external = true)
+                        AccountLinkRow(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.handRaisedFill, "Privacy Policy", external = true)
                     }
                 }
                 row {
                     Box(Modifier.lyceumRow { uri.openUri(AppConfig.assetUrl("/support")) }) {
-                        AccountLinkRow(Icons.Filled.QuestionMark, "Support", external = true)
+                        AccountLinkRow(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.questionmark, "Support", external = true)
                     }
                 }
                 row {
                     Box(Modifier.lyceumRow { uri.openUri(AppConfig.assetUrl("/")) }) {
-                        AccountLinkRow(Icons.Filled.AccountBalance, "The Timpson Lyceum website", external = true)
+                        AccountLinkRow(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.buildingColumnsFill, "The Timpson Lyceum website", external = true)
                     }
                 }
             }

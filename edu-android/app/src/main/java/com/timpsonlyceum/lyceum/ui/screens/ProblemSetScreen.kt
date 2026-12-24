@@ -7,10 +7,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.AttachFile
-import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import com.timpsonlyceum.lyceum.ui.components.Text
@@ -58,7 +54,6 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 /**
  * A problem set — iOS `ProblemSetView`: problems with their worked solutions
@@ -118,7 +113,7 @@ fun ProblemSetScreen(
         actions = if (d != null) listOf(
             // While the PDF is made the button spins and does nothing, as iOS's disabled ProgressView.
             if (generatingPDF) ChromeAction(spinnerGlyph(), "Preparing PDF") {}
-            else ChromeAction(Icons.Outlined.IosShare, "Share problem set as PDF") {
+            else ChromeAction(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.squareAndArrowUp, "Share problem set as PDF") {
                 run {
                     generatingPDF = true
                     NotesPrint.export(context, printableMarkdown(d), d.title) { generatingPDF = false }
@@ -199,7 +194,7 @@ fun ProblemSetScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
-                                Icon(Icons.Filled.AttachFile, contentDescription = null, tint = Theme.link, modifier = Modifier.size(18.dp))
+                                com.timpsonlyceum.lyceum.ui.components.SfIcon(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.paperclip, 15f, Theme.link)
                                 Text("Open attachment", style = ui(15, FontWeight.SemiBold).copy(color = Theme.link))
                             }
                         }
@@ -212,7 +207,7 @@ fun ProblemSetScreen(
                     val parts = d.content.parts
                     if (d.content.isPaired && parts != null) {
                         if (d.solutionsAvailable && parts.any { it.solution != null }) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(
                                     if (revealAll) "▾ Hide all solutions" else "▸ Reveal all solutions",
                                     style = ui(15, FontWeight.SemiBold).copy(color = Theme.link),
@@ -326,12 +321,13 @@ private fun HomeworkBanner(homework: ProblemSetHomework, onClick: () -> Unit) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Eyebrow("Homework", color = Theme.accentText)
             var sub = "Assigned in ${homework.sectionName}"
-            homework.dueAt?.let { sub += " · due ${formatDueDate(it)}" }
+            // A no-break space keeps "· due" together, so a wrap always falls before the dot (as on iOS).
+            homework.dueAt?.let { sub += " ·\u00A0due ${formatDueDate(it)}" }
             Text(sub, style = ui(14).copy(color = Theme.inkSoft))
             Text(statusText, style = ui(14, FontWeight.SemiBold).copy(color = statusColor))
         }
         Text(if (homework.submission == null) "Turn it in" else "View", style = ui(15, FontWeight.SemiBold).copy(color = Theme.link))
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Theme.link, modifier = Modifier.size(18.dp))
+        com.timpsonlyceum.lyceum.ui.components.SfIcon(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 13f, Theme.link, Modifier.size(18.dp).wrapContentSize())
     }
 }
 
@@ -347,8 +343,8 @@ private fun homeworkStatus(hw: ProblemSetHomework): Pair<String, Color> {
     return "Not submitted yet" to Theme.inkSoft
 }
 
-/** "Dec 12, 2026, 3:00 PM" — iOS `formatDate(_, time: true)`. */
+/** "Dec 12, 2026 at 3:00 PM" — iOS `formatDate(_, time: true)` (abbreviated date, short time). */
 private fun formatDueDate(iso: String): String = runCatching {
-    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+    DateTimeFormatter.ofPattern("MMM d, yyyy 'at' h:mm a", java.util.Locale.US)
         .format(Instant.parse(iso).atZone(ZoneId.systemDefault()))
 }.getOrDefault("")

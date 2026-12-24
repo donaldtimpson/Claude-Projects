@@ -15,9 +15,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Cancel
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Icon
 import com.timpsonlyceum.lyceum.ui.components.Text
 import androidx.compose.runtime.*
@@ -245,8 +242,8 @@ fun OptionButtons(
                     bold = revealed && i == correctIndex,
                     enabled = !revealed,
                     trailing = when {
-                        revealed && i == correctIndex -> Triple(Icons.Filled.CheckCircle, Theme.successLine, "Correct answer")
-                        revealed && i == selected -> Triple(Icons.Filled.Cancel, Theme.dangerLine, "Your answer")
+                        revealed && i == correctIndex -> Triple(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.checkCircleFill, Theme.successLine, "Correct answer")
+                        revealed && i == selected -> Triple(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.xmarkCircleFill, Theme.dangerLine, "Your answer")
                         else -> null
                     },
                 ) { tap(i) }
@@ -289,7 +286,8 @@ private fun OptionRow(
             modifier = Modifier.weight(1f),
         )
         trailing?.let { (icon, tint, label) ->
-            Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(22.dp))
+            // iOS: the symbol at the 17 pt body size.
+            Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(SfGlyphs.sized(icon, 17f)))
         }
     }
 }

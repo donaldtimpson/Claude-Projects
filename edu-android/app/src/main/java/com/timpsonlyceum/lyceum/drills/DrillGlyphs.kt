@@ -1,8 +1,7 @@
 package com.timpsonlyceum.lyceum.drills
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PanToolAlt
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -12,24 +11,61 @@ import androidx.compose.ui.graphics.vector.group
 import androidx.compose.ui.unit.dp
 
 /**
- * Drawn stand-ins for the SF Symbols that Material has no counterpart for, so a
- * drill's medallion shows the same mark as on iOS (a Material flask is not an
- * atom). Stroked line art on a 24-unit grid, tinted by the medallion like any icon.
+ * Drawn equivalents of the SF Symbols iOS strikes on its drill medallions and category rows
+ * ([DrillSymbols], [DrillCategories]), so each medallion shows the same mark at the same size and weight
+ * as on iOS. Hand-drawn line art on iOS's grid: 24 units span the medallion's glyph box (44 dp × 0.46),
+ * which is what a 17.6 pt semibold symbol fills on iOS.
+ *
+ * A few symbols are wider or taller than that box on iOS too (scissors, f(x), the unit circle's line…).
+ * Those carry a `pad`: the viewport grows by `pad` units on every side and the drawing keeps its 24-unit
+ * scale, and `Medallion` sizes the icon by its viewport, so the glyph overhangs its box exactly as on iOS.
  */
 internal object DrillGlyphs {
-    private fun glyph(name: String, width: Float = 2f, vararg strokes: String, fills: List<String> = emptyList()): ImageVector =
-        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
-            strokes.forEach {
-                addPath(
-                    pathData = PathParser().parsePathString(it).toNodes(),
-                    stroke = SolidColor(Color.Black), strokeLineWidth = width,
-                    strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round,
-                )
-            }
-            fills.forEach { addPath(pathData = PathParser().parsePathString(it).toNodes(), fill = SolidColor(Color.Black)) }
-        }.build()
+    private class Pen {
+        class Op(val path: String, val width: Float, val butt: Boolean, val evenOdd: Boolean, val rotate: Float)
 
-    /** [glyph] drawn [scale]× about the centre: line art on a smaller grid, filling the box as SF Symbols do. */
+        val ops = mutableListOf<Op>()
+
+        /** A stroke [width] units wide, round caps and joins (or [butt] caps). */
+        fun s(width: Float, path: String, butt: Boolean = false, rotate: Float = 0f) {
+            ops += Op(path, width, butt, false, rotate)
+        }
+
+        /** A fill; [evenOdd] cuts the inner subpaths out. */
+        fun f(path: String, evenOdd: Boolean = false, rotate: Float = 0f) {
+            ops += Op(path, 0f, false, evenOdd, rotate)
+        }
+    }
+
+    private fun draw(name: String, scale: Float = 1f, pad: Float = 0f, body: Pen.() -> Unit): ImageVector {
+        val pen = Pen().apply(body)
+        val side = 24f + 2 * pad
+        return ImageVector.Builder(name, side.dp, side.dp, side, side).apply {
+            group(translationX = pad, translationY = pad) {
+                group(scaleX = scale, scaleY = scale, pivotX = 12f, pivotY = 12f) {
+                    pen.ops.forEach { op ->
+                        group(rotate = op.rotate, pivotX = 12f, pivotY = 12f) {
+                            val nodes = PathParser().parsePathString(op.path).toNodes()
+                            if (op.width > 0f) {
+                                addPath(
+                                    pathData = nodes, stroke = SolidColor(Color.Black), strokeLineWidth = op.width,
+                                    strokeLineCap = if (op.butt) StrokeCap.Butt else StrokeCap.Round,
+                                    strokeLineJoin = StrokeJoin.Round,
+                                )
+                            } else {
+                                addPath(
+                                    pathData = nodes, fill = SolidColor(Color.Black),
+                                    pathFillType = if (op.evenOdd) PathFillType.EvenOdd else PathFillType.NonZero,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }.build()
+    }
+
+    /** Line art on a smaller grid drawn [scale]× about the centre (the course-page row glyphs). */
     private fun scaledGlyph(name: String, width: Float, scale: Float, vararg strokes: String, fills: List<String> = emptyList()): ImageVector =
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
             group(scaleX = scale, scaleY = scale, pivotX = 12f, pivotY = 12f) {
@@ -44,61 +80,529 @@ internal object DrillGlyphs {
             }
         }.build()
 
-    private fun dot(cx: Float, cy: Float, r: Float) =
-        "M${cx - r},$cy a$r,$r 0 1,0 ${2 * r},0 a$r,$r 0 1,0 ${-2 * r},0 Z"
-
-    /** plus.forwardslash.minus / plus.slash.minus */
-    val plusSlashMinus by lazy {
-        glyph("plusSlashMinus", 2f, "M7,2.5 V11.5 M2.5,7 H11.5", "M17,3.5 L7,20.5", "M12.5,17 H21.5")
+    /** percent */
+    val percent by lazy {
+        draw("percent") {
+            s(2.25f, "M2.9,7.25 A2.8,3.75 0 1,0 8.5,7.25 A2.8,3.75 0 1,0 2.9,7.25 Z")
+            s(2.25f, "M15.5,16.75 A2.8,3.75 0 1,0 21.1,16.75 A2.8,3.75 0 1,0 15.5,16.75 Z")
+            s(2.25f, "M17.9,4.1 L6.1,21.4")
+        }
     }
 
-    /** parentheses */
-    val parentheses by lazy { glyph("parentheses", 2f, "M9,3 C5,7.5 5,16.5 9,21", "M15,3 C19,7.5 19,16.5 15,21") }
+    /** ellipsis — 1, 2, 3, … */
+    val ellipsis by lazy {
+        draw("ellipsis") {
+            f("M2.65,12 A2.15,2.15 0 1,0 6.95,12 A2.15,2.15 0 1,0 2.65,12 Z")
+            f("M10.3,12 A2.15,2.15 0 1,0 14.6,12 A2.15,2.15 0 1,0 10.3,12 Z")
+            f("M17.95,12 A2.15,2.15 0 1,0 22.25,12 A2.15,2.15 0 1,0 17.95,12 Z")
+        }
+    }
 
-    /** x.squareroot */
-    val squareRoot by lazy { glyph("squareRoot", 1.9f, "M2,13.5 L4.8,12.5 L8.2,20.5 L12,3.5 H22", "M14.2,9.5 L20,16.5 M20,9.5 L14.2,16.5") }
+    /** chart.bar.xaxis — a Riemann sum */
+    val barAxis by lazy {
+        draw("barAxis") {
+            s(2.2f, "M1.3,20.5 H22.7")
+            f("M2.3,7 H4.9 A0.9,0.9 0 0,1 5.8,7.9 V16.8 A0.9,0.9 0 0,1 4.9,17.7 H2.3 A0.9,0.9 0 0,1 1.4,16.8 V7.9 A0.9,0.9 0 0,1 2.3,7 Z")
+            f("M7.9,2.4 H10.5 A0.9,0.9 0 0,1 11.4,3.3 V16.8 A0.9,0.9 0 0,1 10.5,17.7 H7.9 A0.9,0.9 0 0,1 7,16.8 V3.3 A0.9,0.9 0 0,1 7.9,2.4 Z")
+            f("M13.5,4.8 H16.1 A0.9,0.9 0 0,1 17,5.7 V16.8 A0.9,0.9 0 0,1 16.1,17.7 H13.5 A0.9,0.9 0 0,1 12.6,16.8 V5.7 A0.9,0.9 0 0,1 13.5,4.8 Z")
+            f("M19.1,9.1 H21.7 A0.9,0.9 0 0,1 22.6,10 V16.8 A0.9,0.9 0 0,1 21.7,17.7 H19.1 A0.9,0.9 0 0,1 18.2,16.8 V10 A0.9,0.9 0 0,1 19.1,9.1 Z")
+        }
+    }
 
-    /** divide */
-    val divide by lazy { glyph("divide", 2.2f, "M4,12 H20", fills = listOf(dot(12f, 5.8f, 1.9f), dot(12f, 18.2f, 1.9f))) }
+    /** arrow.up.right */
+    val arrowUpRight by lazy {
+        draw("arrowUpRight") {
+            s(2.4f, "M8.6,5.4 H19.1 V16.9")
+            s(2.4f, "M19.1,5.4 L5.9,18.6")
+        }
+    }
 
-    /** atom — indivisible */
-    val atom by lazy {
-        ImageVector.Builder("atom", 24.dp, 24.dp, 24f, 24f).apply {
-            val orbit = PathParser().parsePathString("M1.5,12 A10.5,4.2 0 1,0 22.5,12 A10.5,4.2 0 1,0 1.5,12 Z").toNodes()
-            listOf(0f, 60f, 120f).forEach { deg ->
-                group(rotate = deg, pivotX = 12f, pivotY = 12f) {
-                    addPath(pathData = orbit, stroke = SolidColor(Color.Black), strokeLineWidth = 1.5f)
-                }
-            }
-            addPath(pathData = PathParser().parsePathString(dot(12f, 12f, 2.1f)).toNodes(), fill = SolidColor(Color.Black))
-        }.build()
+    /** square.grid.2x2 — a 2×2 determinant */
+    val grid2 by lazy {
+        draw("grid2") {
+            s(1.85f, "M4.53,3.38 H9.12 A1.15,1.15 0 0,1 10.27,4.53 V9.12 A1.15,1.15 0 0,1 9.12,10.27 H4.53 A1.15,1.15 0 0,1 3.38,9.12 V4.53 A1.15,1.15 0 0,1 4.53,3.38 Z")
+            s(1.85f, "M14.88,3.38 H19.47 A1.15,1.15 0 0,1 20.62,4.53 V9.12 A1.15,1.15 0 0,1 19.47,10.27 H14.88 A1.15,1.15 0 0,1 13.73,9.12 V4.53 A1.15,1.15 0 0,1 14.88,3.38 Z")
+            s(1.85f, "M4.53,13.73 H9.12 A1.15,1.15 0 0,1 10.27,14.88 V19.47 A1.15,1.15 0 0,1 9.12,20.62 H4.53 A1.15,1.15 0 0,1 3.38,19.47 V14.88 A1.15,1.15 0 0,1 4.53,13.73 Z")
+            s(1.85f, "M14.88,13.73 H19.47 A1.15,1.15 0 0,1 20.62,14.88 V19.47 A1.15,1.15 0 0,1 19.47,20.62 H14.88 A1.15,1.15 0 0,1 13.73,19.47 V14.88 A1.15,1.15 0 0,1 14.88,13.73 Z")
+        }
+    }
+
+    /** multiply */
+    val multiply by lazy {
+        draw("multiply") {
+            s(2.5f, "M6.1,6.5 L18.2,18.5 M18.2,6.5 L6.1,18.5")
+        }
+    }
+
+    /** smallcircle.filled.circle */
+    val dotInCircle by lazy {
+        draw("dotInCircle") {
+            s(2.3f, "M2.55,12 A9.45,9.45 0 1,0 21.45,12 A9.45,9.45 0 1,0 2.55,12 Z")
+            f("M8.8,12 A3.2,3.2 0 1,0 15.2,12 A3.2,3.2 0 1,0 8.8,12 Z")
+        }
+    }
+
+    /** square.grid.3x3 — Linear Algebra */
+    val grid3 by lazy {
+        draw("grid3") {
+            s(1.75f, "M4.02,2.72 H5.88 A1.25,1.25 0 0,1 7.13,3.97 V5.83 A1.25,1.25 0 0,1 5.88,7.08 H4.02 A1.25,1.25 0 0,1 2.77,5.83 V3.97 A1.25,1.25 0 0,1 4.02,2.72 Z")
+            s(1.75f, "M11.62,2.72 H13.48 A1.25,1.25 0 0,1 14.73,3.97 V5.83 A1.25,1.25 0 0,1 13.48,7.08 H11.62 A1.25,1.25 0 0,1 10.37,5.83 V3.97 A1.25,1.25 0 0,1 11.62,2.72 Z")
+            s(1.75f, "M19.12,2.72 H20.98 A1.25,1.25 0 0,1 22.23,3.97 V5.83 A1.25,1.25 0 0,1 20.98,7.08 H19.12 A1.25,1.25 0 0,1 17.87,5.83 V3.97 A1.25,1.25 0 0,1 19.12,2.72 Z")
+            s(1.75f, "M4.02,10.07 H5.88 A1.25,1.25 0 0,1 7.13,11.32 V13.18 A1.25,1.25 0 0,1 5.88,14.43 H4.02 A1.25,1.25 0 0,1 2.77,13.18 V11.32 A1.25,1.25 0 0,1 4.02,10.07 Z")
+            s(1.75f, "M11.62,10.07 H13.48 A1.25,1.25 0 0,1 14.73,11.32 V13.18 A1.25,1.25 0 0,1 13.48,14.43 H11.62 A1.25,1.25 0 0,1 10.37,13.18 V11.32 A1.25,1.25 0 0,1 11.62,10.07 Z")
+            s(1.75f, "M19.12,10.07 H20.98 A1.25,1.25 0 0,1 22.23,11.32 V13.18 A1.25,1.25 0 0,1 20.98,14.43 H19.12 A1.25,1.25 0 0,1 17.87,13.18 V11.32 A1.25,1.25 0 0,1 19.12,10.07 Z")
+            s(1.75f, "M4.02,17.37 H5.88 A1.25,1.25 0 0,1 7.13,18.62 V20.48 A1.25,1.25 0 0,1 5.88,21.73 H4.02 A1.25,1.25 0 0,1 2.77,20.48 V18.62 A1.25,1.25 0 0,1 4.02,17.37 Z")
+            s(1.75f, "M11.62,17.37 H13.48 A1.25,1.25 0 0,1 14.73,18.62 V20.48 A1.25,1.25 0 0,1 13.48,21.73 H11.62 A1.25,1.25 0 0,1 10.37,20.48 V18.62 A1.25,1.25 0 0,1 11.62,17.37 Z")
+            s(1.75f, "M19.12,17.37 H20.98 A1.25,1.25 0 0,1 22.23,18.62 V20.48 A1.25,1.25 0 0,1 20.98,21.73 H19.12 A1.25,1.25 0 0,1 17.87,20.48 V18.62 A1.25,1.25 0 0,1 19.12,17.37 Z")
+        }
+    }
+
+    /** globe.europe.africa.fill — Geography */
+    val globeEuropeAfrica by lazy {
+        draw("globeEuropeAfrica") {
+            f("M1.4,12 A10.6,10.6 0 1,0 22.6,12 A10.6,10.6 0 1,0 1.4,12 Z M7.83,4.25 A8.8,8.8 0 1,0 20.57,13.75 C20.42,13.54 19.89,13.04 19.62,12.5 C19.36,11.96 19.15,10.88 19,10.5 C18.85,10.12 18.8,10.23 18.7,10.25 C18.6,10.27 18.53,10.58 18.38,10.62 C18.22,10.67 18.02,10.67 17.75,10.5 C17.48,10.33 17.04,9.83 16.75,9.62 C16.46,9.42 16.21,9.25 16,9.25 C15.79,9.25 15.56,9.48 15.5,9.62 C15.44,9.77 15.42,9.92 15.62,10.12 C15.83,10.33 16.44,10.62 16.75,10.88 C17.06,11.12 17.4,11.35 17.5,11.62 C17.6,11.9 17.54,12.15 17.38,12.5 C17.21,12.85 16.65,13.33 16.5,13.75 C16.35,14.17 16.56,14.65 16.5,15 C16.44,15.35 16.38,15.42 16.12,15.88 C15.88,16.33 15.4,17.21 15,17.75 C14.6,18.29 14.23,18.83 13.75,19.12 C13.27,19.42 12.58,19.5 12.12,19.5 C11.67,19.5 11.27,19.42 11,19.12 C10.73,18.83 10.61,18.19 10.5,17.75 C10.39,17.31 10.35,16.9 10.32,16.5 C10.3,16.1 10.45,15.75 10.38,15.38 C10.3,15 10.1,14.5 9.88,14.25 C9.65,14 9.27,13.95 9,13.88 C8.73,13.8 8.6,13.89 8.25,13.82 C7.9,13.76 7.23,13.72 6.88,13.5 C6.52,13.28 6.28,12.88 6.12,12.5 C5.97,12.12 5.91,11.73 5.95,11.25 C5.99,10.77 6.12,10.08 6.38,9.62 C6.63,9.17 7.1,8.78 7.5,8.5 C7.9,8.22 8.33,8.07 8.75,7.95 C9.17,7.83 9.58,7.79 10,7.8 C10.42,7.81 10.85,7.92 11.25,8 C11.65,8.07 12.11,8.24 12.38,8.25 C12.64,8.26 12.74,8.18 12.82,8.05 C12.91,7.92 12.95,7.67 12.88,7.45 C12.8,7.23 12.54,6.91 12.38,6.75 C12.21,6.59 12.02,6.5 11.88,6.5 C11.73,6.5 11.57,6.66 11.5,6.75 C11.43,6.84 11.53,6.99 11.45,7.05 C11.37,7.11 11.2,7.15 11,7.12 C10.8,7.1 10.46,6.97 10.25,6.88 C10.04,6.78 9.92,6.59 9.75,6.55 C9.58,6.51 9.44,6.49 9.25,6.62 C9.06,6.76 8.83,7.21 8.62,7.38 C8.42,7.54 8.21,7.57 8,7.62 C7.79,7.68 7.56,7.72 7.38,7.7 C7.19,7.68 6.98,7.64 6.88,7.5 C6.77,7.36 6.71,7.09 6.75,6.88 C6.79,6.66 6.98,6.43 7.12,6.2 C7.27,5.97 7.51,5.83 7.62,5.5 C7.74,5.17 7.79,4.46 7.83,4.25 Z M13.7,5.8 C13.69,5.62 13.75,5.28 13.95,5.12 C14.15,4.97 14.55,4.88 14.88,4.88 C15.2,4.87 15.65,4.94 15.88,5.08 C16.1,5.21 16.2,5.5 16.2,5.7 C16.2,5.9 16,6.16 15.88,6.25 C15.75,6.34 15.6,6.25 15.45,6.22 C15.3,6.2 15.11,6.08 14.95,6.08 C14.79,6.07 14.66,6.15 14.5,6.17 C14.34,6.2 14.13,6.26 14,6.2 C13.87,6.14 13.71,5.98 13.7,5.8 Z", evenOdd = true)
+        }
+    }
+
+    /** globe.americas.fill — Name the Country */
+    val globeAmericas by lazy {
+        draw("globeAmericas") {
+            f("M1.4,12 A10.6,10.6 0 1,0 22.6,12 A10.6,10.6 0 1,0 1.4,12 Z M4.88,6.75 A8.8,8.8 0 1,0 16.93,4.75 C16.83,4.85 16.61,5.17 16.38,5.38 C16.14,5.58 15.85,5.77 15.5,6 C15.15,6.23 14.62,6.52 14.25,6.75 C13.88,6.98 13.4,7.15 13.3,7.38 C13.2,7.6 13.57,7.83 13.62,8.12 C13.68,8.42 13.73,8.89 13.62,9.12 C13.52,9.36 13.25,9.5 13,9.55 C12.75,9.6 12.42,9.54 12.12,9.45 C11.83,9.36 11.5,9.1 11.25,9 C11,8.9 10.8,8.8 10.62,8.82 C10.45,8.85 10.24,8.99 10.18,9.12 C10.11,9.26 10.13,9.42 10.25,9.62 C10.37,9.83 10.59,10.16 10.88,10.38 C11.16,10.59 11.64,10.88 11.95,10.93 C12.26,10.97 12.43,10.75 12.75,10.62 C13.07,10.5 13.54,10.24 13.88,10.2 C14.21,10.16 14.4,10.2 14.75,10.38 C15.1,10.55 15.62,10.9 16,11.25 C16.38,11.6 16.81,12.12 17,12.5 C17.19,12.88 17.21,13.08 17.12,13.5 C17.04,13.92 16.79,14.46 16.5,15 C16.21,15.54 15.79,16.19 15.38,16.75 C14.96,17.31 14.4,17.96 14,18.38 C13.6,18.79 13.27,19.07 13,19.25 C12.73,19.43 12.6,19.45 12.38,19.45 C12.15,19.45 11.85,19.37 11.62,19.25 C11.4,19.13 11.15,18.96 11.05,18.75 C10.95,18.54 10.97,18.27 11,18 C11.03,17.73 11.19,17.4 11.25,17.12 C11.31,16.85 11.42,16.56 11.38,16.38 C11.33,16.19 11.23,16.19 11,16 C10.77,15.81 10.31,15.48 10,15.25 C9.69,15.02 9.35,14.88 9.12,14.62 C8.9,14.38 8.7,14.02 8.62,13.75 C8.55,13.48 8.61,13.23 8.68,13 C8.74,12.77 8.93,12.56 9,12.38 C9.07,12.19 9.14,12.02 9.07,11.88 C9.01,11.73 8.87,11.72 8.62,11.5 C8.38,11.28 7.98,10.89 7.62,10.57 C7.27,10.26 6.85,9.95 6.5,9.62 C6.15,9.3 5.76,8.96 5.5,8.62 C5.24,8.29 5.05,7.94 4.95,7.62 C4.85,7.31 4.89,6.9 4.88,6.75 Z", evenOdd = true)
+        }
+    }
+
+    /** map — Name the State */
+    val map by lazy {
+        draw("map") {
+            s(2.0f, "M8.6,2.7 L15.15,6.4 L20.3,3.45 Q21.4,2.85 21.4,4.1 V17.3 Q21.4,18.1 20.7,18.5 L15.15,21.5 L8.6,17.9 L3.45,20.85 Q2.3,21.45 2.3,20.2 V6.9 Q2.3,6.1 3.0,5.7 Z")
+            s(2.0f, "M8.6,2.7 V17.9")
+            s(2.0f, "M15.15,6.4 V21.5")
+        }
+    }
+
+    /** mappin.and.ellipse — Where's the State? */
+    val mappinEllipse by lazy {
+        draw("mappinEllipse") {
+            s(2.3f, "M9.05,16.15 A9.6,3.75 0 1,0 14.95,16.15", butt = true)
+            f("M7.85,5.5 A4.15,4.15 0 1,0 16.15,5.5 A4.15,4.15 0 1,0 7.85,5.5 Z M9.4,4.3 A1.4,1.4 0 1,1 12.2,4.3 A1.4,1.4 0 1,1 9.4,4.3 Z", evenOdd = true)
+            f("M10.85,8 L13.15,8 L12.55,19.6 Q12,20.6 11.45,19.6 Z")
+        }
+    }
+
+    /** building.columns — Capitals: Countries */
+    val columns by lazy {
+        draw("columns") {
+            s(1.85f, "M2.1,7.1 L12,1.6 L21.9,7.1 Z")
+            s(1.9f, "M1.05,22.45 H22.9")
+            f("M3.36,10 H5 V19.4 H3.36 Z")
+            f("M8.61,10 H10.25 V19.4 H8.61 Z")
+            f("M13.86,10 H15.5 V19.4 H13.86 Z")
+            f("M19.11,10 H20.75 V19.4 H19.11 Z")
+            f("M2.7,8.85 H5.66 A0.6,0.6 0 0,1 6.26,9.45 V9.75 A0.6,0.6 0 0,1 5.66,10.35 H2.7 A0.6,0.6 0 0,1 2.1,9.75 V9.45 A0.6,0.6 0 0,1 2.7,8.85 Z")
+            f("M7.95,8.85 H10.91 A0.6,0.6 0 0,1 11.51,9.45 V9.75 A0.6,0.6 0 0,1 10.91,10.35 H7.95 A0.6,0.6 0 0,1 7.35,9.75 V9.45 A0.6,0.6 0 0,1 7.95,8.85 Z")
+            f("M13.2,8.85 H16.16 A0.6,0.6 0 0,1 16.76,9.45 V9.75 A0.6,0.6 0 0,1 16.16,10.35 H13.2 A0.6,0.6 0 0,1 12.6,9.75 V9.45 A0.6,0.6 0 0,1 13.2,8.85 Z")
+            f("M18.45,8.85 H21.41 A0.6,0.6 0 0,1 22.01,9.45 V9.75 A0.6,0.6 0 0,1 21.41,10.35 H18.45 A0.6,0.6 0 0,1 17.85,9.75 V9.45 A0.6,0.6 0 0,1 18.45,8.85 Z")
+            f("M2.7,19.1 H5.66 A0.6,0.6 0 0,1 6.26,19.7 V20 A0.6,0.6 0 0,1 5.66,20.6 H2.7 A0.6,0.6 0 0,1 2.1,20 V19.7 A0.6,0.6 0 0,1 2.7,19.1 Z")
+            f("M7.95,19.1 H10.91 A0.6,0.6 0 0,1 11.51,19.7 V20 A0.6,0.6 0 0,1 10.91,20.6 H7.95 A0.6,0.6 0 0,1 7.35,20 V19.7 A0.6,0.6 0 0,1 7.95,19.1 Z")
+            f("M13.2,19.1 H16.16 A0.6,0.6 0 0,1 16.76,19.7 V20 A0.6,0.6 0 0,1 16.16,20.6 H13.2 A0.6,0.6 0 0,1 12.6,20 V19.7 A0.6,0.6 0 0,1 13.2,19.1 Z")
+            f("M18.45,19.1 H21.41 A0.6,0.6 0 0,1 22.01,19.7 V20 A0.6,0.6 0 0,1 21.41,20.6 H18.45 A0.6,0.6 0 0,1 17.85,20 V19.7 A0.6,0.6 0 0,1 18.45,19.1 Z")
+        }
+    }
+
+    /** star.circle — the capital star on a map */
+    val starCircle by lazy {
+        draw("starCircle") {
+            s(2.35f, "M2.57,11.95 A9.43,9.43 0 1,0 21.43,11.95 A9.43,9.43 0 1,0 2.57,11.95 Z")
+            s(1.2f, "M12,6.8 L13.47,10.33 L17.28,10.63 L14.38,13.12 L15.26,16.84 L12,14.85 L8.74,16.84 L9.62,13.12 L6.72,10.63 L10.53,10.33 Z")
+            f("M12,6.8 L13.47,10.33 L17.28,10.63 L14.38,13.12 L15.26,16.84 L12,14.85 L8.74,16.84 L9.62,13.12 L6.72,10.63 L10.53,10.33 Z")
+        }
+    }
+
+    /** signpost.right — there */
+    val signpost by lazy {
+        draw("signpost") {
+            s(2.2f, "M4.4,5.25 H17.6 L21.6,9.33 L17.6,13.4 H4.4 Q2.75,13.4 2.75,11.75 V6.9 Q2.75,5.25 4.4,5.25 Z")
+            s(2.1f, "M11.2,2.05 V5.25")
+            s(2.1f, "M11.2,13.4 V21.9")
+            s(2.15f, "M7.2,21.92 H15.2")
+        }
+    }
+
+    /** wand.and.stars — affect / effect */
+    val wandStars by lazy {
+        draw("wandStars") {
+            s(2.7f, "M6.4,7.25 L8.4,9.25")
+            s(2.7f, "M7.4,8.25 L9.55,10.4", butt = true)
+            s(0.9f, "M9.61,11.74 L19.61,21.74 A0.9,0.9 0 0,0 20.89,20.46 L10.89,10.46 Z")
+            s(0.6f, "M16.2,1.75 C16.2,4.14 17.66,5.6 20.05,5.6 C17.66,5.6 16.2,7.06 16.2,9.45 C16.2,7.06 14.74,5.6 12.35,5.6 C14.74,5.6 16.2,4.14 16.2,1.75 Z")
+            s(0.6f, "M4.05,12.45 C4.05,14.12 5.08,15.15 6.75,15.15 C5.08,15.15 4.05,16.18 4.05,17.85 C4.05,16.18 3.02,15.15 1.35,15.15 C3.02,15.15 4.05,14.12 4.05,12.45 Z")
+            s(0.6f, "M7.5,17.6 C7.5,18.62 8.13,19.25 9.15,19.25 C8.13,19.25 7.5,19.88 7.5,20.9 C7.5,19.88 6.87,19.25 5.85,19.25 C6.87,19.25 7.5,18.62 7.5,17.6 Z")
+            f("M16.2,1.75 C16.2,4.14 17.66,5.6 20.05,5.6 C17.66,5.6 16.2,7.06 16.2,9.45 C16.2,7.06 14.74,5.6 12.35,5.6 C14.74,5.6 16.2,4.14 16.2,1.75 Z")
+            f("M4.05,12.45 C4.05,14.12 5.08,15.15 6.75,15.15 C5.08,15.15 4.05,16.18 4.05,17.85 C4.05,16.18 3.02,15.15 1.35,15.15 C3.02,15.15 4.05,14.12 4.05,12.45 Z")
+            f("M7.5,17.6 C7.5,18.62 8.13,19.25 9.15,19.25 C8.13,19.25 7.5,19.88 7.5,20.9 C7.5,19.88 6.87,19.25 5.85,19.25 C6.87,19.25 7.5,18.62 7.5,17.6 Z")
+        }
+    }
+
+    /** person.fill.questionmark — who / whom */
+    val personQuestion by lazy {
+        draw("personQuestion") {
+            s(2.2f, "M17.25,4.85 C17.75,3.85 18.65,3.45 19.75,3.45 C21.2,3.45 22.15,4.35 22.15,5.55 C22.15,7.35 19.3,7.4 19.3,8.55")
+            f("M5.26,7.6 A4.12,4.47 0 1,0 13.5,7.6 A4.12,4.47 0 1,0 5.26,7.6 Z")
+            f("M2.4,21.6 H16.4 Q18.0,21.6 18.0,20.1 C17.2,16.6 13.8,13.9 9.38,13.9 C4.9,13.9 1.6,16.6 0.8,20.1 Q0.8,21.6 2.4,21.6 Z")
+            f("M18.15,11.65 A1.3,1.17 0 1,0 20.75,11.65 A1.3,1.17 0 1,0 18.15,11.65 Z")
+        }
+    }
+
+    /** number — countable */
+    val number by lazy {
+        draw("number") {
+            s(2.3f, "M10.05,3.25 L6.95,20.75")
+            s(2.3f, "M16.65,3.25 L13.55,20.75")
+            s(2.35f, "M5.25,8.33 H19.95")
+            s(2.35f, "M3.95,15.2 H18.65")
+        }
+    }
+
+    /** speaker.wave.2 — the sound, not the letter */
+    val speakerWave by lazy {
+        draw("speakerWave") {
+            s(2.0f, "M2.6,8.6 H5.65 L10.6,4.15 Q11.6,3.4 11.6,4.8 V19.2 Q11.6,20.6 10.6,19.85 L5.65,15.43 H2.6 Q1.05,15.43 1.05,13.9 V10.15 Q1.05,8.6 2.6,8.6 Z")
+            s(2.2f, "M16.85,8.15 Q19.15,12 16.85,15.85")
+            s(2.2f, "M21.05,5.3 Q25.0,12 21.05,18.75")
+        }
+    }
+
+    /** person.crop.circle — me / I */
+    val personCircle by lazy {
+        draw("personCircle") {
+            s(2.3f, "M2.55,12 A9.45,9.45 0 1,0 21.45,12 A9.45,9.45 0 1,0 2.55,12 Z")
+            f("M8.4,10.07 A3.55,3.82 0 1,0 15.5,10.07 A3.55,3.82 0 1,0 8.4,10.07 Z")
+            f("M6.0,17.65 C7.4,16.4 9.5,15.6 12,15.6 C14.5,15.6 16.6,16.4 18.0,17.65 L19.2,18.6 L12,21.5 L4.8,18.6 Z")
+        }
+    }
+
+    /** shuffle — mixed */
+    val shuffle by lazy {
+        draw("shuffle") {
+            s(2.2f, "M0.85,6.45 H3.4 C4.9,6.45 5.8,7.0 6.7,8.1 L12.8,15.6 C13.7,16.8 14.5,17.5 16.0,17.5 H19.5")
+            s(2.2f, "M0.85,17.5 H3.4 C4.9,17.5 5.8,16.95 6.7,15.85 L12.8,8.4 C13.7,7.2 14.5,6.45 16.0,6.45 H19.5")
+            s(1.2f, "M19,2.75 L23.75,6.45 L19,10.1 Z")
+            s(1.2f, "M19,13.8 L23.75,17.5 L19,21.2 Z")
+            f("M19,2.75 L23.75,6.45 L19,10.1 Z")
+            f("M19,13.8 L23.75,17.5 L19,21.2 Z")
+        }
+    }
+
+    /** quote.closing — apostrophes */
+    val quoteClosing by lazy {
+        draw("quoteClosing") {
+            f("M5,4.75 C8.3,4.75 10.9,7.2 10.9,10.6 C10.9,15.2 7.9,18 4.2,19.2 C3.2,19.5 2.6,18.2 3.6,17.55 C5.8,16.7 7.6,15.4 8.5,13.4 C7.6,14.4 6.4,14.8 5.25,14.8 C2.4,14.8 0.25,12.6 0.25,9.8 C0.25,7 2.4,4.75 5,4.75 Z")
+            f("M17.85,4.75 C21.15,4.75 23.75,7.2 23.75,10.6 C23.75,15.2 20.75,18 17.05,19.2 C16.05,19.5 15.45,18.2 16.45,17.55 C18.65,16.7 20.45,15.4 21.35,13.4 C20.45,14.4 19.25,14.8 18.1,14.8 C15.25,14.8 13.1,12.6 13.1,9.8 C13.1,7 15.25,4.75 17.85,4.75 Z")
+        }
+    }
+
+    /** square.stack.3d.up — irregular plurals */
+    val stack3d by lazy {
+        draw("stack3d", pad = 0.6f) {
+            s(2.3f, "M12,2.55 L21.4,8.0 L12,13.6 L2.6,8.0 Z")
+            s(2.3f, "M2.6,13.3 L10.9,18.15 Q12,18.8 13.1,18.15 L21.4,13.3")
+            s(2.3f, "M2.6,18.15 L10.9,23.0 Q12,23.65 13.1,23.0 L21.4,18.15")
+        }
+    }
+
+    /** figure.run — irregular verbs */
+    val figureRun by lazy {
+        draw("figureRun") {
+            s(2.0f, "M6.75,10.6 L7.2,6.6 L13.4,6.35")
+            s(3.5f, "M12.4,7.3 L10.9,12.7")
+            s(2.0f, "M14.2,7.2 L16.1,10.9 L19.95,9.2")
+            s(2.4f, "M11.0,13.2 L16.4,16.3 L12.5,19.6")
+            s(2.25f, "M9.2,15.0 L8.35,18.3 L4.6,22.0")
+            f("M11.83,2.75 A2.32,2.32 0 1,0 16.47,2.75 A2.32,2.32 0 1,0 11.83,2.75 Z")
+        }
+    }
+
+    /** hand.thumbsup — agreement */
+    val thumbsUp by lazy {
+        draw("thumbsUp") {
+            s(2.0f, "M7.6,10.4 H6.0 C3.8,10.4 2.05,12.9 2.05,15.95 C2.05,19.0 3.8,21.5 6.0,21.5 H9.8")
+            s(2.0f, "M15.4,9.8 H20.2 C21.1,9.8 21.6,10.4 21.6,11.3 C21.6,12.2 21.0,12.8 20.3,12.9 C21.1,13.0 21.5,13.6 21.5,14.5 C21.5,15.4 20.8,16.0 20.0,16.1 C20.8,16.3 21.2,16.9 21.1,17.8 C21.0,18.6 20.4,19.1 19.7,19.2 C20.1,19.5 20.4,20.0 20.3,20.6 C20.1,22.0 19.1,22.55 17.0,22.55 H14.5 C12.3,22.55 10.6,21.9 9.1,20.8 C7.6,19.6 6.6,17.8 6.6,15.9 C6.6,13.9 7.5,12.1 8.5,10.7 C10.6,7.9 12.4,5.5 13.4,3.4 C13.9,2.3 14.6,1.4 15.6,1.4 C16.6,1.4 17.1,2.2 17.1,3.2 C17.1,4.6 16.5,5.6 16.0,6.9 C15.6,8.0 15.4,9.0 15.4,9.8")
+        }
+    }
+
+    /** pause.circle — comma sense */
+    val pauseCircle by lazy {
+        draw("pauseCircle") {
+            s(2.35f, "M2.57,11.95 A9.43,9.43 0 1,0 21.43,11.95 A9.43,9.43 0 1,0 2.57,11.95 Z")
+            f("M9,8 H10.15 A0.75,0.75 0 0,1 10.9,8.75 V15.25 A0.75,0.75 0 0,1 10.15,16 H9 A0.75,0.75 0 0,1 8.25,15.25 V8.75 A0.75,0.75 0 0,1 9,8 Z")
+            f("M13.75,8 H14.9 A0.75,0.75 0 0,1 15.65,8.75 V15.25 A0.75,0.75 0 0,1 14.9,16 H13.75 A0.75,0.75 0 0,1 13,15.25 V8.75 A0.75,0.75 0 0,1 13.75,8 Z")
+        }
+    }
+
+    /** textformat — capitalization */
+    val textformat by lazy {
+        draw("textformat", pad = 0.5f) {
+            s(2.3f, "M0.95,18.45 L5.35,6.1 Q6.2,4.7 7.05,6.1 L11.55,18.45")
+            s(2.15f, "M3.0,14.6 H9.4")
+            s(2.4f, "M15.95,10.95 C16.6,9.7 17.8,9.1 19.4,9.1 C21.6,9.1 23.2,10.3 23.2,12.6 V18.5")
+            s(2.3f, "M23.2,13.75 L19.5,13.95 C17.1,14.1 15.75,15.0 15.75,16.6 C15.75,17.9 16.8,18.6 18.3,18.6 C20.6,18.6 23.2,17.4 23.2,15.0")
+        }
+    }
+
+    /** magnifyingglass — spot the error */
+    val magnifier by lazy {
+        draw("magnifier") {
+            s(2.35f, "M3.05,10.22 A7.2,7.2 0 1,0 17.45,10.22 A7.2,7.2 0 1,0 3.05,10.22 Z")
+            s(2.8f, "M15.6,15.6 L20.55,20.6")
+        }
+    }
+
+    /** scissors — fragments and run-ons */
+    val scissors by lazy {
+        draw("scissors", pad = 1.7f) {
+            s(2.1f, "M-0.32,5.8 A3.25,3.25 0 1,0 6.18,5.8 A3.25,3.25 0 1,0 -0.32,5.8 Z")
+            s(2.1f, "M-0.32,17.4 A3.25,3.25 0 1,0 6.18,17.4 A3.25,3.25 0 1,0 -0.32,17.4 Z")
+            f("M25.4,6.6 C25.0,5.4 23.9,4.9 22.6,5.25 L12.6,8.7 C11.0,9.3 10.0,10.4 9.3,12.3 L5.8,14.0 L5.8,16.9 L7.3,16.4 Z M10.95,10.9 A0.85,0.85 0 1,1 12.65,10.9 A0.85,0.85 0 1,1 10.95,10.9 Z", evenOdd = true)
+            f("M5.8,5.6 L7.3,6.6 C7.6,7.4 8.6,7.9 10.0,8.5 L8.75,10.5 C7.7,9.6 6.9,9.1 5.8,9.3 Z")
+            f("M12.0,14.6 L16.9,12.1 L25.4,16.6 C24.9,18.0 23.8,18.4 22.6,18.0 Z")
+        }
+    }
+
+    /** arrow.left.arrow.right — active / passive */
+    val arrowsLeftRight by lazy {
+        draw("arrowsLeftRight", pad = 0.4f) {
+            s(2.3f, "M8.45,1.0 L3.35,6.1 L8.45,11.2")
+            s(2.3f, "M3.35,6.1 H20.85")
+            s(2.3f, "M15.55,12.8 L20.65,17.9 L15.55,23.0")
+            s(2.3f, "M3.15,17.9 H20.65")
+        }
+    }
+
+    /** link — the copula links subject and predicate */
+    val link by lazy {
+        draw("link") {
+            s(2.2f, "M18.56,12.06 L20.71,9.91 A4.75,4.75 0 0,0 13.99,3.19 L9.49,7.69 A4.75,4.75 0 0,0 11.98,15.72", butt = true)
+            s(2.2f, "M18.56,12.06 L20.71,9.91 A4.75,4.75 0 0,0 13.99,3.19 L9.49,7.69 A4.75,4.75 0 0,0 11.98,15.72", butt = true, rotate = 180f)
+        }
+    }
+
+    /** arrow.triangle.branch — verb classes */
+    val branch by lazy {
+        draw("branch") {
+            s(2.3f, "M12,21.0 V14 C12,9.6 9.3,6.7 5.6,4.6")
+            s(2.3f, "M12,14 C12,9.6 14.7,6.7 18.4,4.6")
+            s(1.0f, "M2.72,2.44 L7.35,2.39 L4.35,7 Z")
+            s(1.0f, "M16.65,2.3 L21.24,2.35 L19.64,7 Z")
+            f("M2.72,2.44 L7.35,2.39 L4.35,7 Z")
+            f("M16.65,2.3 L21.24,2.35 L19.64,7 Z")
+        }
+    }
+
+    /** plus.slash.minus / plus.forwardslash.minus — arithmetic */
+    val plusSlashMinus by lazy {
+        draw("plusSlashMinus") {
+            s(1.8f, "M5.9,4.75 V10.25 M3.1,7.5 H8.6")
+            s(2.3f, "M17.95,3.55 L6.2,20.45")
+            s(1.75f, "M15.3,17.1 H20.85")
+        }
+    }
+
+    /** parentheses — order of operations */
+    val parentheses by lazy {
+        draw("parentheses") {
+            s(2.55f, "M8.5,2.0 C5.9,5.8 5.05,8.8 5.05,12.0 C5.05,15.2 5.9,18.2 8.5,22.0")
+            s(2.55f, "M15.5,2.0 C18.1,5.8 18.95,8.8 18.95,12.0 C18.95,15.2 18.1,18.2 15.5,22.0")
+        }
+    }
+
+    /** x.squareroot — squares and roots */
+    val squareRoot by lazy {
+        draw("squareRoot") {
+            s(2.5f, "M2.2,12.1 L4.55,19.3 Q5.15,20.6 5.8,19.3 L10.35,5.5 Q10.75,4.3 12.0,4.3 H21.75")
+            s(2.3f, "M14.05,10.1 L19.95,18.15 M19.95,10.1 L14.05,18.15")
+        }
+    }
+
+    /** chart.xyaxis.line — logarithms */
+    val curveAxes by lazy {
+        draw("curveAxes") {
+            s(2.15f, "M1.9,3.35 V20.7 H22.15")
+            s(1.6f, "M1.9,13.75 L8.5,9.8 L13.5,13.75 L21.15,9.0")
+            f("M6.5,9.8 A2,2 0 1,0 10.5,9.8 A2,2 0 1,0 6.5,9.8 Z")
+            f("M11.5,13.75 A2,2 0 1,0 15.5,13.75 A2,2 0 1,0 11.5,13.75 Z")
+            f("M19.15,9 A2,2 0 1,0 23.15,9 A2,2 0 1,0 19.15,9 Z")
+        }
+    }
+
+    /** angle — Trigonometry */
+    val angle by lazy {
+        draw("angle", pad = 0.3f) {
+            s(2.2f, "M17.25,3.9 L1.0,20.0 H22.9")
+            s(2.2f, "M9.95,11.13 A12.6,12.6 0 0,1 13.6,20.0", butt = true)
+        }
+    }
+
+    /** function — f(x): Calculus; also a tool / applet */
+    val function by lazy {
+        draw("function", pad = 3.2f) {
+            s(2.25f, "M6.0,5.3 C4.3,5.0 3.4,5.7 3.0,7.6 L1.0,16.6 C0.6,18.3 -0.4,18.65 -2.0,18.65")
+            s(1.85f, "M-0.25,11.15 H5.35")
+            s(2.25f, "M11.5,5.4 C10.0,7.8 9.4,10.0 9.4,12.0 C9.4,14.0 10.0,16.2 11.5,18.6")
+            s(2.25f, "M14.6,7.95 L20.65,15.9 M20.65,7.95 L14.6,15.9")
+            s(2.25f, "M24.0,5.4 C25.3,7.8 25.85,10.0 25.85,12.0 C25.85,14.0 25.3,16.2 24.0,18.6")
+        }
+    }
+
+    /** hand.point.right — you */
+    val handPointRight by lazy {
+        draw("handPointRight") {
+            s(1.9f, "M12.3,20.2 H8.3 C4.0,20.2 1.2,17.6 1.2,13.4 C1.2,9.6 3.3,7.2 7.3,5.8 L12.8,3.85 Q14.1,3.6 14.2,4.85 Q14.2,5.85 13.4,6.3 L10.3,7.85 Q9.7,8.5 10.7,8.5 H20.85 A1.575,1.575 0 0,1 20.85,11.65 H16.1 Q16.95,11.8 16.95,13.0 Q16.95,14.35 15.4,14.35 Q15.75,14.6 15.75,15.8 Q15.75,17.2 14.3,17.2 Q14.45,17.4 14.45,18.4 Q14.45,20.2 12.3,20.2")
+            s(1.9f, "M13.4,11.65 H16.1")
+            s(1.9f, "M12.9,14.35 H15.4")
+            s(1.9f, "M12.9,17.2 H14.3")
+        }
+    }
+
+    /** scalemass — comparison */
+    val scaleMass by lazy {
+        draw("scaleMass") {
+            s(1.9f, "M9.8,4 A2.2,2.2 0 1,0 14.2,4 A2.2,2.2 0 1,0 9.8,4 Z")
+            s(2.2f, "M12,6.2 V9.0")
+            s(2.2f, "M8.2,9.0 H15.8 Q17.55,9.0 18.05,10.7 L21.2,20.0 Q21.6,22.1 19.4,22.1 H4.6 Q2.4,22.1 2.8,20.0 L5.95,10.7 Q6.45,9.0 8.2,9.0 Z")
+        }
+    }
+
+    /** circle.and.line.horizontal — the unit circle */
+    val circleAndLine by lazy {
+        draw("circleAndLine", pad = 2.8f) {
+            s(2.35f, "M2.6,12 A9.4,9.4 0 1,0 21.4,12 A9.4,9.4 0 1,0 2.6,12 Z")
+            s(2.2f, "M-1.55,12 H25.55")
+        }
+    }
+
+    /** chart.line.uptrend.xyaxis — exponential growth */
+    val uptrendAxes by lazy {
+        draw("uptrendAxes") {
+            s(2.15f, "M1.85,3.35 V20.75 H22.15")
+            s(2.2f, "M1.85,15.3 L6.0,10.6 Q7.1,9.4 8.2,10.6 L11.7,14.2 Q12.75,15.2 13.8,14.2 L19.0,9.0")
+            s(1.0f, "M15.97,6.34 L22.3,5.02 L20.56,11.26 Z")
+            f("M15.97,6.34 L22.3,5.02 L20.56,11.26 Z")
+        }
+    }
+
+    /** divide — greatest common divisor */
+    val divide by lazy {
+        draw("divide") {
+            s(2.2f, "M4,12 H20")
+            f("M10.1,5.8 A1.9,1.9 0 1,0 13.9,5.8 A1.9,1.9 0 1,0 10.1,5.8 Z")
+            f("M10.1,18.2 A1.9,1.9 0 1,0 13.9,18.2 A1.9,1.9 0 1,0 10.1,18.2 Z")
+        }
     }
 
     /** line.diagonal — slope of the tangent */
-    val lineDiagonal by lazy { glyph("lineDiagonal", 2.4f, "M5,19 L19,5") }
+    val lineDiagonal by lazy {
+        draw("lineDiagonal") {
+            s(2.4f, "M5,19 L19,5")
+        }
+    }
 
-    /** circle.and.line.horizontal */
-    val circleAndLine by lazy { glyph("circleAndLine", 2f, "M1.5,12 H7 M17,12 H22.5", "M7,12 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0 Z") }
+    /** equal — solve the system */
+    val equal by lazy {
+        draw("equal") {
+            s(2.55f, "M5.9,8.55 H18.05 M5.9,15.4 H18.05")
+        }
+    }
 
-    /** equal */
-    val equal by lazy { glyph("equal", 2.4f, "M5,9 H19 M5,15 H19") }
+    /** trophy — Grammar Gauntlet */
+    val trophy by lazy {
+        draw("trophy") {
+            s(2.0f, "M8.0,1.6 H16.0 Q17.5,1.6 17.5,3.1 V7.0 C17.5,10.2 14.6,13.3 12,13.3 C9.4,13.3 6.5,10.2 6.5,7.0 V3.1 Q6.5,1.6 8.0,1.6 Z")
+            s(2.0f, "M6.5,3.25 H3.6 Q2.6,3.25 2.6,4.4 C2.6,8.6 4.6,10.9 8.1,12.0")
+            s(2.0f, "M17.5,3.25 H20.4 Q21.4,3.25 21.4,4.4 C21.4,8.6 19.4,10.9 15.9,12.0")
+            s(1.95f, "M10.4,12.9 V18.2 M13.6,12.9 V18.2", butt = true)
+            f("M10.4,13 H13.6 V14.6 H10.4 Z")
+            f("M7.6,17.9 H16.3 A1.6,1.6 0 0,1 17.9,19.5 V21.8 A1.6,1.6 0 0,1 16.3,23.4 H7.6 A1.6,1.6 0 0,1 6,21.8 V19.5 A1.6,1.6 0 0,1 7.6,17.9 Z M8.4,19.9 H15.6 A0.3,0.3 0 0,1 15.9,20.2 V21.1 A0.3,0.3 0 0,1 15.6,21.4 H8.4 A0.3,0.3 0 0,1 8.1,21.1 V20.2 A0.3,0.3 0 0,1 8.4,19.9 Z", evenOdd = true)
+        }
+    }
+
+    /** sparkles — the fallback */
+    val sparkles by lazy {
+        draw("sparkles") {
+            s(0.8f, "M13.5,7.9 C13.5,12.37 16.73,15.6 21.2,15.6 C16.73,15.6 13.5,18.83 13.5,23.3 C13.5,18.83 10.27,15.6 5.8,15.6 C10.27,15.6 13.5,12.37 13.5,7.9 Z")
+            s(0.8f, "M6.35,4.9 C6.35,6.99 7.86,8.5 9.95,8.5 C7.86,8.5 6.35,10.01 6.35,12.1 C6.35,10.01 4.84,8.5 2.75,8.5 C4.84,8.5 6.35,6.99 6.35,4.9 Z")
+            s(0.8f, "M11.25,0.6 C11.25,1.85 12.15,2.75 13.4,2.75 C12.15,2.75 11.25,3.65 11.25,4.9 C11.25,3.65 10.35,2.75 9.1,2.75 C10.35,2.75 11.25,1.85 11.25,0.6 Z")
+            f("M13.5,7.9 C13.5,12.37 16.73,15.6 21.2,15.6 C16.73,15.6 13.5,18.83 13.5,23.3 C13.5,18.83 10.27,15.6 5.8,15.6 C10.27,15.6 13.5,12.37 13.5,7.9 Z")
+            f("M6.35,4.9 C6.35,6.99 7.86,8.5 9.95,8.5 C7.86,8.5 6.35,10.01 6.35,12.1 C6.35,10.01 4.84,8.5 2.75,8.5 C4.84,8.5 6.35,6.99 6.35,4.9 Z")
+            f("M11.25,0.6 C11.25,1.85 12.15,2.75 13.4,2.75 C12.15,2.75 11.25,3.65 11.25,4.9 C11.25,3.65 10.35,2.75 9.1,2.75 C10.35,2.75 11.25,1.85 11.25,0.6 Z")
+        }
+    }
+
+    /** graduationcap.fill — Grammar Lessons */
+    val gradCap by lazy {
+        draw("gradCap", pad = 2.2f) {
+            f("M10.24,-0.04 Q12,-0.9 13.76,-0.04 L24.94,5.44 Q26.7,6.3 24.94,7.19 L13.76,12.81 Q12,13.7 10.24,12.81 L-0.94,7.19 Q-2.7,6.3 -0.94,5.44 Z M9.75,7.4 A2.3,1.35 0 1,1 14.35,7.4 A2.3,1.35 0 1,1 9.75,7.4 Z M9.77,7.21 L4.29,9.82 L6.89,11.13 L11.9,8.75 L11.58,8.72 L11.28,8.67 L10.99,8.6 L10.72,8.5 L10.48,8.39 L10.26,8.25 L10.08,8.1 L9.94,7.93 L9.83,7.76 L9.77,7.58 L9.75,7.39 Z", evenOdd = true)
+            f("M1.75,10.9 L12,15.0 L22.1,10.9 V15.0 C22.1,17.8 17.6,19.75 12,19.75 C6.4,19.75 1.75,17.8 1.75,15.0 Z M2.6,11.24 L2.6,15.96 L4.9,17.75 L4.9,12.16 Z", evenOdd = true)
+            f("M10.96,7.03 L2.95,10.85 L2.95,19.4 L4.55,19.4 L4.55,11.85 L11.64,8.47 Z")
+            f("M3.3,18.9 H4.4 A1.2,1.2 0 0,1 5.6,20.1 V23.3 A1.2,1.2 0 0,1 4.4,24.5 H3.3 A1.2,1.2 0 0,1 2.1,23.3 V20.1 A1.2,1.2 0 0,1 3.3,18.9 Z")
+        }
+    }
+
+    /** text.quote — Grammar */
+    val textQuote by lazy {
+        draw("textQuote") {
+            s(1.7f, "M6.15,3.6 C3.4,3.8 2.2,5.8 2.15,8.4")
+            s(1.7f, "M12.6,3.6 C9.85,3.8 8.65,5.8 8.6,8.4")
+            s(2.05f, "M16.0,4.0 H21.6")
+            s(2.05f, "M16.0,9.3 H21.6")
+            s(2.05f, "M2.4,14.7 H21.6")
+            s(2.05f, "M2.4,19.95 H21.6")
+            f("M1.55,8.4 A2.6,2.35 0 1,0 6.75,8.4 A2.6,2.35 0 1,0 1.55,8.4 Z")
+            f("M8,8.4 A2.6,2.35 0 1,0 13.2,8.4 A2.6,2.35 0 1,0 8,8.4 Z")
+        }
+    }
+
+    /** atom — indivisible */
+    val atom by lazy {
+        draw("atom", pad = 0.6f) {
+            s(1.9f, "M7.45,12 A4.55,11.55 0 1,0 16.55,12 A4.55,11.55 0 1,0 7.45,12 Z")
+            f("M10,12 A2,2 0 1,0 14,12 A2,2 0 1,0 10,12 Z")
+            s(1.9f, "M7.45,12 A4.55,11.55 0 1,0 16.55,12 A4.55,11.55 0 1,0 7.45,12 Z", rotate = 60f)
+            s(1.9f, "M7.45,12 A4.55,11.55 0 1,0 16.55,12 A4.55,11.55 0 1,0 7.45,12 Z", rotate = 120f)
+        }
+    }
 
     /** equal.circle — renames the subject */
-    val equalCircle by lazy { glyph("equalCircle", 1.8f, "M2,12 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0 Z", "M7.5,9.5 H16.5 M7.5,14.5 H16.5") }
+    val equalCircle by lazy {
+        draw("equalCircle") {
+            s(2.3f, "M2.55,12 A9.45,9.45 0 1,0 21.45,12 A9.45,9.45 0 1,0 2.55,12 Z")
+            s(1.85f, "M8.3,10.1 H15.65 M8.3,13.85 H15.65")
+        }
+    }
 
-    /** angle */
-    val angle by lazy { glyph("angle", 2f, "M21,19 H3.5 L16,4.5", "M11,19 A7.5,7.5 0 0,0 8.4,13.3") }
+    /** rectangle.split.2x1 — one word or two */
+    val rectangleSplit by lazy {
+        draw("rectangleSplit", pad = 0.2f) {
+            s(2.2f, "M3,3.5 H21 A2,2 0 0,1 23,5.5 V18.5 A2,2 0 0,1 21,20.5 H3 A2,2 0 0,1 1,18.5 V5.5 A2,2 0 0,1 3,3.5 Z")
+            s(2.2f, "M12,3.5 V20.5")
+        }
+    }
 
-    /** function — f(x) */
-    val function by lazy {
-        glyph(
-            "function", 1.8f,
-            "M10.5,4 C8.6,3.6 7.6,4.6 7.2,6.8 L5.3,18.6 C4.9,20.6 4,21 2.5,20.7",
-            "M4.5,10 H10",
-            "M14,8 C12.4,10.6 12.4,15.4 14,18",
-            "M21,8 C22.6,10.6 22.6,15.4 21,18",
-            "M15.4,10.6 L19.6,15.4 M19.6,10.6 L15.4,15.4",
-        )
+    /** character.cursor.ibeam — it's / its */
+    val characterCursor by lazy {
+        draw("characterCursor") {
+            s(2.5f, "M2.5,18.4 L7.15,6.0 Q8.0,4.9 8.85,6.0 L13.05,18.4")
+            s(2.15f, "M5.0,14.7 H11.0")
+            s(1.6f, "M19.3,1.75 V22.2")
+            s(1.5f, "M15.75,1.75 H22.0 M15.75,22.2 H22.0")
+        }
+    }
+
+    /** scope — where's the country? */
+    val scope by lazy {
+        draw("scope", pad = 0.6f) {
+            s(2.25f, "M3.28,12 A8.72,8.72 0 1,0 20.72,12 A8.72,8.72 0 1,0 3.28,12 Z")
+            s(1.7f, "M12,0.35 V6.15 M12,16.85 V23.65 M0.35,12 H7.15 M16.85,12 H23.65")
+        }
     }
 
     /** scroll — the course syllabus row */
@@ -129,41 +633,4 @@ internal object DrillGlyphs {
             fills = listOf("M10,8.6 L15.6,12 L10,15.4 Z"),
         )
     }
-
-    /** chart.line.uptrend.xyaxis — exponential growth */
-    val uptrendAxes by lazy { glyph("uptrendAxes", 1.9f, "M3,3 V21 H21", "M6.5,16.5 L10.5,11.5 L13.5,13.5 L20,6") }
-
-    /** chart.xyaxis.line */
-    val curveAxes by lazy { glyph("curveAxes", 1.9f, "M3,3 V21 H21", "M6,18 C8,10 12,7.5 20,6.5") }
-
-    /** rectangle.split.2x1 */
-    val rectangleSplit by lazy { glyph("rectangleSplit", 1.9f, "M5,5 H19 Q21,5 21,7 V17 Q21,19 19,19 H5 Q3,19 3,17 V7 Q3,5 5,5 Z", "M12,5 V19") }
-
-    /** character.cursor.ibeam */
-    val characterCursor by lazy { glyph("characterCursor", 1.9f, "M2.5,19.5 L7.5,4.5 L12.5,19.5 M4.6,14 H10.4", "M18,4 V20 M15.8,4 H20.2 M15.8,20 H20.2") }
-
-    /** scope */
-    val scope by lazy { glyph("scope", 1.9f, "M4,12 a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0 Z", "M12,1.5 V8 M12,16 V22.5 M1.5,12 H8 M16,12 H22.5") }
-
-    /** scalemass — comparison */
-    val scaleMass by lazy { glyph("scaleMass", 1.9f, "M9.2,8 A2.8,2.8 0 1,1 14.8,8", "M6.5,8.5 H17.5 L20.5,20 H3.5 Z") }
-
-    /** hand.point.right — Material's pointing hand, turned to point right. */
-    val handPointRight by lazy { rotated("handPointRight", Icons.Filled.PanToolAlt, 90f) }
-
-    private fun rotated(name: String, icon: ImageVector, degrees: Float): ImageVector =
-        ImageVector.Builder(name, 24.dp, 24.dp, icon.viewportWidth, icon.viewportHeight).apply {
-            group(rotate = degrees, pivotX = icon.viewportWidth / 2, pivotY = icon.viewportHeight / 2) {
-                fun copy(g: androidx.compose.ui.graphics.vector.VectorGroup) {
-                    g.forEach { node ->
-                        when (node) {
-                            is androidx.compose.ui.graphics.vector.VectorPath ->
-                                addPath(pathData = node.pathData, pathFillType = node.pathFillType, fill = node.fill ?: SolidColor(Color.Black))
-                            is androidx.compose.ui.graphics.vector.VectorGroup -> copy(node)
-                        }
-                    }
-                }
-                copy(icon.root)
-            }
-        }.build()
 }

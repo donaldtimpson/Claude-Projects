@@ -1,5 +1,6 @@
 package com.timpsonlyceum.lyceum.ui.screens
 
+import com.timpsonlyceum.lyceum.ui.theme.captionScaled
 import androidx.compose.runtime.LaunchedEffect
 import com.timpsonlyceum.lyceum.content.ContentStore
 import androidx.activity.compose.BackHandler
@@ -9,13 +10,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.outlined.Circle
-import androidx.compose.material.icons.outlined.IosShare
-import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import com.timpsonlyceum.lyceum.ui.components.Text
@@ -327,10 +321,10 @@ private fun WatchedButton(watched: Boolean, marking: Boolean, modifier: Modifier
             CircularProgressIndicator(color = Theme.inkSoft, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
         } else {
             Icon(
-                if (watched) Icons.Filled.CheckCircle else Icons.Outlined.Circle,
+                if (watched) com.timpsonlyceum.lyceum.ui.components.SfGlyphs.checkCircleFill else com.timpsonlyceum.lyceum.ui.components.SfGlyphs.circle,
                 contentDescription = null,
                 tint = fg,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.circle, 15f)),
             )
         }
         Text(if (watched) "Watched" else "Mark as watched", style = ui(15, FontWeight.SemiBold).copy(color = fg))
@@ -348,7 +342,7 @@ private fun LectureNav(d: VideoDetailResponse, courseId: String, nav: NavHostCon
     Codex(dividerInset = 50.dp) {
         d.prev?.let { prev ->
             row {
-                TurnRow(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous · ${prev.label}", displayTitle(prev.title)) {
+                TurnRow(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronLeft, "Previous · ${prev.label}", displayTitle(prev.title)) {
                     nav.navigate(Routes.lecture(courseId, prev.id))
                 }
             }
@@ -356,13 +350,13 @@ private fun LectureNav(d: VideoDetailResponse, courseId: String, nav: NavHostCon
         val next = d.next
         if (next != null) {
             row {
-                TurnRow(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Next · ${next.label}", displayTitle(next.title)) {
+                TurnRow(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, "Next · ${next.label}", displayTitle(next.title)) {
                     nav.navigate(Routes.lecture(courseId, next.id))
                 }
             }
         } else if (testCount > 0) {
             row {
-                TurnRow(Icons.Outlined.Verified, "That's the last lecture", "Take the course test") {
+                TurnRow(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.checkmarkSeal, "That's the last lecture", "Take the course test") {
                     nav.navigate(Routes.courseTest(courseId, "Course Test"))
                 }
             }
@@ -378,12 +372,13 @@ private fun TurnRow(icon: ImageVector, eyebrow: String, title: String, onClick: 
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.width(24.dp), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = Theme.link, modifier = Modifier.size(22.dp))
+            // iOS: the symbol at 14 pt bold, in a 22 pt column.
+            Box(Modifier.width(22.dp), contentAlignment = Alignment.Center) { com.timpsonlyceum.lyceum.ui.components.SfIcon(icon, 14f, Theme.link) }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 eyebrow.uppercase(),
-                style = ui(10.5f, FontWeight.SemiBold).copy(color = Theme.inkSoft, letterSpacing = 0.8.sp),
+                style = ui(10.5f, FontWeight.SemiBold).copy(color = Theme.inkSoft, letterSpacing = 0.8.sp).captionScaled(caption2 = true),
             )
             Text(
                 title,
@@ -466,7 +461,7 @@ private fun ShareAsPdf(generating: Boolean, onClick: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Icon(Icons.Outlined.IosShare, contentDescription = null, tint = Theme.link, modifier = Modifier.size(18.dp))
+                com.timpsonlyceum.lyceum.ui.components.SfIcon(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.squareAndArrowUp, 14f, Theme.link)
                 Text("Share as PDF", style = ui(14, FontWeight.SemiBold).copy(color = Theme.link))
             }
         }

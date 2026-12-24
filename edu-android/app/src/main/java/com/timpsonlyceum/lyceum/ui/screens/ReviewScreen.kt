@@ -6,9 +6,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.CircularProgressIndicator
 import com.timpsonlyceum.lyceum.ui.components.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -135,7 +132,7 @@ fun ReviewScreen(auth: AuthViewModel, onSignIn: () -> Unit = {}) {
     val u = user
     if (u == null) {
         SignInGate(
-            icon = Icons.Filled.Layers,
+            icon = com.timpsonlyceum.lyceum.ui.components.SfGlyphs.stack3dUp,
             title = "Daily Review",
             message = "Review builds a deck from the questions you've missed and brings each one back just before you'd forget it. That needs an account to remember what you've seen.",
             onSignIn = onSignIn,
@@ -204,7 +201,9 @@ private fun ReviewIdle(
                                     )
                                 }
                                 else -> {
-                                    GiltIcon(Icons.Filled.Verified, 48.dp, Modifier.padding(vertical = 6.dp))
+                                    com.timpsonlyceum.lyceum.ui.components.SfGlyphs.checkmarkSealFill.let {
+                                        com.timpsonlyceum.lyceum.ui.components.GiltGlyph(it, com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(it, 44f), Modifier.padding(vertical = 6.dp))
+                                    }
                                     Text("All caught up", style = serif(22, FontWeight.SemiBold).copy(color = Leather.onLeather))
                                 }
                             }
@@ -361,12 +360,12 @@ private fun ReviewDone(correct: Int, total: Int, onDone: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Laurel(trailing = false, height = 72.dp)
+                    Laurel(trailing = false, height = 69.dp)
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("$correct", style = ui(54, FontWeight.Bold).copy(brush = Gilt.diagonal, fontFeatureSettings = "tnum"))
                         Text("of $total", style = ui(15, FontWeight.SemiBold).copy(color = Theme.inkSoft))
                     }
-                    Laurel(trailing = true, height = 72.dp)
+                    Laurel(trailing = true, height = 69.dp)
                 }
                 Text("Review complete", style = serif(26, FontWeight.Bold))
                 Text(

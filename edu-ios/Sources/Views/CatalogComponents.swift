@@ -213,7 +213,19 @@ struct LiveBadge: View {
         }
         .padding(.horizontal, 8).padding(.vertical, 3)
         .background(Capsule().fill(Theme.dangerFill))
-        .onAppear { pulse = true }
+        .onAppear { pulse = !CaptureMode.still }
         .accessibilityLabel("Live")
+    }
+}
+
+/// DEBUG only: LYCEUM_STILL=1 (Android `--ez still true`) is for side-by-side screenshots: the
+/// LIVE dot holds solid, so every capture catches it alike. Release builds never set it.
+enum CaptureMode {
+    static var still: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.environment["LYCEUM_STILL"] == "1"
+        #else
+        false
+        #endif
     }
 }

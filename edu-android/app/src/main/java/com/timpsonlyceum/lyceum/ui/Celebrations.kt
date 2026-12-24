@@ -38,7 +38,8 @@ object Celebrations {
         _current.value = badges
         dismissJob?.cancel()
         dismissJob = scope.launch {
-            delay(AUTO_DISMISS_MS)
+            // Capture mode (debug, --ez still true) keeps it up longer, so both apps' toasts can be caught together.
+            delay(if (com.timpsonlyceum.lyceum.net.DebugOverrides.still) 120_000L else AUTO_DISMISS_MS)
             dismiss()
         }
     }

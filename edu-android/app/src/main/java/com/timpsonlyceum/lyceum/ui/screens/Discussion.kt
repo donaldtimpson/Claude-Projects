@@ -9,11 +9,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.PanTool
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -25,7 +20,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -97,7 +94,7 @@ internal fun DiscussionSection(
         if (signedIn) {
             SecondaryButton("Add a comment", onClick = onAdd)
         } else {
-            SignInPrompt("Sign in to join the discussion.", actionTitle = "Sign in", hug = true, onSignIn = onSignIn)
+            SignInPrompt("Sign in to join the discussion.", actionTitle = "Sign in", onSignIn = onSignIn)
         }
         if (comments.isEmpty()) {
             Text(
@@ -200,30 +197,23 @@ private fun CommentBody(
                 }
                 if (canModerate) {
                     var open by remember { mutableStateOf(false) }
-                    Box {
+                    // A 20 dp tall target around iOS's 13 pt ellipsis; hidden while its menu is
+                    // open, as iOS's menu grows out of the button and takes its place.
+                    Box(
+                        Modifier.height(20.dp).clip(RoundedCornerShape(4.dp)).clickable { open = true }.alpha(if (open) 0f else 1f),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         Icon(
-                            Icons.Filled.MoreHoriz, contentDescription = "More actions", tint = Theme.inkSoft,
-                            modifier = Modifier.size(20.dp).clip(RoundedCornerShape(4.dp)).clickable { open = true },
+                            com.timpsonlyceum.lyceum.ui.components.ChromeGlyphs.ellipsis, contentDescription = "More actions", tint = Theme.inkSoft,
+                            modifier = Modifier.size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.ellipsis, 13f)),
                         )
-                        DropdownMenu(
-                            expanded = open,
-                            onDismissRequest = { open = false },
-                            // iOS's menu floats on frosted glass: lifted off the card in dark too.
-                            containerColor = floatSurface,
-                            shape = RoundedCornerShape(22.dp),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Theme.line),
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("Report comment", style = ui(16).copy(color = systemRed)) },
-                                leadingIcon = { Icon(Icons.Outlined.Flag, null, tint = systemRed) },
-                                onClick = { open = false; confirmReport = true },
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Block ${comment.user.name}", style = ui(16).copy(color = systemRed)) },
-                                leadingIcon = { Icon(Icons.Outlined.PanTool, null, tint = systemRed) },
-                                onClick = { open = false; confirmBlock = true },
-                            )
-                        }
+                        if (open) GlassMenu(
+                            items = listOf(
+                                MenuRow("Report comment", com.timpsonlyceum.lyceum.ui.components.ChromeGlyphs.flag) { open = false; confirmReport = true },
+                                MenuRow("Block ${comment.user.name}", com.timpsonlyceum.lyceum.ui.components.ChromeGlyphs.handRaised) { open = false; confirmBlock = true },
+                            ),
+                            onDismiss = { open = false },
+                        )
                         if (confirmReport) ActionSheet(
                             title = "Report this comment",
                             actions = com.timpsonlyceum.lyceum.model.ReportReason.all.map { reason ->
@@ -280,9 +270,12 @@ internal fun CommentComposeSheet(
         containerColor = Theme.page,
         scrimColor = com.timpsonlyceum.lyceum.ui.theme.sheetScrim,
         dragHandle = null,
-        shape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp),
+        // iOS 26's large sheet: 38 pt corners, its top 62 pt down the screen, and it stays there
+        // when the keyboard comes up (the keyboard covers its lower part; the editor shrinks).
+        shape = RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp),
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
-        Column(Modifier.fillMaxWidth().fillMaxHeight(0.94f)) {
+        Column(Modifier.fillMaxWidth().largeSheet()) {
             // iOS's sheet bar: the page itself, Cancel and Post in capsules either side.
             Box(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 12.dp)) {
                 BarCapsule("Cancel", enabled = true, Modifier.align(Alignment.CenterStart), close)
@@ -333,8 +326,9 @@ private fun BarCapsule(title: String, enabled: Boolean, modifier: Modifier, onCl
         modifier
             .height(44.dp)
             .clip(RoundedCornerShape(22.dp))
-            .background(Theme.button)
-            .border(1.dp, Theme.line, RoundedCornerShape(22.dp))
+            // iOS 26's glass bar buttons: a pale pill in light, a grey-brown one in dark.
+            .background(if (com.timpsonlyceum.lyceum.ui.theme.ThemeState.dark) Color(0xFF312323) else Color(0xFFF7F3EE))
+            .border(0.6.dp, glassEdge, RoundedCornerShape(22.dp))
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
@@ -361,49 +355,102 @@ internal fun ActionSheet(
     onCancel: () -> Unit,
 ) {
     val density = androidx.compose.ui.platform.LocalDensity.current
+    // Where the arrow's tip sits down the card, set by the position provider once it has placed the card.
+    val arrowY = remember { mutableStateOf(0f) }
+    val provider = remember(density) {
+        with(density) { PopoverPosition(8.dp.roundToPx(), 8.dp.roundToPx(), 0, 0, arrowY) }
+    }
     androidx.compose.ui.window.Popup(
-        popupPositionProvider = remember(density) { PopoverPosition(with(density) { 12.dp.roundToPx() }, with(density) { 10.dp.roundToPx() }) },
+        popupPositionProvider = provider,
         onDismissRequest = onCancel,
         properties = androidx.compose.ui.window.PopupProperties(focusable = true),
     ) {
+        val shape = PopoverShape(with(density) { ARROW_W.toPx() }, with(density) { ARROW_BASE.toPx() }, with(density) { 34.dp.toPx() }, arrowY.value)
         Column(
             Modifier
-                .width(if (message != null) 250.dp else 236.dp)
-                .clip(RoundedCornerShape(28.dp))
-                .background(floatSurface)
-                .border(1.dp, Theme.line, RoundedCornerShape(28.dp))
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(end = 8.dp, top = 8.dp, bottom = 8.dp)
+                .width(240.dp + ARROW_W)
+                .shadow(16.dp, shape, ambientColor = Color.Black.copy(alpha = 0.18f), spotColor = Color.Black.copy(alpha = 0.18f))
+                .clip(shape)
+                .background(glassSurface)
+                .border(0.6.dp, glassEdge, shape)
+                .padding(start = ARROW_W + 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (title != null) {
                 Column(
-                    Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
+                    Modifier.fillMaxWidth().padding(
+                        start = if (message != null) 15.dp else 0.dp, end = if (message != null) 15.dp else 0.dp,
+                        top = 8.dp, bottom = if (message != null) 12.dp else 14.dp,
+                    ),
                     horizontalAlignment = if (message != null) Alignment.Start else Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
                         title,
-                        style = if (message != null) ui(16, FontWeight.SemiBold).copy(color = Theme.ink)
-                        else ui(15).copy(color = Theme.ink, textAlign = TextAlign.Center),
+                        style = if (message != null) ui(17, FontWeight.SemiBold).copy(color = Theme.ink)
+                        else ui(17).copy(color = Theme.ink, textAlign = TextAlign.Center),
                     )
-                    message?.let { Text(it, style = ui(14).copy(color = Theme.inkSoft)) }
+                    message?.let { Text(it, style = ui(15).copy(color = Theme.inkSoft)) }
                 }
             }
             actions.forEach { a ->
-                PillButton(a.title, if (a.destructive) systemRed else Theme.link, FontWeight.Normal, 46.dp, a.onClick)
+                PillButton(a.title, if (a.destructive) glassRed else Theme.link, FontWeight.Normal, 48.dp, glassPill, a.onClick)
+            }
+        }
+    }
+}
+
+/** One row of a [GlassMenu]: a red title after its outline glyph. */
+internal class MenuRow(val title: String, val glyph: androidx.compose.ui.graphics.vector.ImageVector, val onClick: () -> Unit)
+
+/**
+ * iOS 26 `Menu`: a wide frosted card that grows out of its button and covers it
+ * (left edge on the button's left, bottom just below its centre); a tap outside
+ * or Back closes it. Call it from inside the button's Box.
+ */
+@Composable
+internal fun GlassMenu(items: List<MenuRow>, onDismiss: () -> Unit) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val provider = remember(density) { with(density) { MenuPosition(8.dp.roundToPx(), 2.dp.roundToPx()) } }
+    androidx.compose.ui.window.Popup(
+        popupPositionProvider = provider,
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.PopupProperties(focusable = true),
+    ) {
+        val shape = RoundedCornerShape(30.dp)
+        Column(
+            Modifier
+                .padding(8.dp)
+                .width(250.dp)
+                .shadow(16.dp, shape, ambientColor = Color.Black.copy(alpha = 0.18f), spotColor = Color.Black.copy(alpha = 0.18f))
+                .clip(shape)
+                .background(glassSurface)
+                .border(0.6.dp, glassEdge, shape)
+                .padding(vertical = 10.dp),
+        ) {
+            items.forEach { row ->
+                Row(
+                    Modifier.fillMaxWidth().height(42.dp).clickable(onClick = row.onClick).padding(start = 30.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(row.glyph, contentDescription = null, tint = Theme.link, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(15.dp))
+                    Text(row.title, style = ui(17).copy(color = glassRed), maxLines = 1)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun PillButton(title: String, color: Color, weight: FontWeight, height: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
+private fun PillButton(title: String, color: Color, weight: FontWeight, height: androidx.compose.ui.unit.Dp, fill: Color = Theme.tint, onClick: () -> Unit) {
     Box(
         Modifier
             .fillMaxWidth()
             .height(height)
             .clip(RoundedCornerShape(height / 2))
-            .background(Theme.tint)
+            .background(fill)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -423,10 +470,12 @@ internal fun NoticeAlert(title: String, message: String, onDismiss: () -> Unit) 
                 .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(title, style = ui(20, FontWeight.SemiBold).copy(color = Theme.ink), modifier = Modifier.padding(horizontal = 14.dp))
-            Text(message, style = ui(16).copy(color = Theme.inkSoft), modifier = Modifier.padding(horizontal = 14.dp))
+            // iOS sets an alert in SF Pro (17 pt title, 15 pt message); Inter runs wider, so a step
+            // smaller here gives the same lines.
+            Text(title, style = ui(17, FontWeight.SemiBold).copy(color = Theme.ink), modifier = Modifier.padding(horizontal = 14.dp))
+            Text(message, style = ui(14).copy(color = Theme.inkSoft), modifier = Modifier.padding(horizontal = 14.dp))
             Spacer(Modifier.height(14.dp))
-            PillButton("OK", Theme.link, FontWeight.Medium, 48.dp, onDismiss)
+            PillButton("OK", Theme.link, FontWeight.Medium, 48.dp, onClick = onDismiss)
         }
     }
 }
@@ -439,22 +488,86 @@ private val systemRed: Color
 private val floatSurface: Color
     get() = if (com.timpsonlyceum.lyceum.ui.theme.ThemeState.dark) Color(0xFF3A2424) else Theme.card
 
+/** iOS's red on the frosted glass of a menu or popover: system red, lifted in dark as the glass's vibrancy does. */
+private val glassRed: Color
+    get() = if (com.timpsonlyceum.lyceum.ui.theme.ThemeState.dark) Color(0xFFFF6467) else Color(0xFFFF383C)
+
+/** The frosted glass of an iOS 26 menu or popover, its hairline edge, and the grey pills on it. */
+private val glassSurface: Color
+    get() = if (com.timpsonlyceum.lyceum.ui.theme.ThemeState.dark) Color(0xFF3E2827) else Color(0xFFFFFBF7)
+private val glassEdge: Color
+    get() = if (com.timpsonlyceum.lyceum.ui.theme.ThemeState.dark) Color(0xFF6E5450) else Color(0xFFC9C3BE)
+private val glassPill: Color
+    get() = if (com.timpsonlyceum.lyceum.ui.theme.ThemeState.dark) Color(0xFF5C4846) else Color(0xFFDED8D4)
+
+private val ARROW_W = 13.dp
+private val ARROW_BASE = 26.dp
+
+/** A popover card with its arrow on the left edge, the tip [arrowY] px down from the top. */
+private class PopoverShape(private val arrowW: Float, private val base: Float, private val radius: Float, private val arrowY: Float) :
+    androidx.compose.ui.graphics.Shape {
+    override fun createOutline(
+        size: androidx.compose.ui.geometry.Size,
+        layoutDirection: androidx.compose.ui.unit.LayoutDirection,
+        density: androidx.compose.ui.unit.Density,
+    ): androidx.compose.ui.graphics.Outline {
+        val card = androidx.compose.ui.graphics.Path().apply {
+            addRoundRect(
+                androidx.compose.ui.geometry.RoundRect(
+                    arrowW, 0f, size.width, size.height,
+                    androidx.compose.ui.geometry.CornerRadius(radius, radius),
+                ),
+            )
+        }
+        val y = arrowY.coerceIn(radius + base / 2, maxOf(radius + base / 2, size.height - radius - base / 2))
+        val arrow = androidx.compose.ui.graphics.Path().apply {
+            moveTo(arrowW + 1f, y - base / 2)
+            cubicTo(arrowW * 0.55f, y - base * 0.22f, arrowW * 0.15f, y - base * 0.08f, 0f, y)
+            cubicTo(arrowW * 0.15f, y + base * 0.08f, arrowW * 0.55f, y + base * 0.22f, arrowW + 1f, y + base / 2)
+            close()
+        }
+        return androidx.compose.ui.graphics.Outline.Generic(
+            androidx.compose.ui.graphics.Path.combine(androidx.compose.ui.graphics.PathOperation.Union, card, arrow),
+        )
+    }
+}
+
 /**
- * Where iOS 26 puts these popovers on a phone: beside the anchor (to its right,
- * vertically centred on it), kept inside the window — with room above as well
- * (Delete, Report and Block all open there on the simulator).
+ * Where iOS 26 puts these popovers on a phone: beside the anchor, the arrow's tip
+ * just right of it at its centre, the card moved up or down to stay inside the
+ * window (which on Android already stops at the system bars, where iOS's safe area
+ * does); [arrowY] gets where the tip lands on the card ([pad] is the card's shadow room).
  */
-private class PopoverPosition(private val margin: Int, private val gap: Int) : androidx.compose.ui.window.PopupPositionProvider {
+private class PopoverPosition(
+    private val pad: Int, private val top: Int, private val bottom: Int, private val gap: Int,
+    private val arrowY: MutableState<Float>,
+) : androidx.compose.ui.window.PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: androidx.compose.ui.unit.IntRect,
         windowSize: androidx.compose.ui.unit.IntSize,
         layoutDirection: androidx.compose.ui.unit.LayoutDirection,
         popupContentSize: androidx.compose.ui.unit.IntSize,
     ): androidx.compose.ui.unit.IntOffset {
-        val maxX = maxOf(margin, windowSize.width - popupContentSize.width - margin)
-        val maxY = maxOf(margin * 4, windowSize.height - popupContentSize.height - margin * 4)
-        val x = (anchorBounds.right + gap).coerceIn(margin, maxX)
-        val y = (anchorBounds.center.y - popupContentSize.height / 2).coerceIn(margin * 4, maxY)
+        val maxX = maxOf(0, windowSize.width - popupContentSize.width)
+        val maxY = maxOf(top - pad, windowSize.height - popupContentSize.height - bottom + pad)
+        val x = (anchorBounds.right + gap).coerceIn(0, maxX)
+        val y = (anchorBounds.center.y - popupContentSize.height / 2).coerceIn(top - pad, maxY)
+        arrowY.value = (anchorBounds.center.y - y - pad).toFloat()
         return androidx.compose.ui.unit.IntOffset(x, y)
     }
 }
+
+/** iOS 26's menu over its button: left edges together, the card's bottom [drop] px below the button's centre. */
+private class MenuPosition(private val pad: Int, private val drop: Int) : androidx.compose.ui.window.PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: androidx.compose.ui.unit.IntRect,
+        windowSize: androidx.compose.ui.unit.IntSize,
+        layoutDirection: androidx.compose.ui.unit.LayoutDirection,
+        popupContentSize: androidx.compose.ui.unit.IntSize,
+    ): androidx.compose.ui.unit.IntOffset {
+        val x = (anchorBounds.left - pad).coerceIn(0, maxOf(0, windowSize.width - popupContentSize.width))
+        val y = (anchorBounds.center.y + drop + pad - popupContentSize.height).coerceIn(0, maxOf(0, windowSize.height - popupContentSize.height))
+        return androidx.compose.ui.unit.IntOffset(x, y)
+    }
+}
+

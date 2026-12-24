@@ -15,7 +15,8 @@ final class Celebrations: ObservableObject {
         withAnimation(.spring(duration: 0.35)) { current = badges }
         dismissTask?.cancel()
         dismissTask = Task {
-            try? await Task.sleep(for: .seconds(6))
+            // Capture mode (debug) keeps it up longer, so both apps' toasts can be caught together.
+            try? await Task.sleep(for: .seconds(CaptureMode.still ? 120 : 6))
             if !Task.isCancelled { dismiss() }
         }
     }

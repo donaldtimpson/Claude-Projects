@@ -38,6 +38,12 @@ struct YouTubePlayer: UIViewRepresentable {
         // youtube.com itself (self-referential origins are rejected → error 152).
         // Use the site that already embeds these videos successfully on the web.
         let origin = AppConfig.siteOrigin
+        // DEBUG only: LYCEUM_VIDEO_AT=<seconds> plays the two seconds from there over and over at
+        // quarter speed, so a capture catches the same moment as the Android build (videoAt).
+        var freezeAt = -1.0
+        #if DEBUG
+        if let v = ProcessInfo.processInfo.environment["LYCEUM_VIDEO_AT"].flatMap(Double.init) { freezeAt = v }
+        #endif
         let html = """
         <!doctype html><html><head>
         <meta name='viewport' content='width=device-width, initial-scale=1'>
@@ -47,12 +53,14 @@ struct YouTubePlayer: UIViewRepresentable {
         <script src='https://www.youtube.com/iframe_api'></script>
         <script>
         function post(m){try{window.webkit.messageHandlers.yt.postMessage(m)}catch(e){}}
+        var AT=\(freezeAt), slowed=false;
         function onYouTubeIframeAPIReady(){
           new YT.Player('player',{
             width:'100%',height:'100%',videoId:'\(videoId)',
-            playerVars:{playsinline:1,rel:0,modestbranding:1,start:\(start ?? 0),origin:'\(origin)'},
+            playerVars:{playsinline:1,rel:0,modestbranding:1,start:\(start ?? 0),origin:'\(origin)',controls:(AT>=0?0:1)},
             events:{
-              onReady:function(){post({t:'ready'})},
+              onReady:function(e){post({t:'ready'});if(AT>=0){e.target.seekTo(AT,true);e.target.playVideo()}},
+              onStateChange:function(e){if(AT>=0&&e.data==1&&!slowed){slowed=true;var p=e.target;p.setPlaybackRate(0.25);p.seekTo(AT,true);setInterval(function(){if(p.getCurrentTime()>AT+2)p.seekTo(AT,true)},200)}},
               onError:function(e){post({t:'error',code:e.data})}
             }
           });

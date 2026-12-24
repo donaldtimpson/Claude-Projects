@@ -15,15 +15,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.AccountBalance
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.WifiOff
-import androidx.compose.material.icons.outlined.AccountTree
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -157,8 +148,8 @@ fun ScholarsScreen(
                             if (entries.any { it.isHouse }) {
                                 Row(Modifier.padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Icon(
-                                        Icons.Filled.AccountBalance, contentDescription = null, tint = Theme.inkSoft,
-                                        modifier = Modifier.padding(top = 2.dp).size(13.dp),
+                                        com.timpsonlyceum.lyceum.ui.components.SfGlyphs.buildingColumns, contentDescription = null, tint = Theme.inkSoft,
+                                        modifier = Modifier.padding(top = 2.dp).size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.buildingColumns, 12.5f)),
                                     )
                                     Text(
                                         "House scholars are great minds of the past who set the pace. They aren't real students.",
@@ -285,7 +276,7 @@ private fun ScholarRow(entry: ScholarEntry, rank: Int, isMe: Boolean, onClick: (
             )
             if (isMe) Pill("You", PillTone.Accent)
             if (entry.isHouse) {
-                Icon(Icons.Filled.AccountBalance, contentDescription = "House scholar", tint = Theme.inkSoft, modifier = Modifier.size(13.dp))
+                com.timpsonlyceum.lyceum.ui.components.SfIcon(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.buildingColumns, 12f, Theme.inkSoft, contentDescription = "House scholar")
             }
         }
         Text(
@@ -296,8 +287,8 @@ private fun ScholarRow(entry: ScholarEntry, rank: Int, isMe: Boolean, onClick: (
             ),
         )
         Icon(
-            Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
-            tint = Theme.inkSoft.copy(alpha = 0.6f), modifier = Modifier.size(18.dp),
+            com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, contentDescription = null,
+            tint = Theme.inkSoft.copy(alpha = 0.6f), modifier = Modifier.size(18.dp).wrapContentSize().size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 12f)),
         )
     }
 }
@@ -472,7 +463,7 @@ fun CourseMapScreen(onBack: (() -> Unit)? = null, onOpenCourse: (String) -> Unit
 
     val graph = MapGraph(links, byId)
     val actions = if (charted.isEmpty()) emptyList() else listOf(
-        ChromeAction(Icons.AutoMirrored.Filled.FormatListBulleted, "Jump to a course") { menuOpen = true },
+        ChromeAction(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.listBullet, "Jump to a course") { menuOpen = true },
     )
 
     ChromeScreen(title = "Course Map", onBack = onBack, actions = actions, masthead = false) {
@@ -482,7 +473,7 @@ fun CourseMapScreen(onBack: (() -> Unit)? = null, onOpenCourse: (String) -> Unit
                 loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = Theme.accentText)
                 }
-                error != null -> MapUnavailable(Icons.Filled.WifiOff, "Couldn't load", error!!)
+                error != null -> MapUnavailable(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.wifiSlash, "Couldn't load", error!!)
                 focused != null -> AnimatedContent(
                     targetState = focused,
                     transitionSpec = {
@@ -493,7 +484,7 @@ fun CourseMapScreen(onBack: (() -> Unit)? = null, onOpenCourse: (String) -> Unit
                     Lens(course, graph, focusId, onFocus = { focusId = it }, onOpenCourse = onOpenCourse)
                 }
                 else -> MapUnavailable(
-                    Icons.Outlined.AccountTree,
+                    com.timpsonlyceum.lyceum.ui.components.SfGlyphs.arrowTriangleBranch,
                     "No connections yet",
                     "Once courses are linked to one another, the map will show what leads where.",
                 )
@@ -509,7 +500,7 @@ fun CourseMapScreen(onBack: (() -> Unit)? = null, onOpenCourse: (String) -> Unit
                         DropdownMenuItem(
                             text = { Text(c.nodeLabel, style = ui(16).copy(color = Theme.ink)) },
                             leadingIcon = {
-                                if (c.id == focusId) Icon(Icons.Filled.Check, contentDescription = null, tint = Theme.link)
+                                if (c.id == focusId) com.timpsonlyceum.lyceum.ui.components.SfIcon(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.checkmark, 17f, Theme.link)
                                 else Spacer(Modifier.size(24.dp))
                             },
                             onClick = { menuOpen = false; focusId = c.id },
@@ -619,7 +610,7 @@ private fun LensHero(course: MapCourse, onOpenCourse: (String) -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text("Open this course", style = ui(15, FontWeight.SemiBold).copy(color = Theme.link))
-            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = Theme.link, modifier = Modifier.size(18.dp))
+            com.timpsonlyceum.lyceum.ui.components.SfIcon(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.arrowRight, 15f, Theme.link)
         }
     }
 }
@@ -641,9 +632,9 @@ private fun LensGroup(
             list.forEach { c -> NeighbourRow(c, graph.neighbours(c.id, Direction.Children).size) { onFocus(c.id) } }
             if (glyph) {
                 Icon(
-                    Icons.Filled.ArrowDownward, contentDescription = null,
+                    com.timpsonlyceum.lyceum.ui.components.SfGlyphs.arrowDown, contentDescription = null,
                     tint = Theme.ornament.copy(alpha = 0.8f),
-                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp).size(16.dp),
+                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp).size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.arrowDown, 13f)),
                 )
             }
         }
@@ -662,7 +653,7 @@ private fun NeighbourRow(c: MapCourse, opens: Int, onClick: () -> Unit) {
             if (opens > 0) Text("opens $opens more", style = ui(13).copy(color = Theme.inkSoft))
         }
         if (c.isCurrent == true) Pill("Live", PillTone.Accent)
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Theme.inkSoft, modifier = Modifier.size(20.dp))
+        com.timpsonlyceum.lyceum.ui.components.SfIcon(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 13f, Theme.inkSoft, Modifier.size(20.dp).wrapContentSize())
     }
 }
 
@@ -678,7 +669,7 @@ private fun Breadcrumb(trail: List<MapCourse>, focusId: String?, onFocus: (Strin
         ) {
             trail.forEachIndexed { i, c ->
                 if (i > 0) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Theme.inkSoft, modifier = Modifier.size(14.dp))
+                    com.timpsonlyceum.lyceum.ui.components.SfIcon(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 12f, Theme.inkSoft, Modifier.size(14.dp).wrapContentSize())
                 }
                 val on = c.id == focusId
                 Text(
@@ -703,7 +694,7 @@ private fun MapUnavailable(icon: androidx.compose.ui.graphics.vector.ImageVector
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(icon, contentDescription = null, tint = Theme.inkSoft, modifier = Modifier.size(40.dp))
+        Icon(icon, contentDescription = null, tint = Theme.inkSoft, modifier = Modifier.size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(icon, 40f)))
         Spacer(Modifier.height(12.dp))
         Text(title, style = serif(20, FontWeight.SemiBold).copy(color = Theme.ink, textAlign = TextAlign.Center))
         Spacer(Modifier.height(6.dp))

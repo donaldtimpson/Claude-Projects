@@ -8,9 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.NorthEast
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
@@ -87,10 +84,11 @@ internal fun AccountLinkRow(
             if (subtitle != null) Text(subtitle, style = ui(13).copy(color = Theme.inkSoft))
         }
         Icon(
-            if (external) Icons.Filled.NorthEast else Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            if (external) com.timpsonlyceum.lyceum.ui.components.SfGlyphs.arrowUpRight else com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight,
             contentDescription = null,
             tint = Theme.inkSoft.copy(alpha = 0.6f),
-            modifier = Modifier.size(if (external) 15.dp else 20.dp),
+            // iOS: arrow.up.right / chevron.right at 13 pt semibold.
+            modifier = Modifier.size(if (external) 15.dp else 20.dp).wrapContentSize().size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(if (external) com.timpsonlyceum.lyceum.ui.components.SfGlyphs.arrowUpRight else com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 13f)),
         )
     }
 }
@@ -99,8 +97,8 @@ internal fun AccountLinkRow(
 @Composable
 internal fun AcctChevron(size: Dp = 18.dp) {
     Icon(
-        Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
-        tint = Theme.inkSoft.copy(alpha = 0.6f), modifier = Modifier.size(size),
+        com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, contentDescription = null,
+        tint = Theme.inkSoft.copy(alpha = 0.6f), modifier = Modifier.size(size).wrapContentSize().size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 13f)),
     )
 }
 
@@ -143,46 +141,18 @@ internal fun ScoreBar(pct: Double?, modifier: Modifier = Modifier) {
 
 /**
  * A laurel branch in gold leaf — the SF Symbols `laurel.leading` / `laurel.trailing`
- * that frame a score. Drawn: a curved stem with paired leaves.
+ * that frame a score, drawn to match (SfGlyphs).
  */
 @Composable
 internal fun Laurel(trailing: Boolean, modifier: Modifier = Modifier, height: Dp = 64.dp) {
-    Canvas(modifier.size(width = height * 0.5f, height = height)) {
-        val w = size.width
-        val h = size.height
-        withTransform({ if (trailing) scale(-1f, 1f, pivot = Offset(w / 2, h / 2)) }) {
-            // The stem: an arc bowing out to the left, from bottom-centre to top-right.
-            val stem = androidx.compose.ui.graphics.Path().apply {
-                moveTo(w * 0.72f, h * 0.98f)
-                quadraticTo(w * -0.05f, h * 0.55f, w * 0.62f, h * 0.04f)
-            }
-            drawPath(stem, Gilt.diagonal, style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.07f))
-            // Leaves along the stem, alternating sides, shrinking toward the tip.
-            val n = 6
-            for (i in 0 until n) {
-                val t = 0.12f + i * 0.145f
-                // Point on the quadratic.
-                val p0 = Offset(w * 0.72f, h * 0.98f)
-                val c = Offset(w * -0.05f, h * 0.55f)
-                val p1 = Offset(w * 0.62f, h * 0.04f)
-                val u = 1 - t
-                val pt = Offset(u * u * p0.x + 2 * u * t * c.x + t * t * p1.x, u * u * p0.y + 2 * u * t * c.y + t * t * p1.y)
-                val tangent = Offset(2 * u * (c.x - p0.x) + 2 * t * (p1.x - c.x), 2 * u * (c.y - p0.y) + 2 * t * (p1.y - c.y))
-                val angle = Math.toDegrees(kotlin.math.atan2(tangent.y.toDouble(), tangent.x.toDouble())).toFloat()
-                val leafL = h * (0.2f - i * 0.016f)
-                val leafW = leafL * 0.4f
-                for (side in listOf(-1f, 1f)) {
-                    rotate(angle + 90f + side * 38f, pivot = pt) {
-                        drawOval(
-                            Gilt.diagonal,
-                            topLeft = Offset(pt.x - leafW / 2, pt.y - leafL),
-                            size = Size(leafW, leafL),
-                        )
-                    }
-                }
-            }
-        }
-    }
+    val glyph = if (trailing) com.timpsonlyceum.lyceum.ui.components.SfGlyphs.laurelTrailing
+    else com.timpsonlyceum.lyceum.ui.components.SfGlyphs.laurelLeading
+    // [height] is the symbol's frame (1.24 × its point size); the width follows SF's proportions.
+    com.timpsonlyceum.lyceum.ui.components.GiltGlyph(
+        glyph,
+        androidx.compose.ui.unit.DpSize(height * (glyph.viewportWidth / glyph.viewportHeight), height),
+        modifier,
+    )
 }
 
 /**
@@ -208,9 +178,12 @@ internal fun LyceumSheet(
         containerColor = Theme.page,
         scrimColor = com.timpsonlyceum.lyceum.ui.theme.sheetScrim,
         dragHandle = null,
-        shape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp),
+        // iOS 26's large sheet: 38 pt corners, its top 62 pt down the screen, and it stays there
+        // when the keyboard comes up (the keyboard covers its lower part).
+        shape = RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp),
+        contentWindowInsets = { androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0) },
     ) {
-        Column(Modifier.fillMaxWidth().fillMaxHeight(0.94f)) {
+        Column(Modifier.fillMaxWidth().largeSheet()) {
             Row(
                 Modifier.fillMaxWidth().leather().height(56.dp).padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -310,3 +283,65 @@ internal object AccountCache {
 }
 
 
+
+/** iOS 26's large sheet height: the whole window (which the keyboard doesn't change) less 62 dp at the top. */
+@Composable
+internal fun largeSheetHeight(): androidx.compose.ui.unit.Dp {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val windowPx = androidx.compose.runtime.remember(context) {
+        if (android.os.Build.VERSION.SDK_INT >= 30)
+            context.getSystemService(android.view.WindowManager::class.java).currentWindowMetrics.bounds.height()
+        else context.resources.displayMetrics.heightPixels
+    }
+    return with(androidx.compose.ui.platform.LocalDensity.current) { windowPx.toDp() } - 62.dp
+}
+
+/**
+ * iOS 26's large sheet: its top 62 dp down the screen whatever the keyboard does. The sheet's
+ * window shrinks above the keyboard, so the height is what's available less 62 dp (the whole
+ * window's, from [largeSheetHeight], if the space is unbounded).
+ */
+@Composable
+internal fun Modifier.largeSheet(): Modifier {
+    SheetWindowEdgeToEdge()
+    val fallback = largeSheetHeight()
+    return this.layout { m, c ->
+        val h = if (c.hasBoundedHeight) c.maxHeight - 62.dp.roundToPx() else fallback.roundToPx()
+        val p = m.measure(c.copy(minHeight = h, maxHeight = h))
+        layout(p.width, h) { p.place(0, 0) }
+    }
+}
+
+/**
+ * A bottom sheet's own window draws under the status bar, transparent, so the dimmed page
+ * shows there as on iOS (otherwise Android paints a black strip above the scrim).
+ */
+@Composable
+internal fun SheetWindowEdgeToEdge() {
+    val view = androidx.compose.ui.platform.LocalView.current
+    // Posted as well, so it also runs once the sheet's window is attached: on the first
+    // composition the view may have no parent yet.
+    androidx.compose.runtime.SideEffect {
+        applySheetEdgeToEdge(view)
+        view.post { applySheetEdgeToEdge(view) }
+    }
+}
+
+private fun applySheetEdgeToEdge(view: android.view.View) {
+    run {
+        var v: android.view.ViewParent? = view.parent
+        var window: android.view.Window? = null
+        while (v != null && window == null) {
+            window = (v as? androidx.compose.ui.window.DialogWindowProvider)?.window
+            v = v.parent
+        }
+        window?.let {
+            androidx.core.view.WindowCompat.setDecorFitsSystemWindows(it, false)
+            @Suppress("DEPRECATION")
+            it.statusBarColor = android.graphics.Color.TRANSPARENT
+            @Suppress("DEPRECATION")
+            it.navigationBarColor = android.graphics.Color.TRANSPARENT
+            androidx.core.view.WindowCompat.getInsetsController(it, it.decorView).isAppearanceLightStatusBars = false
+        }
+    }
+}

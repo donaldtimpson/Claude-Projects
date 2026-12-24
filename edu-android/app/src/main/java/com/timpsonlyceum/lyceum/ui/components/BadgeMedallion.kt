@@ -3,15 +3,6 @@ package com.timpsonlyceum.lyceum.ui.components
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.AccountBalance
-import androidx.compose.material.icons.filled.DirectionsRun
-import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.GpsFixed
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -48,13 +39,13 @@ object BadgeMeta {
 
     /** The glyph struck into the face of the medallion, one per category. */
     fun categoryIcon(key: String): ImageVector = when (key) {
-        "milestones" -> Icons.Filled.DirectionsRun
-        "mastery" -> Icons.Filled.GpsFixed
-        "completion" -> Icons.Filled.AccountBalance
-        "consistency" -> Icons.Filled.LocalFireDepartment
-        "exploration" -> Icons.Filled.Explore
-        "special" -> Icons.Filled.AutoAwesome
-        else -> Icons.Filled.Star
+        "milestones" -> SfGlyphs.figureRun
+        "mastery" -> SfGlyphs.target
+        "completion" -> SfGlyphs.buildingColumnsFill
+        "consistency" -> SfGlyphs.flameFill
+        "exploration" -> SfGlyphs.safariFill
+        "special" -> SfGlyphs.sparkles
+        else -> SfGlyphs.starFill
     }
 
     fun categoryBlurb(key: String): String = when (key) {
@@ -142,11 +133,13 @@ fun BadgeMedallion(badge: Badge, size: Dp = 68.dp, modifier: Modifier = Modifier
                 style = Stroke(width = rimWidth),
             )
         }
+        // iOS sets the symbol at 0.38 × the medallion, bold; the glyph takes the box SF gives it.
+        val glyph = if (unlocked) BadgeMeta.categoryIcon(badge.category) else SfGlyphs.lockFill
         Icon(
-            imageVector = if (unlocked) BadgeMeta.categoryIcon(badge.category) else Icons.Filled.Lock,
+            imageVector = glyph,
             contentDescription = null,
             tint = if (unlocked) Color(0xFF2A1A0E).copy(alpha = 0.82f) else Theme.inkSoft,
-            modifier = Modifier.size(size * 0.38f),
+            modifier = Modifier.size(SfGlyphs.sized(glyph, size.value * 0.38f)),
         )
     }
 }

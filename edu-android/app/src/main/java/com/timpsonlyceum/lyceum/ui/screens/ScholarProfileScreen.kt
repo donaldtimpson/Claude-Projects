@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.WorkspacePremium
 import com.timpsonlyceum.lyceum.ui.components.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -103,7 +101,7 @@ fun ScholarProfileScreen(
                             Codex {
                                 row {
                                     CourseLinkRow(
-                                        Icons.Outlined.WorkspacePremium,
+                                        com.timpsonlyceum.lyceum.ui.components.SfGlyphs.rosette,
                                         "$earned of ${counted.size} earned",
                                         "See every achievement",
                                     ) { onOpenAchievements(badges) }

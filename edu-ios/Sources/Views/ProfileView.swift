@@ -190,6 +190,7 @@ struct ProfileView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Text(due > 0
                  ? "Questions you've missed come back just before you'd forget them."
+                 : doneToday ? "Today already counts toward your streak. Come back tomorrow to keep it going."
                  : "Study anything today (a lecture, a quiz, a review, a drill) to keep it going.")
                 .font(.serif(15.5)).foregroundStyle(Theme.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)

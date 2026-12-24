@@ -1,7 +1,5 @@
 package com.timpsonlyceum.lyceum.drills
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /** A category you can drill into: a top-level row that pushes a list of drills. */
@@ -13,7 +11,7 @@ data class DrillCategoryRoute(
 
 /**
  * The hub's categories, in the iOS order and with the iOS titles; the glyphs are
- * the nearest Material Symbols to the iOS SF Symbols.
+ * [DrillGlyphs] drawings of the iOS SF Symbols.
  *
  * Defined as explicit slug lists rather than a field on each drill, exactly as
  * iOS does it. One list is the single answer to "what is in this category", and
@@ -27,7 +25,7 @@ object DrillCategories {
 
     val all: List<DrillCategoryRoute>
         get() = listOf(
-            DrillCategoryRoute("Grammar Lessons", Icons.Filled.School, GrammarDrills.lessonSlugs),
+            DrillCategoryRoute("Grammar Lessons", DrillGlyphs.gradCap, GrammarDrills.lessonSlugs),
             DrillCategoryRoute(
                 "Mental Math", DrillGlyphs.plusSlashMinus,
                 listOf(
@@ -38,17 +36,17 @@ object DrillCategories {
             DrillCategoryRoute("Trigonometry", DrillGlyphs.angle, listOf("unit-circle", "vectors")),
             DrillCategoryRoute("Calculus", DrillGlyphs.function, listOf("derivative", "integral")),
             DrillCategoryRoute(
-                "Linear Algebra", Icons.Filled.GridOn,
+                "Linear Algebra", DrillGlyphs.grid3,
                 listOf("determinant", "solve-system", "matrix-vector", "dot-product"),
             ),
             DrillCategoryRoute(
-                "Geography", Icons.Filled.Public,
+                "Geography", DrillGlyphs.globeEuropeAfrica,
                 listOf(
                     "name-country", "name-state", "locate-country", "locate-state",
                     "capital-country", "capital-state",
                 ),
             ),
-            DrillCategoryRoute("Grammar", Icons.Filled.FormatQuote, GrammarDrills.grammarSlugs),
+            DrillCategoryRoute("Grammar", DrillGlyphs.textQuote, GrammarDrills.grammarSlugs),
         ).map { it.copy(slugs = it.slugs.filter { s -> DrillEngine.drill(s) != null }) }
 
     /** The category title a drill sits under, for search matching. */

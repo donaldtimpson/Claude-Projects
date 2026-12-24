@@ -359,7 +359,9 @@ private fun DrillSummary(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically),
     ) {
-        Text(if (pct == 100) "✦" else "✓", fontSize = 52.sp, color = Theme.gold400)
+        if (pct == 100) Text("✦", fontSize = 52.sp, color = Theme.gold400)
+        // iOS sets ✓ in the 52 pt system font; Roboto's is a different mark (√-like), so it's drawn.
+        else androidx.compose.material3.Icon(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.checkText, contentDescription = "✓", tint = Theme.gold400)
         Text(if (pct == 100) "Flawless" else "Nice work", style = serif(26, FontWeight.Bold).copy(color = Theme.crimson))
         Text("$correct / $count correct · $pct%", style = ui(17).copy(color = Theme.ink))
         if (def.homeworkLength != null && pct < 100) {

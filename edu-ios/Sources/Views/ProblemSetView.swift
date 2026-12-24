@@ -128,7 +128,7 @@ struct ProblemSetView: View {
     }
 
     @ViewBuilder private func revealBar(count: Int) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             Button { revealAll.toggle() } label: {
                 Text("\(revealAll ? "▾" : "▸") \(revealAll ? "Hide all solutions" : "Reveal all solutions")")
                     .font(.ui(15, .semibold)).foregroundStyle(Theme.link)
@@ -234,7 +234,8 @@ struct HomeworkBanner: View {
 
     private var subtitle: String {
         var s = "Assigned in \(homework.sectionName)"
-        if let due = homework.dueAt { s += " · due \(formatDate(due, time: true))" }
+        // A no-break space keeps "· due" together, so a wrap always falls before the dot (as on Android).
+        if let due = homework.dueAt { s += " ·\u{00A0}due \(formatDate(due, time: true))" }
         return s
     }
 

@@ -8,8 +8,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material3.*
 import com.timpsonlyceum.lyceum.ui.components.Text
 import androidx.compose.runtime.*
@@ -47,7 +45,7 @@ import kotlinx.coroutines.launch
 fun SplashScreen() {
     Box(Modifier.fillMaxSize().leather(hairline = false), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            GiltIcon(Icons.Filled.AccountBalance, 44.dp)
+            com.timpsonlyceum.lyceum.ui.components.SfGlyphs.buildingColumnsFill.let { com.timpsonlyceum.lyceum.ui.components.GiltGlyph(it, com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(it, 40f)) }
             Text(
                 "The Timpson\nLyceum",
                 style = display(36).copy(color = Leather.onLeather, textAlign = TextAlign.Center, letterSpacing = 1.5.sp, lineHeight = 44.sp),
@@ -116,7 +114,7 @@ fun AuthView(auth: AuthViewModel, reason: String? = null, onDone: (() -> Unit)? 
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                GiltIcon(Icons.Filled.AccountBalance, 32.dp)
+                com.timpsonlyceum.lyceum.ui.components.SfGlyphs.buildingColumnsFill.let { com.timpsonlyceum.lyceum.ui.components.GiltGlyph(it, com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(it, 30f)) }
                 Text(
                     "The Timpson Lyceum",
                     style = display(24).copy(color = Leather.onLeather, letterSpacing = 1.4.sp, textAlign = TextAlign.Center),
@@ -232,7 +230,8 @@ fun SignInGate(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    GiltIcon(icon, 40.dp)
+                    // iOS: the symbol at 38 pt. Drawn SF glyphs take SF's box; a Material icon its 40 dp.
+                    if (!icon.name.startsWith("sf_")) GiltIcon(icon, 40.dp) else com.timpsonlyceum.lyceum.ui.components.GiltGlyph(icon, com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(icon, 38f))
                     Text(title, style = serif(28, FontWeight.Bold).copy(color = Leather.onLeather, textAlign = TextAlign.Center))
                 }
             }

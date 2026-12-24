@@ -52,9 +52,11 @@ struct LocateScreen<TopBar: View>: View {
                         .foregroundStyle(Theme.ink)
                     LocateFlag(kind: kind, id: targetId)
                 }
+                // The map is at most twice as wide as it is tall, so a phone's landscape
+                // frame (and with it the zoomed window) is the same shape on iOS and Android.
+                GeometryReader { g in
                 MapTapCard(kind: kind, targetId: targetId, revealed: revealed,
                            tappedId: tappedId, fillFrame: true, onTap: onTap)
-                    .frame(maxHeight: .infinity)
                     // Tap anywhere after answering to skip ahead early (modes that auto-advance).
                     .overlay {
                         if revealed, let onAdvanceTap {
@@ -68,6 +70,9 @@ struct LocateScreen<TopBar: View>: View {
                                 .allowsHitTesting(false)
                         }
                     }
+                    .frame(width: min(g.size.width, g.size.height * 2.0), height: g.size.height)
+                    .frame(maxWidth: .infinity)
+                }
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 8)

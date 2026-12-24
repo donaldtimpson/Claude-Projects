@@ -10,15 +10,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.outlined.Assignment
-import androidx.compose.material.icons.filled.Cancel
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.FilterNone
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -277,7 +268,7 @@ private fun Lectures(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(Icons.Filled.Search, contentDescription = null, tint = Theme.inkSoft, modifier = Modifier.size(20.dp))
+            com.timpsonlyceum.lyceum.ui.components.SfIcon(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.magnifyingglass, 17f, Theme.inkSoft)
             Box(Modifier.weight(1f)) {
                 if (query.isEmpty()) Text("Filter lectures", style = ui(16).copy(color = Theme.inkSoft.copy(alpha = 0.7f)))
                 BasicTextField(
@@ -292,8 +283,8 @@ private fun Lectures(
             }
             if (query.isNotEmpty()) {
                 Icon(
-                    Icons.Filled.Cancel, contentDescription = "Clear filter", tint = Theme.inkSoft,
-                    modifier = Modifier.size(18.dp).clickable { onQuery("") },
+                    com.timpsonlyceum.lyceum.ui.components.SfGlyphs.xmarkCircleFill, contentDescription = "Clear filter", tint = Theme.inkSoft,
+                    modifier = Modifier.clickable { onQuery("") }.size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.xmarkCircleFill, 17f)),
                 )
             }
         }
@@ -313,7 +304,7 @@ private fun ClassStatus(course: CourseDetail, nav: NavHostController, signedIn: 
     if (enr != null) {
         Codex {
             row {
-                CourseLinkRow(Icons.Filled.Verified, "You're in this class", "${enr.sectionName}: your grade and homework") {
+                CourseLinkRow(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.checkmarkSealFill, "You're in this class", "${enr.sectionName}: your grade and homework") {
                     nav.navigate(Routes.classHub(enr.sectionId, enr.sectionName, course.title))
                 }
             }
@@ -338,12 +329,12 @@ private fun ResourceRow(resource: CourseResourceItem, onClick: () -> Unit) {
 
 private fun resourceKind(kind: String): Pair<String, ImageVector> = when (kind) {
     "TEXTBOOK" -> "Textbook" to DrillGlyphs.bookClosed
-    "SLIDES" -> "Slides" to Icons.Outlined.FilterNone
-    "PROBLEM_SET" -> "Problem set" to Icons.AutoMirrored.Outlined.Assignment
+    "SLIDES" -> "Slides" to com.timpsonlyceum.lyceum.ui.components.SfGlyphs.rectangleOnRectangle
+    "PROBLEM_SET" -> "Problem set" to com.timpsonlyceum.lyceum.ui.components.SfGlyphs.clipboardPencil
     "TOOL" -> "Tool / applet" to DrillGlyphs.function
     "VIDEO" -> "Video" to DrillGlyphs.playRectangle
-    "DOCUMENT" -> "Document" to Icons.Outlined.Description
-    else -> "Link" to Icons.Outlined.Link
+    "DOCUMENT" -> "Document" to com.timpsonlyceum.lyceum.ui.components.SfGlyphs.doc
+    else -> "Link" to com.timpsonlyceum.lyceum.ui.components.SfGlyphs.link
 }
 
 /**
@@ -370,8 +361,8 @@ fun ProblemSetRow(set: ProblemSetItem, onClick: () -> Unit) {
             if (bits.isNotEmpty()) Text(bits.joinToString(" · "), style = ui(13).copy(color = Theme.inkSoft))
         }
         Icon(
-            Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
-            tint = Theme.inkSoft.copy(alpha = 0.6f), modifier = Modifier.size(20.dp),
+            com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, contentDescription = null,
+            tint = Theme.inkSoft.copy(alpha = 0.6f), modifier = Modifier.size(20.dp).wrapContentSize().size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 13f)),
         )
     }
 }

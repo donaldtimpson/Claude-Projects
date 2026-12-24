@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import com.timpsonlyceum.lyceum.ui.components.Text
 import androidx.compose.runtime.*
@@ -134,8 +132,16 @@ private fun Browse(
             Row(
                 Modifier
                     .then(if (searching) Modifier.padding(top = 12.dp) else Modifier.pullUp(40.dp))
+                    // Run the row out to the screen edges (past the column's 16 dp margins), as
+                    // iOS's scroll view does, so a tile slides off the screen, not off the margin.
+                    .layout { m, c ->
+                        val edge = 16.dp.roundToPx()
+                        val w = c.maxWidth + 2 * edge
+                        val pl = m.measure(c.copy(minWidth = w, maxWidth = w))
+                        layout(c.maxWidth, pl.height) { pl.place(-edge, 0) }
+                    }
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 2.dp, vertical = 2.dp)
+                    .padding(horizontal = 18.dp, vertical = 2.dp)
                     // Room for the tiles' shadow, which a scroll container would clip.
                     .padding(bottom = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -219,8 +225,8 @@ private fun CategoryRow(cat: DrillCategoryRoute, userId: String, query: String =
 @Composable
 private fun Chevron() {
     Icon(
-        Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
-        tint = Theme.inkSoft.copy(alpha = 0.6f), modifier = Modifier.size(20.dp),
+        com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, contentDescription = null,
+        tint = Theme.inkSoft.copy(alpha = 0.6f), modifier = Modifier.size(20.dp).wrapContentSize().size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 13f)),
     )
 }
 

@@ -288,7 +288,8 @@ struct StandingCard: View {
                         }
                     }
                 }
-                .frame(width: geo.size.width, alignment: .leading)
+                // Full height even with no segments, so a zero standing still shows the empty track.
+                .frame(width: geo.size.width, height: geo.size.height, alignment: .leading)
                 .background(Theme.tint)
                 .clipShape(Capsule())
             }

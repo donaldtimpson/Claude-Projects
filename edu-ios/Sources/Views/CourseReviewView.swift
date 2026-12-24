@@ -102,7 +102,7 @@ struct CourseReviewView: View {
                 .font(.serif(18)).foregroundStyle(stumbles == 0 ? Theme.accentText : Theme.ink)
                 .multilineTextAlignment(.center)
             if !auth.isSignedIn {
-                SignInPrompt(message: "Sign in and clearing a course review counts toward your achievements.",
+                SignInPrompt(message: "Sign in so that clearing a course review counts toward your achievements.",
                              reason: "Save your course review.")
             }
             PrimaryButton(title: "Review again") { start(endless: false) }
