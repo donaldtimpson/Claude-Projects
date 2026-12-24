@@ -52,7 +52,7 @@ struct LocateScreen<TopBar: View>: View {
                         .foregroundStyle(Theme.ink)
                     LocateFlag(kind: kind, id: targetId)
                 }
-                // The map is at most 2.4 times as wide as it is tall, so a phone's landscape
+                // The map is at most 2.2 times as wide as it is tall, so a phone's landscape
                 // frame (and with it the zoomed window) is the same shape on iOS and Android.
                 GeometryReader { g in
                 MapTapCard(kind: kind, targetId: targetId, revealed: revealed,
@@ -70,7 +70,7 @@ struct LocateScreen<TopBar: View>: View {
                                 .allowsHitTesting(false)
                         }
                     }
-                    .frame(width: min(g.size.width, g.size.height * 2.4), height: g.size.height)
+                    .frame(width: min(g.size.width, g.size.height * 2.2), height: g.size.height)
                     .frame(maxWidth: .infinity)
                 }
             }
