@@ -38,8 +38,8 @@ struct YouTubePlayer: UIViewRepresentable {
         // youtube.com itself (self-referential origins are rejected → error 152).
         // Use the site that already embeds these videos successfully on the web.
         let origin = AppConfig.siteOrigin
-        // DEBUG only: LYCEUM_VIDEO_AT=<seconds> plays from there at quarter speed, so a
-        // capture can catch the same moment as the Android build (videoAt).
+        // DEBUG only: LYCEUM_VIDEO_AT=<seconds> plays the two seconds from there over and over at
+        // quarter speed, so a capture catches the same moment as the Android build (videoAt).
         var freezeAt = -1.0
         #if DEBUG
         if let v = ProcessInfo.processInfo.environment["LYCEUM_VIDEO_AT"].flatMap(Double.init) { freezeAt = v }
@@ -60,7 +60,7 @@ struct YouTubePlayer: UIViewRepresentable {
             playerVars:{playsinline:1,rel:0,modestbranding:1,start:\(start ?? 0),origin:'\(origin)'},
             events:{
               onReady:function(e){post({t:'ready'});if(AT>=0){e.target.seekTo(AT,true);e.target.playVideo()}},
-              onStateChange:function(e){if(AT>=0&&e.data==1&&!slowed){slowed=true;e.target.setPlaybackRate(0.25);e.target.seekTo(AT,true)}},
+              onStateChange:function(e){if(AT>=0&&e.data==1&&!slowed){slowed=true;var p=e.target;p.setPlaybackRate(0.25);p.seekTo(AT,true);setInterval(function(){if(p.getCurrentTime()>AT+2)p.seekTo(AT,true)},200)}},
               onError:function(e){post({t:'error',code:e.data})}
             }
           });

@@ -204,7 +204,7 @@ function onYouTubeIframeAPIReady(){
     playerVars:{playsinline:1,rel:0,modestbranding:1,start:$start,origin:'$EMBED_ORIGIN'},
     events:{
       onReady:function(e){if(AT>=0){e.target.seekTo(AT,true);e.target.playVideo()}},
-      onStateChange:function(e){if(AT>=0&&e.data==1&&!slowed){slowed=true;e.target.setPlaybackRate(0.25);e.target.seekTo(AT,true)}},
+      onStateChange:function(e){if(AT>=0&&e.data==1&&!slowed){slowed=true;var p=e.target;p.setPlaybackRate(0.25);p.seekTo(AT,true);setInterval(function(){if(p.getCurrentTime()>AT+2)p.seekTo(AT,true)},200)}},
       onError:function(e){try{AndroidYT.onError(e.data)}catch(err){}}
     }
   });

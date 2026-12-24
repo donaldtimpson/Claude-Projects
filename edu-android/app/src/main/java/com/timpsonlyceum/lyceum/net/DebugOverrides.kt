@@ -21,7 +21,7 @@ object DebugOverrides {
     var commentsEnabled: Boolean = false
         private set
 
-    /** `--es videoAt <seconds>`: the lecture player plays from there at quarter speed (iOS LYCEUM_VIDEO_AT). */
+    /** `--es videoAt <seconds>`: the lecture player loops the two seconds from there at quarter speed (iOS LYCEUM_VIDEO_AT). */
     var videoAt: Double? = null
         private set
 
