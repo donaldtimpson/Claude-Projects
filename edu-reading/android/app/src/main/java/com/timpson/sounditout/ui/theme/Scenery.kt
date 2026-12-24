@@ -3,7 +3,9 @@ package com.timpson.sounditout.ui.theme
 import android.graphics.Paint
 import android.provider.Settings
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -21,6 +23,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import com.timpson.sounditout.core.World
 import kotlin.math.abs
 import kotlin.math.cos
@@ -50,6 +53,9 @@ import kotlin.math.sin
 @Composable
 fun Backdrop(modifier: Modifier = Modifier, world: World = Skin.live.world) {
     val context = LocalContext.current
+    // The status bar's height, so a tall phone's scene can sit where the iPhone's does.
+    val density = LocalDensity.current
+    val top = WindowInsets.statusBars.getTop(density) / density.density
     val reduceMotion = remember(context) {
         Settings.Global.getFloat(
             context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f
@@ -59,10 +65,10 @@ fun Backdrop(modifier: Modifier = Modifier, world: World = Skin.live.world) {
     // it just repaints an unchanging picture. Draw it once instead. Reduced motion
     // makes every world still, so it takes the same quiet path.
     if (reduceMotion || !LivingScene.isAnimated(world)) {
-        Canvas(modifier.fillMaxSize()) { LivingScene.draw(world, 0.0, size, this) }
+        Canvas(modifier.fillMaxSize()) { LivingScene.draw(world, 0.0, size, this, top) }
     } else if (SceneDebug.frozenT != null) {
         val t = SceneDebug.frozenT!!
-        Canvas(modifier.fillMaxSize()) { LivingScene.draw(world, t, size, this) }
+        Canvas(modifier.fillMaxSize()) { LivingScene.draw(world, t, size, this, top) }
     } else {
         val t by produceState(sceneNow()) {
             while (true) {
@@ -74,7 +80,7 @@ fun Backdrop(modifier: Modifier = Modifier, world: World = Skin.live.world) {
         }
         // `t` is read only inside the draw lambda, so ticks invalidate drawing, not
         // composition.
-        Canvas(modifier.fillMaxSize()) { LivingScene.draw(world, t, size, this) }
+        Canvas(modifier.fillMaxSize()) { LivingScene.draw(world, t, size, this, top) }
     }
 }
 
@@ -99,11 +105,24 @@ object LivingScene {
      *  moves. Keep this in step with `draw`. */
     fun isAnimated(w: World): Boolean = w.id != "classroom"
 
-    fun draw(w: World, t: Double, size: Size, scope: DrawScope) {
+    fun draw(w: World, t: Double, size: Size, scope: DrawScope, statusBar: Float = 0f) {
         val dn = scope.density
         val W = size.width / dn.toDouble()
-        val H = size.height / dn.toDouble()
-        scope.withTransform({ scale(dn, dn, Offset.Zero) }) {
+        val screenH = size.height / dn.toDouble()
+        // The scenes were composed on an iPhone (874 pt tall, content starting under a
+        // 62 pt status area). The cards are laid out from the top in the same points on
+        // both phones, so on a taller phone a scene stretched to the full height would
+        // put its fish, snowman or planet somewhere else behind the cards than on the
+        // iPhone. Instead the scene keeps the iPhone's height, hangs from the status
+        // bar the way the cards do, and its ground simply runs on to the bottom edge.
+        val tall = W < 600 && screenH > W && screenH - statusBar > 812
+        val oy = if (tall) statusBar - 62.0 else 0.0
+        val H = if (tall) 874.0 else screenH
+        floorY = screenH - oy
+        scope.withTransform({
+            translate(0f, (oy * dn).toFloat())
+            scale(dn, dn, Offset.Zero)
+        }) {
             when (w.id) {
                 "snow" -> snow(t, W, H, this)
                 "space" -> space(t, W, H, this)
@@ -118,6 +137,10 @@ object LivingScene {
     // MARK: shared
 
     private val white = Color.White
+
+    /** Where the screen's bottom edge falls in scene coordinates: grounds (snow, sand,
+     *  hills, sea) close their shapes here so they always reach the edge. */
+    private var floorY = 0.0
 
     /** SwiftUI's `.opacity(x)`: multiplies the colour's alpha (clamped, since
      *  Compose rejects out-of-range alpha). */
@@ -186,14 +209,14 @@ object LivingScene {
     ) {
         val y0 = H * baseFrac
         val p = Path()
-        p.moveTo(0f, H.toFloat())
+        p.moveTo(0f, floorY.toFloat())
         p.lineTo(0f, y0.toFloat())
         var x = 0.0
         while (x <= W) {
             p.lineTo(x.toFloat(), (y0 + amp * sin((x / W) * wavelength + phase)).toFloat())
             x += 12
         }
-        p.lineTo(W.toFloat(), H.toFloat()); p.close()
+        p.lineTo(W.toFloat(), floorY.toFloat()); p.close()
         d.drawPath(p, color)
     }
 
@@ -287,10 +310,10 @@ object LivingScene {
         // Moonlit snow on the ground, with a small winter landscape on it.
         val gy = H * 0.9
         val ground = Path()
-        ground.moveTo(0f, H.toFloat())
+        ground.moveTo(0f, floorY.toFloat())
         ground.lineTo(0f, gy.toFloat())
         ground.quadraticBezierTo((W * 0.5).toFloat(), (gy - 34).toFloat(), W.toFloat(), (gy - 12).toFloat())
-        ground.lineTo(W.toFloat(), H.toFloat())
+        ground.lineTo(W.toFloat(), floorY.toFloat())
         ground.close()
         d.drawPath(ground, vGradient(listOf(white.op(0.9), hex(0xBFD6EE).op(0.75)), W / 2, gy - 30, H))
         val m = min(W, H)
@@ -407,7 +430,7 @@ object LivingScene {
 
         // A planet, simply placed. It drifts a little but does not spin: an emoji
         // rotating in-plane can't turn about its own tilted axis, and read as wrong.
-        emoji(d, "🪐", W * 0.8, H * 0.14 + 8 * sin(t * 0.4), m * 0.26, 0.95)
+        emoji(d, "🪐", W * 0.8, H * 0.19 + 8 * sin(t * 0.4), m * 0.26, 0.95)
     }
 
     // MARK: meadow
@@ -516,7 +539,7 @@ object LivingScene {
         for ((idx, wv) in beachWaves.withIndex()) {
             val y0 = base + idx * H * 0.06
             val path = Path()
-            path.moveTo(0f, H.toFloat())
+            path.moveTo(0f, floorY.toFloat())
             path.lineTo(0f, y0.toFloat())
             var x = 0.0
             while (x <= W) {
@@ -524,7 +547,7 @@ object LivingScene {
                 path.lineTo(x.toFloat(), y.toFloat())
                 x += 8
             }
-            path.lineTo(W.toFloat(), H.toFloat()); path.close()
+            path.lineTo(W.toFloat(), floorY.toFloat()); path.close()
             d.drawPath(path, hex(wv.hex).op(wv.op))
         }
 
@@ -559,11 +582,12 @@ object LivingScene {
                 crestY + (H - crestY) * (u * u)
             }
         val island = Path()
-        island.moveTo(0f, H.toFloat())
+        island.moveTo(0f, floorY.toFloat())
         island.lineTo(0f, edgeY.toFloat())
         var ix = 0.0
         while (ix <= toeX) { island.lineTo(ix.toFloat(), islandY(ix).toFloat()); ix += 8 }
         island.lineTo(toeX.toFloat(), H.toFloat())
+        island.lineTo(toeX.toFloat(), floorY.toFloat())
         island.close()
         d.drawPath(island, vGradient(listOf(hex(0xF2DEAC), hex(0xD8B877)), W * 0.2, crestY, H))
         // A pale line of foam where the sand meets the sea.
@@ -607,10 +631,10 @@ object LivingScene {
         // The sandy floor, with a soft crest.
         val fy = H * 0.9
         val floor = Path()
-        floor.moveTo(0f, H.toFloat())
+        floor.moveTo(0f, floorY.toFloat())
         floor.lineTo(0f, fy.toFloat())
         floor.quadraticBezierTo((W * 0.5).toFloat(), (fy - 40).toFloat(), W.toFloat(), (fy - 10).toFloat())
-        floor.lineTo(W.toFloat(), H.toFloat())
+        floor.lineTo(W.toFloat(), floorY.toFloat())
         floor.close()
         d.drawPath(floor, vGradient(listOf(hex(0xE9D9A6), hex(0xCDB679)), W / 2, fy - 30, H))
 

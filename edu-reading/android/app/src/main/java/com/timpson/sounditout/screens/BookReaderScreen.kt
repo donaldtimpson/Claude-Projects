@@ -309,7 +309,7 @@ private fun QuestionPage(
                         val out = e in ruledOut
                         // `.disabled(out || picked != nil)` dims the button on top of its own opacity.
                         val alpha by animateFloatAsState(
-                            (if (out) 0.35f else 1f) * (if (out || picked != null) DISABLED_ALPHA else 1f), label = "out",
+                            (if (out) 0.35f else 1f) * (if ((out || picked != null) && !right) DISABLED_ALPHA else 1f), label = "out",
                         )
                         val shape = RoundedCornerShape(20.dp)
                         Box(

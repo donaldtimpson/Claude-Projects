@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.DrawTransform
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.nativeCanvas
@@ -294,7 +295,9 @@ internal fun renderDrawing(
     }
 
     // 6. Particles (not moved by the picture's own motion).
-    if (alive && picture != null) particles(picture.particles, t, side, ox, oy)
+    // Kept inside the picture, as SwiftUI's Canvas keeps them: a Compose Canvas
+    // draws past its edge, and rain fell across the card's white frame.
+    if (alive && picture != null) clipRect(ox, oy, ox + side, oy + side) { particles(picture.particles, t, side, ox, oy) }
 }
 
 /** A waxy crayon line: the colour, a slightly darker edge, a light sheen. */

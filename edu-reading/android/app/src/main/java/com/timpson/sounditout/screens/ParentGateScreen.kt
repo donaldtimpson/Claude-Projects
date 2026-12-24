@@ -200,7 +200,7 @@ private fun AdultView() {
                     "Listen for their voice",
                     "The card listens while it's up — for a read word, a number, a color or a shape — and moves on when they say it. It only ever says yes; it never tells a child they got it wrong.",
                     // Honest about who hears it: the system recogniser, asked to stay on the device.
-                    "Google's speech service listens; the app asks it to stay on this device and keeps no recordings.",
+                    "Google's speech service listens; the app asks Google to keep it on this device where it can, and keeps no recordings.",
                 )
             }
 

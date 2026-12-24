@@ -39,6 +39,7 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import com.timpson.sounditout.core.SavedDrawing
+import com.timpson.sounditout.screens.DISABLED_ALPHA
 import com.timpson.sounditout.ui.plainButton
 import com.timpson.sounditout.ui.theme.Skin
 import com.timpson.sounditout.ui.theme.Theme
@@ -185,7 +186,8 @@ internal fun ColourTray(
             val canUndo = state.history.isNotEmpty()
             Box(
                 Modifier.size(52.dp)
-                    .graphicsLayer { alpha = if (canUndo) 1f else 0.35f }
+                    // iOS: .opacity(0.35) and .disabled, whose own dimming comes on top.
+                    .graphicsLayer { alpha = if (canUndo) 1f else 0.35f * DISABLED_ALPHA }
                     .background(Skin.live.card, CircleShape)
                     .then(if (canUndo) Modifier.plainButton("Undo") { ColourTools.undo(state, set) } else Modifier),
                 contentAlignment = Alignment.Center,

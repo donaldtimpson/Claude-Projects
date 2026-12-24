@@ -68,6 +68,13 @@ internal fun AppAlert(
         androidx.compose.runtime.SideEffect {
             val w = (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window ?: return@SideEffect
             w.setDimAmount(0.22f)
+            if (field != null) {
+                // With the number pad up, iOS centres its alert a little higher in the
+                // space left above the keys than Android centres a dialog.
+                val lp = w.attributes
+                lp.y = -with(density) { 20.dp.roundToPx() }
+                w.attributes = lp
+            }
             if (glass) {
                 // The window is the panel's size, its background the panel's shape, and
                 // the screen under it is blurred: the frost then lets that colour through.
@@ -116,7 +123,8 @@ internal fun AppAlert(
                     modifier = Modifier.padding(top = 14.dp).fillMaxWidth().focusRequester(focus),
                     decorationBox = { inner ->
                         Box(
-                            Modifier.fillMaxWidth().height(44.dp)
+                            // iOS 26's alert field is 48 pt tall.
+                            Modifier.fillMaxWidth().height(48.dp)
                                 .background(Color(0x1F787880), RoundedCornerShape(50))
                                 .padding(horizontal = 14.dp),
                             contentAlignment = Alignment.CenterStart,

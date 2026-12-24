@@ -78,6 +78,10 @@ struct SpellView: View {
                 .overlay { if done { ReadItCelebration(accent: accent).allowsHitTesting(false) } }
             }
         }
+        // Pinned to the screen: the tray's padded row can be a few points wider than
+        // it, and a GeometryReader puts an oversized child at its leading edge, which
+        // pushed the whole game right of centre.
+        .frame(width: geo.size.width, height: geo.size.height)
         }
         .overlay(alignment: .topLeading) {
             BackChevron { dismiss() }.padding(.leading, 10).padding(.top, 6)

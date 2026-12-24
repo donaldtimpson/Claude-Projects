@@ -116,9 +116,11 @@ struct LetterSoundView: View {
                 .offset(x: isWrong ? -7 : 0)
         }
         .buttonStyle(.plain)
-        .disabled(!armed || out || right != nil)
+        // The right answer keeps full strength (not dimmed with the rest while the
+        // next round is chosen), so it never looks grayed out under its green ring.
+        .disabled((!armed || out || right != nil) && !isRight)
         // On the button, not inside its label: see QuizView.choice.
-        .opacity(out && !isWrong ? 0.3 : (armed ? 1 : 0.6))
+        .opacity(out && !isWrong ? 0.3 : (armed || isRight ? 1 : 0.6))
         .accessibilityLabel("Letter \(l.lower)")
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: armed)
     }

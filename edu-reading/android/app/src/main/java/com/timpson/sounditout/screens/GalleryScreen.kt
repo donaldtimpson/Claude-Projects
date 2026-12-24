@@ -135,6 +135,8 @@ fun GalleryScreen() {
             modifier = Modifier.statusBarsPadding().padding(top = 10.dp),
             containerColor = hex(0xEDEFF2),
             dragHandle = null,
+            // iOS dims the screen above a sheet lightly; Material's default scrim is darker.
+            scrimColor = Color.Black.copy(alpha = 0.2f),
         ) {
             // The first time they drew this same picture, if there was one — then and
             // now, side by side, is progress a child (and a parent) can see.

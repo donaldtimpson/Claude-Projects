@@ -95,7 +95,8 @@ internal fun TitledPage(
     val layer = androidx.compose.ui.graphics.rememberGraphicsLayer()
     val scrolled = remember { androidx.compose.runtime.mutableStateOf(false) }
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val top = if (sheet) 6.dp else with(density) { WindowInsets.safeArea.getTop(density).toDp() }
+    // In a sheet, iOS's toolbar row sits 16 pt below the sheet's top edge.
+    val top = if (sheet) 16.dp else with(density) { WindowInsets.safeArea.getTop(density).toDp() }
     // The bar's items centre 22pt below the safe area (a 44pt row); the content
     // starts 54pt down — but it scrolls UNDER the bar, which frosts what passes
     // beneath it, as iOS 26's navigation bar does.
