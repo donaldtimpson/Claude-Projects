@@ -275,7 +275,7 @@ internal fun CommentComposeSheet(
         shape = RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp),
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
-        Column(Modifier.fillMaxWidth().height(largeSheetHeight()).imePadding()) {
+        Column(Modifier.fillMaxWidth().largeSheet()) {
             // iOS's sheet bar: the page itself, Cancel and Post in capsules either side.
             Box(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 12.dp)) {
                 BarCapsule("Cancel", enabled = true, Modifier.align(Alignment.CenterStart), close)

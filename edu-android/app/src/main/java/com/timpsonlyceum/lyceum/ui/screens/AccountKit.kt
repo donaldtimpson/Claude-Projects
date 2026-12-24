@@ -183,7 +183,7 @@ internal fun LyceumSheet(
         shape = RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp),
         contentWindowInsets = { androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0) },
     ) {
-        Column(Modifier.fillMaxWidth().height(largeSheetHeight()).imePadding()) {
+        Column(Modifier.fillMaxWidth().largeSheet()) {
             Row(
                 Modifier.fillMaxWidth().leather().height(56.dp).padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -294,4 +294,19 @@ internal fun largeSheetHeight(): androidx.compose.ui.unit.Dp {
         else context.resources.displayMetrics.heightPixels
     }
     return with(androidx.compose.ui.platform.LocalDensity.current) { windowPx.toDp() } - 62.dp
+}
+
+/**
+ * iOS 26's large sheet: its top 62 dp down the screen whatever the keyboard does. The sheet's
+ * window shrinks above the keyboard, so the height is what's available less 62 dp (the whole
+ * window's, from [largeSheetHeight], if the space is unbounded).
+ */
+@Composable
+internal fun Modifier.largeSheet(): Modifier {
+    val fallback = largeSheetHeight()
+    return this.layout { m, c ->
+        val h = if (c.hasBoundedHeight) c.maxHeight - 62.dp.roundToPx() else fallback.roundToPx()
+        val p = m.measure(c.copy(minHeight = h, maxHeight = h))
+        layout(p.width, h) { p.place(0, 0) }
+    }
 }
