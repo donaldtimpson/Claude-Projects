@@ -315,32 +315,30 @@ fun DrillRunnerView(slug: String, auth: AuthViewModel, onClose: () -> Unit, onSi
 @Composable
 private fun DrillBar(title: String, statusTop: androidx.compose.ui.unit.Dp, onClose: () -> Unit, trailing: (() -> Unit)?) {
     Box(Modifier.fillMaxWidth().height(statusTop + ChromeBarHeight).leather()) {
-        Row(
+        // The title is centred on the screen, as iOS centres its bar title, whatever sits
+        // either side of it (Learn's "Done" is wider than the ✕).
+        Box(
             Modifier
                 .fillMaxWidth()
                 .padding(top = statusTop)
                 .height(ChromeBarHeight)
                 .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.widthIn(min = 38.dp)) { ChromeDisc(ChromeGlyphs.xmark, "Close", onClose) }
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            Box(Modifier.align(Alignment.CenterStart)) { ChromeDisc(ChromeGlyphs.xmark, "Close", onClose) }
+            Text(
+                title,
+                style = serif(17, FontWeight.SemiBold).copy(color = Leather.onLeather),
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.align(Alignment.Center).padding(horizontal = 60.dp),
+            )
+            if (trailing != null) {
+                // iOS's bar text button keeps its glass button's inset from the edge.
                 Text(
-                    title,
-                    style = serif(17, FontWeight.SemiBold).copy(color = Leather.onLeather),
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 8.dp),
+                    "Done",
+                    style = ui(16, FontWeight.SemiBold).copy(color = Leather.onLeather),
+                    modifier = Modifier.align(Alignment.CenterEnd).clickable(onClick = trailing).padding(start = 4.dp, end = 19.dp, top = 4.dp, bottom = 4.dp),
                 )
-            }
-            Box(Modifier.widthIn(min = 38.dp), contentAlignment = Alignment.CenterEnd) {
-                if (trailing != null) {
-                    Text(
-                        "Done",
-                        style = ui(16, FontWeight.SemiBold).copy(color = Leather.onLeather),
-                        modifier = Modifier.clickable(onClick = trailing).padding(4.dp),
-                    )
-                }
             }
         }
     }

@@ -1,6 +1,7 @@
 package com.timpsonlyceum.lyceum.ui.screens
 
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.Role
@@ -334,10 +335,7 @@ internal fun DrillFeedback(correct: Boolean, explanation: String?) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(
-                if (correct) "Correct ✓" else "Not quite ✗",
-                style = serif(17, FontWeight.SemiBold).copy(color = if (correct) Theme.success else Theme.danger),
-            )
+            CorrectLabel(correct, serif(17, FontWeight.SemiBold), 13f)
             if (explanation != null) Text(flagsScaled(explanation), style = ui(15).copy(color = Theme.ink))
         }
     }
@@ -448,5 +446,26 @@ internal fun DrillOptions(
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
+    }
+}
+
+/**
+ * "Correct" with a drawn check mark (the ✓ character reads as a square-root sign in the
+ * serif face), or "Not quite ✗" — iOS `CorrectLabel`, the same check on both.
+ */
+@Composable
+internal fun CorrectLabel(ok: Boolean, style: androidx.compose.ui.text.TextStyle, checkPt: Float) {
+    val color = if (ok) Theme.success else Theme.danger
+    if (ok) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = "Correct" },
+        ) {
+            Text("Correct", style = style.copy(color = color))
+            com.timpsonlyceum.lyceum.ui.components.SfIcon(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.checkmarkBold, checkPt, color)
+        }
+    } else {
+        Text("Not quite ✗", style = style.copy(color = color))
     }
 }

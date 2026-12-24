@@ -89,10 +89,13 @@ struct AchievementsView: View {
                 Text(badge.name).font(.serif(20, .bold)).foregroundStyle(Theme.ink)
                 Pill(badge.unlocked ? "Attained · 10,000 pts" : "Unclaimed · 10,000 pts",
                      tone: badge.unlocked ? .accent : .quiet)
+                // A set measure (the same on screen as Android's), so the blurb breaks at the
+                // same words on both rather than wherever a phone's width happens to fall.
                 Text(badge.blurb).font(.serif(15)).foregroundStyle(Theme.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 254.5, alignment: .leading)
             }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(16)
         .background(

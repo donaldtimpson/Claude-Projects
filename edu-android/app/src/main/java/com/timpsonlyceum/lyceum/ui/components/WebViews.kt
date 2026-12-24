@@ -426,7 +426,7 @@ private fun WindowedWebView(
  * provides a [WebScrollHost]). Follows the app's light or dark appearance.
  */
 @Composable
-fun MathWebView(markdown: String, modifier: Modifier = Modifier) {
+fun MathWebView(markdown: String, modifier: Modifier = Modifier, extraCss: String = "") {
     var height by remember(markdown) { mutableIntStateOf(240) }
     val dark = ThemeState.dark
     val visible = webContentVisible()
@@ -446,21 +446,21 @@ fun MathWebView(markdown: String, modifier: Modifier = Modifier) {
         },
         update = { web ->
             web.visibility = if (visible) android.view.View.VISIBLE else android.view.View.INVISIBLE
-            val key = "$dark|$markdown"
+            val key = "$dark|$markdown|$extraCss"
             if (web.tag != key) {
                 web.tag = key
-                web.loadAssetPage(noteHtml(markdown, dark))
+                web.loadAssetPage(noteHtml(markdown, dark, extraCss))
             }
         },
     )
 }
 
-private fun noteHtml(markdown: String, dark: Boolean): String = """
+private fun noteHtml(markdown: String, dark: Boolean, extraCss: String = ""): String = """
 <!doctype html><html><head>
 <meta name='viewport' content='width=device-width, initial-scale=1'>
 ${NoteWeb.head}
 <style>${NoteWeb.css(dark)}
-html{touch-action:pan-x}</style></head>
+html{touch-action:pan-x}$extraCss</style></head>
 <body><div id='c'></div>
 ${NoteWeb.script(jsString(markdown), "AndroidNote", 250)}
 </body></html>

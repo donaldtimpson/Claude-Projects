@@ -229,7 +229,8 @@ private fun SwatchPage(dark: Boolean) {
                     ),
                 ),
         ) {
-            Column(Modifier.padding(start = 7.dp, top = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            // iOS overlays these on the header's leading edge, centred, then pads them 8 down.
+            Column(Modifier.align(Alignment.CenterStart).padding(start = 7.dp, top = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Box(Modifier.size(18.dp, 2.5.dp).clip(CircleShape).background(Color(0xFFE8C96E)))
                 Box(Modifier.size(30.dp, 4.dp).clip(CircleShape).background(Color(0xFFF7EEDB)))
             }

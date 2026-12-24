@@ -233,7 +233,7 @@ internal fun AcctTextField(
             .padding(horizontal = if (roomy) 16.dp else 14.dp, vertical = 14.dp),
         contentAlignment = androidx.compose.ui.Alignment.CenterStart,
     ) {
-        if (value.isEmpty()) Text(placeholder, style = textStyle.copy(color = Theme.inkSoft.copy(alpha = 0.7f)), maxLines = 1)
+        if (value.isEmpty()) Text(placeholder, style = textStyle.copy(color = Theme.placeholder), maxLines = 1)
         androidx.compose.foundation.text.BasicTextField(
             value = value,
             onValueChange = onValueChange,
@@ -304,6 +304,10 @@ internal fun largeSheetHeight(): androidx.compose.ui.unit.Dp {
 @Composable
 internal fun Modifier.largeSheet(): Modifier {
     SheetWindowEdgeToEdge()
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        com.timpsonlyceum.lyceum.ui.components.SheetCover.open++
+        onDispose { com.timpsonlyceum.lyceum.ui.components.SheetCover.open-- }
+    }
     val fallback = largeSheetHeight()
     return this.layout { m, c ->
         val h = if (c.hasBoundedHeight) c.maxHeight - 62.dp.roundToPx() else fallback.roundToPx()

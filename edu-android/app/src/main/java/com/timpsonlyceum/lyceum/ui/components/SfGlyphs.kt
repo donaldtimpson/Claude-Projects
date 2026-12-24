@@ -389,6 +389,14 @@ object SfGlyphs {
         )
     }
 
+    /** checkmark at bold weight — "Correct" on a drill answer (iOS: 13 pt bold) */
+    val checkmarkBold: ImageVector by lazy {
+        build(
+            "sf_checkmarkBold", 13f, 116f, 107f, -5f, false,
+            Stroke(14f, "M32,78 L60,112 L108,37"),
+        )
+    }
+
     /** building.columns — a house scholar (iOS: 12 pt) */
     val buildingColumns: ImageVector by lazy {
         build(

@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
@@ -285,8 +286,17 @@ fun ChromeDisc(
     // (sf_flagCheckered is drawn at its bar size already.)
     scale: Float = if (icon.name.startsWith("sf_") && icon.name != "sf_flagCheckered") 1.27f else 1f,
 ) {
+    // Under a large sheet iOS sets the page back behind it, so the bar's buttons never show
+    // past the sheet's rounded top corners; here they fade out instead (not the sheet's own ✕).
+    val view = androidx.compose.ui.platform.LocalView.current
+    val inSheet = remember(view) {
+        generateSequence(view.parent) { it.parent }.any { it is androidx.compose.ui.window.DialogWindowProvider }
+    }
+    val covered = !inSheet && SheetCover.open > 0
+    val shown by animateFloatAsState(if (covered) 0f else 1f, tween(200), label = "chrome-disc")
     Box(
         Modifier
+            .alpha(shown)
             .size(38.dp)
             .clip(CircleShape)
             .background(Color.Black.copy(alpha = 0.24f))
@@ -300,6 +310,16 @@ fun ChromeDisc(
         else androidx.compose.ui.unit.DpSize(icon.defaultWidth * scale, icon.defaultHeight * scale)
         Icon(icon, contentDescription = null, tint = Leather.onLeather, modifier = Modifier.size(size))
     }
+}
+
+/** How many confirmations / alerts are up: iOS greys the tab bar's tint meanwhile. */
+object SystemDim {
+    var count by mutableIntStateOf(0)
+}
+
+/** How many large sheets are up (see `Modifier.largeSheet`): the page's bar buttons hide meanwhile. */
+object SheetCover {
+    var open by mutableIntStateOf(0)
 }
 
 /** The wordmark that sits in the bar over a tab's masthead. */
@@ -596,7 +616,9 @@ fun GiltBar(fraction: Double, modifier: Modifier = Modifier, height: Dp = 7.dp, 
         if (s > 0f) {
             val w = maxOf(size.height, size.width * s)
             drawRoundRect(Color(0x59B8860B), topLeft = Offset(0f, 0.5.dp.toPx()), size = Size(w, size.height), cornerRadius = r)
-            drawRoundRect(Gilt.bar, size = Size(w, size.height), cornerRadius = r)
+            // The leaf's gradient runs along the filled part, as iOS fills the capsule it
+            // sizes to the fraction (not the whole track, which left a short bar all dark gold).
+            drawRoundRect(Brush.horizontalGradient(*Gilt.stops, startX = 0f, endX = w), size = Size(w, size.height), cornerRadius = r)
             // The leaf's catch-light.
             val hl = maxOf(1f, size.height * 0.28f)
             drawRoundRect(
@@ -605,16 +627,20 @@ fun GiltBar(fraction: Double, modifier: Modifier = Modifier, height: Dp = 7.dp, 
                 size = Size(maxOf(0f, w - size.height), hl),
                 cornerRadius = CornerRadius(hl / 2),
             )
-            // The sheen.
+            // The sheen: added light (iOS .plusLighter), inside the leaf's capsule.
             val x = sheen.value * w
             val sw = 36.dp.toPx()
-            clipRect(right = w) {
+            val leaf = androidx.compose.ui.graphics.Path().apply {
+                addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, w, size.height, r))
+            }
+            clipPath(leaf) {
                 drawRect(
                     Brush.horizontalGradient(
-                        listOf(Color.Transparent, Color.White.copy(alpha = 0.6f), Color.Transparent),
+                        listOf(Color.Transparent, Color.White.copy(alpha = 0.75f), Color.Transparent),
                         startX = x - sw / 2, endX = x + sw / 2,
                     ),
                     topLeft = Offset(x - sw / 2, 0f), size = Size(sw, size.height),
+                    blendMode = androidx.compose.ui.graphics.BlendMode.Plus,
                 )
             }
         }

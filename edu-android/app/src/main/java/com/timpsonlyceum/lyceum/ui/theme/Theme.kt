@@ -97,6 +97,8 @@ object Theme {
     // Text
     val ink get() = c(0xFF1D1814, 0xFFF5ECD8)
     val inkSoft get() = c(0xFF5A4F46, 0xFFC9B596)
+    /** A text field's placeholder: iOS's system placeholderText (#3C3C43 / #EBEBF5 at 30%). */
+    val placeholder get() = c(0x4D3C3C43, 0x4DEBEBF5)
 
     // Accent (gold in dark, crimson in light)
     val accent get() = c(0xFF7C1D1D, 0xFFB8860B)        // primary fill

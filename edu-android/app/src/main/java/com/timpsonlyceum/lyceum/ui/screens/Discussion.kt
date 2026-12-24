@@ -360,6 +360,10 @@ internal fun ActionSheet(
     val provider = remember(density) {
         with(density) { PopoverPosition(8.dp.roundToPx(), 8.dp.roundToPx(), 0, 0, arrowY) }
     }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        com.timpsonlyceum.lyceum.ui.components.SystemDim.count++
+        onDispose { com.timpsonlyceum.lyceum.ui.components.SystemDim.count-- }
+    }
     androidx.compose.ui.window.Popup(
         popupPositionProvider = provider,
         onDismissRequest = onCancel,
@@ -391,7 +395,11 @@ internal fun ActionSheet(
                         style = if (message != null) ui(17, FontWeight.SemiBold).copy(color = Theme.ink)
                         else ui(17).copy(color = Theme.ink, textAlign = TextAlign.Center),
                     )
-                    message?.let { Text(it, style = ui(15).copy(color = Theme.inkSoft)) }
+                    // iOS sets a popover's message in the system's secondary label grey, paler than inkSoft.
+                    message?.let {
+                        val grey = Color(if (com.timpsonlyceum.lyceum.ui.theme.ThemeState.dark) 0x99DECAC8 else 0x993A3834)
+                        Text(it, style = ui(15).copy(color = grey))
+                    }
                 }
             }
             actions.forEach { a ->
@@ -461,21 +469,32 @@ private fun PillButton(title: String, color: Color, weight: FontWeight, height: 
 /** iOS `.alert` (iOS 26+): a title and a message set at the start, one wide OK pill. */
 @Composable
 internal fun NoticeAlert(title: String, message: String, onDismiss: () -> Unit) {
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        com.timpsonlyceum.lyceum.ui.components.SystemDim.count++
+        onDispose { com.timpsonlyceum.lyceum.ui.components.SystemDim.count-- }
+    }
+    val dark = com.timpsonlyceum.lyceum.ui.theme.ThemeState.dark
     Dialog(onDismissRequest = onDismiss) {
+        // iOS's alert, sampled from the simulator: a light wash over the page (a deeper one in
+        // dark), a frosted grey card, a grey message and a grey OK pill.
+        val view = androidx.compose.ui.platform.LocalView.current
+        androidx.compose.runtime.SideEffect {
+            (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.setDimAmount(if (dark) 0.47f else 0.2f)
+        }
         Column(
             Modifier
                 .width(320.dp)
                 .clip(RoundedCornerShape(34.dp))
-                .background(floatSurface)
+                .background(Color(if (dark) 0xFF392826 else 0xFFEAE8E5))
                 .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             // iOS sets an alert in SF Pro (17 pt title, 15 pt message); Inter runs wider, so a step
             // smaller here gives the same lines.
             Text(title, style = ui(17, FontWeight.SemiBold).copy(color = Theme.ink), modifier = Modifier.padding(horizontal = 14.dp))
-            Text(message, style = ui(14).copy(color = Theme.inkSoft), modifier = Modifier.padding(horizontal = 14.dp))
+            Text(message, style = ui(14).copy(color = Color(if (dark) 0xFF907C79 else 0xFF7E7A76)), modifier = Modifier.padding(horizontal = 14.dp))
             Spacer(Modifier.height(14.dp))
-            PillButton("OK", Theme.link, FontWeight.Medium, 48.dp, onClick = onDismiss)
+            PillButton("OK", Theme.link, FontWeight.Medium, 48.dp, Color(if (dark) 0xFF4F4443 else 0xFFCAC8C5), onClick = onDismiss)
         }
     }
 }

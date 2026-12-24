@@ -186,6 +186,12 @@ private fun LyceumBottomBar(nav: NavHostController) {
     val stack by nav.currentBackStack.collectAsStateCompat()
     val currentTab = stack.lastOrNull { it.destination.route in Routes.tabRoots }?.destination?.route
         ?: entry?.destination?.hierarchy?.firstOrNull()?.route
+    // While a confirmation or alert is up, iOS greys its tint: the selected tab loses its
+    // colour (sampled from the simulator). The same here, so both read alike.
+    val dimmed = com.timpsonlyceum.lyceum.ui.components.SystemDim.count > 0
+    val dark = com.timpsonlyceum.lyceum.ui.theme.ThemeState.dark
+    val selectedInk = if (!dimmed) Theme.link else androidx.compose.ui.graphics.Color(if (dark) 0xFF877C7B else 0xFF7A7977)
+    val pill = if (!dimmed) Theme.tint else androidx.compose.ui.graphics.Color(if (dark) 0xFF311716 else 0xFFE8E5E0)
     NavigationBar(containerColor = Theme.card, contentColor = Theme.ink, tonalElevation = 0.dp) {
         Tabs.forEach { tab ->
             val selected = currentTab == tab.route
@@ -207,13 +213,13 @@ private fun LyceumBottomBar(nav: NavHostController) {
                     }
                 },
                 // iOS's tab bar: the selected tab in the link ink, the others in plain ink, one weight.
-                label = { Text(tab.label, style = ui(12, FontWeight.Medium).copy(color = if (selected) Theme.link else Theme.ink)) },
+                label = { Text(tab.label, style = ui(12, FontWeight.Medium).copy(color = if (selected) selectedInk else Theme.ink)) },
                 colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = Theme.link,
-                    selectedTextColor = Theme.link,
+                    selectedIconColor = selectedInk,
+                    selectedTextColor = selectedInk,
                     unselectedIconColor = Theme.ink,
                     unselectedTextColor = Theme.ink,
-                    indicatorColor = Theme.tint,
+                    indicatorColor = pill,
                 ),
             )
         }

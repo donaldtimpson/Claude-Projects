@@ -203,14 +203,16 @@ fun LoadFailed(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(SfGlyphs.wifiSlash, contentDescription = null, tint = Theme.inkSoft)
-        Spacer(Modifier.height(12.dp))
+        // iOS's ContentUnavailableView draws the symbol in the label's ink at half strength,
+        // and spaces symbol, title, message and button as below (measured on the simulator).
+        Icon(SfGlyphs.wifiSlash, contentDescription = null, tint = Theme.ink.copy(alpha = 0.5f))
+        Spacer(Modifier.height(21.dp))
         // iOS's ContentUnavailableView sets its label bold over the semibold we ask for.
         Text(title, style = serif(20, FontWeight.Bold).copy(textAlign = TextAlign.Center))
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(2.5.dp))
         Text(message, style = serif(16).copy(color = Theme.inkSoft, textAlign = TextAlign.Center))
         if (onRetry != null) {
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(30.dp))
             Text(
                 "Try again",
                 style = ui(16, FontWeight.SemiBold).copy(color = Theme.link),
@@ -219,7 +221,7 @@ fun LoadFailed(
                     .clip(RoundedCornerShape(50))
                     .background(if (com.timpsonlyceum.lyceum.ui.theme.ThemeState.dark) Color(0xFF3F2B10) else Color(0xFFE3CDC8))
                     .clickable(onClick = onRetry)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = 10.5.dp, vertical = 5.dp),
             )
         }
     }
@@ -273,7 +275,7 @@ fun PrimaryButton(
             Text(
                 title,
                 style = ui(16, FontWeight.SemiBold).copy(
-                    color = if (enabled) Theme.onAccent else Theme.inkSoft.copy(alpha = 0.8f), // iOS letters every enabled kind, destructive too, in onAccent
+                    color = if (enabled) Theme.onAccent else Theme.inkSoft.copy(alpha = 0.76f), // iOS letters every enabled kind in onAccent; disabled reads a shade lighter than its 0.8 (measured)
                 ),
             )
         }
