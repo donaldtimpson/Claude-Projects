@@ -289,6 +289,15 @@ private class TTNEngine : ArcadeModel(GameID.timesTableNinja.rawValue) {
         lastTick = date
         val dt = min(max(date - prev, 0.0), 0.05)
         val fdt = dt.toFloat()
+        // The autoplayer slices on the fruit's own clock (see `botReady`), after the draw pass.
+        botEvery?.let { every ->
+            botClock += dt
+            if (botClock >= every) {
+                botClock -= every
+                val c = kotlin.random.Random.nextDouble() < botAccuracy
+                com.timpsonlyceum.ludus.core.Main.async { botAct(c) }
+            }
+        }
         val g = gravity * size.height / 800
 
         if (!dying && !cueing) {
@@ -467,6 +476,15 @@ private class TTNEngine : ArcadeModel(GameID.timesTableNinja.rawValue) {
      *  rolled while nothing wrong is clear to cut is owed to the next tick that has one. It never
      *  aims at a fruit that overlaps another (one swipe would cut both). */
     private var slipOwed = false
+    /** DEBUG autoplayer: it slices from [advance] on the fruit's own clock, not on the shell's
+     *  wall-clock timer, so a bot run cuts the same fruit at the same moments on every device (and
+     *  on iOS), however smoothly the frames come. */
+    override val botReady: Boolean get() = false
+    private val botAccuracy = com.timpsonlyceum.ludus.core.LudusDebug.double("LUDUS_BOT") ?: 1.0
+    private val botEvery: Double? = if (com.timpsonlyceum.ludus.core.LudusDebug.isDebug && com.timpsonlyceum.ludus.core.LudusDebug.double("LUDUS_BOT") != null)
+        (com.timpsonlyceum.ludus.core.LudusDebug.double("LUDUS_BOT_EVERY") ?: 1.2) else null
+    private var botClock = 0.0
+
     override fun botAct(correct: Boolean) {
         val live = fruit.filter { it.alive && it.y > 200 && it.y < size.height - it.r }
         fun clear(f: TTNFruit): Boolean =

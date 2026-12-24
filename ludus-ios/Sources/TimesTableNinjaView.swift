@@ -206,6 +206,17 @@ private final class TTNEngine: ArcadeModel {
         lastTick = date
         let dt = min(max(date.timeIntervalSince(prev), 0), 0.05)
         let g = gravity * size.height / 800
+        #if DEBUG
+        // The autoplayer slices on the fruit's own clock (see `botReady`), after the draw pass.
+        if let every = Self.botEvery {
+            botClock += dt
+            if botClock >= every {
+                botClock -= every
+                let c = Double.random(in: 0..<1) < Self.botAccuracy
+                DispatchQueue.main.async { [weak self] in self?.botAct(correct: c) }
+            }
+        }
+        #endif
 
         if !dying && !cueing {
             spawnAcc += dt
@@ -386,6 +397,17 @@ private final class TTNEngine: ArcadeModel {
     /// often found no right fruit on a "right" one — missed about as often as it hit. It also never
     /// aims at a fruit that overlaps another (one swipe would cut both).
     private var slipOwed = false
+    #if DEBUG
+    /// DEBUG autoplayer: it slices from `advance` on the fruit's own clock, not on the shell's
+    /// wall-clock timer, so a bot run cuts the same fruit at the same moments on every device (and
+    /// on Android), however smoothly the frames come.
+    override var botReady: Bool { false }
+    private static let botAccuracy = Double(ProcessInfo.processInfo.environment["LUDUS_BOT"] ?? "") ?? 1
+    private static let botEvery: Double? = ProcessInfo.processInfo.environment["LUDUS_BOT"] == nil ? nil
+        : (Double(ProcessInfo.processInfo.environment["LUDUS_BOT_EVERY"] ?? "") ?? 1.2)
+    private var botClock = 0.0
+    #endif
+
     override func botAct(correct: Bool) {
         let live = fruit.filter { $0.alive && $0.y > 200 && $0.y < size.height - $0.r }
         func clear(_ f: TTNFruit) -> Bool {
