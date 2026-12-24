@@ -412,6 +412,10 @@ final class MenagerieModel: ArcadeModel {
             later(0.35) { m in
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { m.stage = .wrong }
                 m.said = msg
+                #if DEBUG
+                // LUDUS_PACE: the wrong drop's ✗ and line are up (a capture can freeze on it).
+                if ArcadeModel.paceLog { print("[Zoo] wrong"); fflush(stdout); LudusFreeze.see("[Zoo] wrong") }
+                #endif
                 m.showAnswer(from: p)
             }
         }
@@ -991,6 +995,7 @@ struct MenagerieView: View {
                     Circle().fill(Color.white)
                         .frame(width: 10, height: 10).overlay(Circle().stroke(.white, lineWidth: 2))
                         .position(pos).opacity(airborne ? 0 : 1)
+                        .transition(.identity)
                 }
                 EMAnimalPic(look: a.look, size: 46)
                     .scaleEffect(m.stage == .right ? 1.15 : 1)
@@ -1002,6 +1007,7 @@ struct MenagerieView: View {
                 if m.stage == .right || m.hop != nil || wrongSpot {
                     AnswerMark(verdict: wrongSpot ? .wrong : .right, size: 18)
                         .position(pos).opacity(airborne ? 0 : 1)
+                        .transition(.identity)   // at once, as on Android (no slow fade under the per-frame clock)
                 }
                 if m.stage == .right {
                     Text("♥").font(.system(size: 18, weight: .black)).foregroundStyle(Color(hex: Lu.coral))

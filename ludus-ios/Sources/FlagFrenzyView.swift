@@ -201,6 +201,9 @@ private final class FlagFrenzyModel: ArcadeModel {
     private var size: CGSize = .zero
     private var lastTick: Date?
     private var spawnAcc = 0.0
+    #if DEBUG
+    private var spawnCount = 0
+    #endif
     private var glowUntil = Date.distantPast
     private var noteToken = UUID()
 
@@ -240,6 +243,17 @@ private final class FlagFrenzyModel: ArcadeModel {
         lastTick = date
         let dt = min(max(date.timeIntervalSince(prev), 0), 0.05)
         guard phase == .playing else { return }
+        #if DEBUG
+        // The autoplayer pops on the game's own clock (see `botReady`).
+        if let every = Self.botEvery {
+            botClock += dt
+            if botClock >= every {
+                botClock -= every
+                let c = Double.random(in: 0..<1) < Self.botAccuracy
+                DispatchQueue.main.async { [weak self] in self?.botAct(correct: c) }   // after the draw pass
+            }
+        }
+        #endif
 
         spawnAcc += dt
         if spawnAcc >= spawnEvery {
@@ -307,6 +321,11 @@ private final class FlagFrenzyModel: ArcadeModel {
 
     private func spawn(_ country: FFCountry, atY y: CGFloat? = nil) {
         guard size.width > 0 else { return }
+        #if DEBUG
+        // LUDUS_PACE: each launch numbered, on the game's own clock, so a capture can freeze both
+        // platforms on the same launch (LUDUS_FREEZE=[FF] spawn) with the same pieces in the air.
+        if ArcadeModel.paceLog { spawnCount += 1; let tag = "[FF] spawn \(spawnCount)"; print(tag); fflush(stdout); LudusFreeze.see(tag) }
+        #endif
         let r = radius
         // Spread out: try a few x positions and keep the one farthest from nearby bubbles.
         var best = ffSpan(r, size.width - r), bestGap: CGFloat = -1
@@ -392,6 +411,17 @@ private final class FlagFrenzyModel: ArcadeModel {
         let t = UUID(); noteToken = t; note = s
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { [weak self] in if self?.noteToken == t { self?.note = nil } }
     }
+
+    #if DEBUG
+    /// DEBUG autoplayer: it acts from `advance` on the balloons' own clock, not on the shell's
+    /// wall-clock timer, so a bot run pops the same balloons at the same moments on every device
+    /// (and on Android), however smoothly the frames come.
+    override var botReady: Bool { false }
+    private static let botAccuracy = Double(ProcessInfo.processInfo.environment["LUDUS_BOT"] ?? "") ?? 1
+    private static let botEvery: Double? = ProcessInfo.processInfo.environment["LUDUS_BOT"] == nil ? nil
+        : (Double(ProcessInfo.processInfo.environment["LUDUS_BOT_EVERY"] ?? "") ?? 1.2)
+    private var botClock = 0.0
+    #endif
 
     override func botAct(correct: Bool) {
         let tappable = bubbles.filter { $0.pop == 0 && $0.burst == 0 && $0.y > size.height * 0.3 && $0.y < size.height - 30 }

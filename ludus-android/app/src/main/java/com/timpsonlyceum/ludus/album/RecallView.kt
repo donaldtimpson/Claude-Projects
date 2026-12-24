@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.album
 
+import com.timpsonlyceum.ludus.core.ludusSafeInsets
 import com.timpsonlyceum.ludus.core.backdropBlur
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -389,7 +390,7 @@ fun RecallView(book: AlbumBook, request: RecallRequest, onDone: () -> Unit) {
         val sw = maxWidth.value
         val sh = maxHeight.value
         val wide = sw > sh && sw >= 700
-        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Box(Modifier.fillMaxSize().windowInsetsPadding(ludusSafeInsets)) {
             if (finished) {
                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
                     horizontalAlignment = Alignment.CenterHorizontally) {

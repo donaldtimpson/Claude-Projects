@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.album
 
+import com.timpsonlyceum.ludus.core.ludusSafeInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.activity.compose.BackHandler
@@ -208,12 +209,12 @@ private fun AlbumHome(book: AlbumBook, onClose: () -> Unit, open: (AlbumRoute) -
         val gw = maxWidth.value
         val gh = maxHeight.value
         val wide = gw > gh && gw >= 900
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {   // the scrolls run on under the gesture bar (iOS)
+        Column(Modifier.fillMaxSize().windowInsetsPadding(ludusSafeInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {   // the scrolls run on under the gesture bar (iOS)
             AlbumHeader(title, "Cards to collect and make gold", silver = book.denarii, onBack = onClose)
             if (wide) {
                 // A sideways tablet: the stall and what's waiting on the left, the pages on the right.
                 Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.Top) {
-                    Column(Modifier.width((gw * 0.44f).dp).verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)).padding(top = 4.dp),
+                    Column(Modifier.width((gw * 0.44f).dp).verticalScroll(rememberScrollState()).windowInsetsPadding(ludusSafeInsets.only(WindowInsetsSides.Bottom)).padding(top = 4.dp),
                         verticalArrangement = Arrangement.spacedBy(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         MarketStall(book, recall, cardWidth = min(150f, (gw * 0.44f - 60) / 3))
                         if (book.goal != null) EconomyGoalView(dark = false)
@@ -221,7 +222,7 @@ private fun AlbumHome(book: AlbumBook, onClose: () -> Unit, open: (AlbumRoute) -
                         Polish(book, recall)
                         Spacer(Modifier.height(20.dp))
                     }
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)).padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).windowInsetsPadding(ludusSafeInsets.only(WindowInsetsSides.Bottom)).padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                         PagesGrid(book, 3, open)
                         Row(Modifier.fillMaxWidth().height(170.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             WondersTile(book, Modifier.weight(1f), open)
@@ -231,7 +232,7 @@ private fun AlbumHome(book: AlbumBook, onClose: () -> Unit, open: (AlbumRoute) -
                     }
                 }
             } else {
-                Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)), contentAlignment = Alignment.TopCenter) {
+                Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).windowInsetsPadding(ludusSafeInsets.only(WindowInsetsSides.Bottom)), contentAlignment = Alignment.TopCenter) {
                     Column(Modifier.widthIn(max = 680.dp).fillMaxWidth().padding(horizontal = 16.dp).padding(top = 4.dp),
                         verticalArrangement = Arrangement.spacedBy(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         MarketStall(book, recall)
@@ -719,21 +720,21 @@ private fun AlbumPageView(book: AlbumBook, page: AlbumPage, onBack: () -> Unit, 
         val gh = maxHeight.value
         val wide = gw > gh && gw >= 900
         val dens = LocalDensity.current.density
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {   // the scrolls run on under the gesture bar (iOS)
+        Column(Modifier.fillMaxSize().windowInsetsPadding(ludusSafeInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {   // the scrolls run on under the gesture bar (iOS)
             AlbumHeader(page.title, if (page.gold) "Bought with gold" else "$gilded of ${cards.size} cards gold",
                 sealKey = page.place?.key, silver = if (page.gold) null else book.denarii, gold = if (page.gold) book.aurei else null, onBack = onBack)
             if (wide) {
                 // A sideways tablet: the room large on the left, the cards beside it.
                 Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.Top) {
                     cover(min(gh - 150, (gw * 0.42f) * 450 / 400), Modifier.width((gw * 0.42f).dp))
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).windowInsetsPadding(ludusSafeInsets.only(WindowInsetsSides.Bottom))
                         .onSizeChanged { gridW = it.width / dens }) {
                         Box(Modifier.padding(top = 4.dp)) { grid(5) }
                         Spacer(Modifier.height(30.dp))
                     }
                 }
             } else {
-                Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)), contentAlignment = Alignment.TopCenter) {
+                Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).windowInsetsPadding(ludusSafeInsets.only(WindowInsetsSides.Bottom)), contentAlignment = Alignment.TopCenter) {
                     Column(Modifier.widthIn(max = 680.dp).fillMaxWidth().padding(horizontal = 16.dp).padding(top = 4.dp)
                         .onSizeChanged { gridW = it.width / dens },
                         verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {

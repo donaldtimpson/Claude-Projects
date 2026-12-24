@@ -663,8 +663,10 @@ fun AlbumCardView(
         modifier
             .size(width.dp, h.dp)
             .semantics { contentDescription = "${card.name}, ${card.tier.title} card, $lookWord" }
-            .dropShadow(RoundedCornerShape(r.dp), if (legendGlow) colorHex(0xb58aff).opacity(0.6f) else Color.Black.opacity(0.35f),
-                (width * 0.04f).dp, y = (width * 0.03f).dp),
+            // (A legendary card's violet glow: SwiftUI's shadow of the whole card spreads wider and brighter than
+            // a shadow layer of the same radius here, so it is drawn larger to show the same halo.)
+            .dropShadow(RoundedCornerShape(r.dp), if (legendGlow) colorHex(0xb58aff).opacity(0.85f) else Color.Black.opacity(0.35f),
+                ((if (legendGlow) 0.08f else 0.04f) * width).dp, y = (width * 0.03f).dp),
     ) {
         // the metal frame + the rarity's enamel rim
         Box(Modifier.fillMaxSize().drawBehind {

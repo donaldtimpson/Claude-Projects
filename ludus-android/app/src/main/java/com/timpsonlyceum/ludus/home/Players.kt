@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.home
 
+import com.timpsonlyceum.ludus.core.ludusSafeInsets
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -262,7 +263,7 @@ fun PlayerChip(compact: Boolean = true, modifier: Modifier = Modifier) {
  *  safe area under a hidden status bar), so its back button never hugs the screen's top edge. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 internal val pageInsets: WindowInsets
-    @Composable get() = WindowInsets.safeDrawing.union(WindowInsets.statusBarsIgnoringVisibility)
+    @Composable get() = ludusSafeInsets.union(WindowInsets.statusBarsIgnoringVisibility)
 
 /** iOS `.statusBarHidden(true)` for a full-screen page. */
 @Composable
@@ -701,7 +702,7 @@ private fun PlayerEditor(mode: EditorMode, wide: Boolean, onDone: (String?) -> U
         .fillMaxSize()
         .drawBehind { drawRect(Color.Black.opacity(0.55f)) }
         .pointerInput(Unit) { detectTapGestures { focus.clearFocus() } }
-        .windowInsetsPadding(WindowInsets.safeDrawing)
+        .windowInsetsPadding(ludusSafeInsets)
         .imePadding()
         .padding(horizontal = 14.dp, vertical = 18.dp),
         contentAlignment = Alignment.Center) {

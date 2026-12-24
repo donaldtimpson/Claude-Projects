@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.kit
 
+import com.timpsonlyceum.ludus.core.ludusSafeInsets
 import com.timpsonlyceum.ludus.core.backdropBlur
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -130,7 +131,7 @@ fun ShellToastView(modifier: Modifier = Modifier) {
     val n = ShellToast.coins
     val last = remember { intArrayOf(0) }
     if (n != null) last[0] = n
-    Box(modifier.fillMaxSize().windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing).padding(top = 54.dp),
+    Box(modifier.fillMaxSize().windowInsetsPadding(ludusSafeInsets).padding(top = 54.dp),
         contentAlignment = Alignment.TopCenter) {
         AnimatedVisibility(
             visible = n != null,

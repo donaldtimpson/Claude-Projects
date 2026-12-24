@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.games.colosseum
 
+import com.timpsonlyceum.ludus.core.ludusSafeInsets
 import com.timpsonlyceum.ludus.core.botPick
 import com.timpsonlyceum.ludus.core.diceShuffled
 import com.timpsonlyceum.ludus.core.dicePick
@@ -1201,7 +1202,7 @@ private fun HLBackdrop() {
     // The awning hangs from the top of the play area (under the HUD), not from the screen's edge,
     // so the question below it clears its scallops on any phone.
     val dens = androidx.compose.ui.platform.LocalDensity.current
-    val top = androidx.compose.foundation.layout.WindowInsets.safeDrawing.getTop(dens) / dens.density
+    val top = ludusSafeInsets.getTop(dens) / dens.density
     PtCanvas(Modifier.fillMaxSize()) { sz ->
         val w = sz.width
         val h = sz.height
@@ -1471,7 +1472,7 @@ private fun LCFooter(model: LeoCluesModel, w: Float, h: Float, floorY: Float, sl
         val text = when {
             model.puzzle.liar != null && model.anyHelp -> "Tap each tablet. Two ✗ on a helmet = not Leo."
             model.puzzle.two -> if (model.anyHelp) "Tap tablets (again as ✗s pile up), then lift Leo." else "✗ = can't be there · tap a helmet to lift it"
-            model.anyHelp -> "Tap a tablet to cross out wrong helmets."
+            model.anyHelp -> "Tap a tablet to cross out empty helmets."
             else -> "Tap ✗ to cross out · tap a helmet to lift it"
         }
         Box(Modifier.position(w / 2, y).widthIn(max = (w - 20).dp)

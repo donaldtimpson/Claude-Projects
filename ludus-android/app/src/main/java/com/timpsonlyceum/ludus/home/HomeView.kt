@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.home
 
+import com.timpsonlyceum.ludus.core.ludusSafeInsets
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
@@ -344,57 +345,66 @@ internal fun HomeView() {
     // Back from a landing page (its route popped): pull the camera back out.
     LaunchedEffect(Unit) { if (model.entered != null && LudusNav.top == Route.Home) model.leave() }
     LaunchedEffect(Unit) { LudusImages.warm("ProvinceMap") }
-    BoxWithConstraints(Modifier.fillMaxSize().testTag("home")) {
-        val ins = WindowInsets.safeDrawing
-        val insets = Insets(ins.getTop(d) / d.density, ins.getBottom(d) / d.density,
-            ins.getLeft(d, LayoutDirection.Ltr) / d.density, ins.getRight(d, LayoutDirection.Ltr) / d.density)
-        val lay = HomeLayout(Size(maxWidth.value, maxHeight.value), insets)
-        val mf = lay.map
-        SideEffect { if (model.layout != lay || !model.didInit) model.setup(lay) }
-        val rankIndex = LudusEconomy.rank.index
-        val fade = Modifier.graphicsLayer { alpha = 1f - model.zoom.value }
+    // On a phone the map lays out on the iPhone's safe area (as the games do, ArcadeSafeArea): the
+    // LVDVS banner and the rank ribbon sit over the same part of the painted map on both platforms.
+    val phone = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600
+    val floor = androidx.compose.runtime.remember(phone) {
+        if (phone) androidx.compose.foundation.layout.WindowInsets(top = com.timpsonlyceum.ludus.core.ArcadeSafeArea.TOP.dp,
+            bottom = com.timpsonlyceum.ludus.core.ArcadeSafeArea.BOTTOM.dp) else null
+    }
+    androidx.compose.runtime.CompositionLocalProvider(com.timpsonlyceum.ludus.core.LocalSafeFloor provides floor) {
+        BoxWithConstraints(Modifier.fillMaxSize().testTag("home")) {
+            val ins = ludusSafeInsets
+            val insets = Insets(ins.getTop(d) / d.density, ins.getBottom(d) / d.density,
+                ins.getLeft(d, LayoutDirection.Ltr) / d.density, ins.getRight(d, LayoutDirection.Ltr) / d.density)
+            val lay = HomeLayout(Size(maxWidth.value, maxHeight.value), insets)
+            val mf = lay.map
+            SideEffect { if (model.layout != lay || !model.didInit) model.setup(lay) }
+            val rankIndex = LudusEconomy.rank.index
+            val fade = Modifier.graphicsLayer { alpha = 1f - model.zoom.value }
 
-        // Physical-screen layer: the map, then the static chrome painted over it.
-        Box(Modifier.fillMaxSize()) {
-            Box(Modifier
-                .size(mf.w.dp, mf.vh.dp)
-                .clipToBounds()
-                .graphicsLayer {
-                    val s = 1f + (if (LudusMotion.reduced) 0f else model.zoom.value * 1.6f)   // Reduce Motion: a crossfade
-                    scaleX = s; scaleY = s
-                    transformOrigin = model.zoomAnchor
+            // Physical-screen layer: the map, then the static chrome painted over it.
+            Box(Modifier.fillMaxSize()) {
+                Box(Modifier
+                    .size(mf.w.dp, mf.vh.dp)
+                    .clipToBounds()
+                    .graphicsLayer {
+                        val s = 1f + (if (LudusMotion.reduced) 0f else model.zoom.value * 1.6f)   // Reduce Motion: a crossfade
+                        scaleX = s; scaleY = s
+                        transformOrigin = model.zoomAnchor
+                    }
+                    .pointerInput(Unit) { panGesture(model) }) {
+                    MapLayer(model, mf.w, mf.h, lay.atlas, rankIndex, Modifier.graphicsLayer {
+                        val m = model.layout.map
+                        val off = if (model.isTraveling || model.cardLM != null)
+                            clampCG(model.cam.value, m.minTravel, m.camMax) else model.cam.value
+                        translationY = off * density
+                    })
                 }
-                .pointerInput(Unit) { panGesture(model) }) {
-                MapLayer(model, mf.w, mf.h, lay.atlas, rankIndex, Modifier.graphicsLayer {
-                    val m = model.layout.map
-                    val off = if (model.isTraveling || model.cardLM != null)
-                        clampCG(model.cam.value, m.minTravel, m.camMax) else model.cam.value
-                    translationY = off * density
-                })
+                TopTint(if (lay.atlas) 64f else 158f, fade.width(mf.w.dp))
+                if (lay.atlas) {
+                    SidePanel(model, lay, rankIndex, fade.offset(x = (mf.w - Chrome.panelShadow).dp))
+                } else {
+                    BottomBar(model, mf.w, rankIndex, fade.align(Alignment.BottomStart).width(mf.w.dp))
+                }
             }
-            TopTint(if (lay.atlas) 64f else 158f, fade.width(mf.w.dp))
-            if (lay.atlas) {
-                SidePanel(model, lay, rankIndex, fade.offset(x = (mf.w - Chrome.panelShadow).dp))
-            } else {
-                BottomBar(model, mf.w, rankIndex, fade.align(Alignment.BottomStart).width(mf.w.dp))
+            if (!lay.atlas) {
+                Box(fade.fillMaxSize().padding(top = insets.top.dp, start = insets.leading.dp, end = insets.trailing.dp)) {
+                    Plaque(Modifier.align(Alignment.TopCenter).offset(y = (-4).dp))
+                    // Whose map this is: the player's seal beside the plaque (opens "Who's playing?").
+                    PlayerChip(compact = true, modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp).offset(y = (-2).dp))
+                }
+                CardLayer(model, mf.w, fade.fillMaxSize())
             }
-        }
-        if (!lay.atlas) {
-            Box(fade.fillMaxSize().padding(top = insets.top.dp, start = insets.leading.dp, end = insets.trailing.dp)) {
-                Plaque(Modifier.align(Alignment.TopCenter).offset(y = (-4).dp))
-                // Whose map this is: the player's seal beside the plaque (opens "Who's playing?").
-                PlayerChip(compact = true, modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp).offset(y = (-2).dp))
+            // Once, after the update: "Your villa became an album".
+            val welcome = HomeAlbum.welcomeCard
+            AnimatedVisibility(model.albumWelcome && welcome != null, enter = fadeIn(), exit = fadeOut(easeOut(0.2))) {
+                welcome?.invoke({ closeWelcome(model); openAlbum(model) }, { closeWelcome(model) })
             }
-            CardLayer(model, mf.w, fade.fillMaxSize())
-        }
-        // Once, after the update: "Your villa became an album".
-        val welcome = HomeAlbum.welcomeCard
-        AnimatedVisibility(model.albumWelcome && welcome != null, enter = fadeIn(), exit = fadeOut(easeOut(0.2))) {
-            welcome?.invoke({ closeWelcome(model); openAlbum(model) }, { closeWelcome(model) })
-        }
-        // First launch: make your seal (Onboarding.kt).
-        AnimatedVisibility(Onboarding.stage == Onboarding.Stage.naming, enter = fadeIn(), exit = fadeOut()) {
-            OnboardingNameView()
+            // First launch: make your seal (Onboarding.kt).
+            AnimatedVisibility(Onboarding.stage == Onboarding.Stage.naming, enter = fadeIn(), exit = fadeOut()) {
+                OnboardingNameView()
+            }
         }
     }
 }
@@ -635,7 +645,7 @@ internal fun DestinationCardView(model: HomeModel, lm: Landmark, width: Float, m
             .align(Alignment.BottomCenter)
             .layout { m, c ->
                 val p = m.measure(androidx.compose.ui.unit.Constraints())
-                layout(p.width, p.height) { p.place((width * 0.22f * density).roundToInt(), (30 * density).roundToInt()) }   // clear of the laurel count below
+                layout(p.width, p.height) { p.place((width * 0.265f * density).roundToInt(), (30 * density).roundToInt()) }   // between the rank's laurel sprigs and the laurel count below
             }, enter = fadeIn(), exit = fadeOut()) {
             PointingHand(label = "TAP PLAY")
         }

@@ -1490,7 +1490,7 @@ private struct LCStage: View {
             let text: String = {
                 if model.puzzle.liar != nil && model.anyHelp { return "Tap each tablet. Two ✗ on a helmet = not Leo." }
                 if model.puzzle.two { return model.anyHelp ? "Tap tablets (again as ✗s pile up), then lift Leo." : "✗ = can't be there · tap a helmet to lift it" }
-                if model.anyHelp { return "Tap a tablet to cross out wrong helmets." }
+                if model.anyHelp { return "Tap a tablet to cross out empty helmets." }
                 return "Tap ✗ to cross out · tap a helmet to lift it"
             }()
             Text(text).font(luFont(15, .heavy)).foregroundStyle(Color(hex: Lu.ink).opacity(0.9))

@@ -344,7 +344,8 @@ private class SynonymSnakeModel : ArcadeModel(GameID.synonymSnake.rawValue) {
     /** A food's name as said aloud: a picture by its name, a word as itself. */
     fun spoken(w: String): String = ssNames[w] ?: w
     /** A food's name as written in a lesson: a picture with its name. */
-    private fun shown(w: String): String = ssNames[w]?.let { "$w $it" } ?: w
+    // (A no-break space: the picture never wraps away from its word.)
+    private fun shown(w: String): String = ssNames[w]?.let { "$w\u00A0$it" } ?: w
 
     fun shouldEat(f: SSFood): Boolean =
         if (round.mode == SSMode.shades) shadeStep in round.good.indices && f.word == round.good[shadeStep] else f.good
@@ -406,8 +407,14 @@ private class SynonymSnakeModel : ArcadeModel(GameID.synonymSnake.rawValue) {
     }
 
     private fun step() {
+        // The autoplayer acts on Vipera's own steps (see `botReady`).
+        if (botOn && phase == Phase.playing) botAct(kotlin.random.Random.nextDouble() < botAccuracy)
         if (phase != Phase.playing || listening || asking != null) return
         val head = snake.firstOrNull() ?: return
+        // LUDUS_PACE: each step numbered, so a capture can freeze both platforms on the same step.
+        if (com.timpsonlyceum.ludus.core.LudusDebug.isDebug && com.timpsonlyceum.ludus.core.LudusDebug.has("LUDUS_PACE")) {
+            stepCount += 1; com.timpsonlyceum.ludus.core.LudusDebug.log("[Snake] step $stepCount")
+        }
         botSteer(head)
         queued?.let { dir = it; queued = null }
         val nxt = next(head)
@@ -557,6 +564,13 @@ private class SynonymSnakeModel : ArcadeModel(GameID.synonymSnake.rawValue) {
     }
 
     // MARK: Bot
+
+    /** DEBUG autoplayer: it acts on Vipera's own steps, not on the shell's wall-clock timer, so a bot
+     *  run steers the same path on every device (and on iOS), however smoothly the frames come. */
+    override val botReady: Boolean get() = false
+    private val botAccuracy = com.timpsonlyceum.ludus.core.LudusDebug.double("LUDUS_BOT") ?: 1.0
+    private val botOn = com.timpsonlyceum.ludus.core.LudusDebug.isDebug && com.timpsonlyceum.ludus.core.LudusDebug.double("LUDUS_BOT") != null
+    private var stepCount = 0
 
     override fun botAct(correct: Boolean) {
         asking?.let { a ->

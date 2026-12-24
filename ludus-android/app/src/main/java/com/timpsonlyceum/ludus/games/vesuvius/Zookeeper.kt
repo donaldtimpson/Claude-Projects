@@ -1004,7 +1004,7 @@ private fun FoodWebView(web: FoodWeb, subject: Int, answer: Int, eats: Boolean, 
             val sc by animateFloatAsState(if (isAnswer) 1.12f else 1f, swiftSpring(0.35, 0.55), label = "node")
             val p = pt(n)
             Column(
-                Modifier.position(p.x, p.y).size(62.dp, 60.dp)
+                Modifier.position(p.x, p.y).size(70.dp, 60.dp)   // room for "pondweed" without crowding the edges
                     .graphicsLayer { scaleX = sc; scaleY = sc }
                     .answerMark(if (isAnswer) AnswerVerdict.right else (if (isWrong) AnswerVerdict.wrong else null), 22.dp)
                     .drawBehind {
@@ -1018,7 +1018,7 @@ private fun FoodWebView(web: FoodWeb, subject: Int, answer: Int, eats: Boolean, 
                 verticalArrangement = Arrangement.Center,
             ) {
                 LuText(n.emoji, sysFont(34f))
-                LuText(n.name, luFont(13f, Heavy), colorHex(Lu.ink), Modifier.width(60.dp), maxLines = 1, minimumScaleFactor = 0.75f, align = TextAlign.Center)
+                LuText(n.name, luFont(13f, Heavy), colorHex(Lu.ink), Modifier.width(64.dp), maxLines = 1, minimumScaleFactor = 0.75f, align = TextAlign.Center)
             }
         }
     }

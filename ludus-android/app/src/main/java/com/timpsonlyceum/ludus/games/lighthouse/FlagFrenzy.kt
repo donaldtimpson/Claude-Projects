@@ -1,5 +1,8 @@
 package com.timpsonlyceum.ludus.games.lighthouse
 
+import com.timpsonlyceum.ludus.core.bottomBleed
+
+import com.timpsonlyceum.ludus.core.ludusSafeInsets
 import com.timpsonlyceum.ludus.core.botPick
 import com.timpsonlyceum.ludus.core.diceShuffled
 import com.timpsonlyceum.ludus.core.dicePick
@@ -317,6 +320,15 @@ private class FlagFrenzyModel : ArcadeModel(GameID.flagFrenzy.rawValue) {
         lastTick = date
         val dt = min(max(date - prev, 0.0), 0.05)
         if (phase != Phase.playing) return
+        // The autoplayer pops on the game's own clock (see `botReady`).
+        botEvery?.let { every ->
+            botClock += dt
+            if (botClock >= every) {
+                botClock -= every
+                val c = kotlin.random.Random.nextDouble() < botAccuracy
+                com.timpsonlyceum.ludus.core.Main.async { botAct(c) }   // after the draw pass
+            }
+        }
         val dtf = dt.toFloat()
 
         spawnAcc += dt
@@ -397,8 +409,15 @@ private class FlagFrenzyModel : ArcadeModel(GameID.flagFrenzy.rawValue) {
     private fun rnd(a: Float, b: Float): Float = if (b > a) a + LudusDice.spawnUnit().toFloat() * (b - a) else a
     private fun <T> ffPick(a: List<T>): T? = if (a.isEmpty()) null else a[LudusDice.spawnBelow(a.size)]
 
+    private var spawnCount = 0
+
     private fun spawn(country: FFCountry, y: Float? = null) {
         if (area.width <= 0) return
+        // LUDUS_PACE: each launch numbered, on the game's own clock, so a capture can freeze both
+        // platforms on the same launch (LUDUS_FREEZE=[FF] spawn) with the same pieces in the air.
+        if (com.timpsonlyceum.ludus.core.LudusDebug.isDebug && com.timpsonlyceum.ludus.core.LudusDebug.has("LUDUS_PACE")) {
+            spawnCount += 1; com.timpsonlyceum.ludus.core.LudusDebug.log("[FF] spawn $spawnCount")
+        }
         val r = radius
         // Spread out: try a few x positions and keep the one farthest from nearby bubbles.
         var best = rnd(r, area.width - r)
@@ -474,6 +493,15 @@ private class FlagFrenzyModel : ArcadeModel(GameID.flagFrenzy.rawValue) {
         note = s
         Main.after(2.2) { if (noteToken == tk) note = null }
     }
+
+    /** DEBUG autoplayer: it acts from [advance] on the balloons' own clock, not on the shell's
+     *  wall-clock timer, so a bot run pops the same balloons at the same moments on every device
+     *  (and on iOS), however smoothly the frames come. */
+    override val botReady: Boolean get() = false
+    private val botAccuracy = com.timpsonlyceum.ludus.core.LudusDebug.double("LUDUS_BOT") ?: 1.0
+    private val botEvery: Double? = if (com.timpsonlyceum.ludus.core.LudusDebug.isDebug && com.timpsonlyceum.ludus.core.LudusDebug.double("LUDUS_BOT") != null)
+        (com.timpsonlyceum.ludus.core.LudusDebug.double("LUDUS_BOT_EVERY") ?: 1.2) else null
+    private var botClock = 0.0
 
     override fun botAct(correct: Boolean) {
         val t = target
@@ -634,7 +662,8 @@ fun FlagFrenzyView(onClose: () -> Unit) {
             val measurer = rememberTextMeasurer()
             val density = LocalDensity.current.density
             PtCanvas(
-                Modifier.fillMaxSize()
+                // (Runs on under the gesture bar, as on iOS: the balloons rise from the screen's edge.)
+                Modifier.fillMaxSize().bottomBleed()
                     .semantics { contentDescription = "Flag balloons rising. Tap the balloon the banner calls." }
                     .pointerInput(Unit) { detectTapGestures { o -> model.tap(Offset(o.x / density, o.y / density)) } },
             ) { sz ->
@@ -794,7 +823,7 @@ private fun FFFestival(paused: Boolean) {
     val beaconCore = remember { AmbientArt(Size(14f, 20f)) { s -> drawOval(colorHex(0xfff1b8), Offset.Zero, s) } }
     // Where the play area starts (the bunting hangs just under the herald's banner).
     val dens = androidx.compose.ui.platform.LocalDensity.current
-    val top = androidx.compose.foundation.layout.WindowInsets.safeDrawing.getTop(dens) / dens.density
+    val top = ludusSafeInsets.getTop(dens) / dens.density
     Box(Modifier.fillMaxSize()) {
         PtCanvas(Modifier.fillMaxSize()) { sz ->
             val w = sz.width

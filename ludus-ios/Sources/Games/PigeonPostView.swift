@@ -769,8 +769,14 @@ struct PigeonPostView: View {
     // MARK: Drawing the map
     /// When the whole world sits in a tall frame, the open sea above the Arctic gets an old chart's
     /// furniture: a compass rose (north up) on the left and a little ship on the right.
+    #if DEBUG
+    private static var loggedRoom: CGFloat = -1
+    #endif
     fileprivate static func drawNorthSea(_ c: GraphicsContext, vis: CGRect) {
         let room = LH.world.minY - vis.minY           // map units of sea above the drawn world
+        #if DEBUG
+        if ArcadeModel.paceLog, abs(room - loggedRoom) > 1 { loggedRoom = room; print("[Pigeon] sea room \(Int(room))"); fflush(stdout) }
+        #endif
         guard room > 70 else { return }
         // A tall frame (a phone) has room for the chart's title scroll as well.
         let titled = room > 260

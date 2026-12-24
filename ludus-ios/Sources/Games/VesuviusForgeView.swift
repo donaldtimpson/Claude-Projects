@@ -515,7 +515,7 @@ private final class ForgeModel: ArcadeModel {
     override func onBegin() {
         clock.reset()
         newOrder()
-        last = Date()
+        last = Date(); stepAcc = 0
         timer?.invalidate()
         let t = Timer(timeInterval: 1.0 / 30, repeats: true) { [weak self] tm in
             guard let self else { tm.invalidate(); return }
@@ -575,6 +575,19 @@ private final class ForgeModel: ArcadeModel {
             }
             return
         }
+        // Fixed 1/60 s steps (the clock's own frame time wobbles), so the pot follows the same curve
+        // on every device: the thermometer reads the same at the same moment on both platforms.
+        stepAcc += dt
+        while stepAcc >= Self.stepDT {
+            stepAcc -= Self.stepDT
+            step(Self.stepDT, now: now)
+        }
+    }
+
+    private static let stepDT = 1.0 / 60
+    private var stepAcc = 0.0
+
+    private func step(_ dt: Double, now: Date) {
         // The bot holds the buttons the way a finger would.
         if let g = botGoal, stage == .working {
             let band = physics.mat.span * 0.02
@@ -630,6 +643,10 @@ private final class ForgeModel: ArcadeModel {
 
     private func succeed() {
         stage = .done
+        #if DEBUG
+        // LUDUS_PACE: the thermometer's reading as the pot stops (captures check both platforms match).
+        if ArcadeModel.paceLog { let tag = "[Forge] \(stage == .done ? "done" : "fail") \(Int(reading.t.rounded()))°C"; print(tag); fflush(stdout); LudusFreeze.see(tag) }
+        #endif
         bellows = false; snow = false; letGoHint = false
         line = order.done
         cheers += 1
@@ -641,6 +658,10 @@ private final class ForgeModel: ArcadeModel {
 
     private func fail(_ why: String) {
         stage = .failed
+        #if DEBUG
+        // LUDUS_PACE: the thermometer's reading as the pot stops (captures check both platforms match).
+        if ArcadeModel.paceLog { let tag = "[Forge] \(stage == .done ? "done" : "fail") \(Int(reading.t.rounded()))°C"; print(tag); fflush(stdout); LudusFreeze.see(tag) }
+        #endif
         bellows = false; snow = false; letGoHint = false
         line = why
         oops += 1

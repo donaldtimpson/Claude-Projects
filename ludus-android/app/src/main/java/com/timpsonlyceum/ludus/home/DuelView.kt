@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.home
 
+import com.timpsonlyceum.ludus.core.ludusSafeInsets
 import com.timpsonlyceum.ludus.core.PLAIN_DISABLED_ALPHA
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -116,7 +117,7 @@ fun DuelView(onClose: () -> Unit) {
     BackHandler { model.paused = !model.paused }
     val d = LocalDensity.current
     BoxWithConstraints(Modifier.fillMaxSize().testTag("duel")) {
-        val ins = WindowInsets.safeDrawing
+        val ins = ludusSafeInsets
         val insTop = ins.getTop(d) / d.density
         val insBottom = ins.getBottom(d) / d.density
         val w = maxWidth.value

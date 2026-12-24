@@ -1035,6 +1035,9 @@ fun TempleLibraView(onClose: () -> Unit) {
 @Composable
 private fun Treasury() {
     val measurer = rememberTextMeasurer()
+    // Where the play area starts: the lamps hang from it, like the prompt card in front of them.
+    val dens = androidx.compose.ui.platform.LocalDensity.current
+    val arcTop = com.timpsonlyceum.ludus.core.ludusSafeInsets.getTop(dens) / dens.density
     PtCanvas(Modifier.fillMaxSize()) { sz ->
         val w = sz.width
         val h = sz.height
@@ -1064,7 +1067,7 @@ private fun Treasury() {
         for (fx in listOf(0.2f, 0.8f)) {
             val cord = h * 0.07f
             val lamp = measureTextPt(measurer, "🪔", sysFont(22f))
-            val top = h * 0.165f - (cord + lamp.height) / 2
+            val top = arcTop + 82f - (cord + lamp.height) / 2
             drawRect(colorHex(0x2a140c), Offset(w * fx - 0.75f, top), Size(1.5f, cord))
             val lc = Offset(w * fx, top + cord + lamp.height / 2)
             drawCircle(Brush.radialGradient(0f to colorHex(0xffcf6a).opacity(0.5f), 1f to colorHex(0xffcf6a).opacity(0f), center = lc, radius = 16f), 16f, lc)
@@ -1707,7 +1710,7 @@ private fun prompt(model: LibraModel): String {
     return when (model.stage) {
         LibraModel.Stage.write -> "Which equation does the scale show?"
         LibraModel.Stage.naming -> if (r.apples) "The sack is alone! How many apples is it?" else "The sack is alone! What is $x?"
-        LibraModel.Stage.done -> if (r.free) "Level!" else "Solved!"
+        LibraModel.Stage.done -> if (r.free) "Just right!" else "Solved!"
         LibraModel.Stage.demo -> if (r.free) "Watch: the same on each pan balances" else "Watch: the same move on both pans"
         LibraModel.Stage.solve -> {
             if (r.free) return "Make it balance — add apples!"

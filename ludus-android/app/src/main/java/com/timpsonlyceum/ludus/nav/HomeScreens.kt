@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.nav
 
+import com.timpsonlyceum.ludus.core.ludusSafeInsets
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -105,7 +106,7 @@ private fun DarkSchemeBars() {
 internal fun PlaceholderScreen(title: String, onClose: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         LudusBackground()
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp),
+        Column(Modifier.fillMaxSize().windowInsetsPadding(ludusSafeInsets).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             LudusCloseButton(onClick = onClose)
             LuText(title, luSerif(30f, FontWeight.Black), colorHex(Lu.ink))

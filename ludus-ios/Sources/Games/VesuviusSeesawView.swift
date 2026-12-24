@@ -456,7 +456,8 @@ private struct SeesawPlay: View {
                     ForEach([-1, 1], id: \.self) { side in
                         TallyPill(terms: model.tally(side: side), lit: model.stage == .balanced || model.stage == .fix)
                             .opacity(model.tallyAlpha)
-                            .position(x: pivot.x + CGFloat(side) * beamW * 0.29, y: pivot.y + 40)
+                            // (Lower while the beam is tipped: its low end would run through the pill.)
+                            .position(x: pivot.x + CGFloat(side) * beamW * 0.29, y: pivot.y + (abs(model.angle) > 3 ? 72 : 40))
                     }
                 }
 
