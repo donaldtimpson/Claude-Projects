@@ -199,8 +199,8 @@ private class DigModel : ArcadeModel(GameID.dig.rawValue) {
         sub = if (j != null) "Found in a pit, down by ${layers[j].finds[0].the}!"
         else if (d < 3) "Older or newer? Deeper is older."
         else if (layers.size == 1) "Above it, or below?" else "Where does it go?"
-        // With LUDUS_DIG_TRAP set, log the pit find as it comes up (the capture scripts wait for it).
-        if (j != null && LudusDebug.has("LUDUS_DIG_TRAP")) LudusDebug.log("[Dig] pit: ${f.name}")
+        // With LUDUS_DIG_TRAP set, log the pit or fossil find as it comes up (the capture scripts wait for it).
+        if (LudusDebug.has("LUDUS_DIG_TRAP") && (j != null || f.fossil)) LudusDebug.log(if (f.fossil) "[Dig] fossil: ${f.name}" else "[Dig] pit: ${f.name}")
         val round = roundNo
         LibraryVoice.say(if (d < 3) "${f.name}. Older, or newer?" else f.name) {
             if (roundNo == round) namedFor = round
@@ -763,7 +763,7 @@ private fun DigLayerView(model: DigModel, i: Int, layer: DigModel.Layer, w: Floa
                         val d = LocalDensity.current.density
                         LuText(f.name, luFont(if (layer.finds.size > 1) 13f else 16f, Heavy).shadow(Color.Black.opacity(0.6f), 1.5f, density = d),
                             // One find: one line, shrunk to fit beside "same time?" (two lines pushed its date chip off).
-                            colorHex(Lu.ink), maxLines = if (layer.finds.size > 1) 2 else 1, minimumScaleFactor = if (layer.finds.size > 1) 0.7f else 0.55f)
+                            colorHex(Lu.ink), maxLines = if (layer.finds.size > 1) 2 else 1, minimumScaleFactor = if (layer.finds.size > 1) 0.7f else 0.45f)
                         if (showDates) DigDateTag(f.dates)
                     }
                 }

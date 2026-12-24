@@ -138,7 +138,11 @@ private final class SeatModel: ArcadeModel {
     // MARK: Recipe
 
     private func recipe() -> ASRecipe {
-        let kind = ASKind(rawValue: tier([1, 4.5, 6.2, 7.2, 8.6])) ?? .latin
+        var kind = ASKind(rawValue: tier([1, 4.5, 6.2, 7.2, 8.6])) ?? .latin
+        #if DEBUG
+        // LUDUS_AS_KIND=n: always that kind (0 latin, 1 box4, 2 box6, 3 sight, 4 killer), for captures.
+        if let k = Int(ProcessInfo.processInfo.environment["LUDUS_AS_KIND"] ?? ""), let f = ASKind(rawValue: k) { kind = f }
+        #endif
         switch kind {
         case .latin:
             if d < 1.5 || (d < 2.3 && LudusDice.unit() < 0.3) {

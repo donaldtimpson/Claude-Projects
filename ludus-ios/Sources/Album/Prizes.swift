@@ -343,7 +343,7 @@ private struct PrizeManager: View {
             List {
                 if let when = resetNotice {
                     Section {
-                        Text("The prizes PIN was reset from the Settings app on \(when.formatted(date: .abbreviated, time: .shortened)). If that wasn't you, a child may have reset it: check the prizes and claims below.")
+                        Text("The prizes PIN was reset from the Settings app on \(when.luFormatted(date: .abbreviated, time: .shortened)). If that wasn't you, a child may have reset it: check the prizes and claims below.")
                         Button("OK, I've checked") { GrownUpPIN.dismissResetNotice(); resetNotice = nil }
                     } header: { GrownUpHeader("PIN reset") }
                 }
@@ -482,6 +482,14 @@ struct Arca: View {
     }
 }
 
+extension Date {
+    /// `formatted(date:time:)` with plain spaces: iOS puts a narrow no-break space before AM/PM,
+    /// which the book fonts lack, so it showed as a wide gap ("3:07  AM"), unlike Android.
+    func luFormatted(date: Date.FormatStyle.DateStyle, time: Date.FormatStyle.TimeStyle) -> String {
+        formatted(date: date, time: time).replacingOccurrences(of: "\u{202F}", with: " ")
+    }
+}
+
 // MARK: - The grown-up PIN
 
 enum GrownUpPIN {
@@ -538,6 +546,16 @@ enum GrownUpPIN {
     static func clearMisses() {
         for k in [missesKey, lockedUntilKey, lockoutsKey] { d.removeObject(forKey: k) }
     }
+
+    #if DEBUG
+    /// DEBUG `LUDUS_PIN=1234`: the grown-up PIN is already set. `LUDUS_PIN_RESET=1`: "Reset prizes
+    /// PIN" was just turned on, so this launch clears the PIN and shows the reset notice (captures).
+    static func debugSeed() {
+        let env = ProcessInfo.processInfo.environment
+        if let p = env["LUDUS_PIN"], !p.isEmpty { set(p) }
+        if env["LUDUS_PIN_RESET"] != nil { d.set(true, forKey: resetKey) }
+    }
+    #endif
 }
 
 /// "The prizes PIN was reset on …" — on the prize board until a grown-up has seen it in grown-up mode.
@@ -546,7 +564,7 @@ struct PINResetNotice: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "exclamationmark.lock.fill").foregroundStyle(Fr.gold)
-            Text("Grown-ups: the prizes PIN was reset on \(date.formatted(date: .abbreviated, time: .shortened)).")
+            Text("Grown-ups: the prizes PIN was reset on \(date.luFormatted(date: .abbreviated, time: .shortened)).")
                 .font(luGaramond(14, semibold: true)).foregroundStyle(Fr.parchment)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -656,7 +674,7 @@ struct GrownUpGate<Content: View>: View {
 
     private var hint: String {
         if let until = locked {
-            return "Too many tries. Try again at \(until.formatted(date: .omitted, time: .shortened))."
+            return "Too many tries. Try again at \(until.luFormatted(date: .omitted, time: .shortened))."
         }
         if saved == nil {
             if wrong { return "Those didn't match — choose it again." }

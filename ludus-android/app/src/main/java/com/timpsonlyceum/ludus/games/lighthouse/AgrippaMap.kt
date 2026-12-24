@@ -738,7 +738,9 @@ private fun APBoardView(m: AgrippaModel, size: Size, modifier: Modifier, onTap: 
         if (m.sealed) {
             val s = remember { Animatable(0f) }
             LaunchedEffect(Unit) { s.animateTo(1f, swiftSpring(0.4, 0.55)) }
-            PtCanvas(Modifier.size(92.dp).position(size.width - 64, size.height - 64).graphicsLayer {
+            // position() first: it centres the 92-pt seal on the point (size() first left it a 0-size
+            // node there, drawn down and to the right of it — off the map's corner).
+            PtCanvas(Modifier.position(size.width - 64, size.height - 64).size(92.dp).graphicsLayer {
                 val k = 2.4f - 1.4f * s.value
                 scaleX = k; scaleY = k; alpha = s.value.coerceIn(0f, 1f); rotationZ = -12f
             }) { _ ->

@@ -29,7 +29,8 @@ private var seeded = false
  * self-check, and the DEBUG album seeds (LUDUS_ALBUM, LUDUS_GIFT).
  */
 fun installAlbum() {
-    GrownUpPIN.honourSettingsReset()    // Settings → Apps → Ludus → Additional settings → "Reset prizes PIN"
+    if (!installed) GrownUpPIN.debugSeed()   // DEBUG LUDUS_PIN / LUDUS_PIN_RESET (captures)
+    GrownUpPIN.honourSettingsReset()   // Settings → Apps → Ludus → Additional settings → "Reset prizes PIN"
     if (!installed) {
         installed = true
         // …and on every return to the app (iOS: scenePhase .active)

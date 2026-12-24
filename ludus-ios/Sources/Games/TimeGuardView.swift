@@ -253,6 +253,14 @@ private final class TimeGuardModel: ArcadeModel {
         }
     }
 
+    /// DEBUG `LUDUS_TG_ERA=<rome|feast|egypt|castle|west|diner|cave>`: every scene in that era (captures).
+    static let forcedEra: TGEra? = {
+        #if DEBUG
+        if let n = ProcessInfo.processInfo.environment["LUDUS_TG_ERA"] { return TGEra.allCases.first { "\($0)" == n } }
+        #endif
+        return nil
+    }()
+
     func next() {
         let n = rampInt(3, 8, to: 8.5)
         let classic = d < 1.8
@@ -265,7 +273,7 @@ private final class TimeGuardModel: ArcadeModel {
         }()
         var made: TGRound?
         for _ in 0..<60 where made == nil {
-            let era = groups[tier([1, 1.8, 3])].dicePick()!
+            let era = Self.forcedEra ?? groups[tier([1, 1.8, 3])].dicePick()!
             if k == 0 && era == round.scene.era { continue }
             let t = classic ? 0 : tier([1, 2.6, 3.8, 5])
             made = TGGen.round(era: era, tier: t, n: n, k: k, classic: classic, avoid: round.intruders.first?.emoji)

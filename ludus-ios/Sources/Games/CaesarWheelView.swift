@@ -320,7 +320,12 @@ private final class CaesarWheelModel: ArcadeModel {
 
     func next() {
         let spell = chance(1, from: 4.6, to: 5.6)
-        let made = CWGen.puzzle(kind: tier([1, 3.5, 4.8, 5.8, 7, 8.5, 9.2]), d: d, n: rampInt(2, 4, to: 4.5),
+        var kind: Int?
+        #if DEBUG
+        // LUDUS_CW_KIND=0…6: always that puzzle kind (captures).
+        kind = Int(ProcessInfo.processInfo.environment["LUDUS_CW_KIND"] ?? "")
+        #endif
+        let made = CWGen.puzzle(kind: kind ?? tier([1, 3.5, 4.8, 5.8, 7, 8.5, 9.2]), d: d, n: rampInt(2, 4, to: 4.5),
                                 spell: spell, avoid: puzzle.plain)
         // The new board replaces the old one outright — no cross-fade of the old message under the new.
         var t = Transaction(); t.disablesAnimations = true

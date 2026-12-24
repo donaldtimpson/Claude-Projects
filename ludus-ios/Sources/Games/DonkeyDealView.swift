@@ -517,7 +517,13 @@ private func mdTenderName(_ t: Int) -> (text: String, said: String) {
         var s: MDStop?
         // Superseded stall kinds stay as light review (keep 0.08, was 0.25): the bakery's change is
         // already a fixed easier stop on every trip, so the top trips are mostly the newest deals.
-        switch m.tier([1, 3.4, 4.4, 6.6, 7.6], keep: 0.08) {
+        var t = m.tier([1, 3.4, 4.4, 6.6, 7.6], keep: 0.08)
+        #if DEBUG
+        // LUDUS_MD_KIND=cheaper|decimal|deal|percent|b2g1: every decision stall is that kind (captures).
+        if let k = ProcessInfo.processInfo.environment["LUDUS_MD_KIND"],
+           let f = ["cheaper": 0, "decimal": 1, "deal": 2, "percent": 3, "b2g1": 4][k] { t = f }
+        #endif
+        switch t {
         case 1: s = mdDecimal(m, pick(mdProduce))
         case 2: s = mdDeal(m, pick(mdCountable))
         case 3: s = mdPercent(m, pick(mdPricey))

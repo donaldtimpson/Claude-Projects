@@ -204,9 +204,9 @@ internal fun ColXBadge(size: Float, disc: Int, modifier: Modifier = Modifier) {
 }
 
 
-/** Swift's "✗" in SF Rounded falls back to a symmetric heavy cross; Android's fallback font draws a
- *  hand-written ballot X. Shown text uses "✕" (the same picture as iOS); spoken text is untouched. */
-internal fun colX(s: String): String = s.replace("✗", "✕")
+/** Swift's "✗" in SF Rounded falls back to a symmetric heavy cross. `LuText` now sets ✗ in the bundled
+ *  Ludus Symbols font, which draws that same heavy cross, so shown text keeps the "✗" as iOS does. */
+internal fun colX(s: String): String = s
 
 /** A plain system glyph at its point size (`.font(.system(size:weight:))` on a non-emoji symbol). */
 internal fun colSymFont(size: Float, weight: androidx.compose.ui.text.font.FontWeight = androidx.compose.ui.text.font.FontWeight.Normal) =

@@ -5,7 +5,7 @@ import XCTest
 //                         orient landscape; shot name; …"   (commands separated by ";")
 //   TEST_RUNNER_SCREENSHOT_DIR = where the PNGs go
 // Commands: launch <env> · wait <s> · tap <label> · tapid <identifier> · tapxy <x> <y> (points) ·
-// press <label> <s> (long press) · orient portrait|landscape|landscapeRight · shot <name> · home.
+// press <label> <s> (long press) · attach (the running copy) · orient portrait|landscape|landscapeRight · shot <name> · home.
 final class ScriptTests: XCTestCase {
     func testScript() throws {
         let env = ProcessInfo.processInfo.environment
@@ -30,6 +30,8 @@ final class ScriptTests: XCTestCase {
                     if p.count == 2 { app.launchEnvironment[p[0]] = p[1] }
                 }
                 app.launch()
+            case "attach":   // drive the copy already running (launched with simctl), no relaunch
+                app.activate()
             case "wait":
                 Thread.sleep(forTimeInterval: Double(arg) ?? 1)
             case "tap", "tapid":

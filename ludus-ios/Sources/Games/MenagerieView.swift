@@ -153,15 +153,17 @@ final class MenagerieModel: ArcadeModel {
     func makeRound() -> EMRound {
         var k = tier([1, 2.5, 4.5, 6.5, 8])
         #if DEBUG
-        // LUDUS_EM_KIND=pair|continent|biome|country|top forces a round kind (for screenshots).
+        // LUDUS_EM_KIND=pair|continent|biome|country|trap|top forces a round kind (for screenshots):
+        // trap = the top tier as dealt (a trap round or a reversed one), top = the reversed round.
         if let f = ProcessInfo.processInfo.environment["LUDUS_EM_KIND"],
-           let i = ["pair", "continent", "biome", "country", "top"].firstIndex(of: f) { k = i }
+           let i = ["pair", "continent", "biome", "country", "trap", "top"].firstIndex(of: f) { k = i }
         #endif
         switch k {
         case 0: return d < 3.5 ? pairRound() : continentRound()     // review at today's level, not Gradus I
         case 1: return continentRound()
         case 2: return biomeRound()
         case 3: return countryRound()
+        case 5: return reverseRound()
         default:
             if LudusDice.coin(), let t = trapRound() { return t }
             return reverseRound()
@@ -586,7 +588,9 @@ struct EMCam {
     }
 
     static func fit(_ r: CGRect, fill: Bool, _ size: CGSize) -> EMCam {
-        let sw = size.width / max(r.width, 1), sh = size.height / max(r.height, 1)
+        // The fit reads the box as at most 1.25× as tall as wide, so a taller box (a phone with
+        // shorter system bars) shows a little more sea above and below, not a bigger map.
+        let sw = size.width / max(r.width, 1), sh = min(size.height, size.width * 1.25) / max(r.height, 1)
         // Fit, but a wide view may lose a sliver at the sides (the map pans sideways) — never top or bottom.
         var s = fill ? max(sw, sh) : (sw < sh ? min(sh, sw * 1.12) : sh)
         s = min(s, 9)
@@ -632,6 +636,9 @@ struct MenagerieView: View {
                                 Color.clear.onAppear { mapFrame = g.frame(in: .named("em")) }
                                     .onChange(of: g.frame(in: .named("em"))) { mapFrame = $0 }
                             })
+                            // At most 1.25× as tall as wide (as on Android); spare height stays below it.
+                            .frame(maxHeight: (root.size.width - 20) * 1.25)
+                            .frame(maxHeight: .infinity, alignment: .top)
                         wagon.frame(height: m.round.tray.count > 1 ? 138 : 124)
                     }
                     .padding(.horizontal, 10).padding(.bottom, 4)

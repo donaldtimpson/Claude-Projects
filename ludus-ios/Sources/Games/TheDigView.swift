@@ -410,8 +410,11 @@ private final class DigModel: ArcadeModel {
         else if d < 3 { sub = "Older or newer? Deeper is older." }
         else { sub = layers.count == 1 ? "Above it, or below?" : "Where does it go?" }
         #if DEBUG
-        // With LUDUS_DIG_TRAP set, log the pit find as it comes up (the capture scripts wait for it).
-        if pitBeside != nil, ProcessInfo.processInfo.environment["LUDUS_DIG_TRAP"] != nil { print("[Dig] pit: \(f.name)"); fflush(stdout) }
+        // With LUDUS_DIG_TRAP set, log the pit or fossil find as it comes up (the capture scripts wait for it).
+        if ProcessInfo.processInfo.environment["LUDUS_DIG_TRAP"] != nil, pitBeside != nil || f.fossil {
+            let tag = f.fossil ? "[Dig] fossil: \(f.name)" : "[Dig] pit: \(f.name)"
+            print(tag); fflush(stdout); LudusFreeze.see(tag)
+        }
         #endif
         let round = roundNo
         LibraryVoice.say(d < 3 ? "\(f.name). Older, or newer?" : f.name) { [weak self] in
@@ -875,7 +878,7 @@ private struct DigPlay: View {
                             Text(f.name).font(luFont(layer.finds.count > 1 ? 13 : 16, .heavy))
                                 .foregroundStyle(Color(hex: Lu.ink))
                                 // One find: one line, shrunk to fit beside "same time?" (two lines pushed its date chip off).
-                                .lineLimit(layer.finds.count > 1 ? 2 : 1).minimumScaleFactor(layer.finds.count > 1 ? 0.7 : 0.55)
+                                .lineLimit(layer.finds.count > 1 ? 2 : 1).minimumScaleFactor(layer.finds.count > 1 ? 0.7 : 0.45)
                                 .shadow(color: .black.opacity(0.6), radius: 1.5)
                             if showDates { dateTag(f.dates) }
                         }

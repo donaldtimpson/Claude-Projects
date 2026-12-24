@@ -538,7 +538,10 @@ private fun mdPlan(m: ArcadeModel): MDTrip {
     }
     val real = if (treat) decisions - 1 else decisions
     repeat(max(1, real)) {
-        val s: MDStop? = when (m.tier(listOf(1.0, 3.4, 4.4, 6.6, 7.6), keep = 0.08)) {
+        var t = m.tier(listOf(1.0, 3.4, 4.4, 6.6, 7.6), keep = 0.08)
+        // LUDUS_MD_KIND=cheaper|decimal|deal|percent|b2g1: every decision stall is that kind (captures).
+        mapOf("cheaper" to 0, "decimal" to 1, "deal" to 2, "percent" to 3, "b2g1" to 4)[LudusDebug.env("LUDUS_MD_KIND")]?.let { t = it }
+        val s: MDStop? = when (t) {
             1 -> mdDecimal(m, pick(mdProduce))
             2 -> mdDeal(m, pick(mdCountable))
             3 -> mdPercent(m, pick(mdPricey))

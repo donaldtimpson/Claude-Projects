@@ -226,11 +226,11 @@ The shell is built for a 7-year-old who can barely read:
 `LUDUS_RECALL=<card id>` (+`LUDUS_RECALL_POLISH=1`, `LUDUS_RECALL_GIFT=1`, `LUDUS_RECALL_ASK=1` past
 the reveal, `LUDUS_RECALL_ANSWER=right|wrong`, `LUDUS_CHOICES=n`) open a card's reveal/question ·
 `LUDUS_GIFT=<game id>` (with `LUDUS_ALBUM`) leaves that game's laurel gift due · `LUDUS_MIGRATE_DEMO=1`
-(an old villa save, migrated at launch: shows the welcome card) · `LUDUS_PRIZES_DEMO=1` ·
+(an old villa save, migrated at launch: shows the welcome card) · `LUDUS_PRIZES_DEMO=1` · `LUDUS_GROWNUP=confirm|pin|manage` (grown-up mode at that step) · `LUDUS_PIN=1234` (the grown-up PIN already set) · `LUDUS_PIN_RESET=1` ("Reset prizes PIN" just turned on: this launch clears the PIN and shows the reset notice) · `LUDUS_TARNISH_ONLY=id,id` (with `LUDUS_ALBUM`: only these cards stay dull, a small polishing round) ·
 `LUDUS_MUTE=1` · `LUDUS_PACE=1` (every begin / right answer / level-up / game over on the console
 with a timestamp and the purse — seconds per level, coins per minute) · `LUDUS_SELFCHECK=1` (per-game content checks + the Album's cards, stall, tarnish,
 pay and migration: "ALBUM SELFCHECK … PASS") · `LUDUS_TOUR` (map tour) ·
-`LUDUS_INTRO=full|quick|count` · `LUDUS_PAUSE=1` (open the ? card, 2 s into the run) ·
+`LUDUS_INTRO=full|quick|count` · `LUDUS_AS_KIND=0…4` (Arena Seating: always latin, 4 × 4 boxes, 6 × 6 boxes, sightlines or cages) · `LUDUS_TG_ERA=rome|feast|egypt|castle|west|diner|cave` (Time Guard: every scene in that era) · `LUDUS_CW_KIND=0…6` (Caesar's Wheel: always that puzzle kind — told key, find the key, Read it!, encode, no read-out, phrase, crack) · `LUDUS_PORCUS_KIND=0…7` (Porcus: always that round — 4 fewest coins, 5 dollar bills, 6 saving goal, 7 interest) · `LUDUS_MD_KIND=cheaper|decimal|deal|percent|b2g1` (Market Day: every decision stall that kind) · `LUDUS_BK_JUG=1` (Ursa's Cups: every step of a recipe with a liquid is a jug step) · `LUDUS_PAUSE=s` (open the ? card, s seconds — 1 for any non-number — into the run) ·
 `LUDUS_DIG_TRAP=pit|fossil` (The Dig: that trap in every section; the pit find logs `[Dig] pit: <name>`) · `LUDUS_ONBOARD=1|temple` /
 `LUDUS_NO_ONBOARD=1` (first-launch tour; UI tests turn it off) · `LUDUS_REASK_AFTER=s` (seconds away
 before "Who's playing?" is asked again; default 600; skipped at launch when LUDUS_GAME / SCREEN /
@@ -242,7 +242,12 @@ effects last n× longer, for screenshots) · `LUDUS_STALL=id,id,id` (the album s
 `LUDUS_PLAYS=n` (with `LUDUS_GAME`: started n times — 2+ skips the spoken how-to) ·
 `LUDUS_STREAK=n` (the last run's best streak reads as n: the "Beat ×n" dare on every 3-2-1) ·
 `LUDUS_COUNT_HOLD=n` (a game's or the duel's 3-2-1 stops on n) ·
-`LUDUS_SEED=n` (every game's content picks — rounds, words, prices, tunes, puzzles, answer order — and every `tier` / `chance` follow a fixed SplitMix64 sequence, `LudusDice` in `LudusDice.swift`, the same on Android, so both platforms deal the same round; not seeded: the bots' moves, particles, and the timer-driven spawns of Times Table Ninja's fruit and Flag Frenzy's balloons; self-checks run inside `LudusDice.quietly` so they never use the sequence up) · `LUDUS_DICE_LOG=1` (with the seed: every draw numbered on the console, to find where the two platforms part). `LUDUS_GLYPHPROBE=1` (both: the text symbols — arrows, ✗ ✓, ♭ ♯ ♪ ♫ — big, to compare the two platforms' glyphs; Android sets them in its bundled `ludus_symbols.ttf`). Bot runs (`LUDUS_BOT`) log each HUD notice as
+`LUDUS_SEED=n` (every game's content picks — rounds, words, prices, tunes, puzzles, answer order — and every `tier` / `chance` follow a fixed SplitMix64 sequence, `LudusDice` in `LudusDice.swift`, the same on Android, so both platforms deal the same round; not seeded: the bots' moves, particles, and the timer-driven spawns of Times Table Ninja's fruit and Flag Frenzy's balloons; self-checks run inside `LudusDice.quietly` so they never use the sequence up) · `LUDUS_DICE_LOG=1` (with the seed: every draw numbered on the console, to find where the two platforms part). `LUDUS_GLYPHPROBE=1` (both: the text symbols — arrows, ✗ ✓, ♭ ♯ ♪ ♫ — big, to compare the two platforms' glyphs; Android sets them in its bundled `ludus_symbols.ttf`). `LUDUS_FREEZE=<text>` (+`LUDUS_FREEZE_N=n`,
+`LUDUS_FREEZE_AFTER=s`; both: s seconds after the n-th debug console line containing <text> — a PACE
+line, `[Sfx] win`, `[LibraryVoice] …`, `[Notice] …` — the app stops itself with SIGSTOP so the screen
+holds that exact moment for a side-by-side screenshot; `LudusFreeze.swift`, Android `LudusDebug.log`;
+on Android the line must be logged, so set `LUDUS_PACE` / `LUDUS_SFX_LOG` / `LUDUS_VOICE_LOG` too).
+Bot runs (`LUDUS_BOT`) log each HUD notice as
 `[Notice] …`.
 The voice log also prints every spoken line as `[LibraryVoice] …` (game prompts and how-tos too).
 Android has the same hooks as intent extras, plus `LUDUS_FONTPROBE` / `LUDUS_TEXTLOG` (its iOS

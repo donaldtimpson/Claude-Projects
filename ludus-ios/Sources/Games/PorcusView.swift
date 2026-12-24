@@ -56,7 +56,12 @@ private func porcusTask(_ m: ArcadeModel) -> PorcusTask {
     // interest (8.5), and only fade once all of those have settled (9.3–10.8).
     let values = !m.chance(1, from: 9.3, to: 10.8)
     let total = !m.chance(1, from: 3.3, to: 5.3)
-    switch m.tier([1, 1.8, 2.8, 3.8, 5, 6, 7, 8.5], keep: 0.08) {
+    var kind = m.tier([1, 1.8, 2.8, 3.8, 5, 6, 7, 8.5], keep: 0.08)
+    #if DEBUG
+    // LUDUS_PORCUS_KIND=0…7: always that kind of round (4 fewest, 5 dollars, 6 goal, 7 interest), for captures.
+    if let k = Int(ProcessInfo.processInfo.environment["LUDUS_PORCUS_KIND"] ?? ""), (0...7).contains(k) { kind = k }
+    #endif
+    switch kind {
     case 0:
         let p = pPrice(2, m.rampInt(4, 9, to: 2.5), needs: nil)
         return PorcusTask(kind: .count, prize: prize, price: p, target: p, tray: [.penny], showTotal: true, showValues: true,

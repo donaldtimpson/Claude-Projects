@@ -61,6 +61,7 @@ import com.timpsonlyceum.ludus.core.Haptics
 import com.timpsonlyceum.ludus.core.Heavy
 import com.timpsonlyceum.ludus.core.LuText
 import com.timpsonlyceum.ludus.core.LudusDebug
+import com.timpsonlyceum.ludus.core.diceShuffled
 import com.timpsonlyceum.ludus.core.LudusImage
 import com.timpsonlyceum.ludus.core.LudusMotion
 import com.timpsonlyceum.ludus.core.Main
@@ -140,7 +141,7 @@ fun RecallView(book: AlbumBook, request: RecallRequest, onDone: () -> Unit) {
         var count = Album.choiceCount
         LudusDebug.int("LUDUS_CHOICES")?.let { count = it }   // screenshots
         val n = max(2, min(count, c.w.size + 1))
-        choices = (listOf(c.a) + c.w.take(n - 1)).shuffled()
+        choices = (listOf(c.a) + c.w.take(n - 1)).diceShuffled()
         picked = null
         if (request.justBought || request.gift) {
             // the reveal: a fanfare, the card face up, its name and fact read out

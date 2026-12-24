@@ -152,7 +152,10 @@ private fun porcusTask(m: ArcadeModel): PorcusTask {
     val values = !m.chance(1.0, from = 9.3, to = 10.8)
     val total = !m.chance(1.0, from = 3.3, to = 5.3)
     val all5 = listOf(USMoney.penny, USMoney.nickel, USMoney.dime, USMoney.quarter, USMoney.one)
-    when (m.tier(listOf(1.0, 1.8, 2.8, 3.8, 5.0, 6.0, 7.0, 8.5), keep = 0.08)) {
+    var kind = m.tier(listOf(1.0, 1.8, 2.8, 3.8, 5.0, 6.0, 7.0, 8.5), keep = 0.08)
+    // LUDUS_PORCUS_KIND=0…7: always that kind of round (4 fewest, 5 dollars, 6 goal, 7 interest), for captures.
+    LudusDebug.int("LUDUS_PORCUS_KIND")?.takeIf { it in 0..7 }?.let { kind = it }
+    when (kind) {
         0 -> {
             val p = pPrice(2, m.rampInt(4, 9, to = 2.5), null)
             return PorcusTask(PorcusTask.Kind.count, prize, p, target = p, tray = listOf(USMoney.penny), showTotal = true, showValues = true,

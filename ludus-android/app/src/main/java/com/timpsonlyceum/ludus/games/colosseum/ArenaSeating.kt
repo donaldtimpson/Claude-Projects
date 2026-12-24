@@ -248,7 +248,9 @@ private class SeatModel : ArcadeModel(GameID.torches.rawValue) {
     // MARK: Recipe
 
     private fun recipe(): ASRecipe {
-        val kind = ASKind.entries.getOrElse(tier(listOf(1.0, 4.5, 6.2, 7.2, 8.6))) { ASKind.latin }
+        var kind = ASKind.entries.getOrElse(tier(listOf(1.0, 4.5, 6.2, 7.2, 8.6))) { ASKind.latin }
+        // LUDUS_AS_KIND=n: always that kind (0 latin, 1 box4, 2 box6, 3 sight, 4 killer), for captures.
+        com.timpsonlyceum.ludus.core.LudusDebug.int("LUDUS_AS_KIND")?.let { k -> ASKind.entries.getOrNull(k)?.let { kind = it } }
         return when (kind) {
             ASKind.latin -> {
                 if (d < 1.5 || (d < 2.3 && LudusDice.unit() < 0.3)) {

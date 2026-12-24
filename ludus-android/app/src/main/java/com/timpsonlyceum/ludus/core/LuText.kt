@@ -148,8 +148,12 @@ fun LuText(
         var lkx = 1f
         if (c.hasBoundedWidth && IosLines.widthFn(st) != null) {
             val wPt = c.maxWidth / density
+            // The lines must fit the height too: SwiftUI shrinks a text whose box is too short for its
+            // lines (Vulcan's Forge's two-line lesson under a laurel card) instead of truncating it.
             fun linesAt(k: Float): List<String>? = IosLines.lines(text, wPt, IosLines.widthFn(st, k)!!)
                 ?.takeIf { it.size <= maxLines }
+                ?.takeIf { ls -> !c.hasBoundedHeight || ls.size < 2 ||
+                    measurer.measure(iosGlyphs(IosLines.join(ls), st), scaled(k), softWrap = false).size.height <= maxH }
             // SwiftUI shrinks to the largest scale (down to minimumScaleFactor) at which the text fits
             // its lines — a continuous search, not steps: "You won / Archimedes' Seesaw!" fits at 0.92.
             var kk = 1f
@@ -176,11 +180,13 @@ fun LuText(
                     var tries = 0
                     // (A line that re-wraps at maxLines shows as truncated — didOverflowHeight — not as
                     // an extra line: "…Which / is the BEST DEAL?" lost iOS's lines that way.)
-                    while ((rr.lineCount > ls.size || (rr.didOverflowHeight && ls.size >= maxLines)) && tries < 4) {
+                    // A single line a hair too wide would be ellipsized below ("…in the NOR…" where iOS
+                    // shrinks the whole line): shrink a step more instead.
+                    while ((rr.lineCount > ls.size || (rr.didOverflowHeight && ls.size >= maxLines) || rr.didOverflowWidth) && tries < 6) {
                         kd *= 0.985f; tries++
                         rr = measure(kd, t = forced, cons = Constraints(maxWidth = c.maxWidth, maxHeight = maxH), lk = kk)
                     }
-                    if (textLog) LudusDebug.log("[LuText]   widest=$widest max=${c.maxWidth} maxH=${c.maxHeight} kd=$kd lines=${rr.lineCount} ovH=${rr.didOverflowHeight}")
+                    if (textLog) LudusDebug.log("[LuText]   widest=$widest max=${c.maxWidth} maxH=${c.maxHeight} kd=$kd lines=${rr.lineCount} ovH=${rr.didOverflowHeight} ovW=${rr.didOverflowWidth} vis=${rr.hasVisualOverflow} w=${rr.size.width}")
                     if (!rr.didOverflowHeight || kk <= minimumScaleFactor) { exact = rr; kx = kd; lkx = kk }
                 }
             }
@@ -253,6 +259,13 @@ fun LuText(
             r = measure(k, t = forced, cons = Constraints(maxWidth = c.maxWidth, maxHeight = maxH), lk = k / comp)
         } else if (ratio != 1f) {
             r = measure(k, cons = Constraints(maxWidth = c.maxWidth, maxHeight = maxH))
+        }
+        // A single line still a hair too wide in the real box (an emoji runs wider here than on iOS,
+        // "⬅️ Tap the LOWEST key"): SwiftUI would shrink it, so shrink a step more before any "…".
+        var guard = 0
+        while (overflows(r) && maxLines == 1 && minimumScaleFactor < 1f && k * 0.985f >= minimumScaleFactor && guard < 24) {
+            k *= 0.985f; comp *= 0.985f; guard++
+            r = measure(k, cons = Constraints(maxWidth = c.maxWidth, maxHeight = maxH), lk = k / comp)
         }
         // Still too big at the smallest scale: SwiftUI truncates the tail with "…" (never a clip).
         if (overflows(r)) r = measure(k, TextOverflow.Ellipsis, cons = Constraints(maxWidth = c.maxWidth, maxHeight = maxH), lk = k / comp)
@@ -409,6 +422,9 @@ internal fun dashBreak(text: String, r: TextLayoutResult, fits: (String) -> Bool
         val m = dashLead.find(text.substring(start)) ?: continue
         val head = m.groupValues[1]
         if (text[start - 1] == '\n') continue
+        // A dash glued to its word with a no-break space (the premises, "…really eats — then…") never
+        // starts a line on iOS: the word and dash move down together, or the text shrinks.
+        if (text.getOrNull(start + head.length) == ' ') continue
         val prev = text.substring(r.getLineStart(i - 1), start).trimEnd(' ', '​')
         if (prev.isEmpty() || !fits("$prev $head")) continue
         return text.substring(0, start) + head + "\n" + text.substring(start + head.length + 1)
@@ -608,7 +624,10 @@ internal fun emojiCount(s: String): Int {
         val cp = s.codePointAt(start)
         val pict = cp >= 0x1F000 || cp in 0x2600..0x27BF || cp in 0x2B00..0x2BFF ||
             (cp in 0x2190..0x21FF && s.substring(start, end).contains('️')) || cp == 0x231A || cp == 0x231B || cp in 0x23E9..0x23FA
-        if (!pict) return 0
+        // ♪ ♫ ♭ ♯ ✗ ✓ are set as text (SF / Ludus Symbols), not as emoji: no emoji box for them
+        // (the box spread Comedy & Tragedy's "♪ ♫ Listen…" wide apart).
+        val textSymbol = s[start] in heavySymbols && !s.substring(start, end).contains('️')
+        if (!pict || textSymbol) return 0
         n++
         start = end; end = it.next()
     }

@@ -899,7 +899,7 @@ private struct SSFoodView: View {
                     .background(Circle().fill(Color(hex: 0xfdf6e3)).shadow(color: .black.opacity(0.25), radius: 2, y: 2))
             } else {
                 Text(food.word).font(luFont(max(14, min(18, cell * 0.3)), .black)).foregroundStyle(Color(hex: 0x2a1d10))
-                    .lineLimit(1).minimumScaleFactor(0.7).allowsTightening(true)
+                    .lineLimit(1).minimumScaleFactor(0.6).allowsTightening(true)
                     .padding(.horizontal, 8)
                     .frame(width: cell * 1.6, height: cell * 0.68)
                     .background(Capsule().fill(LinearGradient(colors: [Color(hex: 0xfffaf0), Color(hex: 0xf0e2c0)], startPoint: .top, endPoint: .bottom))

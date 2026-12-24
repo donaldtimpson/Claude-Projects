@@ -436,7 +436,7 @@ private fun <M : ArcadeModel> ShellStage(model: M, spec: GameSpec, showHearts: B
         }
         if (LudusDebug.has("LUDUS_PAUSE")) {   // straight into a run, then the "?" card (screenshots)
             model.begin()
-            Main.after(2.0) { openHelp() }
+            Main.after(LudusDebug.double("LUDUS_PAUSE") ?: 1.0) { openHelp() }
             return@LaunchedEffect
         }
         prepareIntro()

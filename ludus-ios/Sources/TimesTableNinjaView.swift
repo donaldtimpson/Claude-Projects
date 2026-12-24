@@ -66,6 +66,10 @@ private func ttnNearMisses(_ t: Int, maxMul: Int) -> [Int] {
     return c.filter { $0 >= 2 && $0 <= hi && $0 % t != 0 }.sorted()
 }
 
+/// The launch picks (LudusDice's spawn sequence: seeded under LUDUS_SEED, else system random).
+private func ttnPick<T>(_ a: [T]) -> T? { a.isEmpty ? nil : a[LudusDice.spawnBelow(a.count)] }
+private func ttnSpan(_ lo: CGFloat, _ hi: CGFloat) -> CGFloat { lo + CGFloat(LudusDice.spawnUnit()) * (hi - lo) }
+
 /// A fruit for `target`: (value, label). Multiples: a multiple of `target` up to `maxMul`× it, or
 /// (wrong) a near miss with probability `near`, else any non-multiple in the same range.
 /// Division: a÷b = q whose quotient is `target` (right) or, wrong, mostly one off it.
@@ -74,16 +78,16 @@ private func ttnMakeFruit(division: Bool, target: Int, maxMul: Int, right: Bool,
         var q = target
         if !right {
             let close = [target - 1, target + 1, target - 2, target + 2].filter { $0 >= 1 && $0 <= 12 }
-            q = Double.random(in: 0..<1) < near ? close.randomElement()!
-                : (1...max(maxMul, target + 1)).filter { $0 != target }.randomElement()!
+            q = LudusDice.spawnUnit() < near ? ttnPick(close)!
+                : ttnPick((1...max(maxMul, target + 1)).filter { $0 != target })!
         }
-        let b = Int.random(in: 2...maxMul)
+        let b = 2 + LudusDice.spawnBelow(maxMul - 1)
         return (q, "\(q * b)÷\(b)")
     }
-    if right { let n = target * Int.random(in: 1...maxMul); return (n, "\(n)") }
+    if right { let n = target * (1 + LudusDice.spawnBelow(maxMul)); return (n, "\(n)") }
     let pool = ttnNearMisses(target, maxMul: maxMul)
-    let n = !pool.isEmpty && Double.random(in: 0..<1) < near ? pool.randomElement()!
-        : (2...(target * maxMul)).filter { $0 % target != 0 }.randomElement() ?? (target + 1)
+    let n = !pool.isEmpty && LudusDice.spawnUnit() < near ? ttnPick(pool)!
+        : ttnPick((2...(target * maxMul)).filter { $0 % target != 0 }) ?? (target + 1)
     return (n, "\(n)")
 }
 
@@ -286,18 +290,18 @@ private final class TTNEngine: ArcadeModel {
         guard size.width > 0, size.height > 0 else { return }
         let r = radius
         let g = gravity * size.height / 800
-        let bomb = Double.random(in: 0..<1) < bombChance
-        let right = !bomb && Double.random(in: 0..<1) < 0.58
+        let bomb = LudusDice.spawnUnit() < bombChance
+        let right = !bomb && LudusDice.spawnUnit() < 0.58
         let (val, label) = ttnMakeFruit(division: division, target: target, maxMul: maxMul, right: right, near: nearShare)
-        let x0 = CGFloat.random(in: (size.width * 0.18)...(size.width * 0.82))
+        let x0 = ttnSpan(size.width * 0.18, size.width * 0.82)
         let y0 = size.height + r
-        let apex = size.height * CGFloat.random(in: 0.3...0.48)
+        let apex = size.height * ttnSpan(0.3, 0.48)
         let vy = -sqrt(2 * g * (y0 - apex))
         let flight = 2 * -vy / g
-        let land = CGFloat.random(in: (size.width * 0.15)...(size.width * 0.85))
+        let land = ttnSpan(size.width * 0.15, size.width * 0.85)
         fruit.append(TTNFruit(x: x0, y: y0, vx: (land - x0) / flight, vy: vy, r: r,
-                              spin: 0, spinV: CGFloat.random(in: -0.8...0.8),
-                              val: val, label: label, bomb: bomb, kind: Int.random(in: 0..<ttnSkins.count)))
+                              spin: 0, spinV: ttnSpan(-0.8, 0.8),
+                              val: val, label: label, bomb: bomb, kind: LudusDice.spawnBelow(ttnSkins.count)))
         Sfx.play(.whoosh, volume: 0.25)
     }
 

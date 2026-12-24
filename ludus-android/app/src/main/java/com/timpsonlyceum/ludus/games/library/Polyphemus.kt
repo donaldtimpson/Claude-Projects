@@ -437,8 +437,8 @@ private data class PRound(
     val why: String
         get() {
             val r = right
-            val pic = if (pictures && r.emoji.isNotEmpty()) r.emoji + " " else ""
-            val cuePic = if (cue.emoji.isEmpty()) "" else cue.emoji + " "
+            val pic = if (pictures && r.emoji.isNotEmpty()) r.emoji + "\u00A0" else ""
+            val cuePic = if (cue.emoji.isEmpty()) "" else cue.emoji + "\u00A0"
             return when (kind) {
                 PKind.letter, PKind.start -> "$pic${r.word} starts with $sound, like $cuePic${cue.word}"
                 PKind.end -> "$pic${r.word} ends with $sound, like $cuePic${cue.word}"

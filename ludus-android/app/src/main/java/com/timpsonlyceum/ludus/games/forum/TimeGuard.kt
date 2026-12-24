@@ -286,7 +286,9 @@ private class TimeGuardModel : ArcadeModel(GameID.timeGuard.rawValue) {
         var made: TGRound? = null
         for (attempt in 0 until 60) {
             if (made != null) break
-            val era = groups[tier(listOf(1.0, 1.8, 3.0))].dicePick()!!
+            // DEBUG LUDUS_TG_ERA=<rome|feast|egypt|castle|west|diner|cave>: every scene in that era (captures).
+            val era = LudusDebug.env("LUDUS_TG_ERA")?.let { n -> TGEra.entries.firstOrNull { it.name == n } }
+                ?: groups[tier(listOf(1.0, 1.8, 3.0))].dicePick()!!
             if (k == 0 && era == round.scene.era) continue
             val t = if (classic) 0 else tier(listOf(1.0, 2.6, 3.8, 5.0))
             made = TGGen.round(era, t, n, k, classic, round.intruders.firstOrNull()?.emoji)

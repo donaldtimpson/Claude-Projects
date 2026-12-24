@@ -29,6 +29,9 @@ struct LudusApp: App {
         luRegisterFonts()
         LibraryVoice.warm()                 // the speech voice, looked up off the main thread
         _ = LudusProfiles.shared            // picks the player's save before any screen reads it
+        #if DEBUG
+        GrownUpPIN.debugSeed()              // LUDUS_PIN / LUDUS_PIN_RESET (captures)
+        #endif
         GrownUpPIN.honourSettingsReset()    // Settings → Ludus → "Reset prizes PIN"
         #if DEBUG
         if ProcessInfo.processInfo.environment["LUDUS_MIGRATE_DEMO"] != nil { AlbumCheck.seedOldVilla() }
@@ -112,6 +115,16 @@ struct LudusApp: App {
                     Album.store(s)
                 }
                 if let g = env["LUDUS_GOAL"] { var s = Album.load(); s.goal = g; Album.store(s) }
+                // LUDUS_TARNISH_ONLY=id,id: every other tarnished card is bright again (a small polishing
+                // round, as on Android).
+                if let ids = env["LUDUS_TARNISH_ONLY"] {
+                    let keep = Set(ids.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) })
+                    var s = Album.load()
+                    for (id, st) in s.cards where !keep.contains(id) && st.gilded != nil && Album.look(st) == .tarnished {
+                        s.cards[id]?.gilded = Date()
+                    }
+                    Album.store(s)
+                }
             }
         }()
         if env["LUDUS_PROFILE_SELFTEST"] != nil {

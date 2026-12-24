@@ -283,7 +283,7 @@ struct RecallView: View {
         if let k = Int(ProcessInfo.processInfo.environment["LUDUS_CHOICES"] ?? "") { count = k }   // screenshots
         #endif
         let n = max(2, min(count, card.w.count + 1))
-        choices = ([card.a] + card.w.prefix(n - 1)).shuffled()
+        choices = ([card.a] + card.w.prefix(n - 1)).diceShuffled()
         picked = nil
         pop = false
         withAnimation { pop = true }

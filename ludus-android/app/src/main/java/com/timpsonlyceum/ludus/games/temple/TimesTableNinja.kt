@@ -162,18 +162,22 @@ private fun ttnMakeFruit(division: Boolean, target: Int, maxMul: Int, right: Boo
         var q = target
         if (!right) {
             val close = listOf(target - 1, target + 1, target - 2, target + 2).filter { it in 1..12 }
-            q = if (Random.nextDouble() < near) close.random()
-            else (1..max(maxMul, target + 1)).filter { it != target }.random()
+            q = if (LudusDice.spawnUnit() < near) ttnPick(close)!!
+            else ttnPick((1..max(maxMul, target + 1)).filter { it != target })!!
         }
-        val b = (2..maxMul).random()
+        val b = 2 + LudusDice.spawnBelow(maxMul - 1)
         return q to "${q * b}÷$b"
     }
-    if (right) { val n = target * (1..maxMul).random(); return n to "$n" }
+    if (right) { val n = target * (1 + LudusDice.spawnBelow(maxMul)); return n to "$n" }
     val pool = ttnNearMisses(target, maxMul)
-    val n = if (pool.isNotEmpty() && Random.nextDouble() < near) pool.random()
-    else (2..(target * maxMul)).filter { it % target != 0 }.randomOrNull() ?: (target + 1)
+    val n = if (pool.isNotEmpty() && LudusDice.spawnUnit() < near) ttnPick(pool)!!
+    else ttnPick((2..(target * maxMul)).filter { it % target != 0 }) ?: (target + 1)
     return n to "$n"
 }
+
+/** The launch picks (LudusDice's spawn sequence: seeded under LUDUS_SEED, else system random). */
+private fun <T> ttnPick(a: List<T>): T? = if (a.isEmpty()) null else a[LudusDice.spawnBelow(a.size)]
+private fun ttnSpan(lo: Float, hi: Float): Float = lo + LudusDice.spawnUnit().toFloat() * (hi - lo)
 
 private fun rnd(a: Double, b: Double): Double = if (b > a) Random.nextDouble(a, b) else a
 private fun rndF(a: Float, b: Float): Float = rnd(a.toDouble(), b.toDouble()).toFloat()
@@ -369,16 +373,16 @@ private class TTNEngine : ArcadeModel(GameID.timesTableNinja.rawValue) {
         if (size.width <= 0 || size.height <= 0) return
         val r = radius
         val g = gravity * size.height / 800
-        val bomb = Random.nextDouble() < bombChance
-        val right = !bomb && Random.nextDouble() < 0.58
+        val bomb = LudusDice.spawnUnit() < bombChance
+        val right = !bomb && LudusDice.spawnUnit() < 0.58
         val (v, label) = ttnMakeFruit(division, target, maxMul, right, nearShare)
-        val x0 = rndF(size.width * 0.18f, size.width * 0.82f)
+        val x0 = ttnSpan(size.width * 0.18f, size.width * 0.82f)
         val y0 = size.height + r
-        val apex = size.height * rndF(0.3f, 0.48f)
+        val apex = size.height * ttnSpan(0.3f, 0.48f)
         val vy = -sqrt(2 * g * (y0 - apex))
         val flight = 2 * -vy / g
-        val land = rndF(size.width * 0.15f, size.width * 0.85f)
-        fruit.add(TTNFruit(x0, y0, (land - x0) / flight, vy, r, 0f, rndF(-0.8f, 0.8f), v, label, bomb, Random.nextInt(ttnSkins.size)))
+        val land = ttnSpan(size.width * 0.15f, size.width * 0.85f)
+        fruit.add(TTNFruit(x0, y0, (land - x0) / flight, vy, r, 0f, ttnSpan(-0.8f, 0.8f), v, label, bomb, LudusDice.spawnBelow(ttnSkins.size)))
         Sfx.play(SfxKind.whoosh, 0.25f)
     }
 

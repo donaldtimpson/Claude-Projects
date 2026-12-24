@@ -287,7 +287,8 @@ private val bkScaleWords = mapOf(      // "num/den": written, said, factor
 private fun bkTask(m: ArcadeModel, recipe: BKRecipe, used: Set<Int>): BKTask {
     fun pick(pool: List<Int>): Int = pool.filter { it !in used }.dicePick() ?: pool.dicePick()!!
     // A liquid step now and then (never in Gradus I): poured in the jug, read on its marks.
-    if (recipe.wet.isNotEmpty() && LudusDice.unit() < m.ramp(0.0, 0.28, from = 3.0, to = 4.5)) {
+    // DEBUG LUDUS_BK_JUG=1: every step of a recipe with a liquid is a jug step (captures).
+    if (recipe.wet.isNotEmpty() && (LudusDice.unit() < m.ramp(0.0, 0.28, from = 3.0, to = 4.5) || LudusDebug.has("LUDUS_BK_JUG"))) {
         return bkJug(m, pick(recipe.wet))
     }
     val kind = m.tier(listOf(1.0, 1.8, 2.8, 3.8, 4.6, 5.6, 6.6, 7.6))

@@ -3,6 +3,7 @@ package com.timpsonlyceum.ludus.games.lighthouse
 import com.timpsonlyceum.ludus.core.botPick
 import com.timpsonlyceum.ludus.core.diceShuffled
 import com.timpsonlyceum.ludus.core.dicePick
+import com.timpsonlyceum.ludus.core.LudusDice
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -326,7 +327,7 @@ private class FlagFrenzyModel : ArcadeModel(GameID.flagFrenzy.rawValue) {
         val t = target
         val live = bubbles.filter { it.pop == 0f && it.burst == 0f }
         if (live.none { t.isRight(it.country) && it.y > size.height * 0.35f }) {
-            spawn(t.kinds.filter(t::isRight).random())
+            spawn(ffPick(t.kinds.filter(t::isRight))!!)
         }
 
         for (i in bubbles.indices.reversed()) {
@@ -377,7 +378,7 @@ private class FlagFrenzyModel : ArcadeModel(GameID.flagFrenzy.rawValue) {
         if (area.width <= 0) return
         val t = target
         val rights = t.kinds.filter(t::isRight)
-        spawn(rights.random(), area.height * 0.62f)
+        spawn(ffPick(rights)!!, area.height * 0.62f)
         for (k in 0 until 2) spawnOne(area.height * (0.78f + k * 0.14f))
     }
 
@@ -386,11 +387,14 @@ private class FlagFrenzyModel : ArcadeModel(GameID.flagFrenzy.rawValue) {
         val t = target
         val rights = t.kinds.filter(t::isRight)
         val wrongs = t.kinds.filter { !t.isRight(it) }
-        val pick = if (Random.nextDouble() < 0.33 || wrongs.isEmpty()) rights.random() else wrongs.random()
+        val pick = if (LudusDice.spawnUnit() < 0.33 || wrongs.isEmpty()) ffPick(rights)!! else ffPick(wrongs)!!
         spawn(pick, y)
     }
 
-    private fun rnd(a: Float, b: Float): Float = if (b > a) a + Random.nextFloat() * (b - a) else a
+    /** The launch picks (LudusDice's spawn sequence: seeded under LUDUS_SEED, the same balloons in
+     *  the same order as iOS; else system random). */
+    private fun rnd(a: Float, b: Float): Float = if (b > a) a + LudusDice.spawnUnit().toFloat() * (b - a) else a
+    private fun <T> ffPick(a: List<T>): T? = if (a.isEmpty()) null else a[LudusDice.spawnBelow(a.size)]
 
     private fun spawn(country: FFCountry, y: Float? = null) {
         if (area.width <= 0) return
@@ -403,7 +407,7 @@ private class FlagFrenzyModel : ArcadeModel(GameID.flagFrenzy.rawValue) {
             val gap = bubbles.filter { it.y > area.height * 0.6f }.minOfOrNull { abs(it.x - x) } ?: Float.POSITIVE_INFINITY
             if (gap > bestGap) { best = x; bestGap = gap }
         }
-        bubbles.add(FFBubble(best, y ?: (area.height + r), r, rnd(-12f, 12f), rnd(0f, 6.28f), country, ffBalloonHexes.random()))
+        bubbles.add(FFBubble(best, y ?: (area.height + r), r, rnd(-12f, 12f), rnd(0f, 6.28f), country, ffPick(ffBalloonHexes)!!))
     }
 
     // MARK: Input
@@ -717,7 +721,8 @@ private fun FFBanner(target: FFTarget, note: String?, combo: Int) {
                 key(note) {
                     val s = remember { Animatable(0.7f) }
                     LaunchedEffect(Unit) { s.animateTo(1f, swiftSpring(0.3, 0.6)) }
-                    LuText(note, luFont(17f, Heavy), colorHex(Lu.inkDark), align = TextAlign.Center, minimumScaleFactor = 0.7f,
+                    // iOS's 40-pt slot keeps the lesson on one line, shrunk to fit (it never wraps there).
+                    LuText(note, luFont(17f, Heavy), colorHex(Lu.inkDark), align = TextAlign.Center, minimumScaleFactor = 0.7f, maxLines = 1,
                         modifier = Modifier.graphicsLayer { scaleX = s.value; scaleY = s.value }
                             .drawBehind { drawRoundRect(colorHex(Lu.gold), cornerRadius = CornerRadius(size.height / 2)) }
                             .padding(horizontal = 14.dp, vertical = 8.dp))
