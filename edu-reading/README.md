@@ -388,7 +388,14 @@ drawn; the pick is saved with the drawing. Tracing accepts a closed shape either
 way round, never lets a quick swipe skip a small circle (reach is measured along
 the line and 60% of it must be travelled), and keeps each touch a separate line. Every Play session ends with the next undrawn picture.
 `-screen drawsheet` (DEBUG) renders every finished example at once;
-`-screen drawpic -drawstate colour|alive <name>` opens a picture mid-way.
+`-screen drawpic -drawstate colour|alive|choose <name>` opens a picture mid-way
+(`choose`: traced up to its first choose-your-own part); `-screen freedraw
+-drawstate scribble` starts the blank page with two fixed blue strokes.
+`-soundhold n` stops any sounding-out on its n-th sound, lit. With `-fixeddeal`,
+picks made in a view's init (a new player card's face and colour, the gate's
+numbers) use `pickedElement` / `Dice.pickInt`, the key's first draw and never
+counted, since SwiftUI may build a view many times. All are DEBUG only; the
+Android extras are listed in android/README.md.
 `UITests/DrawStudioTests.swift` draws the rain with a finger.
 
 **Trace** teaches letter formation with the same manners: stroke order, a green

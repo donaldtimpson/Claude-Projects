@@ -66,9 +66,18 @@ fun FreeDrawScreen() {
     var state by remember { mutableStateOf(ColourState()) }
     var kept by remember { mutableStateOf(false) }
 
+    val drawState = if (com.timpson.sounditout.BuildConfig.DEBUG)
+        androidx.compose.ui.platform.LocalContext.current.findActivity()?.intent?.getStringExtra("drawstate") else null
     LaunchedEffect(Unit) {
         DrawingStore.shared.load(progress.profileID)
         state.colour = Crayon.colours[4]
+        // Screenshots: `drawstate scribble` starts with the same two blue strokes as iOS.
+        if (drawState == "scribble") {
+            state.history = state.history + drawing
+            drawing = drawing.copy(lines = debugScribble().map {
+                SavedDrawing.Line(colour = state.colour, width = com.timpson.sounditout.draw.DrawArtStyle.inkWidth * 1.15f, points = it)
+            })
+        }
         Voice.say("Draw anything you like!")
     }
 
@@ -143,3 +152,15 @@ fun FreeDrawScreen() {
         }
     }
 }
+
+/** A wave across the top and a loop low on the left (unit square), as on iOS. */
+private fun debugScribble(): List<List<com.timpson.sounditout.core.Pt>> = listOf(
+    (0..40).map { k ->
+        val t = k / 40f
+        com.timpson.sounditout.core.Pt(0.15f + 0.7f * t, 0.3f + 0.08f * kotlin.math.sin(t * Math.PI.toFloat() * 3))
+    },
+    (0..48).map { k ->
+        val t = k / 48f * 2 * Math.PI.toFloat()
+        com.timpson.sounditout.core.Pt(0.35f + 0.13f * kotlin.math.cos(t), 0.68f + 0.13f * kotlin.math.sin(t))
+    },
+)

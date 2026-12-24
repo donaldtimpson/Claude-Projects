@@ -8,8 +8,8 @@ import SwiftUI
 // The gate is a written-out multiplication, which is the standard shape: solvable
 // by any adult, and not by the four-year-old the app is for.
 struct ParentGateView: View {
-    @State private var a = Dice.int(in: 3...9, "gate.a")
-    @State private var b = Dice.int(in: 4...9, "gate.b")
+    @State private var a = Dice.pickInt(in: 3...9, "gate.a")
+    @State private var b = Dice.pickInt(in: 4...9, "gate.b")
     @State private var entry = ""
     @State private var open = false
 
@@ -184,8 +184,8 @@ private struct AdultView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Find It shows the word").font(.andika(16)).foregroundStyle(Theme.ink)
                             Text(settings.quizReads
-                                 ? "The word is printed — this is the reading test."
-                                 : "The app says the word instead, so no reading is needed.")
+                                 ? "On: the word is printed, so the child reads it."
+                                 : "Off: the word is only said aloud, so no reading is needed.")
                                 .font(.andika(12)).foregroundStyle(Theme.inkSoft)
                         }
                     }
@@ -213,7 +213,7 @@ private struct AdultView: View {
                     credit("Phonics sounds", "Phonics sounds: Phonicademy (phonicademy.com). Used under the Phonicademy Audio License; trimmed and leveled.")
                     credit("/b/ /d/ /g/ /w/", "From FreeReading (freereading.net), under Creative Commons Attribution-ShareAlike 3.0; trimmed from their example words and leveled. These four clips are shared under the same license.")
                     credit("Lingua Libre & Wikimedia Commons", "Recorded English pronunciations, contributed by volunteers under CC BY-SA.")
-                    credit("Openverse", "How the photographs were found — an index of openly-licensed images.")
+                    credit("Openverse", "How the photographs were found — an index of openly licensed images.")
                     Text("If a recording or picture here is yours, thank you. Tell us and we'll name you properly.")
                         .font(.andika(13)).foregroundStyle(Theme.inkSoft)
 

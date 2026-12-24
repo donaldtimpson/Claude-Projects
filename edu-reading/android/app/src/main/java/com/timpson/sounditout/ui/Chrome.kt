@@ -156,28 +156,10 @@ fun Modifier.plainButton(label: String? = null, onClick: () -> Unit): Modifier {
 }
 
 /** SF `speaker.wave.2.circle.fill`: a filled disc with the speaker KNOCKED OUT of
- *  it, so the ground shows through the glyph (it is not drawn white). The glyph is
- *  0.57 x 0.45 of the disc, as measured on iOS. */
+ *  it, so the ground shows through the glyph (it is not drawn white). */
 @Composable
-fun SpeakerCircleFill(diameter: androidx.compose.ui.unit.Dp, tint: Color, modifier: Modifier = Modifier) {
-    val painter = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.AutoMirrored.Rounded.VolumeUp)
-    androidx.compose.foundation.Canvas(modifier.size(diameter)) {
-        drawIntoCanvas { c ->
-            c.saveLayer(androidx.compose.ui.geometry.Rect(androidx.compose.ui.geometry.Offset.Zero, size), androidx.compose.ui.graphics.Paint())
-            drawCircle(tint)
-            val g = size.minDimension * 0.625f
-            c.saveLayer(
-                androidx.compose.ui.geometry.Rect(androidx.compose.ui.geometry.Offset.Zero, size),
-                androidx.compose.ui.graphics.Paint().apply { blendMode = androidx.compose.ui.graphics.BlendMode.DstOut },
-            )
-            translate((size.width - g) / 2, (size.height - g) / 2) {
-                with(painter) { draw(androidx.compose.ui.geometry.Size(g, g), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.Black)) }
-            }
-            c.restore()
-            c.restore()
-        }
-    }
-}
+fun SpeakerCircleFill(diameter: androidx.compose.ui.unit.Dp, tint: Color, modifier: Modifier = Modifier) =
+    SpeakerCircleGlyph(diameter, tint, modifier)
 
 /** SF `speaker.wave.3.fill` at 40pt, measured off the iOS Find It prompt: a rounded
  *  box and a cone, then three arcs. Material's VolumeUp has two waves. Drawn in a

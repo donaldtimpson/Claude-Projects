@@ -170,7 +170,10 @@ struct NumbersView: View {
                                 .font(.andika(min(geo.size.height * 0.26, 84), bold: true))
                                 .foregroundStyle(accent)
                         }
-                        .frame(width: geo.size.width, height: geo.size.height)
+                        // From the top with a small fixed margin: centred, the counters'
+                        // distance from the card's top edge changed with the phone's height.
+                        .padding(.top, 10)
+                        .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
                     }
                     // Listening puts a pill at the top of the card; keep the
                     // counters (a full hundred-square reaches the top) clear of it.

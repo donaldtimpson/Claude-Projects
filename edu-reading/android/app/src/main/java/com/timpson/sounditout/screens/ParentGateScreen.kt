@@ -1,5 +1,6 @@
 package com.timpson.sounditout.screens
 
+import com.timpson.sounditout.ui.noLoneLastWord
 import com.timpson.sounditout.core.Dice
 import com.timpson.sounditout.core.dealt
 import com.timpson.sounditout.core.dealtElement
@@ -81,8 +82,8 @@ import com.timpson.sounditout.ui.theme.systemSize
 // by any adult, and not by the four-year-old the app is for.
 @Composable
 fun ParentGateScreen() {
-    val a = rememberSaveable { Dice.int(3..9, "gate.a") }
-    val b = rememberSaveable { Dice.int(4..9, "gate.b") }
+    val a = rememberSaveable { Dice.pickInt(3..9, "gate.a") }
+    val b = rememberSaveable { Dice.pickInt(4..9, "gate.b") }
     var entry by rememberSaveable { mutableStateOf("") }
     var open by rememberSaveable { mutableStateOf(false) }
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
@@ -94,7 +95,7 @@ fun ParentGateScreen() {
     ) {
         Crossfade(open, label = "gate", modifier = Modifier.fillMaxSize()) { isOpen ->
             if (isOpen) AdultView() else Column(
-                Modifier.fillMaxSize().padding(24.dp),
+                Modifier.fillMaxSize().padding(top = barTopPadding()).padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
             ) {
@@ -162,7 +163,7 @@ private fun AdultView() {
     )
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+        Modifier.fillMaxSize().barScroll().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(22.dp),
     ) {
         AdultSection("THE PATH") { PathSummary() }
@@ -242,8 +243,8 @@ private fun AdultView() {
             TintedToggle(settings.quizReads, { settings.quizReads = it; settings.save() }) {
                 ToggleLabel(
                     "Find It shows the word",
-                    if (settings.quizReads) "The word is printed — this is the reading test."
-                    else "The app says the word instead, so no reading is needed.",
+                    if (settings.quizReads) "On: the word is printed, so the child reads it."
+                    else "Off: the word is only said aloud, so no reading is needed.",
                 )
             }
 
@@ -271,7 +272,7 @@ private fun AdultView() {
             Credit("Phonics sounds", "Phonics sounds: Phonicademy (phonicademy.com). Used under the Phonicademy Audio License; trimmed and leveled.")
             Credit("/b/ /d/ /g/ /w/", "From FreeReading (freereading.net), under Creative Commons Attribution-ShareAlike 3.0; trimmed from their example words and leveled. These four clips are shared under the same license.")
             Credit("Lingua Libre & Wikimedia Commons", "Recorded English pronunciations, contributed by volunteers under CC BY-SA.")
-            Credit("Openverse", "How the photographs were found — an index of openly-licensed images.")
+            Credit("Openverse", "How the photographs were found — an index of openly licensed images.")
             Text(
                 "If a recording or picture here is yours, thank you. Tell us and we'll name you properly.",
                 style = andika(13), color = Theme.inkSoft,
@@ -338,7 +339,7 @@ private fun GamePicker(title: String, blurb: String, options: List<Int>, value: 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(title, style = andika(16), color = Theme.ink)
         Segmented(options, value, { "$it" }, set)
-        Text(blurb, style = andika(12), color = Theme.inkSoft)
+        Text(blurb.noLoneLastWord(), style = andika(12), color = Theme.inkSoft)
     }
 }
 
@@ -346,7 +347,7 @@ private fun GamePicker(title: String, blurb: String, options: List<Int>, value: 
 private fun Credit(name: String, what: String) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(name, style = andika(16, bold = true), color = Theme.ink)
-        Text(what, style = andika(13), color = Theme.inkSoft)
+        Text(what.noLoneLastWord(), style = andika(13), color = Theme.inkSoft)
     }
 }
 
@@ -481,4 +482,4 @@ private fun Dot(on: Boolean, secure: Boolean) {
 
 /** The iOS NSMicrophoneUsageDescription, word for word (ios/Info.plist). */
 private const val MIC_REASON =
-    "So your child can read a word out loud and the app can cheer when they get it. Recording happens on this device only and is never saved or sent anywhere."
+    "So your child can read a word out loud and the app can cheer when they get it. The phone’s own speech service does the listening; Sound It Out keeps no recordings."

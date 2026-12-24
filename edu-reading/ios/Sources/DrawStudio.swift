@@ -870,6 +870,13 @@ struct GuidedDrawView: View {
             let ex = DrawLibrary.example(picture)
             drawing.lines = ex.lines
             step = order.count
+            if a[i + 1] == "choose", let c = order.firstIndex(where: { picture.parts[$0].options != nil }) {
+                // Every part before the first choose-your-own one already traced, as
+                // the example draws it (a finger in a UI test leaves corners).
+                drawing.lines = ex.lines.filter { l in order.prefix(c).contains(l.part ?? -1) }
+                step = c
+                return
+            }
             if a[i + 1] == "freegrass" {
                 // Everything traced but the last (free) part — to test free drawing.
                 drawing.lines = ex.lines.filter { $0.part != order.last }
@@ -1190,7 +1197,14 @@ enum ColourTools {
         /// The spot on the page furthest from any line or sticker, so a new sticker
         /// never lands on the snowman's eye.
         private func emptySpot() -> CGPoint {
-            let taken = drawing.lines.flatMap { l in stride(from: 0, to: l.points.count, by: 3).map { l.points[$0] } }
+            // A picture's traced parts count where the picture has them (every part,
+            // the given ones like the rain's cloud too), not where the finger
+            // wandered: the sticker keeps off the drawing, and lands in the same place
+            // however neatly it was traced. Scribbles count as drawn.
+            let outline = drawing.picture.flatMap(DrawLibrary.find)
+                .map { $0.strokes(choices: drawing.choices ?? [:]).flatMap { $0.flatMap(\.points) } } ?? []
+            let own = drawing.lines.filter { outline.isEmpty || $0.part == nil }
+            let taken = outline + own.flatMap { l in stride(from: 0, to: l.points.count, by: 3).map { l.points[$0] } }
                 + drawing.stickers.map(\.at)
             var best = CGPoint(x: 0.5, y: 0.5), bestD: CGFloat = -1
             for gx in 0..<7 { for gy in 0..<7 {
@@ -1257,9 +1271,34 @@ struct FreeDrawView: View {
         .onAppear {
             DrawingStore.shared.load(progress.profileID)
             state.colour = Crayon.colours[4]
+            #if DEBUG
+            // Screenshots: `-drawstate scribble` starts with the same two blue strokes as
+            // Android, so the page (and where Finished puts a sticker) match exactly.
+            let a = ProcessInfo.processInfo.arguments
+            if let i = a.firstIndex(of: "-drawstate"), i + 1 < a.count, a[i + 1] == "scribble" {
+                state.history = [drawing]
+                drawing.lines = Self.debugScribble.map {
+                    .init(colour: state.colour, width: DrawArt.inkWidth * 1.15, points: $0, part: nil)
+                }
+            }
+            #endif
             Voice.shared.say("Draw anything you like!")
         }
     }
+
+    #if DEBUG
+    /// A wave across the top and a loop low on the left (unit square), as on Android.
+    static let debugScribble: [[CGPoint]] = [
+        (0...40).map { k in
+            let t = CGFloat(k) / 40
+            return CGPoint(x: 0.15 + 0.7 * t, y: 0.3 + 0.08 * sin(t * .pi * 3))
+        },
+        (0...48).map { k in
+            let t = CGFloat(k) / 48 * 2 * .pi
+            return CGPoint(x: 0.35 + 0.13 * cos(t), y: 0.68 + 0.13 * sin(t))
+        },
+    ]
+    #endif
 
     private func keep() {
         guard !drawing.lines.isEmpty || !drawing.stickers.isEmpty else { return }

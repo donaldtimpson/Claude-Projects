@@ -161,7 +161,7 @@ fun RhymeScreen() {
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(round.target.image, style = emoji(if (compact) 62f else 110f))
-                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, null, tint = accent, modifier = Modifier.size(26.dp))
+                        com.timpson.sounditout.ui.GlyphIcon(com.timpson.sounditout.ui.Glyphs.speakerWave2, accent, 20f)
                     }
                     Spacer(Modifier.weight(1f))
                     Column(

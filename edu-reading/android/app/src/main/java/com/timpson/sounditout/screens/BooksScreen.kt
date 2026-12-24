@@ -70,9 +70,12 @@ fun BooksScreen() {
     // The inline navigation bar (system title in the world's onSky ink), then the grid.
     TitledPage("Little Books", ground = { AppGround() }, titleColor = Skin.live.onSky) {
         run {
+            val grid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+            ReportBarScroll { grid.firstVisibleItemIndex > 0 || grid.firstVisibleItemScrollOffset > 0 }
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(150.dp),
-                contentPadding = PaddingValues(16.dp),
+                state = grid,
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp, top = 16.dp + barTopPadding()),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 modifier = Modifier.fillMaxSize(),
@@ -114,7 +117,7 @@ private fun Cover(b: ReadingContent.Book, modifier: Modifier) {
                     textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.height(16.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
                 repeat(b.level) { Box(Modifier.size(6.dp).background(tint, CircleShape)) }
                 if (read) Icon(Icons.Rounded.CheckCircle, null, tint = Theme.go, modifier = Modifier.size(15.dp))
             }

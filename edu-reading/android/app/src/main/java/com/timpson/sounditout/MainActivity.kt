@@ -41,6 +41,8 @@ class MainActivity : ComponentActivity() {
         if (debug && intent.getBooleanExtra("fixeddeal", false)) com.timpson.sounditout.core.Dice.fixed = true
         // `-realunlocks`: places open only when earned, as in release, so locked ones can be photographed.
         if (debug && intent.getBooleanExtra("realunlocks", false)) progress.debugUnlocksAllWorlds = false
+        // `-soundhold n`: a sounding-out stops on its n-th sound, so both can be photographed lit.
+        if (debug) intent.getIntExtra("soundhold", -1).takeIf { it >= 0 }?.let { com.timpson.sounditout.core.Voice.soundHold = it }
 
         // RootView.onAppear. Also after process death: Android then restores the
         // activity (savedInstanceState != null) into a fresh process whose Progress

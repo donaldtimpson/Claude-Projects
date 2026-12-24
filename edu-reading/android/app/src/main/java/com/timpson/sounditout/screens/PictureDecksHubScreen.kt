@@ -90,7 +90,7 @@ fun PictureDecksHubScreen() {
     // The iOS inline navigation bar (system 17 semibold title in the world's onSky
     // ink), then a ScrollView: Mix, and a LazyVGrid whose cells centre in their row.
     TitledPage("Look and Say", ground = { AppGround() }, titleColor = Skin.live.onSky) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxSize().barScroll()) {
             // Mix: a short session from every deck, freshest words first. One
             // endless deck of all ~300 words could never be finished; twenty
             // cards can, and it is never the same twenty twice.

@@ -101,7 +101,7 @@ fun SoundLabScreen() {
         titleColor = Skin.live.onSky,   // NavInk: every bar title is the world's onSky ink
     ) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
+            Modifier.fillMaxSize().barScroll().padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             LabSection("Synth candidates", synth.map { (name, pcm) -> name to { pcm?.let { Voice.playEffect(it) }; Unit } })
