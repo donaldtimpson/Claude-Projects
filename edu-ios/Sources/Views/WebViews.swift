@@ -53,12 +53,14 @@ struct YouTubePlayer: UIViewRepresentable {
         <script src='https://www.youtube.com/iframe_api'></script>
         <script>
         function post(m){try{window.webkit.messageHandlers.yt.postMessage(m)}catch(e){}}
+        var AT=\(freezeAt), slowed=false;
         function onYouTubeIframeAPIReady(){
           new YT.Player('player',{
             width:'100%',height:'100%',videoId:'\(videoId)',
             playerVars:{playsinline:1,rel:0,modestbranding:1,start:\(start ?? 0),origin:'\(origin)'},
             events:{
-              onReady:function(e){post({t:'ready'});var at=\(freezeAt);if(at>=0){e.target.setPlaybackRate(0.25);e.target.seekTo(at,true);e.target.playVideo()}},
+              onReady:function(e){post({t:'ready'});if(AT>=0){e.target.seekTo(AT,true);e.target.playVideo()}},
+              onStateChange:function(e){if(AT>=0&&e.data==1&&!slowed){slowed=true;e.target.setPlaybackRate(0.25);e.target.seekTo(AT,true)}},
               onError:function(e){post({t:'error',code:e.data})}
             }
           });

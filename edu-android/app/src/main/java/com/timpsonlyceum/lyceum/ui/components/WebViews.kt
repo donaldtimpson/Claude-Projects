@@ -197,12 +197,14 @@ private fun playerHtml(videoId: String, start: Int): String = """
 <body><div id='player'></div>
 <script src='https://www.youtube.com/iframe_api'></script>
 <script>
+var AT=${com.timpsonlyceum.lyceum.net.DebugOverrides.videoAt ?: -1.0}, slowed=false;
 function onYouTubeIframeAPIReady(){
   new YT.Player('player',{
     width:'100%',height:'100%',videoId:'$videoId',
     playerVars:{playsinline:1,rel:0,modestbranding:1,start:$start,origin:'$EMBED_ORIGIN'},
     events:{
-      onReady:function(e){var at=${com.timpsonlyceum.lyceum.net.DebugOverrides.videoAt ?: -1.0};if(at>=0){e.target.setPlaybackRate(0.25);e.target.seekTo(at,true);e.target.playVideo()}},
+      onReady:function(e){if(AT>=0){e.target.seekTo(AT,true);e.target.playVideo()}},
+      onStateChange:function(e){if(AT>=0&&e.data==1&&!slowed){slowed=true;e.target.setPlaybackRate(0.25);e.target.seekTo(AT,true)}},
       onError:function(e){try{AndroidYT.onError(e.data)}catch(err){}}
     }
   });
