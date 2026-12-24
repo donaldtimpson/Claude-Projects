@@ -41,7 +41,7 @@ internal enum class EMBiome(val raw: String) {
         rainforest -> "the rainforest"; grassland -> "the grassland"; forest -> "the forest"
     }
     val icon: String get() = when (this) {
-        polar -> "🧊"; mountains -> "🏔️"; desert -> "🏜️"
+        polar -> "🧊"; mountains -> "🏔️"; desert -> "🌵"
         rainforest -> "🌴"; grassland -> "🌾"; forest -> "🌲"
     }
     val hex: Int get() = when (this) {

@@ -602,7 +602,7 @@ private fun Shelf(model: PorcusModel, hudOnTop: Boolean) {
                 val grow by animateFloatAsState(if (model.stage == PorcusModel.Stage.done && model.mood == PorcusModel.Mood.happy) 1.25f else 1f,
                     swiftSpring(0.3, 0.45), label = "prize")
                 AnimatedContent(model.serial to model.task.prize.emoji, contentKey = { it.first }, transitionSpec = {
-                    (fadeIn(swiftSpring(0.4, 0.7)) + scaleIn(swiftSpring(0.4, 0.7))) togetherWith (fadeOut(swiftSpring(0.4, 0.7)) + scaleOut(swiftSpring(0.4, 0.7)))
+                    (fadeIn(swiftSpring(0.4, 0.7)) + scaleIn(swiftSpring(0.4, 0.7))) togetherWith (fadeOut(swiftSpring(0.4, 0.7)) + scaleOut(swiftSpring(0.4, 0.7))) using androidx.compose.animation.SizeTransform(clip = false)
                 }, modifier = Modifier.width(88.dp), contentAlignment = Alignment.Center, label = "prize") { (s, emoji) ->
                     Box(Modifier.width(88.dp), contentAlignment = Alignment.Center) {
                         LuText(emoji, sysFont(52f), modifier = Modifier.graphicsLayer { val g = if (s == model.serial) grow else 1f; scaleX = g; scaleY = g })

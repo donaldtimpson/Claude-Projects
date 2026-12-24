@@ -320,7 +320,7 @@ private fun roleRound(base: Int): ZKRound {
     val asked = if (t.article.isEmpty()) t.name else "the ${t.name}"
     return ZKRound(ZKKind.roles, "Is $asked a producer, a consumer or a decomposer?",
         tray = listOf(ZKItem(base, t.emoji, t.name)), zones = roleZones, answerItem = base, answerZone = role.ordinal,
-        lesson = "${t.emoji} ${zkCap(subject)} ${z.sub} — a ${z.title.lowercase()}")
+        lesson = "${t.emoji} ${zkCap(subject)} ${z.sub} — a ${z.title.lowercase()}.")
 }
 
 /** Fill the gap in a food chain. Wrong choices are picked by role so none of them can fit. */
@@ -341,8 +341,8 @@ private fun chainRound(links: Int?, choices: Int, base: Int): ZKRound {
     }
     val shuffled = picks.diceShuffled()
     val tray = shuffled.mapIndexed { i, p -> ZKItem(base + i, p.emoji, p.name) }
-    val lesson = if (gap + 1 < c.size) "${c[gap + 1].emoji} The ${c[gap + 1].name} eats the ${right.name} ${right.emoji}"
-    else "${right.emoji} The ${right.name} eats the ${c[gap - 1].name} ${c[gap - 1].emoji}"
+    val lesson = if (gap + 1 < c.size) "${c[gap + 1].emoji} The ${c[gap + 1].name} eats the ${right.name}. ${right.emoji}"
+    else "${right.emoji} The ${right.name} eats the ${c[gap - 1].name}. ${c[gap - 1].emoji}"
     return ZKRound(ZKKind.chain, "What fills the gap in the food chain?", tray = tray,
         zones = listOf(ZKZone(0, "❓", "", "")), answerItem = tray.first { it.emoji == right.emoji }.id, answerZone = 0,
         chain = c, gap = gap, lesson = lesson)
@@ -358,8 +358,8 @@ private fun webRound(base: Int): ZKRound {
     val opts = (listOf(q.answer) + q.wrong).diceShuffled()
     val tray = opts.mapIndexed { i, n -> ZKItem(base + i, w.nodes[n].emoji, w.nodes[n].name) }
     val question = if (q.eats) "Follow the arrows: what does the ${s.name} eat?" else "Follow the arrows: who eats the ${s.name}?"
-    val lesson = if (q.eats) "${a.emoji} → ${s.emoji}  The ${s.name} eats the ${a.name}"
-    else "${s.emoji} → ${a.emoji}  The ${a.name} eats the ${s.name}"
+    val lesson = if (q.eats) "${a.emoji} → ${s.emoji}  The ${s.name} eats the ${a.name}."
+    else "${s.emoji} → ${a.emoji}  The ${a.name} eats the ${s.name}."
     return ZKRound(ZKKind.web, question, tray = tray, zones = listOf(ZKZone(0, "", "", "")),
         answerItem = tray.first { it.label == a.name }.id, answerZone = 0, web = wi, webAsk = q, lesson = lesson)
 }
@@ -693,7 +693,7 @@ private fun Lesson(model: ZooModel) {
             .fillMaxWidth()
             .heightIn(min = 46.dp)
             .graphicsLayer { alpha = a }
-            .drawBehind { drawRoundRect(Color.Black.opacity(0.45f), cornerRadius = CornerRadius(14.dp.toPx())) }
+            .drawBehind { drawRoundRect(Color.Black.opacity(0.7f), cornerRadius = CornerRadius(14.dp.toPx())) }
             .padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -761,7 +761,7 @@ private fun ZooBubble(model: ZooModel) {
         targetState = Triple(o, feed, model.roundID),
         transitionSpec = {
             LudusMotion.enter(fadeIn(swiftSpring(0.35, 0.6)) + scaleIn(swiftSpring(0.35, 0.6), 0f)) togetherWith
-                LudusMotion.exit(fadeOut(swiftSpring(0.35, 0.6)) + scaleOut(swiftSpring(0.35, 0.6), 0f))
+                LudusMotion.exit(fadeOut(swiftSpring(0.35, 0.6)) + scaleOut(swiftSpring(0.35, 0.6), 0f)) using androidx.compose.animation.SizeTransform(clip = false)
         },
         contentAlignment = Alignment.TopEnd,
         label = "bubble",

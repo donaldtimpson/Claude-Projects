@@ -1155,20 +1155,24 @@ private fun PCButtons(model: PortaModel) {
 
 @Composable
 private fun PCBigButton(icon: String, title: String, hex: Int, enabled: Boolean, label: String, tag: String, modifier: Modifier, action: () -> Unit) {
+    // .opacity(0.45) + .disabled. SwiftUI's opacity fades each drawn piece on its own (no compositing
+    // group): the dark base shows through the dimmed face, so a disabled button reads deeper, not
+    // paler. [la] goes on every piece, not on one layer.
+    val la = if (enabled) 1f else 0.45f * PLAIN_DISABLED_ALPHA
     Row(
-        modifier.heightIn(min = 84.dp).fadeLayer(8.dp) { alpha = if (enabled) 1f else 0.45f * PLAIN_DISABLED_ALPHA }   // .opacity(0.45) + .disabled
+        modifier.heightIn(min = 84.dp)
             .drawBehind {
                 val k = density
                 val r = CornerRadius(20 * k)
-                drawRoundRect(luShade(hex, -70), Offset(0f, 5 * k), size, r)
-                drawRoundRect(Brush.verticalGradient(listOf(luShade(hex, 30), colorHex(hex))), cornerRadius = r)
-                drawRoundRect(Color.White.opacity(0.35f), Offset(k, k), Size(size.width - 2 * k, size.height - 2 * k), CornerRadius(19 * k), style = Stroke(2 * k))
+                drawRoundRect(luShade(hex, -70), Offset(0f, 5 * k), size, r, alpha = la)
+                drawRoundRect(Brush.verticalGradient(listOf(luShade(hex, 30), colorHex(hex))), cornerRadius = r, alpha = la)
+                drawRoundRect(Color.White.opacity(0.35f), Offset(k, k), Size(size.width - 2 * k, size.height - 2 * k), CornerRadius(19 * k), style = Stroke(2 * k), alpha = la)
             }
             .testTag(tag).tap(label, enabled = enabled, onClick = action),
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
     ) {
-        LuText(icon, sysFont(34f), maxLines = 1)
-        LuText(title, luFont(26f), colorHex(Lu.inkDark), maxLines = 1)
+        LuText(icon, sysFont(34f), maxLines = 1, modifier = Modifier.graphicsLayer { alpha = la })
+        LuText(title, luFont(26f), colorHex(Lu.inkDark).copy(alpha = la), maxLines = 1)
     }
 }
 

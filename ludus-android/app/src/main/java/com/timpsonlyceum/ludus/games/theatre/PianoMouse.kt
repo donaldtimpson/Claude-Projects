@@ -717,7 +717,7 @@ private fun PMMusicDesk(model: PianoMouseModel, modifier: Modifier) {
                             drawCircle(colorHex(0x8a6a3a), size.minDimension / 2 - 1.dp.toPx(), style = Stroke(2.dp.toPx()))
                         },
                     contentAlignment = Alignment.Center,
-                ) { LuText("🔁", sysFont(26f)) }
+                ) { ReplayKeycap() }
             }
         }
     }
@@ -992,10 +992,12 @@ private fun PMGlowRing(radius: Float, width: Float, hex: Int = Lu.gold, running:
     }
     Box(
         Modifier.fillMaxSize()
-            .graphicsLayer { alpha = 0.4f + 0.6f * anim.value }
+            // The pulse goes into the paint, not a graphicsLayer alpha: an alpha layer clips to the
+            // key's bounds, cutting off the ring's outer half and its glow (iOS: shadow 2 → 10).
             .drawBehind {
                 val k = density
-                val col = colorHex(hex)
+                val v = anim.value
+                val col = colorHex(hex).copy(alpha = 0.4f + 0.6f * v)
                 drawIntoCanvas { cv ->
                     val p = Paint()
                     val fp = p.asFrameworkPaint()
@@ -1003,7 +1005,7 @@ private fun PMGlowRing(radius: Float, width: Float, hex: Int = Lu.gold, running:
                     fp.style = android.graphics.Paint.Style.STROKE
                     fp.strokeWidth = width * k
                     fp.color = col.toArgb()
-                    fp.setShadowLayer(10 * k, 0f, 0f, col.toArgb())
+                    fp.setShadowLayer((2 + 8 * v) * k, 0f, 0f, col.toArgb())
                     cv.nativeCanvas.drawRoundRect(0f, 0f, size.width, size.height, radius * k, radius * k, fp)
                 }
             },

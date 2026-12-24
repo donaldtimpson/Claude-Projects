@@ -680,6 +680,8 @@ private struct SSPlayArea: View {
                         }
                     }
                     .frame(width: geo.size.width, height: h)
+                    // Clipped to the board: a snake crossing a wrapping edge never draws over the hedge.
+                    .clipShape(Path(roundedRect: CGRect(x: ox, y: 0, width: w, height: h), cornerRadius: 16))
                     .allowsHitTesting(false)
                     if model.listening && model.phase == .playing, let head = model.snake.first {
                         // Over Vipera's head (no food is ever placed that close to it).

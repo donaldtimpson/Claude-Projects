@@ -27,7 +27,7 @@ enum EMBiome: String, CaseIterable, Hashable {
     }
     var icon: String {
         switch self {
-        case .polar: return "🧊"; case .mountains: return "🏔️"; case .desert: return "🏜️"
+        case .polar: return "🧊"; case .mountains: return "🏔️"; case .desert: return "🌵"
         case .rainforest: return "🌴"; case .grassland: return "🌾"; case .forest: return "🌲"
         }
     }

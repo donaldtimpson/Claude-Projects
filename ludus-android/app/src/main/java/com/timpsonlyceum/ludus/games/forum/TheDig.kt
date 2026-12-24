@@ -627,7 +627,7 @@ private fun DigDateTag(s: String, big: Boolean = false) {
             }
             .padding(horizontal = (if (big) 12 else 7).dp, vertical = (if (big) 6 else 3).dp),
     ) {
-        LuText(s, luFont(if (big) 17f else 14f, Heavy), colorHex(0x2a1a0c), maxLines = 1, minimumScaleFactor = 0.7f)
+        LuText(s, luFont(if (big) 17f else 14f, Heavy), colorHex(0x2a1a0c), maxLines = 1, minimumScaleFactor = 0.5f)   // "190–66 million years ago" fits whole
     }
 }
 
@@ -759,10 +759,11 @@ private fun DigLayerView(model: DigModel, i: Int, layer: DigModel.Layer, w: Floa
                         PtCanvas(Modifier.size((emojiSize * 1.35f).dp, (emojiSize * 0.9f).dp)) { sz -> drawOval(Color.Black.opacity(0.22f), Offset.Zero, sz) }
                         DigGlyph(f.emoji, emojiSize, Modifier.graphicsLayer { rotationZ = ((f.id * 29) % 40 - 20).toFloat() })
                     }
-                    Column(Modifier.widthIn(max = (if (layer.finds.size > 1) 104 else 190).dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Column(Modifier.widthIn(max = (if (layer.finds.size > 1) 104 else 150).dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         val d = LocalDensity.current.density
                         LuText(f.name, luFont(if (layer.finds.size > 1) 13f else 16f, Heavy).shadow(Color.Black.opacity(0.6f), 1.5f, density = d),
-                            colorHex(Lu.ink), maxLines = 2, minimumScaleFactor = 0.7f)
+                            // One find: one line, shrunk to fit beside "same time?" (two lines pushed its date chip off).
+                            colorHex(Lu.ink), maxLines = if (layer.finds.size > 1) 2 else 1, minimumScaleFactor = if (layer.finds.size > 1) 0.7f else 0.55f)
                         if (showDates) DigDateTag(f.dates)
                     }
                 }

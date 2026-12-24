@@ -892,7 +892,7 @@ private fun OrderCard(model: ForgeModel) {
         contentKey = { it.id },
         transitionSpec = {
             LudusMotion.enter(fadeIn(easeOut(0.3)) + scaleIn(easeOut(0.3), 0.9f)) togetherWith
-                LudusMotion.exit(fadeOut(easeOut(0.3)) + scaleOut(easeOut(0.3), 0.9f))
+                LudusMotion.exit(fadeOut(easeOut(0.3)) + scaleOut(easeOut(0.3), 0.9f)) using androidx.compose.animation.SizeTransform(clip = false)
         },
         label = "order",
     ) { card ->
@@ -951,7 +951,7 @@ private fun LineView(model: ForgeModel) {
             targetState = text,
             transitionSpec = {
                 LudusMotion.enter(fadeIn(swiftSpring(0.3, 0.7)) + scaleIn(swiftSpring(0.3, 0.7), 0.8f)) togetherWith
-                    LudusMotion.exit(fadeOut(swiftSpring(0.3, 0.7)) + scaleOut(swiftSpring(0.3, 0.7), 0.8f))
+                    LudusMotion.exit(fadeOut(swiftSpring(0.3, 0.7)) + scaleOut(swiftSpring(0.3, 0.7), 0.8f)) using androidx.compose.animation.SizeTransform(clip = false)
             },
             contentAlignment = Alignment.Center,
             label = "line",

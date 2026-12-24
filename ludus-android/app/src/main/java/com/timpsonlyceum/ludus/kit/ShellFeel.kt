@@ -302,6 +302,11 @@ data class HUDNotice(val kind: Kind, val text: String, val level: Int, val id: L
     val duration: Double
         get() = when (kind) { Kind.level -> 1.5; Kind.hearts -> 2.4; Kind.cheer -> 1.6 }
 
+    /** A cheer keeps counting while it shows (or waits): "Unstoppable! ×12", never ×10 beside the
+     *  HUD's ×12 flame. The same notice (id), so it doesn't pop in again. */
+    fun counting(streak: Int): HUDNotice =
+        if (kind != Kind.cheer || streak <= level) this else copy(text = "${ArcadePraise.streak(streak)} ×$streak", level = streak)
+
     companion object {
         private var seq = 0L
         private fun nextId(): Long { seq += 1; return seq }

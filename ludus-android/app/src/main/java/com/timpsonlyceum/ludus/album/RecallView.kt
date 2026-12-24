@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.album
 
+import com.timpsonlyceum.ludus.core.backdropBlur
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -378,7 +379,9 @@ fun RecallView(book: AlbumBook, request: RecallRequest, onDone: () -> Unit) {
 
     BoxWithConstraints(
         Modifier.fillMaxSize()
-            .bleedFill(colorHex(0x2a2522).opacity(0.97f))   // the material: iOS blurs the album away; a plain tint must hide it
+            // The material: iOS blurs the album away. Blurred here too (Android 12+); else a plain tint hides it.
+            .backdropBlur(0.dp, 30.dp, bleed = true)
+            .bleedFill(if (com.timpsonlyceum.ludus.core.backdropActive()) com.timpsonlyceum.ludus.core.GlassMaterial else colorHex(0x2a2522).opacity(0.97f))
             .bleedFill(colorHex(0x1a0805).opacity(0.86f))
             .clickable(remember { MutableInteractionSource() }, null) {},
     ) {

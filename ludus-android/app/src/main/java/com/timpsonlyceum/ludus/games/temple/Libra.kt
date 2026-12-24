@@ -1643,7 +1643,7 @@ private fun Controls(model: LibraModel, G: LbGeo) {
             exit = fadeOut(swiftSpring(0.35, 0.75)) + scaleOut(swiftSpring(0.35, 0.75), 0.5f)) {
             AnimatedContent(targetState = v ?: lastV[0] ?: LbVerdict("", false),
                 transitionSpec = { (fadeIn(swiftSpring(0.35, 0.75)) + scaleIn(swiftSpring(0.35, 0.75), 0.5f)) togetherWith
-                    (fadeOut(swiftSpring(0.35, 0.75)) + scaleOut(swiftSpring(0.35, 0.75), 0.5f)) },
+                    (fadeOut(swiftSpring(0.35, 0.75)) + scaleOut(swiftSpring(0.35, 0.75), 0.5f)) using androidx.compose.animation.SizeTransform(clip = false) },
                 contentKey = { it.text }, label = "verdict") { vv ->
                 LuText(vv.text, luFont(if (vv.text.length > 14) 19f else 26f), colorHex(if (vv.good) Lu.gold else 0xffd0c0), maxLines = 1,
                     modifier = Modifier

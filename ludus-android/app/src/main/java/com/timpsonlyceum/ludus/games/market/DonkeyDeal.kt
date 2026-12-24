@@ -1461,6 +1461,8 @@ private fun MDListBar(model: MarketDayModel) {
         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         LuText("📜", sysFont(22f), maxLines = 1)
+        // A four-thing list draws its pictures a size down, so the purse always has room for "$24.04".
+        val pic = if (model.list.size >= 4) 16f else 20f
         Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
             model.list.forEachIndexed { k, item ->
                 val s = model.got.getOrElse(k) { MarketDayModel.Got.pending }
@@ -1471,7 +1473,7 @@ private fun MDListBar(model: MarketDayModel) {
                         .drawBehind { drawRoundRect(Color.White.opacity(if (s == MarketDayModel.Got.pending) 0.5f else 0.85f), cornerRadius = CornerRadius(8 * density)) }
                         .padding(horizontal = 5.dp, vertical = 3.dp),
                         horizontalArrangement = Arrangement.spacedBy(1.dp), verticalAlignment = Alignment.CenterVertically) {
-                        LuText(item.first, sysFont(20f), maxLines = 1)
+                        LuText(item.first, sysFont(pic), maxLines = 1)
                         if (item.second.isNotEmpty()) LuText(item.second, luFont(13f), colorHex(0x4e2e15), maxLines = 1)
                     }
                     if (s != MarketDayModel.Got.pending || mark > 0.01f) {

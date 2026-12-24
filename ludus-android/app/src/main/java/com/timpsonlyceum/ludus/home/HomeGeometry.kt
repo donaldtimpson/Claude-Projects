@@ -70,6 +70,7 @@ internal data class Landmark(
     val y: Float,            // seal center: 0…1 down the image (blue mark)
     val stop: Int,           // index into `roadXY` points of the traveler's rest (green mark)
     val labelDX: Float = 0f, // nudge the nameplate sideways where the resting chip would cover it
+    val plateAbove: Boolean = false, // the bottom seal: its scroll hangs above it, clear of the arrival card
 ) {
     val id: String get() = subject
     val world: LudusWorld? get() = ludusWorlds.firstOrNull { it.subject == subject }
@@ -85,7 +86,7 @@ internal val landmarks: List<Landmark> = listOf(
     Landmark("Math", "The Temple", "Temple", 0xb8402e, 0.5005f, 0.5075f, 211),
     Landmark("Money & Life Skills", "The Market", "Market", 0x1f7a6a, 0.7406f, 0.5886f, 269),
     Landmark("Geography", "The Lighthouse", "Lighthouse", 0x2f7fae, 0.2583f, 0.6605f, 289),
-    Landmark("Music", "The Theatre", "Theatre", 0xa63a6a, 0.7019f, 0.8018f, 334),
+    Landmark("Music", "The Theatre", "Theatre", 0xa63a6a, 0.7019f, 0.8018f, 334, plateAbove = true),
 )
 
 // The painted map's pixel aspect: 724 × 2272 — the 2172-px art plus 100 px of extra top parchment

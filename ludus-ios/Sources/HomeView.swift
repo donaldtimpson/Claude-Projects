@@ -62,6 +62,7 @@ private struct Landmark: Identifiable {
     let y: CGFloat          // seal center: 0…1 down the image (blue mark)
     let stop: Int           // index into `roadXY` points of the traveler's rest (green mark)
     var labelDX: CGFloat = 0 // nudge the nameplate sideways where the resting chip would cover it
+    var plateAbove = false   // the bottom seal: its scroll hangs above it, clear of the arrival card
     var id: String { subject }
     var world: LudusWorld? { ludusWorlds.first { $0.subject == subject } }
     var arriveAt: CGFloat { ludusRoad.t(atVertex: stop) }
@@ -76,7 +77,7 @@ private let landmarks: [Landmark] = [
     .init(subject: "Math",                name: "The Temple",     key: "Temple",     wax: 0xb8402e, x: 0.5005, y: 0.5075, stop: 211),
     .init(subject: "Money & Life Skills", name: "The Market",     key: "Market",     wax: 0x1f7a6a, x: 0.7406, y: 0.5886, stop: 269),
     .init(subject: "Geography",           name: "The Lighthouse", key: "Lighthouse", wax: 0x2f7fae, x: 0.2583, y: 0.6605, stop: 289),
-    .init(subject: "Music",               name: "The Theatre",    key: "Theatre",    wax: 0xa63a6a, x: 0.7019, y: 0.8018, stop: 334),
+    .init(subject: "Music",               name: "The Theatre",    key: "Theatre",    wax: 0xa63a6a, x: 0.7019, y: 0.8018, stop: 334, plateAbove: true),
 ]
 
 // The painted map's pixel aspect: 724 × 2272 — the 2172-px art plus 100 px of extra top parchment
@@ -362,7 +363,7 @@ struct HomeView: View {
                     .overlay(alignment: .top) {
                         NamePlate(name: lm.name, subject: world.subject, wax: lm.wax,
                                   open: isSel ? plateOpen : 0)
-                            .offset(x: lm.labelDX, y: 47 * sealScale)
+                            .offset(x: lm.labelDX, y: (lm.plateAbove ? -47 : 47) * sealScale)
                             .allowsHitTesting(false)
                     }
                     // First launch: a hand points at the Temple (Onboarding.swift).

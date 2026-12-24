@@ -84,6 +84,9 @@ struct LudusApp: App {
                     profiles.sceneChanged(active: p == .active)
                     if p == .active { GrownUpPIN.honourSettingsReset() }   // Settings → Ludus → "Reset prizes PIN"
                 }
+                #if DEBUG
+                .overlay { if ProcessInfo.processInfo.environment["LUDUS_GLYPHPROBE"] != nil { GlyphProbe() } }
+                #endif
                 .preferredColorScheme(.dark)
         }
     }
@@ -131,3 +134,24 @@ struct LudusApp: App {
         #endif
     }
 }
+
+#if DEBUG
+/// LUDUS_GLYPHPROBE: the symbol glyphs the games set in text, big, beside Android's same probe.
+private struct GlyphProbe: View {
+    var body: some View {
+        let rows: [(String, Font)] = [("rounded 26", luFont(26)), ("rounded 14", luFont(14)), ("sys 26 bold", .system(size: 26, weight: .bold))]
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(rows.indices, id: \.self) { i in
+                Text(rows[i].0).font(luFont(12)).foregroundStyle(.white)
+                Text("→ ← ↑ ↓ ✗ ✕ ✓ ×").font(rows[i].1).foregroundStyle(.white)
+                Text("♭ ♯ ♪ ♫ ♪♫ E♭ F♯ B♭").font(rows[i].1).foregroundStyle(.white)
+            }
+            Spacer()
+        }
+        .padding(.top, 120).padding(.leading, 16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Color(red: 0x20 / 255, green: 0x20 / 255, blue: 0x40 / 255))
+        .ignoresSafeArea()
+    }
+}
+#endif

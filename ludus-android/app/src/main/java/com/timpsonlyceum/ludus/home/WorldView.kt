@@ -431,7 +431,7 @@ private fun GameTablet(spec: GameSpec, wax: Int, wide: Boolean, compact: Boolean
                     val sw = density
                     drawRoundRect(Page.gilt, Offset(sw / 2, sw / 2), Size(size.width - sw, size.height - sw), CornerRadius(size.height / 2 - sw / 2), style = Stroke(sw))
                 }
-                .padding(horizontal = 10.dp, vertical = 4.dp),
+                .padding(horizontal = 10.dp, vertical = 2.dp),   // slim: clear of the tablet's title under it
                 horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Symbol("play.fill", 9f, colorHex(0xfff3d6), weight = FontWeight.Black)
                 LuText("TRY THIS NEXT", luCinzel(if (wide) 11f else 10f, bold = true).tracking(1f), colorHex(0xfff3d6), maxLines = 1)

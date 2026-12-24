@@ -241,7 +241,7 @@ private func bkTask(_ m: ArcadeModel, recipe: BKRecipe, used: Set<Int>) -> BKTas
         let sol = bkSolve(t, tools) ?? []
         return BKTask(ing: ing, target: t, tools: tools, picture: picture,
                       line: "\(bkAmt(t)) of \(nm)", say: "\(bkSay(t)) of \(nm), please!",
-                      why: sol.count == 1 ? "\(bkAmt(t)): just one scoop of the \(sol[0].name)" : "\(bkAmt(t)) = \(bkEquation(sol))")
+                      why: sol.count == 1 ? "\(bkAmt(t)): just one scoop of the \(sol[0].name)." : "\(bkAmt(t)) = \(bkEquation(sol))")
     }
     switch kind {
     case 0:
@@ -1000,7 +1000,9 @@ private struct BKPlay: View {
             .padding(.horizontal, 14).padding(.vertical, 6)
             .background(Capsule().fill(Color(hex: 0xfffaf0).opacity(0.92)))
             .overlay(Capsule().stroke(Color(hex: model.revealed ? Lu.mint : 0xc9a46a), lineWidth: 2))
-            .animation(.spring(response: 0.3, dampingFraction: 0.6), value: model.scoopBump)
+            // No spring on the swap: a spring cross-fades the old and new words inside a capsule
+            // sized for neither ("Tap a cup to scoop!" over "1 cup"). The new sum just appears.
+            .transaction { $0.animation = nil }
     }
 
     private func jugStation(w: CGFloat, h: CGFloat) -> some View {

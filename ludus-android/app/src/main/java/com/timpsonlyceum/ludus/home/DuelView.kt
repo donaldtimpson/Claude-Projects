@@ -173,7 +173,7 @@ private fun Countdown(model: DuelModel, side: DuelSide, n: Int, wide: Boolean) {
         Spacer(Modifier.weight(1f))
         AnimatedContent(n, transitionSpec = {
             (fadeIn(swiftSpring(0.3, 0.6)) + LudusMotion.enter(scaleIn(swiftSpring(0.3, 0.6), 1.8f))) togetherWith
-                (fadeOut(swiftSpring(0.3, 0.6)) + LudusMotion.exit(scaleOut(swiftSpring(0.3, 0.6), 1.8f)))
+                (fadeOut(swiftSpring(0.3, 0.6)) + LudusMotion.exit(scaleOut(swiftSpring(0.3, 0.6), 1.8f))) using androidx.compose.animation.SizeTransform(clip = false)
         }, label = "count") { k ->
             LuText(if (k == 0) "GO!" else "$k", goldLetters(luSerif(if (wide) 110f else 88f, FontWeight.Black), 4f * d, 0.45f))
         }
@@ -354,7 +354,7 @@ private fun DuelTablet(model: DuelModel, side: DuelSide, roundWinner: DuelSide?,
                     Size(size.width - 18 * k, size.height - 18 * k), CornerRadius(11 * k))
             }, contentAlignment = Alignment.Center) {
             AnimatedContent(model.round, transitionSpec = {
-                (fadeIn(swiftSpring(0.32, 0.7)) + LudusMotion.enter(scaleIn(swiftSpring(0.32, 0.7), 0.6f))) togetherWith fadeOut(swiftSpring(0.32, 0.7))
+                (fadeIn(swiftSpring(0.32, 0.7)) + LudusMotion.enter(scaleIn(swiftSpring(0.32, 0.7), 0.6f))) togetherWith fadeOut(swiftSpring(0.32, 0.7)) using androidx.compose.animation.SizeTransform(clip = false)
             }, label = "question") { _ ->
                 val q = me.q
                 if (q != null) {

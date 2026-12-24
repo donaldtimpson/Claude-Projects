@@ -300,7 +300,7 @@ private fun bkTask(m: ArcadeModel, recipe: BKRecipe, used: Set<Int>): BKTask {
         val sol = bkSolve(t, tools) ?: emptyList()
         return BKTask(ing = ing, target = t, tools = tools, picture = picture,
             line = "${bkAmt(t)} of $nm", say = "${bkSay(t)} of $nm, please!",
-            why = if (sol.size == 1) "${bkAmt(t)}: just one scoop of the ${sol[0].toolName}" else "${bkAmt(t)} = ${bkEquation(sol)}")
+            why = if (sol.size == 1) "${bkAmt(t)}: just one scoop of the ${sol[0].toolName}." else "${bkAmt(t)} = ${bkEquation(sol)}")
     }
     when (kind) {
         0 -> {
@@ -1238,29 +1238,32 @@ private fun BKRackButton(tool: BKTool, fill: Int, bump: Int, enabled: Boolean, m
         delay(60)
         tip.animateTo(0f, swiftSpring(0.3, 0.5))
     }
+    // .opacity(0.5) + .disabled. SwiftUI's opacity fades each drawn piece on its own (no compositing
+    // group), so the card shows through the cup and the cup's parts through each other: [la] goes on
+    // every piece, not on one layer (a layer read as a lighter, flatter cup).
+    val la = if (enabled) 1f else 0.5f * PLAIN_DISABLED_ALPHA
     Column(
         modifier
             .heightIn(min = 100.dp)
-            .graphicsLayer { alpha = if (enabled) 1f else 0.5f * PLAIN_DISABLED_ALPHA }   // .opacity(0.5) + .disabled
             .drawBehind {
                 val d = density
-                drawRoundRect(colorHex(0xfff6e4), cornerRadius = CornerRadius(16 * d))
-                drawRoundRect(colorHex(tool.color), Offset(1.5f * d, 1.5f * d), Size(size.width - 3 * d, size.height - 3 * d), CornerRadius(14.5f * d), style = Stroke(3 * d))
+                drawRoundRect(colorHex(0xfff6e4), cornerRadius = CornerRadius(16 * d), alpha = la)
+                drawRoundRect(colorHex(tool.color), Offset(1.5f * d, 1.5f * d), Size(size.width - 3 * d, size.height - 3 * d), CornerRadius(14.5f * d), style = Stroke(3 * d), alpha = la)
             }
             .tap("Scoop: ${tool.toolName}", enabled = enabled, onClick = action)
             .testTag("tool.${tool.name}"),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
     ) {
         Box(Modifier.height(66.dp), contentAlignment = Alignment.BottomCenter) {
-            BKToolView(tool, fill, tool.drawSize, Modifier.graphicsLayer { transformOrigin = TransformOrigin(0.5f, 1f); rotationZ = -35f * tip.value })
+            BKToolView(tool, fill, tool.drawSize, la, Modifier.graphicsLayer { transformOrigin = TransformOrigin(0.5f, 1f); rotationZ = -35f * tip.value })
         }
-        LuText(tool.toolName, luFont(if (tool.isSpoon) 13f else 16f, Heavy), colorHex(0x2a1a10), maxLines = 1, minimumScaleFactor = 0.7f)
+        LuText(tool.toolName, luFont(if (tool.isSpoon) 13f else 16f, Heavy), colorHex(0x2a1a10).copy(alpha = la), maxLines = 1, minimumScaleFactor = 0.7f)
     }
 }
 
 /** A nested measuring cup (coloured plastic, heaped with the ingredient) or a steel spoon. */
 @Composable
-private fun BKToolView(tool: BKTool, fill: Int, size: Float, modifier: Modifier = Modifier) {
+private fun BKToolView(tool: BKTool, fill: Int, size: Float, la: Float = 1f, modifier: Modifier = Modifier) {
     val measurer = rememberTextMeasurer()
     val s = size
     if (!tool.isSpoon) {
@@ -1268,29 +1271,29 @@ private fun BKToolView(tool: BKTool, fill: Int, size: Float, modifier: Modifier 
         PtCanvas(modifier.offset(x = (s * 0.2f).dp).size((s * 1.7f).dp, (s * 1.05f).dp)) {
             val c = Offset(s * 0.85f, s * 0.525f)
             val col = colorHex(tool.color)
-            drawRoundRect(col.opacity(0.9f), Offset(c.x + s * 0.66f - s * 0.31f, c.y - s * 0.16f - s * 0.08f), Size(s * 0.62f, s * 0.16f), CornerRadius(s * 0.08f))
+            drawRoundRect(col.opacity(0.9f), Offset(c.x + s * 0.66f - s * 0.31f, c.y - s * 0.16f - s * 0.08f), Size(s * 0.62f, s * 0.16f), CornerRadius(s * 0.08f), alpha = la)
             val hc = Offset(c.x, c.y - s * 0.38f)
-            drawOval(colorHex(fill), Offset(hc.x - s * 0.46f, hc.y - s * 0.17f), Size(s * 0.92f, s * 0.34f))
-            drawOval(Color.Black.opacity(0.18f), Offset(hc.x - s * 0.46f, hc.y - s * 0.17f), Size(s * 0.92f, s * 0.34f), style = Stroke(1f))
+            drawOval(colorHex(fill), Offset(hc.x - s * 0.46f, hc.y - s * 0.17f), Size(s * 0.92f, s * 0.34f), alpha = la)
+            drawOval(Color.Black.opacity(0.18f), Offset(hc.x - s * 0.46f, hc.y - s * 0.17f), Size(s * 0.92f, s * 0.34f), style = Stroke(1f), alpha = la)
             val bc = Offset(c.x, c.y + s * 0.02f)
             val body = bkCupShape(Rect(bc.x - s / 2, bc.y - s * 0.4f, bc.x + s / 2, bc.y + s * 0.4f))
-            drawPath(body, Brush.horizontalGradient(listOf(col.opacity(0.95f), col.opacity(0.75f)), bc.x - s / 2, bc.x + s / 2))
-            drawPath(body, Color.Black.opacity(0.25f), style = Stroke(1.5f))
+            drawPath(body, Brush.horizontalGradient(listOf(col.opacity(0.95f), col.opacity(0.75f)), bc.x - s / 2, bc.x + s / 2), alpha = la)
+            drawPath(body, Color.Black.opacity(0.25f), style = Stroke(1.5f), alpha = la)
             val st = luFont(s * 0.46f).copy(color = Color.White)
-            drawTextPt(measurer, tool.glyph, st.copy(color = Color.Black.opacity(0.35f)), Offset(c.x, c.y + s * 0.06f + 1))
-            drawTextPt(measurer, tool.glyph, st, Offset(c.x, c.y + s * 0.06f))
+            drawTextPt(measurer, tool.glyph, st.copy(color = Color.Black.opacity(0.35f)), Offset(c.x, c.y + s * 0.06f + 1), alpha = la)
+            drawTextPt(measurer, tool.glyph, st, Offset(c.x, c.y + s * 0.06f), alpha = la)
         }
     } else {
         PtCanvas(modifier.offset(x = (-s * 0.25f).dp).size((s * 1.9f).dp, (s * 0.8f).dp).graphicsLayer { scaleX = 1.15f; scaleY = 1.15f }) {
             val c = Offset(s * 0.95f, s * 0.4f)
             val hc = Offset(c.x + s * 0.62f, c.y - s * 0.05f)
             drawRoundRect(Brush.verticalGradient(listOf(colorHex(0xe6eaee), colorHex(0x8d969f)), hc.y - s * 0.08f, hc.y + s * 0.08f),
-                Offset(hc.x - s * 0.55f, hc.y - s * 0.08f), Size(s * 1.1f, s * 0.16f), CornerRadius(s * 0.08f))
+                Offset(hc.x - s * 0.55f, hc.y - s * 0.08f), Size(s * 1.1f, s * 0.16f), CornerRadius(s * 0.08f), alpha = la)
             val bo = Offset(c.x - s * 0.39f, c.y - s * 0.25f)
             val bs = Size(s * 0.78f, s * 0.5f)
-            drawOval(Brush.linearGradient(listOf(colorHex(0xf2f4f6), colorHex(0x8d969f)), bo, Offset(bo.x + bs.width, bo.y + bs.height)), bo, bs)
-            drawOval(colorHex(fill), Offset(bo.x + s * 0.08f, bo.y + s * 0.08f - s * 0.04f), Size(bs.width - s * 0.16f, bs.height - s * 0.16f))
-            drawOval(colorHex(0x5d666f), bo, bs, style = Stroke(1.2f))
+            drawOval(Brush.linearGradient(listOf(colorHex(0xf2f4f6), colorHex(0x8d969f)), bo, Offset(bo.x + bs.width, bo.y + bs.height)), bo, bs, alpha = la)
+            drawOval(colorHex(fill), Offset(bo.x + s * 0.08f, bo.y + s * 0.08f - s * 0.04f), Size(bs.width - s * 0.16f, bs.height - s * 0.16f), alpha = la)
+            drawOval(colorHex(0x5d666f), bo, bs, style = Stroke(1.2f), alpha = la)
         }
     }
 }

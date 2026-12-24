@@ -63,13 +63,13 @@ let digFinds: [DigFind] = {
         ("🐈", "Egyptian cat mummy", "the cat mummy", -664, -332, "Egypt", false, true),
         ("#caesar", "Coin of Julius Caesar", "Caesar's coin", -49, -44, "Rome", false, false),
         ("👑", "Coin of Queen Cleopatra", "Cleopatra's coin", -51, -30, "Egypt", false, true),
-        ("#augustus", "Augustus coin with his grandsons", "the Augustus coin", -2, 14, "Rome", false, true),
-        ("#knife", "Knife-shaped coin of Wang Mang", "the knife coin", 7, 9, "China", false, true),
-        ("🍞", "Burnt loaf of bread from Pompeii", "the Pompeii loaf", 79, 79, "Italy", false, false),
+        ("#augustus", "Coin of Augustus's heirs", "the Augustus coin", -2, 14, "Rome", false, true),
+        ("#knife", "Wang Mang's knife coin", "the knife coin", 7, 9, "China", false, true),
+        ("🍞", "Burnt bread from Pompeii", "the Pompeii loaf", 79, 79, "Italy", false, false),
         ("✉️", "Roman birthday invitation", "the invitation", 97, 105, "Britain", false, true),
         ("🪔", "Roman oil lamp", "the oil lamp", 100, 300, "Rome", false, false),
         // Early Middle Ages around the world
-        ("🐎", "Glazed clay horse, Tang China", "the Tang horse", 700, 755, "China", false, true),
+        ("🐎", "Tang China clay horse", "the Tang horse", 700, 755, "China", false, true),
         ("#jade", "Maya jade mask", "the jade mask", 680, 800, "Mexico", false, true),
         ("💍", "Viking silver arm ring", "the Viking arm ring", 850, 1_000, "Scandinavia", false, false),
         // Middle Ages
@@ -105,8 +105,8 @@ let digFinds: [DigFind] = {
 /// Finds of the same time from different places: their dates overlap, so they share a layer.
 let digTies: [[String]] = [
     ["Egyptian cat mummy", "Athenian owl coin"],
-    ["Augustus coin with his grandsons", "Knife-shaped coin of Wang Mang"],
-    ["Glazed clay horse, Tang China", "Maya jade mask"],
+    ["Coin of Augustus's heirs", "Wang Mang's knife coin"],
+    ["Tang China clay horse", "Maya jade mask"],
     ["Spanish piece of eight", "Blue Delft teapot"],
 ]
 
@@ -784,7 +784,7 @@ private struct DigPlay: View {
 
     private func dateTag(_ s: String, big: Bool = false) -> some View {
         Text(s).font(luFont(big ? 17 : 14, .heavy)).foregroundStyle(Color(hex: 0x2a1a0c))
-            .lineLimit(1).minimumScaleFactor(0.7)
+            .lineLimit(1).minimumScaleFactor(0.5)   // "190–66 million years ago" fits whole
             .padding(.horizontal, big ? 12 : 7).padding(.vertical, big ? 6 : 3)
             .background(Capsule().fill(LinearGradient(colors: [Color(hex: 0xffe08a), Color(hex: 0xe0a93a)], startPoint: .top, endPoint: .bottom)))
             .overlay(Capsule().stroke(Color(hex: 0x7a5418), lineWidth: 1))
@@ -874,11 +874,12 @@ private struct DigPlay: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(f.name).font(luFont(layer.finds.count > 1 ? 13 : 16, .heavy))
                                 .foregroundStyle(Color(hex: Lu.ink))
-                                .lineLimit(2).minimumScaleFactor(0.7)
+                                // One find: one line, shrunk to fit beside "same time?" (two lines pushed its date chip off).
+                                .lineLimit(layer.finds.count > 1 ? 2 : 1).minimumScaleFactor(layer.finds.count > 1 ? 0.7 : 0.55)
                                 .shadow(color: .black.opacity(0.6), radius: 1.5)
                             if showDates { dateTag(f.dates) }
                         }
-                        .frame(maxWidth: layer.finds.count > 1 ? 104 : 190, alignment: .leading)
+                        .frame(maxWidth: layer.finds.count > 1 ? 104 : 150, alignment: .leading)
                     }
                 }
             }

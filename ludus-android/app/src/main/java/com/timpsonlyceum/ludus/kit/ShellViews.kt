@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.kit
 
+import com.timpsonlyceum.ludus.core.backdropBlur
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -813,7 +814,7 @@ fun LaurelMoment(spec: GameSpec, medal: Medal, goal: GameGoal, maxWidth: Float, 
     val drop = remember { Animatable(0f) }
     var ready by remember { mutableStateOf(false) }
     val headline = when (medal) {
-        Medal.bronze -> "You won ${spec.title}!"
+        Medal.bronze -> "You won ${spec.inSentence}!"
         Medal.silver -> "Silver laurel!"
         else -> "Gold laurel!"
     }
@@ -823,9 +824,9 @@ fun LaurelMoment(spec: GameSpec, medal: Medal, goal: GameGoal, maxWidth: Float, 
         else -> null
     }
     val spoken = when (medal) {
-        Medal.bronze -> "Bronze laurel! You won ${spec.title}! Keep going for silver!"
+        Medal.bronze -> "Bronze laurel! You won ${spec.inSentence}! Keep going for silver!"
         Medal.silver -> "Silver laurel! Keep going for gold!"
-        else -> "Gold laurel! You mastered ${spec.title}!"
+        else -> "Gold laurel! You mastered ${spec.inSentence}!"
     }
     LaunchedEffect(Unit) {
         launch { delay(50); drop.animateTo(1f, swiftSpring(0.45, 0.55)) }
@@ -919,17 +920,22 @@ private inline fun androidx.compose.ui.graphics.drawscope.DrawScope.translateBy(
 
 /** The card surface the pause, laurel and game-over cards share (`ShellPanel`): smoked glass made
  *  dark enough to read on any scene. Put it before the card's padding. */
-fun Modifier.shellPanel(): Modifier = this
+@Composable
+fun Modifier.shellPanel(): Modifier {
+    val blurred = com.timpsonlyceum.ludus.core.backdropActive()
+    return this
     .dropShadow(RoundedCornerShape(28.dp), Color.Black.opacity(0.45f), 18.dp, y = 8.dp)
+    .backdropBlur(28.dp)
     .drawBehind {
         val r = CornerRadius(28.dp.toPx())
         drawRoundRect(com.timpsonlyceum.ludus.core.GlassMaterial, cornerRadius = r)
-        // iOS: ultraThinMaterial (a blur: nothing behind stays legible) + ground at 0.78. With no backdrop
-        // blur here, the ground goes on at 0.9 — the same colour as iOS's panel, and no crisp text behind.
-        drawRoundRect(colorHex(Lu.ground).opacity(0.9f), cornerRadius = r)
+        // iOS: ultraThinMaterial (a blur: nothing behind stays legible) + ground at 0.78. Where there is no
+        // backdrop blur (before Android 12) the ground goes on at 0.9: no crisp text behind.
+        drawRoundRect(colorHex(Lu.ground).opacity(if (blurred) 0.78f else 0.9f), cornerRadius = r)
         val w = 1.5.dp.toPx()
         drawRoundRect(colorHex(Lu.goldLine), Offset(w / 2, w / 2), Size(size.width - w, size.height - w), CornerRadius(r.x - w / 2), style = Stroke(w))
     }
+}
 
 // MARK: Game over
 
@@ -954,7 +960,7 @@ fun ArcadeOverView(
     /** A laurel won this run that already had its own moment mid-run: lead with the coins. */
     val celebrated = result.newMedal && !result.freshMedal
     val headline = when {
-        result.freshMedal -> if (result.medalAfter == Medal.bronze) "You won ${spec.title}!" else result.medalAfter.title + "!"
+        result.freshMedal -> if (result.medalAfter == Medal.bronze) "You won ${spec.inSentence}!" else result.medalAfter.title + "!"
         result.newBestLevel -> "New best: level ${result.level}!"
         result.level > result.startLevel -> "You climbed to ${result.level}!"
         else -> "Good try!"
@@ -962,7 +968,7 @@ fun ArcadeOverView(
     val spoken: String = run {
         if (celebrated) return@run if (result.den > 0) "You got ${result.den} coin${if (result.den == 1) "" else "s"}!" else "Well played!"
         var s = when {
-            result.freshMedal -> if (result.medalAfter == Medal.bronze) "Bronze laurel! You won ${spec.title}!" else "${result.medalAfter.title}!"
+            result.freshMedal -> if (result.medalAfter == Medal.bronze) "Bronze laurel! You won ${spec.inSentence}!" else "${result.medalAfter.title}!"
             result.newBestLevel -> "New best! You reached level ${result.level}!"
             else -> "You reached level ${result.level}."
         }

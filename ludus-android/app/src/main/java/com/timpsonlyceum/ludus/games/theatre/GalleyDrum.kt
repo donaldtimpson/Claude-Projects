@@ -403,7 +403,10 @@ fun GalleyDrumView(onClose: () -> Unit) {
     ArcadeShell(model, GameID.galleyDrum.spec!!, accent = Lu.tangerine, onClose = onClose, backdrop = { GDSea() }) {
         // A short stage: the ship, map and drum give up some height so the drum stays on screen.
         BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
-            val short = maxHeight.value < 800
+            // (A phone goes by its whole screen, so the safe area's size — the Dynamic Island, Android's
+            // shorter bars — never flips a 874-pt phone between the two layouts.)
+            val scr = com.timpsonlyceum.ludus.kit.LudusStage.screen
+            val short = if (scr.width < 600) scr.height < 900 else maxHeight.value < 800
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 HUDSpace(58f)
                 GDShip(model, Modifier.fillMaxWidth().height((if (short) 172 else 230).dp)

@@ -703,7 +703,7 @@ private fun CallSign(model: BallistaModel) {
         targetState = model.roundID,
         transitionSpec = {
             LudusMotion.enter(fadeIn(swiftSpring(0.35, 0.7)) + scaleIn(swiftSpring(0.35, 0.7), 0.9f)) togetherWith
-                LudusMotion.exit(fadeOut(swiftSpring(0.35, 0.7)) + scaleOut(swiftSpring(0.35, 0.7), 0.9f))
+                LudusMotion.exit(fadeOut(swiftSpring(0.35, 0.7)) + scaleOut(swiftSpring(0.35, 0.7), 0.9f)) using androidx.compose.animation.SizeTransform(clip = false)
         },
         label = "call",
     ) { _ ->
@@ -1015,6 +1015,7 @@ private fun GoldBurst(modifier: Modifier) {
 /** A puff of dust (miss) or a ring of gold sparks (hit). */
 @Composable
 private fun Dust(hit: Boolean, modifier: Modifier) {
+    if (LudusMotion.reduced) return   // Reduce Motion: nothing flies (the pot simply goes)
     val go = remember { Animatable(0f) }
     LaunchedEffect(Unit) { go.animateTo(1f, easeOut(0.6)) }
     PtCanvas(modifier.size(1.dp)) {
@@ -1030,6 +1031,7 @@ private fun Dust(hit: Boolean, modifier: Modifier) {
 /** A clay pot bursting into shards. */
 @Composable
 private fun Shards(modifier: Modifier) {
+    if (LudusMotion.reduced) return   // Reduce Motion: no flying shards (the pot simply goes)
     val go = remember { Animatable(0f) }
     LaunchedEffect(Unit) { go.animateTo(1f, easeOut(0.8)) }
     PtCanvas(modifier.size(1.dp)) {

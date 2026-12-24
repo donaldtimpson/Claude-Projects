@@ -519,12 +519,14 @@ private class TTNEngine : ArcadeModel(GameID.timesTableNinja.rawValue) {
             for (f in floaters) {
                 val a = max(0f, min(1f, f.life))
                 val style = luFont(f.size).copy(color = colorHex(f.hex))
+                // The why-line is wider than any fruit: keep its whole pill on screen.
+                val w = measureTextPt(measurer, f.text, style).width + 24
+                val x = if (w + 16 >= size.width) size.width / 2 else min(max(f.x, w / 2 + 8), size.width - w / 2 - 8)
                 if (f.hex == Lu.coral) {
-                    val w = measureTextPt(measurer, f.text, style).width + 24
-                    drawRoundRect(colorHex(0x0e1430).opacity(0.9f), Offset(f.x - w / 2, f.y - f.size * 0.75f), Size(w, f.size * 1.5f),
+                    drawRoundRect(colorHex(0x0e1430).opacity(0.9f), Offset(x - w / 2, f.y - f.size * 0.75f), Size(w, f.size * 1.5f),
                         CornerRadius(12f), alpha = a)
                 }
-                drawTextPt(measurer, f.text, style, Offset(f.x, f.y), alpha = a)
+                drawTextPt(measurer, f.text, style, Offset(x, f.y), alpha = a)
             }
         }
     }
@@ -770,7 +772,7 @@ private fun TTNBanner(target: Int, division: Boolean, hint: Boolean, maxMul: Int
             contentKey = { "${it.first}${it.second}" },
             transitionSpec = {
                 LudusMotion.enter(fadeIn(swiftSpring(0.35, 0.6)) + scaleIn(swiftSpring(0.35, 0.6), 0.8f)) togetherWith
-                    LudusMotion.exit(fadeOut(swiftSpring(0.35, 0.6)) + scaleOut(swiftSpring(0.35, 0.6), 0.8f))
+                    LudusMotion.exit(fadeOut(swiftSpring(0.35, 0.6)) + scaleOut(swiftSpring(0.35, 0.6), 0.8f)) using androidx.compose.animation.SizeTransform(clip = false)
             },
             contentAlignment = Alignment.TopCenter,
             label = "banner",
@@ -806,7 +808,7 @@ private fun TTNBanner(target: Int, division: Boolean, hint: Boolean, maxMul: Int
             targetState = combo,
             transitionSpec = {
                 fadeIn(swiftSpring(0.3, 0.5)) + scaleIn(swiftSpring(0.3, 0.5), 1.25f) togetherWith
-                    fadeOut(swiftSpring(0.3, 0.5)) + scaleOut(swiftSpring(0.3, 0.5), 1.25f)
+                    fadeOut(swiftSpring(0.3, 0.5)) + scaleOut(swiftSpring(0.3, 0.5), 1.25f) using androidx.compose.animation.SizeTransform(clip = false)
             },
             modifier = Modifier.align(Alignment.BottomCenter).wrapContentSize(unbounded = true).offset(y = 28.dp),
             label = "combo",

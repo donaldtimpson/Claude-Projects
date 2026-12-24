@@ -47,13 +47,13 @@ val digFinds: List<DigFind> = listOf(
     R("🐈", "Egyptian cat mummy", "the cat mummy", -664, -332, "Egypt", false, true),
     R("#caesar", "Coin of Julius Caesar", "Caesar's coin", -49, -44, "Rome", false, false),
     R("👑", "Coin of Queen Cleopatra", "Cleopatra's coin", -51, -30, "Egypt", false, true),
-    R("#augustus", "Augustus coin with his grandsons", "the Augustus coin", -2, 14, "Rome", false, true),
-    R("#knife", "Knife-shaped coin of Wang Mang", "the knife coin", 7, 9, "China", false, true),
-    R("🍞", "Burnt loaf of bread from Pompeii", "the Pompeii loaf", 79, 79, "Italy", false, false),
+    R("#augustus", "Coin of Augustus's heirs", "the Augustus coin", -2, 14, "Rome", false, true),
+    R("#knife", "Wang Mang's knife coin", "the knife coin", 7, 9, "China", false, true),
+    R("🍞", "Burnt bread from Pompeii", "the Pompeii loaf", 79, 79, "Italy", false, false),
     R("✉️", "Roman birthday invitation", "the invitation", 97, 105, "Britain", false, true),
     R("🪔", "Roman oil lamp", "the oil lamp", 100, 300, "Rome", false, false),
     // Early Middle Ages around the world
-    R("🐎", "Glazed clay horse, Tang China", "the Tang horse", 700, 755, "China", false, true),
+    R("🐎", "Tang China clay horse", "the Tang horse", 700, 755, "China", false, true),
     R("#jade", "Maya jade mask", "the jade mask", 680, 800, "Mexico", false, true),
     R("💍", "Viking silver arm ring", "the Viking arm ring", 850, 1_000, "Scandinavia", false, false),
     // Middle Ages
@@ -85,8 +85,8 @@ val digFinds: List<DigFind> = listOf(
 /** Finds of the same time from different places: their dates overlap, so they share a layer. */
 val digTies: List<List<String>> = listOf(
     listOf("Egyptian cat mummy", "Athenian owl coin"),
-    listOf("Augustus coin with his grandsons", "Knife-shaped coin of Wang Mang"),
-    listOf("Glazed clay horse, Tang China", "Maya jade mask"),
+    listOf("Coin of Augustus's heirs", "Wang Mang's knife coin"),
+    listOf("Tang China clay horse", "Maya jade mask"),
     listOf("Spanish piece of eight", "Blue Delft teapot"),
 )
 

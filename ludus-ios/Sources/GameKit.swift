@@ -733,6 +733,10 @@ struct ArcadeShell<Model: ArcadeModel, Content: View, Backdrop: View>: View {
             DispatchQueue.main.async { if model.shellBurst { fireBurst(at: hitPoint(size), big: false) } }
         }
         .onChange(of: model.streakMarks) { _ in streakMoment(size: size) }
+        .onChange(of: model.combo) { c in
+            if let n = notice, n.kind == .cheer { notice = n.counting(c) }
+            noticeQueue = noticeQueue.map { $0.counting(c) }
+        }
         .onChange(of: model.praiseSeq) { _ in
             DispatchQueue.main.async { floatPraise(model.praiseText, at: hitPoint(size).applying(.init(translationX: 0, y: -50))) }
         }
@@ -1285,8 +1289,11 @@ struct LudusStage<Content: View>: View {
             } else {
                 // The stage ignores the real insets (so nothing inside sees them in screen points)
                 // and carries its own, converted to stage points.
+                // A game hides the status bar, and an iPad without a notch then has no top inset at all:
+                // the HUD would sit against the screen's rounded top edge. Keep the status bar's room.
+                let top = arcade ? max(ins.top, 24) : ins.top
                 content()
-                    .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: ins.top / k) }
+                    .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: top / k) }
                     .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: ins.bottom / k) }
                     .frame(width: w / k, height: h / k)
                     .ignoresSafeArea()

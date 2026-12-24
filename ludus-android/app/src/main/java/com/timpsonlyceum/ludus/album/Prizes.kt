@@ -1,5 +1,7 @@
 package com.timpsonlyceum.ludus.album
 
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalConfiguration
@@ -300,7 +302,7 @@ fun PrizeBoard(album: AlbumBook, onClose: () -> Unit) {
         val gw = maxWidth.value
         val gh = maxHeight.value
         val wide = gw > gh && gw >= 900
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {   // the scrolls run on under the gesture bar (iOS)
             AlbumHeader("Prizes", "Praemia", silver = album.denarii, gold = album.aurei, onBack = onClose)
             if (wide) {
                 // A sideways tablet: the prize hall large on the left, the list beside it.
@@ -310,13 +312,13 @@ fun PrizeBoard(album: AlbumBook, onClose: () -> Unit) {
                         AlbumFrame(Modifier.fillMaxWidth().height((minOf(gh - 220, gw * 0.42f * 0.8f) + 12).dp)) { PrizeHall(book) }
                         GrownUpHold { manage = true }
                     }
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 4.dp, bottom = 30.dp)) {
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)).padding(top = 4.dp, bottom = 30.dp)) {
                         PrizeList(book, album, wanting) { wanting = it }
                     }
                 }
             } else {
                 Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 6.dp),
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)).padding(horizontal = 16.dp).padding(top = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Column(Modifier.widthIn(max = 640.dp), verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -638,13 +640,13 @@ fun GrownUpGate(dismiss: () -> Unit, content: @Composable () -> Unit) {
     when {
         open -> content()
         !confirmed -> Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 12.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)).padding(top = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             cancel()
             Symbol("lock.shield.fill", 40f, Fr.frame)
             LuText("GROWN-UP MODE", luCinzel(22f, bold = true).tracking(2f), Fr.ink)
-            LuText("Grown-up mode lets you write prizes, hand them out and give refunds. You'll choose a 4-digit PIN that only grown-ups know.\n\nChildren: please go and fetch a grown-up!",
+            LuText("Grown-up mode lets you write prizes, hand them out and give refunds. You'll choose a PIN of 4 digits that only grown-ups know.\n\nChildren: please go and fetch a grown-up!",
                 luGaramond(18f), Fr.ink.opacity(0.85f), Modifier.padding(horizontal = 28.dp), align = TextAlign.Center)
             Column(Modifier.fillMaxWidth().padding(horizontal = 28.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 LuText("If you forget the PIN", luCinzel(14f, bold = true).tracking(0.8f), Fr.frame)
@@ -751,7 +753,8 @@ private fun GrownUpSection(header: String?, rows: List<@Composable () -> Unit>) 
             rows.forEachIndexed { i, r ->
                 // iOS inset-grouped rows: ~14 pt above and below, never shorter than 53 pt with 17 pt Garamond
                 Box(Modifier.fillMaxWidth().heightIn(min = 53.dp).padding(horizontal = 20.dp, vertical = 14.dp), contentAlignment = Alignment.CenterStart) { r() }
-                if (i < rows.size - 1) Box(Modifier.padding(start = 20.dp).fillMaxWidth().height(0.5.dp).background(Color.Black.opacity(0.15f)))
+                // iOS 27 insets the hairline on both sides (it stops 20 pt short of the card's right edge too)
+                if (i < rows.size - 1) Box(Modifier.padding(horizontal = 20.dp).fillMaxWidth().height(0.5.dp).background(Color.Black.opacity(0.15f)))
             }
         }
     }
@@ -800,7 +803,7 @@ private fun PrizeManager(dismiss: () -> Unit) {
                     }
                     .padding(horizontal = 16.dp, vertical = 10.dp))
         }
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)).padding(bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
             resetNotice?.let { whenAt ->
                 GrownUpSection("PIN reset", listOf(
                     { LuText("The prizes PIN was reset from the settings on ${abbreviatedDateTime(whenAt)}. If that wasn't you, a child may have reset it: check the prizes and claims below.", body, Fr.ink) },

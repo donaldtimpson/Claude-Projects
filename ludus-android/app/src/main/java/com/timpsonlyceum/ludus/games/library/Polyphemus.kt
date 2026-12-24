@@ -990,7 +990,7 @@ private fun Cyclops(
             targetState = exclaim?.let { it + model.roundID },
             transitionSpec = {
                 (fadeIn(swiftSpring(0.35, 0.8)) + scaleIn(swiftSpring(0.35, 0.8), 0.3f)) togetherWith
-                    (fadeOut(swiftSpring(0.35, 0.8)) + scaleOut(swiftSpring(0.35, 0.8), 0.3f))
+                    (fadeOut(swiftSpring(0.35, 0.8)) + scaleOut(swiftSpring(0.35, 0.8), 0.3f)) using androidx.compose.animation.SizeTransform(clip = false)
             },
             modifier = Modifier.align(Alignment.TopCenter).offset(92.dp, 4.dp),
             label = "exclaim",

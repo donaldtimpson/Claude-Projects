@@ -743,7 +743,11 @@ private fun SSPlayArea(model: SynonymSnakeModel) {
                 // The snake (glides between grid steps)
                 val t = rememberGameTime(model.phase)
                 Canvas(Modifier.size(gw.dp, h.dp).graphicsLayer()) {
-                    scale(density, density, Offset.Zero) { drawSnake(model, t.value, cell, ::center) }
+                    // Clipped to the board: a snake crossing a wrapping edge never draws over the hedge.
+                    val board = androidx.compose.ui.graphics.Path().apply {
+                        addRoundRect(androidx.compose.ui.geometry.RoundRect(ox * density, 0f, (ox + w) * density, h * density, CornerRadius(16 * density)))
+                    }
+                    clipPath(board) { scale(density, density, Offset.Zero) { drawSnake(model, t.value, cell, ::center) } }
                 }
                 // "Listen!" over Vipera's head while the new sign is read
                 val head = model.snake.firstOrNull()

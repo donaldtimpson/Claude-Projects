@@ -1570,13 +1570,15 @@ private struct MDBakery: View {
 private struct MDListBar: View {
     @ObservedObject var model: MarketDayModel
     var body: some View {
+        // A four-thing list draws its pictures a size down, so the purse always has room for "$24.04".
+        let pic: CGFloat = model.list.count >= 4 ? 16 : 20
         HStack(spacing: 6) {
             Text("📜").font(.system(size: 22)).fixedSize()
             HStack(spacing: 5) {
                 ForEach(Array(model.list.enumerated()), id: \.offset) { k, item in
                     let s = k < model.got.count ? model.got[k] : .pending
                     HStack(spacing: 1) {
-                        Text(item.pic).font(.system(size: 20)).fixedSize()   // never squeezed away when the list is long
+                        Text(item.pic).font(.system(size: pic)).fixedSize()   // never squeezed away when the list is long
                         if !item.label.isEmpty {
                             Text(item.label).font(luFont(13, .black)).foregroundStyle(Color(hex: 0x4e2e15))
                                 .lineLimit(1).fixedSize()

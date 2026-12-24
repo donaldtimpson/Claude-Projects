@@ -946,7 +946,8 @@ private struct Dust: View {
     @State private var go = false
     var body: some View {
         ZStack {
-            ForEach(0..<8) { i in
+            // Reduce Motion: nothing flies (the pot simply goes).
+            ForEach(0..<(LudusMotion.reduced ? 0 : 8), id: \.self) { i in
                 let a = Double(i) / 8 * 2 * .pi
                 Circle().fill(hit ? Color(hex: Lu.gold) : Color(hex: 0xcdb48a))
                     .frame(width: hit ? 8 : 14, height: hit ? 8 : 14)
@@ -963,7 +964,8 @@ private struct Shards: View {
     @State private var go = false
     var body: some View {
         ZStack {
-            ForEach(0..<9) { i in
+            // Reduce Motion: no flying shards (the pot simply goes).
+            ForEach(0..<(LudusMotion.reduced ? 0 : 9), id: \.self) { i in
                 let a = Double(i) / 9 * 2 * .pi - .pi / 2
                 ShardShape().fill(Color(hex: i % 2 == 0 ? 0xc0643a : 0xa44f2c))
                     .frame(width: 16, height: 13)

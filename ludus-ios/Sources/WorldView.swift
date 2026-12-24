@@ -373,7 +373,7 @@ private struct GameTablet: View {
                     Text("TRY THIS NEXT").font(luCinzel(wide ? 11 : 10, bold: true)).tracking(1)
                 }
                 .foregroundStyle(Color(hex: 0xfff3d6))
-                .padding(.horizontal, 10).padding(.vertical, 4)
+                .padding(.horizontal, 10).padding(.vertical, 2)   // slim: clear of the tablet's title under it
                 .background(Capsule().fill(Prov.red).overlay(Capsule().strokeBorder(Page.gilt, lineWidth: 1)))
                 .shadow(color: .black.opacity(0.2), radius: 2, y: 1)
                 .offset(x: -14, y: -10)
