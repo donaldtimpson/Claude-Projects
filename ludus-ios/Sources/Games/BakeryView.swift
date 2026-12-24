@@ -228,7 +228,12 @@ private let bkScaleWords: [String: (String, String, String)] = [      // "num/de
 private func bkTask(_ m: ArcadeModel, recipe: BKRecipe, used: Set<Int>) -> BKTask {
     func pick(_ pool: [Int]) -> Int { pool.filter { !used.contains($0) }.dicePick() ?? pool.dicePick()! }
     // A liquid step now and then (never in Gradus I): poured in the jug, read on its marks.
-    if !recipe.wet.isEmpty, LudusDice.unit() < m.ramp(0, 0.28, from: 3, to: 4.5) {
+    // DEBUG LUDUS_BK_JUG=1: every step of a recipe with a liquid is a jug step (captures).
+    var forceJug = false
+    #if DEBUG
+    forceJug = ProcessInfo.processInfo.environment["LUDUS_BK_JUG"] != nil
+    #endif
+    if !recipe.wet.isEmpty, LudusDice.unit() < m.ramp(0, 0.28, from: 3, to: 4.5) || forceJug {
         return bkJug(m, ing: pick(recipe.wet))
     }
     let kind = m.tier([1, 1.8, 2.8, 3.8, 4.6, 5.6, 6.6, 7.6])
