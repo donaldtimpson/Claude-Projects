@@ -207,7 +207,7 @@ fun ProblemSetScreen(
                     val parts = d.content.parts
                     if (d.content.isPaired && parts != null) {
                         if (d.solutionsAvailable && parts.any { it.solution != null }) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(
                                     if (revealAll) "▾ Hide all solutions" else "▸ Reveal all solutions",
                                     style = ui(15, FontWeight.SemiBold).copy(color = Theme.link),
