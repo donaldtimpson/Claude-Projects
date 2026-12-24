@@ -18,10 +18,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Cancel
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import com.timpsonlyceum.lyceum.ui.components.Text
@@ -252,7 +248,7 @@ fun ChromeScreen(
                 Box(Modifier.widthIn(min = 38.dp)) {
                     when {
                         leading != null -> ChromeDisc(leading.icon, leading.label, leading.onClick)
-                        onBack != null -> ChromeDisc(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack)
+                        onBack != null -> ChromeDisc(SfGlyphs.chevronLeft, "Back", onBack)
                     }
                 }
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
@@ -291,7 +287,8 @@ fun ChromeDisc(icon: ImageVector, label: String, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         // Material icons (24 dp) sit at 20 dp; drawn SF stand-ins (ChromeGlyphs) carry their own size.
-        val size = if (icon.defaultWidth == 24.dp) 20.dp else icon.defaultWidth
+        val size = if (icon.defaultWidth == 24.dp) androidx.compose.ui.unit.DpSize(20.dp, 20.dp)
+        else androidx.compose.ui.unit.DpSize(icon.defaultWidth, icon.defaultHeight)
         Icon(icon, contentDescription = null, tint = Leather.onLeather, modifier = Modifier.size(size))
     }
 }
@@ -415,7 +412,7 @@ fun LeatherSearchField(
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Filled.Search, contentDescription = null, tint = Leather.onLeatherSoft, modifier = Modifier.size(18.dp))
+            SfIcon(SfGlyphs.magnifyingglass, 15f, Leather.onLeatherSoft)
             Spacer(Modifier.width(8.dp))
             Box(Modifier.weight(1f)) {
                 if (text.isEmpty()) Text(prompt, style = ui(16).copy(color = Leather.onLeatherSoft), maxLines = 1)
@@ -436,8 +433,8 @@ fun LeatherSearchField(
             }
             if (text.isNotEmpty()) {
                 Icon(
-                    Icons.Filled.Cancel, contentDescription = "Clear search", tint = Leather.onLeatherSoft,
-                    modifier = Modifier.size(18.dp).clickable { onTextChange("") },
+                    SfGlyphs.xmarkCircleFill, contentDescription = "Clear search", tint = Leather.onLeatherSoft,
+                    modifier = Modifier.clickable { onTextChange("") }.size(SfGlyphs.sized(SfGlyphs.xmarkCircleFill, 17f)),
                 )
             }
         }
@@ -763,7 +760,13 @@ fun Medallion(icon: ImageVector? = null, size: Dp = 44.dp, modifier: Modifier = 
             icon != null -> Icon(
                 icon, contentDescription = null,
                 modifier = Modifier
-                    .size(size * 0.46f)
+                    // 24 viewport units fill the glyph box; a DrillGlyphs drawing with a wider viewport
+                    // overhangs it, as the same SF Symbol does on iOS.
+                    // An SfGlyphs drawing carries SF's own box: iOS sets it at 0.4 x the medallion.
+                    .then(
+                        if (icon.name.startsWith("sf_")) Modifier.size(SfGlyphs.sized(icon, size.value * 0.4f))
+                        else Modifier.size(size * 0.46f * (icon.viewportWidth / 24f), size * 0.46f * (icon.viewportHeight / 24f))
+                    )
                     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                     .drawWithContent {
                         drawContent()

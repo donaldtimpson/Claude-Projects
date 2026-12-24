@@ -5,9 +5,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.NorthEast
 import androidx.compose.material3.Icon
 import com.timpsonlyceum.lyceum.ui.components.Text
 import androidx.compose.runtime.Composable
@@ -95,12 +92,12 @@ fun CourseLinkRow(
             if (subtitle != null) Text(subtitle, style = ui(13).copy(color = Theme.inkSoft))
         }
         Icon(
-            if (external) Icons.Filled.NorthEast else Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            if (external) com.timpsonlyceum.lyceum.ui.components.SfGlyphs.arrowUpRight else com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight,
             contentDescription = if (external) "Opens in browser" else null,
             tint = Theme.inkSoft.copy(alpha = 0.6f),
             // iOS: 12 pt for its Spacer's spacing plus the glyph (a 20 dp chevron box
             // covers both; the ↗ is ~10.5 pt, so it gets the rest as leading room).
-            modifier = if (external) Modifier.padding(start = 6.5.dp).size(16.dp) else Modifier.size(20.dp),
+            modifier = Modifier.size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(if (external) com.timpsonlyceum.lyceum.ui.components.SfGlyphs.arrowUpRight else com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 13f)),
         )
     }
 }

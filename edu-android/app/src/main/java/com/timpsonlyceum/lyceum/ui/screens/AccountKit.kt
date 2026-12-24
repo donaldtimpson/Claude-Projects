@@ -8,9 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.NorthEast
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
@@ -87,10 +84,11 @@ internal fun AccountLinkRow(
             if (subtitle != null) Text(subtitle, style = ui(13).copy(color = Theme.inkSoft))
         }
         Icon(
-            if (external) Icons.Filled.NorthEast else Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            if (external) com.timpsonlyceum.lyceum.ui.components.SfGlyphs.arrowUpRight else com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight,
             contentDescription = null,
             tint = Theme.inkSoft.copy(alpha = 0.6f),
-            modifier = Modifier.size(if (external) 15.dp else 20.dp),
+            // iOS: arrow.up.right / chevron.right at 13 pt semibold.
+            modifier = Modifier.size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(if (external) com.timpsonlyceum.lyceum.ui.components.SfGlyphs.arrowUpRight else com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 13f)),
         )
     }
 }
@@ -99,8 +97,8 @@ internal fun AccountLinkRow(
 @Composable
 internal fun AcctChevron(size: Dp = 18.dp) {
     Icon(
-        Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
-        tint = Theme.inkSoft.copy(alpha = 0.6f), modifier = Modifier.size(size),
+        com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, contentDescription = null,
+        tint = Theme.inkSoft.copy(alpha = 0.6f), modifier = Modifier.size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 13f)),
     )
 }
 
@@ -143,46 +141,18 @@ internal fun ScoreBar(pct: Double?, modifier: Modifier = Modifier) {
 
 /**
  * A laurel branch in gold leaf — the SF Symbols `laurel.leading` / `laurel.trailing`
- * that frame a score. Drawn: a curved stem with paired leaves.
+ * that frame a score, drawn to match (SfGlyphs).
  */
 @Composable
 internal fun Laurel(trailing: Boolean, modifier: Modifier = Modifier, height: Dp = 64.dp) {
-    Canvas(modifier.size(width = height * 0.5f, height = height)) {
-        val w = size.width
-        val h = size.height
-        withTransform({ if (trailing) scale(-1f, 1f, pivot = Offset(w / 2, h / 2)) }) {
-            // The stem: an arc bowing out to the left, from bottom-centre to top-right.
-            val stem = androidx.compose.ui.graphics.Path().apply {
-                moveTo(w * 0.72f, h * 0.98f)
-                quadraticTo(w * -0.05f, h * 0.55f, w * 0.62f, h * 0.04f)
-            }
-            drawPath(stem, Gilt.diagonal, style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.07f))
-            // Leaves along the stem, alternating sides, shrinking toward the tip.
-            val n = 6
-            for (i in 0 until n) {
-                val t = 0.12f + i * 0.145f
-                // Point on the quadratic.
-                val p0 = Offset(w * 0.72f, h * 0.98f)
-                val c = Offset(w * -0.05f, h * 0.55f)
-                val p1 = Offset(w * 0.62f, h * 0.04f)
-                val u = 1 - t
-                val pt = Offset(u * u * p0.x + 2 * u * t * c.x + t * t * p1.x, u * u * p0.y + 2 * u * t * c.y + t * t * p1.y)
-                val tangent = Offset(2 * u * (c.x - p0.x) + 2 * t * (p1.x - c.x), 2 * u * (c.y - p0.y) + 2 * t * (p1.y - c.y))
-                val angle = Math.toDegrees(kotlin.math.atan2(tangent.y.toDouble(), tangent.x.toDouble())).toFloat()
-                val leafL = h * (0.2f - i * 0.016f)
-                val leafW = leafL * 0.4f
-                for (side in listOf(-1f, 1f)) {
-                    rotate(angle + 90f + side * 38f, pivot = pt) {
-                        drawOval(
-                            Gilt.diagonal,
-                            topLeft = Offset(pt.x - leafW / 2, pt.y - leafL),
-                            size = Size(leafW, leafL),
-                        )
-                    }
-                }
-            }
-        }
-    }
+    val glyph = if (trailing) com.timpsonlyceum.lyceum.ui.components.SfGlyphs.laurelTrailing
+    else com.timpsonlyceum.lyceum.ui.components.SfGlyphs.laurelLeading
+    // [height] is the symbol's frame (1.24 × its point size); the width follows SF's proportions.
+    com.timpsonlyceum.lyceum.ui.components.GiltGlyph(
+        glyph,
+        androidx.compose.ui.unit.DpSize(height * (glyph.viewportWidth / glyph.viewportHeight), height),
+        modifier,
+    )
 }
 
 /**

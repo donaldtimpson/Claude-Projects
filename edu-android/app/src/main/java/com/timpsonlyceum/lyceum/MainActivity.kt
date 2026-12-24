@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import com.timpsonlyceum.lyceum.ui.components.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.timpsonlyceum.lyceum.net.TokenStore
@@ -55,7 +58,10 @@ class MainActivity : ComponentActivity() {
         )
         intent?.data?.let { com.timpsonlyceum.lyceum.ui.DeepLinks.open(it) }
         setContent {
-            LyceumTheme { com.timpsonlyceum.lyceum.ui.LyceumApp() }
+            LyceumTheme {
+                ReleaseFocusWithKeyboard()
+                com.timpsonlyceum.lyceum.ui.LyceumApp()
+            }
         }
     }
 
@@ -74,3 +80,19 @@ class MainActivity : ComponentActivity() {
 
 /** A tablet-class screen (smallest width 600dp or more), where iPadOS-style free rotation applies. */
 fun android.content.Context.isTablet(): Boolean = resources.configuration.smallestScreenWidthDp >= 600
+
+/**
+ * When the keyboard goes away (Back, or the IME's own hide key), the text field lets
+ * go of focus too, as on iOS, so no caret is left blinking in a field nobody is typing in.
+ */
+@Composable
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+private fun ReleaseFocusWithKeyboard() {
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    val imeVisible = androidx.compose.foundation.layout.WindowInsets.isImeVisible
+    var wasVisible by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(imeVisible) {
+        if (wasVisible && !imeVisible) focus.clearFocus()
+        wasVisible = imeVisible
+    }
+}

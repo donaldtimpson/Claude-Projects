@@ -1,14 +1,12 @@
 package com.timpsonlyceum.lyceum.ui
 
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material3.*
 import com.timpsonlyceum.lyceum.ui.components.Text
 import androidx.compose.runtime.Composable
@@ -119,11 +117,12 @@ fun decodeArg(raw: String?): String = raw.orEmpty()
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
 
 private val Tabs = listOf(
-    // "Courses" and "Progress" match the web nav's names.
-    Tab(Routes.COURSES, "Courses", Icons.AutoMirrored.Filled.MenuBook),
-    Tab(Routes.REVIEW, "Review", Icons.Filled.Layers),
-    Tab(Routes.DRILLS, "Drills", Icons.Filled.FitnessCenter),
-    Tab(Routes.PROGRESS, "Progress", Icons.Filled.ShowChart),
+    // "Courses" and "Progress" match the web nav's names. iOS tab bars draw each symbol's
+    // .fill variant at ~24 pt, selected or not; these are drawn to match.
+    Tab(Routes.COURSES, "Courses", com.timpsonlyceum.lyceum.ui.components.SfGlyphs.booksVertical),
+    Tab(Routes.REVIEW, "Review", com.timpsonlyceum.lyceum.ui.components.SfGlyphs.stack3dUpFill),
+    Tab(Routes.DRILLS, "Drills", com.timpsonlyceum.lyceum.ui.components.SfGlyphs.strengthTraining),
+    Tab(Routes.PROGRESS, "Progress", com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chartUptrendAxes),
 )
 
 @Composable
@@ -200,13 +199,20 @@ private fun LyceumBottomBar(nav: NavHostController) {
                         nav.selectTab(tab.route)
                     }
                 },
-                icon = { Icon(tab.icon, contentDescription = null) },
-                label = { Text(tab.label, style = ui(12, if (selected) FontWeight.SemiBold else FontWeight.Medium)) },
+                // Each glyph keeps its own iOS box, centred on one line, so the labels under
+                // the taller and shorter glyphs still line up.
+                icon = {
+                    androidx.compose.foundation.layout.Box(Modifier.height(24.dp), contentAlignment = Alignment.Center) {
+                        Icon(tab.icon, contentDescription = null, modifier = Modifier.wrapContentSize(unbounded = true))
+                    }
+                },
+                // iOS's tab bar: the selected tab in the link ink, the others in plain ink, one weight.
+                label = { Text(tab.label, style = ui(12, FontWeight.Medium).copy(color = if (selected) Theme.link else Theme.ink)) },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = Theme.link,
                     selectedTextColor = Theme.link,
-                    unselectedIconColor = Theme.inkSoft,
-                    unselectedTextColor = Theme.inkSoft,
+                    unselectedIconColor = Theme.ink,
+                    unselectedTextColor = Theme.ink,
                     indicatorColor = Theme.tint,
                 ),
             )

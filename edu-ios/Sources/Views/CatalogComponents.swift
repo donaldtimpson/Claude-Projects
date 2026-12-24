@@ -213,7 +213,16 @@ struct LiveBadge: View {
         }
         .padding(.horizontal, 8).padding(.vertical, 3)
         .background(Capsule().fill(Theme.dangerFill))
-        .onAppear { pulse = true }
+        .onAppear { pulse = !LiveBadge.still }
         .accessibilityLabel("Live")
+    }
+
+    /// DEBUG only: LYCEUM_STILL=1 holds the dot solid, so captures catch it alike (Android `--ez still true`).
+    static var still: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.environment["LYCEUM_STILL"] == "1"
+        #else
+        false
+        #endif
     }
 }

@@ -21,6 +21,14 @@ object DebugOverrides {
     var commentsEnabled: Boolean = false
         private set
 
+    /** `--es videoAt <seconds>`: the lecture player plays from there and pauses a second later (iOS LYCEUM_VIDEO_AT). */
+    var videoAt: Double? = null
+        private set
+
+    /** `--ez still true`: the LIVE badge's dot holds solid instead of pulsing (iOS LYCEUM_STILL=1). */
+    var still: Boolean = false
+        private set
+
     fun apply(context: Context, intent: Intent?) {
         if (!BuildConfig.DEBUG) return
         val prefs = context.getSharedPreferences("debug_overrides", Context.MODE_PRIVATE)
@@ -29,10 +37,14 @@ object DebugOverrides {
             if (it.hasExtra("apiBase")) e.putString("apiBase", it.getStringExtra("apiBase").orEmpty())
             if (it.hasExtra("comments")) e.putBoolean("comments", it.getBooleanExtra("comments", false))
             if (it.hasExtra("seed")) e.putString("seed", it.getStringExtra("seed").orEmpty())
+            if (it.hasExtra("still")) e.putBoolean("still", it.getBooleanExtra("still", false))
+            if (it.hasExtra("videoAt")) e.putString("videoAt", it.getStringExtra("videoAt").orEmpty())
             e.apply()
         }
         AppConfig.override = prefs.getString("apiBase", null)?.takeIf { it.isNotBlank() }
         commentsEnabled = prefs.getBoolean("comments", false)
+        still = prefs.getBoolean("still", false)
+        videoAt = prefs.getString("videoAt", null)?.toDoubleOrNull()
         com.timpsonlyceum.lyceum.drills.DrillRandom.seed = prefs.getString("seed", null)?.toLongOrNull()
     }
 }

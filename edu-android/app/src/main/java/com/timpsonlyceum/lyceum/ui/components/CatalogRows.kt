@@ -10,9 +10,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Icon
 import com.timpsonlyceum.lyceum.ui.components.Text
 import androidx.compose.runtime.Composable
@@ -111,7 +108,7 @@ fun LiveBadge(modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        Box(Modifier.size(6.dp).alpha(pulse).clip(CircleShape).background(Theme.danger))
+        Box(Modifier.size(6.dp).alpha(if (com.timpsonlyceum.lyceum.net.DebugOverrides.still) 1f else pulse).clip(CircleShape).background(Theme.danger))
         Text("LIVE", style = ui(11, FontWeight.Bold).copy(color = Theme.danger, letterSpacing = 1.sp))
     }
 }
@@ -119,10 +116,10 @@ fun LiveBadge(modifier: Modifier = Modifier) {
 @Composable
 private fun RowChevron() {
     Icon(
-        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+        SfGlyphs.chevronRight,
         contentDescription = null,
         tint = Theme.inkSoft.copy(alpha = 0.6f),
-        modifier = Modifier.size(20.dp),
+        modifier = Modifier.size(SfGlyphs.sized(SfGlyphs.chevronRight, 13f)),
     )
 }
 
@@ -212,7 +209,7 @@ fun LectureRow(
                         .semantics { contentDescription = "Watched" },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = Theme.successLine, modifier = Modifier.size(19.dp))
+                    Icon(SfGlyphs.checkCircleFill, contentDescription = null, tint = Theme.successLine, modifier = Modifier.size(SfGlyphs.sized(SfGlyphs.checkCircleFill, 17f)))
                 }
             }
         }

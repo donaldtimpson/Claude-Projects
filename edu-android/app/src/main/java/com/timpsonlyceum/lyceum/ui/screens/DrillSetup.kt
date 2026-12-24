@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import com.timpsonlyceum.lyceum.ui.components.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -513,7 +512,7 @@ fun <T> SegmentedRow(
                 ) {
                     Text(
                         label,
-                        style = ui(14, if (on) FontWeight.SemiBold else FontWeight.Medium)
+                        style = ui(14, FontWeight.Medium)
                             .copy(color = if (on) onThumb else Theme.inkSoft, textAlign = TextAlign.Center).unscaled(),
                         maxLines = 1,
                     )

@@ -8,8 +8,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import com.timpsonlyceum.lyceum.ui.components.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -143,8 +141,8 @@ private fun HubHeader(hub: ClassHub, onCourse: () -> Unit) {
             ) {
                 Text(hub.courseTitle, style = ui(14, FontWeight.Medium).copy(color = Leather.giltText))
                 Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
-                    tint = Leather.giltText, modifier = Modifier.size(16.dp),
+                    com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, contentDescription = null,
+                    tint = Leather.giltText, modifier = Modifier.size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 11f)),
                 )
             }
         }

@@ -356,3 +356,21 @@ val sheetScrim: androidx.compose.ui.graphics.Color
 @Composable
 fun TextStyle.unscaled(): TextStyle =
     copy(fontSize = (fontSize.value / androidx.compose.ui.platform.LocalDensity.current.fontScale).sp)
+
+/**
+ * A `.caption`-relative label (iOS `relativeTo: .caption`), which Dynamic Type grows a
+ * little faster than body text: at Extra Large a 12 pt caption is set at 14 pt (×1.17)
+ * while Android's matching font scale is ×1.15. Scales by iOS's caption steps instead.
+ */
+@Composable
+fun TextStyle.captionScaled(caption2: Boolean = false): TextStyle {
+    val s = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    if (s <= 1.001f) return this
+    // (Android font scale, iOS caption1 / caption2 growth) at Large, Extra Large, XXL, XXXL.
+    val steps = if (caption2) listOf(1f to 1f, 1.15f to 13f / 11f, 1.3f to 15f / 11f, 1.5f to 17f / 11f)
+    else listOf(1f to 1f, 1.15f to 14f / 12f, 1.3f to 16f / 12f, 1.5f to 18f / 12f)
+    val (a, b) = steps.zipWithNext().firstOrNull { s <= it.second.first } ?: steps.zipWithNext().last()
+    val t = ((s - a.first) / (b.first - a.first)).coerceIn(0f, 1f)
+    val ios = a.second + (b.second - a.second) * t
+    return copy(fontSize = (fontSize.value * ios / s).sp)
+}

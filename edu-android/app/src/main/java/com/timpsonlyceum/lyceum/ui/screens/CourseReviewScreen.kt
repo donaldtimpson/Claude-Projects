@@ -6,9 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AllInclusive
-import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material3.Icon
 import com.timpsonlyceum.lyceum.ui.components.Text
 import androidx.compose.runtime.*
@@ -143,7 +140,7 @@ fun CourseReviewScreen(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Icon(Icons.Outlined.Layers, contentDescription = null, tint = Theme.inkSoft, modifier = Modifier.size(40.dp))
+                Icon(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.stack3dUp, contentDescription = null, tint = Theme.inkSoft, modifier = Modifier.size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.stack3dUp, 40f)))
                 Spacer(Modifier.height(12.dp))
                 Text("Nothing to review yet", style = serif(20, FontWeight.SemiBold).copy(color = Theme.ink, textAlign = TextAlign.Center))
                 Spacer(Modifier.height(6.dp))
@@ -169,7 +166,7 @@ fun CourseReviewScreen(
                             style = serif(17).copy(color = Theme.inkSoft),
                         )
                         PrimaryButton("Start review") { start(false) }
-                        SecondaryButton("Endless mode", icon = Icons.Filled.AllInclusive) { start(true) }
+                        SecondaryButton("Endless mode", icon = com.timpsonlyceum.lyceum.ui.components.SfGlyphs.infinity) { start(true) }
                     }
 
                     CourseReviewPhase.Playing -> queue.firstOrNull()?.let { i ->
@@ -211,12 +208,12 @@ fun CourseReviewScreen(
                         )
                         if (!signedIn) {
                             SignInLink(
-                                message = "Sign in and clearing a course review counts toward your achievements.",
+                                message = "Sign in so that clearing a course review counts toward your achievements.",
                                 onSignIn = onSignIn,
                             )
                         }
                         PrimaryButton("Review again") { start(false) }
-                        SecondaryButton("Endless mode", icon = Icons.Filled.AllInclusive) {
+                        SecondaryButton("Endless mode", icon = com.timpsonlyceum.lyceum.ui.components.SfGlyphs.infinity) {
                             endless = true
                             DrillRandom.beginSession()
                             queue = pool.indices.drillShuffled()

@@ -202,6 +202,7 @@ function onYouTubeIframeAPIReady(){
     width:'100%',height:'100%',videoId:'$videoId',
     playerVars:{playsinline:1,rel:0,modestbranding:1,start:$start,origin:'$EMBED_ORIGIN'},
     events:{
+      onReady:function(e){var at=${com.timpsonlyceum.lyceum.net.DebugOverrides.videoAt ?: -1.0};if(at>=0){e.target.seekTo(at,true);e.target.playVideo();var iv=setInterval(function(){if(e.target.getCurrentTime()>=at+1){e.target.pauseVideo();clearInterval(iv)}},50)}},
       onError:function(e){try{AndroidYT.onError(e.data)}catch(err){}}
     }
   });

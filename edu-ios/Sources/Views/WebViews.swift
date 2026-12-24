@@ -38,6 +38,12 @@ struct YouTubePlayer: UIViewRepresentable {
         // youtube.com itself (self-referential origins are rejected → error 152).
         // Use the site that already embeds these videos successfully on the web.
         let origin = AppConfig.siteOrigin
+        // DEBUG only: LYCEUM_VIDEO_AT=<seconds> plays from there and pauses one second
+        // later, so a capture can show the same moment as the Android build (videoAt).
+        var freezeAt = -1.0
+        #if DEBUG
+        if let v = ProcessInfo.processInfo.environment["LYCEUM_VIDEO_AT"].flatMap(Double.init) { freezeAt = v }
+        #endif
         let html = """
         <!doctype html><html><head>
         <meta name='viewport' content='width=device-width, initial-scale=1'>
@@ -52,7 +58,7 @@ struct YouTubePlayer: UIViewRepresentable {
             width:'100%',height:'100%',videoId:'\(videoId)',
             playerVars:{playsinline:1,rel:0,modestbranding:1,start:\(start ?? 0),origin:'\(origin)'},
             events:{
-              onReady:function(){post({t:'ready'})},
+              onReady:function(e){post({t:'ready'});var at=\(freezeAt);if(at>=0){e.target.seekTo(at,true);e.target.playVideo();var iv=setInterval(function(){if(e.target.getCurrentTime()>=at+1){e.target.pauseVideo();clearInterval(iv)}},50)}},
               onError:function(e){post({t:'error',code:e.data})}
             }
           });

@@ -12,8 +12,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import com.timpsonlyceum.lyceum.ui.components.Text
 import androidx.compose.runtime.*
@@ -75,8 +73,8 @@ fun CelebrationToast() {
                         modifier = Modifier.weight(1f),
                     )
                     Icon(
-                        Icons.Filled.Close, contentDescription = "Dismiss", tint = Theme.inkSoft,
-                        modifier = Modifier.size(18.dp).clickable { Celebrations.dismiss() },
+                        com.timpsonlyceum.lyceum.ui.components.SfGlyphs.xmark, contentDescription = "Dismiss", tint = Theme.inkSoft,
+                        modifier = Modifier.clickable { Celebrations.dismiss() }.size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.xmark, 12f)),
                     )
                 }
                 (if (current.isNotEmpty()) current else shown).forEach { badge ->

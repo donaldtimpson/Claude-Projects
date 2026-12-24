@@ -37,6 +37,7 @@ struct DiscussionSection: View {
             } else {
                 SignInPrompt(message: "Sign in to join the discussion.",
                              reason: "Join the discussion on this lecture.", actionTitle: "Sign in")
+                    .frame(maxWidth: .infinity)   // centred, like "No comments yet" below
             }
 
             if comments.isEmpty {

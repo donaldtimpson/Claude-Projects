@@ -21,13 +21,12 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import com.timpsonlyceum.lyceum.ui.components.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -154,7 +153,7 @@ fun GlassClose(label: String = "Close", onClick: () -> Unit) {
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(Icons.Filled.Close, contentDescription = null, tint = Theme.gold300, modifier = Modifier.size(20.dp))
+        com.timpsonlyceum.lyceum.ui.components.SfIcon(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.xmark, 17f, Theme.gold300)
     }
 }
 
@@ -234,7 +233,15 @@ fun LocateScreen(
                 Text("Find $prompt", style = ui(22, FontWeight.Bold).copy(color = Theme.ink))
                 LocateFlag(kind, targetId)
             }
-            Box(Modifier.fillMaxWidth().weight(1f)) {
+            // The map is at most 2.6 times as wide as it is tall (iOS LocateScreen), so a phone's
+            // landscape frame, and with it the zoomed window, is the same shape on both.
+            Box(
+                Modifier.fillMaxWidth().weight(1f).layout { m, c ->
+                    val w = minOf(c.maxWidth, (c.maxHeight * 2.6f).toInt())
+                    val p = m.measure(androidx.compose.ui.unit.Constraints.fixed(w, c.maxHeight))
+                    layout(c.maxWidth, c.maxHeight) { p.place((c.maxWidth - w) / 2, 0) }
+                },
+            ) {
                 MapTapCard(kind, targetId, revealed, tappedId, fillFrame = true, onTap = onTap)
                 // Tap anywhere after answering to skip ahead early.
                 if (revealed && onAdvanceTap != null) {

@@ -1,7 +1,6 @@
 package com.timpsonlyceum.lyceum.ui.components
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -55,29 +54,16 @@ internal object ChromeGlyphs {
     }
 
     /** flag.checkered — the course review's End button: a waving chequered flag on a pole. */
-    val flagCheckered by lazy {
-        ImageVector.Builder("chromeFlagCheckered", 26.dp, 26.dp, 26f, 26f).apply {
-            addPath(
-                pathData = PathParser().parsePathString("M5.2,4.2 V22").toNodes(),
-                stroke = SolidColor(Color.Black), strokeLineWidth = 2.2f, strokeLineCap = StrokeCap.Round,
-            )
-            // The cloth with its dark squares cut out (even-odd), so it tints as one colour.
-            addPath(
-                pathData = PathParser().parsePathString(
-                    "M5.2,4.2 C8.5,2.6 11.5,5.8 15,4.6 C17.5,3.8 19.6,3.6 21.8,4.4 V14.6 " +
-                        "C19.6,13.8 17.5,14 15,14.8 C11.5,16 8.5,12.8 5.2,14.4 Z " +
-                        "M9.85,5.50 L10.74,5.75 L11.63,5.97 L12.51,6.13 L13.40,6.17 L13.40,8.71 L12.51,8.66 L11.63,8.50 L10.74,8.28 L9.85,8.03 Z " +
-                        "M16.95,5.39 L17.84,5.25 L18.73,5.19 L19.61,5.22 L20.50,5.34 L20.50,7.87 L19.61,7.75 L18.73,7.73 L17.84,7.79 L16.95,7.92 Z " +
-                        "M6.30,7.66 L7.19,7.58 L8.08,7.64 L8.96,7.80 L9.85,8.03 L9.85,10.57 L8.96,10.34 L8.08,10.17 L7.19,10.11 L6.30,10.20 Z " +
-                        "M13.40,8.71 L14.29,8.62 L15.18,8.38 L16.06,8.12 L16.95,7.92 L16.95,10.46 L16.06,10.66 L15.18,10.91 L14.29,11.15 L13.40,11.24 Z " +
-                        "M9.85,10.57 L10.74,10.82 L11.63,11.04 L12.51,11.19 L13.40,11.24 L13.40,13.77 L12.51,13.73 L11.63,13.57 L10.74,13.35 L9.85,13.10 Z " +
-                        "M16.95,10.46 L17.84,10.32 L18.73,10.26 L19.61,10.29 L20.50,10.41 L20.50,12.94 L19.61,12.82 L18.73,12.79 L17.84,12.85 L16.95,12.99 Z",
-                ).toNodes(),
-                pathFillType = PathFillType.EvenOdd,
-                fill = SolidColor(Color.Black),
-            )
-        }.build()
-    }
+    val flagCheckered: ImageVector get() = SfGlyphs.flagCheckered
+
+    /** flag — the discussion menu's Report comment, outline, in the box iOS gives a 17 pt menu symbol. */
+    val flag: ImageVector get() = SfGlyphs.flag
+
+    /** hand.raised — the discussion menu's Block, outline, in the box iOS gives a 17 pt menu symbol. */
+    val handRaised: ImageVector get() = SfGlyphs.handRaised
+
+    /** ellipsis — a comment's More actions (iOS: 13 pt regular; its box is SfGlyphs.sized(ellipsis, 13f)). */
+    val ellipsis: ImageVector get() = SfGlyphs.ellipsis
 
     /** gearshape — the Progress tab's Settings button (Material's Settings is a filled six-tooth gear). */
     val gear by lazy {

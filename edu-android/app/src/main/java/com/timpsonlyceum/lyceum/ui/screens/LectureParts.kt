@@ -7,8 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import com.timpsonlyceum.lyceum.ui.components.Text
 import androidx.compose.runtime.*
@@ -73,7 +71,7 @@ internal fun LectureSegmented(options: List<String>, selected: Int, onSelect: (I
             ) {
                 Text(
                     label,
-                    style = ui(14, if (on) FontWeight.SemiBold else FontWeight.Medium).copy(color = if (on) onThumb else Theme.inkSoft).unscaled(),
+                    style = ui(14, FontWeight.Medium).copy(color = if (on) onThumb else Theme.inkSoft).unscaled(),
                     maxLines = 1,
                 )
             }
@@ -105,7 +103,7 @@ internal fun LectureProblemSetRow(ps: ProblemSetItem) {
 
 @Composable
 internal fun LectureChevron(tint: Color = Theme.inkSoft.copy(alpha = 0.6f)) {
-    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+    com.timpsonlyceum.lyceum.ui.components.SfIcon(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 13f, tint)
 }
 
 /**
@@ -114,33 +112,12 @@ internal fun LectureChevron(tint: Color = Theme.inkSoft.copy(alpha = 0.6f)) {
  * left; the trailing branch is its mirror.
  */
 @Composable
-internal fun Laurel(leading: Boolean, height: Dp = 54.dp) {
-    Canvas(Modifier.size(width = height * 0.5f, height = height)) {
-        val w = size.width
-        val h = size.height
-        scale(if (leading) 1f else -1f, 1f, pivot = Offset(w / 2, h / 2)) {
-            // The stem: a gentle arc bowing outward.
-            val stem = Path().apply {
-                moveTo(w * 0.78f, h * 0.96f)
-                quadraticBezierTo(w * 0.05f, h * 0.62f, w * 0.48f, h * 0.06f)
-            }
-            drawPath(stem, Gilt.diagonal, style = Stroke(width = h * 0.035f))
-            // Leaves along it, pointing out and up.
-            val leaves = 6
-            for (k in 0 until leaves) {
-                val t = 0.12f + k * (0.8f / leaves)
-                // Point on the quadratic.
-                val x = (1 - t) * (1 - t) * (w * 0.78f) + 2 * (1 - t) * t * (w * 0.05f) + t * t * (w * 0.48f)
-                val y = (1 - t) * (1 - t) * (h * 0.96f) + 2 * (1 - t) * t * (h * 0.62f) + t * t * (h * 0.06f)
-                val lw = h * 0.2f
-                val lh = h * 0.085f
-                rotate(-120f + k * 9f, pivot = Offset(x, y)) {
-                    drawOval(Gilt.diagonal, topLeft = Offset(x, y - lh / 2), size = Size(lw, lh))
-                }
-                rotate(-30f + k * 5f, pivot = Offset(x, y)) {
-                    drawOval(Gilt.diagonal, topLeft = Offset(x, y - lh / 2), size = Size(lw * 0.85f, lh * 0.9f))
-                }
-            }
-        }
-    }
+internal fun Laurel(leading: Boolean, height: Dp = 62.dp) {
+    // iOS: laurel.leading / .trailing at 50 pt light — a 62 pt-tall frame.
+    val glyph = if (leading) com.timpsonlyceum.lyceum.ui.components.SfGlyphs.laurelLeading
+    else com.timpsonlyceum.lyceum.ui.components.SfGlyphs.laurelTrailing
+    com.timpsonlyceum.lyceum.ui.components.GiltGlyph(
+        glyph,
+        androidx.compose.ui.unit.DpSize(height * (glyph.viewportWidth / glyph.viewportHeight), height),
+    )
 }

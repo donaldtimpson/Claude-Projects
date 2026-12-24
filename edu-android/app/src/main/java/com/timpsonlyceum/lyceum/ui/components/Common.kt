@@ -7,8 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import com.timpsonlyceum.lyceum.ui.components.Text
@@ -35,6 +33,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.timpsonlyceum.lyceum.ui.theme.Theme
+import com.timpsonlyceum.lyceum.ui.theme.captionScaled
 import com.timpsonlyceum.lyceum.ui.theme.display
 import com.timpsonlyceum.lyceum.ui.theme.lyceumCard
 import com.timpsonlyceum.lyceum.ui.theme.serif
@@ -101,7 +100,7 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier) = SectionTitle(t
 fun Eyebrow(text: String, modifier: Modifier = Modifier, color: Color = Theme.inkSoft) {
     Text(
         text.uppercase(),
-        style = ui(12, FontWeight.SemiBold).copy(color = color, letterSpacing = 0.8.sp),
+        style = ui(12, FontWeight.SemiBold).copy(color = color, letterSpacing = 0.8.sp).captionScaled(),
         modifier = modifier,
     )
 }
@@ -204,7 +203,7 @@ fun LoadFailed(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(Icons.Filled.WifiOff, contentDescription = null, tint = Theme.inkSoft, modifier = Modifier.size(40.dp))
+        Icon(SfGlyphs.wifiSlash, contentDescription = null, tint = Theme.inkSoft)
         Spacer(Modifier.height(12.dp))
         Text(title, style = serif(20, FontWeight.SemiBold).copy(textAlign = TextAlign.Center))
         Spacer(Modifier.height(6.dp))
@@ -214,9 +213,10 @@ fun LoadFailed(
             Text(
                 "Try again",
                 style = ui(16, FontWeight.SemiBold).copy(color = Theme.link),
+                // iOS .bordered tinted with the link ink: a capsule of the link colour, faint.
                 modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Theme.tint)
+                    .clip(RoundedCornerShape(50))
+                    .background(if (com.timpsonlyceum.lyceum.ui.theme.ThemeState.dark) Color(0xFF3F2B10) else Color(0xFFE3CDC8))
                     .clickable(onClick = onRetry)
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             )
@@ -303,7 +303,8 @@ fun SecondaryButton(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(icon, contentDescription = null, tint = Theme.accentText, modifier = Modifier.size(18.dp))
+            // A drawn SF glyph takes the box iOS gives it at the 16 pt label size; Material icons stay 18 dp.
+            Icon(icon, contentDescription = null, tint = Theme.accentText, modifier = if (!icon.name.startsWith("sf_")) Modifier.size(18.dp) else Modifier.size(SfGlyphs.sized(icon, 16f)))
             Spacer(Modifier.width(8.dp))
         }
         Text(title, style = ui(16, FontWeight.SemiBold).copy(color = Theme.accentText))
@@ -333,7 +334,7 @@ fun SignInPrompt(
         Text(
             actionTitle,
             style = ui(15, FontWeight.SemiBold).copy(color = Theme.link),
-            modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClick = onSignIn).padding(horizontal = 6.dp, vertical = 2.dp),
+            modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClick = onSignIn).padding(horizontal = 6.dp),
         )
     }
 }

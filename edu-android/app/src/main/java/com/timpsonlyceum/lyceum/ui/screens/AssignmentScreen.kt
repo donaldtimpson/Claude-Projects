@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Description
 import com.timpsonlyceum.lyceum.ui.components.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -161,7 +159,7 @@ private fun ProblemSetBody(
                 row {
                     Box(Modifier.lyceumRow { navigate(Routes.problemSet(courseId, psId)) }) {
                         AccountLinkRow(
-                            Icons.Filled.Description, "View the problem set",
+                            com.timpsonlyceum.lyceum.ui.components.SfGlyphs.docText, "View the problem set",
                             subtitle = if (assignment.solutionsAvailable == true) "Problems with worked solutions" else "Problems",
                         )
                     }

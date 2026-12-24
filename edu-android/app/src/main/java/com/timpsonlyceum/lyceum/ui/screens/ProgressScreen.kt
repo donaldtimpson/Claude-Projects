@@ -1,5 +1,6 @@
 package com.timpsonlyceum.lyceum.ui.screens
 
+import com.timpsonlyceum.lyceum.ui.theme.captionScaled
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -8,15 +9,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Icon
 import com.timpsonlyceum.lyceum.ui.components.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -185,7 +177,7 @@ private fun ProgressSignedIn(auth: AuthViewModel, nav: NavHostController) {
                     Codex {
                         row {
                             Box(Modifier.lyceumRow { nav.navigate(Routes.SCHOLARS) }) {
-                                AccountLinkRow(Icons.Filled.EmojiEvents, "See where you stand", "You appear as @$publicHandle")
+                                AccountLinkRow(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.trophyFill, "See where you stand", "You appear as @$publicHandle")
                             }
                         }
                     }
@@ -229,7 +221,7 @@ private fun ProgressHeader(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("@$handle", style = ui(15, FontWeight.Medium).copy(color = Leather.onLeatherSoft))
-                    Icon(Icons.Filled.Edit, contentDescription = null, tint = Leather.giltText, modifier = Modifier.size(13.dp))
+                    com.timpsonlyceum.lyceum.ui.components.SfIcon(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.pencil, 12f, Leather.giltText)
                 }
                 if (assigned) {
                     Text("Assigned for you. Tap to choose your own.", style = ui(13).copy(color = Leather.giltText))
@@ -246,11 +238,11 @@ private fun ProgressHeader(
                 .padding(vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Figure(Icons.Filled.LocalFireDepartment, streak, "day streak")
+            Figure(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.flameFill, streak, "day streak")
             GiltDivider()
-            Figure(Icons.Filled.Layers, due, "cards due")
+            Figure(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.stack3dUpFill, due, "cards due")
             GiltDivider()
-            Figure(Icons.Filled.WorkspacePremium, badges, if (badges == 1) "badge" else "badges")
+            Figure(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.rosette, badges, if (badges == 1) "badge" else "badges")
         }
     }
 }
@@ -262,11 +254,12 @@ private fun RowScope.Figure(icon: ImageVector, value: Int?, label: String) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        GiltIcon(icon, 19.dp)
+        // iOS: the symbol at 17 pt semibold, in its own box.
+        com.timpsonlyceum.lyceum.ui.components.GiltGlyph(icon, com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(icon, 17f))
         Text(value?.toString() ?: "–", style = ui(24, FontWeight.Bold).copy(color = Leather.onLeather, fontFeatureSettings = "tnum"))
         Text(
             label.uppercase(),
-            style = ui(10.5f, FontWeight.SemiBold).copy(color = Leather.onLeatherSoft, letterSpacing = 0.8.sp),
+            style = ui(10.5f, FontWeight.SemiBold).copy(color = Leather.onLeatherSoft, letterSpacing = 0.8.sp).captionScaled(caption2 = true),
         )
     }
 }
@@ -294,7 +287,7 @@ private fun TodayCard(me: MeResponse?, modifier: Modifier, onReview: () -> Unit,
             Spacer(Modifier.weight(1f))
             if (doneToday) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Icon(Icons.Filled.Verified, contentDescription = null, tint = Theme.success, modifier = Modifier.size(14.dp))
+                    Icon(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.checkmarkSealFill, contentDescription = null, tint = Theme.success, modifier = Modifier.size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.checkmarkSealFill, 12f)))
                     Text("Streak kept", style = ui(12, FontWeight.SemiBold).copy(color = Theme.success))
                 }
             }
@@ -309,8 +302,11 @@ private fun TodayCard(me: MeResponse?, modifier: Modifier, onReview: () -> Unit,
             style = serif(21, FontWeight.Bold),
         )
         Text(
-            if (due > 0) "Questions you've missed come back just before you'd forget them."
-            else "Study anything today (a lecture, a quiz, a review, a drill) to keep it going.",
+            when {
+                due > 0 -> "Questions you've missed come back just before you'd forget them."
+                doneToday -> "Today already counts toward your streak. Come back tomorrow to keep it going."
+                else -> "Study anything today (a lecture, a quiz, a review, a drill) to keep it going."
+            },
             style = serif(15.5f).copy(color = Theme.inkSoft),
         )
         Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -378,7 +374,7 @@ private fun CourseRow(c: CourseProgressItem, done: Boolean, onClick: () -> Unit)
                 AsyncImage(thumb, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             } else {
                 LeatherBackground(Modifier.fillMaxSize())
-                if (done) Laurel(trailing = false, height = 26.dp) else GiltIcon(Icons.Filled.MenuBook, 22.dp)
+                if (done) Laurel(trailing = false, height = 25.dp) else com.timpsonlyceum.lyceum.ui.components.SfGlyphs.bookClosedFill.let { com.timpsonlyceum.lyceum.ui.components.GiltGlyph(it, com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(it, 20f)) }
             }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -392,8 +388,8 @@ private fun CourseRow(c: CourseProgressItem, done: Boolean, onClick: () -> Unit)
             }
         }
         Icon(
-            Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
-            tint = Theme.inkSoft.copy(alpha = 0.6f), modifier = Modifier.size(18.dp),
+            com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, contentDescription = null,
+            tint = Theme.inkSoft.copy(alpha = 0.6f), modifier = Modifier.size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 13f)),
         )
     }
 }
@@ -436,8 +432,8 @@ private fun ClassCard(grade: ClassGrade, onClick: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Grade, homework & quizzes", style = ui(14, FontWeight.SemiBold).copy(color = Theme.link))
             Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
-                tint = Theme.link, modifier = Modifier.size(16.dp),
+                com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, contentDescription = null,
+                tint = Theme.link, modifier = Modifier.size(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.sized(com.timpsonlyceum.lyceum.ui.components.SfGlyphs.chevronRight, 12f)),
             )
         }
     }
