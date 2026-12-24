@@ -1333,9 +1333,11 @@ struct LudusStage<Content: View>: View {
             } else {
                 // The stage ignores the real insets (so nothing inside sees them in screen points)
                 // and carries its own, converted to stage points.
-                // A game hides the status bar, and an iPad without a notch then has no top inset at all:
-                // the HUD would sit against the screen's rounded top edge. Keep the status bar's room.
-                let top = arcade ? max(ins.top, 24) : ins.top
+                // A game (and the album, the players' page, the Tabularium and the duel) hides the status
+                // bar, and an iPad without a notch then has no top inset at all: the HUD or the back
+                // button would sit against the screen's rounded top edge. Keep the status bar's room
+                // (as Android does under its hidden status bar).
+                let top = max(ins.top, 24)
                 content()
                     .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: top / k) }
                     .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: ins.bottom / k) }

@@ -491,6 +491,9 @@ private class MenagerieModel(probe: Boolean = false) : ArcadeModel(GameID.zooFer
                 later(0.35) { m ->
                     m.stage = Stage.wrong
                     m.said = verdict.msg
+                    // LUDUS_PACE: the wrong drop's ✗ and line are up (a capture can freeze on it).
+                    if (com.timpsonlyceum.ludus.core.LudusDebug.isDebug && com.timpsonlyceum.ludus.core.LudusDebug.has("LUDUS_PACE"))
+                        com.timpsonlyceum.ludus.core.LudusDebug.log("[Zoo] wrong")
                     m.showAnswer(p)
                 }
             }

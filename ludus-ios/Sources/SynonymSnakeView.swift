@@ -286,7 +286,8 @@ private final class SynonymSnakeModel: ArcadeModel {
     /// A food's name as said aloud: a picture by its name, a word as itself.
     func spoken(_ w: String) -> String { ssNames[w] ?? w }
     /// A food's name as written in a lesson: a picture with its name.
-    private func shown(_ w: String) -> String { ssNames[w].map { "\(w) \($0)" } ?? w }
+    // (A no-break space: the picture never wraps away from its word.)
+    private func shown(_ w: String) -> String { ssNames[w].map { "\(w)\u{00A0}\($0)" } ?? w }
 
     /// Should Vipera eat this food now? (Shades: only the next step of the scale.)
     func shouldEat(_ f: SSFood) -> Bool {
@@ -349,7 +350,15 @@ private final class SynonymSnakeModel: ArcadeModel {
     }
 
     private func step() {
+        #if DEBUG
+        // The autoplayer acts on Vipera's own steps (see `botReady`).
+        if Self.botOn, phase == .playing { botAct(correct: Double.random(in: 0..<1) < Self.botAccuracy) }
+        #endif
         guard phase == .playing, !listening, asking == nil, let head = snake.first else { return }
+        #if DEBUG
+        // LUDUS_PACE: each step numbered, so a capture can freeze both platforms on the same step.
+        if ArcadeModel.paceLog { stepCount += 1; let tag = "[Snake] step \(stepCount)"; print(tag); fflush(stdout); LudusFreeze.see(tag) }
+        #endif
         botSteer(head)
         if let q = queued { dir = q; queued = nil }
         let nxt = next(from: head)
@@ -514,6 +523,15 @@ private final class SynonymSnakeModel: ArcadeModel {
     /// One decision per food: the roll that chose the goal also answers for it on arrival (a right
     /// goal is eaten, a wrong one — a trap, or a scale step too soon — is bitten). A food the snake
     /// noses into on the way is a fresh decision.
+    #if DEBUG
+    /// DEBUG autoplayer: it acts on Vipera's own steps, not on the shell's wall-clock timer, so a bot
+    /// run steers the same path on every device (and on Android), however smoothly the frames come.
+    override var botReady: Bool { false }
+    private static let botAccuracy = Double(ProcessInfo.processInfo.environment["LUDUS_BOT"] ?? "") ?? 1
+    private static let botOn = ProcessInfo.processInfo.environment["LUDUS_BOT"] != nil
+    private var stepCount = 0
+    #endif
+
     override func botAct(correct: Bool) {
         if let a = asking {
             let good = a.id == botGoal ? botGoalGood : correct

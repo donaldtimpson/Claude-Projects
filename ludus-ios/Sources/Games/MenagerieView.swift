@@ -412,6 +412,10 @@ final class MenagerieModel: ArcadeModel {
             later(0.35) { m in
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { m.stage = .wrong }
                 m.said = msg
+                #if DEBUG
+                // LUDUS_PACE: the wrong drop's ✗ and line are up (a capture can freeze on it).
+                if ArcadeModel.paceLog { print("[Zoo] wrong"); fflush(stdout); LudusFreeze.see("[Zoo] wrong") }
+                #endif
                 m.showAnswer(from: p)
             }
         }

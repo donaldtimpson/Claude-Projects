@@ -320,6 +320,15 @@ private class FlagFrenzyModel : ArcadeModel(GameID.flagFrenzy.rawValue) {
         lastTick = date
         val dt = min(max(date - prev, 0.0), 0.05)
         if (phase != Phase.playing) return
+        // The autoplayer pops on the game's own clock (see `botReady`).
+        botEvery?.let { every ->
+            botClock += dt
+            if (botClock >= every) {
+                botClock -= every
+                val c = kotlin.random.Random.nextDouble() < botAccuracy
+                com.timpsonlyceum.ludus.core.Main.async { botAct(c) }   // after the draw pass
+            }
+        }
         val dtf = dt.toFloat()
 
         spawnAcc += dt
@@ -484,6 +493,15 @@ private class FlagFrenzyModel : ArcadeModel(GameID.flagFrenzy.rawValue) {
         note = s
         Main.after(2.2) { if (noteToken == tk) note = null }
     }
+
+    /** DEBUG autoplayer: it acts from [advance] on the balloons' own clock, not on the shell's
+     *  wall-clock timer, so a bot run pops the same balloons at the same moments on every device
+     *  (and on iOS), however smoothly the frames come. */
+    override val botReady: Boolean get() = false
+    private val botAccuracy = com.timpsonlyceum.ludus.core.LudusDebug.double("LUDUS_BOT") ?: 1.0
+    private val botEvery: Double? = if (com.timpsonlyceum.ludus.core.LudusDebug.isDebug && com.timpsonlyceum.ludus.core.LudusDebug.double("LUDUS_BOT") != null)
+        (com.timpsonlyceum.ludus.core.LudusDebug.double("LUDUS_BOT_EVERY") ?: 1.2) else null
+    private var botClock = 0.0
 
     override fun botAct(correct: Boolean) {
         val t = target

@@ -932,9 +932,9 @@ private struct FoodWebView: View {
                     VStack(spacing: 0) {
                         Text(n.emoji).font(.system(size: 34))
                         Text(n.name).font(luFont(13, .heavy)).foregroundStyle(Color(hex: Lu.ink))
-                            .lineLimit(1).minimumScaleFactor(0.75).allowsTightening(true).frame(width: 60)
+                            .lineLimit(1).minimumScaleFactor(0.75).allowsTightening(true).frame(width: 64)
                     }
-                    .frame(width: 62, height: 60)
+                    .frame(width: 70, height: 60)   // room for "pondweed" without crowding the edges
                     .background(RoundedRectangle(cornerRadius: 12).fill(Color(hex: Lu.panel)))
                     .overlay(RoundedRectangle(cornerRadius: 12)
                         .stroke(Color(hex: isAnswer ? Lu.mint : isWrong ? Lu.coral : isSubject ? Lu.gold : Lu.line),

@@ -1472,7 +1472,7 @@ private fun LCFooter(model: LeoCluesModel, w: Float, h: Float, floorY: Float, sl
         val text = when {
             model.puzzle.liar != null && model.anyHelp -> "Tap each tablet. Two ✗ on a helmet = not Leo."
             model.puzzle.two -> if (model.anyHelp) "Tap tablets (again as ✗s pile up), then lift Leo." else "✗ = can't be there · tap a helmet to lift it"
-            model.anyHelp -> "Tap a tablet to cross out the helmets Leo isn't under."
+            model.anyHelp -> "Tap a tablet to cross out empty helmets."
             else -> "Tap ✗ to cross out · tap a helmet to lift it"
         }
         Box(Modifier.position(w / 2, y).widthIn(max = (w - 20).dp)
