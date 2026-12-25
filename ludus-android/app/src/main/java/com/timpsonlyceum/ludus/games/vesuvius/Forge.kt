@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.games.vesuvius
 
+import com.timpsonlyceum.ludus.core.drawSwiftPathShadow
 import com.timpsonlyceum.ludus.core.diceShuffled
 import com.timpsonlyceum.ludus.core.dicePick
 import com.timpsonlyceum.ludus.core.LudusDice
@@ -1559,8 +1560,8 @@ private fun ForgeCave(paused: Boolean) {
                 moveTo(w * 0.06f, h * 0.9f); lineTo(w * 0.1f, h * 0.7f); lineTo(w * 0.04f, h * 0.52f)
                 moveTo(w * 0.95f, h * 0.88f); lineTo(w * 0.9f, h * 0.66f); lineTo(w * 0.97f, h * 0.45f)
             }
-            drawPath(cracks, Color(0xFFFFA500).opacity(0.18f), style = Stroke(14f, cap = StrokeCap.Round))
-            drawPath(cracks, Color(0xFFFFA500).opacity(0.35f), style = Stroke(8f, cap = StrokeCap.Round))
+            // (.stroke(0xff6a1a .7, 3) + .shadow(.orange, radius 6): the shadow takes the stroke's .7 alpha)
+            drawSwiftPathShadow(cracks, Color(0xFFFFA500).opacity(0.7f), 6f, density, strokeWidth = 3f)
             drawPath(cracks, colorHex(0xff6a1a).opacity(0.7f), style = Stroke(3f, cap = StrokeCap.Round))
         }
         // embers drifting up (sprites: no per-frame work)

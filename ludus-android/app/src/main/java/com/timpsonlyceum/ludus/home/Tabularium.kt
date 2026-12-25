@@ -297,8 +297,11 @@ private fun RoundButton(d: Float, label: String, tag: String, onClick: () -> Uni
 private fun PlayerButton(wide: Boolean, onClose: () -> Unit, modifier: Modifier = Modifier) {
     val p = LudusProfiles.current
     val d = if (wide) 48f else 40f
+    // iOS: the plaque's Spacer stretches it to its 360 / 320-pt cap (the + at the far end), so it
+    // spans the side column; hugging its words left it noticeably narrower than on the iPad.
     Row(modifier
         .widthIn(max = if (wide) 360.dp else 320.dp)
+        .fillMaxWidth()
         .plaqueButton(p?.let { "${it.name}. Switch player" } ?: "Add a player", tag = "records.player") {
             // The picker is presented from the app root, so step out of this page first.
             onClose()
@@ -317,7 +320,7 @@ private fun PlayerButton(wide: Boolean, onClose: () -> Unit, modifier: Modifier 
             if (p != null) LuText(LudusProfiles.emblems[p.emblem % LudusProfiles.emblems.size], sysFont(d * 0.55f))
             else Symbol("person.fill.badge.plus", d * 0.42f, Tb.parchment, weight = FontWeight.Bold)
         }
-        Column(Modifier.weight(1f, fill = false)) {
+        Column(Modifier.weight(1f)) {
             LuText(p?.name ?: "Add a player", luCinzel(if (wide) 19f else 16f), Tb.parchment, maxLines = 1, minimumScaleFactor = 0.7f)
             LuText(if (p == null) "One save for each child" else "Switch player", luGaramond(if (wide) 17f else 15f, semibold = true), Tb.gold, maxLines = 1)
         }

@@ -91,6 +91,7 @@ import com.timpsonlyceum.ludus.core.rounded
 import com.timpsonlyceum.ludus.core.swiftSpring
 import com.timpsonlyceum.ludus.core.sysFont
 import com.timpsonlyceum.ludus.core.tracking
+import com.timpsonlyceum.ludus.core.shadow
 import com.timpsonlyceum.ludus.kit.ArcadeModel
 import com.timpsonlyceum.ludus.kit.ArcadeShell
 import com.timpsonlyceum.ludus.kit.HUDSpace
@@ -770,12 +771,16 @@ private fun DrawScope.drawMTile(tile: MTile, s: Float) {
 }
 
 @Composable
-private fun MTileView(tile: MTile, s: Float, hint: Boolean = false, modifier: Modifier = Modifier) {
+private fun MTileView(tile: MTile, s: Float, hint: Boolean = false, modifier: Modifier = Modifier, inkShadow: Pair<Color, Float>? = null) {
     Box(modifier.size(s.dp), contentAlignment = Alignment.Center) {
         PtCanvas(Modifier.size(s.dp)) { drawMTile(tile, s) }
         if (tile.shape == 8) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                LuText(mRoman(tile.pips), luSerif(s * 0.42f, FontWeight.Black), colorHex(mColours[tile.colour]),
+                // In the basket, iOS's `.shadow` on the tile view falls from each piece on its own —
+                // the numeral casts one too, which reads heavier than the bare glyph.
+                val d = androidx.compose.ui.platform.LocalDensity.current.density
+                val st = luSerif(s * 0.42f, FontWeight.Black).let { b -> inkShadow?.let { b.shadow(it.first, it.second, y = 2f, density = d) } ?: b }
+                LuText(mRoman(tile.pips), st, colorHex(mColours[tile.colour]),
                     maxLines = 1, minimumScaleFactor = 0.35f, modifier = Modifier.padding(horizontal = (s * 0.06f).dp))
                 if (hint) LuText("${tile.pips}", luFont(s * 0.18f, Heavy), colorHex(0x8a7350), maxLines = 1)
             }
@@ -1106,7 +1111,8 @@ private fun MBasket(model: MosaicModel) {
                         .dropShadow(RoundedCornerShape((ts * 0.1f).dp), if (glow) colorHex(Lu.gold) else Color.Black.opacity(0.35f),
                             (if (glow) 12 else 3).dp, y = 2.dp)
                 ) {
-                    MTileView(t, ts, model.puzzle.hint)
+                    MTileView(t, ts, model.puzzle.hint,
+                        inkShadow = if (glow) colorHex(Lu.gold) to 12f else Color.Black.opacity(0.35f) to 3f)
                 }
             }
         }

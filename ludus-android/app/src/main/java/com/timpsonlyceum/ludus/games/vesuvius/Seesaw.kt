@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.games.vesuvius
 
+import com.timpsonlyceum.ludus.core.drawSwiftCircleShadow
 import com.timpsonlyceum.ludus.core.ludusSafeInsets
 import com.timpsonlyceum.ludus.core.botPick
 import com.timpsonlyceum.ludus.core.diceShuffled
@@ -855,8 +856,7 @@ private fun SeesawGarden(paused: Boolean) {
             drawRect(Brush.verticalGradient(listOf(colorHex(0x7cc3ea), colorHex(0xcfe9f2), colorHex(0xf6e3bf))), Offset.Zero, sz)
             // The sun and its glow (.shadow radius 30).
             val sun = Offset(w * 0.82f, h * 0.12f)
-            drawCircle(Brush.radialGradient(0f to colorHex(0xffe680).opacity(0.9f), (35f / 75f) to colorHex(0xffe680).opacity(0.7f),
-                1f to colorHex(0xffe680).opacity(0f), center = sun, radius = 75f), 75f, sun)
+            drawSwiftCircleShadow(colorHex(0xffe680), 35f, 30f, sun)
             drawCircle(colorHex(0xfff2b0), 35f, sun)
         }
         VesMountain(Modifier.position(w * 0.36f, h * 0.36f).size((w * 0.9f).dp, (h * 0.24f).dp), smoke = true, paused = paused)

@@ -740,9 +740,15 @@ private struct MMStone: View {
                 Rectangle().fill(Color(hex: 0x8a8170)).frame(width: width * 0.7, height: 2)
                 Text(o.year == nil ? "M · P" : "DOMINI").font(luSerif(width * 0.13, .black)).tracking(2)
                     .foregroundStyle(Color(hex: 0x6a6153))
-                readout
-                    .frame(maxWidth: width * 0.92)          // stay on the column (scale down, never spill)
-                    .frame(height: height * 0.13)
+                // The read-out's slot is always there, empty or not: an empty read-out (a fresh stone,
+                // nothing carved yet) was dropped from the stack, which then re-centred ~25 pt lower —
+                // the inscription jumped down and the hint hand landed on M · P.
+                ZStack {
+                    Color.clear.frame(width: 1)
+                    readout
+                        .frame(maxWidth: width * 0.92)      // stay on the column (scale down, never spill)
+                }
+                .frame(height: height * 0.13)
                     .transaction { $0.animation = nil }     // no cross-fade of old and new lines
             }
             .offset(y: -height * 0.03)

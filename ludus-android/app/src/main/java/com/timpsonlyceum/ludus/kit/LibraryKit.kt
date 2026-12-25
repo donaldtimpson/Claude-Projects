@@ -17,6 +17,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.withTransform
+import com.timpsonlyceum.ludus.core.drawTextPt
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -79,22 +82,23 @@ fun LibraryBurst(modifier: Modifier = Modifier, glyphs: List<String> = listOf("â
     LaunchedEffect(Unit) { go.animateTo(1f, easeOut(0.75)) }
     val measurer = rememberTextMeasurer()
     Spacer(modifier.size(1.dp).graphicsLayer().drawWithCache {
-        val laid = glyphs.map { measurer.measure(it, sysFont(22f), density = Density(density, 1f)) }
+        val style = sysFont(22f)
         onDrawBehind {
             val k = density
             val g = go.value
-            laid.forEachIndexed { i, t ->
-                val a = i.toDouble() / glyphs.size * 2 * PI - PI / 2
-                val r = if (still) radius * 0.45f else radius * g
-                val x = cos(a).toFloat() * r * k
-                val y = (if (still || g > 0f) sin(a).toFloat() * r * 0.85f - 16f else 0f) * k
-                val s = if (still) 1f else 0.4f + 0.7f * g
-                val dc = drawContext
-                dc.transform.translate(x, y)
-                dc.transform.scale(s, s, Offset.Zero)
-                drawText(t, topLeft = Offset(-t.size.width / 2f, -t.size.height / 2f), alpha = 1 - g)
-                dc.transform.scale(1 / s, 1 / s, Offset.Zero)
-                dc.transform.translate(-x, -y)
+            if (g >= 1f) return@onDrawBehind     // faded out (as iOS's opacity 0)
+            // (drawTextPt fades colour emoji properly; `drawText(alpha =)` leaves them fully opaque.)
+            scale(k, k, Offset.Zero) {
+                glyphs.forEachIndexed { i, t ->
+                    val a = i.toDouble() / glyphs.size * 2 * PI - PI / 2
+                    val r = if (still) radius * 0.45f else radius * g
+                    val x = cos(a).toFloat() * r
+                    val y = if (still || g > 0f) sin(a).toFloat() * r * 0.85f - 16f else 0f
+                    val s = if (still) 1f else 0.4f + 0.7f * g
+                    withTransform({ translate(x, y); scale(s, s, Offset.Zero) }) {
+                        drawTextPt(measurer, t, style, Offset.Zero, alpha = 1 - g)
+                    }
+                }
             }
         }
     })

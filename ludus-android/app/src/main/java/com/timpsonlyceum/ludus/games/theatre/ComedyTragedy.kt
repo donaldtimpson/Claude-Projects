@@ -375,7 +375,15 @@ private class ComedyModel : ArcadeModel(GameID.comedyTragedy.rawValue) {
         for (t in onsets) Main.after(t) { if (playToken == tok && phase == Phase.playing) beat += 1 }
         item.pair?.let { p ->
             singing = 0
-            Main.after(p.split) { if (playToken == tok) singing = 1 }
+            // LUDUS_PACE: which mask starts singing, so a capture can freeze both platforms on it.
+            val pace = com.timpsonlyceum.ludus.core.LudusDebug.isDebug && com.timpsonlyceum.ludus.core.LudusDebug.has("LUDUS_PACE")
+            if (pace) com.timpsonlyceum.ludus.core.LudusDebug.log("[Comedy] mask 1")
+            Main.after(p.split) {
+                if (playToken == tok) {
+                    singing = 1
+                    if (pace) com.timpsonlyceum.ludus.core.LudusDebug.log("[Comedy] mask 2")
+                }
+            }
         }
         Main.after(dur) {
             if (playToken != tok) return@after

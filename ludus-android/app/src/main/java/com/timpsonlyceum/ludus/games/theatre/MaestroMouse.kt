@@ -1184,7 +1184,10 @@ private fun MMStage(model: MaestroModel, time: State<Double>, modifier: Modifier
 /** The mouse on her box, facing the band, baton raised to the height of your finger (drawn in a
  *  70 × 96 box at `o`). */
 private fun DrawScope.mmConductor(model: MaestroModel, now: Double, hop: Double, o: Offset) {
-    translate(o.x, o.y) {
+    // iOS: the conductor's ZStack is only as tall as the mouse (50 pt) and is CENTRED in its
+    // 70 × 96 frame, so the box's bottom sits at 73, not 96 — everything here rides 23 pt higher
+    // (the box on the bandstand floor, not hanging over the stage's front edge).
+    translate(o.x, o.y - 23f) {
         val tumbling = now - model.tumbleAt < 0.9
         val flick = max(0.0, 1 - (now - model.flickAt) / 0.18)
         val angle = (-20 - 75 * model.height + 18 * flick).toFloat()

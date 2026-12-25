@@ -271,7 +271,7 @@ class ArcadeModel: ObservableObject {
         Haptics.prime()
         #if DEBUG
         if Self.paceLog { NSLog("PACE begin %@ t=%.3f lv=%d", key, Date().timeIntervalSince1970, lv) }
-        LudusFreeze.see("PACE begin \(key)")
+        LudusFreeze.see("PACE begin \(key) lv=\(lv)")
         #endif
         onBegin()
     }
@@ -400,7 +400,7 @@ class ArcadeModel: ObservableObject {
         sinceHeart = hearts < maxHearts ? sinceHeart + 1 : 0   // counts only while a heart is missing
         #if DEBUG
         if Self.paceLog { NSLog("PACE hit %@ t=%.3f lv=%d prog=%d den=%d", key, Date().timeIntervalSince1970, level, progress, den) }
-        LudusFreeze.see("PACE hit \(key)")
+        LudusFreeze.see("PACE hit \(key) lv=\(level) prog=\(progress) den=\(den)")
         #endif
         if progress >= perLevel(level) {
             let share = payout(.rightAnswer)          // the level's last share, at the level it finishes
@@ -408,7 +408,7 @@ class ArcadeModel: ObservableObject {
             pay(share + payout(.levelUp))
             #if DEBUG
             if Self.paceLog { NSLog("PACE up %@ t=%.3f lv=%d den=%d", key, Date().timeIntervalSince1970, level, den) }
-            LudusFreeze.see("PACE up \(key)")
+            LudusFreeze.see("PACE up \(key) lv=\(level) den=\(den)")
             #endif
             heartBack = hearts < maxHearts
             hearts = min(maxHearts, hearts + 1)
@@ -446,7 +446,7 @@ class ArcadeModel: ObservableObject {
         lastMiss += 1
         #if DEBUG
         if Self.paceLog { NSLog("PACE miss %@ t=%.3f lv=%d", key, Date().timeIntervalSince1970, level) }
-        LudusFreeze.see("PACE miss \(key)")
+        LudusFreeze.see("PACE miss \(key) lv=\(level)")
         #endif
         ease = min(1.2, ease + 0.4)
         Sfx.play(.wrong)
@@ -523,7 +523,7 @@ class ArcadeModel: ObservableObject {
         phase = .over
         #if DEBUG
         if Self.paceLog { NSLog("PACE over %@ t=%.3f lv=%d den=%d", key, Date().timeIntervalSince1970, level, den) }
-        LudusFreeze.see("PACE over \(key)")
+        LudusFreeze.see("PACE over \(key) lv=\(level) den=\(den)")
         #endif
         if Self.live === self { Self.live = nil }
         // (A laurel won mid-run already had its fanfare.)

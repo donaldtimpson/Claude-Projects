@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.games.library
 
+import com.timpsonlyceum.ludus.core.drawSwiftCircleShadow
 import com.timpsonlyceum.ludus.core.botPick
 import com.timpsonlyceum.ludus.core.LudusDice
 import com.timpsonlyceum.ludus.core.dicePick
@@ -519,7 +520,7 @@ private fun OwlNight() {
             drawCircle(Color.White.opacity(0.35f + libHash(i, 4) * 0.6f), r, Offset(x, y))
         }
         val moon = Offset(w * 0.84f, h * 0.64f)
-        drawCircle(Brush.radialGradient(0f to colorHex(0xfff2b0).opacity(0.7f), 0.55f to colorHex(0xfff2b0).opacity(0.3f), 1f to colorHex(0xfff2b0).opacity(0f), center = moon, radius = 37f + 30f), 67f, moon)
+        drawSwiftCircleShadow(colorHex(0xfff2b0).opacity(0.7f), 37f, 30f, moon)
         drawCircle(Brush.radialGradient(0f to colorHex(0xfffbe6), 4f / 40f to colorHex(0xfffbe6), 1f to colorHex(0xf1e2a8), center = moon, radius = 40f), 37f, moon)
         drawPath(owlTemple(Rect(0f, h * 0.68f, w, h)), colorHex(0x0d1029).opacity(0.9f))
     }
@@ -878,13 +879,7 @@ private fun DrawScope.drawMoth(word: String, W: Float, flutter: Float, glow: Boo
     }
     wing(leftAnchor, s, true, null)
     wing(rightAnchor, -s, true, null)
-    // antennae
-    val o = Offset(W / 2, cy - 18)
-    val ant = Path().apply {
-        moveTo(o.x - 4, o.y); quadraticTo(o.x - 4, o.y - 10, o.x - 12, o.y - 14)
-        moveTo(o.x + 4, o.y); quadraticTo(o.x + 4, o.y - 10, o.x + 12, o.y - 14)
-    }
-    drawPath(ant, colorHex(0x3a2a1a), style = Stroke(2f))
+    // (iOS strokes antennae as a Path in a zero-size frame, which SwiftUI never draws: the moths have none.)
     // the word card
     val cardPath = Path().apply { addRoundRect(card) }
     drawPath(cardPath, Brush.verticalGradient(listOf(colorHex(0xfff8e4), colorHex(0xead8b0)), card.top, card.bottom))

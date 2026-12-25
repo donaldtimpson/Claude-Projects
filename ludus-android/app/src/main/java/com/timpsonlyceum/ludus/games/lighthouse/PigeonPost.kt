@@ -575,7 +575,7 @@ private fun DrawScope.drawPigeon(flap: Float, facingLeft: Boolean, letter: Boole
         }
     }
     if (mood == PigeonModel.Stage.delivered) {
-        drawTextPt(measurer, "♥", luFont(14f).copy(color = colorHex(Lu.coral)), Offset(if (facingLeft) 0f else 60f, -6f))
+        drawTextPt(measurer, "\u2665\uFE0E", sysFont(14f, FontWeight.Black).copy(color = colorHex(Lu.coral)), Offset(if (facingLeft) 0f else 60f, -6f))
     }
 }
 

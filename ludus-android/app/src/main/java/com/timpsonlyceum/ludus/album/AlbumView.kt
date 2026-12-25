@@ -161,7 +161,18 @@ fun AlbumView(onClose: () -> Unit) {
 
     // The album under a card's question is recorded so the question's veil can blur it (iOS's material).
     val glass = remember { com.timpsonlyceum.ludus.core.Backdrop() }
-    androidx.compose.runtime.CompositionLocalProvider(com.timpsonlyceum.ludus.core.LocalBackdrop provides glass) {
+    // On a phone the album lays out on the iPhone's safe area, as the games and the home map do
+    // (ArcadeSafeArea): the album hides the status bar but iOS keeps its 62-pt room, so headers,
+    // the card sheets and the grown-up sheets sit where they do on the iPhone. Opened over a game
+    // it already has the game's floor; opened from the map it had only Android's shorter bar.
+    val phone = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600
+    val inherited = com.timpsonlyceum.ludus.core.LocalSafeFloor.current
+    val floor = remember(phone, inherited) {
+        inherited ?: if (phone) androidx.compose.foundation.layout.WindowInsets(top = com.timpsonlyceum.ludus.core.ArcadeSafeArea.TOP.dp,
+            bottom = com.timpsonlyceum.ludus.core.ArcadeSafeArea.BOTTOM.dp) else null
+    }
+    androidx.compose.runtime.CompositionLocalProvider(com.timpsonlyceum.ludus.core.LocalBackdrop provides glass,
+        com.timpsonlyceum.ludus.core.LocalSafeFloor provides floor) {
     Box(Modifier.fillMaxSize()) {
         com.timpsonlyceum.ludus.core.BackdropSource(glass, 0, Modifier.fillMaxSize()) {
         AlbumBackdrop()

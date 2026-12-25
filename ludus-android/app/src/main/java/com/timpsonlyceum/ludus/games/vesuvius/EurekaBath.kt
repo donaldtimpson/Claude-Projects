@@ -59,6 +59,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.timpsonlyceum.ludus.core.AnswerVerdict
+import com.timpsonlyceum.ludus.core.fadeLayer
 import com.timpsonlyceum.ludus.core.GameID
 import com.timpsonlyceum.ludus.core.GameSpec
 import com.timpsonlyceum.ludus.core.Heavy
@@ -825,13 +826,13 @@ private fun ChoiceRow(model: EurekaModel, modifier: Modifier) {
         return EBFaceState.dim
     }
     Row(
-        modifier.fillMaxWidth().height(68.dp).graphicsLayer { alpha = if (model.stage == EurekaModel.Stage.arriving) 0.5f else 1f },
+        modifier.fillMaxWidth().height(68.dp).fadeLayer(16.dp) { alpha = if (model.stage == EurekaModel.Stage.arriving) 0.5f else 1f },
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         r.choices.forEachIndexed { i, c ->
             ChoiceFace(c, r, state(i), Modifier.weight(1f).fillMaxHeight()
                 // SwiftUI's `.disabled` fades a plain button's label (measured ≈ 0.5 on iOS).
-                .graphicsLayer { alpha = if (model.stage != EurekaModel.Stage.asking) 0.5f else 1f }
+                .fadeLayer(16.dp) { alpha = if (model.stage != EurekaModel.Stage.asking) 0.5f else 1f }
                 .tap(c.label, enabled = model.stage == EurekaModel.Stage.asking) { model.choose(i) }
                 .testTag("eureka.choice.$i"))
         }
@@ -852,7 +853,9 @@ private fun ChoiceFace(choice: EBChoice, round: EBRound, state: EBFaceState, mod
     val al by animateFloatAsState(if (state == EBFaceState.dim) 0.45f else 1f, swiftSpring(0.3, 0.6), label = "faceA")
     Row(
         modifier
-            .graphicsLayer { scaleX = sc; scaleY = sc; alpha = al }
+            // fadeLayer, not graphicsLayer: a dimmed (alpha < 1) layer is drawn offscreen and clipped
+            // to the button, which cut the ✓ badge that hangs over its corner (and the drop shadow).
+            .fadeLayer(16.dp) { scaleX = sc; scaleY = sc; alpha = al }
             .answerMark(if (state == EBFaceState.right) AnswerVerdict.right else (if (state == EBFaceState.wrong) AnswerVerdict.wrong else null), 26.dp)
             .drawBehind {
                 val cr = CornerRadius(20.dp.toPx())

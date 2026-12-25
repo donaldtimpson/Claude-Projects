@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.games.market
 
+import com.timpsonlyceum.ludus.core.drawSwiftCircleShadow
 import com.timpsonlyceum.ludus.core.botPick
 import com.timpsonlyceum.ludus.core.diceShuffled
 import com.timpsonlyceum.ludus.core.dicePick
@@ -733,15 +734,13 @@ private fun CTSky(model: ClockModel) {
         val sunF = (tf - 360) / 720
         if (sunF > -0.06f && sunF < 1.06f) {
             val c = Offset(w * (0.08f + 0.84f * sunF), h * (0.5f - 0.4f * sin(PI.toFloat() * min(1f, max(0f, sunF)))))
-            drawCircle(Brush.radialGradient(0f to colorHex(0xffe27a).opacity(0.9f), 0.5f to colorHex(0xffe27a).opacity(0.35f), 1f to Color.Transparent,
-                center = c, radius = 42f + 40f), 42f + 40f, c)
+            drawSwiftCircleShadow(colorHex(0xffe27a).opacity(0.9f), 42f, 30f, c)
             drawCircle(colorHex(if (sunF < 0.12f || sunF > 0.88f) 0xffc27a else 0xfff2b0), 42f, c)
         }
         val moonF = ((tf + 360) % 1440) / 720
         if (moonF > -0.06f && moonF < 1.06f && night) {
             val c = Offset(w * (0.08f + 0.84f * moonF), h * (0.5f - 0.4f * sin(PI.toFloat() * min(1f, max(0f, moonF)))))
-            drawCircle(Brush.radialGradient(0f to colorHex(0xfff4c9).opacity(0.6f), 0.55f to colorHex(0xfff4c9).opacity(0.2f), 1f to Color.Transparent,
-                center = c, radius = 30f + 20f), 30f + 20f, c)
+            drawSwiftCircleShadow(colorHex(0xfff4c9).opacity(0.6f), 30f, 14f, c)
             drawCircle(colorHex(0xfff4c9), 30f, c)
             drawCircle(ctMix(a[1], b[1], f), 26f, Offset(c.x + 16, c.y - 8))
         }

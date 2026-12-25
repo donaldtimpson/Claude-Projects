@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
+import com.timpsonlyceum.ludus.core.drawTextPt
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -214,7 +215,9 @@ fun ArcadeBurst(feel: ArcadeFeel, modifier: Modifier = Modifier, big: Boolean = 
                 }) {
                     if (i % 4 == 0) {
                         val t = glyphs[(i / 4) % glyphs.size]
-                        drawText(t, topLeft = Offset(-t.size.width / 2f, -t.size.height / 2f), alpha = alpha)
+                        if (alpha >= 0.999f) drawText(t, topLeft = Offset(-t.size.width / 2f, -t.size.height / 2f))
+                        // (colour emoji ignore drawText's alpha — they stayed opaque while iOS's faded out)
+                        else scale(k, k, Offset.Zero) { drawTextPt(measurer, feel.glyphs[(i / 4) % feel.glyphs.size], glyphStyle, Offset.Zero, alpha = alpha) }
                     } else {
                         val name = if (i % 2 == 0) "star.fill" else "sparkle"
                         val pt = (if (big) 20f else 17f) + 7f * libHash(i, seed + 9)

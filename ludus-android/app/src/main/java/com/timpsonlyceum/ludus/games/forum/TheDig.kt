@@ -1,5 +1,6 @@
 package com.timpsonlyceum.ludus.games.forum
 
+import com.timpsonlyceum.ludus.core.drawSwiftCircleShadow
 import com.timpsonlyceum.ludus.core.botPick
 import com.timpsonlyceum.ludus.core.dicePick
 import com.timpsonlyceum.ludus.core.LudusDice
@@ -344,8 +345,7 @@ private fun DigBackdrop() {
         drawPath(digHills(Rect(0f, 172f, w, 252f)), colorHex(0x9cbf8a))
         translate(w * 0.78f - 60, 206f - 32) { drawPath(digRuin(120f, 64f), colorHex(0xe9dcc0).opacity(0.85f)) }
         val sun = Offset(w * 0.86f, 92f)
-        drawCircle(Brush.radialGradient(0f to colorHex(0xffd75a).opacity(0.85f), 23f / 41f to colorHex(0xffd75a).opacity(0.5f),
-            1f to colorHex(0xffd75a).opacity(0f), center = sun, radius = 41f), 41f, sun)
+        drawSwiftCircleShadow(colorHex(0xffd75a), 23f, 18f, sun)
         drawCircle(colorHex(0xfff3b0), 23f, sun)
     }
 }

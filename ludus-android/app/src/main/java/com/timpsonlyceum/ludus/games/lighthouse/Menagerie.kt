@@ -1169,7 +1169,7 @@ private fun DrawScope.drawEMLanded(m: MenagerieModel, c: EMCam, now: Double, mea
     // drawn over the animal, so it always shows.
     if (!airborne && (m.stage == MenagerieModel.Stage.right || h != null || wrongSpot))
         drawAnswerPin(if (wrongSpot) AnswerVerdict.wrong else AnswerVerdict.right, pos, 18f)
-    if (m.stage == MenagerieModel.Stage.right) drawTextPt(measurer, "♥", luFont(18f).copy(color = colorHex(Lu.coral)), Offset(pos.x + 22, pos.y - 52))
+    if (m.stage == MenagerieModel.Stage.right) drawTextPt(measurer, "\u2665\uFE0E", sysFont(18f, FontWeight.Black).copy(color = colorHex(Lu.coral)), Offset(pos.x + 22, pos.y - 52))   // a text ♥ in coral (iOS .system black), not the red emoji
 }
 
 @Composable
@@ -1240,9 +1240,13 @@ private fun EMWagonView(m: MenagerieModel, drag: EMDrag, modifier: Modifier) {
         }, contentAlignment = Alignment.BottomCenter) {
             PtCanvas(Modifier.fillMaxSize()) { sz -> drawEMWagon(sz) }
             val big = r.tray.size == 1
-            Row(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 26.dp), horizontalArrangement = Arrangement.spacedBy(if (big) 0.dp else 6.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.Bottom) {
-                for (a in r.tray) EMTrayAnimal(m, a, big, drag) { if (playing && m.stage == MenagerieModel.Stage.waiting) 4f - 8f * bobInf else 0f }
+            // iOS: each animal is `.frame(maxWidth: 88)` (120 alone) — a greedy frame, so the animals spread
+            // across the cart up to that width — in an HStack that centres them vertically.
+            val gap = if (big) 0f else 6f
+            val slotW = minOf(if (big) 120f else 88f, (maxWidth.value - 28f - gap * (r.tray.size - 1)) / maxOf(1, r.tray.size))
+            Row(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 26.dp), horizontalArrangement = Arrangement.spacedBy(gap.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically) {
+                for (a in r.tray) EMTrayAnimal(m, a, big, drag, slotW) { if (playing && m.stage == MenagerieModel.Stage.waiting) 4f - 8f * bobInf else 0f }
             }
             if (big && m.stage == MenagerieModel.Stage.waiting && drag.dragging() == null) {
                 Box(Modifier.fillMaxSize().padding(top = 6.dp, end = 14.dp), contentAlignment = Alignment.TopEnd) {
@@ -1269,11 +1273,11 @@ private fun Modifier.emDrag(a: EMAnimal, drag: EMDrag): Modifier = composed {
 }
 
 @Composable
-private fun EMTrayAnimal(m: MenagerieModel, a: EMAnimal, big: Boolean, drag: EMDrag, tilt: () -> Float) {
+private fun EMTrayAnimal(m: MenagerieModel, a: EMAnimal, big: Boolean, drag: EMDrag, slotW: Float, tilt: () -> Float) {
     val gone = drag.dragging() == a || (m.dropped == a && m.stage != MenagerieModel.Stage.waiting && m.hop == null) ||
         (m.hop != null && m.round.animal == a)
     Column(
-        Modifier.widthIn(max = (if (big) 120 else 88).dp)
+        Modifier.width(slotW.dp)
             .graphicsLayer { alpha = if (gone) 0.15f else 1f }
             // TalkBack: the animal, with an action for each place it can be sent (where that's a short list).
             .semantics {
