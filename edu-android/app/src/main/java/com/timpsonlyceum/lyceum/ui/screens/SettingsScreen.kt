@@ -1,5 +1,6 @@
 package com.timpsonlyceum.lyceum.ui.screens
 
+import com.timpsonlyceum.lyceum.ui.theme.iosShadow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -193,7 +194,7 @@ private fun AppearanceSwatch(option: Appearance) {
     Box(
         Modifier
             .size(width = 64.dp, height = 104.dp)
-            .shadow(4.dp, shape, ambientColor = Color(0x1F000000), spotColor = Color(0x1F000000))
+            .iosShadow(Color(0x1F000000), blur = 4.dp, y = 2.dp, radius = 12.dp)
             .clip(shape)
             .border(1.dp, Theme.strongLine.copy(alpha = 0.6f), shape),
     ) {

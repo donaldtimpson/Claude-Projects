@@ -1,5 +1,6 @@
 package com.timpsonlyceum.lyceum.ui.screens
 
+import com.timpsonlyceum.lyceum.ui.theme.RAISED_SHADOW
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -134,7 +135,7 @@ fun AuthView(auth: AuthViewModel, reason: String? = null, onDone: (() -> Unit)? 
             Column(
                 Modifier
                     .pullUp(40.dp)
-                    .iosShadow(Color(0x2C2A0A0A), blur = 14.dp, y = 6.dp)
+                    .iosShadow(RAISED_SHADOW, blur = 14.dp, y = 6.dp)
                     .fillMaxWidth()
                     .lyceumCard(18.dp)
                     .animateContentSize(),
@@ -241,7 +242,7 @@ fun SignInGate(
                     .widthIn(max = 520.dp)
                     .padding(horizontal = 16.dp)
                     .pullUp(40.dp)
-                    .iosShadow(Color(0x2C2A0A0A), blur = 14.dp, y = 6.dp)
+                    .iosShadow(RAISED_SHADOW, blur = 14.dp, y = 6.dp)
                     .fillMaxWidth()
                     .lyceumCard(18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,

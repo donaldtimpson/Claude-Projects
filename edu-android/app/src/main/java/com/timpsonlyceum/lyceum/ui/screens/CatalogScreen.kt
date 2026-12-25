@@ -1,5 +1,6 @@
 package com.timpsonlyceum.lyceum.ui.screens
 
+import com.timpsonlyceum.lyceum.ui.theme.iosShadow
 import com.timpsonlyceum.lyceum.ui.theme.captionScaled
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -357,7 +358,7 @@ private fun ContinueCard(item: CourseProgressItem, next: NextLecture, modifier: 
         modifier
             .width(300.dp)
             .lyceumPress(16.dp, onClick = onClick)
-            .shadow(14.dp, shape, ambientColor = Color(0x2E2A0A0A), spotColor = Color(0x2E2A0A0A))
+            .iosShadow(Color(0x2E2A0A0A), blur = 14.dp, y = 6.dp, radius = 16.dp)
             .clip(shape)
             .background(Theme.card)
             .border(0.75.dp, Theme.line, shape),

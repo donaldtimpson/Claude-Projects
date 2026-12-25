@@ -1,5 +1,7 @@
 package com.timpsonlyceum.lyceum.ui.screens
 
+import com.timpsonlyceum.lyceum.ui.theme.iosShadow
+import com.timpsonlyceum.lyceum.ui.theme.RAISED_SHADOW
 import com.timpsonlyceum.lyceum.ui.theme.captionScaled
 import com.timpsonlyceum.lyceum.content.ContentStore
 import androidx.compose.foundation.background
@@ -164,7 +166,7 @@ private fun HubHeader(hub: ClassHub, onCourse: () -> Unit) {
 private fun Breakdown(hub: ClassHub, modifier: Modifier) {
     Column(
         modifier
-            .shadow(14.dp, RoundedCornerShape(14.dp), ambientColor = Color(0x242A0A0A), spotColor = Color(0x242A0A0A))
+            .iosShadow(RAISED_SHADOW, blur = 14.dp, y = 6.dp)
             .fillMaxWidth()
             .lyceumCard(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),

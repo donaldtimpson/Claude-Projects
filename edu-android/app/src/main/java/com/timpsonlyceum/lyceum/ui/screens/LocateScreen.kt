@@ -1,5 +1,6 @@
 package com.timpsonlyceum.lyceum.ui.screens
 
+import com.timpsonlyceum.lyceum.ui.theme.iosShadow
 import com.timpsonlyceum.lyceum.content.ContentStore
 import android.app.Activity
 import android.content.Context
@@ -124,7 +125,7 @@ fun DrillResultCard(ok: Boolean, detail: String?, modifier: Modifier = Modifier)
     Column(
         modifier
             .widthIn(max = 260.dp)
-            .shadow(8.dp, shape)
+            .iosShadow(Color(0x40000000), blur = 8.dp, y = 2.dp, radius = 12.dp, cutout = true)
             .clip(shape)
             .background(Theme.card.copy(alpha = 0.86f))
             .border(0.5.dp, Color.White.copy(alpha = 0.18f), shape)
@@ -142,7 +143,7 @@ fun GlassClose(label: String = "Close", onClick: () -> Unit) {
     Box(
         Modifier
             .size(42.dp)
-            .shadow(6.dp, CircleShape)
+            .iosShadow(Color(0x33000000), blur = 6.dp, y = 2.dp, circle = true, cutout = true)
             .clip(CircleShape)
             // iOS's ultra-thin material over the parchment: a soft grey by day, a warm
             // charcoal by night (sampled from the simulator); its hairline edge doesn't show.

@@ -1,5 +1,6 @@
 package com.timpsonlyceum.lyceum.ui.screens
 
+import com.timpsonlyceum.lyceum.ui.theme.iosShadow
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -304,7 +305,7 @@ fun RankMedal(rank: Int, size: Dp = 44.dp) {
     Box(
         Modifier
             .size(size)
-            .shadow(4.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f))
+            .iosShadow(Color.Black.copy(alpha = 0.35f), blur = 4.dp, y = 2.dp, circle = true)
             .clip(CircleShape)
             .background(Brush.linearGradient(listOf(light, dark))),
         contentAlignment = Alignment.Center,

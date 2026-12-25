@@ -1,5 +1,7 @@
 package com.timpsonlyceum.lyceum.ui.screens
 
+import com.timpsonlyceum.lyceum.ui.theme.iosShadow
+import com.timpsonlyceum.lyceum.ui.theme.RAISED_SHADOW
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -224,7 +226,7 @@ private fun ReviewIdle(
                         Column(
                             Modifier
                                 .pullUp(40.dp)
-                                .shadow(14.dp, RoundedCornerShape(14.dp), ambientColor = Color(0x242A0A0A), spotColor = Color(0x242A0A0A))
+                                .iosShadow(RAISED_SHADOW, blur = 14.dp, y = 6.dp)
                                 .fillMaxWidth()
                                 .lyceumCard(18.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -294,7 +296,7 @@ private fun DeckArt() {
                     .offset(dx[i].dp, dy[i].dp)
                     .rotate(rot[i])
                     .size(width = 64.dp, height = 86.dp)
-                    .shadow(4.dp, shape, ambientColor = Color(0x4D000000), spotColor = Color(0x4D000000))
+                    .iosShadow(Color(0x4D000000), blur = 4.dp, y = 2.dp, radius = 9.dp, fill = Color(0xFFFBF5E6))
                     .background(Color(0xFFFBF5E6), shape)
                     .padding(4.dp)
                     .border(0.75.dp, Color(0xFFB8860B).copy(alpha = 0.55f), RoundedCornerShape(6.dp)),
