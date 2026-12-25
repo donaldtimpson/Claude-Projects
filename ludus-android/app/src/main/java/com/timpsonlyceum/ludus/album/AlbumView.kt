@@ -137,7 +137,8 @@ fun AlbumView(onClose: () -> Unit) {
             RecallRequest(listOf(c), polish = polish, justBought = !polish, gift = LudusDebug.has("LUDUS_RECALL_GIFT"))
         })
     }
-    var zoom by remember { mutableStateOf<AlbumCard?>(null) }
+    // LUDUS_ZOOM=<card id> (debug): open with that card zoomed over the page (page at the top).
+    var zoom by remember { mutableStateOf<AlbumCard?>(LudusDebug.env("LUDUS_ZOOM")?.let { AlbumData.card(it) }) }
 
     fun go(r: AlbumRoute) {
         Sfx.play(SfxKind.whoosh)

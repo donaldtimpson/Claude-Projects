@@ -789,6 +789,10 @@ private struct UrsaBear: View {
     }
 
     private func blinkLoop() {
+        #if DEBUG
+        // LUDUS_NO_BLINK: eyes stay open, so side-by-side captures show the same face.
+        if ProcessInfo.processInfo.environment["LUDUS_NO_BLINK"] != nil { return }
+        #endif
         DispatchQueue.main.asyncAfter(deadline: .now() + Double.random(in: 2.5...4.5)) {
             withAnimation(.easeInOut(duration: 0.08)) { blink = true }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.14) {

@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -645,6 +646,7 @@ private fun HoldToUnlock(action: () -> Unit) {
 
 // MARK: - Add / edit a player
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun PlayerEditor(mode: EditorMode, wide: Boolean, onDone: (String?) -> Unit) {
     val profiles = LudusProfiles
@@ -657,6 +659,9 @@ private fun PlayerEditor(mode: EditorMode, wide: Boolean, onDone: (String?) -> U
     val focus = LocalFocusManager.current
     val requester = remember { FocusRequester() }
     val clean = LudusProfiles.clean(name)
+    // Phone, keyboard up: the card folds to the seal and the name, sitting just above the keyboard
+    // (the pickers would otherwise be sliced by the short scroll); they come back when it goes down.
+    val typing = WindowInsets.isImeVisible && !wide
 
     LaunchedEffect(mode) {
         if (editingProfile != null) {
@@ -705,7 +710,7 @@ private fun PlayerEditor(mode: EditorMode, wide: Boolean, onDone: (String?) -> U
         .windowInsetsPadding(ludusSafeInsets)
         .imePadding()
         .padding(horizontal = 14.dp, vertical = 18.dp),
-        contentAlignment = Alignment.Center) {
+        contentAlignment = if (typing) Alignment.BottomCenter else Alignment.Center) {
         Column(Modifier
             .widthIn(max = if (wide) 820.dp else 460.dp).fillMaxWidth()
             .dropShadow(RoundedCornerShape(20.dp), Color.Black.opacity(0.4f), 16.dp, y = 8.dp)
@@ -817,7 +822,8 @@ private fun PlayerEditor(mode: EditorMode, wide: Boolean, onDone: (String?) -> U
                     }
                 } else {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        preview(); nameField(); emblemPicker(); waxPicker(); eraseRow()
+                        preview(); nameField()
+                        if (!typing) { emblemPicker(); waxPicker(); eraseRow() }
                     }
                 }
             }

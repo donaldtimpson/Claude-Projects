@@ -138,6 +138,7 @@ struct OnboardingNameView: View {
     @State private var wax = 0
     @State private var shown = false
     @FocusState private var focused: Bool
+    @StateObject private var keyboard = KeyboardWatch()
 
     private static let animalNames = ["lion", "eagle", "wolf", "dolphin", "owl", "horse",
                                       "elephant", "fox", "turtle", "bee", "octopus", "dragon"]
@@ -155,7 +156,8 @@ struct OnboardingNameView: View {
                     .onTapGesture { focused = false }
                 VStack(spacing: 0) {
                     ScrollView(showsIndicators: false) {
-                        form(wide: wide)
+                        // Phone, keyboard up: the animal and wax rows fold away (no row is cut).
+                        form(wide: wide, typing: keyboard.up && !wide)
                             .padding(.horizontal, 20).padding(.vertical, 12)
                             .frame(maxWidth: .infinity)
                             // A tap anywhere but a button or the field closes the keyboard (theirs win).
@@ -173,10 +175,16 @@ struct OnboardingNameView: View {
         .onAppear {
             withAnimation(.spring(response: 0.5, dampingFraction: 0.6).delay(0.2)) { shown = true }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { speakWelcome() }
+            #if DEBUG
+            // LUDUS_FOCUS_NAME: put the caret in the name field (keyboard up) without a tap.
+            if ProcessInfo.processInfo.environment["LUDUS_FOCUS_NAME"] != nil {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { focused = true }
+            }
+            #endif
         }
     }
 
-    private func form(wide: Bool) -> some View {
+    private func form(wide: Bool, typing: Bool) -> some View {
         VStack(spacing: 16) {
             HStack {
                 Spacer()
@@ -217,6 +225,12 @@ struct OnboardingNameView: View {
                     .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(hex: 0xd9a944), lineWidth: focused ? 3 : 1.5)))
                 .frame(maxWidth: 420)
                 .accessibilityIdentifier("onboard-name")
+            if !typing { pickers }
+        }
+    }
+
+    /// The animal grid and the wax colours.
+    @ViewBuilder private var pickers: some View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 6), spacing: 8) {
                 ForEach(LudusProfiles.emblems.indices, id: \.self) { i in
                     Button {
@@ -249,7 +263,6 @@ struct OnboardingNameView: View {
                 }
             }
             .frame(maxWidth: 480)
-        }
     }
 
     /// Always reachable: docked under the scroll, so the keyboard pushes it up instead of covering it.

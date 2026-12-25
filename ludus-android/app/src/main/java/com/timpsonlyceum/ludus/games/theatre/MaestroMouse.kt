@@ -1643,8 +1643,8 @@ private fun MMMessage(model: MaestroModel) {
 @Composable
 private fun MMMarkIcon(m: MMMark) {
     when (m) {
-        MMMark.grow -> LuText("🐭 ➜ 🦁", sysFont(28f))
-        MMMark.shrink -> LuText("🦁 ➜ 🐭", sysFont(28f))
+        MMMark.grow -> LuText("🐭 ➜ 🦁", sysFont(28f), Color.White)   // iOS: no foregroundStyle, so the dark scheme's primary (white) arrow
+        MMMark.shrink -> LuText("🦁 ➜ 🐭", sysFont(28f), Color.White)
         MMMark.fermata -> LuText("✋", sysFont(28f))
         else -> if (m.isPicture) LuText(m.label, sysFont(if (m == MMMark.mouse) 26f else 34f))
         else LuText(m.label, serifItalic(26f, FontWeight.ExtraBold, colorHex(0xffe6a0)))

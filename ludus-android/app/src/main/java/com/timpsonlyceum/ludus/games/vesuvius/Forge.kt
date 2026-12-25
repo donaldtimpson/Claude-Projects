@@ -1554,7 +1554,7 @@ private fun ForgeCave(paused: Boolean) {
                 cubicTo(w * 0.3f, h * 0.87f, w * 0.7f, h * 0.97f, w, h * 0.9f)
                 lineTo(w, h); lineTo(0f, h); close()
             }
-            drawPath(river, Brush.verticalGradient(listOf(colorHex(0xffb347), colorHex(0xe8481a)), h * 0.9f, h))
+            drawPath(river, Brush.verticalGradient(listOf(colorHex(0xffb347), colorHex(0xe8481a)), 0f, h))   // iOS: the Path view fills the whole frame, so its gradient runs top to bottom of the screen
             // glowing cracks up the walls
             val cracks = Path().apply {
                 moveTo(w * 0.06f, h * 0.9f); lineTo(w * 0.1f, h * 0.7f); lineTo(w * 0.04f, h * 0.52f)

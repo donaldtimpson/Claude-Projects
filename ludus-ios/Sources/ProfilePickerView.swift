@@ -21,6 +21,27 @@ private enum Pk {
     static let ink = Color(hex: 0x3a2412)
 }
 
+// MARK: Keyboard
+
+/// Whether the on-screen keyboard is up. The name forms fold away the rows that would otherwise be
+/// sliced by the scroll above it (the animal and wax pickers come back when it goes down).
+final class KeyboardWatch: ObservableObject {
+    @Published private(set) var up = false
+    private var tokens: [NSObjectProtocol] = []
+    init() {
+        let nc = NotificationCenter.default
+        tokens.append(nc.addObserver(forName: UIResponder.keyboardWillShowNotification, object: nil, queue: .main) { [weak self] n in
+            // A hardware keyboard shows only a short shortcut bar: that leaves the form whole.
+            let h = (n.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect)?.height ?? 0
+            self?.up = h > 120
+        })
+        tokens.append(nc.addObserver(forName: UIResponder.keyboardWillHideNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.up = false
+        })
+    }
+    deinit { tokens.forEach { NotificationCenter.default.removeObserver($0) } }
+}
+
 // MARK: Player seal (reusable)
 
 /// A player's wax seal: their wax colour, a pressed rim and their emblem in the middle.
@@ -511,6 +532,9 @@ private struct PlayerEditor: View {
     @State private var confirmErase = false
     @State private var contentH: CGFloat = 0
     @FocusState private var nameFocused: Bool
+    @StateObject private var keyboard = KeyboardWatch()
+    /// Phone, keyboard up: the card folds to the seal and the name, sitting just above the keyboard.
+    private var typing: Bool { keyboard.up && !wide }
 
     private var editingProfile: LudusProfile? { if case .edit(let p) = mode { return p } else { return nil } }
     private var clean: String { LudusProfiles.clean(name) }
@@ -530,7 +554,10 @@ private struct PlayerEditor: View {
                                 VStack(spacing: 14) { emblemPicker; waxPicker; eraseRow }
                             }
                         } else {
-                            VStack(spacing: 14) { preview; nameField; emblemPicker; waxPicker; eraseRow }
+                            VStack(spacing: 14) {
+                                preview; nameField
+                                if !typing { emblemPicker; waxPicker; eraseRow }
+                            }
                         }
                     }
                     .padding(.horizontal, 20).padding(.top, 4).padding(.bottom, 8)
@@ -564,7 +591,9 @@ private struct PlayerEditor: View {
                     .shadow(color: .black.opacity(0.4), radius: 16, y: 8)
             )
             .padding(.horizontal, 14).padding(.vertical, 18)
+            .frame(maxHeight: .infinity, alignment: typing ? .bottom : .center)
         }
+        .animation(.easeOut(duration: 0.25), value: typing)
         .onAppear(perform: load)
         .alert("Erase \(editingProfile?.name ?? "this player")?", isPresented: $confirmErase) {
             Button("Erase", role: .destructive) {

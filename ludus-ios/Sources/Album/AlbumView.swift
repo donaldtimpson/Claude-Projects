@@ -28,6 +28,8 @@ struct AlbumView: View {
             _recall = State(initialValue: RecallRequest(cards: [c], polish: polish, justBought: !polish,
                                                         gift: env["LUDUS_RECALL_GIFT"] != nil))
         }
+        // LUDUS_ZOOM=<card id>: open with that card zoomed over the page (page at the top).
+        if let id = env["LUDUS_ZOOM"], let c = AlbumData.card(id) { _zoom = State(initialValue: c) }
         #endif
     }
 
@@ -751,6 +753,9 @@ private struct CardZoom: View {
                 .buttonStyle(.plain)
             }
             .frame(maxWidth: 520)
+            // Centred on the whole screen, not the safe area (the Dynamic Island would push it down).
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .ignoresSafeArea()
         }
         .onAppear {
             withAnimation(.spring(response: 0.45, dampingFraction: 0.7)) { shown = true }
