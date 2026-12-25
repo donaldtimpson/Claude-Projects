@@ -200,7 +200,10 @@ fun CardArt(spec: String, modifier: Modifier = Modifier, tint: Color = Color.Whi
             }
             "n:" -> {
                 val n = graphemes(v)
-                val k = if (n <= 2) 0.58f else (if (n <= 4) 0.36f else 0.26f)
+                // Cinzel has no chess pieces: both systems fall back to a symbol font, and Android's
+                // draws ♞ ♚ about a third bigger than iOS's at the same size. Scale them to iOS's.
+                val chess = v.any { it in '♔'..'♟' }
+                val k = (if (n <= 2) 0.58f else (if (n <= 4) 0.36f else 0.26f)) * (if (chess) 0.74f else 1f)
                 LuText(v, luCinzel(s * k, bold = true).copy(brush = grad).shadow(Color.Black.opacity(0.35f), 0f, 0f, max(1f, s * 0.02f), density),
                     modifier = Modifier.padding(horizontal = (s * 0.06f).dp), maxLines = 1, minimumScaleFactor = 0.3f, align = TextAlign.Center)
             }

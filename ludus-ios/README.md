@@ -224,15 +224,15 @@ The shell is built for a 7-year-old who can barely read:
 `LUDUS_SCREEN=album|records` · `LUDUS_GRANT=n` denarii · `LUDUS_AUREI=n` spare gold ·
 `LUDUS_ALBUM=empty|starter|half|full|tarnish` album state · `LUDUS_ALBUM_PAGE=<page id>|prizes` ·
 `LUDUS_RECALL=<card id>` (+`LUDUS_RECALL_POLISH=1`, `LUDUS_RECALL_GIFT=1`, `LUDUS_RECALL_ASK=1` past
-the reveal, `LUDUS_RECALL_ANSWER=right|wrong`, `LUDUS_CHOICES=n`) open a card's reveal/question ·
+the reveal, `LUDUS_RECALL_ANSWER=right|wrong`, `LUDUS_CHOICES=n`) open a card's reveal/question · `LUDUS_ZOOM=<card id>` (with `LUDUS_ALBUM_PAGE`: that card zoomed over the page) ·
 `LUDUS_GIFT=<game id>` (with `LUDUS_ALBUM`) leaves that game's laurel gift due · `LUDUS_MIGRATE_DEMO=1`
 (an old villa save, migrated at launch: shows the welcome card) · `LUDUS_PRIZES_DEMO=1` · `LUDUS_GROWNUP=confirm|pin|manage` (grown-up mode at that step) · `LUDUS_PIN=1234` (the grown-up PIN already set) · `LUDUS_PIN_RESET=1` ("Reset prizes PIN" just turned on: this launch clears the PIN and shows the reset notice) · `LUDUS_TARNISH_ONLY=id,id` (with `LUDUS_ALBUM`: only these cards stay dull, a small polishing round) ·
 `LUDUS_MUTE=1` · `LUDUS_PACE=1` (every begin / right answer / level-up / game over on the console
 with a timestamp and the purse — seconds per level, coins per minute) · `LUDUS_SELFCHECK=1` (per-game content checks + the Album's cards, stall, tarnish,
 pay and migration: "ALBUM SELFCHECK … PASS") · `LUDUS_TOUR` (map tour) ·
-`LUDUS_INTRO=full|quick|count` · `LUDUS_AS_KIND=0…4` (Arena Seating: always latin, 4 × 4 boxes, 6 × 6 boxes, sightlines or cages) · `LUDUS_TG_ERA=rome|feast|egypt|castle|west|diner|cave` (Time Guard: every scene in that era) · `LUDUS_CW_KIND=0…6` (Caesar's Wheel: always that puzzle kind — told key, find the key, Read it!, encode, no read-out, phrase, crack) · `LUDUS_PORCUS_KIND=0…7` (Porcus: always that round — 4 fewest coins, 5 dollar bills, 6 saving goal, 7 interest) · `LUDUS_MD_KIND=cheaper|decimal|deal|percent|b2g1` (Market Day: every decision stall that kind) · `LUDUS_BK_JUG=1` (Ursa's Cups: every step of a recipe with a liquid is a jug step) · `LUDUS_PAUSE=s` (open the ? card, s seconds — 1 for any non-number — into the run) ·
+`LUDUS_INTRO=full|quick|count` · `LUDUS_AS_KIND=0…4` (Arena Seating: always latin, 4 × 4 boxes, 6 × 6 boxes, sightlines or cages) · `LUDUS_TG_ERA=rome|feast|egypt|castle|west|diner|cave` (Time Guard: every scene in that era) · `LUDUS_CW_KIND=0…6` (Caesar's Wheel: always that puzzle kind — told key, find the key, Read it!, encode, no read-out, phrase, crack) · `LUDUS_PORCUS_KIND=0…7` (Porcus: always that round — 4 fewest coins, 5 dollar bills, 6 saving goal, 7 interest) · `LUDUS_MD_KIND=cheaper|decimal|deal|percent|b2g1` (Market Day: every decision stall that kind) · `LUDUS_BK_JUG=1` (Ursa's Cups: every step of a recipe with a liquid is a jug step) · `LUDUS_NO_BLINK=1` (Ursa never blinks: captures show the same face) · `LUDUS_PAUSE=s` (open the ? card, s seconds — 1 for any non-number — into the run) ·
 `LUDUS_DIG_TRAP=pit|fossil` (The Dig: that trap in every section; the pit find logs `[Dig] pit: <name>`) · `LUDUS_ONBOARD=1|temple` /
-`LUDUS_NO_ONBOARD=1` (first-launch tour; UI tests turn it off) · `LUDUS_REASK_AFTER=s` (seconds away
+`LUDUS_NO_ONBOARD=1` (first-launch tour; UI tests turn it off) · `LUDUS_FOCUS_NAME=1` (first launch: the name field takes the caret and the keyboard comes up, no tap) · `LUDUS_REASK_AFTER=s` (seconds away
 before "Who's playing?" is asked again; default 600; skipped at launch when LUDUS_GAME / SCREEN /
 WORLD is set) · `LUDUS_VOICE_LOG=1` (every shell line on the console — checks speech order muted) ·
 `LUDUS_SFX_LOG=1` (every sound effect on the console, even muted) · `LUDUS_FX_HOLD=n` (shell

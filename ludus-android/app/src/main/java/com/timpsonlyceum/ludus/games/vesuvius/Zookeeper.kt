@@ -76,6 +76,7 @@ import com.timpsonlyceum.ludus.core.Sfx
 import com.timpsonlyceum.ludus.core.SfxKind
 import com.timpsonlyceum.ludus.core.Symbol
 import com.timpsonlyceum.ludus.core.answerMark
+import com.timpsonlyceum.ludus.core.fadeLayer
 import com.timpsonlyceum.ludus.core.answerStroke
 import com.timpsonlyceum.ludus.core.colorHex
 import com.timpsonlyceum.ludus.core.drawTextPt
@@ -783,7 +784,7 @@ private fun Tray(model: ZooModel, items: List<ZKItem>, big: Boolean) {
             else if (model.wrongItem == it.id) ZKMark.wrong else ZKMark.plain
             VesDragToken(
                 model.space,
-                Modifier.weight(1f).graphicsLayer { alpha = if (used) 0.15f else 1f }.testTag("zoo.item.${it.id}"),
+                Modifier.weight(1f).fadeLayer(8.dp) { alpha = if (used) 0.15f else 1f }.testTag("zoo.item.${it.id}"),   // room for the ✓ that overhangs the corner
                 enabled = model.outcome == ZooModel.Outcome.none,
                 label = it.label,
                 onRelease = { p -> model.release(it.id, p) },

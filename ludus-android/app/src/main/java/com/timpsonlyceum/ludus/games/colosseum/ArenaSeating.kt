@@ -986,8 +986,34 @@ private fun ASChip(icon: String, text: String, small: Boolean = false) {
     val isz = if (small) 12f else 14f
     Row(Modifier.luGlass(10.dp).padding(horizontal = if (small) 6.dp else 8.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(if (small) 3.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        LuText(icon, if (icon == "👁") sysFont(isz, FontWeight.Bold) else colSymFont(isz, FontWeight.Bold), colorHex(Lu.gold), maxLines = 1)
+        if (icon.startsWith("↔")) ASNoRepeatsIcon(isz, colorHex(Lu.gold))
+        else LuText(icon, if (icon == "👁") sysFont(isz, FontWeight.Bold) else colSymFont(isz, FontWeight.Bold), colorHex(Lu.gold), maxLines = 1)
         LuText(text, luFont(if (small) 12f else 13f, Heavy), colorHex(Lu.ink), maxLines = 1)
+    }
+}
+
+/** "↔︎↕︎" drawn as iOS's bold system font shows it: Android's fallback font draws the arrows
+ *  small and low. A wide ↔ (open heads), a gap, then a narrower ↕, at a [size]-pt font's scale. */
+@Composable
+private fun ASNoRepeatsIcon(size: Float, color: Color) {
+    val k = size / 14f
+    androidx.compose.foundation.Canvas(Modifier.size((20f * k).dp, (12f * k).dp)) {   // 1.4 pt of the glyph's side bearing after the ↕
+        val u = this.size.height / 12f
+        val cy = this.size.height / 2
+        val st = Stroke(1.7f * u, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+        val h = Path().apply {
+            moveTo(0.8f * u, cy); lineTo(10.4f * u, cy)
+            moveTo(3.8f * u, cy - 3.1f * u); lineTo(0.8f * u, cy); lineTo(3.8f * u, cy + 3.1f * u)
+            moveTo(7.4f * u, cy - 3.1f * u); lineTo(10.4f * u, cy); lineTo(7.4f * u, cy + 3.1f * u)
+        }
+        drawPath(h, color, style = st)
+        val x = 15.9f * u
+        val v = Path().apply {
+            moveTo(x, cy - 4.4f * u); lineTo(x, cy + 4.4f * u)
+            moveTo(x - 2.3f * u, cy - 2.0f * u); lineTo(x, cy - 4.4f * u); lineTo(x + 2.3f * u, cy - 2.0f * u)
+            moveTo(x - 2.3f * u, cy + 2.0f * u); lineTo(x, cy + 4.4f * u); lineTo(x + 2.3f * u, cy + 2.0f * u)
+        }
+        drawPath(v, color, style = Stroke(1.5f * u, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
     }
 }
 

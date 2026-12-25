@@ -5,7 +5,6 @@ import com.timpsonlyceum.ludus.core.diceShuffled
 import com.timpsonlyceum.ludus.core.dicePick
 import com.timpsonlyceum.ludus.core.LudusDice
 import com.timpsonlyceum.ludus.core.PLAIN_DISABLED_ALPHA
-import com.timpsonlyceum.ludus.core.fadeLayer
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -1204,12 +1203,17 @@ private fun CCCoach(modifier: Modifier) {
 
 // MARK: Arrow pad + GO
 
-/** A 3-D key: a face on a darker base 4 pt below. */
-private fun Modifier.ccKey(face: Brush, base: Color, radius: Float): Modifier = drawBehind {
+/** A 3-D key: a face on a darker base 4 pt below. [a] is iOS's `.opacity` on the key, which SwiftUI
+ *  applies to each piece on its own (no compositing group): the base shows through the faded face,
+ *  so a dimmed key reads darker than one faded as a single layer. */
+private fun Modifier.ccKey(face: Brush, base: Color, radius: Float, a: Float = 1f): Modifier = drawBehind {
     val k = density
-    drawRoundRect(base, Offset(0f, 4 * k), size, CornerRadius(radius * k))
-    drawRoundRect(face, cornerRadius = CornerRadius(radius * k))
+    drawRoundRect(base, Offset(0f, 4 * k), size, CornerRadius(radius * k), alpha = a)
+    drawRoundRect(face, cornerRadius = CornerRadius(radius * k), alpha = a)
 }
+
+/** The key's label, faded on its own over the faded key (see [ccKey]). */
+private fun Modifier.leafAlpha(a: Float): Modifier = if (a >= 1f) this else graphicsLayer { alpha = a }
 
 @Composable
 private fun CCPad(model: ChariotModel) {
@@ -1221,25 +1225,28 @@ private fun CCPad(model: ChariotModel) {
         }
         if (proc) {
             val en = editable && !(model.full && model.program.lastOrNull()?.proc != true)
-            Box(Modifier.fadeLayer(6.dp) { alpha = (if (editable) 1f else 0.5f) * (if (en) 1f else PLAIN_DISABLED_ALPHA) }.size(46.dp, 64.dp)
-                .ccKey(Brush.verticalGradient(listOf(colorHex(0x8a5aaa), colorHex(0x6a3a8a))), colorHex(0x3a1a4a), 14f)
+            val pa = (if (editable) 1f else 0.5f) * (if (en) 1f else PLAIN_DISABLED_ALPHA)
+            Box(Modifier.size(46.dp, 64.dp)
+                .ccKey(Brush.verticalGradient(listOf(colorHex(0x8a5aaa), colorHex(0x6a3a8a))), colorHex(0x3a1a4a), 14f, pa)
                 .testTag("cc.key.p").tap("Add P, the mini-plan", enabled = en) { model.addProc() }, contentAlignment = Alignment.Center) {
-                LuText("P", luFont(26f, FontWeight.Black), colorHex(0xfff4dc), maxLines = 1)
+                LuText("P", luFont(26f, FontWeight.Black), colorHex(0xfff4dc), Modifier.leafAlpha(pa), maxLines = 1)
             }
         }
         val empty = if (model.editingProc) model.procProgram.isEmpty() else model.program.isEmpty()
-        Box(Modifier.fadeLayer(6.dp) { alpha = if (!editable || empty) 0.45f * PLAIN_DISABLED_ALPHA else 1f }.size((if (proc) 42 else 48).dp, 64.dp)
-            .drawBehind { drawRoundRect(colorHex(0x6a4a3a), cornerRadius = CornerRadius(14 * density)) }
+        val ua = if (!editable || empty) 0.45f * PLAIN_DISABLED_ALPHA else 1f
+        Box(Modifier.size((if (proc) 42 else 48).dp, 64.dp)
+            .drawBehind { drawRoundRect(colorHex(0x6a4a3a), cornerRadius = CornerRadius(14 * density), alpha = ua) }
             .testTag("cc.undo").tap("Delete the last step", enabled = editable && !empty) { model.undo() }, contentAlignment = Alignment.Center) {
-            Symbol("delete.left.fill", 22f, colorHex(0xfff4dc), weight = FontWeight.Bold)
+            Box(Modifier.leafAlpha(ua)) { Symbol("delete.left.fill", 22f, colorHex(0xfff4dc), weight = FontWeight.Bold) }
         }
         val goOK = editable && model.program.isNotEmpty()
-        Column(Modifier.weight(1f).heightIn(min = 64.dp).fadeLayer(6.dp) { alpha = if (goOK) 1f else 0.5f * PLAIN_DISABLED_ALPHA }
-            .ccKey(Brush.verticalGradient(listOf(colorHex(0x8fd987), colorHex(Lu.mint))), luShade(Lu.mint, -70), 16f)
+        val ga = if (goOK) 1f else 0.5f * PLAIN_DISABLED_ALPHA
+        Column(Modifier.weight(1f).heightIn(min = 64.dp)
+            .ccKey(Brush.verticalGradient(listOf(colorHex(0x8fd987), colorHex(Lu.mint))), luShade(Lu.mint, -70), 16f, ga)
             .testTag("cc.go").tap("GO", enabled = goOK) { model.go() },
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            LuText("🏇", sysFont(26f), maxLines = 1)
-            LuText("GO", luFont(20f), colorHex(Lu.inkDark), maxLines = 1)
+            LuText("🏇", sysFont(26f), modifier = Modifier.leafAlpha(ga), maxLines = 1)
+            LuText("GO", luFont(20f), colorHex(Lu.inkDark), Modifier.leafAlpha(ga), maxLines = 1)
         }
     }
 }
@@ -1247,23 +1254,24 @@ private fun CCPad(model: ChariotModel) {
 @Composable
 private fun CCArrowKey(dir: CCDir, glow: Boolean, width: Float, enabled: Boolean, action: () -> Unit) {
     val pulse = colBreath(glow, 0.5)
+    val ka = if (enabled) 1f else 0.5f * PLAIN_DISABLED_ALPHA
     Box(
-        Modifier.fadeLayer(6.dp) { alpha = if (enabled) 1f else 0.5f * PLAIN_DISABLED_ALPHA }.size(width.dp, 64.dp)
-            .ccKey(Brush.verticalGradient(listOf(colorHex(0xb0643a), colorHex(0x8a4b2a))), colorHex(0x4a2a14), 14f)
-            .drawWithGlow(glow) { pulse.value }
+        Modifier.size(width.dp, 64.dp)
+            .ccKey(Brush.verticalGradient(listOf(colorHex(0xb0643a), colorHex(0x8a4b2a))), colorHex(0x4a2a14), 14f, ka)
+            .drawWithGlow(glow, ka) { pulse.value }
             .testTag("cc.key.${dir.name}")
             .tap("Add a step: " + listOf("up", "right", "down", "left")[dir.ordinal], enabled = enabled, onClick = action),
         contentAlignment = Alignment.Center,
     ) {
-        CCArrowGlyph(dir, 26f, colorHex(0xfff4dc))
+        Box(Modifier.leafAlpha(ka)) { CCArrowGlyph(dir, 26f, colorHex(0xfff4dc)) }
     }
 }
 
 /** The hint glow: a 4-pt gold ring that breathes out to 1.08×. */
-private fun Modifier.drawWithGlow(on: Boolean, t: () -> Float): Modifier = if (!on) this else drawBehind {
+private fun Modifier.drawWithGlow(on: Boolean, a: Float, t: () -> Float): Modifier = if (!on) this else drawBehind {
     val k = density
     val s = 1f + 0.08f * t()
     val w = size.width * s
     val h = size.height * s
-    drawRoundRect(colorHex(Lu.gold), Offset((size.width - w) / 2, (size.height - h) / 2), Size(w, h), CornerRadius(14 * k * s), style = Stroke(4 * k))
+    drawRoundRect(colorHex(Lu.gold), Offset((size.width - w) / 2, (size.height - h) / 2), Size(w, h), CornerRadius(14 * k * s), style = Stroke(4 * k), alpha = a)
 }

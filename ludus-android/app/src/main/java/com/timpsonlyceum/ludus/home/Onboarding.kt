@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -217,6 +218,7 @@ private val animalNames = listOf("lion", "eagle", "wolf", "dolphin", "owl", "hor
  * A child who can't type yet just picks an animal: it stands in as the name ("Fox"), so "That's me!"
  * always works. The button stays docked above the keyboard; a tap outside the field closes it.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun OnboardingNameView() {
     var name by remember { mutableStateOf("") }
@@ -225,8 +227,11 @@ fun OnboardingNameView() {
     var focused by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val shown = remember { Animatable(0f) }
+    val requester = remember { FocusRequester() }
     LaunchedEffect(Unit) {
         Main.after(0.6) { speakWelcome() }
+        // LUDUS_FOCUS_NAME (debug): put the caret in the name field (keyboard up) without a tap.
+        if (LudusDebug.has("LUDUS_FOCUS_NAME")) Main.after(1.0) { runCatching { requester.requestFocus() } }
         delay(ms(0.2))
         shown.animateTo(1f, swiftSpring(0.5, 0.6))
     }
@@ -247,6 +252,8 @@ fun OnboardingNameView() {
         .drawBehind { drawRect(Brush.verticalGradient(listOf(colorHex(0x8f2a1e), colorHex(0x5e1812)))) }
         .pointerInput(Unit) { detectTapGestures { focus.clearFocus() } }) {
         val wide = maxWidth.value > 700
+        // Phone, keyboard up: the animal and wax rows fold away (no row is cut by the short scroll).
+        val typing = WindowInsets.isImeVisible && !wide
         Column(Modifier.fillMaxSize().windowInsetsPadding(ludusSafeInsets).imePadding()) {
             Column(Modifier
                 .weight(1f)
@@ -291,12 +298,12 @@ fun OnboardingNameView() {
                 }
                 NameField(name, { v -> name = v.take(LudusProfiles.maxNameLength) }, "Type your name", focused,
                     onFocus = { focused = it }, onDone = { focus.clearFocus() },
-                    modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().testTag("onboard-name"))
-                EmblemGrid(emblem, spacing = 8f, cell = 56f, emoji = 32f, modifier = Modifier.widthIn(max = 480.dp)) { i ->
+                    modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().testTag("onboard-name"), requester = requester)
+                if (!typing) EmblemGrid(emblem, spacing = 8f, cell = 56f, emoji = 32f, modifier = Modifier.widthIn(max = 480.dp)) { i ->
                     Haptics.light(); emblem = i; focus.clearFocus()
                     ShellVoice.say("The ${animalNames[i]}!")
                 }
-                Row(Modifier.widthIn(max = 480.dp).fillMaxWidth()) {
+                if (!typing) Row(Modifier.widthIn(max = 480.dp).fillMaxWidth()) {
                     for (i in LudusProfiles.waxes.indices) {
                         Box(Modifier
                             .weight(1f)

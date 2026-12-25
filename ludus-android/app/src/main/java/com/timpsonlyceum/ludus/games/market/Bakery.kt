@@ -766,6 +766,8 @@ private fun BKKitchen() {
 private fun UrsaBear(playing: Boolean, mood: BakeryModel.Mood, modifier: Modifier = Modifier) {
     var blink by remember { mutableStateOf(false) }
     LaunchedEffect(playing) {
+        // LUDUS_NO_BLINK (debug): eyes stay open, so side-by-side captures show the same face.
+        if (LudusDebug.has("LUDUS_NO_BLINK")) return@LaunchedEffect
         while (playing) {
             delay((Random.nextDouble(2.5, 4.5) * 1000).toLong())
             blink = true; delay(140); blink = false
@@ -1178,21 +1180,23 @@ private fun BKControls(model: BakeryModel) {
                         LuText(if (model.holding) "POURING…" else "HOLD TO POUR", luSerif(20f, FontWeight.Black).tracking(1f), colorHex(0x3a2708), maxLines = 1)
                     }
                     val can = open && model.jug >= 0.5
+                    // .opacity(0.5) + .disabled: SwiftUI fades each piece on its own (no compositing
+                    // group), so the label is faded over the faded fill, not cut out of one layer.
+                    val ba = if (can) 1f else 0.5f * PLAIN_DISABLED_ALPHA
                     Column(
                         Modifier
                             .size(120.dp, 72.dp)
-                            .graphicsLayer { alpha = if (can) 1f else 0.5f * PLAIN_DISABLED_ALPHA }   // .opacity(0.5) + .disabled
                             .drawBehind {
                                 val d = density
-                                drawRoundRect(colorHex(Lu.mint), cornerRadius = CornerRadius(18 * d))
-                                drawRoundRect(colorHex(0x2a6a33), Offset(1.5f * d, 1.5f * d), Size(size.width - 3 * d, size.height - 3 * d), CornerRadius(16.5f * d), style = Stroke(3 * d))
+                                drawRoundRect(colorHex(Lu.mint), cornerRadius = CornerRadius(18 * d), alpha = ba)
+                                drawRoundRect(colorHex(0x2a6a33), Offset(1.5f * d, 1.5f * d), Size(size.width - 3 * d, size.height - 3 * d), CornerRadius(16.5f * d), style = Stroke(3 * d), alpha = ba)
                             }
                             .tap("Into the bowl!", enabled = can) { model.done() }
                             .testTag("intobowl"),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                     ) {
-                        LuText("🥣", sysFont(28f), maxLines = 1)
-                        LuText("Into the bowl!", luFont(13f, Heavy), colorHex(0x1f3d29), maxLines = 1)
+                        LuText("🥣", sysFont(28f), modifier = Modifier.graphicsLayer { alpha = ba }, maxLines = 1)
+                        LuText("Into the bowl!", luFont(13f, Heavy), colorHex(0x1f3d29), Modifier.graphicsLayer { alpha = ba }, maxLines = 1)
                     }
                 }
             }
@@ -1202,18 +1206,18 @@ private fun BKControls(model: BakeryModel) {
 
 @Composable
 private fun BKSmallButton(title: String, fill: Int, edge: Int, enabled: Boolean, modifier: Modifier, action: () -> Unit) {
+    val a = if (enabled) 1f else 0.45f * PLAIN_DISABLED_ALPHA
     Box(
         modifier
             .heightIn(min = 48.dp)
-            .graphicsLayer { alpha = if (enabled) 1f else 0.45f * PLAIN_DISABLED_ALPHA }   // .opacity(0.45) + .disabled
-            .drawBehind {
+            .drawBehind {   // .opacity(0.45) + .disabled, on each piece (see the bowl button)
                 val d = density
-                drawRoundRect(colorHex(fill), cornerRadius = CornerRadius(14 * d))
-                drawRoundRect(colorHex(edge), Offset(1.25f * d, 1.25f * d), Size(size.width - 2.5f * d, size.height - 2.5f * d), CornerRadius(12.75f * d), style = Stroke(2.5f * d))
+                drawRoundRect(colorHex(fill), cornerRadius = CornerRadius(14 * d), alpha = a)
+                drawRoundRect(colorHex(edge), Offset(1.25f * d, 1.25f * d), Size(size.width - 2.5f * d, size.height - 2.5f * d), CornerRadius(12.75f * d), style = Stroke(2.5f * d), alpha = a)
             }
             .tap(title, enabled = enabled, onClick = action),
         contentAlignment = Alignment.Center,
-    ) { LuText(title, luFont(17f, Heavy), colorHex(0x2a1a10), maxLines = 1) }
+    ) { LuText(title, luFont(17f, Heavy), colorHex(0x2a1a10), Modifier.graphicsLayer { alpha = a }, maxLines = 1) }
 }
 
 // MARK: - Pieces
