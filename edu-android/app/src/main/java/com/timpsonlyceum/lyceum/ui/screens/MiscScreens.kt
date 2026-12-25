@@ -213,14 +213,14 @@ private fun PodiumPlace(entry: ScholarEntry, rank: Int, modifier: Modifier) {
             style = ui(13, FontWeight.SemiBold).copy(color = Leather.giltText, fontFeatureSettings = "tnum"),
         )
         // The step itself.
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(height)
-                .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
-                .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.04f)))),
-            contentAlignment = Alignment.Center,
-        ) {
+        Box(Modifier.fillMaxWidth().height(height), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
+                    .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.04f)))),
+            )
+            // iOS lays the gilt rim over the step unclipped: a straight line across its full width.
             Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(1.dp).alpha(0.7f).background(Gilt.bar))
             Text("$rank", style = display(20).copy(color = Leather.onLeather.copy(alpha = 0.35f)))
         }

@@ -185,7 +185,8 @@ internal fun LyceumSheet(
     ) {
         Column(Modifier.fillMaxWidth().largeSheet()) {
             Row(
-                Modifier.fillMaxWidth().leather().height(56.dp).padding(horizontal = 16.dp),
+                // iOS's sheet bar: 69.5 pt of leather, its controls centred 7.5 pt below the middle.
+                Modifier.fillMaxWidth().leather().height(69.5.dp).padding(top = 7.5.dp).padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.width(38.dp)) { ChromeDisc(ChromeGlyphs.xmark, closeLabel, close) }

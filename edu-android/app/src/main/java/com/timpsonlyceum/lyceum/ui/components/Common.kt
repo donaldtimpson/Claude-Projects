@@ -199,7 +199,8 @@ fun LoadFailed(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier.fillMaxSize().background(Theme.page).padding(32.dp),
+        // ContentUnavailableView's margins: 32 at the sides, 14 above and below its content.
+        modifier.fillMaxSize().background(Theme.page).padding(horizontal = 32.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -388,4 +389,19 @@ fun ExpandableText(text: String, modifier: Modifier = Modifier, lineLimit: Int =
 @Composable
 fun DrillCloseButton(onClose: () -> Unit, modifier: Modifier = Modifier) {
     Box(modifier) { ChromeDisc(ChromeGlyphs.xmark, "Close drill", onClose) }
+}
+
+/**
+ * Like `Arrangement.spacedBy(space, Alignment.CenterVertically)`, but the block sits a little
+ * above the middle (at [bias] of the free space): a drill's result screen, where iOS centres it
+ * in a shorter area (its taller status bar and home indicator), so it reads that much higher.
+ */
+fun spacedAboveCenter(space: androidx.compose.ui.unit.Dp, bias: Float = 0.43f) = object : Arrangement.Vertical {
+    override val spacing = space
+    override fun androidx.compose.ui.unit.Density.arrange(totalSize: Int, sizes: IntArray, outPositions: IntArray) {
+        val gap = space.roundToPx()
+        val used = sizes.sum() + gap * (sizes.size - 1).coerceAtLeast(0)
+        var y = Math.round((totalSize - used).coerceAtLeast(0) * bias)
+        sizes.forEachIndexed { i, s -> outPositions[i] = y; y += s + gap }
+    }
 }

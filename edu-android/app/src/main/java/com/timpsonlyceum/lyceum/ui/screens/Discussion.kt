@@ -35,6 +35,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Brush
+import com.timpsonlyceum.lyceum.ui.theme.iosShadow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -279,14 +281,15 @@ internal fun CommentComposeSheet(
     ) {
         Column(Modifier.fillMaxWidth().largeSheet()) {
             // iOS's sheet bar: the page itself, Cancel and Post in capsules either side.
-            Box(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 12.dp)) {
-                BarCapsule("Cancel", enabled = true, Modifier.align(Alignment.CenterStart), close)
+            // iOS's bar sits 6.5 pt lower in the sheet and its capsules 15 pt in from the edges.
+            Box(Modifier.fillMaxWidth().padding(top = 6.5.dp).height(64.dp).padding(horizontal = 15.dp)) {
+                BarCapsule("Cancel", enabled = true, Modifier.align(Alignment.CenterStart), onClick = close)
                 Text(
                     if (replyingTo == null) "New comment" else "Reply",
                     style = serif(17).copy(color = Theme.ink),
                     modifier = Modifier.align(Alignment.Center),
                 )
-                BarCapsule("Post", enabled = trimmed.isNotEmpty() && !submitting, Modifier.align(Alignment.CenterEnd)) {
+                BarCapsule("Post", enabled = trimmed.isNotEmpty() && !submitting, Modifier.align(Alignment.CenterEnd), confirm = true) {
                     submitting = true
                     errorText = null
                     scope.launch {
@@ -325,19 +328,35 @@ internal fun CommentComposeSheet(
 }
 
 @Composable
-private fun BarCapsule(title: String, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun BarCapsule(title: String, enabled: Boolean, modifier: Modifier, confirm: Boolean = false, onClick: () -> Unit) {
+    val dark = com.timpsonlyceum.lyceum.ui.theme.ThemeState.dark
+    val shape = RoundedCornerShape(22.dp)
     Box(
         modifier
             .height(44.dp)
-            .clip(RoundedCornerShape(22.dp))
-            // iOS 26's glass bar buttons: a pale pill in light, a grey-brown one in dark.
-            .background(if (com.timpsonlyceum.lyceum.ui.theme.ThemeState.dark) Color(0xFF312323) else Color(0xFFF7F3EE))
-            .border(0.6.dp, glassEdge, RoundedCornerShape(22.dp))
+            // iOS 26's glass bar buttons: a soft shadow under the capsule, a pale pill in light,
+            // a grey-brown one in dark, brighter at its centre than at its rim.
+            .iosShadow(Color(if (dark) 0x40000000 else 0x1A2A0A0A), blur = 8.dp, y = 3.dp, radius = 22.dp, cutout = true)
+            .clip(shape)
+            .background(if (dark) Color(0xFF312323) else Color(0xFFF7F3EE))
+            .background(
+                Brush.radialGradient(
+                    listOf(Color.White.copy(alpha = if (dark) 0.03f else 0.45f), Color.Transparent),
+                ),
+            )
+            .border(0.6.dp, glassEdge, shape)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(title, style = ui(17).copy(color = Theme.link.copy(alpha = if (enabled) 1f else 0.4f)))
+        // The confirming action (Post) is semibold, as iOS sets .confirmationAction; turned off,
+        // either reads in iOS's neutral grey rather than a faded link colour.
+        Text(
+            title,
+            style = ui(17, if (confirm) FontWeight.SemiBold else FontWeight.Normal).copy(
+                color = if (enabled) Theme.link else Color(if (dark) 0xFF665858 else 0xFFA9A5A0),
+            ),
+        )
     }
 }
 
