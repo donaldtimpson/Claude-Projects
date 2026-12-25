@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -311,12 +312,25 @@ private fun HomeworkBanner(homework: ProblemSetHomework, onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .lyceumPress(12.dp, onClick = onClick)
-            .lyceumCard()
-            .drawBehind {
-                // The gold edge on the card's leading side (inside the card's 16dp padding box).
-                drawRoundRect(gold, topLeft = androidx.compose.ui.geometry.Offset(-16.dp.toPx(), -16.dp.toPx()),
-                    size = Size(4.dp.toPx(), size.height + 32.dp.toPx()), cornerRadius = CornerRadius(2.dp.toPx()))
-            },
+            .drawWithContent {
+                drawContent()
+                // The gold edge on the card's leading side, drawn over the card and not clipped
+                // by its rounded corners — iOS overlays a 4 pt UnevenRoundedRectangle (leading
+                // radii 12, which SwiftUI clamps to half the strip's width) the card's full height.
+                val w = 4.dp.toPx(); val r = w / 2
+                drawPath(
+                    androidx.compose.ui.graphics.Path().apply {
+                        addRoundRect(
+                            androidx.compose.ui.geometry.RoundRect(
+                                0f, 0f, w, size.height,
+                                topLeftCornerRadius = CornerRadius(r), bottomLeftCornerRadius = CornerRadius(r),
+                            ),
+                        )
+                    },
+                    gold,
+                )
+            }
+            .lyceumCard(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

@@ -242,7 +242,7 @@ internal fun SegmentedPicker(options: List<String>, selected: Int, modifier: Mod
                     style = ui(14, FontWeight.Medium).copy(
                         color = if (!on) Theme.inkSoft
                         else if (com.timpsonlyceum.lyceum.ui.theme.ThemeState.dark) Color(0xFFDDB954) else Color(0xFFF7EEDB),
-                    ).unscaled(),
+                    ).unscaled(14f),
                 )
             }
         }

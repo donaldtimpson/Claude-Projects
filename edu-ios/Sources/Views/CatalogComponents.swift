@@ -229,3 +229,13 @@ enum CaptureMode {
         #endif
     }
 }
+
+extension View {
+    /// DEBUG capture mode only: lets the home indicator fade out once the screen is left
+    /// alone, so every side-by-side screenshot is taken without it (it otherwise came and
+    /// went with the last touch). Apply on the window root and on each presented sheet or
+    /// cover, which own their own system overlays. Does nothing outside capture mode.
+    func captureSystemOverlays() -> some View {
+        persistentSystemOverlays(CaptureMode.still ? .hidden : .automatic)
+    }
+}

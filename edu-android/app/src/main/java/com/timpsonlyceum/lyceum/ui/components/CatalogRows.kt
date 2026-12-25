@@ -1,5 +1,6 @@
 package com.timpsonlyceum.lyceum.ui.components
 
+import com.timpsonlyceum.lyceum.ui.theme.captionScaled
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -109,7 +110,7 @@ fun LiveBadge(modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Box(Modifier.size(6.dp).alpha(if (com.timpsonlyceum.lyceum.net.DebugOverrides.still) 1f else pulse).clip(CircleShape).background(Theme.danger))
-        Text("LIVE", style = ui(11, FontWeight.Bold).copy(color = Theme.danger, letterSpacing = 1.sp))
+        Text("LIVE", style = ui(11, FontWeight.Bold).copy(color = Theme.danger, letterSpacing = 1.sp).captionScaled(11f))
     }
 }
 
@@ -217,7 +218,7 @@ fun LectureRow(
             video.label?.let {
                 Text(
                     it.uppercase(),
-                    style = ui(11, FontWeight.SemiBold).copy(color = Theme.accentText, letterSpacing = 0.9.sp),
+                    style = ui(11, FontWeight.SemiBold).copy(color = Theme.accentText, letterSpacing = 0.9.sp).captionScaled(11f),
                 )
             }
             Text(

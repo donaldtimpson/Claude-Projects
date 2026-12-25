@@ -100,7 +100,7 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier) = SectionTitle(t
 fun Eyebrow(text: String, modifier: Modifier = Modifier, color: Color = Theme.inkSoft) {
     Text(
         text.uppercase(),
-        style = ui(12, FontWeight.SemiBold).copy(color = color, letterSpacing = 0.8.sp).captionScaled(),
+        style = ui(12, FontWeight.SemiBold).copy(color = color, letterSpacing = 0.8.sp).captionScaled(12f),
         modifier = modifier,
     )
 }
@@ -119,7 +119,7 @@ fun Pill(text: String, tone: PillTone = PillTone.Quiet, modifier: Modifier = Mod
     }
     Text(
         text,
-        style = ui(12, FontWeight.SemiBold).copy(color = fg),
+        style = ui(12, FontWeight.SemiBold).copy(color = fg).captionScaled(12f),
         modifier = modifier.clip(CircleShape).background(bg).padding(horizontal = 8.dp, vertical = 3.dp),
     )
 }

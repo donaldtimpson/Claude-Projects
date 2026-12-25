@@ -24,6 +24,7 @@ import com.timpsonlyceum.lyceum.ui.components.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -243,8 +244,8 @@ fun ChromeScreen(
                     .fillMaxWidth()
                     .padding(top = statusTop)
                     .height(ChromeBarHeight)
-                    // iOS's bar buttons sit 15 pt in from the edges (disc centre 34 pt).
-                    .padding(horizontal = 15.dp),
+                    // iOS's bar buttons sit 16 pt in from the edges (disc centre 35 pt).
+                    .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.widthIn(min = 38.dp)) {
@@ -301,6 +302,11 @@ fun ChromeDisc(
             .clip(CircleShape)
             .background(Color.Black.copy(alpha = 0.24f))
             .border(0.75.dp, giltBrush(0.6f), CircleShape)
+            // Never takes input focus: after typing with a hardware keyboard (non-touch mode),
+            // a text field giving up focus handed it to the first bar disc, which then kept a
+            // grey focus fill (iOS bar buttons never take focus like this). TalkBack's own
+            // accessibility focus is unaffected.
+            .focusProperties { canFocus = false }
             .clickable(onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
