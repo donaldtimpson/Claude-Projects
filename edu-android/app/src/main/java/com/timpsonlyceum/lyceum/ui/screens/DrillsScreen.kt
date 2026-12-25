@@ -1,5 +1,7 @@
 package com.timpsonlyceum.lyceum.ui.screens
 
+import com.timpsonlyceum.lyceum.ui.theme.iosShadow
+import com.timpsonlyceum.lyceum.ui.theme.RAISED_SHADOW
 import com.timpsonlyceum.lyceum.content.ContentStore
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -292,7 +294,7 @@ private fun RecentTile(d: DrillDef, userId: String, onClick: () -> Unit) {
     Column(
         Modifier
             .size(width = 128.dp, height = 124.dp)
-            .shadow(10.dp, shape, ambientColor = Color(0x242A0A0A), spotColor = Color(0x242A0A0A))
+            .iosShadow(RAISED_SHADOW, blur = 12.dp, y = 5.dp)
             .clip(shape)
             .background(Theme.card)
             .border(0.75.dp, Theme.line, shape)

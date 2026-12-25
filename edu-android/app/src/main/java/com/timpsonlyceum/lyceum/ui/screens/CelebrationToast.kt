@@ -1,5 +1,6 @@
 package com.timpsonlyceum.lyceum.ui.screens
 
+import com.timpsonlyceum.lyceum.ui.theme.iosShadow
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -59,7 +60,7 @@ fun CelebrationToast() {
                     // 14 dp, a little inside iOS's 16, so it fully covers the bar's 15 dp-inset buttons and their rims.
                     .padding(horizontal = 14.dp)
                     .fillMaxWidth()
-                    .shadow(16.dp, shape, ambientColor = Color(0x40000000), spotColor = Color(0x40000000))
+                    .iosShadow(Color(0x40000000), blur = 16.dp, y = 6.dp)
                     .clip(shape)
                     .background(Theme.card)
                     .border(1.5.dp, Theme.ornament, shape)

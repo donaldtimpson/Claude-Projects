@@ -1,5 +1,7 @@
 package com.timpsonlyceum.lyceum.ui.screens
 
+import com.timpsonlyceum.lyceum.ui.theme.iosShadow
+import com.timpsonlyceum.lyceum.ui.theme.RAISED_SHADOW
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -219,7 +221,7 @@ private fun LeadCard(course: CourseDetail, nav: NavHostController, modifier: Mod
     Column(
         modifier
             .fillMaxWidth()
-            .shadow(14.dp, RoundedCornerShape(14.dp), ambientColor = Color(0x242A0A0A), spotColor = Color(0x242A0A0A))
+            .iosShadow(RAISED_SHADOW, blur = 14.dp, y = 6.dp)
             .lyceumCard(padding = 18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {

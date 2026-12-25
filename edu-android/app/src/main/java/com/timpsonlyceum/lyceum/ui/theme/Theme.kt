@@ -447,31 +447,54 @@ fun LyceumTheme(content: @Composable () -> Unit) {
 
 /**
  * Standard card surface: card fill, hairline border, and in light mode a soft
- * lift — iOS `lyceumCard(padding:)`.
+ * lift — iOS `lyceumCard(padding:)` (`.shadow(#4a2c14 @ 7%, radius 10, y 3)`, light only).
  */
 fun Modifier.lyceumCard(padding: Dp = 16.dp, radius: Dp = 14.dp): Modifier {
     val shape = RoundedCornerShape(radius)
     return this
-        .then(if (!ThemeState.dark) Modifier.shadow(6.dp, shape, ambientColor = Color(0x124A2C14), spotColor = Color(0x184A2C14)) else Modifier)
+        .then(if (!ThemeState.dark) Modifier.iosShadow(CARD_LIFT, blur = 10.dp, y = 3.dp, radius = radius) else Modifier)
         .clip(shape)
         .background(Theme.card)
         .border(0.75.dp, Theme.line, shape)
         .padding(padding)
 }
 
+/** iOS's light-mode card lift colour: #4a2c14 at 7%. */
+val CARD_LIFT = Color(0x124A2C14)
+
+/** iOS's raised-card drop shadow colour: #2a0a0a at 14% (Today, class, course, review, sign-in cards). */
+val RAISED_SHADOW = Color(0x242A0A0A)
+
 /**
- * SwiftUI's `.shadow(color:radius:y:)` behind a rounded card: a soft Gaussian drop shadow.
+ * SwiftUI's `.shadow(color:radius:x:y:)` behind a rounded card: a soft Gaussian drop shadow.
  * Compose's elevation shadow is a faint material one (and the system scales its alpha down),
- * so the sign-in card's iOS shadow is drawn directly with a blurred shadow layer instead.
- * [blur] is the SwiftUI radius. Put it before the card's own background in the chain.
+ * so iOS's shadows are drawn directly with a blurred shadow layer instead.
+ * [blur] is the SwiftUI radius, [radius] the card's corner radius ([circle] for a disc).
+ * Put it before the card's own background in the chain. The shadow's caster is filled with
+ * [fill] (the card colour by default) and is hidden under the card; for a see-through card
+ * pass [cutout] so only the shadow outside the card is drawn.
  */
-fun Modifier.iosShadow(color: Color, blur: Dp, y: Dp, radius: Dp = 14.dp): Modifier = drawBehind {
-    val r = radius.toPx()
+fun Modifier.iosShadow(
+    color: Color, blur: Dp, y: Dp, radius: Dp = 14.dp, x: Dp = 0.dp,
+    circle: Boolean = false, fill: Color? = null, cutout: Boolean = false,
+): Modifier = drawBehind {
+    val r = if (circle) minOf(size.width, size.height) / 2f else radius.toPx()
     val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        this.color = Theme.card.toArgb()
-        setShadowLayer(blur.toPx() * IOS_SHADOW_SCALE, 0f, y.toPx(), color.toArgb())
+        this.color = (fill ?: Theme.card).copy(alpha = 1f).toArgb()
+        setShadowLayer(blur.toPx() * IOS_SHADOW_SCALE, x.toPx(), y.toPx(), color.toArgb())
     }
-    drawIntoCanvas { it.nativeCanvas.drawRoundRect(0f, 0f, size.width, size.height, r, r, paint) }
+    drawIntoCanvas {
+        val c = it.nativeCanvas
+        if (cutout) {
+            c.save()
+            val path = android.graphics.Path().apply {
+                addRoundRect(0f, 0f, size.width, size.height, r, r, android.graphics.Path.Direction.CW)
+            }
+            c.clipOutPath(path)
+        }
+        c.drawRoundRect(0f, 0f, size.width, size.height, r, r, paint)
+        if (cutout) c.restore()
+    }
 }
 
 /** Android's shadow-layer radius for one SwiftUI shadow radius (matched on screenshots). */

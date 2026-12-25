@@ -1,5 +1,6 @@
 package com.timpsonlyceum.lyceum.ui.screens
 
+import com.timpsonlyceum.lyceum.ui.theme.iosShadow
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -152,7 +153,7 @@ private fun OmniscientCard(badge: Badge) {
     Row(
         Modifier
             .fillMaxWidth()
-            .shadow(16.dp, shape, ambientColor = glow, spotColor = glow)
+            .iosShadow(glow, blur = 16.dp, y = 0.dp, radius = 16.dp, fill = Theme.crimson900)
             .clip(shape)
             .background(Theme.crimson900)
             .border(

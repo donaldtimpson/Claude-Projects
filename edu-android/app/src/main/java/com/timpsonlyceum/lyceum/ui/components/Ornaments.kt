@@ -1,5 +1,7 @@
 package com.timpsonlyceum.lyceum.ui.components
 
+import com.timpsonlyceum.lyceum.ui.theme.iosShadow
+import com.timpsonlyceum.lyceum.ui.theme.CARD_LIFT
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
@@ -547,7 +549,7 @@ fun <T> CodexList(
 fun Modifier.lyceumSurface(radius: Dp = 14.dp): Modifier {
     val shape = RoundedCornerShape(radius)
     return this
-        .then(if (!ThemeState.dark) Modifier.shadow(6.dp, shape, ambientColor = Color(0x124A2C14), spotColor = Color(0x184A2C14)) else Modifier)
+        .then(if (!ThemeState.dark) Modifier.iosShadow(CARD_LIFT, blur = 10.dp, y = 3.dp, radius = radius) else Modifier)
         .clip(shape)
         .background(Theme.card)
         .border(0.75.dp, Theme.line, shape)
@@ -697,7 +699,7 @@ fun Modifier.accentFill(radius: Dp = 12.dp): Modifier {
     val shape = RoundedCornerShape(radius)
     val dark = ThemeState.dark
     return this
-        .shadow(6.dp, shape, ambientColor = Color(if (dark) 0x47B8860B else 0x475C1212), spotColor = Color(if (dark) 0x47B8860B else 0x475C1212))
+        .iosShadow(Color(if (dark) 0x47B8860B else 0x475C1212), blur = 6.dp, y = 3.dp, radius = radius)
         .clip(shape)
         .background(if (dark) Gilt.diagonal else Brush.verticalGradient(listOf(Color(0xFF9A2828), Color(0xFF6A1515))))
         .border(
@@ -783,7 +785,7 @@ fun Medallion(icon: ImageVector? = null, size: Dp = 44.dp, modifier: Modifier = 
     Box(
         modifier
             .size(size)
-            .shadow(2.dp, CircleShape, ambientColor = Color(0x403A0B0B), spotColor = Color(0x403A0B0B))
+            .iosShadow(Color(0x403A0B0B), blur = 2.dp, y = 1.dp, circle = true)
             .clip(CircleShape)
             .background(Leather.brush)
             .drawWithContent {
