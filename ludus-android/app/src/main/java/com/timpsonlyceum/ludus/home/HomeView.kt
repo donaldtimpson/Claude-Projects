@@ -338,6 +338,9 @@ internal class HomeModel {
     }
 }
 
+/** The upright iPad home's top inset, in stage points (what its GeometryReader reports). */
+private const val TABLET_HOME_TOP = 32f
+
 @Composable
 internal fun HomeView() {
     val model = HomeModel.current()
@@ -355,7 +358,11 @@ internal fun HomeView() {
     androidx.compose.runtime.CompositionLocalProvider(com.timpsonlyceum.ludus.core.LocalSafeFloor provides floor) {
         BoxWithConstraints(Modifier.fillMaxSize().testTag("home")) {
             val ins = ludusSafeInsets
-            val insets = Insets(ins.getTop(d) / d.density, ins.getBottom(d) / d.density,
+            // An upright tablet keeps the iPad home's top room (its status bar and hidden navigation
+            // bar, 32 stage points), so the plaque hangs at the same height over the map and covers
+            // the Vesuvius seal as it does on the iPad.
+            val top = ins.getTop(d) / d.density
+            val insets = Insets(if (!phone && maxHeight > maxWidth) maxOf(top, TABLET_HOME_TOP) else top, ins.getBottom(d) / d.density,
                 ins.getLeft(d, LayoutDirection.Ltr) / d.density, ins.getRight(d, LayoutDirection.Ltr) / d.density)
             val lay = HomeLayout(Size(maxWidth.value, maxHeight.value), insets)
             val mf = lay.map
