@@ -414,7 +414,8 @@ private fun ClassCard(grade: ClassGrade, onClick: () -> Unit) {
         val rows = grade.breakdown
         if (rows.isNotEmpty()) {
             Box(Modifier.fillMaxWidth().height(0.5.dp).background(Theme.line))
-            rows.chunked(3).forEach { line ->
+            // iOS's LazyVGrid: 10 pt between its rows (the card's 14 is between sections).
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { rows.chunked(3).forEach { line ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     line.forEach { row ->
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
@@ -427,7 +428,7 @@ private fun ClassCard(grade: ClassGrade, onClick: () -> Unit) {
                     }
                     repeat(3 - line.size) { Spacer(Modifier.weight(1f)) }
                 }
-            }
+            } }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Grade, homework & quizzes", style = ui(14, FontWeight.SemiBold).copy(color = Theme.link))
