@@ -17,6 +17,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -454,6 +458,24 @@ fun Modifier.lyceumCard(padding: Dp = 16.dp, radius: Dp = 14.dp): Modifier {
         .border(0.75.dp, Theme.line, shape)
         .padding(padding)
 }
+
+/**
+ * SwiftUI's `.shadow(color:radius:y:)` behind a rounded card: a soft Gaussian drop shadow.
+ * Compose's elevation shadow is a faint material one (and the system scales its alpha down),
+ * so the sign-in card's iOS shadow is drawn directly with a blurred shadow layer instead.
+ * [blur] is the SwiftUI radius. Put it before the card's own background in the chain.
+ */
+fun Modifier.iosShadow(color: Color, blur: Dp, y: Dp, radius: Dp = 14.dp): Modifier = drawBehind {
+    val r = radius.toPx()
+    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        this.color = Theme.card.toArgb()
+        setShadowLayer(blur.toPx() * IOS_SHADOW_SCALE, 0f, y.toPx(), color.toArgb())
+    }
+    drawIntoCanvas { it.nativeCanvas.drawRoundRect(0f, 0f, size.width, size.height, r, r, paint) }
+}
+
+/** Android's shadow-layer radius for one SwiftUI shadow radius (matched on screenshots). */
+private const val IOS_SHADOW_SCALE = 1.6f
 
 /** Older signature (radius in Int dp). */
 fun Modifier.lyceumCard(radius: Int): Modifier = lyceumCard(radius = radius.dp)

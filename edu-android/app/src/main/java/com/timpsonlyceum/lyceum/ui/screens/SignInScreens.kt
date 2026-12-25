@@ -13,7 +13,6 @@ import com.timpsonlyceum.lyceum.ui.components.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontStyle
@@ -30,6 +29,7 @@ import com.timpsonlyceum.lyceum.ui.components.*
 import com.timpsonlyceum.lyceum.ui.theme.Theme
 import com.timpsonlyceum.lyceum.ui.theme.display
 import com.timpsonlyceum.lyceum.ui.theme.lyceumCard
+import com.timpsonlyceum.lyceum.ui.theme.iosShadow
 import com.timpsonlyceum.lyceum.ui.theme.serif
 import com.timpsonlyceum.lyceum.ui.theme.ui
 import kotlinx.coroutines.launch
@@ -134,7 +134,7 @@ fun AuthView(auth: AuthViewModel, reason: String? = null, onDone: (() -> Unit)? 
             Column(
                 Modifier
                     .pullUp(40.dp)
-                    .shadow(14.dp, RoundedCornerShape(14.dp), ambientColor = Color(0x242A0A0A), spotColor = Color(0x242A0A0A))
+                    .iosShadow(Color(0x2C2A0A0A), blur = 14.dp, y = 6.dp)
                     .fillMaxWidth()
                     .lyceumCard(18.dp)
                     .animateContentSize(),
@@ -160,9 +160,10 @@ fun AuthView(auth: AuthViewModel, reason: String? = null, onDone: (() -> Unit)? 
             Text(
                 if (!register) "New here? Create an account" else "I already have an account",
                 style = ui(15, FontWeight.SemiBold).copy(color = Theme.link),
+                // No vertical padding: iOS's text button sits 14 pt under the card, as the caption under it.
                 modifier = Modifier
                     .clickable { register = !register; error = null }
-                    .padding(4.dp),
+                    .padding(horizontal = 4.dp),
             )
             Text(
                 "Uses the same account as the website.",
@@ -240,7 +241,7 @@ fun SignInGate(
                     .widthIn(max = 520.dp)
                     .padding(horizontal = 16.dp)
                     .pullUp(40.dp)
-                    .shadow(14.dp, RoundedCornerShape(14.dp), ambientColor = Color(0x242A0A0A), spotColor = Color(0x242A0A0A))
+                    .iosShadow(Color(0x2C2A0A0A), blur = 14.dp, y = 6.dp)
                     .fillMaxWidth()
                     .lyceumCard(18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
