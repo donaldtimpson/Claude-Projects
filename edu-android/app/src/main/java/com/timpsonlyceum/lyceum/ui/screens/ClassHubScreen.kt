@@ -1,5 +1,6 @@
 package com.timpsonlyceum.lyceum.ui.screens
 
+import com.timpsonlyceum.lyceum.ui.theme.captionScaled
 import com.timpsonlyceum.lyceum.content.ContentStore
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -152,7 +153,7 @@ private fun HubHeader(hub: ClassHub, onCourse: () -> Unit) {
             GradeRing(hub.currentGrade, size = 82.dp, lineWidth = 7.dp, onLeather = true)
             Text(
                 "CURRENT GRADE",
-                style = ui(9.5f, FontWeight.SemiBold).copy(color = Leather.onLeatherSoft, letterSpacing = 0.8.sp),
+                style = ui(9.5f, FontWeight.SemiBold).copy(color = Leather.onLeatherSoft, letterSpacing = 0.8.sp).captionScaled(9.5f, caption2 = true),
             )
         }
     }

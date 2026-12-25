@@ -185,7 +185,7 @@ internal fun LyceumSheet(
     ) {
         Column(Modifier.fillMaxWidth().largeSheet()) {
             Row(
-                Modifier.fillMaxWidth().leather().height(56.dp).padding(horizontal = 12.dp),
+                Modifier.fillMaxWidth().leather().height(56.dp).padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.width(38.dp)) { ChromeDisc(ChromeGlyphs.xmark, closeLabel, close) }

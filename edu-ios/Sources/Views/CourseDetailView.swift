@@ -426,7 +426,7 @@ struct RegisterCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .lyceumCard()
-        .sheet(isPresented: $showAuth) { AuthSheet(reason: "Sign in to register for \(courseTitle).") }
+        .sheet(isPresented: $showAuth) { AuthSheet(reason: "Sign in to register for \(courseTitle).").captureSystemOverlays() }
     }
 
     private func register() async {

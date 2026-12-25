@@ -259,7 +259,7 @@ private fun RowScope.Figure(icon: ImageVector, value: Int?, label: String) {
         Text(value?.toString() ?: "–", style = ui(24, FontWeight.Bold).copy(color = Leather.onLeather, fontFeatureSettings = "tnum"))
         Text(
             label.uppercase(),
-            style = ui(10.5f, FontWeight.SemiBold).copy(color = Leather.onLeatherSoft, letterSpacing = 0.8.sp).captionScaled(caption2 = true),
+            style = ui(10.5f, FontWeight.SemiBold).copy(color = Leather.onLeatherSoft, letterSpacing = 0.8.sp).captionScaled(10.5f, caption2 = true),
         )
     }
 }

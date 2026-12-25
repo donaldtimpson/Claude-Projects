@@ -1,5 +1,6 @@
 package com.timpsonlyceum.lyceum.ui.screens
 
+import com.timpsonlyceum.lyceum.ui.theme.captionScaled
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -383,7 +384,7 @@ private fun ContinueCard(item: CourseProgressItem, next: NextLecture, modifier: 
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 item.title.uppercase(),
-                style = ui(11, FontWeight.SemiBold).copy(color = Theme.accentText, letterSpacing = 0.9.sp),
+                style = ui(11, FontWeight.SemiBold).copy(color = Theme.accentText, letterSpacing = 0.9.sp).captionScaled(11f),
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Text(

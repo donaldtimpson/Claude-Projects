@@ -381,7 +381,7 @@ private fun TurnRow(icon: ImageVector, eyebrow: String, title: String, onClick: 
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 eyebrow.uppercase(),
-                style = ui(10.5f, FontWeight.SemiBold).copy(color = Theme.inkSoft, letterSpacing = 0.8.sp).captionScaled(caption2 = true),
+                style = ui(10.5f, FontWeight.SemiBold).copy(color = Theme.inkSoft, letterSpacing = 0.8.sp).captionScaled(10.5f, caption2 = true),
             )
             Text(
                 title,

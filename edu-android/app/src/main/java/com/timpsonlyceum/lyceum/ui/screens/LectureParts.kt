@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import com.timpsonlyceum.lyceum.ui.components.Text
@@ -42,7 +43,7 @@ import com.timpsonlyceum.lyceum.ui.theme.ui
 /**
  * The iOS segmented control as the app styles it (LyceumApp.swift): a leather
  * thumb — crimson by day, oxblood by night — lettered in cream or gold, on the
- * page's quiet track.
+ * page's quiet track. Track and thumb are full capsules, as iOS 26 draws them.
  */
 @Composable
 internal fun LectureSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
@@ -52,7 +53,7 @@ internal fun LectureSegmented(options: List<String>, selected: Int, onSelect: (I
         modifier
             .fillMaxWidth()
             .height(32.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(CircleShape)
             .background(Theme.segmentTrack)
             .padding(2.dp),
     ) {
@@ -63,7 +64,7 @@ internal fun LectureSegmented(options: List<String>, selected: Int, onSelect: (I
                 Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(CircleShape)
                     .background(bg)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onSelect(i) }
                     .semantics { role = Role.Tab; this.selected = on },
@@ -71,7 +72,7 @@ internal fun LectureSegmented(options: List<String>, selected: Int, onSelect: (I
             ) {
                 Text(
                     label,
-                    style = ui(14, FontWeight.Medium).copy(color = if (on) onThumb else Theme.inkSoft).unscaled(),
+                    style = ui(14, FontWeight.Medium).copy(color = if (on) onThumb else Theme.inkSoft).unscaled(14f),
                     maxLines = 1,
                 )
             }

@@ -64,6 +64,7 @@ struct LectureView: View {
             .task(id: auth.user?.id) { await load() }
             .sheet(item: $compose) { target in
                 CommentComposeSheet(replyingTo: target.replyingTo, onSubmit: postComment)
+                    .captureSystemOverlays()
             }
             .sheet(item: $shareItem) { ShareSheet(url: $0.url) }
             // The Delete / Report / Block confirmations live on the buttons that ask for

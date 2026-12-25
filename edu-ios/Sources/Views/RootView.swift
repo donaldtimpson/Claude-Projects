@@ -44,6 +44,7 @@ struct RootView: View {
                 }
                 // The cover hides the root's toast; a badge earned by this drill shows here.
                 .overlay(alignment: .top) { CelebrationToast() }
+                .captureSystemOverlays()
             }
             .environmentObject(router)
             .onOpenURL { router.open($0) }

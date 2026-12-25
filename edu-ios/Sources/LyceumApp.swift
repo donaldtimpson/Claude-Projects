@@ -61,6 +61,7 @@ struct LyceumApp: App {
                 .environmentObject(queue)
                 .tint(Theme.link)
                 .preferredColorScheme(appearance.colorScheme)
+                .captureSystemOverlays()
                 .task { await auth.bootstrap() }
                 .onAppear {
                     startNetworkFlush()

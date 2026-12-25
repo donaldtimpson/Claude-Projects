@@ -28,7 +28,7 @@ struct AchievementsView: View {
         }
         .background(Theme.page)
         .leatherBar("Achievements")
-        .sheet(item: $detail) { detailSheet($0) }
+        .sheet(item: $detail) { detailSheet($0).captureSystemOverlays() }
     }
 
     private var header: some View {

@@ -105,6 +105,7 @@ struct ProfileView: View {
             HandleEditorSheet(current: auth.user?.handle, assigned: me?.handlePlaceholder) { updated in
                 auth.user = updated
             }
+            .captureSystemOverlays()
         }
         .task { await load() }
     }

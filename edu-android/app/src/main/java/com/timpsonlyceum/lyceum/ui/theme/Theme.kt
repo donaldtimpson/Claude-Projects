@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.timpsonlyceum.lyceum.R
 
@@ -298,6 +299,15 @@ object DynType {
         return if (d == null || scale <= 1.001f) dp.sp else with(d) { dp.dp.toSp() }
     }
 
+    /**
+     * Line pitch for text set at [dp] dp: [ratio] × the size, as iOS sets it. Under a scaled
+     * (non-linear) font size Compose keeps a line height's ratio to its font size in sp, so an
+     * sp line height taken through [spFor] came out ~8% taller than iOS's; there it's given
+     * in em. At the default size it stays in sp, exactly as before.
+     */
+    fun lineHeight(dp: Float, ratio: Float): androidx.compose.ui.unit.TextUnit =
+        if (density == null || scale <= 1.001f) (dp * ratio).sp else ratio.em
+
     /** The dp Android draws an sp size at. */
     fun dpOf(sp: androidx.compose.ui.unit.TextUnit): Float {
         val d = density
@@ -336,26 +346,64 @@ object DynType {
 
     /** The factor that turns Android's scaling into iOS's for a style. */
     fun correction(steps: List<Pair<Float, Float>>): Float = if (scale <= 1.001f) 1f else growth(steps) / scale
+
+    /**
+     * The point size iOS sets at Extra Large (Android 115%) for a `.custom(_:size:relativeTo:)`
+     * font of each base size 9, 9.5 … 36 pt, measured on the iOS simulator. iOS doesn't scale a
+     * custom font by one factor per style: it sets whole points, rounding down (15 pt body →
+     * 16, 16 → 17, but 17 → 19), and caption2 grows far more than the published table says
+     * (10.5 pt → 15). Scaling by the style's ratio instead set Android's large text up to 6%
+     * bigger, so lines wrapped differently.
+     */
+    private val XL: Map<List<Pair<Float, Float>>, IntArray> = mapOf(
+        BODY to intArrayOf(10, 10, 11, 11, 12, 13, 13, 14, 14, 15, 15, 16, 16, 17, 17, 18, 19, 19, 20, 20, 21, 21, 22, 22, 23, 23, 24, 25, 25, 26, 26, 27, 27, 28, 28, 29, 29, 30, 31, 31, 32, 32, 33, 33, 34, 34, 35, 35, 36, 37, 37, 38, 38, 39, 39),
+        SUBHEADLINE to intArrayOf(10, 10, 11, 12, 12, 13, 13, 14, 14, 15, 15, 16, 17, 17, 18, 18, 19, 19, 20, 20, 21, 21, 22, 23, 23, 24, 24, 25, 25, 26, 26, 27, 28, 28, 29, 29, 30, 30, 31, 31, 32, 32, 33, 34, 34, 35, 35, 36, 36, 37, 37, 38, 39, 39, 40),
+        CAPTION to intArrayOf(11, 11, 12, 12, 13, 14, 14, 15, 15, 16, 17, 17, 18, 18, 19, 20, 20, 21, 21, 22, 23, 23, 24, 24, 25, 26, 26, 27, 27, 28, 29, 29, 30, 30, 31, 31, 32, 33, 33, 34, 34, 35, 36, 36, 37, 37, 38, 39, 39, 40, 40, 41, 42, 42, 43),
+        CAPTION2 to intArrayOf(12, 13, 14, 15, 15, 16, 17, 17, 18, 19, 19, 20, 21, 21, 22, 23, 24, 24, 25, 26, 26, 27, 28, 28, 29, 30, 30, 31, 32, 33, 33, 34, 35, 35, 36, 37, 37, 38, 39, 39, 40, 41, 42, 42, 43, 44, 44, 45, 46, 46, 47, 48, 48, 49, 50),
+        TITLE2 to intArrayOf(10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 16, 16, 17, 17, 18, 18, 19, 19, 20, 20, 21, 21, 22, 23, 23, 24, 24, 25, 25, 26, 26, 27, 27, 28, 28, 29, 29, 30, 31, 31, 32, 32, 33, 33, 34, 34, 35, 35, 36, 36, 37, 38, 38, 39),
+        TITLE1 to intArrayOf(10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15, 16, 16, 17, 17, 18, 19, 19, 20, 20, 21, 21, 22, 22, 23, 23, 24, 24, 25, 25, 26, 26, 27, 28, 28, 29, 29, 30, 30, 31, 31, 32, 32, 33, 33, 34, 34, 35, 35, 36, 37, 37, 38, 38),
+        LARGE_TITLE to intArrayOf(9, 10, 10, 11, 12, 12, 13, 13, 14, 14, 15, 15, 16, 16, 17, 17, 18, 18, 19, 19, 20, 20, 21, 22, 22, 23, 23, 24, 24, 25, 25, 26, 26, 27, 27, 28, 28, 29, 29, 30, 30, 31, 31, 32, 33, 33, 34, 34, 35, 35, 36, 36, 37, 37, 38),
+    )
+
+    /**
+     * The size, in points, that iOS sets a font of [size] pt (as the code asks for it, before
+     * any rounding) relative to [steps]' text style, at the current scale.
+     */
+    fun size(steps: List<Pair<Float, Float>>, size: Float): Float {
+        val pt = iosPointSize(size)
+        if (scale <= 1.001f) return pt
+        val i = size * 2 - 18
+        val table = XL[steps]
+        if (table != null && kotlin.math.abs(scale - 1.15f) < 0.01f && i >= 0 && i <= table.size - 1 &&
+            kotlin.math.abs(i - kotlin.math.round(i)) < 0.001f
+        ) return table[kotlin.math.round(i).toInt()].toFloat()
+        return pt * growth(steps)
+    }
 }
 
 /** Reading text and titles — iOS `.serif(_:_:)` (Dynamic Type relative to body). */
 fun serif(size: Number, weight: FontWeight = FontWeight.Normal) =
-    iosPointSize(size.toFloat()).let { pt ->
-        val g = DynType.growth(DynType.serifSteps(pt, weight))
-        TextStyle(fontFamily = serifFamily(pt), fontSize = DynType.spFor(pt * g), fontWeight = weight, color = Theme.ink, textMotion = TextMotion.Animated, lineHeight = DynType.spFor(pt * g * SERIF_LINE), lineHeightStyle = IosLines)
+    DynType.size(DynType.serifSteps(iosPointSize(size.toFloat()), weight), size.toFloat()).let { px ->
+        // The optical size follows the size the text is set at, as iOS's does: at a large text
+        // size iOS draws a 15 pt body line at 16 pt with the 16 pt cut, so taking the cut from
+        // the unscaled size set Android's large text wider than iOS.
+        TextStyle(fontFamily = serifFamily(px), fontSize = DynType.spFor(px), fontWeight = weight, color = Theme.ink, textMotion = TextMotion.Animated, lineHeight = DynType.lineHeight(px, SERIF_LINE), lineHeightStyle = IosLines)
     }
 
 /** Labels, metadata, buttons, chips, numbers — iOS `.ui(_:_:)` (relative to subheadline). */
 fun ui(size: Number, weight: FontWeight = FontWeight.Normal) =
-    iosPointSize(size.toFloat()).let { pt ->
-        val g = DynType.growth(DynType.SUBHEADLINE)
-        TextStyle(fontFamily = interFamily(pt), fontSize = DynType.spFor(pt * g), fontWeight = weight, color = Theme.ink, textMotion = TextMotion.Animated, lineHeight = DynType.spFor(pt * g * UI_LINE), lineHeightStyle = IosLines)
+    uiStyle(size.toFloat(), weight, DynType.SUBHEADLINE)
+
+/** A ui() label relative to another text style (iOS `.ui(_:_:relativeTo:)`). */
+fun uiStyle(size: Float, weight: FontWeight, steps: List<Pair<Float, Float>>) =
+    DynType.size(steps, size).let { px ->
+        TextStyle(fontFamily = interFamily(px), fontSize = DynType.spFor(px), fontWeight = weight, color = Theme.ink, textMotion = TextMotion.Animated, lineHeight = DynType.lineHeight(px, UI_LINE), lineHeightStyle = IosLines)
     }
 
 /** Section titles and the wordmark only — iOS `.display(_:)` (always bold). */
 fun display(size: Number) =
     // Relative to headline on iOS, which grows like body.
-    TextStyle(fontFamily = Cinzel, fontSize = DynType.spFor(size.toFloat() * DynType.growth(DynType.BODY)), fontWeight = FontWeight.Bold, color = Theme.ink, textMotion = TextMotion.Animated)
+    TextStyle(fontFamily = Cinzel, fontSize = DynType.spFor(DynType.size(DynType.BODY, size.toFloat()).let { if (DynType.scale <= 1.001f) size.toFloat() else it }), fontWeight = FontWeight.Bold, color = Theme.ink, textMotion = TextMotion.Animated)
 
 @Composable
 fun LyceumTheme(content: @Composable () -> Unit) {
@@ -424,14 +472,11 @@ val sheetScrim: androidx.compose.ui.graphics.Color
  * segments' text otherwise outgrew them and clipped ("Discussion (5)" lost its count).
  */
 @Composable
-fun TextStyle.unscaled(): TextStyle {
-    // A ui() style already carries the subheadline correction: take out the whole growth.
-    val g = DynType.growth(DynType.SUBHEADLINE)
+fun TextStyle.unscaled(size: Float): TextStyle {
+    // [size]: the ui() size this label was made with; it's set at that size whatever the scale.
     if (DynType.scale <= 1.001f) return this
-    return copy(
-        fontSize = DynType.spFor(DynType.dpOf(fontSize) / g),
-        lineHeight = if (lineHeight.isSp) DynType.spFor(DynType.dpOf(lineHeight) / g) else lineHeight,
-    )
+    val pt = iosPointSize(size)
+    return copy(fontFamily = interFamily(pt), fontSize = DynType.spFor(pt), lineHeight = DynType.lineHeight(pt, UI_LINE))
 }
 
 /**
@@ -440,11 +485,10 @@ fun TextStyle.unscaled(): TextStyle {
  * while Android's matching font scale is ×1.15. Scales by iOS's caption steps instead.
  */
 @Composable
-fun TextStyle.captionScaled(caption2: Boolean = false): TextStyle {
-    // Applied to a ui() style, which already grows like subheadline: swap in the caption's step.
-    val k = DynType.growth(if (caption2) DynType.CAPTION2 else DynType.CAPTION) / DynType.growth(DynType.SUBHEADLINE)
-    return if (k == 1f) this else copy(
-        fontSize = DynType.spFor(DynType.dpOf(fontSize) * k),
-        lineHeight = if (lineHeight.isSp) DynType.spFor(DynType.dpOf(lineHeight) * k) else lineHeight,
-    )
+fun TextStyle.captionScaled(size: Float, caption2: Boolean = false): TextStyle {
+    // [size]: the ui() size this label was made with; it's set at that size as the caption
+    // style grows it (iOS's own measured sizes at Extra Large, see DynType.size).
+    if (DynType.scale <= 1.001f) return this
+    val px = DynType.size(if (caption2) DynType.CAPTION2 else DynType.CAPTION, size)
+    return copy(fontFamily = interFamily(px), fontSize = DynType.spFor(px), lineHeight = DynType.lineHeight(px, UI_LINE))
 }

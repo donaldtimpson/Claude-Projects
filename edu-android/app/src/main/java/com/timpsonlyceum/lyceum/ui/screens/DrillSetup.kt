@@ -322,7 +322,8 @@ private fun DrillBar(title: String, statusTop: androidx.compose.ui.unit.Dp, onCl
                 .fillMaxWidth()
                 .padding(top = statusTop)
                 .height(ChromeBarHeight)
-                .padding(horizontal = 12.dp),
+                // iOS's bar buttons sit 16 pt in from the edge (as ChromeScreen's do).
+                .padding(horizontal = 16.dp),
         ) {
             Box(Modifier.align(Alignment.CenterStart)) { ChromeDisc(ChromeGlyphs.xmark, "Close", onClose) }
             Text(
@@ -337,7 +338,7 @@ private fun DrillBar(title: String, statusTop: androidx.compose.ui.unit.Dp, onCl
                 Text(
                     "Done",
                     style = ui(16, FontWeight.SemiBold).copy(color = Leather.onLeather),
-                    modifier = Modifier.align(Alignment.CenterEnd).clickable(onClick = trailing).padding(start = 4.dp, end = 19.dp, top = 4.dp, bottom = 4.dp),
+                    modifier = Modifier.align(Alignment.CenterEnd).clickable(onClick = trailing).padding(start = 4.dp, end = 15.dp, top = 4.dp, bottom = 4.dp),
                 )
             }
         }
@@ -511,7 +512,7 @@ fun <T> SegmentedRow(
                     Text(
                         label,
                         style = ui(14, FontWeight.Medium)
-                            .copy(color = if (on) onThumb else Theme.inkSoft, textAlign = TextAlign.Center).unscaled(),
+                            .copy(color = if (on) onThumb else Theme.inkSoft, textAlign = TextAlign.Center).unscaled(14f),
                         maxLines = 1,
                     )
                 }

@@ -128,7 +128,11 @@ fun BadgeMedallion(badge: Badge, size: Dp = 68.dp, modifier: Modifier = Modifier
             )
             val rimWidth = this.size.minDimension * 0.075f
             drawCircle(
-                brush = Brush.sweepGradient(rim + rim.first()),
+                // iOS AngularGradient(colors: rim): stops spread evenly from 3 o'clock, clockwise.
+                // Both rims already end on their first colour, so nothing is appended (an extra
+                // stop shifted every colour round the ring — the locked ring's light side moved
+                // from the left to the lower left).
+                brush = Brush.sweepGradient(rim),
                 radius = r - rimWidth / 2f,
                 style = Stroke(width = rimWidth),
             )
