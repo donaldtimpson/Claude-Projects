@@ -56,6 +56,13 @@ object Main {
      *  touch events) — for "how long since" (Swift `Date()` arithmetic) and rhythm timing. */
     fun now(): Double = System.nanoTime() / 1e9
 
+    /** A game's clock: [now] (or a frame time [t] read from it), held at the frozen moment in a
+     *  DEBUG hold freeze (`LUDUS_FREEZE_HOLD`, [LudusDebug]) so the game holds still — iOS's
+     *  `ludusMediaTime()` / `ludusFrameDate`. */
+    fun gameNow(t: Double = now()): Double = minOf(t, frozenAt)
+
+    @Volatile internal var frozenAt = Double.POSITIVE_INFINITY
+
     /** Wall-clock milliseconds (for saves that store a date). */
     fun wallMillis(): Long = System.currentTimeMillis()
 
@@ -111,6 +118,10 @@ object LudusDebug {
         freezeSee(msg)
     }
 
+    /** A freeze point that is not logged: [msg] stands for the moment [at] on the game clock (a
+     *  beat scheduled ahead, e.g. "[Maestro] beat=40."), see `LUDUS_FREEZE_HOLD` below. */
+    fun freezePoint(msg: String, at: Double) = freezeSee(msg, at)
+
     private var freezeSeen = 0
 
     /**
@@ -118,8 +129,13 @@ object LudusDebug {
      * default 0): `s` seconds after the n-th debug log line containing <text> (a PACE line,
      * `[Sfx] win`, `[LibraryVoice] …`, `[Notice] …`) the app stops itself (SIGSTOP), so the screen
      * holds that exact moment for a screenshot — the same hook as iOS's `LudusFreeze`.
+     *
+     * `LUDUS_FREEZE_HOLD=<settle s>`: the game clock ([Main.gameNow]) stops at exactly `s` seconds
+     * after that line, measured from the line itself, so a busy main thread that draws late still
+     * draws that moment; the app keeps drawing for <settle> more seconds (the last frame lands,
+     * flying coins come to rest) and only then stops itself.
      */
-    private fun freezeSee(msg: String) {
+    private fun freezeSee(msg: String, gameTime: Double? = null) {
         if (!BuildConfig.DEBUG) return
         val text = extras["LUDUS_FREEZE"] ?: return
         if (text.isEmpty() || msg.startsWith("debug hooks") || msg.startsWith("[Freeze]") || !msg.contains(text)) return
@@ -127,6 +143,18 @@ object LudusDebug {
         if (freezeSeen != (int("LUDUS_FREEZE_N") ?: 1)) return
         val after = double("LUDUS_FREEZE_AFTER") ?: 0.0
         Log.i("Ludus", "[Freeze] %.2fs after: %s".format(after, msg))
+        val hold = double("LUDUS_FREEZE_HOLD")
+        if (hold != null) {
+            val now = System.nanoTime() / 1e9
+            Main.frozenAt = (gameTime ?: now) + after
+            val wait = maxOf(0.0, Main.frozenAt - now)
+            Main.after(wait) { Log.i("Ludus", "[Freeze] hold") }
+            Main.after(wait + hold) {
+                Log.i("Ludus", "[Freeze] now")
+                android.os.Process.sendSignal(android.os.Process.myPid(), 19)   // SIGSTOP
+            }
+            return
+        }
         Main.after(after) {
             Log.i("Ludus", "[Freeze] now")
             android.os.Process.sendSignal(android.os.Process.myPid(), 19)   // SIGSTOP
