@@ -565,7 +565,7 @@ private class MaestroModel : ArcadeModel(GameID.maestroMouse.rawValue) {
     var nowHelp by mutableStateOf(false)
     var height by mutableDoubleStateOf(0.5)        // the baton (0 = bottom … 1 = top)
 
-    // Timing, on the Main.now() clock (read every frame by the scene; not state).
+    // Timing, on the Main.gameNow() clock (read every frame by the scene; not state).
     var beatClock: List<MMBeat> = emptyList(); private set
     var beatLen = 0.6; private set                 // 100 bpm until the conductor says otherwise
     var holdStart = 0.0; private set
@@ -664,7 +664,7 @@ private class MaestroModel : ArcadeModel(GameID.maestroMouse.rawValue) {
     }
 
     /** Finger down on the podium: a beat (and a baton height). */
-    fun touchDown(h: Double, t: Double = Main.now()) {
+    fun touchDown(h: Double, t: Double = Main.gameNow()) {
         if (phase != Phase.playing) return
         setBaton(h)
         flickAt = t
@@ -707,7 +707,7 @@ private class MaestroModel : ArcadeModel(GameID.maestroMouse.rawValue) {
 
     private fun tick() {
         if (phase != Phase.playing) { stopBand(); return }
-        val now = Main.now()
+        val now = Main.gameNow()
         botTick(now)
         if (waiting) return
         if (holding) {
@@ -759,6 +759,8 @@ private class MaestroModel : ArcadeModel(GameID.maestroMouse.rawValue) {
         val lat = outputLatency()
         val tAud = ToneSynth.shared.playTimed(ev, lead = max(0.005, nextBeatTime - lat - now))
         samples[b] = MMSample(60 / l, h)
+        // A capture can hold the band on an exact beat (LUDUS_FREEZE="[Maestro] beat=40.").
+        if (LudusDebug.isDebug) LudusDebug.freezePoint("[Maestro] beat=$b.", tAud)
         beatClock = (beatClock + MMBeat(b, tAud, l, h)).takeLast(12)
         nextBeat = b + 1
         if (isHold) {
@@ -815,7 +817,7 @@ private class MaestroModel : ArcadeModel(GameID.maestroMouse.rawValue) {
         holding = false
         nextBeatTime = resume
         val i = sections.indexOfLast { it.fermataBeat != null && it.result == null && it.start < nextBeat }
-        if (i >= 0) judge(i, gap, Main.now())
+        if (i >= 0) judge(i, gap, Main.gameNow())
     }
 
     private fun judge(i: Int, holdGap: Double?, t: Double) {
@@ -837,12 +839,12 @@ private class MaestroModel : ArcadeModel(GameID.maestroMouse.rawValue) {
         }
         sections = list
         if (LudusDebug.has("LUDUS_MAESTRO_LOG")) {
-            LudusDebug.log(String.format(Locale.US, "Maestro judge %s beats=%d pass=%d q=%.2f hold=%.2f bpm=%s h=%s", s.marks.joinToString("+") { it.name },
-                s.beats, if (v.pass) 1 else 0, v.quality, holdGap ?: -1.0, ss.joinToString(",") { it.bpm.toInt().toString() },
+            LudusDebug.log(String.format(Locale.US, "Maestro judge %s beats=%d end=%d pass=%d q=%.2f hold=%.2f bpm=%s h=%s", s.marks.joinToString("+") { it.name },
+                s.beats, s.end, if (v.pass) 1 else 0, v.quality, holdGap ?: -1.0, ss.joinToString(",") { it.bpm.toInt().toString() },
                 ss.joinToString(",") { String.format(Locale.US, "%.2f", it.h) }))
         }
         val tok = token
-        Main.after(max(0.0, t - Main.now())) {
+        Main.after(max(0.0, t - Main.gameNow())) {
             if (phase != Phase.playing || token != tok) return@after
             if (v.pass) {
                 bandAnchor?.let { burst(it) }
@@ -858,9 +860,9 @@ private class MaestroModel : ArcadeModel(GameID.maestroMouse.rawValue) {
                 if (r.persisted) text = "Still ${r.mark.label}! A marking lasts until a new one. " + text
                 else if (dg != null) text = "$dg! $text"
                 lesson = text; lessonMark = r.mark
-                relight = r to Main.now() + 3.5
+                relight = r to Main.gameNow() + 3.5
                 if (d < 3.2 && r.mark.spokenLesson.isNotEmpty()) LibraryVoice.say((dg?.let { "$it! " } ?: "") + r.mark.spokenLesson)
-                tumbleAt = Main.now()
+                tumbleAt = Main.gameNow()
                 miss(delay = 2.6)
                 val lt = token
                 val shown = text
@@ -877,7 +879,7 @@ private class MaestroModel : ArcadeModel(GameID.maestroMouse.rawValue) {
         val s = section(max(0, b + 1)) ?: section(b)
         if (s != null && (s.help || (lessonMark?.let { it in s.marks } == true))) reqs += s.reqs.filter { !it.persisted }
         // Just after a miss, the missed marking's zone lights up whatever is playing now.
-        relight?.let { (r, until) -> if (Main.now() < until) reqs.add(r) }
+        relight?.let { (r, until) -> if (Main.gameNow() < until) reqs.add(r) }
         var dz: Pair<MMRange, MMMark>? = null
         var tz: Pair<MMRange, MMMark>? = null
         var sw: Boolean? = null
@@ -940,12 +942,16 @@ private class MaestroModel : ArcadeModel(GameID.maestroMouse.rawValue) {
             }
         }
         setBaton(hT)
+        // The bot taps ON its beat (not on the first tick after it), so its tempo is exactly
+        // what it means to play, whatever the tick rate or a busy main thread.
         if (holding) {
-            if (now >= holdStart + (if (right) 2.3 else 1.0) * beatLen) touchDown(hT, now)
+            val due = holdStart + (if (right) 2.3 else 1.0) * beatLen
+            if (now >= due) touchDown(hT, due)
             return
         }
-        val last = lastTap
-        if (last != null && now - last >= max(0.27, min(1.5, lT))) touchDown(hT, now)
+        val last = lastTap ?: return
+        val due = last + max(0.27, min(1.5, lT))
+        if (now >= due) touchDown(hT, due)
     }
 
     companion object {
@@ -1129,7 +1135,7 @@ private fun MMStage(model: MaestroModel, time: State<Double>, modifier: Modifier
         PtCanvas(Modifier.position(w / 2, h * 0.38f).size(w.dp, (h * 0.76f).dp)) { s -> mmShell(s) }
         // The moving band (notes, players, conductor) — drawn on the frame clock.
         PtCanvas(Modifier.fillMaxSize()) { _ ->
-            val now = time.value
+            val now = Main.gameNow(time.value)
             val pos = model.position(now)
             val f = pos - floor(pos)
             val playing = !model.waiting && pos >= 0
@@ -1224,7 +1230,7 @@ private fun MMCritter(face: String, index: Int, model: MaestroModel, time: State
     LaunchedEffect(mood) { moodK.snapTo(0f); moodK.animateTo(1f, swiftSpring(0.25, 0.6)) }
     val measurer = rememberTextMeasurer(cacheSize = 8)
     PtCanvas(modifier) { s ->
-        val t = time.value
+        val t = Main.gameNow(time.value)
         val now = t
         val pos = model.position(now)
         val playing = !model.waiting && pos >= 0
@@ -1416,7 +1422,7 @@ private fun MMScore(model: MaestroModel, time: State<Double>, modifier: Modifier
                 drawRoundRect(Brush.verticalGradient(listOf(colorHex(0xf8ecd0), colorHex(0xe8d4a8))), cornerRadius = CornerRadius(14.dp.toPx()))
             },
     ) { s ->
-        val pos = model.position(time.value)
+        val pos = model.position(Main.gameNow(time.value))
         mmDrawScore(model, measurer, s, pos, washes = true)
         mmDrawStill(measurer, s, top = false)
         mmDrawScore(model, measurer, s, pos, washes = false)
@@ -1686,7 +1692,7 @@ private fun MMTempoBar(model: MaestroModel, time: State<Double>, modifier: Modif
             }
         }
         PtCanvas(Modifier.fillMaxSize()) { s ->
-            val now = time.value
+            val now = Main.gameNow(time.value)
             val pos = model.position(now)
             val f = pos - floor(pos)
             val glow = model.glow(floor(pos).toInt())
@@ -1738,9 +1744,9 @@ private fun MMPodium(model: MaestroModel, time: State<Double>, modifier: Modifie
                     val hPt = size.height / density
                     fun level(yPx: Float): Double = (1 - (yPx / density - inset) / max(1f, hPt - 2 * inset)).toDouble()
                     val ago = (SystemClock.uptimeMillis() - down.uptimeMillis) / 1000.0
-                    val t = Main.now() - max(0.0, ago)
+                    val t = Main.gameNow() - max(0.0, ago)
                     model.touchDown(level(down.position.y), t)
-                    ripples.add(MMRipple(down.position / density, Main.now()))
+                    ripples.add(MMRipple(down.position / density, Main.gameNow()))
                     if (ripples.size > 6) ripples.removeAt(0)
                     while (true) {
                         val e = awaitPointerEvent()
@@ -1757,7 +1763,7 @@ private fun MMPodium(model: MaestroModel, time: State<Double>, modifier: Modifie
         PtCanvas(Modifier.fillMaxSize()) { s -> mmPodiumWood(measurer, s, scheme, op, inset) }
         // Each frame: the glowing zone, the baton and the ripples.
         PtCanvas(Modifier.fillMaxSize()) { s ->
-            val now = time.value
+            val now = Main.gameNow(time.value)
             val pos = model.position(now)
             val glow = model.glow(floor(pos).toInt())
             val w = s.width

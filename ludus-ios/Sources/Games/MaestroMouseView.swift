@@ -593,7 +593,7 @@ private final class MaestroModel: ArcadeModel {
     }
 
     /// Finger down on the podium: a beat (and a baton height).
-    func touchDown(h: Double, at t: Double = CACurrentMediaTime()) {
+    func touchDown(h: Double, at t: Double = ludusMediaTime()) {
         guard phase == .playing else { return }
         setHeight(h)
         flickAt = t
@@ -635,7 +635,7 @@ private final class MaestroModel: ArcadeModel {
 
     private func tick() {
         guard phase == .playing else { stopBand(); return }
-        let now = CACurrentMediaTime()
+        let now = ludusMediaTime()
         botTick(now)
         if waiting { return }
         if holding {
@@ -680,6 +680,10 @@ private final class MaestroModel: ArcadeModel {
         let lat = AVAudioSession.sharedInstance().outputLatency
         let tAud = ToneSynth.shared.playTimed(ev, lead: max(0.005, nextBeatTime - lat - now))
         samples[b] = MMSample(bpm: 60 / L, h: h)
+        #if DEBUG
+        // A capture can hold the band on an exact beat (LUDUS_FREEZE="[Maestro] beat=40.").
+        LudusFreeze.see("[Maestro] beat=\(b).", at: tAud)
+        #endif
         beatClock.append((b, tAud, L, h))
         if beatClock.count > 12 { beatClock.removeFirst(beatClock.count - 12) }
         nextBeat = b + 1
@@ -737,7 +741,7 @@ private final class MaestroModel: ArcadeModel {
         holding = false
         nextBeatTime = resume
         if let i = sections.lastIndex(where: { $0.fermataBeat != nil && $0.result == nil && $0.start < nextBeat }) {
-            judge(i, holdGap: gap, at: CACurrentMediaTime())
+            judge(i, holdGap: gap, at: ludusMediaTime())
         }
     }
 
@@ -758,13 +762,13 @@ private final class MaestroModel: ArcadeModel {
         }
         #if DEBUG
         if ProcessInfo.processInfo.environment["LUDUS_MAESTRO_LOG"] != nil {
-            NSLog("Maestro judge %@ beats=%d pass=%d q=%.2f hold=%.2f bpm=%@ h=%@", s.marks.map(\.rawValue).joined(separator: "+"), s.beats,
+            NSLog("Maestro judge %@ beats=%d end=%d pass=%d q=%.2f hold=%.2f bpm=%@ h=%@", s.marks.map(\.rawValue).joined(separator: "+"), s.beats, s.end,
                   v.pass ? 1 : 0, v.quality, holdGap ?? -1, ss.map { String(Int($0.bpm)) }.joined(separator: ","),
                   ss.map { String(format: "%.2f", $0.h) }.joined(separator: ","))
         }
         #endif
         let tok = token
-        DispatchQueue.main.asyncAfter(deadline: .now() + max(0, t - CACurrentMediaTime())) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + max(0, t - ludusMediaTime())) { [weak self] in
             guard let self, self.phase == .playing, self.token == tok else { return }
             if v.pass {
                 if let p = self.bandAnchor { self.burst(at: p) }
@@ -785,11 +789,11 @@ private final class MaestroModel: ArcadeModel {
                 if r.persisted { text = "Still \(r.mark.label)! A marking lasts until a new one. " + text }
                 else if let dg = v.diag { text = dg + "! " + text }
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { self.lesson = text; self.lessonMark = r.mark }
-                self.relight = (r, CACurrentMediaTime() + 3.5)
+                self.relight = (r, ludusMediaTime() + 3.5)
                 if self.d < 3.2, !r.mark.spokenLesson.isEmpty {
                     LibraryVoice.say((v.diag.map { $0 + "! " } ?? "") + r.mark.spokenLesson)
                 }
-                self.tumbleAt = CACurrentMediaTime()
+                self.tumbleAt = ludusMediaTime()
                 self.miss(delay: 2.6)
                 let lt = self.token, shown = text
                 DispatchQueue.main.asyncAfter(deadline: .now() + 4.2) { [weak self] in
@@ -809,7 +813,7 @@ private final class MaestroModel: ArcadeModel {
             reqs = s.reqs.filter { !$0.persisted }
         }
         // Just after a miss, the missed marking's zone lights up whatever is playing now.
-        if let rl = relight, CACurrentMediaTime() < rl.1 { reqs.append(rl.0) }
+        if let rl = relight, ludusMediaTime() < rl.1 { reqs.append(rl.0) }
         var dz: (ClosedRange<Double>, MMMark)?, tz: (ClosedRange<Double>, MMMark)?, sw: Bool?, ch: Bool?
         for r in reqs {
             switch r.rule {
@@ -865,11 +869,17 @@ private final class MaestroModel: ArcadeModel {
             }
         }
         setHeight(hT)
+        // The bot taps ON its beat (not on the first tick after it), so its tempo is exactly
+        // what it means to play, whatever the tick rate or a busy main thread.
         if holding {
-            if now >= holdStart + (right ? 2.3 : 1.0) * beatLen { touchDown(h: hT, at: now) }
+            let due = holdStart + (right ? 2.3 : 1.0) * beatLen
+            if now >= due { touchDown(h: hT, at: due) }
             return
         }
-        if let last = lastTap, now - last >= max(0.27, min(1.5, LT)) { touchDown(h: hT, at: now) }
+        if let last = lastTap {
+            let due = last + max(0.27, min(1.5, LT))
+            if now >= due { touchDown(h: hT, at: due) }
+        }
     }
 }
 
@@ -889,7 +899,7 @@ struct MaestroMouseView: View {
             // One shared 30 Hz frame clock drives the stage, the score, the speed bar and the
             // podium (the band's timing and the judging run on the audio clock, not this).
             TimelineView(.animation(minimumInterval: 1.0 / 30, paused: model.phase != .playing)) { tl in
-            let frame = tl.date
+            let frame = ludusFrameDate(tl.date)
             VStack(spacing: 6) {
                 HUDSpace(56)
                 MMStage(model: model, frame: frame).frame(height: short ? 186 : 232)
@@ -922,7 +932,7 @@ private struct MMStage: View {
 
     var body: some View {
         Group {
-            let now = CACurrentMediaTime()
+            let now = ludusMediaTime()
             let t = frame.timeIntervalSinceReferenceDate
             let pos = model.position(now)
             let f = pos - floor(pos)
@@ -1226,7 +1236,7 @@ private struct MMScore: View {
         // scrolls — the stretch washes under the staff, the notes and markings over it — is drawn
         // once per BEAT, one beat wider than the score, and slid left by the beat's fraction each
         // frame: a moving layer, not a redraw.
-        let pos = model.position(CACurrentMediaTime())
+        let pos = model.position(ludusMediaTime())
         let base = floor(pos)
         let shift = -CGFloat(pos - base) * ppb
         GeometryReader { g in
@@ -1519,7 +1529,7 @@ private struct MMTempoBar: View {
         ZStack {
             // The coloured track and the 🐢 / 🐇 never move: one still layer.
             MMTempoTrack().equatable()
-            let now = CACurrentMediaTime()
+            let now = ludusMediaTime()
             let pos = model.position(now)
             let f = pos - floor(pos)
             let glow = model.glow(at: Int(floor(pos)))
@@ -1634,7 +1644,7 @@ private struct MMPodium: View {
                 // The wooden podium, its wedge and its marks: a still layer (redrawn only when the
                 // marks change); each frame draws just the glowing zone, the baton and the ripples.
                 MMPodiumWood(scheme: model.d >= 3.2 ? model.schemeDyn : nil, op: model.labelOpacity, inset: inset).equatable()
-                let now = CACurrentMediaTime()
+                let now = ludusMediaTime()
                 let pos = model.position(now)
                 let glow = model.glow(at: Int(floor(pos)))
                 Canvas { c, s in draw(c, s, now: now, glow: glow, t: frame.timeIntervalSinceReferenceDate) }
@@ -1652,7 +1662,7 @@ private struct MMPodium: View {
                         down = true
                         model.touchDown(h: h)
                         rid += 1
-                        ripples.append((rid, v.location, CACurrentMediaTime()))
+                        ripples.append((rid, v.location, ludusMediaTime()))
                         if ripples.count > 6 { ripples.removeFirst() }
                     } else {
                         model.setHeight(h)
