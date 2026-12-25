@@ -355,7 +355,7 @@ private fun DrillSummary(
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically),
+        verticalArrangement = com.timpsonlyceum.lyceum.ui.components.spacedAboveCenter(18.dp),
     ) {
         if (pct == 100) Text("✦", fontSize = 52.sp, color = Theme.gold400)
         // iOS sets ✓ in the 52 pt system font; Roboto's is a different mark (√-like), so it's drawn.

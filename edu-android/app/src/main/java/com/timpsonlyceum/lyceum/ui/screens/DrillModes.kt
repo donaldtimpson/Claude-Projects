@@ -15,7 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalView
@@ -175,7 +174,7 @@ fun RapidFireView(
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+                verticalArrangement = com.timpsonlyceum.lyceum.ui.components.spacedAboveCenter(16.dp),
             ) {
                 Text("Time!", style = ui(40, FontWeight.ExtraBold).copy(color = Theme.crimson))
                 if (score > previousBest && score > 0) {
@@ -245,11 +244,11 @@ private fun TimerRing(timeLeft: Double, seconds: Int) {
     val track = Theme.parchmentDeep
     Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
+            // SwiftUI's Circle().stroke centres the 6 pt line on the 56 pt frame's edge, so the
+            // ring reaches 3 pt outside the frame (62 pt across).
             val w = 6.dp.toPx()
-            val inset = w / 2
-            val sz = Size(size.width - w, size.height - w)
-            drawArc(track, 0f, 360f, false, Offset(inset, inset), sz, style = Stroke(w))
-            drawArc(ring, -90f, 360f * frac, false, Offset(inset, inset), sz, style = Stroke(w, cap = StrokeCap.Round))
+            drawArc(track, 0f, 360f, false, Offset.Zero, size, style = Stroke(w))
+            drawArc(ring, -90f, 360f * frac, false, Offset.Zero, size, style = Stroke(w, cap = StrokeCap.Round))
         }
         Text("${ceil(timeLeft).toInt()}", style = ui(20, FontWeight.Bold).copy(color = Theme.ink))
     }

@@ -138,7 +138,7 @@ fun SignInLink(
         Text(
             actionTitle,
             style = ui(15, FontWeight.SemiBold).copy(color = Theme.link),
-            modifier = Modifier.lyceumPress(8.dp, onClick = onSignIn).padding(horizontal = 8.dp, vertical = 4.dp),
+            modifier = Modifier.lyceumPress(8.dp, onClick = onSignIn).padding(horizontal = 8.dp),
         )
     }
 }
