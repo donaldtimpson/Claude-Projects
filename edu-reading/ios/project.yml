@@ -8,7 +8,9 @@ options:
 settings:
   base:
     MARKETING_VERSION: "2.0.0"
-    CURRENT_PROJECT_VERSION: "1"
+    # 1.0.0 shipped as build 1 (the only upload before 2.0.0). Build numbers
+    # only ever go up; 2.0.0 went up as 10.
+    CURRENT_PROJECT_VERSION: "10"
     SWIFT_VERSION: "5.0"
     TARGETED_DEVICE_FAMILY: "1,2"
     GENERATE_INFOPLIST_FILE: YES
