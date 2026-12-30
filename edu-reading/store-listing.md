@@ -73,15 +73,27 @@ Info.plist already sets `ITSAppUsesNonExemptEncryption = false` → no extra doc
 Ready to upload, not in git: `edu-reading/store-screenshots/v2/` — `iphone-*.png`
 (1320×2868, the 6.9" set) and `ipad-*.png` (2064×2752, the 13" set), in order:
 home, snowman alive, house colouring, fridge, Look and Say, a Little Book,
-Letter Sounds, My World. To regenerate: DEBUG build on an iPhone 17 Pro Max /
-iPad Pro 13-inch simulator, first launch `-seed 30 -seeddrawings -fixeddeal`,
-then each with `-fixeddeal`: a plain launch (home), `-screen drawpic -drawstate
-alive snowman`, `-screen drawpic -drawstate colour house`, `-screen gallery`,
-`-screen pictures`, `-screen book`, `-screen lettersound`, `-screen world` (see
-SoundItOutApp.swift); `xcrun simctl status_bar <id> override --time 9:41`, then
-`xcrun simctl io <id> screenshot`. Simulator PNGs carry an alpha channel, so
-redraw them onto an opaque RGB context (CoreGraphics) before uploading.
-Last regenerated 30 December 2026 for the 2.0.0 upload.
+Letter Sounds, My World. To regenerate:
+1. Restore the phonics clips first (`tools/sounds/decrypt.sh`; delete them after).
+   Without them Home hides Sound Hunt, First Sound and Letter Sounds.
+2. DEBUG build on a fresh iPhone 17 Pro Max / iPad Pro 13-inch simulator. Before
+   any capture, clean the status bar:
+   `xcrun simctl status_bar <id> override --time 9:41 --batteryState discharging
+   --batteryLevel 100 --cellularBars 4 --wifiBars 3 --dataNetwork wifi`.
+   Use `discharging`, not `charged`: `charged` still draws a green battery with a
+   bolt.
+3. First launch `-seed 30 -seeddrawings -fixeddeal`, then each with
+   `-fixeddeal`: a plain launch (home), `-screen drawpic -drawstate alive
+   snowman`, `-screen drawpic -drawstate colour house`, `-screen gallery`,
+   `-screen pictures`, `-screen book`, `-screen lettersound`, `-screen world`
+   (see SoundItOutApp.swift), each captured with `xcrun simctl io <id>
+   screenshot`. Wait about 12 s on Letter Sounds so its prompt finishes playing
+   and the tiles are no longer dimmed. The snowman waves, so take a few frames
+   and keep one with the arms partway up.
+4. Simulator PNGs carry an alpha channel, so redraw them onto an opaque RGB
+   context (CoreGraphics) before uploading.
+The home indicator is left in; the app has no screenshot mode that hides it.
+Last regenerated 30 December 2026 for the 2.0.0 upload (clean status bar).
 
 ## What's New (version 2.0.0)
 ```
