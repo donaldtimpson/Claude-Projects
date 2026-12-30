@@ -137,7 +137,7 @@ First release: 40 learning games across eight worlds, made by a teacher for his 
 Why Education rather than Games: every one of the 40 games teaches a school subject, and the
 app is built around a curriculum ladder (levels tuned from age 7 to 12). Education is where
 parents browse for this, it matches Sound It Out and the Lyceum brand, and in Games it would
-compete with big-budget titles on very different terms. The arcade side still shows through
+compete with big-budget titles on very different terms. The fun-first game side still shows through
 the secondary category.
 
 The **Kids Category** placement is separate from both: it comes from **Made for Kids → 9–11**
@@ -201,7 +201,7 @@ encryption code of our own.
 - **Notes** (paste; about 2,300 characters, under the 4,000 limit):
 
 ```
-Ludus is a fully offline arcade of 40 learning games for children (Kids Category, ages 9–11), made by a teacher. There are no accounts and no sign-in: open the app and play.
+Ludus is a fully offline set of 40 learning games for children (Kids Category, ages 9–11), made by a teacher for his own kids. There are no accounts and no sign-in: open the app and play.
 
 Privacy / Made for Kids (Guidelines 1.3 and 5.1.4):
 - No network connection of any kind. The app contains no networking code; nothing is collected, uploaded or received.
