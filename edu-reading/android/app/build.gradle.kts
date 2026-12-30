@@ -91,12 +91,12 @@ val iosFonts = tasks.register<IosFontsTask>("iosFonts") {
 
 android {
     namespace = "com.timpson.sounditout"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.timpson.sounditout"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 1
         versionName = "2.0.0"   // matches iOS MARKETING_VERSION
     }
@@ -123,9 +123,12 @@ android {
         }
         release {
             if (uploadProps.exists()) signingConfig = signingConfigs.getByName("upload")
-            // Left unshrunk on purpose: the app is mostly photos, so R8 would save
-            // little, and it can't be checked on a real device before release.
-            isMinifyEnabled = false
+            // R8 shrinks the code (Compose, material-icons-extended) and strips
+            // unused resources. Checked on API 36 emulators: every main flow by hand
+            // plus `adb shell monkey` (see PLAY_STORE.md). Play gets the mapping file
+            // for readable crash reports (it is inside the .aab).
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
