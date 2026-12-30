@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<!--
+  Ludus privacy manifest. The app has no networking code, no accounts, no analytics, no ads and no
+  third-party SDKs, so nothing is collected and nothing tracks.
+
+  Required-reason APIs actually used in a Release build:
+  • UserDefaults (CA92.1) — progress, coins, the album, player profiles, the prizes PIN and the
+    Settings.bundle switch, all read and written only by this app.
+  No file-timestamp, system-boot-time, disk-space or active-keyboard APIs are called (the only
+  FileManager use is a DEBUG-only self-check, compiled out of Release).
+-->
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

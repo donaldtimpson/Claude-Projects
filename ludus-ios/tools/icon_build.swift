@@ -15,7 +15,7 @@ let cropY = args.count > 4 ? Double(args[4])! : 0.62
 let S: CGFloat = 1024
 let cs = CGColorSpace(name: CGColorSpace.sRGB)!
 let ctx = CGContext(data: nil, width: Int(S), height: Int(S), bitsPerComponent: 8, bytesPerRow: 0,
-                    space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+                    space: cs, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!  // opaque: App Store icons must have no alpha
 func rgb(_ h: UInt32, _ a: CGFloat = 1) -> CGColor {
     CGColor(srgbRed: CGFloat((h >> 16) & 0xff) / 255, green: CGFloat((h >> 8) & 0xff) / 255,
             blue: CGFloat(h & 0xff) / 255, alpha: a)

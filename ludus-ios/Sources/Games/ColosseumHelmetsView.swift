@@ -1275,7 +1275,9 @@ struct WhereLeoView: View {
         }
         .onAppear {
             withAnimation(.easeInOut(duration: 0.4).repeatForever(autoreverses: true)) { wave = true }
+            #if DEBUG
             if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { LudusDice.quietly { lcSelfCheck() } }
+            #endif
         }
     }
 }
