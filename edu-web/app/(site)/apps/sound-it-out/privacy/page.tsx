@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { CONTACT_EMAIL } from "@/lib/legal";
+import { SOUND_IT_OUT_APP } from "@/lib/apps";
 
 // Sound It Out is a separate app from the Lyceum courses: no account, no network,
 // nothing collected. It gets its own policy rather than reusing the Lyceum's, which
@@ -10,6 +11,8 @@ const UPDATED = "September 15, 2026";
 export const metadata: Metadata = {
   title: "Sound It Out — Privacy Policy",
   description: "Sound It Out collects nothing and has no network connection. Here is exactly what that means.",
+  // Smart App Banner for Sound It Out here, not the Lyceum app the rest of the site offers.
+  itunes: { appId: SOUND_IT_OUT_APP.appStoreId },
 };
 
 export default function SoundItOutPrivacyPage() {
@@ -17,7 +20,7 @@ export default function SoundItOutPrivacyPage() {
     <main className="flex-1">
       <header className="border-b border-crimson-700 py-4">
         <div className="max-w-3xl mx-auto px-6">
-          <Link href="/jr/sound-it-out" className="text-sm text-parchment-dim hover:text-parchment transition-colors">
+          <Link href="/apps/sound-it-out" className="text-sm text-parchment-dim hover:text-parchment transition-colors">
             ← Sound It Out
           </Link>
         </div>

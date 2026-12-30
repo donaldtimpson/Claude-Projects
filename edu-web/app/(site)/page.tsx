@@ -170,6 +170,14 @@ export default async function HomePage() {
             </div>
           )}
         </section>
+
+        {/* The iOS app: a quiet pointer at the foot of the catalog */}
+        <p className="text-center text-sm text-parchment-dim border-t border-crimson-700 pt-8">
+          Every course is also on iPhone and iPad, with the same account.{" "}
+          <Link href="/apps/lyceum" className="font-ui font-semibold text-gold-300 hover:text-gold-400 transition-colors whitespace-nowrap">
+            Get the app →
+          </Link>
+        </p>
       </div>
     </main>
   );

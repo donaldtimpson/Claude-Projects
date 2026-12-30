@@ -2,13 +2,18 @@ import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
 import { CONTACT_EMAIL } from "@/lib/legal";
+import { LUDUS_APP } from "@/lib/apps";
+import AppAvailability from "@/components/AppAvailability";
 
-// Ludus's App Store Support URL. Mirrors /jr/sound-it-out: what the app is, its privacy
+// Ludus's App Store Support URL. Mirrors /apps/sound-it-out: what the app is, its privacy
 // promise, and how to get help.
 export const metadata: Metadata = {
   title: "Ludus",
   description:
     "Ludus: 40 learning games for kids ages 7–12, made by a teacher for his own children. Math, reading, geography, science, history, logic, money and music — ad-free, offline, nothing collected.",
+  // No Smart App Banner: this page is about Ludus, not the Lyceum app. When Ludus is live,
+  // this can become { appId: LUDUS_APP.appStoreId }.
+  itunes: null,
 };
 
 export default function LudusPage() {
@@ -16,8 +21,8 @@ export default function LudusPage() {
     <main className="flex-1">
       <header className="border-b border-crimson-700 py-4">
         <div className="max-w-3xl mx-auto px-6">
-          <Link href="/jr" className="text-sm text-parchment-dim hover:text-parchment transition-colors">
-            ← Lyceum Jr
+          <Link href="/apps" className="text-sm text-parchment-dim hover:text-parchment transition-colors">
+            ← Apps
           </Link>
         </div>
       </header>
@@ -26,7 +31,7 @@ export default function LudusPage() {
         {/* Hero */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-6">
           <Image
-            src="/jr/ludus.png"
+            src={LUDUS_APP.icon}
             alt="Ludus app icon"
             width={104}
             height={104}
@@ -35,7 +40,7 @@ export default function LudusPage() {
           />
           <div className="space-y-2">
             <p className="font-ui font-semibold text-xs tracking-[0.06em] uppercase text-gold-400">
-              Timpson Lyceum Jr
+              Timpson Lyceum · Apps
             </p>
             <h1 className="font-bold text-4xl text-parchment leading-tight">Ludus</h1>
             <p className="text-parchment-dim text-lg">Learning games for kids, ages 7–12.</p>
@@ -45,7 +50,7 @@ export default function LudusPage() {
         <p className="text-parchment-dim text-lg leading-relaxed">
           I&rsquo;m a teacher, and I made Ludus for my own children: the games I want them to play,
           to get real general knowledge into them early in a way they enjoy. In Latin,{" "}
-          <em>ludus</em> means both &ldquo;play&rdquo; and &ldquo;school&rdquo;, and the app&rsquo;s
+          <em>ludus</em>{" "}means both &ldquo;play&rdquo; and &ldquo;school&rdquo;, and the app&rsquo;s
           motto, <em>Disce ludendo</em>, means &ldquo;learn by playing&rdquo;.
         </p>
 
@@ -56,12 +61,7 @@ export default function LudusPage() {
           who is still learning to read can play too.
         </p>
 
-        {/* App Store — no link yet; swap in the badge/link once live */}
-        <div className="rounded-xl border border-crimson-700 bg-crimson-900/40 px-5 py-4">
-          <p className="text-parchment text-sm">
-            <span className="text-gold-300">Coming soon to the App Store</span> — for iPhone and iPad.
-          </p>
-        </div>
+        <AppAvailability app={LUDUS_APP} />
 
         <Section title="The eight worlds">
           <List
@@ -93,7 +93,7 @@ export default function LudusPage() {
           <p>
             Ludus has no network connection at all. Nothing is collected, nothing is uploaded, nothing
             is stored off your device — ever. It asks for no permissions. Read the full{" "}
-            <Link href="/jr/ludus/privacy" className="text-gold-300 hover:text-gold-400 transition-colors">
+            <Link href="/apps/ludus/privacy" className="text-gold-300 hover:text-gold-400 transition-colors">
               privacy policy
             </Link>
             .

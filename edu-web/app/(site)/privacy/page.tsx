@@ -28,7 +28,11 @@ export default function PrivacyPage() {
         <Section title="The short version">
           <p>
             The Timpson Lyceum is a one-person educational project. It collects the least it can:
-            an account so your progress follows you between the website and the iOS app, and a
+            an account so your progress follows you between the website and the{" "}
+            <Link href="/apps/lyceum" className="text-gold-300 hover:text-gold-400 transition-colors">
+              iOS app
+            </Link>
+            , and a
             record of what you&apos;ve watched, answered, and practiced so the app can show you your
             standing and decide which questions to review next. Nothing is sold, and there are no
             advertising or analytics trackers.
