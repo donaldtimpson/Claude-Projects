@@ -30,8 +30,9 @@ LAN address to keep in sync. To point it at `npm run dev` on this Mac, set
 `AppConfig.override = "http://10.0.2.2:3000"` (a debug build takes it at launch: `am start -n com.timpsonlyceum.lyceum/.MainActivity --es apiBase http://10.0.2.2:3000`) — `10.0.2.2` is the host as seen
 from inside the emulator.
 
-Versions are pinned: Gradle 8.11.1, AGP 8.7.3, Kotlin 2.0.21, compileSdk 35,
-minSdk 26. The Homebrew Gradle is 9.x, which AGP will not accept — use the
+Versions are pinned: Gradle 8.11.1, AGP 8.10.1, Kotlin 2.0.21, compileSdk and
+targetSdk 36 (Android 16, which Play requires), minSdk 26. Release builds are
+shrunk with R8 (`app/proguard-rules.pro`). The Homebrew Gradle is 9.x, which AGP will not accept — use the
 wrapper (`./gradlew`), not `gradle`.
 
 ## What's here
