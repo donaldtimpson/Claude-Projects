@@ -311,7 +311,15 @@ To regenerate: a DEBUG build on your own iPhone 17 Pro Max / iPad Pro 13-inch si
 the green battery with a lightning bolt, which is what Sound It Out's set shipped with), then launch with the debug hooks (README "Debug hooks"):
 `LUDUS_MUTE=1 LUDUS_NO_ONBOARD=1` plus e.g. `LUDUS_WORLD=Math`, `LUDUS_GAME=<id>
 LUDUS_AUTOPLAY=1 LUDUS_START_LEVEL=n LUDUS_SEED=1`, `LUDUS_SCREEN=album LUDUS_ALBUM=half
-LUDUS_ALBUM_PAGE=<page>`, and `xcrun simctl io <udid> screenshot`.
+LUDUS_ALBUM_PAGE=<page>`, and `xcrun simctl io <udid> screenshot --mask ignored <file>`.
+
+**No Dynamic Island.** Real device screenshots never show it. `--mask black` paints the island
+and the rounded corners on; `--mask ignored` saves the raw framebuffer without them. Even so,
+SpringBoard often draws the black pill into the framebuffer for a moment (five of the six first
+iPhone shots had it, and a burst of game frames showed it in about a third of them), so take a burst
+(e.g. 12 frames 0.3 s apart for the games, 3 for the still screens) and keep a frame whose top
+centre is not a black pill. The iPad has no island; check it has no rounded corners either.
+Then redraw each PNG onto an opaque RGB context (no alpha) before uploading.
 
 ---
 

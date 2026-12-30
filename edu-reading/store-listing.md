@@ -76,8 +76,10 @@ home, snowman alive, house colouring, fridge, Look and Say, a Little Book,
 Letter Sounds, My World. To regenerate:
 1. Restore the phonics clips first (`tools/sounds/decrypt.sh`; delete them after).
    Without them Home hides Sound Hunt, First Sound and Letter Sounds.
-2. DEBUG build on a fresh iPhone 17 Pro Max / iPad Pro 13-inch simulator. Before
-   any capture, clean the status bar:
+2. DEBUG build on a fresh iPhone 17 Pro Max / iPad Pro 13-inch simulator. A new
+   iPad simulator starts in Windowed Apps mode (app name in the status bar, resize
+   grip in the corner): switch Settings → Multitasking & Gestures → **Full Screen
+   Apps** first. Before any capture, clean the status bar:
    `xcrun simctl status_bar <id> override --time 9:41 --batteryState discharging
    --batteryLevel 100 --cellularBars 4 --wifiBars 3 --dataNetwork wifi`.
    Use `discharging`, not `charged`: `charged` still draws a green battery with a
@@ -87,13 +89,20 @@ Letter Sounds, My World. To regenerate:
    snowman`, `-screen drawpic -drawstate colour house`, `-screen gallery`,
    `-screen pictures`, `-screen book`, `-screen lettersound`, `-screen world`
    (see SoundItOutApp.swift), each captured with `xcrun simctl io <id>
-   screenshot`. Wait about 12 s on Letter Sounds so its prompt finishes playing
-   and the tiles are no longer dimmed. The snowman waves, so take a few frames
-   and keep one with the arms partway up.
+   screenshot --mask ignored`. Wait about 12 s on Letter Sounds so its prompt
+   finishes playing and the tiles are no longer dimmed. The snowman waves, so take
+   a few frames and keep one with the arms partway up.
+   **No Dynamic Island.** Real device screenshots never show it. `--mask black`
+   paints the island and the rounded corners on; `--mask ignored` saves the raw
+   framebuffer without them. Even so, SpringBoard sometimes draws the black pill
+   into the framebuffer for a moment (the 2.0.0 home and some snowman frames had
+   it), so take two or three frames per screen and keep one whose top centre is
+   not a black pill.
 4. Simulator PNGs carry an alpha channel, so redraw them onto an opaque RGB
    context (CoreGraphics) before uploading.
 The home indicator is left in; the app has no screenshot mode that hides it.
-Last regenerated 30 December 2026 for the 2.0.0 upload (clean status bar).
+Last regenerated 30 December 2026 for the 2.0.0 upload (clean status bar, no
+Dynamic Island, iPad in Full Screen Apps).
 
 ## What's New (version 2.0.0)
 ```
