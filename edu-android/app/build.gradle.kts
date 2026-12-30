@@ -9,16 +9,16 @@ plugins {
 
 android {
     namespace = "com.timpsonlyceum.lyceum"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.timpsonlyceum.lyceum"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         // Every Play upload needs a higher versionCode; versionName follows the
         // iOS marketing version.
         versionCode = 1
-        versionName = "1.1.0"
+        versionName = "1.2.0"
     }
 
     // Release builds are signed with the upload key, kept outside the repo
@@ -41,10 +41,13 @@ android {
         }
         release {
             if (uploadProps.exists()) signingConfig = signingConfigs.getByName("upload")
-            // Left unshrunk on purpose: R8 would save little here, and a shrunk build
-            // can't be checked on a real device before release (kotlinx.serialization
-            // needs keep rules that only a device run would prove).
-            isMinifyEnabled = false
+            // R8 shrinks and optimizes the release build. kotlinx.serialization, OkHttp
+            // and the WebView JavaScript bridges carry their own keep rules (the last
+            // through proguard-android-optimize.txt); proguard-rules.pro holds ours.
+            // Verified on API 36 emulators against production before the 1.2.0 upload:
+            // browse, lecture + notes, drills, sign-in, and a monkey run.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
