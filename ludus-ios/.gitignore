@@ -23,3 +23,9 @@ xcuserdata/
 .DS_Store
 __pycache__/
 *.pyc
+
+# App Store screenshots — regenerated from the simulators (APP_STORE.md section 8), not source
+store-screenshots/
+
+# Local build logs
+build-*.log

@@ -482,7 +482,9 @@ private final class CircusModel: ArcadeModel {
 
     init() {
         super.init(key: GameID.chariot.rawValue)
+        #if DEBUG
         if ProcessInfo.processInfo.environment["LUDUS_SELFCHECK"] != nil { LudusDice.quietly { crSelfCheck() } }
+        #endif
     }
 
     override func begin(level start: Int? = nil) {
