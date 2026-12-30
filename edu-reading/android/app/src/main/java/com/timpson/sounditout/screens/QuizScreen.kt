@@ -144,7 +144,10 @@ private class QuizModel {
         // …and of the same KIND: a lone photo among drawings (or the reverse) is a
         // giveaway that has nothing to do with the word.
         // (With Photos or Drawings chosen, every word in the pool is already that kind.)
-        val isPhoto = { w: String -> if (settings.pictureStyle == Settings.PictureStyle.BOTH) Pictures.photo(w) != null else true }
+        // Asks whether the photo exists, never decodes it. (UIImage(named:) is lazy on
+        // iOS; Pictures.photo decodes the JPEG, and doing that for the whole pool on
+        // every deal stalled the main thread long enough for an ANR under monkey.)
+        val isPhoto = { w: String -> if (settings.pictureStyle == Settings.PictureStyle.BOTH) Pictures.exists(w) else true }
         val photo = isPhoto(answer.word)
         val sameKind = pool.filter { it.word != answer.word && isPhoto(it.word) == photo }
         val others = sameKind.filter { it.category == answer.category }.toMutableList()

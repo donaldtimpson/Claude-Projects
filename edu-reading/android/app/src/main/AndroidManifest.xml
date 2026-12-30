@@ -1,11 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Buzz: the small physical yes / no. -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- The listener (core/Listener.kt): "listen for their voice". Asked for only
          from the grown-ups' area. No network permission, no identifiers. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- androidx.core adds this signature permission for ContextCompat.registerReceiver
+         on Android 12 and older. Nothing in the app registers a receiver (checked in the
+         release dex), so the merged manifest drops it: VIBRATE and RECORD_AUDIO are the
+         only permissions the app asks for. -->
+    <permission
+        android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+        tools:node="remove" />
+    <uses-permission
+        android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+        tools:node="remove" />
+    <!-- Belt and braces for the Families policy: no dependency may add network access
+         or the advertising ID. -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
 
     <queries>
         <intent>

@@ -17,16 +17,18 @@ export ANDROID_HOME=$HOME/Library/Android/sdk
 
 ./gradlew assembleDebug testDebugUnitTest
 
-# emulator (AVD "SIO_Pixel": pixel_7, android-35 google_apis arm64). Run only one.
-$ANDROID_HOME/emulator/emulator -avd SIO_Pixel &
+# emulator (AVD "SIO_Pixel": pixel_7, android-35 google_apis arm64). Run only one, and
+# headless: windowed hangs. An android-36 image is installed too (Play target).
+$ANDROID_HOME/emulator/emulator -avd SIO_Pixel -no-window -gpu swiftshader_indirect &
 $ANDROID_HOME/platform-tools/adb install -r app/build/outputs/apk/debug/app-debug.apk
 $ANDROID_HOME/platform-tools/adb shell am start -n com.timpson.sounditout/.MainActivity
 ```
 
 Use the wrapper (`./gradlew`), not Homebrew Gradle. The Homebrew Gradle is 9.x and
-AGP 8.7 won't accept it. Pinned versions: Gradle 8.11.1, AGP 8.7.3, Kotlin 2.0.21,
+AGP 8.10 won't accept it. Pinned versions: Gradle 8.11.1, AGP 8.10.1, Kotlin 2.0.21,
 Compose BOM 2024.12.01, navigation-compose 2.8.5, kotlinx-serialization 1.7.3,
-compileSdk/targetSdk 35, minSdk 26. `applicationId` is `com.timpson.sounditout`,
+compileSdk/targetSdk 36 (Android 16, which Play requires of new apps), minSdk 26.
+Release builds are shrunk by R8 (`app/proguard-rules.pro`). `applicationId` is `com.timpson.sounditout`,
 and `versionName` 2.0.0 matches iOS `MARKETING_VERSION`.
 
 ### Debug launch extras (the iOS `-screen` arguments)
