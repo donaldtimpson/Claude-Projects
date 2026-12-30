@@ -120,7 +120,19 @@ Students in my classes, students taking these subjects somewhere else, and anyon
 No ads, no purchases, no subscription. An account keeps your progress, your review schedule, and your streak; you can delete it, and everything attached to it, from inside the app at any time.
 ```
 
-**What's New in This Version** (for 1.1)
+**What's New in This Version** (for 1.2)
+
+```
+Drills now update on their own: new grammar lessons, maps and flags download in the background, so they no longer wait for an app update.
+
+Steadier offline: a dropped connection no longer signs you out, and lectures you mark watched while offline are saved once you're back online.
+
+Polish throughout: lecture notes use the proper bold and italic type, text wraps more cleanly, and drill, review and lecture screens are tidier.
+
+Fixes: the drill counter matches the question on screen, search keeps up with your typing, the last card of a daily review always counts, and your place in the Hall of Scholars updates right away.
+```
+
+For 1.1:
 
 ```
 A new look: leather, gold and parchment, in light and dark (choose in Settings).
@@ -306,7 +318,8 @@ Builds so far:
 | 1.0.0 (3) | 2026-08-29 | Rejected 2026-09-01, Guideline 5.1.1(v) — password on the delete screen (§12) |
 | 1.0.0 (4) | archived 2026-09-01 | Password removed from account deletion. Never uploaded; superseded by (5) |
 | 1.0.0 (5) | prepared 2026-11-16 | Redesign and homework; never submitted, since 1.0 was already live. Superseded by 1.1.0 (6) |
-| 1.1.0 (6) | 2026-11-19 | Submitted 2026-11-19, waiting for review. First update to the live 1.0 (§13) |
+| 1.1.0 (6) | 2026-11-19 | Submitted 2026-11-19; live. First update to the live 1.0 (§13) |
+| 1.2.0 (7) | 2026-12-30 | Uploaded; not yet submitted. Drill content from the server, offline fixes, polish (§14) |
 
 `xcodebuild` writes the archive to `edu-ios/build/Lyceum.xcarchive`, which the
 Organizer does not look at. Copy it to
@@ -1109,6 +1122,93 @@ classes. A registered student can turn in a homework link, which only their
 teacher sees; there is no public user-generated content (lecture comments
 remain off). Account deletion is unchanged: My Progress > Settings > Delete
 account asks only that you type DELETE.
+
+Review account:
+  email:    appreview@timpsonlyceum.com
+  password: LyceumReview2026!
+```
+
+## 14. Version 1.2.0 (7), uploaded 2026-12-30
+
+1.1.0 (6) is live. This is the second update: **1.2.0**, build **7**, built from
+the commits since `63724d92`. Comments are still off and account deletion still
+asks for no password.
+
+### What changed since 1.1
+
+- **Drill content from the server.** Grammar lessons and practice, capitals,
+  the US and world maps, and the state flags are downloaded from
+  `/api/mobile/v1/content` when they change (checked at launch and on return to
+  the app, at most every 15 minutes, never while a drill is open). The bundled
+  copies are byte-identical to what production serves today, so a fresh
+  install downloads nothing. Category covers ship in the app; other site images
+  come through `/api/mobile/v1/asset`.
+- **Offline.** A network blip no longer signs you out, a write made offline is
+  kept and replayed instead of dropped on a 401, opening the app offline keeps
+  you signed in, and Progress keeps your @handle offline.
+- **Polish.** Notes, syllabus and problem-set pages embed the real Source Serif
+  bold and italic faces; text wrapping, drill counters, the course test layout,
+  sheets' leather bars, the moderation notice in light/dark, lecture rows, a
+  drawn "Correct" check mark.
+- **Fixes.** `lyceum://` links land on the right screen and close an open
+  drill; a badge earned in a drill is celebrated over the drill; search ignores
+  a slower reply to an earlier keystroke; the last daily-review grade lands
+  before `/review/finish`; the Hall of Scholars sends the session token so your
+  own row is live; Progress figures read "–" until loaded.
+- **Debug-only switches** added for capture work (`LYCEUM_STILL`,
+  `LYCEUM_COMMENTS`, `LYCEUM_SEED`, `LYCEUM_VIDEO_AT`, `DEBUG_OPEN_URL`). All
+  are inside `#if DEBUG`. None of their names appear in the Release binary.
+
+### Done
+
+1. `project.yml` → 1.2.0 / 7; `xcodegen generate`.
+2. Release-safety audit. Every `#if DEBUG`, `ProcessInfo...environment` and
+   launch-argument hook in `Sources` is either inside `#if DEBUG` or (only
+   `API_BASE_URL` in `AppConfig`) unchanged since 1.0, and an App Store launch
+   cannot set environment variables. `commentsEnabled` returns `false` outside
+   DEBUG. `strings` on the archived binary finds none of the debug variable
+   names and no `localhost`. `PrivacyInfo.xcprivacy` is unchanged and still
+   accurate (no new data types; the only required-reason API is UserDefaults,
+   CA92.1). The icon has no alpha channel.
+3. Production API check against `https://timpson-lyceum.vercel.app`: every
+   endpoint the app calls answers. The five content packs and 50 flags in the
+   manifest match the bundled copies hash for hash. Signed-in reads were checked
+   with the review account; write endpoints were checked unauthenticated (401,
+   not 404). Nothing in this build waits on an undeployed edu-web change.
+4. `SignedOutAccessTests` (5/5) and `AccountDeletionTests` (2/2), scheme
+   LyceumScreenshots, against a local `next dev --webpack -p 3100` on the Neon
+   branch `br-lucky-shape-anias1bq` (`TEST_RUNNER_API_BASE_URL`). On the first
+   run, `testALectureOpensSignedOut` timed out waiting for the YouTube player
+   while an archive was building on the same Mac. It passed alone and again in a
+   clean full run. The leftover test account was deleted, and its login returns
+   401.
+5. Store screenshots regenerated (§3), with the status bar overridden to 9:41,
+   full signal and a 100% battery that is not charging. The test signs in
+   first, so the run was repeated once to get past the Save Password sheet.
+   Saved to `edu-ios/build/screenshots-1.2.0/` (`iphone-6.9/` 1320×2868 and
+   `ipad-13/` 2064×2752, 8 each) in the main checkout.
+6. Archived and uploaded exactly as in §13 (`-exportArchive`, `destination` =
+   `upload`, `-allowProvisioningUpdates`): "Upload succeeded", build upload id
+   `d328a645-c213-42e7-8cd8-9ad43be9684f`. The archive was copied to
+   `~/Library/Developer/Xcode/Archives/2026-12-30/Lyceum 1.2.0 (7).xcarchive`.
+
+### Still to do in App Store Connect
+
+1. Wait for build 7 to finish processing (10–30 minutes).
+2. **+ Version** → 1.2.0; paste What's New (§2, "for 1.2").
+3. Replace the screenshots with `build/screenshots-1.2.0/` (6.9" iPhone and
+   13" iPad, upload in numbered order).
+4. App Privacy (§4): no changes.
+5. Attach build 7 and Submit for Review.
+
+### Notes for App Review (replace the 1.1 paragraph in the Notes field)
+
+```
+1.2 lets the practice drills update their content (grammar lessons, maps,
+flags) from our server, improves offline behaviour, and polishes the design.
+There is still no public user-generated content (lecture comments remain off).
+Account deletion is unchanged: My Progress > Settings > Delete account asks
+only that you type DELETE.
 
 Review account:
   email:    appreview@timpsonlyceum.com
