@@ -8,7 +8,7 @@ import { CONTACT_EMAIL } from "@/lib/legal";
 export const metadata: Metadata = {
   title: "Ludus",
   description:
-    "A Roman arcade of 40 learning games for ages 7–12, made by a teacher. Math, reading, geography, science, history, logic, money and music — ad-free, offline, nothing collected.",
+    "Ludus: 40 learning games for kids ages 7–12, made by a teacher for his own children. Math, reading, geography, science, history, logic, money and music — ad-free, offline, nothing collected.",
 };
 
 export default function LudusPage() {
@@ -38,13 +38,20 @@ export default function LudusPage() {
               Timpson Lyceum Jr
             </p>
             <h1 className="font-bold text-4xl text-parchment leading-tight">Ludus</h1>
-            <p className="text-parchment-dim text-lg">A Roman arcade of learning games, ages 7–12.</p>
+            <p className="text-parchment-dim text-lg">Learning games for kids, ages 7–12.</p>
           </div>
         </div>
 
         <p className="text-parchment-dim text-lg leading-relaxed">
-          Ludus is a painted Roman province with eight landmarks, and every landmark is a world of
-          five games: forty in all. Each game starts easy enough for a seven-year-old and keeps
+          I&rsquo;m a teacher, and I made Ludus for my own children: the games I want them to play,
+          to get real general knowledge into them early in a way they enjoy. In Latin,{" "}
+          <em>ludus</em> means both &ldquo;play&rdquo; and &ldquo;school&rdquo;, and the app&rsquo;s
+          motto, <em>Disce ludendo</em>, means &ldquo;learn by playing&rdquo;.
+        </p>
+
+        <p className="text-parchment-dim text-lg leading-relaxed">
+          The games live in a painted Roman province with eight landmarks, and every landmark is a
+          world of five games: forty in all. Each game starts easy enough for a seven-year-old and keeps
           climbing until a sharp twelve-year-old finds it hard. Everything is read aloud, so a child
           who is still learning to read can play too.
         </p>

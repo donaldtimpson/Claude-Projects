@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Lyceum Jr",
   description:
-    "The Timpson Lyceum's junior branch — calm, ad-free learning for younger students: Sound It Out, a phonics reading app, and Ludus, a Roman arcade of learning games.",
+    "The Timpson Lyceum's junior branch — calm, ad-free learning for younger students: Sound It Out, a phonics reading app, and Ludus, learning games for kids.",
 };
 
 export default function JrPage() {
@@ -69,8 +69,8 @@ export default function JrPage() {
             <div className="min-w-0">
               <p className="text-xl font-semibold text-parchment">Ludus</p>
               <p className="text-parchment-dim text-sm leading-relaxed">
-                A Roman arcade of 40 learning games for ages 7–12 — math, reading, geography, science,
-                history, logic, money and music. Learn more →
+                40 learning games for kids ages 7–12, made by a teacher for his own children — math,
+                reading, geography, science, history, logic, money and music. Learn more →
               </p>
             </div>
           </Link>

@@ -34,7 +34,7 @@ export default function LudusPrivacyPage() {
             Ludus collects no data. None. It has no network connection at all.
           </p>
           <p>
-            Ludus is an arcade of learning games for children. It was built so there is nothing to
+            Ludus is a set of learning games for children. It was built so there is nothing to
             protect and nothing to ask permission for: the app never sends, uploads, or receives
             anything, and it contains no advertising, no analytics, no in-app purchases, and no
             third-party SDKs. It asks for no permissions: no microphone, camera, photos, location,
