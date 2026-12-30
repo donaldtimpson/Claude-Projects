@@ -80,7 +80,7 @@ export default function SiteNav({ isAdmin }: { isAdmin: boolean }) {
             <DrawerLink href="/map" label="Course Map" active={isActive("/map")} />
             <DrawerLink href="/drills" label="Practice Drills" active={isActive("/drills")} />
             <DrawerLink href="/leaderboard" label="Hall of Scholars" active={isActive("/leaderboard")} />
-            <DrawerLink href="/jr" label="Lyceum Jr" active={isActive("/jr")} />
+            <DrawerLink href="/apps" label="Apps" active={isActive("/apps")} />
             {session?.user && (
               <DrawerLink href="/dashboard" label="My Progress" active={isActive("/dashboard")} />
             )}

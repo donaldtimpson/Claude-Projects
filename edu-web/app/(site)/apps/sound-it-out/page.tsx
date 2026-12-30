@@ -2,11 +2,15 @@ import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
 import { CONTACT_EMAIL } from "@/lib/legal";
+import { SOUND_IT_OUT_APP } from "@/lib/apps";
+import AppAvailability from "@/components/AppAvailability";
 
 export const metadata: Metadata = {
   title: "Sound It Out",
   description:
     "A calm, ad-free phonics app made by a teacher. Sound out letters and words, trace them with a finger, and play — all on-device, nothing collected.",
+  // Smart App Banner for Sound It Out here, not the Lyceum app the rest of the site offers.
+  itunes: { appId: SOUND_IT_OUT_APP.appStoreId },
 };
 
 export default function SoundItOutPage() {
@@ -14,8 +18,8 @@ export default function SoundItOutPage() {
     <main className="flex-1">
       <header className="border-b border-crimson-700 py-4">
         <div className="max-w-3xl mx-auto px-6">
-          <Link href="/jr" className="text-sm text-parchment-dim hover:text-parchment transition-colors">
-            ← Lyceum Jr
+          <Link href="/apps" className="text-sm text-parchment-dim hover:text-parchment transition-colors">
+            ← Apps
           </Link>
         </div>
       </header>
@@ -24,7 +28,7 @@ export default function SoundItOutPage() {
         {/* Hero */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-6">
           <Image
-            src="/jr/sound-it-out.png"
+            src={SOUND_IT_OUT_APP.icon}
             alt="Sound It Out app icon"
             width={104}
             height={104}
@@ -33,7 +37,7 @@ export default function SoundItOutPage() {
           />
           <div className="space-y-2">
             <p className="font-ui font-semibold text-xs tracking-[0.06em] uppercase text-gold-400">
-              Timpson Lyceum Jr
+              Timpson Lyceum · Apps
             </p>
             <h1 className="font-bold text-4xl text-parchment leading-tight">Sound It Out</h1>
             <p className="text-parchment-dim text-lg">Phonics reading for kids.</p>
@@ -47,12 +51,7 @@ export default function SoundItOutPage() {
           wrong.
         </p>
 
-        {/* App Store — no link yet; swap in the badge/link once live */}
-        <div className="rounded-xl border border-crimson-700 bg-crimson-900/40 px-5 py-4">
-          <p className="text-parchment text-sm">
-            <span className="text-gold-300">Coming soon to the App Store</span> — for iPhone and iPad.
-          </p>
-        </div>
+        <AppAvailability app={SOUND_IT_OUT_APP} />
 
         <Section title="What's inside">
           <List
@@ -70,7 +69,7 @@ export default function SoundItOutPage() {
             Sound It Out has no network connection at all. Nothing is collected, nothing is uploaded,
             nothing is stored off your device — ever. If you turn on voice, speech is recognized on
             the device and never recorded or sent. Read the full{" "}
-            <Link href="/jr/sound-it-out/privacy" className="text-gold-300 hover:text-gold-400 transition-colors">
+            <Link href="/apps/sound-it-out/privacy" className="text-gold-300 hover:text-gold-400 transition-colors">
               privacy policy
             </Link>
             .

@@ -10,6 +10,8 @@ const UPDATED = "December 30, 2026";
 export const metadata: Metadata = {
   title: "Ludus — Privacy Policy",
   description: "Ludus collects nothing and has no network connection. Here is exactly what that means.",
+  // No Smart App Banner: this page is about Ludus, not the Lyceum app.
+  itunes: null,
 };
 
 export default function LudusPrivacyPage() {
@@ -17,7 +19,7 @@ export default function LudusPrivacyPage() {
     <main className="flex-1">
       <header className="border-b border-crimson-700 py-4">
         <div className="max-w-3xl mx-auto px-6">
-          <Link href="/jr/ludus" className="text-sm text-parchment-dim hover:text-parchment transition-colors">
+          <Link href="/apps/ludus" className="text-sm text-parchment-dim hover:text-parchment transition-colors">
             ← Ludus
           </Link>
         </div>

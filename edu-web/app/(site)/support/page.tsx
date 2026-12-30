@@ -32,7 +32,11 @@ export default function SupportPage() {
 
         <Section title="Your account works everywhere">
           <p>
-            One account covers both this website and the iOS app. Sign in with the same email and
+            One account covers both this website and the{" "}
+            <Link href="/apps/lyceum" className="text-gold-300 hover:text-gold-400 transition-colors">
+              iOS app
+            </Link>
+            . Sign in with the same email and
             password in either place and your progress, streak, badges, and review queue follow you.
           </p>
         </Section>
