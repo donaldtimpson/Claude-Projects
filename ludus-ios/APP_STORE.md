@@ -29,7 +29,7 @@ firewall's 429 challenge; that's expected and App Review uses a browser).
 1. <https://appstoreconnect.apple.com> → **Apps** → **+** → **New App**.
 2. Fill the dialog:
    - **Platforms:** iOS (only).
-   - **Name:** `Ludus: Roman Arcade` (if taken, try the next in §2).
+   - **Name:** `Ludus: Learning Games for Kids` (chosen 2026-12-30, §2).
    - **Primary Language:** English (U.S.).
    - **Bundle ID:** pick `com.timpsonlyceum.Ludus` from the menu. It is registered already: the
      archive's automatic signing created the App ID. If it isn't in the menu, register it at
@@ -58,33 +58,37 @@ Then, on the new app:
 
 ## 2. Names and listing text
 
-### App name (30 max) — ranked
+### App name (30 max): decided 2026-12-30
 
-1. **`Ludus: Roman Arcade`** (19) — short, says what it is, keeps the Roman hook.
-2. **`Ludus: Learning Arcade`** (22) — leads with learning, for parents searching.
-3. **`Ludus: Roman Games for Kids`** (27) — most explicit; "for Kids" is allowed in metadata
-   only because this is a Kids Category app (Guideline 1.3).
-
-The plain `Ludus` is probably taken. The home-screen name stays `Ludus` whichever is used (a
-prefix of the store name, which Apple allows; Sound It Out does the same).
+**`Ludus: Learning Games for Kids`** (30). Donald's choice: the name has to say
+*educational* first. He built these as the games he wants his own children to play, to
+get general knowledge into them early in a fun way. "Roman" is left out on purpose: the
+word *ludus* and the art carry the theme. Plain `Ludus` is taken (a sports app), and
+`Ludus: Learn Korean` exists in Education, so avoid "Ludus: Learn …". "for Kids" is
+allowed in metadata only because this is a Kids Category app (Guideline 1.3). The
+home-screen name stays `Ludus`.
 
 ### Subtitle (30 max)
 
 ```
-40 games: math, maps and more
+Math, reading, maps & science
 ```
-(29) Alternative: `Learn through 40 Roman games` (28).
+(29)
 
 ### Promotional text (170 max; editable any time without review)
 
 ```
-40 learning games in a painted Roman world, made by a teacher. Math, reading, maps, science, history, logic, money and music. No ads, no purchases, nothing collected.
+A teacher made these 40 games for his own kids: math, reading, maps, science, history, logic, money and music. Fun first, learning throughout. No ads, nothing collected.
 ```
 
 ### Description (4000 max)
 
 ```
-Ludus is an arcade of 40 learning games set in a painted Roman province, made by a teacher. Tap a landmark, walk the road, and step into a world of five games. Every game starts easy enough for a seven-year-old and keeps climbing until a sharp twelve-year-old finds it hard, and everything is read aloud, so a child who is still learning to read can play too.
+I'm a teacher, and I made Ludus for my own children. I wanted them picking up real general knowledge early (numbers, words, maps, science, history) and enjoying it so much they'd ask to play. These are the games I want my own kids to play.
+
+In Latin, "ludus" means both "play" and "school". A Roman child's first school was called a ludus, and the app's motto, Disce ludendo, means "learn by playing". That is the whole idea: 40 learning games, set in a painted Roman province, that are genuinely fun.
+
+Every game starts easy enough for a seven-year-old and keeps climbing until a sharp twelve-year-old finds it hard. Everything is read aloud, so a child who is still learning to read can play too.
 
 Eight worlds, five games each:
 • The Temple (math): aim the ballista at a number line, slice the right times table, fill jugs to ½ or 0.7, balance Libra's scales.
@@ -113,14 +117,15 @@ Private by design: Ludus has no network connection at all. No accounts, no ads, 
 ### Keywords (100 max; comma-separated, no spaces)
 
 ```
-math,times tables,geography,spelling,reading,science,history,logic,money,music,kids games,rome
+math,times tables,geography,spelling,reading,science,history,logic,money,music,rome,puzzles,school
 ```
-("Ludus", "Roman" and "arcade" are in the name; Apple indexes the name, so they aren't repeated.)
+("Ludus", "learning", "games" and "kids" are in the name, and the subtitle is indexed too;
+Apple doesn't need them repeated.)
 
 ### What's New (1.0.0)
 
 ```
-First release: 40 learning games across eight Roman worlds, all offline.
+First release: 40 learning games across eight worlds, made by a teacher for his own kids. All offline.
 ```
 
 ---
