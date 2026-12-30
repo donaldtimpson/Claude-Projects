@@ -2,6 +2,7 @@ package com.timpsonlyceum.ludus
 
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -29,8 +30,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         LudusDebug.load(intent)
-        requestedOrientation = if (resources.configuration.smallestScreenWidthDp >= 600)
-            ActivityInfo.SCREEN_ORIENTATION_FULL_USER else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        holdOrientation(resources.configuration)
         enableEdgeToEdge()
         LudusProfiles.start()          // picks the player's save before any screen reads it
         installHome()
@@ -52,6 +52,27 @@ class MainActivity : ComponentActivity() {
             if (LudusDebug.has("LUDUS_FONTPROBE")) com.timpsonlyceum.ludus.core.FontProbe()
             if (LudusDebug.has("LUDUS_GLYPHPROBE")) com.timpsonlyceum.ludus.core.GlyphProbe()
         }
+    }
+
+    /**
+     * Phones are held portrait; anything 600 dp or wider (tablets, an unfolded foldable) turns every
+     * way. Re-checked on every configuration change, because the activity is never recreated:
+     * folding a foldable onto its outer (phone) screen locks portrait again, unfolding frees it.
+     *
+     * Android 16 (target 36) ignores orientation requests on displays 600 dp and wider anyway, so a
+     * large screen always gets the free rotation it would have had here. Every screen picks its
+     * phone or sideways layout from the window's size (kit/LudusStage.kt), never from the device
+     * kind, so any window shape lays out.
+     */
+    private fun holdOrientation(config: Configuration) {
+        val want = if (config.smallestScreenWidthDp >= 600)
+            ActivityInfo.SCREEN_ORIENTATION_FULL_USER else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        if (requestedOrientation != want) requestedOrientation = want
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        holdOrientation(newConfig)
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -1,7 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Haptics. A "normal" permission: granted at install, never prompts, reads nothing. It is the
+         app's ONLY permission. There is deliberately no INTERNET: the app never uses a network. -->
     <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!-- androidx.core declares and requests this signature permission for its
+         ContextCompat.registerReceiver(…, RECEIVER_NOT_EXPORTED) shim. Ludus never calls that (its
+         one receiver, ACTION_AUDIO_BECOMING_NOISY, is a protected system broadcast), so drop it. -->
+    <permission
+        android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+        tools:node="remove" />
+    <uses-permission
+        android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+        tools:node="remove" />
 
     <!-- Speech: the read-aloud uses the device's text-to-speech engine. -->
     <queries>
@@ -10,16 +23,22 @@
         </intent>
     </queries>
 
+    <!-- enableOnBackInvokedCallback: predictive back (the default from target 36, stated here so
+         it is explicit). Every in-app back goes through Compose BackHandler (OnBackPressedDispatcher);
+         nothing overrides onBackPressed or listens for KEYCODE_BACK. -->
     <application
         android:name=".LudusApplication"
         android:allowBackup="true"
+        android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="Ludus"
         android:supportsRtl="false"
         android:theme="@style/Theme.Ludus">
         <!-- One activity. Phones are held portrait (set in MainActivity from the screen's size);
-             tablets turn every way, and a turn never recreates the activity (a run carries on). -->
+             tablets and unfolded foldables turn every way, and a turn, fold or resize never
+             recreates the activity (a run carries on). Every layout follows the window's size, so
+             Android 16 ignoring orientation and resizability on large screens changes nothing. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"

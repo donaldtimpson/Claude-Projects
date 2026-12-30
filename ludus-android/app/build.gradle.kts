@@ -137,14 +137,14 @@ val iosRes = tasks.register<IosResTask>("iosRes") {
 
 android {
     namespace = "com.timpsonlyceum.ludus"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.timpsonlyceum.ludus"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 1
-        versionName = "0.1.0"   // matches iOS MARKETING_VERSION
+        versionName = "1.0.0"   // matches iOS MARKETING_VERSION (ludus-ios/project.yml)
     }
 
     // Play upload key. It lives OUTSIDE the repo (the repo is public):
@@ -169,7 +169,10 @@ android {
         }
         release {
             if (uploadProps.exists()) signingConfig = signingConfigs.getByName("upload")
-            isMinifyEnabled = false
+            // R8: shrinks and optimizes, and strips the DEBUG-only hook code (every `LudusDebug`
+            // check is `if (BuildConfig.DEBUG)`). Checked on API 36 emulators, plus monkey runs.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }

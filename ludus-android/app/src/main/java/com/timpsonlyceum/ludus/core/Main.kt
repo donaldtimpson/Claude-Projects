@@ -114,6 +114,7 @@ object LudusDebug {
 
     /** `NSLog` — logcat tag "Ludus" (`adb logcat -s Ludus`). */
     fun log(msg: String) {
+        if (!BuildConfig.DEBUG) return      // release builds log nothing
         Log.i("Ludus", msg)
         freezeSee(msg)
     }
