@@ -74,8 +74,14 @@ Ready to upload, not in git: `edu-reading/store-screenshots/v2/` — `iphone-*.p
 (1320×2868, the 6.9" set) and `ipad-*.png` (2064×2752, the 13" set), in order:
 home, snowman alive, house colouring, fridge, Look and Say, a Little Book,
 Letter Sounds, My World. To regenerate: DEBUG build on an iPhone 17 Pro Max /
-iPad Pro 13-inch simulator, first launch `-seed 30 -seeddrawings`, then each
-`-screen …` (see SoundItOutApp.swift), `xcrun simctl io <id> screenshot`.
+iPad Pro 13-inch simulator, first launch `-seed 30 -seeddrawings -fixeddeal`,
+then each with `-fixeddeal`: a plain launch (home), `-screen drawpic -drawstate
+alive snowman`, `-screen drawpic -drawstate colour house`, `-screen gallery`,
+`-screen pictures`, `-screen book`, `-screen lettersound`, `-screen world` (see
+SoundItOutApp.swift); `xcrun simctl status_bar <id> override --time 9:41`, then
+`xcrun simctl io <id> screenshot`. Simulator PNGs carry an alpha channel, so
+redraw them onto an opaque RGB context (CoreGraphics) before uploading.
+Last regenerated 30 December 2026 for the 2.0.0 upload.
 
 ## What's New (version 2.0.0)
 ```
@@ -88,6 +94,45 @@ A big new version.
 • Look and Say: nearly 300 words with clearer photos.
 • Games now tell your child what to do, out loud.
 ```
+
+## 2.0.0 upload
+
+**2.0.0 (10) uploaded to App Store Connect on 30 December 2026.** Not submitted.
+xcodebuild reported "Upload succeeded" and the package was processing (build
+upload ID `ef7e00e6-6515-4d09-bd8c-023feac7f225`). Upload command, from `ios/`:
+`xcodebuild -exportArchive -archivePath <archive> -exportOptionsPlist
+ExportOptions.plist -exportPath build/export -allowProvisioningUpdates`.
+Build 10 because 1.0.0 (1) was the only build uploaded before (Xcode's Products
+cache; there were no Sound It Out archives in Organizer). The archive is in
+Organizer under 2026-12-30. Release build checked before upload: 43 phonics clips
+in the bundle, no networking symbols, no debug launch switches, PrivacyInfo
+present, icon with no alpha.
+
+Left for Donald in App Store Connect:
+1. **+ Version** → iOS → `2.0.0`.
+2. Paste **What's New (version 2.0.0)** from below; check the description and
+   promotional text still read right.
+3. Upload the **v2 screenshots** (`store-screenshots/v2/`, regenerated 30 Dec
+   2026 against the current UI): `iphone-1…8` to 6.9" iPhone, `ipad-1…8` to
+   13" iPad, in order.
+4. **App Privacy**: leave as is, **Data Not Collected**.
+5. **Build**: once 2.0.0 (10) finishes processing, attach it to the version.
+6. Add the App Review Notes addition below, then **Submit for Review**.
+
+**New for App Review Notes (v2):** append to the existing Notes —
+
+```
+New in 2.0: a drawing studio. Children's drawings are saved only on the device,
+in the app's own storage, alongside the profiles, progress and settings already
+described. They are never uploaded or shared and are deleted with the app.
+The app still has no network connection of any kind. The phonics sounds are
+recorded clips bundled in the app (credited behind the parental gate).
+```
+
+The grown-ups' page "More from us" link points at
+`https://timpson-lyceum.vercel.app`, not a custom domain. It is behind the
+parental gate, so it is fine for review; change it in `ParentGateView.swift` if
+the Lyceum ever moves to its own domain.
 
 ## What's New (version 1.0.0)
 `First release. Sound out letters and words, trace them, and play — all offline.`
