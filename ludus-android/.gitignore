@@ -6,3 +6,6 @@ local.properties
 *.iml
 captures/
 .DS_Store
+
+# Play Store screenshots / feature graphic (regenerate; see PLAY_STORE.md)
+store-screenshots/
