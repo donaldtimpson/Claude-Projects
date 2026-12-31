@@ -3,6 +3,7 @@ import { ok, fail } from "@/lib/mobile/respond";
 import { getQuizAces } from "@/lib/gamification/engine";
 import { requireMobileUser } from "@/lib/mobile-auth";
 import { formatLabel, isTestTitle, lectureLabels, sortLectures } from "@/lib/lectures";
+import { stripYouTubeHeader } from "@/lib/video-description";
 
 // Lecture screen payload: video meta + published note + published quiz, plus the
 // problem sets and lesson drills tagged as covering this lecture. Like the web
@@ -97,7 +98,11 @@ export async function GET(
     : null;
 
   return ok({
-    video: { ...video, label: labels.get(videoId) ? formatLabel(labels.get(videoId)!) : null },
+    video: {
+      ...video,
+      description: stripYouTubeHeader(video.description).trim(),
+      label: labels.get(videoId) ? formatLabel(labels.get(videoId)!) : null,
+    },
     note,
     quiz,
     aces,

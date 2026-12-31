@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { fetchChannelPlaylists, fetchPlaylistVideos } from "@/lib/youtube";
+import { stripYouTubeHeader } from "@/lib/video-description";
 
 export async function POST() {
   const cookieStore = await cookies();
@@ -13,6 +14,7 @@ export async function POST() {
   try {
     const playlists = await fetchChannelPlaylists();
     let totalVideos = 0;
+    const notPublic: { course: string; youtubeVideoId: string }[] = [];
 
     for (const pl of playlists) {
       await db.course.upsert({
@@ -50,19 +52,32 @@ export async function POST() {
       const known = new Set(existing.map((v) => v.youtubeVideoId));
       let nextPosition = existing.reduce((m, v) => Math.max(m, v.position), -1) + 1;
 
+      // Public videos only (fetchPlaylistVideos drops private/unlisted/deleted).
       const videos = await fetchPlaylistVideos(pl.id);
+      // Lectures already on the site that are no longer public in the playlist
+      // (made private/unlisted, deleted, or pulled from the playlist). Sync never
+      // deletes rows (that would cascade away quizzes, notes and student
+      // progress), so it reports them for a human to hide or remove.
+      const publicIds = new Set(videos.map((v) => v.id));
+      for (const v of existing) {
+        if (!publicIds.has(v.youtubeVideoId)) notPublic.push({ course: pl.title, youtubeVideoId: v.youtubeVideoId });
+      }
       for (const vid of videos) {
         const isNew = !known.has(vid.id);
         // New lecture in a manual course => append at the end; otherwise use the
         // playlist position. (create-only value; existing manual videos keep theirs.)
         const createPosition = course.manualOrder && isNew ? nextPosition++ : vid.position;
+        // Store the description without its YouTube-facing header block (links
+        // back to this site, the playlist, the next lecture, the app); it would
+        // be self-referential on the lecture page and pollute search.
+        const description = stripYouTubeHeader(vid.description);
         await db.video.upsert({
           where: { youtubeVideoId: vid.id },
           create: {
             courseId: course.id,
             youtubeVideoId: vid.id,
             title: vid.title,
-            description: vid.description,
+            description,
             thumbnailUrl: vid.thumbnailUrl,
             position: createPosition,
             durationSeconds: vid.durationSeconds,
@@ -70,7 +85,7 @@ export async function POST() {
           },
           update: {
             title: vid.title,
-            description: vid.description,
+            description,
             thumbnailUrl: vid.thumbnailUrl,
             // Preserve manual ordering: don't touch position on existing videos.
             ...(course.manualOrder ? {} : { position: vid.position }),
@@ -91,15 +106,21 @@ export async function POST() {
           : [{ publishedAt: "asc" }, { position: "asc" }],
         select: { thumbnailUrl: true },
       });
-      if (firstVideo?.thumbnailUrl) {
-        await db.course.update({
-          where: { id: course.id },
-          data: { thumbnailUrl: firstVideo.thumbnailUrl },
-        });
-      }
+      // videoCount = public lectures only; the playlist's itemCount also counts
+      // private and deleted items.
+      await db.course.update({
+        where: { id: course.id },
+        data: {
+          videoCount: videos.length,
+          ...(firstVideo?.thumbnailUrl ? { thumbnailUrl: firstVideo.thumbnailUrl } : {}),
+        },
+      });
     }
 
-    return NextResponse.json({ synced: { courses: playlists.length, videos: totalVideos } });
+    return NextResponse.json({
+      synced: { courses: playlists.length, videos: totalVideos },
+      notPublic,
+    });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown error";
     return NextResponse.json({ error: message }, { status: 500 });

@@ -146,6 +146,34 @@ export function descriptionChapterStatus(description: string): "preexisting" | "
   return headerIdx === -1 ? "none" : "ours";
 }
 
+const TIMESTAMP_LINE = /^\(?\d{1,3}:\d{2}(?::\d{2})?\)?\s*[-–—:]?\s*\S/;
+const BANNER_LINE = /^_{3,}.*_{3,}$/;
+
+// Remove a hand-authored timestamp list that is known to be WRONG (e.g. copied
+// from another lecture), so the managed block can replace it. Only the first run
+// of timestamp lines above the managed block goes, plus the banner line right
+// above it (`__________VIDEO CONTENTS__________`) when the banner heads nothing
+// else. Everything else in the description is kept. Opt-in only:
+// push-chapters.ts --replace-preexisting.
+export function stripHandChapters(description: string): string {
+  const lines = description.split("\n");
+  const headerIdx = lines.findIndex((l) => l.trim() === CHAPTER_HEADER);
+  const end = headerIdx === -1 ? lines.length : headerIdx;
+  const start = lines.findIndex((l, i) => i < end && TIMESTAMP_LINE.test(l.trim()));
+  if (start === -1) return description;
+  let stop = start;
+  while (stop < end && (TIMESTAMP_LINE.test(lines[stop].trim()) || lines[stop].trim() === "")) stop++;
+  let from = start;
+  let prev = from - 1;
+  while (prev >= 0 && lines[prev].trim() === "") prev--;
+  const nextText = lines.slice(stop, end).find((l) => l.trim() !== "");
+  const bannerHeadsOnlyTheList = prev >= 0 && BANNER_LINE.test(lines[prev].trim()) &&
+    (nextText === undefined || BANNER_LINE.test(nextText.trim()));
+  if (bannerHeadsOnlyTheList) from = prev;
+  const kept = [...lines.slice(0, from), ...lines.slice(stop)];
+  return kept.join("\n").replace(/\n{3,}/g, "\n\n").replace(/\s+$/, "");
+}
+
 // Merge the chapters block into an existing description. If a managed block (a
 // line equal to CHAPTER_HEADER) already exists, replace from there to the end;
 // otherwise append after a blank line. Non-destructive to everything above the
