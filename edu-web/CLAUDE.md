@@ -85,6 +85,16 @@ YOUTUBE_OAUTH_REFRESH_TOKEN
 **Student auth (separate from admin):** NextAuth with a `CredentialsProvider` (email + bcrypt), JWT sessions, sign-in at `/auth/signin`, sign-up at `/auth/signup` (`lib/auth.ts`). `session.user.id` is the canonical current-user id used across server components, API routes, and server actions (`getServerSession(authOptions)`).
 
 **YouTube sync:** `POST /api/youtube/sync` (requires `x-admin-password` header) fetches all channel playlists then all videos per playlist, upserting into `Course` and `Video` tables. Called from the admin dashboard's Sync button (`app/admin/SyncButton.tsx`).
+- **Public videos only:** `fetchPlaylistVideos` drops anything whose `privacyStatus` isn't `public`
+  (the API key already hides private/deleted videos but returns unlisted ones). Sync never deletes
+  rows (that would cascade away quizzes, notes and progress); the response's `notPublic` list names
+  lectures on the site that are no longer public in their playlist, for a human to deal with.
+- **New rows take the video's own `publishedAt`**, not the playlist item's (that's the date it was
+  added to the playlist; a lecture re-added later would sort last, since course pages order by it).
+- **Descriptions are stored without the YouTube header block** (`📘 Free notes…` / `▶️ Full course…` /
+  `⏭️ Next lecture…` / `📱 Take the course with you…`, see `lib/video-description.ts`): it links back
+  to the site itself and would pollute search. The lecture page and mobile API strip it again at
+  read time. Descriptions are rewritten on every sync, so YouTube edits show after the next Sync.
 
 **Quiz flow (public):** `app/(site)/courses/[courseId]/[videoId]/QuizPlayer.tsx` is a client component that handles all quiz state locally (no server round-trips during answering). The final score is persisted for signed-in students via `saveQuizAttempt` (`lib/actions.ts`) into `QuizAttempt`, which also drives gamification (badges/streaks/leaderboard).
 
@@ -324,6 +334,9 @@ description.
    description; drop `--dry-run` to push live. The chapters go in a managed block under a
    `Chapters` header; re-pushing replaces that block in place (idempotent, non-destructive to
    the rest of the description). `videos.update` is 50 quota units (10k/day default).
+   A video whose description already has a hand-written timestamp list is skipped; if that list is
+   wrong (e.g. copied from another lecture), add `--replace-preexisting` to swap it for the managed
+   block. Either way the metadata-refresh header and summary above it are left alone.
 
 `scripts/transcripts-timed/` and `scripts/chapters/` are gitignored (derived/ephemeral).
 

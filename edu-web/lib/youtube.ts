@@ -91,7 +91,7 @@ export async function fetchPlaylistVideos(playlistId: string): Promise<YTVideo[]
     const ids = batch.map((v) => v.videoId).join(",");
     const url = new URL(`${BASE}/videos`);
     url.searchParams.set("key", KEY);
-    url.searchParams.set("part", "snippet,contentDetails");
+    url.searchParams.set("part", "snippet,contentDetails,status");
     url.searchParams.set("id", ids);
 
     const res = await fetch(url.toString());
@@ -100,6 +100,12 @@ export async function fetchPlaylistVideos(playlistId: string): Promise<YTVideo[]
 
     for (const raw of data.items ?? []) {
       const v = raw as Record<string, unknown>;
+      // Public videos only. The API key never returns private or deleted videos
+      // here (their playlist items have no video behind them), but it DOES
+      // return unlisted ones, so check privacyStatus explicitly: anything that
+      // isn't public stays off the site.
+      const status = v.status as Record<string, unknown> | undefined;
+      if (status?.privacyStatus !== "public") continue;
       const snippet = v.snippet as Record<string, unknown>;
       const cd = v.contentDetails as Record<string, unknown>;
       const thumbnails = snippet.thumbnails as Record<string, { url: string }>;
@@ -113,7 +119,10 @@ export async function fetchPlaylistVideos(playlistId: string): Promise<YTVideo[]
           thumbnails?.maxres?.url ?? thumbnails?.high?.url ?? thumbnails?.default?.url ?? "",
         position: match?.position ?? 0,
         durationSeconds: parseDuration(cd.duration as string),
-        publishedAt: match?.publishedAt ?? (snippet.publishedAt as string) ?? "",
+        // The video's own publish date, not the playlist item's (that's when it
+        // was ADDED to the playlist: a lecture re-added later would sort last,
+        // since course pages order lectures by publishedAt).
+        publishedAt: (snippet.publishedAt as string) || match?.publishedAt || "",
       });
     }
   }

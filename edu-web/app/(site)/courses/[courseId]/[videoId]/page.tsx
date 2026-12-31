@@ -16,6 +16,7 @@ import MarkWatchedButton from "@/components/MarkWatchedButton";
 import CommentSection from "@/components/CommentSection";
 import VideoDescription from "@/components/VideoDescription";
 import LectureNotes from "@/components/LectureNotes";
+import { stripYouTubeHeader } from "@/lib/video-description";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +30,7 @@ export async function generateMetadata({
   if (!video || video.courseId !== courseId) return {};
 
   const description =
-    video.description?.trim().slice(0, 200) || `A lecture from ${video.course.title} at The Timpson Lyceum.`;
+    stripYouTubeHeader(video.description ?? "").trim().slice(0, 200) || `A lecture from ${video.course.title} at The Timpson Lyceum.`;
   // Per-lecture share card: use the video's own thumbnail so Facebook/X/etc.
   // show that lecture. Falls back to the site default (root opengraph-image).
   const image = video.thumbnailUrl || undefined;
@@ -67,6 +68,7 @@ export default async function VideoPage({
   const [page, session] = await Promise.all([getLecturePage(videoId), getServerSession(authOptions)]);
   if (!page || page.video.courseId !== courseId) notFound();
   const { video, questions, siblings, note, aces } = page;
+  const description = stripYouTubeHeader(video.description).trim();
 
   const userId = session?.user?.id ?? null;
 
@@ -185,7 +187,7 @@ export default async function VideoPage({
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4">
           <div className="flex-1 min-w-0">
             <h1 className="text-2xl font-bold leading-tight text-parchment">{video.title}</h1>
-            {video.description && <VideoDescription text={video.description} />}
+            {description && <VideoDescription text={description} />}
           </div>
           {userId && (
             <div className="flex-shrink-0 sm:pt-1">

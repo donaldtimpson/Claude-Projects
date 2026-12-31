@@ -1,7 +1,14 @@
 import { PrismaClient } from "@prisma/client";
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
-import { parseChapters, validateChapters, mergeDescription, descriptionChapterStatus, CHAPTER_HEADER } from "../lib/chapters";
+import {
+  parseChapters,
+  validateChapters,
+  mergeDescription,
+  descriptionChapterStatus,
+  stripHandChapters,
+  CHAPTER_HEADER,
+} from "../lib/chapters";
 import { getVideoSnippet, updateVideoDescription, MAX_DESCRIPTION_LENGTH } from "../lib/youtube-oauth";
 
 // Push generated chapters into YouTube video descriptions. Reads
@@ -13,6 +20,11 @@ import { getVideoSnippet, updateVideoDescription, MAX_DESCRIPTION_LENGTH } from 
 // Usage:
 //   npx tsx scripts/push-chapters.ts <courseId> [--dry-run]
 //   npx tsx scripts/push-chapters.ts --video <youtubeVideoId> [--dry-run]
+//   add --replace-preexisting to swap out a hand-authored timestamp list that is
+//   wrong (e.g. copied from another lecture) instead of skipping the video
+//
+// Safe alongside the metadata-refresh header (📘 / ▶️ / ⏭️ / 📱 lines + summary):
+// only the timestamp list / managed block changes; the lines above are kept.
 
 const prisma = new PrismaClient();
 const dir = join(process.cwd(), "scripts", "chapters");
@@ -20,6 +32,7 @@ const dir = join(process.cwd(), "scripts", "chapters");
 async function main() {
   const args = process.argv.slice(2);
   const dryRun = args.includes("--dry-run");
+  const replacePreexisting = args.includes("--replace-preexisting");
   const videoFlagIdx = args.indexOf("--video");
   const singleVideoId = videoFlagIdx !== -1 ? args[videoFlagIdx + 1] : undefined;
   const courseId = args.find((a) => !a.startsWith("--") && a !== singleVideoId);
@@ -88,13 +101,25 @@ async function main() {
       continue;
     }
 
-    // Don't clobber/duplicate a hand-authored chapter list that's already live.
+    // Don't clobber/duplicate a hand-authored chapter list that's already live —
+    // unless --replace-preexisting says that list is wrong (e.g. copied from
+    // another lecture); then it is removed and the managed block takes its place.
+    let base = existing;
     if (descriptionChapterStatus(existing) === "preexisting") {
-      console.log(`— skip ${t.title}: description already has chapters (hand-authored); leaving it alone`);
-      continue;
+      if (!replacePreexisting) {
+        console.log(`— skip ${t.title}: description already has chapters (hand-authored); leaving it alone`);
+        continue;
+      }
+      base = stripHandChapters(existing);
+      if (descriptionChapterStatus(base) === "preexisting") {
+        console.log(`✗ ${t.title}: couldn't isolate the hand-authored chapter list; leaving it alone`);
+        failed++;
+        continue;
+      }
+      console.log(`! ${t.title}: removing the hand-authored chapter list (--replace-preexisting)`);
     }
 
-    const next = mergeDescription(existing, chapters);
+    const next = mergeDescription(base, chapters);
     const replaced = existing.split("\n").some((l) => l.trim() === CHAPTER_HEADER);
 
     if (next.length > MAX_DESCRIPTION_LENGTH) {
