@@ -164,7 +164,7 @@ const DIAGRAMS: Record<string, DiagramFn> = {
     const u: [number, number] = [a, c], v: [number, number] = [b, d];
     const maxX = Math.max(a, b, a + b, 1), maxY = Math.max(c, d, c + d, 1);
     const gx = Math.ceil(maxX), gy = Math.ceil(maxY);
-    const s = Math.min((h - 50) / gy, (w * 0.5) / gx);
+    const s = Math.min((h - 76) / gy, (w * 0.5) / gx);
     const ox = 50, oy = h - 22;
     const P = (x: number, y: number): [number, number] => [ox + x * s, oy - y * s];
     const tip = P(a + b, c + d);
@@ -201,7 +201,7 @@ const DIAGRAMS: Record<string, DiagramFn> = {
     const xp = Math.sqrt(c) - 1;
     let g = "";
     g += S.arrow(X(x0) - 10, Y(0), X(x1) + 10, Y(0), { sw: 4, stroke: MUTED2 });
-    g += S.arrow(X(x0) - 10, Y(0), X(x0) - 10, 14, { sw: 4, stroke: MUTED2 });
+    g += S.arrow(X(x0) - 10, Y(0), X(x0) - 10, 34, { sw: 4, stroke: MUTED2 });
     let well = `M${f1(X(xa))},${f1(Y(E))}`;
     for (let i = 0; i <= 80; i++) { const x = xa + ((xb - xa) * i) / 80; well += `L${f1(X(x))},${f1(Y(U(x)))}`; }
     g += S.path(well + "Z", { stroke: "none", fill: FILL });
@@ -215,7 +215,7 @@ const DIAGRAMS: Record<string, DiagramFn> = {
     if (ny > 0) { nx = -nx; ny = -ny; }
     g += S.circle(X(xa) + nx * (r + 3), Y(E) + ny * (r + 3), r, { fill: AC, stroke: INK, sw: 3 });
     let labels = "";
-    labels += lab(X(x0) - 22, 20, "U", { size: 40, color: MUTED2, ax: 1 });
+    labels += lab(X(x0) - 22, 44, "U", { size: 40, color: MUTED2, ax: 1 });
     labels += lab(X(x1) + 18, Y(0), "x", { size: 40, color: MUTED2, ax: 0 });
     labels += lab(X(x0) - 20, Y(E), "E", { size: 46, color: AC2, ax: 1 });
     labels += lab(X(xp), Y(Umax) - 12, "U_{\\max}", { size: 38, ay: 1 });
@@ -246,7 +246,7 @@ const DIAGRAMS: Record<string, DiagramFn> = {
     g += S.circle(qx, qy, 22, { fill: AC2, stroke: INK, sw: 4 });
     let labels = lab(qx, qy, "+", { size: 36, color: BG });
     labels += lab(qx + 156, qy + 4, "\\vec v", { size: 48, ax: 0 });
-    labels += lab(qx - 16, cy + 56, "\\vec F", { size: 48, color: AC2, ax: 1 });
+    labels += lab(qx + 16, cy + 44, "\\vec F", { size: 48, color: AC2, ax: 0 });
     labels += lab(fw + 10, 22, "\\vec B\\ \\text{(into page)}", { size: 36, color: MUTED2, ax: 0 });
     labels += lab(w - 10, h * 0.55, str(p, "eq", "\\vec F = q\\,\\vec v\\times\\vec B"), { size: num(p, "eqSize", 54), ax: 1 });
     return svgBox(w, h, p, g + labels);
@@ -255,8 +255,8 @@ const DIAGRAMS: Record<string, DiagramFn> = {
   /** 1 + 3 + 5 + ... + (2n-1) = n^2 as nested L-shaped gnomons. */
   "odd-squares"(w, h, p) {
     const n = num(p, "n", 5);
-    const cell = Math.min((h - 20) / n, 56), gap = 5;
-    const ox = 16, oy = 8;
+    const cell = Math.min((h - 40) / n, 56), gap = 5;
+    const ox = 16, oy = 24;
     let g = "";
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
       const k = Math.max(i, j);

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { diagramSvg, texRows } from "../../lib/thumbs/diagrams";
+import { DIAGRAM_TYPES, diagramSvg, texRows } from "../../lib/thumbs/diagrams";
 import { chromium, type Browser, type Page } from "playwright";
 import type { ThumbSpec } from "../../lib/thumbs/spec";
 import { SUBJECTS } from "../../lib/thumbs/subjects";
@@ -295,13 +295,15 @@ const FIXTURE_INPUTS: Record<string, { w: number; h: number; color: string }> = 
   "art-portrait.jpg": { w: 800, h: 1200, color: "#6b5a44" },
 };
 
+const DIAGRAM_FIXTURE_COURSE: Record<string, ThumbSpec["course"]> = {
+  "limit-points": "realanalysis", "determinant-area": "linalg", "potential-well": "phys1", "charge-in-B": "phys2",
+  "odd-squares": "discrete", "sentence-diagram": "grammar", "word-forms": "grammar", "vectors-sum": "linalg",
+};
 const base = { hookChapter: "0:00", batch: "new" as const };
 export const FIXTURES: (ThumbSpec & { name: string })[] = [
   { ...base, name: "classroom", videoId: "fixture-classroom", course: "phys1", lecture: 1, layout: "classroom", hook: "Why x = 5t²", frame: `${FX}/frame.jpg` },
   { ...base, name: "concept", videoId: "fixture-concept", course: "linalg", lecture: 12, layout: "concept", hook: "Arrows that never turn",
     tex: ["A\\mathbf{v} = \\lambda\\mathbf{v}", "\\det(A - \\lambda I) = 0"] },
-  { ...base, name: "diagram-determinant", videoId: "fixture-diagram-determinant", course: "linalg", lecture: 9, layout: "concept", hook: "Area is a number",
-    diagram: { type: "determinant-area" } },
   { ...base, name: "diagram-with-tex", videoId: "fixture-diagram-with-tex", course: "phys1", lecture: 15, layout: "concept", hook: "Trapped by a hill",
     diagram: { type: "potential-well" }, tex: ["E < U_{\\max}"] },
   { ...base, name: "art-bleed", videoId: "fixture-art-bleed", course: "philosophy", lecture: 3, layout: "art", hook: "Everyone argued here",
@@ -314,6 +316,12 @@ export const FIXTURES: (ThumbSpec & { name: string })[] = [
     tex: ["\\forall x\\,\\exists y\\; P(x,y)", "\\exists y\\,\\forall x\\; P(x,y)"] },
   { ...base, name: "glyph-discrete", videoId: "fixture-glyph-discrete", course: "discrete", lecture: 7, layout: "classroom", hook: "n³ beats n!",
     frame: `${FX}/frame.jpg` },
+  // one fixture per registered diagram type, so a new type is smoke-rendered automatically
+  ...DIAGRAM_TYPES.map((type) => ({
+    ...base, name: `diagram-${type}`, videoId: `fixture-diagram-${type}`,
+    course: DIAGRAM_FIXTURE_COURSE[type] ?? "standalone", lecture: 4, layout: "concept" as const, hook: "Fixture hook here",
+    diagram: { type },
+  })),
 ];
 
 async function ensureFixtureInputs(browser: Browser): Promise<void> {
