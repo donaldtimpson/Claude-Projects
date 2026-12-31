@@ -1,0 +1,7 @@
+opencv-python-headless<5
+numpy
+Pillow
+rembg
+onnxruntime
+yt-dlp
+pytest

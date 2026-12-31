@@ -65,3 +65,4 @@ next-env.d.ts
 # youtube thumbnail engine (caches, renders, python env)
 /scripts/thumbs/.cache/
 /scripts/thumbs/.venv/
+__pycache__/
