@@ -1,0 +1,57 @@
+<!doctype html>
+<html><head>{{head}}
+<style>
+body { background: radial-gradient(ellipse at 75% 45%, #4a1a1a 0%, #2a0f0f 55%, #1a0909 100%); }
+#art { position: absolute; display: block; }
+/* full-bleed: the painting fills the frame, hook on a slab opposite the focal point */
+body.bleed #art { left: 0; top: 0; width: 1280px; height: 720px; object-fit: cover; }
+body.bleed .shade { position: absolute; inset: 0; }
+/* bust-on-crimson: a portrait on the right, fading into crimson, hook on the left */
+body.bust #art { right: 0; top: 0; height: 720px; width: auto; max-width: 700px; object-fit: cover;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 160px); }
+#hookbox { position: absolute; display: flex; flex-direction: column; }
+#hookbox.right { align-items: flex-end; }
+#hookbox.mid { justify-content: center; }
+body.bust #hook { color: var(--parchment); text-shadow: 0 4px 24px rgba(0, 0, 0, .5); }
+.kicker { margin-bottom: 14px; }
+body.bleed .kicker { background: rgba(26, 9, 9, .93); padding: 8px 14px; }
+</style></head>
+<body>
+<img id="art" src="{{art}}">
+<div class="shade" id="shade"></div>
+<div id="hookbox">{{kicker}}<div id="wrap" data-ink><div id="hook" class="hook"></div></div></div>
+{{chrome}}
+<script>
+const FOCUS = {{focus}};
+const SLAB_PAD = { w: 10 + 28 + 30, h: 20 + 24 };
+window.prepare = async () => {
+  const img = document.getElementById("art");
+  await img.decode();
+  const portrait = img.naturalHeight / img.naturalWidth > 0.95;
+  const box = document.getElementById("hookbox");
+  const kick = box.querySelector(".kicker");
+  const kh = kick ? kick.offsetHeight + 14 : 0;
+  let b, pad = { w: 0, h: 0 };
+  if (portrait) {
+    document.body.className = "bust";
+    // keep the face in view: shift the crop toward the focus
+    img.style.objectPosition = `${FOCUS[0] * 100}% ${FOCUS[1] * 100}%`;
+    b = { x: 60, y: 120, w: 600, h: 480, cls: "mid" };
+  } else {
+    document.body.className = "bleed";
+    img.style.objectPosition = `${FOCUS[0] * 100}% ${FOCUS[1] * 100}%`;
+    document.getElementById("wrap").className = "slab";
+    pad = SLAB_PAD;
+    const hookRight = FOCUS[0] < 0.5;
+    b = hookRight ? { x: 600, y: 210, w: 640, h: 360, cls: "right mid" } : { x: 60, y: 300, w: 640, h: 390, cls: "mid" };
+    document.getElementById("shade").style.background = hookRight
+      ? "linear-gradient(to left, rgba(26,9,9,.45), transparent 60%)"
+      : "linear-gradient(to right, rgba(26,9,9,.45), transparent 60%)";
+  }
+  box.className = b.cls;
+  Object.assign(box.style, { left: b.x + "px", top: b.y + "px", width: b.w + "px", height: b.h + "px" });
+  window.__layoutInfo = { mode: portrait ? "bust" : "bleed" };
+  return { w: b.w - pad.w, h: b.h - pad.h - kh };
+};
+</script>
+</body></html>
