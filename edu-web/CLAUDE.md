@@ -544,3 +544,24 @@ caption into the `[contenteditable]` ("What's on your mind?") via `insertText` �
 are disabled; **read `#date-label-text` back to confirm**) → time `option` (e.g. "9:00 AM") → confirm
 "Schedule". Each post reloads the page for a clean composer. If YouTube redesigns the composer, the
 selectors here are the first thing to re-check.
+
+## End-screen automation (`scripts/yt-endscreens.ts`, local-only)
+
+No Data API for end screens, so this drives YouTube Studio's **video editor** (`/video/{id}/editor` →
+End screen row → Edit, or "Add end screens" → Apply template) with the same `.yt-profile/` Chrome as
+the quiz-post tool (never run both at once). Standard = Studio's **"1 video, 1 subscribe"** template
+with the video set to a *specific* video: the next public lecture in site order, or for a course's last
+lecture the first lecture of the next course from the `CourseLink` graph (`lib/endscreen-plan.ts`:
+RECOMMENDED → RELATED → most-viewed same-category course that isn't an ancestor).
+
+```bash
+npx tsx --env-file=.env scripts/yt-endscreens.ts --plan            # rebuild ../.parity/yt-endscreens/plan.json
+npx tsx --env-file=.env scripts/yt-endscreens.ts --video <ytId>    # one video (e.g. after a new upload, redo the previous last lecture too)
+npx tsx --env-file=.env scripts/yt-endscreens.ts --all | --retry-failed [--dry-run]
+```
+
+- The end screen editor's Save posts only `youtubei/v1/video_editor/edit_video` with `{endscreenEdit}` —
+  no title/description — and a `page.route` guard aborts anything else (and blocks `metadata_update`).
+- Current state is read from Studio's own `creator/get_creator_endscreens` response; already-standard
+  videos are skipped. Picker cards are matched by thumbnail URL (`/vi/<id>/` or `/vi_webp/<id>/`).
+- Template element positions: video left 0.0228 / top 0.5245, subscribe left 0.8228 / top 0.549, 20 s.
