@@ -34,6 +34,7 @@ window.prepare = async () => {
   let b, pad = { w: 0, h: 0 };
   if (portrait) {
     document.body.className = "bust";
+    img.dataset.subject = ""; // a foreground bust: its head must stay clear of the stamp (R6)
     // keep the face in view: shift the crop toward the focus
     img.style.objectPosition = `${FOCUS[0] * 100}% ${FOCUS[1] * 100}%`;
     b = { x: 60, y: 120, w: 600, h: 480, cls: "mid" };

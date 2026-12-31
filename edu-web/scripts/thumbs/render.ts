@@ -8,6 +8,7 @@ import { SUBJECTS } from "../../lib/thumbs/subjects";
 import { validateSpec } from "../../lib/thumbs/assign";
 import { parseChapters, type Chapter } from "../../lib/thumbs/chapters";
 import { fitHook } from "../../lib/thumbs/fit";
+import { zoneViolations } from "../../lib/thumbs/zone";
 
 // Renders a ThumbSpec to a 1280x720 JPEG: fills the layout's HTML template,
 // fits the hook with real font metrics (canvas.measureText -> fitHook), checks
@@ -30,7 +31,6 @@ const BUILD_DIR = path.join(CACHE, "build");
 const TEMPLATES = path.join(THUMBS, "templates");
 const KATEX_CSS = require.resolve("katex/dist/katex.min.css");
 
-const SAFE_ZONE = { x: 980, y: 600, w: 300, h: 120 }; // YouTube duration stamp
 const MAX_BYTES = 2 * 1024 * 1024;
 const JPEG_QUALITY = 85;
 /** Hook size range in px at 1280 wide. 76px is ~10px at the 168x94 feed size. */
@@ -186,7 +186,7 @@ async function renderOn(page: Page, spec: ThumbSpec, outPath: string): Promise<R
 
   // 3. Place the hook and check the signature rules in the page.
   const check = await page.evaluate(
-    ({ lines, px, box, zone }) => {
+    ({ lines, px, box }) => {
       const hook = document.getElementById("hook")!;
       const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
       hook.innerHTML = lines.map((l) => `<span class="line" style="width:max-content">${escHtml(l)}</span>`).join("");
@@ -196,18 +196,33 @@ async function renderOn(page: Page, spec: ThumbSpec, outPath: string): Promise<R
       const lineW = Math.max(...[...hook.querySelectorAll<HTMLElement>(".line")].map((e) => e.getBoundingClientRect().width));
       if (lineW > box.w + 1) problems.push(`hook line ${Math.round(lineW)}px wider than box ${box.w}px`);
       if (hook.getBoundingClientRect().height > box.h + 1) problems.push(`hook taller than box ${box.h}px`);
+      // Rects for the zone check (done in Node by zoneViolations). A [data-subject]
+      // image reports the box its pixels are actually drawn in (object-fit aware),
+      // clipped to the frame, so its top 40% is the head region.
+      const placed: { name: string; kind: "ink" | "subject"; rect: { x: number; y: number; w: number; h: number } }[] = [];
       for (const el of document.querySelectorAll<HTMLElement>("[data-ink], .chip, .band")) {
         const r = el.getBoundingClientRect();
-        if (r.width === 0 || r.height === 0) continue;
-        if (r.right > zone.x && r.bottom > zone.y && r.left < zone.x + zone.w && r.top < zone.y + zone.h)
-          problems.push(`${el.id || el.className} reaches into the bottom-right duration-stamp zone`);
-        if (r.left < 0 || r.top < 0 || r.right > 1280 || r.bottom > 720) problems.push(`${el.id || el.className} leaves the frame`);
+        placed.push({ name: el.id || el.className, kind: "ink", rect: { x: r.left, y: r.top, w: r.width, h: r.height } });
       }
-      return { problems, info: (window as unknown as { __layoutInfo?: unknown }).__layoutInfo ?? null };
+      for (const img of document.querySelectorAll<HTMLImageElement>("img[data-subject]")) {
+        const r = img.getBoundingClientRect();
+        const cs = getComputedStyle(img);
+        let x = r.left, y = r.top, w = r.width, h = r.height;
+        if (cs.objectFit === "contain" && img.naturalWidth) {
+          const k = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+          w = img.naturalWidth * k; h = img.naturalHeight * k;
+          const [px, py] = cs.objectPosition.split(" ").map((v) => parseFloat(v) / 100);
+          x = r.left + (r.width - w) * px; y = r.top + (r.height - h) * py;
+        }
+        const x0 = Math.max(0, x), y0 = Math.max(0, y), x1 = Math.min(1280, x + w), y1 = Math.min(720, y + h);
+        placed.push({ name: img.id || "subject", kind: "subject", rect: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } });
+      }
+      return { problems, placed, info: (window as unknown as { __layoutInfo?: unknown }).__layoutInfo ?? null };
     },
-    { lines: fit.lines, px: fit.px, box, zone: SAFE_ZONE },
+    { lines: fit.lines, px: fit.px, box },
   );
   if (errors.length) throw new Error(`${spec.videoId}: page errors: ${errors.join("; ")}`);
+  check.problems.push(...zoneViolations(check.placed));
   if (check.problems.length) throw new Error(`${spec.videoId}: ${check.problems.join("; ")}`);
 
   const jpg = await page.screenshot({ type: "jpeg", quality: JPEG_QUALITY });

@@ -1,7 +1,8 @@
 /* Shared signature for every thumbnail layout (1280x720).
  * Left crimson band + subject stripe, course/lecture chip, Archivo Black hook.
  * The bottom-right 300x120 is reserved for YouTube's duration stamp: render.ts
- * fails if any [data-ink] element reaches into it. */
+ * fails if any [data-ink] element, or the head (top 40%) of an img[data-subject]
+ * (face cut-out, art bust), reaches into it. Torsos and backgrounds may. */
 
 /* Weight ranges are declared so Chrome never synthesises bold: the hook asks for
  * 900, which picks Archivo Black as-is and Inter Black for any fallback glyph. */
