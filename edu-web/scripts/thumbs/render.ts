@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import katex from "katex";
+import { diagramSvg, texRows } from "../../lib/thumbs/diagrams";
 import { chromium, type Browser, type Page } from "playwright";
 import type { ThumbSpec } from "../../lib/thumbs/spec";
 import { SUBJECTS } from "../../lib/thumbs/subjects";
@@ -93,17 +93,16 @@ function chrome(spec: ThumbSpec): string {
 const kicker = (spec: ThumbSpec) => (spec.caption ? `<div class="kicker" data-ink>${esc(spec.caption)}</div>` : "");
 
 /**
- * The concept layout's hero. TeX rows for now; Task 3 adds the diagram branch
- * (diagramSvg) here.
+ * The concept layout's hero. A spec with `diagram` gets that SVG as the hero, with
+ * any `tex` rows beside it (`side`); a spec with only `tex` gets the rows as the hero.
  */
-export function conceptHeroHtml(spec: ThumbSpec): string {
-  if (spec.tex && spec.tex.length > 0) {
-    return spec.tex
-      .map((t) => `<div class="row">${katex.renderToString(t, { displayMode: true, throwOnError: true, strict: false })}</div>`)
-      .join("");
+export function conceptHeroHtml(spec: ThumbSpec): { hero: string; side: string } {
+  const hasTex = !!spec.tex && spec.tex.length > 0;
+  if (spec.diagram) {
+    return { hero: diagramSvg(spec.diagram.type, spec.diagram.params ?? {}), side: hasTex ? texRows(spec.tex!) : "" };
   }
-  if (spec.diagram) throw new Error(`${spec.videoId}: diagram heroes are not implemented yet (Task 3)`);
-  throw new Error(`${spec.videoId}: concept layout needs tex rows`);
+  if (hasTex) return { hero: texRows(spec.tex!), side: "" };
+  throw new Error(`${spec.videoId}: concept layout needs diagram or tex`);
 }
 
 function layoutVars(spec: ThumbSpec): Record<string, string> {
@@ -115,7 +114,7 @@ function layoutVars(spec: ThumbSpec): Record<string, string> {
       return {
         number: hasNum ? `<div class="num" data-ink><div class="lab">LECTURE</div><div class="v">${spec.lecture}</div></div>` : "",
         hookW: String(hasNum ? 780 : 1100),
-        hero: conceptHeroHtml(spec),
+        ...conceptHeroHtml(spec),
       };
     }
     case "art":
@@ -301,6 +300,10 @@ export const FIXTURES: (ThumbSpec & { name: string })[] = [
   { ...base, name: "classroom", videoId: "fixture-classroom", course: "phys1", lecture: 1, layout: "classroom", hook: "Why x = 5t²", frame: `${FX}/frame.jpg` },
   { ...base, name: "concept", videoId: "fixture-concept", course: "linalg", lecture: 12, layout: "concept", hook: "Arrows that never turn",
     tex: ["A\\mathbf{v} = \\lambda\\mathbf{v}", "\\det(A - \\lambda I) = 0"] },
+  { ...base, name: "diagram-determinant", videoId: "fixture-diagram-determinant", course: "linalg", lecture: 9, layout: "concept", hook: "Area is a number",
+    diagram: { type: "determinant-area" } },
+  { ...base, name: "diagram-with-tex", videoId: "fixture-diagram-with-tex", course: "phys1", lecture: 15, layout: "concept", hook: "Trapped by a hill",
+    diagram: { type: "potential-well" }, tex: ["E < U_{\\max}"] },
   { ...base, name: "art-bleed", videoId: "fixture-art-bleed", course: "philosophy", lecture: 3, layout: "art", hook: "Everyone argued here",
     art: `${FX}/art-wide.jpg`, artFocus: [0.5, 0.45] },
   { ...base, name: "art-bust", videoId: "fixture-art-bust", course: "philosophy", lecture: 5, layout: "art", hook: "You live in a cave",

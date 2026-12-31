@@ -14,10 +14,17 @@ body {
   display: flex; align-items: flex-start; }
 #hook { color: var(--crimson-900); }
 .rule { position: absolute; left: 62px; height: 8px; width: 150px; background: var(--subject-ink); border-radius: 4px; }
-#hero { position: absolute; left: 60px; top: 400px; width: 880px; height: 290px;
+#hero { position: absolute; left: 60px; top: 394px; width: 880px; height: 316px;
   display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
   color: var(--crimson-900); font-size: 96px; }
 #hero .row { line-height: 1.15; white-space: nowrap; }
+#hero > svg { flex: none; }
+#side { position: absolute; left: 950px; top: 300px; width: 290px; height: 280px;
+  display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+  color: var(--crimson-900); font-size: 64px; }
+#side .row { line-height: 1.15; white-space: nowrap; }
+#side .katex-display { margin: 0; text-align: left; }
+#side .katex { -webkit-text-stroke: .015em currentColor; }
 #hero .katex-display { margin: 0; text-align: left; }
 #hero .katex-display > .katex { text-align: left; }
 #hero .katex { -webkit-text-stroke: .015em currentColor; }
@@ -27,6 +34,7 @@ body {
 <div id="hookbox"><div id="hook" class="hook" data-ink></div></div>
 <div class="rule" id="rule" data-ink></div>
 <div id="hero" data-ink>{{hero}}</div>
+<div id="side" data-ink>{{side}}</div>
 {{chrome}}
 <script>
 window.prepare = async () => {
@@ -36,7 +44,12 @@ window.prepare = async () => {
   while ((hero.scrollWidth > hero.clientWidth || hero.scrollHeight > hero.clientHeight) && fs > 36) {
     fs -= 2; hero.style.fontSize = fs + "px";
   }
-  window.__layoutInfo = { heroPx: fs };
+  const side = document.getElementById("side");
+  let sfs = 64;
+  while ((side.scrollWidth > side.clientWidth || side.scrollHeight > side.clientHeight) && sfs > 24) {
+    sfs -= 2; side.style.fontSize = sfs + "px";
+  }
+  window.__layoutInfo = { heroPx: fs, sidePx: sfs };
   const b = document.getElementById("hookbox");
   return { w: b.clientWidth, h: b.clientHeight };
 };
