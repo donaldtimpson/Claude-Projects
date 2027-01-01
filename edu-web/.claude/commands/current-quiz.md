@@ -30,12 +30,16 @@ Run every `npx tsx` command from the **edu-web repo root**. The scripts use `pro
 
 0. **Thumbnail first.** Donald schedules uploads ~24 h ahead, and the thumbnail must be set before the
    publish time. The rest of this command can't see a private video yet (the DB and the transcript
-   scripts are public-only), so this step runs before everything else and on its own. Tools live in
-   `scripts/thumbs/`; see CLAUDE.md, "Thumbnails".
-   - `npx tsx scripts/thumbs/new-upload.ts --latest` prints the channel's newest upload, private and
-     scheduled ones included: `{ videoId, title, course, lecture, layout, status, privacy, publishAt }`.
-     `done` (already in the ledger, e.g. on a re-run) → skip to step 1. `pending` → carry on.
-     `overdue` → carry on, and put **"⚠ published with no custom thumbnail"** at the top of the report.
+   scripts are public-only), so this step runs before everything else and on its own. It covers the
+   channel's recent uploads whatever course `$ARGUMENTS` names. Tools live in `scripts/thumbs/`; see
+   CLAUDE.md, "Thumbnails".
+   - `npx tsx scripts/thumbs/new-upload.ts --latest` checks the 10 newest uploads, private and scheduled
+     ones included, and prints `{ newest, needsThumbnail: [...] }`. Each video is
+     `{ videoId, title, course, lecture, layout, status, privacy, publishAt }`. `needsThumbnail` lists
+     every `pending` or `overdue` one (already-uploaded ones, e.g. on a re-run, are `done` and left out).
+     Empty → go to step 1. Otherwise do the rest of this step **for each video in it** (`{id}` below).
+     For an `overdue` video, put **"⚠ {title}: published with no custom thumbnail"** at the top of the
+     report.
    - **Captions:** `npx tsx scripts/thumbs/new-upload.ts --captions {id}` (cookie route, works on private
      videos) writes `scripts/thumbs/.cache/captions/{id}.txt`. If it prints `{ captions: null }`, don't
      wait: hook the main topic from the title.
@@ -45,7 +49,8 @@ Run every `npx tsx` command from the **edu-web repo root**. The scripts use `pro
      `"late": true`). A video with no chapter lines yet (the usual case, since chapters come in step 10)
      uses `"0:00"`, the main topic.
    - **Picture, by `layout`:**
-     - `classroom`: `npx tsx scripts/thumbs/new-upload.ts --frame {id}` (`run_in_background`, ~5–10 min).
+     - `classroom`: `npx tsx scripts/thumbs/new-upload.ts --frame {id} --chapter <hookChapter>`
+       (`run_in_background`, ~5–10 min; the chapter biases the pick toward that part of the lecture).
        It downloads with the Studio profile's cookies and refuses while a Studio script has
        `.yt-profile` open; wait and retry. It prints `{ frame, face, t }`: copy `frame` and `face` into
        the spec (the hook is then placed clear of the face). If it prints `{ fallback: "concept", reason }`,
@@ -61,24 +66,41 @@ Run every `npx tsx` command from the **edu-web repo root**. The scripts use `pro
        "frame": "scripts/thumbs/assets/frames/{id}.jpg", "face": [0.41, 0.33, 0.07, 0.16], "batch": "new" }
      ```
    - `npx tsx scripts/thumbs/check-specs.ts --batch new` must report 0 errors (a failing hook: pick another).
+     "no cached title/description" for an older spec means the cache was cleared: refill it with
+     `npx tsx scripts/thumbs/new-upload.ts --video <thatId>` (1 unit).
    - `npx tsx scripts/thumbs/render.ts --spec scripts/thumbs/specs/new/{id}.json` writes
      `scripts/thumbs/.cache/out/{id}.jpg`. Read the JPEG: hook legible and clear of the face.
-   - **Upload** (approval is implicit, Donald's decision):
-     `echo '["{id}"]' > scripts/thumbs/.cache/approved-new.json`, then
+   - **Upload** (approval is implicit, Donald's decision), listing every id handled in this step:
+     `echo '["{id}", ...]' > scripts/thumbs/.cache/approved-new.json`, then
      `npx tsx --env-file=.env scripts/thumbs/upload.ts --batch new --approved scripts/thumbs/.cache/approved-new.json --dry-run`
-     (expect 1 thumbnail, 50 units), then the same without `--dry-run`. It refuses before 2027-01-02
+     (expect one thumbnail per id, 50 units each), then the same without `--dry-run`. It refuses before 2027-01-02
      and honours the 80/day cap. The ledger entry it writes makes the next run's `--latest` say `done`.
    - Commit the spec, the frame or art, `scripts/thumbs/assets/sources.json` and
-     `scripts/thumbs/ledger.json`, and push. Then carry on with step 1, even if that video isn't on the
-     site yet: step 3's caption wait and check-in handle that as before.
+     `scripts/thumbs/ledger.json`, and push.
+   - **Thumbnail lines.** Every report this run gives — the final one in step 12 *and* any early stop
+     (step 1's handoff below, step 2's "everything exists", step 3's caption check-in) — opens with, per
+     video handled here: any overdue warning, the path `scripts/thumbs/.cache/out/{id}.jpg`, the hook,
+     the layout (and any fallback reason), and "say 'swap thumbnail' to change it".
 
 1. **Locate the target video.** Run a small Prisma one-off (`scripts/_one-off.ts`, deleted afterwards)
    that lists the `isCurrent: true` courses, picks one as described above, and selects its newest video
    by `publishedAt desc`. Capture the course id, the Prisma `Video.id`, `youtubeVideoId`, the title, and
    `durationSeconds`.
+   - **Scheduled upload not on the site yet.** If a video from step 0 is still private (it has a
+     `publishAt`) and is not this `youtubeVideoId`, the DB only has the previous lecture. Then:
+     - give the thumbnail lines now;
+     - carry on with steps 2–12 for this DB video only if step 2 finds something missing;
+     - set a one-shot `CronCreate` check-in (`recurring: false`) for about **30 minutes after its
+       `publishAt`**, on an off-minute, with the prompt `/current-quiz <the same course argument>`.
+       Say when it is set, and that `CronCreate` jobs live only while this session stays open
+       (`/schedule` runs a cloud routine if he's closing it).
+   - **Newest upload public but not in the DB yet** (e.g. on that check-in: `--latest`'s `newest` is
+     public and newer than what the lookup found): sync first (admin dashboard → Sync YouTube, or
+     `POST /api/youtube/sync` with the `x-admin-password` header), then redo the lookup.
 
 2. **Pre-flight: skip what already exists.** Check each target on its own and only produce the missing
-   ones. Report what you skip. If every target already exists, stop.
+   ones. Report what you skip. If every target already exists, stop, after giving step 0's thumbnail
+   lines (if any).
    - **Quiz exists if** `scripts/drafts/{videoId}.json` or `scripts/drafts/_imported/{videoId}.json`
      exists, OR the DB has any `QuizQuestion` rows for this video. If the rows exist but are all still
      `isDraft: true`, skip generation but still publish them (step 9) and post them (step 11).
@@ -104,7 +126,8 @@ Run every `npx tsx` command from the **edu-web repo root**. The scripts use `pro
      write anything. Instead, **set a check-in timer**:
      - Use `CronCreate` with `recurring: false`, pinned about **2 hours** from now on an off-minute (not
        :00 or :30). Set the prompt to `/current-quiz <the same course argument>`.
-     - Tell Donald the video, that captions aren't ready yet, and the exact time of the check-in.
+     - Tell Donald the video, that captions aren't ready yet, and the exact time of the check-in, after
+       step 0's thumbnail lines (if any).
      - Stop there. The re-run starts again at step 0 (its thumbnail now says `done`) and skips anything
        already done.
      - If the check-in also finds no captions, set another timer, backing off to about 4 hours. After

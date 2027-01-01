@@ -610,21 +610,22 @@ scripts/thumbs/.venv/bin/python scripts/thumbs/picker/pick.py <id>           # f
 - **Quota** is shared with the rest of the channel tooling (10,000/day): `thumbnails.set` is 50
   units; `channels`/`playlistItems`/`videos.list` are 1 each. Never `search.list`.
 - **New uploads:** `/current-quiz` step 0 does this first, before anything that needs the video to be
-  public (uploads are scheduled ~24 h ahead). `new-upload.ts --latest` finds the
-  newest upload via OAuth (private/scheduled too) and prints its status: `done` (in the ledger, or
-  public before 2027-01-02 with Donald's hand-made thumbnail), `pending`, or `overdue` (public or past
-  its publish time with no upload: warn). `--captions` fetches the auto-captions with the same cookies
-  (none yet → hook the main topic at `0:00`). `--frame` downloads the video with cookies exported from
-  `.yt-profile` (yt-dlp's `--cookies-from-browser` hangs on that profile's mock keychain), deleted
-  right after, and picks a frame whose face leaves room for the hook; the spec's `face` box makes
-  the classroom template keep the hook clear of it. An existing frame asset is never overwritten
+  public (uploads are scheduled ~24 h ahead). `new-upload.ts --latest` checks the 10 newest uploads
+  via OAuth (private/scheduled too; 3 units) and lists every one still needing a thumbnail. Status:
+  `done` (in the ledger, or public before 2027-01-02 with Donald's hand-made thumbnail), `pending`,
+  or `overdue` (public or past its publish time with no upload: warn). `--captions` fetches the
+  auto-captions with the same cookies (none yet → hook the main topic at `0:00`). `--frame` downloads
+  the video with cookies exported from `.yt-profile` (yt-dlp's `--cookies-from-browser` hangs on that
+  profile's mock keychain), deleted right after (also on Ctrl-C/SIGTERM; a stale file is cleared at
+  start), and picks a frame whose face leaves room for the hook; the spec's `face` box makes the
+  classroom template keep the hook clear of it. An existing frame asset is never overwritten
   (`<id>-2.jpg`, ...). "Swap thumbnail" = redo the spec and re-upload.
-- **Studio A/B tool** (`studio-ab.ts`): no API exists, so it drives Studio with `.yt-profile`, headed,
-  dry-run by default. A context-wide allow-list guard (`lib/thumbs/studio-guard.ts`) aborts every
-  write except the thumbnail upload and, with `--live`, one thumbnail-only experiment for that
+- **Studio A/B tool** (`studio-ab.ts`): no API exists, so it drives Studio with `.yt-profile`,
+  headed, dry-run by default. A context-wide allow-list guard (`lib/thumbs/studio-guard.ts`) aborts
+  every write except the thumbnail upload and, with `--live`, one thumbnail-only experiment for that
   video. Never touches titles, descriptions or visibility. One `.yt-profile` tool at a time: it,
-  `new-upload.ts --frame` and the end-screen script refuse while another Chrome holds the profile;
-  the community-post scheduler does not check, so don't start anything while it runs.
+  `new-upload.ts --frame` / `--captions` and the end-screen script refuse while another Chrome holds
+  the profile; the community-post scheduler does not check, so don't start anything while it runs.
 - **Cleanup:** `scripts/thumbs/.cache/` (videos, frames, renders, models, cookies) and
   `scripts/thumbs/.venv/` are git-ignored; `pick.py` deletes each downloaded video unless
   `--keep-video`. Clear `.cache/video/` and `.cache/frames/` when a batch ships.

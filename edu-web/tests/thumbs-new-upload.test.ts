@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { freeAssetName, HAND_MADE_BEFORE, parseLectureTitle, thumbnailStatus, vttToText } from "@/lib/thumbs/new-upload";
+import { freeAssetName, HAND_MADE_BEFORE, needingThumbnails, parseLectureTitle, thumbnailStatus, vttToText } from "@/lib/thumbs/new-upload";
 import { clearOfFace, faceToCanvas, HOOK_CANDIDATES } from "@/lib/thumbs/hookbox";
 import type { LedgerEntry } from "@/lib/thumbs/ledger";
 import { validateSpec } from "@/lib/thumbs/assign";
@@ -124,5 +124,23 @@ describe("freeAssetName (--frame never overwrites a frame asset)", () => {
   it("takes the next free numbered name when <id>.jpg exists", () => {
     const taken = new Set(["frames/abc.jpg", "frames/abc-2.jpg"]);
     expect(freeAssetName("frames", "abc", (p) => taken.has(p))).toBe("frames/abc-3.jpg");
+  });
+});
+
+describe("needingThumbnails (every recent upload, not just the newest)", () => {
+  it("returns each pending or overdue upload, newest first, skipping done ones", () => {
+    const uploads = [
+      { videoId: "new", privacy: "private" as const, publishAt: hoursFromNow(20) },
+      { videoId: "second", privacy: "private" as const, publishAt: hoursFromNow(-1) },
+      { videoId: "ledgered", privacy: "public" as const, publishedAt: hoursFromNow(-30) },
+      { videoId: "old", privacy: "public" as const, publishedAt: "2026-12-10T22:15:47Z" },
+    ];
+    expect(needingThumbnails(uploads, [entry("ledgered")], NOW)).toEqual([
+      { videoId: "new", status: "pending" },
+      { videoId: "second", status: "overdue" },
+    ]);
+  });
+  it("is empty when everything is done", () => {
+    expect(needingThumbnails([{ videoId: "old", privacy: "public", publishedAt: "2026-12-10T22:15:47Z" }], [], NOW)).toEqual([]);
   });
 });

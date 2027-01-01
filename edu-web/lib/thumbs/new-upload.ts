@@ -35,6 +35,23 @@ export function thumbnailStatus(v: UploadState, ledger: LedgerEntry[], now: Date
   return "pending";
 }
 
+/**
+ * The uploads (given newest first) that still need a thumbnail, with their status.
+ * Covers every recent upload so a second upload scheduled close to the newest is not missed.
+ */
+export function needingThumbnails(
+  uploads: UploadState[],
+  ledger: LedgerEntry[],
+  now: Date,
+): { videoId: string; status: "pending" | "overdue" }[] {
+  const out: { videoId: string; status: "pending" | "overdue" }[] = [];
+  for (const v of uploads) {
+    const status = thumbnailStatus(v, ledger, now);
+    if (status !== "done") out.push({ videoId: v.videoId, status });
+  }
+  return out;
+}
+
 /** "Topic – Lecture 9 (Linear Algebra)" -> { course: "linalg", lecture: 9 }. */
 export function parseLectureTitle(title: string): { course: CourseKey; lecture: number | null } {
   const num = title.match(/\b(?:lecture|lesson)\s+(\d+)\b/i);

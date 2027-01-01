@@ -6,22 +6,24 @@ import { getAccessToken } from "../../lib/youtube-oauth";
 import { defaultLayout } from "../../lib/thumbs/assign";
 import { clearOfFace, faceToCanvas, HOOK_CANDIDATES } from "../../lib/thumbs/hookbox";
 import type { LedgerEntry } from "../../lib/thumbs/ledger";
-import { freeAssetName, parseLectureTitle, thumbnailStatus, vttToText, type UploadState } from "../../lib/thumbs/new-upload";
+import { freeAssetName, needingThumbnails, parseLectureTitle, thumbnailStatus, vttToText, type UploadState } from "../../lib/thumbs/new-upload";
 import { exportCookies } from "./cookies";
 
 // The automatic thumbnail step of /current-quiz, for new (scheduled) uploads.
 //
 // Usage (from edu-web/):
-//   npx tsx scripts/thumbs/new-upload.ts --latest            # newest upload on the channel (~3 units)
+//   npx tsx scripts/thumbs/new-upload.ts --latest            # 10 newest uploads on the channel (3 units)
 //   npx tsx scripts/thumbs/new-upload.ts --video <id>        # one video (1 unit)
 //   npx tsx scripts/thumbs/new-upload.ts --captions <id>
 //   npx tsx scripts/thumbs/new-upload.ts --frame <id> [--chapter m:ss ...]
 //
 // --latest / --video read the channel's own uploads with OAuth (channels.list ->
 // uploads playlist -> playlistItems.list -> videos.list status,snippet), so a
-// private / scheduled video is found too (the site sync is public-only). Prints
-// { videoId, title, course, lecture, layout, status, privacy, publishAt } as JSON
-// and caches title/description in scripts/thumbs/.cache/videos.json for
+// private / scheduled video is found too (the site sync is public-only). A video is
+// { videoId, title, course, lecture, layout, status, privacy, publishAt }; --video
+// prints one, --latest prints { newest, needsThumbnail: [every pending/overdue one
+// among the 10 newest, newest first] } so two uploads scheduled close together are
+// both caught. Both cache title/description in scripts/thumbs/.cache/videos.json for
 // check-specs.ts and render.ts. status: done | pending | overdue (lib/thumbs/new-upload.ts).
 //
 // --frame downloads the video with pick.py, using cookies exported from the
@@ -62,7 +64,9 @@ type VideoItem = {
   status: { privacyStatus: UploadState["privacy"]; publishAt?: string };
 };
 
-async function latestVideoId(): Promise<string> {
+const RECENT = 10;
+
+async function recentVideoIds(): Promise<string[]> {
   const ch = await api<{ items?: { contentDetails: { relatedPlaylists: { uploads: string } } }[] }>("channels", {
     part: "contentDetails",
     mine: "true",
@@ -73,59 +77,90 @@ async function latestVideoId(): Promise<string> {
   const pl = await api<{ items?: { contentDetails: { videoId: string } }[] }>("playlistItems", {
     part: "contentDetails",
     playlistId: uploads,
-    maxResults: "1",
+    maxResults: String(RECENT),
   });
-  const id = pl.items?.[0]?.contentDetails.videoId;
-  if (!id) throw new Error("the uploads playlist is empty");
-  return id;
+  const ids = (pl.items ?? []).map((i) => i.contentDetails.videoId);
+  if (ids.length === 0) throw new Error("the uploads playlist is empty");
+  return ids;
 }
 
-async function describe(videoId: string): Promise<void> {
-  const data = await api<{ items?: VideoItem[] }>("videos", { part: "snippet,status", id: videoId });
-  const v = data.items?.[0];
-  if (!v) throw new Error(`video ${videoId} not found`);
+type Described = {
+  videoId: string; title: string; course: string; lecture: number | null; layout: string;
+  status: "done" | "pending" | "overdue"; privacy: string; publishAt: string | null;
+};
+
+/** One videos.list call (1 unit) for up to 50 ids, in the given order; caches title/description. */
+async function describeAll(ids: string[]): Promise<{ described: Described[]; states: UploadState[]; ledger: LedgerEntry[] }> {
+  const data = await api<{ items?: VideoItem[] }>("videos", { part: "snippet,status", id: ids.join(","), maxResults: "50" });
+  const byId = new Map((data.items ?? []).map((v) => [v.id, v]));
   const cache = fs.existsSync(VIDEO_CACHE) ? JSON.parse(fs.readFileSync(VIDEO_CACHE, "utf8")) : {};
-  cache[v.id] = {
-    ...cache[v.id],
-    title: v.snippet.title,
-    description: v.snippet.description,
-    privacy: v.status.privacyStatus,
-    publishedAt: v.snippet.publishedAt,
-  };
+  const ledger = JSON.parse(fs.readFileSync(LEDGER, "utf8")) as LedgerEntry[];
+  const now = new Date();
+  const out: Described[] = [];
+  const states: UploadState[] = [];
+  for (const id of ids) {
+    const v = byId.get(id);
+    if (!v) continue;
+    cache[v.id] = {
+      ...cache[v.id],
+      title: v.snippet.title,
+      description: v.snippet.description,
+      privacy: v.status.privacyStatus,
+      publishedAt: v.snippet.publishedAt,
+    };
+    const { course, lecture } = parseLectureTitle(v.snippet.title);
+    const state: UploadState = { videoId: v.id, privacy: v.status.privacyStatus, publishAt: v.status.publishAt, publishedAt: v.snippet.publishedAt };
+    states.push(state);
+    out.push({
+      videoId: v.id,
+      title: v.snippet.title,
+      course,
+      lecture,
+      layout: defaultLayout(course, lecture),
+      status: thumbnailStatus(state, ledger, now),
+      privacy: v.status.privacyStatus,
+      publishAt: v.status.publishAt ?? null,
+    });
+  }
   fs.mkdirSync(CACHE, { recursive: true });
   fs.writeFileSync(VIDEO_CACHE, JSON.stringify(cache, null, 1));
+  return { described: out, states, ledger };
+}
 
-  const ledger = JSON.parse(fs.readFileSync(LEDGER, "utf8")) as LedgerEntry[];
-  const { course, lecture } = parseLectureTitle(v.snippet.title);
-  const state: UploadState = {
-    videoId: v.id,
-    privacy: v.status.privacyStatus,
-    publishAt: v.status.publishAt,
-    publishedAt: v.snippet.publishedAt,
-  };
-  const out = {
-    videoId: v.id,
-    title: v.snippet.title,
-    course,
-    lecture,
-    layout: defaultLayout(course, lecture),
-    status: thumbnailStatus(state, ledger, new Date()),
-    privacy: v.status.privacyStatus,
-    publishAt: v.status.publishAt ?? null,
-  };
-  console.log(JSON.stringify(out, null, 2));
+async function latest(): Promise<void> {
+  const { described: all, states, ledger } = await describeAll(await recentVideoIds());
+  const needs = needingThumbnails(states, ledger, new Date()).map((n) => all.find((d) => d.videoId === n.videoId)!);
+  console.log(JSON.stringify({ newest: all[0], needsThumbnail: needs }, null, 2));
+  console.error(`checked ${all.length} recent uploads; API units used: ${units}`);
+}
+
+async function describeOne(videoId: string): Promise<void> {
+  const [d] = (await describeAll([videoId])).described;
+  if (!d) throw new Error(`video ${videoId} not found`);
+  console.log(JSON.stringify(d, null, 2));
   console.error(`API units used: ${units}`);
+}
+
+const COOKIE_FILE = path.join(CACHE, "cookies.txt");
+const dropCookies = () => fs.rmSync(COOKIE_FILE, { force: true });
+// A killed run (Ctrl-C, TaskStop of a background --frame) must not leave the cookie file behind.
+process.on("exit", dropCookies);
+for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
+  process.once(sig, () => {
+    dropCookies();
+    process.exit(130);
+  });
 }
 
 /** Runs `fn` with a fresh cookies.txt from .yt-profile; the file is always deleted afterwards. */
 async function withCookies<T>(fn: (cookieFile: string) => T): Promise<T> {
-  const cookieFile = path.join(CACHE, "cookies.txt");
   fs.mkdirSync(CACHE, { recursive: true });
+  dropCookies(); // a stale file from an earlier killed run
   try {
-    await exportCookies(cookieFile);
-    return fn(cookieFile);
+    await exportCookies(COOKIE_FILE);
+    return fn(COOKIE_FILE);
   } finally {
-    fs.rmSync(cookieFile, { force: true });
+    dropCookies();
   }
 }
 
@@ -217,9 +252,9 @@ async function main(): Promise<void> {
     const chapters = process.argv.flatMap((a, i) => (a === "--chapter" ? [process.argv[i + 1]] : []));
     return frame(frameId, chapters);
   }
-  if (process.argv.includes("--latest")) return describe(await latestVideoId());
+  if (process.argv.includes("--latest")) return latest();
   const id = arg("--video");
-  if (id) return describe(id);
+  if (id) return describeOne(id);
   throw new Error("usage: new-upload.ts --latest | --video <id> | --captions <id> | --frame <id> [--chapter m:ss ...]");
 }
 

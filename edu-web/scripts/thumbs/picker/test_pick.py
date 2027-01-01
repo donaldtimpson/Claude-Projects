@@ -26,3 +26,12 @@ def test_scale_detection_maps_640x360_to_the_frame():
     assert out[:4] == [300.0, 150.0, 60.0, 90.0]
     assert out[4:6] == [30.0, 60.0]
     assert out[14] == 0.9
+
+
+def test_scale_detection_720p_is_x2():
+    from pick import scale_detection
+    r = [100.0, 50.0, 20.0, 30.0] + [10.0, 20.0] * 5 + [0.8]
+    out = scale_detection(r, 1280, 720)
+    assert out[:4] == [200.0, 100.0, 40.0, 60.0]
+    assert out[12:14] == [20.0, 40.0]
+    assert out[14] == 0.8
