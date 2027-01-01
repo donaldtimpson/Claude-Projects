@@ -8,12 +8,12 @@ argument-hint: "[course name, e.g. \"Grammar\" or \"Linear Algebra\"]"
 For the newest video in one of Donald's current courses, run the **whole per-lecture pipeline and publish
 everything**:
 
+0. the thumbnail for the newest upload — rendered and **uploaded**, first (Donald no longer makes them; decided 2026-12-31)
 1. a 10-question quiz — imported, then **published**
 2. lecture notes — imported, then **published**
 3. the transcript — imported into catalog search
 4. YouTube chapter timestamps — **pushed live** to the video description
-5. the thumbnail — rendered and **uploaded** (Donald no longer makes them; decided 2026-12-31)
-6. the quiz as 10 YouTube Community Quiz posts, 12h apart — **scheduled live**
+5. the quiz as 10 YouTube Community Quiz posts, 12h apart — **scheduled live**
 
 Donald has authorized this command to publish end to end (decided 2026-09-24). Don't stop to ask for
 review between steps. The dry-runs below are still mandatory, but they are **self-checks**: read the
@@ -28,6 +28,50 @@ Run every `npx tsx` command from the **edu-web repo root**. The scripts use `pro
 
 ## Steps
 
+0. **Thumbnail first.** Donald schedules uploads ~24 h ahead, and the thumbnail must be set before the
+   publish time. The rest of this command can't see a private video yet (the DB and the transcript
+   scripts are public-only), so this step runs before everything else and on its own. Tools live in
+   `scripts/thumbs/`; see CLAUDE.md, "Thumbnails".
+   - `npx tsx scripts/thumbs/new-upload.ts --latest` prints the channel's newest upload, private and
+     scheduled ones included: `{ videoId, title, course, lecture, layout, status, privacy, publishAt }`.
+     `done` (already in the ledger, e.g. on a re-run) → skip to step 1. `pending` → carry on.
+     `overdue` → carry on, and put **"⚠ published with no custom thumbnail"** at the top of the report.
+   - **Captions:** `npx tsx scripts/thumbs/new-upload.ts --captions {id}` (cookie route, works on private
+     videos) writes `scripts/thumbs/.cache/captions/{id}.txt`. If it prints `{ captions: null }`, don't
+     wait: hook the main topic from the title.
+   - **Hook.** Draft 3–5 from the chapter lines in the video's description (if any) and the captions, then
+     pick the best. ≤4 words; complements, never repeats, the title; a stranger gets it in a second;
+     witty is welcome, crude never. `hookChapter` is a chapter start (`m:ss`; after 10:00 add
+     `"late": true`). A video with no chapter lines yet (the usual case, since chapters come in step 10)
+     uses `"0:00"`, the main topic.
+   - **Picture, by `layout`:**
+     - `classroom`: `npx tsx scripts/thumbs/new-upload.ts --frame {id}` (`run_in_background`, ~5–10 min).
+       It downloads with the Studio profile's cookies and refuses while a Studio script has
+       `.yt-profile` open; wait and retry. It prints `{ frame, face, t }`: copy `frame` and `face` into
+       the spec (the hook is then placed clear of the face). If it prints `{ fallback: "concept", reason }`,
+       use `concept` and give the reason in the report.
+     - `concept`: a `diagram` from `DIAGRAM_TYPES` in `lib/thumbs/diagrams.ts` if one fits the lecture,
+       otherwise `tex`: one or two KaTeX rows of its key result.
+     - `art` (Philosophy, Rome): a PD/CC0 painting or photo from Wikimedia Commons, saved under
+       `scripts/thumbs/assets/art/` with a `sources.json` row (source, licence, credit). Never AI imagery.
+   - **Spec:** write `scripts/thumbs/specs/new/{id}.json`:
+     ```json
+     { "videoId": "{id}", "course": "<course>", "lecture": 12, "layout": "classroom",
+       "hook": "Nouns have genders?", "hookChapter": "0:00",
+       "frame": "scripts/thumbs/assets/frames/{id}.jpg", "face": [0.41, 0.33, 0.07, 0.16], "batch": "new" }
+     ```
+   - `npx tsx scripts/thumbs/check-specs.ts --batch new` must report 0 errors (a failing hook: pick another).
+   - `npx tsx scripts/thumbs/render.ts --spec scripts/thumbs/specs/new/{id}.json` writes
+     `scripts/thumbs/.cache/out/{id}.jpg`. Read the JPEG: hook legible and clear of the face.
+   - **Upload** (approval is implicit, Donald's decision):
+     `echo '["{id}"]' > scripts/thumbs/.cache/approved-new.json`, then
+     `npx tsx --env-file=.env scripts/thumbs/upload.ts --batch new --approved scripts/thumbs/.cache/approved-new.json --dry-run`
+     (expect 1 thumbnail, 50 units), then the same without `--dry-run`. It refuses before 2027-01-02
+     and honours the 80/day cap. The ledger entry it writes makes the next run's `--latest` say `done`.
+   - Commit the spec, the frame or art, `scripts/thumbs/assets/sources.json` and
+     `scripts/thumbs/ledger.json`, and push. Then carry on with step 1, even if that video isn't on the
+     site yet: step 3's caption wait and check-in handle that as before.
+
 1. **Locate the target video.** Run a small Prisma one-off (`scripts/_one-off.ts`, deleted afterwards)
    that lists the `isCurrent: true` courses, picks one as described above, and selects its newest video
    by `publishedAt desc`. Capture the course id, the Prisma `Video.id`, `youtubeVideoId`, the title, and
@@ -37,13 +81,12 @@ Run every `npx tsx` command from the **edu-web repo root**. The scripts use `pro
    ones. Report what you skip. If every target already exists, stop.
    - **Quiz exists if** `scripts/drafts/{videoId}.json` or `scripts/drafts/_imported/{videoId}.json`
      exists, OR the DB has any `QuizQuestion` rows for this video. If the rows exist but are all still
-     `isDraft: true`, skip generation but still publish them (step 9) and post them (step 12).
+     `isDraft: true`, skip generation but still publish them (step 9) and post them (step 11).
    - **Notes exist if** `scripts/notes/{videoId}.md` exists, OR the DB has a `LectureNote` row. Same
      rule: publish an existing draft note.
    - **Chapters exist if** `scripts/chapters/{youtubeVideoId}.txt` exists. The file is keyed by
      **youtubeVideoId**, and chapters are not stored in the DB.
    - **Community posts exist if** `scripts/community-posts/{youtubeVideoId}.json` exists.
-   - **The thumbnail exists if** `new-upload.ts --latest` (step 11) says `done`.
 
 3. **Fetch the transcripts.** Run `npx tsx scripts/fetch-transcripts.ts {courseId}` (plaintext, used for
    the quiz and notes) and `npx tsx scripts/fetch-timed-transcripts.ts --video {youtubeVideoId}` (with
@@ -62,7 +105,8 @@ Run every `npx tsx` command from the **edu-web repo root**. The scripts use `pro
      - Use `CronCreate` with `recurring: false`, pinned about **2 hours** from now on an off-minute (not
        :00 or :30). Set the prompt to `/current-quiz <the same course argument>`.
      - Tell Donald the video, that captions aren't ready yet, and the exact time of the check-in.
-     - Stop there. The re-run starts again at step 1 and skips anything already done.
+     - Stop there. The re-run starts again at step 0 (its thumbnail now says `done`) and skips anything
+       already done.
      - If the check-in also finds no captions, set another timer, backing off to about 4 hours. After
        about 24 hours with no captions, stop setting timers and tell Donald. Captions may be disabled on
        the video.
@@ -153,48 +197,9 @@ Run every `npx tsx` command from the **edu-web repo root**. The scripts use `pro
       description is untouched and the `Chapters` block is appended or replaced.
     - Then run `npx tsx scripts/push-chapters.ts --video {youtubeVideoId}`.
     - This needs `YOUTUBE_OAUTH_*` in `.env`. If it's missing, tell Donald to run
-      `scripts/youtube-auth.ts`, skip step 11 (it needs the same OAuth), and carry on with step 12.
+      `scripts/youtube-auth.ts` and carry on with step 11.
 
-11. **Set the thumbnail** (tools in `scripts/thumbs/`; see CLAUDE.md, "Thumbnails").
-    - `npx tsx scripts/thumbs/new-upload.ts --latest` prints the channel's newest upload, private and
-      scheduled ones included (the DB in step 1 only has public videos):
-      `{ videoId, title, course, lecture, layout, status, privacy, publishAt }`. `done` → skip this step.
-      `pending` → carry on. `overdue` → carry on, and put **"⚠ published with no custom thumbnail"** at
-      the top of the report.
-    - If that `videoId` is not this run's target (a scheduled lecture not on the site yet), thumbnail it
-      anyway. It has no chapters yet, so its hook uses `"hookChapter": "0:00"` (the main topic).
-    - **Hook.** Draft 3–5 from the chapter list (`scripts/chapters/{id}.txt`) and the transcript, then
-      pick the best. ≤4 words; complements, never repeats, the title; a stranger gets it in a second;
-      `hookChapter` is a chapter start (`m:ss`; after 10:00 add `"late": true`; `0:00` = main topic).
-      Witty is welcome, crude never.
-    - **Picture, by `layout`:**
-      - `classroom`: `npx tsx scripts/thumbs/new-upload.ts --frame {id} --chapter <hookChapter>`
-        (`run_in_background`, ~5–10 min). It downloads with the Studio profile's cookies and refuses
-        while a Studio script has `.yt-profile` open; wait and retry. It prints `{ frame, face, t }`:
-        copy `frame` and `face` into the spec (the hook is then placed clear of the face). If it prints
-        `{ fallback: "concept", reason }`, use `concept` and give the reason in the report.
-      - `concept`: a `diagram` from `DIAGRAM_TYPES` in `lib/thumbs/diagrams.ts` if one fits the lecture,
-        otherwise `tex`: one or two KaTeX rows of its key result.
-      - `art` (Philosophy, Rome): a PD/CC0 painting or photo from Wikimedia Commons, saved under
-        `scripts/thumbs/assets/art/` with a `sources.json` row (source, licence, credit). Never AI imagery.
-    - **Spec:** write `scripts/thumbs/specs/new/{id}.json`:
-      ```json
-      { "videoId": "{id}", "course": "<course>", "lecture": 12, "layout": "classroom",
-        "hook": "Nouns have cases too", "hookChapter": "28:18", "late": true,
-        "frame": "scripts/thumbs/assets/frames/{id}.jpg", "face": [0.61, 0.18, 0.08, 0.2], "batch": "new" }
-      ```
-    - `npx tsx scripts/thumbs/check-specs.ts --batch new` must report 0 errors (a failing hook: pick another).
-    - `npx tsx scripts/thumbs/render.ts --spec scripts/thumbs/specs/new/{id}.json` writes
-      `scripts/thumbs/.cache/out/{id}.jpg`. Read the JPEG: hook legible and clear of the face.
-    - **Upload** (approval is implicit, Donald's decision):
-      `echo '["{id}"]' > scripts/thumbs/.cache/approved-new.json`, then
-      `npx tsx --env-file=.env scripts/thumbs/upload.ts --batch new --approved scripts/thumbs/.cache/approved-new.json --dry-run`
-      (expect 1 thumbnail, 50 units), then the same without `--dry-run`. It refuses before 2027-01-02
-      and honours the 80/day cap and the ledger.
-    - Commit the spec, the frame or art, `scripts/thumbs/assets/sources.json` and
-      `scripts/thumbs/ledger.json`, and push.
-
-12. **Schedule the community quiz posts.** The quiz is published by now, so run this in the same pass.
+11. **Schedule the community quiz posts.** The quiz is published by now, so run this in the same pass.
     - **Avoid slot collisions.** Read the `scheduled[].when` values in every
       `scripts/community-posts/*.json`. The default start is tomorrow 9:00 AM, with posts at 9 AM and
       9 PM. If another lecture's posts overlap that window, offset the new set by 6 hours with
@@ -211,12 +216,12 @@ Run every `npx tsx` command from the **edu-web repo root**. The scripts use `pro
     - If the login session is missing, tell Donald to run `npx tsx scripts/yt-community-auth.ts`. Selectors
       are fragile; see CLAUDE.md, "Community quiz-post scheduler".
 
-13. **Report back** with:
+12. **Report back** with:
     - the course and video;
     - the quiz (10 published) and the notes (published);
     - the transcript (searchable);
     - the chapters (count, pushed);
-    - the thumbnail (path `scripts/thumbs/.cache/out/{id}.jpg`, hook, layout, and any fallback), with
+    - the thumbnail from step 0 (path `scripts/thumbs/.cache/out/{id}.jpg`, hook, layout, and any fallback), with
       "say 'swap thumbnail' to change it";
     - the community posts (first-to-last schedule, and any offset used);
     - any slips you silently corrected in the notes;
@@ -230,6 +235,6 @@ Run every `npx tsx` command from the **edu-web repo root**. The scripts use `pro
   quiz-draft, lecture-notes, YouTube chapters, catalog search, and community quiz-post scheduler sections.
 - `yt-dlp` must be installed (`brew install yt-dlp`).
 - The derived files (`scripts/drafts/`, `notes/`, `chapters/`, `transcripts*/`, `community-posts/`) are
-  gitignored. The only commit a normal run makes is step 11's thumbnail spec, asset and ledger.
-- **Swap thumbnail:** when Donald asks, redo step 11 for that video with a different hook, frame or
+  gitignored. The only commit a normal run makes is step 0's thumbnail spec, asset and ledger.
+- **Swap thumbnail:** when Donald asks, redo step 0 for that video with a different hook, frame or
   layout, re-render, and upload again (the ledger allows a changed image).

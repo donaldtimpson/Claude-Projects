@@ -6,7 +6,7 @@ import { getAccessToken } from "../../lib/youtube-oauth";
 import { defaultLayout } from "../../lib/thumbs/assign";
 import { clearOfFace, faceToCanvas, HOOK_CANDIDATES } from "../../lib/thumbs/hookbox";
 import type { LedgerEntry } from "../../lib/thumbs/ledger";
-import { parseLectureTitle, thumbnailStatus, type UploadState } from "../../lib/thumbs/new-upload";
+import { freeAssetName, parseLectureTitle, thumbnailStatus, vttToText, type UploadState } from "../../lib/thumbs/new-upload";
 import { exportCookies } from "./cookies";
 
 // The automatic thumbnail step of /current-quiz, for new (scheduled) uploads.
@@ -14,6 +14,7 @@ import { exportCookies } from "./cookies";
 // Usage (from edu-web/):
 //   npx tsx scripts/thumbs/new-upload.ts --latest            # newest upload on the channel (~3 units)
 //   npx tsx scripts/thumbs/new-upload.ts --video <id>        # one video (1 unit)
+//   npx tsx scripts/thumbs/new-upload.ts --captions <id>
 //   npx tsx scripts/thumbs/new-upload.ts --frame <id> [--chapter m:ss ...]
 //
 // --latest / --video read the channel's own uploads with OAuth (channels.list ->
@@ -27,8 +28,14 @@ import { exportCookies } from "./cookies";
 // logged-in .yt-profile (refuses while a Studio script has that profile open;
 // the cookie file is deleted straight after), takes the best candidate whose
 // face leaves room for the hook, copies it to scripts/thumbs/assets/frames/<id>.jpg
-// with a sources.json row and prints { frame, face, t }. If no frame can be had
-// it prints { fallback: "concept", reason } instead: use the concept layout.
+// (or <id>-2.jpg, ... : an existing asset is never overwritten) with a sources.json
+// row and prints { frame, face, t }. If no frame can be had it prints
+// { fallback: "concept", reason } instead: use the concept layout.
+//
+// --captions fetches the auto-captions the same way (cookies, so private /
+// scheduled videos work) into scripts/thumbs/.cache/captions/<id>.txt and prints
+// { captions: <path>, chars }, or { captions: null, reason } when there are none
+// yet (common for a fresh upload): then hook the main topic at 0:00.
 
 const EDU_WEB = path.resolve(__dirname, "../..");
 const THUMBS = path.join(EDU_WEB, "scripts", "thumbs");
@@ -110,6 +117,52 @@ async function describe(videoId: string): Promise<void> {
   console.error(`API units used: ${units}`);
 }
 
+/** Runs `fn` with a fresh cookies.txt from .yt-profile; the file is always deleted afterwards. */
+async function withCookies<T>(fn: (cookieFile: string) => T): Promise<T> {
+  const cookieFile = path.join(CACHE, "cookies.txt");
+  fs.mkdirSync(CACHE, { recursive: true });
+  try {
+    await exportCookies(cookieFile);
+    return fn(cookieFile);
+  } finally {
+    fs.rmSync(cookieFile, { force: true });
+  }
+}
+
+const ytdlp = () => path.join(THUMBS, ".venv", "bin", "yt-dlp");
+
+async function captions(videoId: string): Promise<void> {
+  if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) throw new Error("bad video id");
+  const none = (reason: string) => console.log(JSON.stringify({ captions: null, reason }, null, 2));
+  const dir = path.join(CACHE, "captions");
+  const work = path.join(dir, `${videoId}-work`);
+  fs.rmSync(work, { recursive: true, force: true });
+  fs.mkdirSync(work, { recursive: true });
+  try {
+    let run;
+    try {
+      run = await withCookies((cookieFile) =>
+        spawnSync(ytdlp(), [
+          "--cookies", cookieFile, "--skip-download", "--write-auto-sub", "--sub-lang", "en-orig,en",
+          "--sub-format", "vtt", "--no-warnings", "--no-progress", "-o", path.join(work, "%(id)s.%(ext)s"),
+          `https://www.youtube.com/watch?v=${videoId}`,
+        ], { encoding: "utf8" }),
+      );
+    } catch (e) {
+      return none(`could not fetch captions: ${(e as Error).message}`);
+    }
+    const vtts = fs.readdirSync(work).filter((f) => f.endsWith(".vtt")).sort((a, b) => Number(b.includes("en-orig")) - Number(a.includes("en-orig")));
+    if (vtts.length === 0) return none(run.status === 0 ? "no captions yet" : `yt-dlp exited ${run.status}: ${(run.stderr || "").trim().split("\n").pop()}`);
+    const text = vttToText(fs.readFileSync(path.join(work, vtts[0]), "utf8"));
+    if (!text) return none("empty caption track");
+    const out = path.join(dir, `${videoId}.txt`);
+    fs.writeFileSync(out, text);
+    console.log(JSON.stringify({ captions: path.relative(EDU_WEB, out), chars: text.length }, null, 2));
+  } finally {
+    fs.rmSync(work, { recursive: true, force: true });
+  }
+}
+
 function hms(t: number): string {
   const s = Math.round(t);
   return `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
@@ -117,18 +170,17 @@ function hms(t: number): string {
 
 async function frame(videoId: string, chapters: string[]): Promise<void> {
   const fallback = (reason: string) => console.log(JSON.stringify({ fallback: "concept", reason }, null, 2));
-  const cookieFile = path.join(CACHE, "cookies.txt");
   let pick;
   try {
-    fs.mkdirSync(CACHE, { recursive: true });
-    await exportCookies(cookieFile);
     const py = path.join(THUMBS, ".venv", "bin", "python");
-    const args = [path.join(THUMBS, "picker", "pick.py"), videoId, "--cookies", cookieFile, ...chapters.flatMap((c) => ["--chapter", c])];
-    pick = spawnSync(py, args, { stdio: ["ignore", "inherit", "inherit"], cwd: EDU_WEB });
+    pick = await withCookies((cookieFile) =>
+      spawnSync(py, [path.join(THUMBS, "picker", "pick.py"), videoId, "--cookies", cookieFile, ...chapters.flatMap((c) => ["--chapter", c])], {
+        stdio: ["ignore", "inherit", "inherit"],
+        cwd: EDU_WEB,
+      }),
+    );
   } catch (e) {
     return fallback(`could not fetch frames: ${(e as Error).message}`);
-  } finally {
-    fs.rmSync(cookieFile, { force: true });
   }
   if (pick.status !== 0) return fallback(`pick.py exited ${pick.status} (download failed?)`);
 
@@ -139,7 +191,7 @@ async function frame(videoId: string, chapters: string[]): Promise<void> {
   const chosen = cands.find((c) => c.face && clearOfFace(HOOK_CANDIDATES, faceToCanvas(c.face)).length > 0);
   if (!chosen) return fallback(`none of ${cands.length} candidate frames leaves room for the hook beside the face`);
 
-  const rel = `frames/${videoId}.jpg`;
+  const rel = freeAssetName("frames", videoId, (p) => fs.existsSync(path.join(THUMBS, "assets", p)));
   fs.copyFileSync(path.join(dir, chosen.file), path.join(THUMBS, "assets", rel));
   const sources = JSON.parse(fs.readFileSync(SOURCES, "utf8")) as Record<string, unknown>;
   sources[rel] = {
@@ -159,6 +211,8 @@ function arg(name: string): string | undefined {
 
 async function main(): Promise<void> {
   const frameId = arg("--frame");
+  const capId = arg("--captions");
+  if (capId) return captions(capId);
   if (frameId) {
     const chapters = process.argv.flatMap((a, i) => (a === "--chapter" ? [process.argv[i + 1]] : []));
     return frame(frameId, chapters);
@@ -166,7 +220,7 @@ async function main(): Promise<void> {
   if (process.argv.includes("--latest")) return describe(await latestVideoId());
   const id = arg("--video");
   if (id) return describe(id);
-  throw new Error("usage: new-upload.ts --latest | --video <id> | --frame <id> [--chapter m:ss ...]");
+  throw new Error("usage: new-upload.ts --latest | --video <id> | --captions <id> | --frame <id> [--chapter m:ss ...]");
 }
 
 main().catch((e) => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HAND_MADE_BEFORE, parseLectureTitle, thumbnailStatus } from "@/lib/thumbs/new-upload";
+import { freeAssetName, HAND_MADE_BEFORE, parseLectureTitle, thumbnailStatus, vttToText } from "@/lib/thumbs/new-upload";
 import { clearOfFace, faceToCanvas, HOOK_CANDIDATES } from "@/lib/thumbs/hookbox";
 import type { LedgerEntry } from "@/lib/thumbs/ledger";
 import { validateSpec } from "@/lib/thumbs/assign";
@@ -103,5 +103,26 @@ describe("validateSpec with a face box", () => {
   });
   it("rejects a face that blocks every hook position", () => {
     expect(validateSpec({ ...base, face: [0.3, 0.08, 0.4, 0.85] }, ctx)).toContain("the hook cannot clear the face on this frame; pick another frame");
+  });
+});
+
+describe("vttToText", () => {
+  it("drops headers, timings and tags, and de-duplicates rolling cue lines", () => {
+    const vtt = [
+      "WEBVTT", "Kind: captions", "Language: en", "",
+      "00:00:01.000 --> 00:00:03.000 align:start position:0%", "today<00:00:01.500><c> we</c> talk about nouns", "",
+      "00:00:03.000 --> 00:00:05.000", "today we talk about nouns", "nouns &amp; their genders", "",
+    ].join("\n");
+    expect(vttToText(vtt)).toBe("today we talk about nouns nouns & their genders");
+  });
+});
+
+describe("freeAssetName (--frame never overwrites a frame asset)", () => {
+  it("uses <id>.jpg when free", () => {
+    expect(freeAssetName("frames", "abc", () => false)).toBe("frames/abc.jpg");
+  });
+  it("takes the next free numbered name when <id>.jpg exists", () => {
+    const taken = new Set(["frames/abc.jpg", "frames/abc-2.jpg"]);
+    expect(freeAssetName("frames", "abc", (p) => taken.has(p))).toBe("frames/abc-3.jpg");
   });
 });

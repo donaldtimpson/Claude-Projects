@@ -42,3 +42,33 @@ export function parseLectureTitle(title: string): { course: CourseKey; lecture: 
   const course = (paren && courseKeyFor(paren[1])) || courseKeyFor(title) || "standalone";
   return { course, lecture: num ? Number(num[1]) : null };
 }
+
+/** Auto-caption VTT -> plaintext (same rules as scripts/fetch-transcripts.ts: no timings/tags, rolling lines once). */
+export function vttToText(vtt: string): string {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of vtt.split("\n")) {
+    const line = raw.trim();
+    if (!line || line === "WEBVTT" || line.startsWith("Kind:") || line.startsWith("Language:")) continue;
+    if (line.includes("-->") || /^\d\d:\d\d:\d\d\./.test(line)) continue;
+    const cleaned = line
+      .replace(/<[^>]+>/g, "")
+      .replace(/&amp;/g, "&")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&#39;/g, "'")
+      .replace(/&quot;/g, '"')
+      .trim();
+    if (!cleaned || seen.has(cleaned)) continue;
+    seen.add(cleaned);
+    out.push(cleaned);
+  }
+  return out.join(" ").replace(/\s+/g, " ").trim();
+}
+
+/** "<dir>/<id>.jpg", or "<dir>/<id>-N.jpg" (N = 2, 3, ...) if taken: an existing asset is never overwritten. */
+export function freeAssetName(dir: string, id: string, exists: (rel: string) => boolean): string {
+  let rel = `${dir}/${id}.jpg`;
+  for (let n = 2; exists(rel); n++) rel = `${dir}/${id}-${n}.jpg`;
+  return rel;
+}

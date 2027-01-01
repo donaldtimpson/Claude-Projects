@@ -594,7 +594,7 @@ npx tsx scripts/thumbs/check-specs.ts [--batch lyceum|ab|new]                # v
 npx tsx scripts/thumbs/render.ts --spec <file> | --batch <name> | --fixture   # -> scripts/thumbs/.cache/out/
 npx tsx scripts/thumbs/review-page.ts --batch <lyceum|ab>                    # Keep/Swap review page (artifact)
 npx tsx --env-file=.env scripts/thumbs/upload.ts --batch <lyceum|new> --approved ids.json [--dry-run]
-npx tsx scripts/thumbs/new-upload.ts --latest | --video <id> | --frame <id>  # new uploads (below)
+npx tsx scripts/thumbs/new-upload.ts --latest | --video <id> | --captions <id> | --frame <id>  # new uploads
 npx tsx scripts/thumbs/studio-ab.ts --video <id> [--live]                    # Studio A/B test
 scripts/thumbs/.venv/bin/python scripts/thumbs/picker/pick.py <id>           # frame picker (venv: picker/requirements.txt)
 ```
@@ -609,13 +609,16 @@ scripts/thumbs/.venv/bin/python scripts/thumbs/picker/pick.py <id>           # f
   stops on a quota error, refuses real runs before 2027-01-02 and never serves the `ab` batch.
 - **Quota** is shared with the rest of the channel tooling (10,000/day): `thumbnails.set` is 50
   units; `channels`/`playlistItems`/`videos.list` are 1 each. Never `search.list`.
-- **New uploads:** `/current-quiz` step 11 does this automatically. `new-upload.ts --latest` finds the
+- **New uploads:** `/current-quiz` step 0 does this first, before anything that needs the video to be
+  public (uploads are scheduled ~24 h ahead). `new-upload.ts --latest` finds the
   newest upload via OAuth (private/scheduled too) and prints its status: `done` (in the ledger, or
   public before 2027-01-02 with Donald's hand-made thumbnail), `pending`, or `overdue` (public or past
-  its publish time with no upload: warn). `--frame` downloads the video with cookies exported from
+  its publish time with no upload: warn). `--captions` fetches the auto-captions with the same cookies
+  (none yet → hook the main topic at `0:00`). `--frame` downloads the video with cookies exported from
   `.yt-profile` (yt-dlp's `--cookies-from-browser` hangs on that profile's mock keychain), deleted
   right after, and picks a frame whose face leaves room for the hook; the spec's `face` box makes
-  the classroom template keep the hook clear of it. "Swap thumbnail" = redo the spec and re-upload.
+  the classroom template keep the hook clear of it. An existing frame asset is never overwritten
+  (`<id>-2.jpg`, ...). "Swap thumbnail" = redo the spec and re-upload.
 - **Studio A/B tool** (`studio-ab.ts`): no API exists, so it drives Studio with `.yt-profile`, headed,
   dry-run by default. A context-wide allow-list guard (`lib/thumbs/studio-guard.ts`) aborts every
   write except the thumbnail upload and, with `--live`, one thumbnail-only experiment for that
