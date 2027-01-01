@@ -1,8 +1,8 @@
-import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { getAccessToken } from "../../lib/youtube-oauth";
 import { planUploads, remainingToday, uploadsToday, runUploads, UNITS_PER_UPLOAD, type LedgerEntry, type UploadItem } from "../../lib/thumbs/ledger";
+import { reviewProblems, sha256Hex, type ReviewManifest } from "../../lib/thumbs/reviewed";
 import type { ThumbSpec } from "../../lib/thumbs/spec";
 
 // Uploads rendered thumbnails with thumbnails.set (50 quota units each).
@@ -11,6 +11,10 @@ import type { ThumbSpec } from "../../lib/thumbs/spec";
 //   npx tsx --env-file=.env scripts/thumbs/upload.ts --batch <lyceum|new> [--approved ids.json] [--cap 80] [--dry-run]
 //
 // --approved is a JSON array of video ids; without it, --dry-run treats every spec as approved.
+// For lyceum, build it from the review page's db docs with approved-ids.ts (choice "keep" =
+// approved). Batch lyceum also needs scripts/thumbs/.cache/review/lyceum/reviewed.json (written by
+// review-page.ts): every approved image must be byte-identical (sha256) to the one Donald saw, or
+// the run stops naming the video. The `new` batch (auto path, no review page) is exempt.
 // Never runs a real upload before 2027-01-02 (local date), and never serves the `ab` batch
 // (those arms are created in Studio, not uploaded here). A ledger entry is appended after each
 // confirmed 200; a quota error stops the run.
@@ -62,8 +66,17 @@ async function main(): Promise<void> {
       if (approved.has(spec.videoId)) throw new Error(`${spec.videoId}: not rendered (${path.relative(process.cwd(), file)}); run render.ts --batch ${batch}`);
       continue;
     }
-    const sha256 = crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+    const sha256 = sha256Hex(fs.readFileSync(file));
     items.push({ videoId: spec.videoId, file, sha256, layout: spec.layout, batch });
+  }
+
+  if (batch === "lyceum") {
+    const manifestPath = path.join(THUMBS, ".cache", "review", batch, "reviewed.json");
+    const manifest = fs.existsSync(manifestPath) ? (JSON.parse(fs.readFileSync(manifestPath, "utf8")) as ReviewManifest) : null;
+    const checked = items.filter((it) => approved.has(it.videoId));
+    const problems = reviewProblems(manifest, checked.map((it) => ({ docId: it.videoId, videoId: it.videoId, sha256: it.sha256 })), batch);
+    if (problems.length) throw new Error(`refusing: ${problems.length} image(s) not as reviewed\n  ${problems.join("\n  ")}`);
+    console.log(`review manifest: ${checked.length} approved image(s) match the reviewed images`);
   }
 
   const ledger = readLedger();

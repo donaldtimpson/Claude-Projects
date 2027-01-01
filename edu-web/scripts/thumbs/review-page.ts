@@ -1,20 +1,31 @@
 import fs from "node:fs";
 import path from "node:path";
+import { reviewDocId, sha256Hex, type ReviewManifest } from "../../lib/thumbs/reviewed";
 import type { ThumbSpec } from "../../lib/thumbs/spec";
 import { defaultOut, loadVideoCache, renderSpec } from "./render";
 
 // Builds the static review page for a batch: the current YouTube thumbnail beside each
-// new render, with Keep / Swap / note saved to the artifact db collection `review`.
+// new render, with an approve / redo choice and a note saved to the artifact db collection `review`.
 //
 // Usage (from edu-web/):
 //   npx tsx scripts/thumbs/review-page.ts --batch <lyceum|ab>
+//   npx tsx scripts/thumbs/review-page.ts --batch <lyceum|ab> --manifest-only
 //
-// Output: scripts/thumbs/.cache/review/<batch>/index.html + img/. Renders missing from
-// scripts/thumbs/.cache/out are rendered first. Publish with the Artifact tool using
+// Output: scripts/thumbs/.cache/review/<batch>/index.html + img/ + reviewed.json. Every spec is
+// re-rendered into scripts/thumbs/.cache/out before it is copied (never a stale render).
+// reviewed.json maps each doc id to the sha256 of the exact image shown for that option;
+// upload.ts (lyceum) and studio-ab.ts (ab) refuse any image that differs (lib/thumbs/reviewed.ts).
+// --manifest-only writes reviewed.json from an existing review folder's img/ files and touches
+// nothing else (no render, no HTML, no image changes): for a page that is already published.
+//
+// Publish with the Artifact tool using
 //   capabilities: { db: { rules: [{ path: "review", read: "view", write: "admin" }] } }
 // and read the answers back with ArtifactData (collection `review`).
 //   lyceum: one doc per video, id <videoId>.   ab: one doc per arm, id <videoId>-B / <videoId>-C.
 // Doc shape: { choice: "keep" | "swap", note }.
+//   choice "keep" = APPROVE the new render / arm (button "Use new", ab "Use in test");
+//   choice "swap" = REDO it (button "Redo"). Approved ids = docs with choice "keep"
+//   (approved-ids.ts turns the exported docs into upload.ts's --approved file).
 
 const THUMBS = path.resolve(__dirname);
 const REVIEW_DIR = path.join(THUMBS, ".cache", "review");
@@ -45,15 +56,31 @@ function pair(src: string, alt: string, cls = ""): string {
   return `<figure class="${cls}"><img class="full" src="${src}" alt="${esc(alt)}" loading="lazy"><img class="phone" src="${src}" alt="${esc(alt)} at phone size" width="168" height="94" loading="lazy"></figure>`;
 }
 
-function card(item: Item): string {
+type Batch = "lyceum" | "ab";
+
+/** Page wording per batch. Stored values stay keep/swap; keep = approve, swap = redo. */
+const WORDS: Record<Batch, { title: string; keep: string; intro: string }> = {
+  lyceum: {
+    title: "Replacement Thumbnails",
+    keep: "Use new",
+    intro: "Under each new thumbnail: <b>Use new</b> approves it (it replaces the current one on YouTube); <b>Redo</b> sends it back to me; add a note saying why.",
+  },
+  ab: {
+    title: "A/B Test Thumbnails",
+    keep: "Use in test",
+    intro: "Under each new option: <b>Use in test</b> approves it as an A/B arm (YouTube tests it against the current thumbnail); <b>Redo</b> sends it back to me; add a note saying why.",
+  },
+};
+
+function card(item: Item, batch: Batch): string {
   const options = item.options
     .map(
       (o) => `<div class="opt" data-doc="${esc(o.docId)}">
   <div class="label">${esc(o.label)}</div>
   ${pair(o.img, `${o.label} for ${item.title}`)}
   <div class="controls">
-    <button type="button" data-choice="keep">Keep current</button>
-    <button type="button" data-choice="swap">Swap</button>
+    <button type="button" data-choice="keep">${WORDS[batch].keep}</button>
+    <button type="button" data-choice="swap">Redo</button>
     <input type="text" class="note" placeholder="Note" aria-label="Note for ${esc(o.label)}" disabled>
     <span class="saved" aria-live="polite"></span>
   </div>
@@ -101,7 +128,7 @@ button[aria-pressed="true"][data-choice="swap"]{background:var(--swap);color:var
 `;
 
 // Runs in the published page. Values from the db are only ever set with textContent/value.
-const SCRIPT = `
+const script = (batch: Batch) => `
 (async () => {
   const opts = [...document.querySelectorAll(".opt[data-doc]")];
   let db = null;
@@ -130,23 +157,23 @@ const SCRIPT = `
     };
     el.querySelectorAll("button[data-choice]").forEach((b) => { b.disabled = false; b.addEventListener("click", () => { paint(el, { choice: b.dataset.choice, note: note.value }); save(b.dataset.choice); }); });
     note.disabled = false;
-    note.addEventListener("change", () => { if (docs[id]) save(docs[id].choice); else saved.textContent = "Pick Keep or Swap to save the note"; });
+    note.addEventListener("change", () => { if (docs[id]) save(docs[id].choice); else saved.textContent = "Pick ${WORDS[batch].keep} or Redo to save the note"; });
     ref.onSnapshot((snap) => { const d = snap.exists ? snap.data() : null; if (d) docs[id] = d; paint(el, d); });
   }
 })();
 `;
 
-export function buildReviewHtml(batch: string, items: Item[]): string {
+export function buildReviewHtml(batch: Batch, items: Item[]): string {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Thumbnail Review</title><style>${CSS}</style></head>
+<title>${WORDS[batch].title}</title><style>${CSS}</style></head>
 <body><main>
 <h1>Thumbnail review: ${esc(batch)}</h1>
-<p class="sub">${items.length} videos. Each image is shown full size and at phone size (168 by 94). Choose Keep current or Swap; add a note if useful.</p>
+<p class="sub">${items.length} videos. Each image is shown full size and at phone size (168 by 94). ${WORDS[batch].intro}</p>
 <div id="note" role="status"></div>
-${items.map(card).join("\n")}
+${items.map((it) => card(it, batch)).join("\n")}
 </main>
-<script>${SCRIPT.replace(/<\/script/g, "<\\/script")}</script>
+<script>${script(batch).replace(/<\/script/g, "<\\/script")}</script>
 </body></html>
 `;
 }
@@ -154,7 +181,7 @@ ${items.map(card).join("\n")}
 async function main(): Promise<void> {
   const i = process.argv.indexOf("--batch");
   const batch = i >= 0 ? process.argv[i + 1] : undefined;
-  if (batch !== "lyceum" && batch !== "ab") throw new Error("usage: review-page.ts --batch <lyceum|ab>");
+  if (batch !== "lyceum" && batch !== "ab") throw new Error("usage: review-page.ts --batch <lyceum|ab> [--manifest-only]");
 
   const specDir = path.join(THUMBS, "specs", batch);
   const specs = fs
@@ -162,9 +189,29 @@ async function main(): Promise<void> {
     .filter((f) => f.endsWith(".json"))
     .sort()
     .map((f) => JSON.parse(fs.readFileSync(path.join(specDir, f), "utf8")) as ThumbSpec);
-  const videos = loadVideoCache();
-
   const outDir = path.join(REVIEW_DIR, batch);
+  const manifestPath = path.join(outDir, "reviewed.json");
+  const armOf = (spec: ThumbSpec) => {
+    const arm = batch === "ab" ? spec.arm : undefined;
+    if (batch === "ab" && !arm) throw new Error(`${spec.videoId}: ab spec without arm`);
+    return arm;
+  };
+
+  if (process.argv.includes("--manifest-only")) {
+    // Hash the images already on the (published) page; change nothing else.
+    const manifest: ReviewManifest = {};
+    for (const spec of specs) {
+      const docId = reviewDocId(spec.videoId, armOf(spec));
+      const img = path.join(outDir, "img", `${docId}.jpg`);
+      if (!fs.existsSync(img)) throw new Error(`${spec.videoId}: ${path.relative(process.cwd(), img)} missing; build the page without --manifest-only`);
+      manifest[docId] = sha256Hex(fs.readFileSync(img));
+    }
+    fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+    console.log(`wrote ${path.relative(process.cwd(), manifestPath)} (${Object.keys(manifest).length} images)`);
+    return;
+  }
+
+  const videos = loadVideoCache();
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(path.join(outDir, "img"), { recursive: true });
 
@@ -172,16 +219,20 @@ async function main(): Promise<void> {
   for (const s of specs) byVideo.set(s.videoId, [...(byVideo.get(s.videoId) ?? []), s]);
 
   const items: Item[] = [];
+  const manifest: ReviewManifest = {};
   for (const [videoId, group] of byVideo) {
     const options: Item["options"] = [];
     for (const spec of group) {
-      const arm = batch === "ab" ? spec.arm : undefined;
-      if (batch === "ab" && !arm) throw new Error(`${videoId}: ab spec without arm`);
+      const arm = armOf(spec);
+      const docId = reviewDocId(videoId, arm);
+      // Always re-render: the page must show what the current spec + templates produce.
       const rendered = defaultOut(spec);
-      if (!fs.existsSync(rendered)) await renderSpec(spec, rendered);
-      const file = `${videoId}${arm ? "-" + arm : ""}.jpg`;
-      fs.copyFileSync(rendered, path.join(outDir, "img", file));
-      options.push({ docId: `${videoId}${arm ? "-" + arm : ""}`, label: arm ? `Arm ${arm}: ${spec.hook}` : `New: ${spec.hook}`, img: `img/${file}` });
+      await renderSpec(spec, rendered);
+      const file = `${docId}.jpg`;
+      const dest = path.join(outDir, "img", file);
+      fs.copyFileSync(rendered, dest);
+      manifest[docId] = sha256Hex(fs.readFileSync(dest));
+      options.push({ docId, label: arm ? `Arm ${arm}: ${spec.hook}` : `New: ${spec.hook}`, img: `img/${file}` });
     }
     await downloadCurrent(videoId, path.join(outDir, "img", `${videoId}-current.jpg`));
     items.push({
@@ -194,6 +245,7 @@ async function main(): Promise<void> {
   }
 
   fs.writeFileSync(path.join(outDir, "index.html"), buildReviewHtml(batch, items));
+  fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
   console.log(`wrote ${path.relative(process.cwd(), path.join(outDir, "index.html"))} (${items.length} videos, ${items.reduce((n, it) => n + it.options.length, 0)} controls)`);
 }
 

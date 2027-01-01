@@ -11,6 +11,9 @@
 // Usage (from edu-web/):
 //   npx tsx scripts/thumbs/studio-ab.ts --video <id> [--arms <B.jpg> <C.jpg>] [--live | --readonly]
 //   --arms defaults to scripts/thumbs/.cache/out/<id>-B.jpg and -C.jpg (render.ts --batch ab).
+//   Both arm images must be byte-identical (sha256) to the ones shown on the ab review page
+//   (scripts/thumbs/.cache/review/ab/reviewed.json, docs <id>-B / <id>-C); otherwise it refuses.
+//   Only arms Donald approved (choice "keep", "Use in test") should be run.
 //
 // Safety:
 //   - Dry run by default: the dialog is filled (arm images may upload into the
@@ -43,9 +46,10 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { execSync } from "node:child_process";
 import type { Locator, Page, Request, Route } from "playwright";
-import { dumpDebug, jitter, launchStudio, need, PROFILE_DIR } from "../../lib/yt-studio";
+import { dumpDebug, jitter, launchStudio, need } from "../../lib/yt-studio";
+import { reviewDocId, reviewProblems, sha256Hex, type ReviewManifest } from "../../lib/thumbs/reviewed";
+import { profileInUse } from "./cookies";
 import { experimentBodyProblems, isAllowedRequest, isExperimentCreate, isQuietBlock, isThumbnailUpload, uploadIdOf, type GuardContext } from "../../lib/thumbs/studio-guard";
 
 const EDU_WEB = path.resolve(__dirname, "../..");
@@ -62,17 +66,6 @@ const arg = (name: string) => {
 const shown = (p: string) => path.relative(EDU_WEB, p);
 /** Query parameter NAMES only (values may identify the account or upload). */
 const queryKeys = (u: string) => { try { return [...new URL(u).searchParams.keys()]; } catch { return []; } };
-
-function profileInUse(): boolean {
-  let real = PROFILE_DIR;
-  try { real = fs.realpathSync(PROFILE_DIR); } catch {}
-  try {
-    const out = execSync("ps ax -o command", { encoding: "utf8" });
-    return out.split("\n").some((l) => /chrome/i.test(l) && (l.includes(PROFILE_DIR) || l.includes(real)));
-  } catch {
-    return false;
-  }
-}
 
 async function checkLogin(page: Page) {
   const url = page.url();
@@ -228,6 +221,14 @@ async function main() {
     if (!fs.existsSync(f) || !/\.(jpe?g|png)$/i.test(f)) throw new Error(`arm image missing or not jpg/png: ${f}`);
     if (fs.statSync(f).size >= 2 * 1024 * 1024) throw new Error(`arm image ≥ 2 MB: ${f}`);
   }
+  const manifestPath = path.join(CACHE, "review", "ab", "reviewed.json");
+  const manifest = fs.existsSync(manifestPath) ? (JSON.parse(fs.readFileSync(manifestPath, "utf8")) as ReviewManifest) : null;
+  const problems = reviewProblems(
+    manifest,
+    (["B", "C"] as const).map((arm, i) => ({ docId: reviewDocId(video, arm), videoId: video, sha256: sha256Hex(fs.readFileSync(arms[i])) })),
+    "ab",
+  );
+  if (problems.length) throw new Error(`refusing: arm image(s) not as reviewed\n  ${problems.join("\n  ")}`);
   if (profileInUse()) {
     console.error("another Chrome is using .yt-profile; close it first (one Studio process at a time)");
     process.exit(2);

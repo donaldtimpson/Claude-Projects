@@ -592,10 +592,12 @@ bottom-right 300×120 (duration stamp).
 npx tsx scripts/thumbs/fetch-videos.ts --videos id,... | --playlists PL...   # titles+descriptions cache (1 unit / 50 ids)
 npx tsx scripts/thumbs/check-specs.ts [--batch lyceum|ab|new]                # validate specs, no rendering
 npx tsx scripts/thumbs/render.ts --spec <file> | --batch <name> | --fixture   # -> scripts/thumbs/.cache/out/
-npx tsx scripts/thumbs/review-page.ts --batch <lyceum|ab>                    # Keep/Swap review page (artifact)
+npx tsx scripts/thumbs/review-page.ts --batch <lyceum|ab> [--manifest-only]  # review page (artifact) + reviewed.json
+npx tsx scripts/thumbs/approved-ids.ts review-docs.json > approved.json     # db docs -> --approved ids
 npx tsx --env-file=.env scripts/thumbs/upload.ts --batch <lyceum|new> --approved ids.json [--dry-run]
 npx tsx scripts/thumbs/new-upload.ts --latest | --video <id> | --captions <id> | --frame <id>  # new uploads
-npx tsx scripts/thumbs/studio-ab.ts --video <id> [--live]                    # Studio A/B test
+npx tsx scripts/thumbs/studio-ab.ts --video <id> [--arms B.jpg C.jpg] [--live | --readonly]  # Studio A/B test
+npx tsx scripts/thumbs/measure.ts --csv <Studio Content export> [--specs lyceum]  # odd/even readout, 6-8 wks after lyceum
 scripts/thumbs/.venv/bin/python scripts/thumbs/picker/pick.py <id>           # frame picker (venv: picker/requirements.txt)
 ```
 
@@ -604,28 +606,43 @@ scripts/thumbs/.venv/bin/python scripts/thumbs/picker/pick.py <id>           # f
   cite a chapter start (`hookChapter`; after 10:00 needs `late: true`; `0:00` = main topic). Every
   asset lives under `scripts/thumbs/assets/` with a `sources.json` row (PD/CC0/CC-BY(-SA) with
   credit, or `own`). **No AI-generated imagery**, and no paths into `downloads/` or `.parity/`.
+- **Review → approval.** `review-page.ts` re-renders every spec, then writes
+  `.cache/review/<batch>/index.html` + `img/` (publish as an artifact with the db capability; answers
+  land in collection `review`) and `reviewed.json` (doc id → sha256 of the image shown). Docs are
+  `{ choice, note }` keyed `<videoId>` (lyceum) or `<videoId>-B`/`-C` (ab arms). **`choice: "keep"`
+  = approved** (buttons "Use new" / "Use in test"); **`"swap"` = redo** (button "Redo"). Export the
+  docs as a JSON array of `{ id, choice }` and run `approved-ids.ts` to get `--approved`. `upload.ts
+  --batch lyceum` and `studio-ab.ts` require that manifest and refuse any image whose sha256 differs
+  from what was reviewed (naming the video): after a spec tweak, rebuild the page and review again.
+  `--manifest-only` hashes an already-published page's `img/` without touching it. The `new` batch
+  (auto path, no review) is exempt.
 - **Ledger:** `scripts/thumbs/ledger.json` (committed) gets one entry per confirmed upload; an
   unchanged image is never re-sent. `upload.ts` caps at **80 uploads per local day** across batches,
   stops on a quota error, refuses real runs before 2027-01-02 and never serves the `ab` batch.
 - **Quota** is shared with the rest of the channel tooling (10,000/day): `thumbnails.set` is 50
-  units; `channels`/`playlistItems`/`videos.list` are 1 each. Never `search.list`.
+  units; `channels`/`playlistItems`/`videos.list` are 1 each. Never `search.list`. The cap's day is
+  the Mac's local day; the quota itself resets at midnight Pacific.
 - **New uploads:** `/current-quiz` step 0 does this first, before anything that needs the video to be
   public (uploads are scheduled ~24 h ahead). `new-upload.ts --latest` checks the 10 newest uploads
   via OAuth (private/scheduled too; 3 units) and lists every one still needing a thumbnail. Status:
-  `done` (in the ledger, or public before 2027-01-02 with Donald's hand-made thumbnail), `pending`,
-  or `overdue` (public or past its publish time with no upload: warn). `--captions` fetches the
+  `done` (in the ledger, or public before 2027-01-02 with Donald's hand-made thumbnail), `pending`
+  (scheduled, publish time ahead), `overdue` (public or past its publish time with no upload: warn),
+  or `skipped` (private/unlisted with no `publishAt`: not scheduled, no thumbnail made). `--captions` fetches the
   auto-captions with the same cookies (none yet → hook the main topic at `0:00`). `--frame` downloads
   the video with cookies exported from `.yt-profile` (yt-dlp's `--cookies-from-browser` hangs on that
   profile's mock keychain), deleted right after (also on Ctrl-C/SIGTERM; a stale file is cleared at
-  start), and picks a frame whose face leaves room for the hook; the spec's `face` box makes the
+  start; a SIGKILL while `pick.py` runs can still leave it, 0600 and git-ignored, until the next run),
+  and picks a frame whose face leaves room for the hook; the spec's `face` box makes the
   classroom template keep the hook clear of it. An existing frame asset is never overwritten
   (`<id>-2.jpg`, ...). "Swap thumbnail" = redo the spec and re-upload.
 - **Studio A/B tool** (`studio-ab.ts`): no API exists, so it drives Studio with `.yt-profile`,
-  headed, dry-run by default. A context-wide allow-list guard (`lib/thumbs/studio-guard.ts`) aborts
+  headed, dry-run by default. `--arms` overrides the default `.cache/out/<id>-B.jpg`/`-C.jpg`;
+  `--readonly` blocks even the arm uploads (to log what the dialog sends). Run only arms approved
+  on the ab review page. A context-wide allow-list guard (`lib/thumbs/studio-guard.ts`) aborts
   every write except the thumbnail upload and, with `--live`, one thumbnail-only experiment for that
   video. Never touches titles, descriptions or visibility. One `.yt-profile` tool at a time: it,
   `new-upload.ts --frame` / `--captions` and the end-screen script refuse while another Chrome holds
   the profile; the community-post scheduler does not check, so don't start anything while it runs.
 - **Cleanup:** `scripts/thumbs/.cache/` (videos, frames, renders, models, cookies) and
   `scripts/thumbs/.venv/` are git-ignored; `pick.py` deletes each downloaded video unless
-  `--keep-video`. Clear `.cache/video/` and `.cache/frames/` when a batch ships.
+  `--keep-video`. Clear `.cache/video/` and `.cache/frames/` when a batch ships. Keep `.cache/review/` (its `reviewed.json` gates uploads and A/B runs) until that batch is live.
