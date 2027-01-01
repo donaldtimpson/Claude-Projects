@@ -236,7 +236,8 @@ async function main() {
   const modeName = live ? "create-ab" : readonly ? "readonly" : "readonly+thumbnail-upload";
   // upload_ids handed out by studiothumbnail init responses; only those data legs may go.
   const issuedUploadIds = new Set<string>();
-  const guardCtx: GuardContext = { videoId: video, issuedUploadIds, allowThumbnailUpload: !live && !readonly };
+  // creationsStarted lives on guardCtx so the guard itself refuses a second creation.
+  const guardCtx: GuardContext = { videoId: video, issuedUploadIds, allowThumbnailUpload: !live && !readonly, creationsStarted: 0 };
   const mode = live ? "create-ab" : "readonly";
 
   fs.mkdirSync(STUDIO_CACHE, { recursive: true });
@@ -246,7 +247,6 @@ async function main() {
   const blocked: string[] = [];
   let extraPage = "";
   // Creation requests: started (allowed through the guard) vs settled.
-  let creationsStarted = 0;
   let creation: { status: number; body: string } | null = null;
   let creationFailed = "";
 
@@ -256,7 +256,7 @@ async function main() {
   await ctx.route("**/*", (route: Route) => {
     const r = route.request();
     if (isAllowedRequest(r.url(), r.method(), mode, r.postData(), guardCtx)) {
-      if (isExperimentCreate(r.url()) && r.method() === "POST") creationsStarted++;
+      if (isExperimentCreate(r.url()) && r.method() === "POST") guardCtx.creationsStarted = (guardCtx.creationsStarted ?? 0) + 1;
       return route.continue();
     }
     const url = r.url().split("?")[0];
@@ -264,13 +264,25 @@ async function main() {
       logReq({ blocked: true, quiet: true, method: r.method(), url, query: queryKeys(r.url()), body: bodyShape(r) });
       return route.abort();
     }
-    const why = isExperimentCreate(url) ? experimentBodyProblems(r.postData(), video).join("; ") : "";
+    const why = isExperimentCreate(url)
+      ? (guardCtx.creationsStarted ? "a creation was already sent this run" : experimentBodyProblems(r.postData(), video).join("; "))
+      : "";
     blocked.push(`${r.method()} ${url}${why ? ` (${why})` : ""}`);
     console.log(`BLOCKED ${r.method()} ${url}${why ? ` (${why})` : ""}`);
     logReq({ blocked: true, method: r.method(), url, query: queryKeys(r.url()), body: bodyShape(r), why: why || undefined });
     return route.abort();
   });
-  const page = ctx.pages()[0] ?? (await ctx.newPage());
+  // Use one tab; close any the profile restored (they are guarded too, but one page only).
+  const [page, ...restored] = ctx.pages().length ? ctx.pages() : [await ctx.newPage()];
+  for (const p of restored) {
+    console.log(`closing pre-existing tab ${p.url() || "(blank)"}`);
+    await p.close().catch(() => {});
+  }
+  if (ctx.pages().length !== 1 || ctx.pages()[0] !== page) {
+    console.error(`could not reduce the context to one tab (${ctx.pages().length} open); aborting`);
+    await ctx.close().catch(() => {});
+    process.exit(1);
+  }
   ctx.on("page", (p) => {
     if (p === page) return;
     extraPage = p.url() || "(blank)";
@@ -294,6 +306,7 @@ async function main() {
     if (isExperimentCreate(r.url()) && r.method() === "POST") creationFailed = r.failure()?.errorText ?? "failed";
   });
 
+  const creations = () => guardCtx.creationsStarted ?? 0;
   const stopIfUnsafe = (when: string) => {
     if (extraPage) throw new Abort(`${when}: a new page/popup opened (${extraPage})`);
     if (live && blocked.length) throw new Abort(`${when}: guard blocked ${blocked.length} request(s): ${blocked.join(", ")}`);
@@ -318,6 +331,7 @@ async function main() {
     if (live) {
       // Preconditions: nothing blocked so far, no other page, no pending Details edits.
       stopIfUnsafe("before Set test");
+      if (creations() !== 0) throw new Abort(`before Set test: ${creations()} creation request(s) already sent`);
       if (!(await pageSave.count())) throw new Abort("before Set test: Details Save button not found");
       if (!(await isOn(pageSave, "aria-disabled"))) throw new Abort("before Set test: the Details page has pending edits (Save enabled)");
       await need(page, setTest, "Set test button");
@@ -329,22 +343,22 @@ async function main() {
       // the Details Save becomes enabled. Give it time to show which.
       const saveEnabled = async () => (await pageSave.isVisible().catch(() => false)) && !(await isOn(pageSave, "aria-disabled"));
       let staged = false;
-      for (let t = 0; t < 15000 && creationsStarted === 0; t += 500) {
+      for (let t = 0; t < 15000 && creations() === 0; t += 500) {
         stopIfUnsafe("after Set test");
         if (t >= 3000 && (staged = await saveEnabled())) break;
         await page.waitForTimeout(500);
       }
-      if (creationsStarted === 0) {
+      if (creations() === 0) {
         if (!staged) throw new Abort("after Set test: no creation request started and the Details Save did not become enabled");
         console.log("Set test staged the experiment; pressing the Details Save (once)");
         await pageSave.click();
-        if (!(await waitFor(() => creationsStarted > 0, 15000))) throw new Abort("Details Save pressed but no creation request started");
+        if (!(await waitFor(() => creations() > 0, 15000))) throw new Abort("Details Save pressed but no creation request started");
       }
       // Exactly one submission from here on: wait for it to settle, never resend.
       if (!(await waitFor(() => Boolean(creation) || Boolean(creationFailed), 120000))) {
         throw new Abort("creation request still in flight after 120 s; not resending — check Studio");
       }
-      if (creationsStarted > 1) console.error(`warning: ${creationsStarted} creation requests started`);
+      if (creations() > 1) console.error(`warning: ${creations()} creation requests started`);
       if (creationFailed) throw new Abort(`creation request failed: ${creationFailed} — check Studio before retrying`);
       const res = creation as { status: number; body: string } | null;
       if (!res || res.status !== 200 || /"error"/.test(res.body)) throw new Error(`experiment creation returned ${res?.status}: ${res?.body.slice(0, 300)}`);

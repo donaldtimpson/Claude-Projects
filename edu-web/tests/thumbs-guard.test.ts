@@ -132,6 +132,12 @@ describe("create-ab pinned requests", () => {
     expect(live(create({}, { enableThumbnailP13n: undefined }))).toBe(true);
   });
 
+  it("allows exactly one experiment creation per run", () => {
+    expect(isAllowedRequest(MDU, "POST", "create-ab", create(), { videoId: VIDEO, creationsStarted: 0 })).toBe(true);
+    expect(isAllowedRequest(MDU, "POST", "create-ab", create(), { videoId: VIDEO, creationsStarted: 1 })).toBe(false);
+    expect(isAllowedRequest(MDU, "POST", "create-ab", create(), { videoId: VIDEO, creationsStarted: 2 })).toBe(false);
+  });
+
   it("binds the creation to the run's video", () => {
     expect(isAllowedRequest(MDU, "POST", "create-ab", create({ encryptedVideoId: "XQolZDm7tTQ" }), { videoId: VIDEO })).toBe(false);
     expect(isAllowedRequest(MDU, "POST", "create-ab", create(), {})).toBe(false);

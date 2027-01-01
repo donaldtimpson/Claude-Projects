@@ -25,6 +25,8 @@ export type GuardContext = {
   issuedUploadIds?: ReadonlySet<string>;
   /** readonly only: let the pinned thumbnail upload through (dry runs). */
   allowThumbnailUpload?: boolean;
+  /** Experiment creations already let through this run; only the first is ever allowed. */
+  creationsStarted?: number;
 };
 
 /**
@@ -193,6 +195,8 @@ export function isAllowedRequest(url: string, method: string, mode: GuardMode, b
   if (m === "POST" && isReadPost(url)) return true;
   if (mode === "readonly") return Boolean(g.allowThumbnailUpload) && isPinnedThumbnailUpload(url, m, g);
   if (isPinnedThumbnailUpload(url, m, g)) return true;
-  if (m === "POST" && isExperimentCreate(url)) return Boolean(g.videoId) && experimentBodyProblems(body, g.videoId).length === 0;
+  if (m === "POST" && isExperimentCreate(url)) {
+    return Boolean(g.videoId) && (g.creationsStarted ?? 0) === 0 && experimentBodyProblems(body, g.videoId).length === 0;
+  }
   return false;
 }
