@@ -22,6 +22,18 @@ export function planUploads<T extends Rendered>(rendered: T[], approved: Set<str
   return rendered.filter((r) => approved.has(r.videoId) && latest.get(r.videoId)?.sha256 !== r.sha256).slice(0, Math.max(0, cap));
 }
 
+/** Ledger entries uploaded on `now`'s local calendar date, across all batches. */
+export function uploadsToday(ledger: LedgerEntry[], now: Date): number {
+  const day = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  const today = day(now);
+  return ledger.filter((e) => day(new Date(e.uploadedAt)) === today).length;
+}
+
+/** The daily cap minus what has already gone up today; never negative. */
+export function remainingToday(cap: number, ledger: LedgerEntry[], now: Date): number {
+  return Math.max(0, cap - uploadsToday(ledger, now));
+}
+
 export function isQuotaError(status: number, body: string): boolean {
   return status === 403 && (body.includes("quotaExceeded") || body.includes("dailyLimitExceeded"));
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isQuotaError, planUploads, runUploads, type LedgerEntry, type UploadItem } from "@/lib/thumbs/ledger";
+import { isQuotaError, planUploads, remainingToday, runUploads, uploadsToday, type LedgerEntry, type UploadItem } from "@/lib/thumbs/ledger";
 
 const r = (videoId: string, sha256: string) => ({ videoId, file: `/out/${videoId}.jpg`, sha256 });
 const entry = (videoId: string, sha256: string, uploadedAt = "2027-01-02T00:00:00Z"): LedgerEntry => ({
@@ -87,5 +87,26 @@ describe("runUploads", () => {
     const res = await runUploads(items, { ...deps, fetch });
     expect(res.failed).toEqual(["a"]);
     expect(ledger.map((e) => e.videoId)).toEqual(["b", "c"]);
+  });
+});
+
+describe("daily cap", () => {
+  const now = new Date(2027, 0, 5, 12, 0, 0);
+  const at = (h: number, dayOffset = 0) => new Date(2027, 0, 5 + dayOffset, h).toISOString();
+  it("does not count yesterday's entries", () => {
+    const ledger = [entry("a", "s", at(23, -1)), entry("b", "s", at(1, -1))];
+    expect(uploadsToday(ledger, now)).toBe(0);
+    expect(remainingToday(80, ledger, now)).toBe(80);
+  });
+  it("reduces the cap by today's entries across batches", () => {
+    const ledger = [entry("a", "s", at(1)), { ...entry("b", "s", at(9)), batch: "new" }, entry("c", "s", at(9, -1))];
+    expect(remainingToday(80, ledger, now)).toBe(78);
+  });
+  it("plans nothing once the cap is used", () => {
+    const ledger = Array.from({ length: 80 }, (_, i) => entry("v" + i, "s", at(8)));
+    const left = remainingToday(80, ledger, now);
+    expect(left).toBe(0);
+    expect(planUploads([r("z", "s1")], new Set(["z"]), ledger, left)).toEqual([]);
+    expect(remainingToday(80, [...ledger, entry("x", "s", at(9))], now)).toBe(0);
   });
 });

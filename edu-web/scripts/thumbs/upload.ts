@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { getAccessToken } from "../../lib/youtube-oauth";
-import { planUploads, runUploads, UNITS_PER_UPLOAD, type LedgerEntry, type UploadItem } from "../../lib/thumbs/ledger";
+import { planUploads, remainingToday, uploadsToday, runUploads, UNITS_PER_UPLOAD, type LedgerEntry, type UploadItem } from "../../lib/thumbs/ledger";
 import type { ThumbSpec } from "../../lib/thumbs/spec";
 
 // Uploads rendered thumbnails with thumbnails.set (50 quota units each).
@@ -66,8 +66,12 @@ async function main(): Promise<void> {
     items.push({ videoId: spec.videoId, file, sha256, layout: spec.layout, batch });
   }
 
-  const plan = planUploads(items, approved, readLedger(), cap);
-  console.log(`${plan.length} thumbnails to upload, ${plan.length * UNITS_PER_UPLOAD} quota units (cap ${cap}/day)`);
+  const ledger = readLedger();
+  const now = new Date();
+  const remaining = remainingToday(cap, ledger, now);
+  const plan = planUploads(items, approved, ledger, remaining);
+  console.log(`${uploadsToday(ledger, now)} uploaded today; ${remaining} of ${cap} remain today`);
+  console.log(`${plan.length} thumbnails to upload, ${plan.length * UNITS_PER_UPLOAD} quota units`);
   if (dryRun) {
     for (const p of plan) console.log(`  ${p.videoId}  ${p.layout}  ${p.sha256.slice(0, 10)}`);
     console.log("dry run: nothing uploaded");
