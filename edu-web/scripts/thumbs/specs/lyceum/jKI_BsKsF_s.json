@@ -1,0 +1,13 @@
+{
+  "videoId": "jKI_BsKsF_s",
+  "course": "phys2",
+  "lecture": 10,
+  "layout": "concept",
+  "hook": "Parallel currents attract",
+  "hookChapter": "1:06:46",
+  "late": true,
+  "diagram": {
+    "type": "parallel-wires"
+  },
+  "batch": "lyceum"
+}

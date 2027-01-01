@@ -1,0 +1,14 @@
+{
+  "videoId": "JVJZGEKYoX4",
+  "course": "phys1",
+  "lecture": 3,
+  "layout": "concept",
+  "hook": "Why 45° goes farthest",
+  "hookChapter": "26:30",
+  "late": true,
+  "diagram": {
+    "type": "projectile"
+  },
+  "batch": "ab",
+  "arm": "C"
+}

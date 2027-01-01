@@ -1,0 +1,23 @@
+{
+  "videoId": "vMukwdkWCXo",
+  "course": "linalg",
+  "lecture": 2,
+  "layout": "concept",
+  "hook": "Two arrows reach everywhere",
+  "hookChapter": "36:46",
+  "late": true,
+  "diagram": {
+    "type": "vectors-sum",
+    "params": {
+      "u": [
+        3,
+        1
+      ],
+      "v": [
+        1,
+        2
+      ]
+    }
+  },
+  "batch": "lyceum"
+}

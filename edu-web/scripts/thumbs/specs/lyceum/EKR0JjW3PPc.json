@@ -1,0 +1,30 @@
+{
+  "videoId": "EKR0JjW3PPc",
+  "course": "grammar",
+  "lecture": 6,
+  "layout": "concept",
+  "hook": "Who or whom?",
+  "hookChapter": "40:31",
+  "late": true,
+  "diagram": {
+    "type": "word-forms",
+    "params": {
+      "root": "who",
+      "forms": [
+        [
+          "who",
+          "nominative"
+        ],
+        [
+          "whom",
+          "objective"
+        ],
+        [
+          "whose",
+          "possessive"
+        ]
+      ]
+    }
+  },
+  "batch": "lyceum"
+}

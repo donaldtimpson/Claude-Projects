@@ -1,0 +1,17 @@
+{
+  "videoId": "_zTWml5poRg",
+  "course": "rome",
+  "lecture": 1,
+  "layout": "art",
+  "hook": "From Troy to Rome",
+  "hookChapter": "1:01:07",
+  "late": true,
+  "art": "scripts/thumbs/assets/art/vanloo_aeneas_anchises.jpg",
+  "artFocus": [
+    0.4,
+    0.3
+  ],
+  "caption": "Aeneas",
+  "batch": "ab",
+  "arm": "C"
+}

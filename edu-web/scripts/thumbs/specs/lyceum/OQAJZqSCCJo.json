@@ -1,0 +1,16 @@
+{
+  "videoId": "OQAJZqSCCJo",
+  "course": "linalg",
+  "lecture": 4,
+  "layout": "concept",
+  "hook": "Matrices that rotate space",
+  "hookChapter": "1:16:14",
+  "late": true,
+  "diagram": {
+    "type": "rotate-square",
+    "params": {
+      "deg": 30
+    }
+  },
+  "batch": "lyceum"
+}

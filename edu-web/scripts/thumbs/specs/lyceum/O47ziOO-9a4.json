@@ -1,0 +1,13 @@
+{
+  "videoId": "O47ziOO-9a4",
+  "course": "linalg",
+  "lecture": 8,
+  "layout": "concept",
+  "hook": "Dimensions always add up",
+  "hookChapter": "1:19:39",
+  "late": true,
+  "tex": [
+    "\\operatorname{rank}A + \\dim \\operatorname{Nul}A = n"
+  ],
+  "batch": "lyceum"
+}

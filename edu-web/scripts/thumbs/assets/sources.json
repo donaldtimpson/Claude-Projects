@@ -1,7 +1,162 @@
 {
+  "art/capitoline_wolf.jpg": {
+    "source": "https://commons.wikimedia.org/wiki/File:Lupa_Capitolina,_Rome.jpg",
+    "licence": "CC0",
+    "credit": "Capitoline Wolf (bronze), Musei Capitolini, Rome; photo Wilfredo Rodríguez (Wilfredor), CC0. Cropped to the head and shoulders (twins excluded)."
+  },
   "art/godel_1925.jpg": {
     "source": "https://commons.wikimedia.org/wiki/File:Young_Kurt_G%C3%B6del_as_a_student_in_1925.jpg",
     "licence": "PD",
     "credit": "Kurt Gödel Papers, Shelby White and Leon Levy Archives Center, Institute for Advanced Study (author unknown; Commons: PD-anon-70-EU)"
+  },
+  "art/vanloo_aeneas_anchises.jpg": {
+    "source": "https://commons.wikimedia.org/wiki/File:Eneasanquises.jpg",
+    "licence": "PD",
+    "credit": "Charles-André (Carle) van Loo, Aeneas Carrying Anchises, 1729, Musée du Louvre (painter d. 1765; Commons PD-Art)"
+  },
+  "cutouts/L1Cdz0pCc84.png": {
+    "source": "https://www.youtube.com/watch?v=L1Cdz0pCc84&t=220s",
+    "licence": "own",
+    "credit": "Donald Timpson, cut out of the lecture frame at 0:03:40 (Timpson Lyceum)"
+  },
+  "cutouts/XQolZDm7tTQ.png": {
+    "source": "https://www.youtube.com/watch?v=XQolZDm7tTQ&t=3014s",
+    "licence": "own",
+    "credit": "Donald Timpson, cut out of the lecture frame at 0:50:14 (Timpson Lyceum) (mirrored so he points at the hook)"
+  },
+  "cutouts/kYOTmvuiCmE.png": {
+    "source": "https://www.youtube.com/watch?v=kYOTmvuiCmE&t=157s",
+    "licence": "own",
+    "credit": "Donald Timpson, cut out of the lecture frame at 0:02:37 (Timpson Lyceum)"
+  },
+  "cutouts/vgEHIxdn980.png": {
+    "source": "https://www.youtube.com/watch?v=vgEHIxdn980&t=5595s",
+    "licence": "own",
+    "credit": "Donald Timpson, cut out of the lecture frame at 1:33:15 (Timpson Lyceum)"
+  },
+  "frames/132WBL7_BoE.jpg": {
+    "source": "https://www.youtube.com/watch?v=132WBL7_BoE&t=3126s",
+    "licence": "own",
+    "credit": "Donald Timpson, lecture frame at 0:52:06 (Timpson Lyceum)"
+  },
+  "frames/2NgOtUcMcYc.jpg": {
+    "source": "https://www.youtube.com/watch?v=2NgOtUcMcYc&t=6231s",
+    "licence": "own",
+    "credit": "Donald Timpson, lecture frame at 1:43:51 (Timpson Lyceum)"
+  },
+  "frames/3DeiRzCSscc.jpg": {
+    "source": "https://www.youtube.com/watch?v=3DeiRzCSscc&t=4522s",
+    "licence": "own",
+    "credit": "Donald Timpson, lecture frame at 1:15:22 (Timpson Lyceum)"
+  },
+  "frames/3blKeQvpYrQ.jpg": {
+    "source": "https://www.youtube.com/watch?v=3blKeQvpYrQ&t=3480s",
+    "licence": "own",
+    "credit": "Donald Timpson, lecture frame at 0:58:00 (Timpson Lyceum)"
+  },
+  "frames/5NW1g7aSaJI.jpg": {
+    "source": "https://www.youtube.com/watch?v=5NW1g7aSaJI&t=1560s",
+    "licence": "own",
+    "credit": "Donald Timpson, lecture frame at 0:26:00 (Timpson Lyceum)"
+  },
+  "frames/7Wy3DhLaLCw.jpg": {
+    "source": "https://www.youtube.com/watch?v=7Wy3DhLaLCw&t=4166s",
+    "licence": "own",
+    "credit": "Donald Timpson, lecture frame at 1:09:26 (Timpson Lyceum)"
+  },
+  "frames/B9OCbhNXWZ0.jpg": {
+    "source": "https://www.youtube.com/watch?v=B9OCbhNXWZ0&t=4101s",
+    "licence": "own",
+    "credit": "Donald Timpson, lecture frame at 1:08:21 (Timpson Lyceum)"
+  },
+  "frames/FVitQA5PzIk.jpg": {
+    "source": "https://www.youtube.com/watch?v=FVitQA5PzIk&t=1918s",
+    "licence": "own",
+    "credit": "Donald Timpson, lecture frame at 0:31:58 (Timpson Lyceum)"
+  },
+  "frames/JVJZGEKYoX4.jpg": {
+    "source": "https://www.youtube.com/watch?v=JVJZGEKYoX4&t=2184s",
+    "licence": "own",
+    "credit": "Donald Timpson, lecture frame at 0:36:24 (Timpson Lyceum)"
+  },
+  "frames/L1Cdz0pCc84.jpg": {
+    "source": "https://www.youtube.com/watch?v=L1Cdz0pCc84&t=881s",
+    "licence": "own",
+    "credit": "Donald Timpson, lecture frame at 0:14:41 (Timpson Lyceum)"
+  },
+  "frames/MZFPEGPk7FQ.jpg": {
+    "source": "https://www.youtube.com/watch?v=MZFPEGPk7FQ&t=1554s",
+    "licence": "own",
+    "credit": "Donald Timpson, lecture frame at 0:25:54 (Timpson Lyceum)"
+  },
+  "frames/RB_4gROa5Qg.jpg": {
+    "source": "https://www.youtube.com/watch?v=RB_4gROa5Qg&t=1294s",
+    "licence": "own",
+    "credit": "Donald Timpson, lecture frame at 0:21:34 (Timpson Lyceum)"
+  },
+  "frames/Uv6-wUZ81t4.jpg": {
+    "source": "https://www.youtube.com/watch?v=Uv6-wUZ81t4&t=3058s",
+    "licence": "own",
+    "credit": "Donald Timpson, lecture frame at 0:50:58 (Timpson Lyceum)"
+  },
+  "frames/VTFM7jEc4Aw.jpg": {
+    "source": "https://www.youtube.com/watch?v=VTFM7jEc4Aw&t=3798s",
+    "licence": "own",
+    "credit": "Donald Timpson, lecture frame at 1:03:18 (Timpson Lyceum)"
+  },
+  "frames/VdlIXBJPtyw.jpg": {
+    "source": "https://www.youtube.com/watch?v=VdlIXBJPtyw&t=770s",
+    "licence": "own",
+    "credit": "Donald Timpson, lecture frame at 0:12:50 (Timpson Lyceum)"
+  },
+  "frames/XQolZDm7tTQ.jpg": {
+    "source": "https://www.youtube.com/watch?v=XQolZDm7tTQ&t=1304s",
+    "licence": "own",
+    "credit": "Donald Timpson, lecture frame at 0:21:44 (Timpson Lyceum)"
+  },
+  "frames/XZ60cNoJorw.jpg": {
+    "source": "https://www.youtube.com/watch?v=XZ60cNoJorw&t=5550s",
+    "licence": "own",
+    "credit": "Donald Timpson, lecture frame at 1:32:30 (Timpson Lyceum)"
+  },
+  "frames/cX_2b4jd8Xo.jpg": {
+    "source": "https://www.youtube.com/watch?v=cX_2b4jd8Xo&t=2494s",
+    "licence": "own",
+    "credit": "Donald Timpson, lecture frame at 0:41:34 (Timpson Lyceum)"
+  },
+  "frames/ebhnSNdZL9g.jpg": {
+    "source": "https://www.youtube.com/watch?v=ebhnSNdZL9g&t=1000s",
+    "licence": "own",
+    "credit": "Donald Timpson, lecture frame at 0:16:40 (Timpson Lyceum)"
+  },
+  "frames/mpJ2uSuqpPA.jpg": {
+    "source": "https://www.youtube.com/watch?v=mpJ2uSuqpPA&t=1758s",
+    "licence": "own",
+    "credit": "Donald Timpson, lecture frame at 0:29:18 (Timpson Lyceum)"
+  },
+  "frames/mzRxnvwoi6g.jpg": {
+    "source": "https://www.youtube.com/watch?v=mzRxnvwoi6g&t=890s",
+    "licence": "own",
+    "credit": "Donald Timpson, lecture frame at 0:14:50 (Timpson Lyceum)"
+  },
+  "frames/n03SHW-GCdw.jpg": {
+    "source": "https://www.youtube.com/watch?v=n03SHW-GCdw&t=2364s",
+    "licence": "own",
+    "credit": "Donald Timpson, lecture frame at 0:39:24 (Timpson Lyceum)"
+  },
+  "frames/qTK8w69rNiU.jpg": {
+    "source": "https://www.youtube.com/watch?v=qTK8w69rNiU&t=1809s",
+    "licence": "own",
+    "credit": "Donald Timpson, lecture frame at 0:30:09 (Timpson Lyceum)"
+  },
+  "frames/vgEHIxdn980.jpg": {
+    "source": "https://www.youtube.com/watch?v=vgEHIxdn980&t=909s",
+    "licence": "own",
+    "credit": "Donald Timpson, lecture frame at 0:15:09 (Timpson Lyceum)"
+  },
+  "frames/w2Z2QnRQSiA.jpg": {
+    "source": "https://www.youtube.com/watch?v=w2Z2QnRQSiA&t=1266s",
+    "licence": "own",
+    "credit": "Donald Timpson, lecture frame at 0:21:06 (Timpson Lyceum)"
   }
 }

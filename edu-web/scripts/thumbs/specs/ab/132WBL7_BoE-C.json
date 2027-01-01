@@ -1,0 +1,15 @@
+{
+  "videoId": "132WBL7_BoE",
+  "course": "phys1",
+  "lecture": 4,
+  "layout": "concept",
+  "hook": "Forces come in pairs",
+  "hookChapter": "26:36",
+  "late": true,
+  "tex": [
+    "\\textstyle\\sum \\vec F = m\\,\\vec a",
+    "\\vec F_{A\\,\\text{on}\\,B} = -\\vec F_{B\\,\\text{on}\\,A}"
+  ],
+  "batch": "ab",
+  "arm": "C"
+}

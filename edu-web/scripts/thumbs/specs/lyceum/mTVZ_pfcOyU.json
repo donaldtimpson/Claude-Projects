@@ -1,0 +1,33 @@
+{
+  "videoId": "mTVZ_pfcOyU",
+  "course": "grammar",
+  "lecture": 4,
+  "layout": "concept",
+  "hook": "The secret adjective order",
+  "hookChapter": "26:44",
+  "late": true,
+  "diagram": {
+    "type": "tagged-phrase",
+    "params": {
+      "rows": [
+        {
+          "words": [
+            "lovely",
+            "little",
+            "old",
+            "red",
+            "desk"
+          ],
+          "tags": [
+            "opinion",
+            "size",
+            "age",
+            "colour",
+            "noun"
+          ]
+        }
+      ]
+    }
+  },
+  "batch": "lyceum"
+}

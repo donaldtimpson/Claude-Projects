@@ -1,0 +1,12 @@
+{
+  "videoId": "JVJZGEKYoX4",
+  "course": "phys1",
+  "lecture": 3,
+  "layout": "classroom",
+  "hook": "Shoot the monkey",
+  "hookChapter": "34:30",
+  "late": true,
+  "frame": "scripts/thumbs/assets/frames/JVJZGEKYoX4.jpg",
+  "batch": "ab",
+  "arm": "B"
+}

@@ -1,0 +1,13 @@
+{
+  "videoId": "lNKBOQ4PUog",
+  "course": "linalg",
+  "lecture": 6,
+  "layout": "concept",
+  "hook": "Matrices made of matrices",
+  "hookChapter": "1:06:12",
+  "late": true,
+  "tex": [
+    "\\begin{bmatrix}A&B\\\\C&D\\end{bmatrix}\\begin{bmatrix}E\\\\F\\end{bmatrix}=\\begin{bmatrix}AE+BF\\\\CE+DF\\end{bmatrix}"
+  ],
+  "batch": "lyceum"
+}

@@ -1,0 +1,13 @@
+{
+  "videoId": "tUEs9byN-VA",
+  "course": "phys2",
+  "lecture": 8,
+  "layout": "concept",
+  "hook": "How pacemakers tick",
+  "hookChapter": "1:21:10",
+  "late": true,
+  "diagram": {
+    "type": "rc-charge"
+  },
+  "batch": "lyceum"
+}

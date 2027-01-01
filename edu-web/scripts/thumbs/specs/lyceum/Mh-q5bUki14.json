@@ -1,0 +1,19 @@
+{
+  "videoId": "Mh-q5bUki14",
+  "course": "linalg",
+  "lecture": 10,
+  "layout": "concept",
+  "hook": "Determinants are areas",
+  "hookChapter": "41:15",
+  "late": true,
+  "diagram": {
+    "type": "determinant-area",
+    "params": {
+      "a": 3,
+      "b": 1,
+      "c": 1,
+      "d": 2
+    }
+  },
+  "batch": "lyceum"
+}

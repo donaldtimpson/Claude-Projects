@@ -1,0 +1,24 @@
+{
+  "videoId": "eZvhiTHluzY",
+  "course": "linalg",
+  "lecture": 0,
+  "layout": "concept",
+  "hook": "Where lines cross",
+  "hookChapter": "9:22",
+  "diagram": {
+    "type": "two-lines",
+    "params": {
+      "l1": [
+        1,
+        1,
+        3
+      ],
+      "l2": [
+        1,
+        -1,
+        1
+      ]
+    }
+  },
+  "batch": "lyceum"
+}

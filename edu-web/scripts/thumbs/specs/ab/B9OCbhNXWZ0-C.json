@@ -1,0 +1,14 @@
+{
+  "videoId": "B9OCbhNXWZ0",
+  "course": "phys1",
+  "lecture": 5,
+  "layout": "concept",
+  "hook": "Falling hits a limit",
+  "hookChapter": "1:13:30",
+  "late": true,
+  "diagram": {
+    "type": "terminal-velocity"
+  },
+  "batch": "ab",
+  "arm": "C"
+}
