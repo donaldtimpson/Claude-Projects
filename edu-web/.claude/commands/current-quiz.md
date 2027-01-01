@@ -34,9 +34,11 @@ Run every `npx tsx` command from the **edu-web repo root**. The scripts use `pro
    channel's recent uploads whatever course `$ARGUMENTS` names. Tools live in `scripts/thumbs/`; see
    CLAUDE.md, "Thumbnails".
    - `npx tsx scripts/thumbs/new-upload.ts --latest` checks the 10 newest uploads, private and scheduled
-     ones included, and prints `{ newest, needsThumbnail: [...] }`. Each video is
+     ones included, and prints `{ newest, needsThumbnail: [...], skipped: [...] }`. Each video is
      `{ videoId, title, course, lecture, layout, status, privacy, publishAt }`. `needsThumbnail` lists
-     every `pending` or `overdue` one (already-uploaded ones, e.g. on a re-run, are `done` and left out).
+     every `pending` (scheduled) or `overdue` one (already-uploaded ones, e.g. on a re-run, are `done` and
+     left out). `skipped` lists private or unlisted uploads with no `publishAt`: not scheduled, so no
+     thumbnail is made; name them in the report as "not scheduled, skipped".
      Empty → go to step 1. Otherwise do the rest of this step **for each video in it** (`{id}` below).
      For an `overdue` video, put **"⚠ {title}: published with no custom thumbnail"** at the top of the
      report.
@@ -75,6 +77,9 @@ Run every `npx tsx` command from the **edu-web repo root**. The scripts use `pro
      `npx tsx --env-file=.env scripts/thumbs/upload.ts --batch new --approved scripts/thumbs/.cache/approved-new.json --dry-run`
      (expect one thumbnail per id, 50 units each), then the same without `--dry-run`. It refuses before 2027-01-02
      and honours the 80/day cap. The ledger entry it writes makes the next run's `--latest` say `done`.
+     If the real run refuses for the date (before 2027-01-02), say so in the thumbnail lines ("rendered,
+     not uploaded: uploads start 2027-01-02") and carry on; the publishAt check-in (step 1) re-runs
+     this step and retries the upload.
    - Commit the spec, the frame or art, `scripts/thumbs/assets/sources.json` and
      `scripts/thumbs/ledger.json`, and push.
    - **Thumbnail lines.** Every report this run gives — the final one in step 12 *and* any early stop
@@ -93,7 +98,9 @@ Run every `npx tsx` command from the **edu-web repo root**. The scripts use `pro
        `scripts/thumbs/.cache/out/{id}.jpg` if it is there);
      - carry on with steps 2–12 for this DB video only if step 2 finds something missing;
      - set a one-shot `CronCreate` check-in (`recurring: false`) for about **30 minutes after its
-       `publishAt`**, on an off-minute, with the prompt `/current-quiz <the same course argument>`.
+       `publishAt`**, on an off-minute, with the prompt `/current-quiz <that video's course>`: the
+       course of the scheduled upload (its title's course, e.g. "Linear Algebra"), not `$ARGUMENTS`, so
+       the check-in makes the quiz and notes for the video that is about to go public.
        Say when it is set, and that `CronCreate` jobs live only while this session stays open
        (`/schedule` runs a cloud routine if he's closing it).
    - **Newest upload public but not in the DB yet** (e.g. on that check-in: `--latest`'s `newest` is

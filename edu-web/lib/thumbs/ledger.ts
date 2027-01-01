@@ -22,7 +22,12 @@ export function planUploads<T extends Rendered>(rendered: T[], approved: Set<str
   return rendered.filter((r) => approved.has(r.videoId) && latest.get(r.videoId)?.sha256 !== r.sha256).slice(0, Math.max(0, cap));
 }
 
-/** Ledger entries uploaded on `now`'s local calendar date, across all batches. */
+/**
+ * Ledger entries uploaded on `now`'s local calendar date, across all batches.
+ * The cap's "day" is the machine's local day; the Data API quota resets at midnight
+ * Pacific time. Same thing on a Pacific-time Mac; elsewhere the two days are offset,
+ * and the 80/day cap (4,000 of 10,000 units) leaves room for that.
+ */
 export function uploadsToday(ledger: LedgerEntry[], now: Date): number {
   const day = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
   const today = day(now);

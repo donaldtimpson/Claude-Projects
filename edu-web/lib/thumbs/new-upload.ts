@@ -22,22 +22,28 @@ function localMidnight(ymd: string): Date {
   return new Date(y, m - 1, d);
 }
 
+export type ThumbnailStatus = "done" | "pending" | "overdue" | "skipped";
+
 /**
  * done: the ledger has an upload for the id, or it went public before
  * HAND_MADE_BEFORE. overdue: no upload and it is public or its publish time has
- * passed. pending: otherwise (still private, publish time ahead or unset).
+ * passed. pending: scheduled (publishAt set), publish time still ahead.
+ * skipped: private or unlisted with no publishAt (a draft, or kept off the public
+ * channel on purpose): not scheduled, so no thumbnail is made.
  */
-export function thumbnailStatus(v: UploadState, ledger: LedgerEntry[], now: Date): "done" | "pending" | "overdue" {
+export function thumbnailStatus(v: UploadState, ledger: LedgerEntry[], now: Date): ThumbnailStatus {
   if (ledger.some((e) => e.videoId === v.videoId)) return "done";
   if (v.privacy === "public" && v.publishedAt && new Date(v.publishedAt) < localMidnight(HAND_MADE_BEFORE)) return "done";
   if (v.privacy === "public") return "overdue";
-  if (v.publishAt && new Date(v.publishAt) <= now) return "overdue";
+  if (!v.publishAt) return "skipped";
+  if (new Date(v.publishAt) <= now) return "overdue";
   return "pending";
 }
 
 /**
  * The uploads (given newest first) that still need a thumbnail, with their status.
  * Covers every recent upload so a second upload scheduled close to the newest is not missed.
+ * Done and skipped (not scheduled) uploads are left out.
  */
 export function needingThumbnails(
   uploads: UploadState[],
@@ -47,7 +53,7 @@ export function needingThumbnails(
   const out: { videoId: string; status: "pending" | "overdue" }[] = [];
   for (const v of uploads) {
     const status = thumbnailStatus(v, ledger, now);
-    if (status !== "done") out.push({ videoId: v.videoId, status });
+    if (status === "pending" || status === "overdue") out.push({ videoId: v.videoId, status });
   }
   return out;
 }

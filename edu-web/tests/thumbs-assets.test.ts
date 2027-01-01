@@ -13,7 +13,8 @@ function walk(dir: string): string[] {
 }
 
 describe("thumbs assets", () => {
-  const sources = JSON.parse(fs.readFileSync(path.join(ROOT, "sources.json"), "utf8"));
+  type Source = { licence: string; source: string; credit?: string };
+  const sources = JSON.parse(fs.readFileSync(path.join(ROOT, "sources.json"), "utf8")) as Record<string, Source>;
   const files = walk(ROOT)
     .map((p) => path.relative(ROOT, p).split(path.sep).join("/"))
     .filter((p) => p !== "sources.json" && p !== "README.md" && !p.endsWith(".DS_Store"));
@@ -27,7 +28,7 @@ describe("thumbs assets", () => {
   });
 
   it("CC-BY entries carry a credit", () => {
-    for (const [k, v] of Object.entries<any>(sources)) {
+    for (const [k, v] of Object.entries(sources)) {
       if (String(v.licence).startsWith("CC-BY")) expect(v.credit, k).toBeTruthy();
     }
   });

@@ -128,7 +128,7 @@ function svgBox(w: number, h: number, p: DiagramParams, body: string): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="${vars};display:block;width:100%;height:100%;overflow:visible">${body}</svg>`;
 }
 
-const AC = "var(--dg-accent)", AC2 = "var(--dg-accent2)", MUTED = "var(--dg-muted)", MUTED2 = "var(--dg-muted2)", FILL = "var(--dg-fill)", FILL2 = "var(--dg-fill2)", BG = "var(--dg-bg)";
+const AC = "var(--dg-accent)", AC2 = "var(--dg-accent2)", MUTED = "var(--dg-muted)", MUTED2 = "var(--dg-muted2)", FILL = "var(--dg-fill)", BG = "var(--dg-bg)";
 const SERIF = (t: string) => `<span style="font-family:'Source Serif 4',serif;font-weight:700;font-style:italic">${esc(t)}</span>`;
 
 // ------------------------------------------------------------------ diagrams

@@ -29,8 +29,12 @@ describe("thumbnailStatus", () => {
     expect(thumbnailStatus({ videoId: "v", privacy: "public", publishedAt: "2026-12-10T22:15:47Z" }, [], NOW)).toBe("done");
   });
 
-  it("is pending for a private upload with no schedule (nothing public yet)", () => {
-    expect(thumbnailStatus({ videoId: "v", privacy: "private", publishedAt: "2026-12-31T10:00:00Z" }, [], NOW)).toBe("pending");
+  it("is skipped for a private upload with no schedule (a draft: not scheduled)", () => {
+    expect(thumbnailStatus({ videoId: "v", privacy: "private", publishedAt: "2026-12-31T10:00:00Z" }, [], NOW)).toBe("skipped");
+  });
+
+  it("is skipped for an unlisted upload with no schedule", () => {
+    expect(thumbnailStatus({ videoId: "v", privacy: "unlisted", publishedAt: "2026-12-31T10:00:00Z" }, [], NOW)).toBe("skipped");
   });
 });
 
@@ -128,12 +132,13 @@ describe("freeAssetName (--frame never overwrites a frame asset)", () => {
 });
 
 describe("needingThumbnails (every recent upload, not just the newest)", () => {
-  it("returns each pending or overdue upload, newest first, skipping done ones", () => {
+  it("returns each pending or overdue upload, newest first, skipping done and unscheduled ones", () => {
     const uploads = [
       { videoId: "new", privacy: "private" as const, publishAt: hoursFromNow(20) },
       { videoId: "second", privacy: "private" as const, publishAt: hoursFromNow(-1) },
       { videoId: "ledgered", privacy: "public" as const, publishedAt: hoursFromNow(-30) },
       { videoId: "old", privacy: "public" as const, publishedAt: "2026-12-10T22:15:47Z" },
+      { videoId: "draft", privacy: "private" as const, publishedAt: hoursFromNow(-3) },
     ];
     expect(needingThumbnails(uploads, [entry("ledgered")], NOW)).toEqual([
       { videoId: "new", status: "pending" },

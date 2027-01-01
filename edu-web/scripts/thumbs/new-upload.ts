@@ -6,7 +6,7 @@ import { getAccessToken } from "../../lib/youtube-oauth";
 import { defaultLayout } from "../../lib/thumbs/assign";
 import { clearOfFace, faceToCanvas, HOOK_CANDIDATES } from "../../lib/thumbs/hookbox";
 import type { LedgerEntry } from "../../lib/thumbs/ledger";
-import { freeAssetName, needingThumbnails, parseLectureTitle, thumbnailStatus, vttToText, type UploadState } from "../../lib/thumbs/new-upload";
+import { freeAssetName, needingThumbnails, parseLectureTitle, thumbnailStatus, vttToText, type ThumbnailStatus, type UploadState } from "../../lib/thumbs/new-upload";
 import { exportCookies } from "./cookies";
 
 // The automatic thumbnail step of /current-quiz, for new (scheduled) uploads.
@@ -22,9 +22,9 @@ import { exportCookies } from "./cookies";
 // private / scheduled video is found too (the site sync is public-only). A video is
 // { videoId, title, course, lecture, layout, status, privacy, publishAt }; --video
 // prints one, --latest prints { newest, needsThumbnail: [every pending/overdue one
-// among the 10 newest, newest first] } so two uploads scheduled close together are
-// both caught. Both cache title/description in scripts/thumbs/.cache/videos.json for
-// check-specs.ts and render.ts. status: done | pending | overdue (lib/thumbs/new-upload.ts).
+// among the 10 newest, newest first], skipped: [private/unlisted with no publishAt:
+// "not scheduled, skipped"] } so two uploads scheduled close together are both caught. Both cache title/description in scripts/thumbs/.cache/videos.json for
+// check-specs.ts and render.ts. status: done | pending | overdue | skipped (lib/thumbs/new-upload.ts).
 //
 // --frame downloads the video with pick.py, using cookies exported from the
 // logged-in .yt-profile (refuses while a Studio script has that profile open;
@@ -86,7 +86,7 @@ async function recentVideoIds(): Promise<string[]> {
 
 type Described = {
   videoId: string; title: string; course: string; lecture: number | null; layout: string;
-  status: "done" | "pending" | "overdue"; privacy: string; publishAt: string | null;
+  status: ThumbnailStatus; privacy: string; publishAt: string | null;
 };
 
 /** One videos.list call (1 unit) for up to 50 ids, in the given order; caches title/description. */
@@ -130,7 +130,9 @@ async function describeAll(ids: string[]): Promise<{ described: Described[]; sta
 async function latest(): Promise<void> {
   const { described: all, states, ledger } = await describeAll(await recentVideoIds());
   const needs = needingThumbnails(states, ledger, new Date()).map((n) => all.find((d) => d.videoId === n.videoId)!);
-  console.log(JSON.stringify({ newest: all[0], needsThumbnail: needs }, null, 2));
+  // Private/unlisted with no publishAt: not scheduled, so no thumbnail (listed so the report can say so).
+  const skipped = all.filter((d) => d.status === "skipped").map((d) => ({ videoId: d.videoId, title: d.title, reason: "not scheduled, skipped" }));
+  console.log(JSON.stringify({ newest: all[0], needsThumbnail: needs, skipped }, null, 2));
   console.error(`checked ${all.length} recent uploads; API units used: ${units}`);
 }
 
