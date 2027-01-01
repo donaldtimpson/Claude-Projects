@@ -17,18 +17,26 @@
 //     unsaved dialog) but Set test is never pressed; the dialog is closed with
 //     changes discarded, the edit page reloaded, and the script checks that no
 //     experiment exists (the picker still offers "A/B test").
-//   - Every request goes through isAllowedRequest (lib/thumbs/studio-guard.ts):
-//       --readonly  `readonly` only: even the arm image uploads are aborted
+//   - The guard is installed on the whole browser context (ctx.route, service
+//     workers blocked) before any navigation; a new page or popup aborts the run.
+//     Non-GET requests are an allow-list (lib/thumbs/studio-guard.ts):
+//       --readonly  observed read POSTs only; even the arm uploads are aborted
 //                   (used to log what the dialog sends; slots stay "Uploading…").
-//       dry run     `readonly` + the pinned thumbnail upload, so the dialog fills;
-//                   the experiment-creation metadata_update is always aborted.
-//       --live      `create-ab`: the upload, plus a metadata_update whose body is
-//                   only a thumbnail-only initializeExperiment for THIS video.
-//     Titles, descriptions, visibility, edit_video etc. are aborted in every mode.
-//   - Every youtubei / upload request is logged (method, path, status, body
-//     key shape; no values, no headers, no cookies) to
-//     scripts/thumbs/.cache/studio/<id>-<stamp>-requests.jsonl.
-//   - Refuses to start if another Chrome is using .yt-profile.
+//       dry run     + the pinned thumbnail upload, so the dialog fills; the
+//                   experiment-creation metadata_update is always aborted.
+//       --live      `create-ab`: + a metadata_update whose body is only a
+//                   thumbnail-only initializeExperiment for THIS video.
+//     Titles, descriptions, visibility, edit_video and every unlisted write are
+//     aborted in every mode.
+//   - --live presses Set test only if nothing has been blocked and the Details
+//     Save is disabled (no pending edits). It submits at most once: it presses
+//     the Details Save only if Set test started no creation request and Save
+//     became enabled; an in-flight creation is waited for, never re-sent. Any
+//     blocked request during --live aborts the run.
+//   - Every non-GET request (any host) and every youtubei / upload request is
+//     logged (method, path, query parameter names, status, body key shape; no
+//     values, headers or cookies) to scripts/thumbs/.cache/studio/<id>-<stamp>-requests.jsonl.
+//   - Refuses to start (exit 2) if another Chrome is using .yt-profile.
 //   - Stops (exit 3) on a Google login/challenge page — re-auth with
 //     `npx tsx scripts/yt-community-auth.ts`.
 //   - Any missing element → dumpDebug + exit 1.
@@ -38,7 +46,7 @@ import path from "node:path";
 import { execSync } from "node:child_process";
 import type { Locator, Page, Request, Route } from "playwright";
 import { dumpDebug, jitter, launchStudio, need, PROFILE_DIR } from "../../lib/yt-studio";
-import { experimentBodyProblems, isAllowedRequest, isExperimentCreate, isThumbnailUpload, uploadIdOf } from "../../lib/thumbs/studio-guard";
+import { experimentBodyProblems, isAllowedRequest, isExperimentCreate, isQuietBlock, isThumbnailUpload, uploadIdOf, type GuardContext } from "../../lib/thumbs/studio-guard";
 
 const EDU_WEB = path.resolve(__dirname, "../..");
 const CACHE = path.join(EDU_WEB, "scripts", "thumbs", ".cache");
@@ -204,6 +212,8 @@ async function discardAndVerify(page: Page, video: string): Promise<void> {
   console.log("verified: reloaded edit page still offers a new A/B test (no experiment exists)");
 }
 
+class Abort extends Error {}
+
 async function main() {
   const video = arg("--video");
   if (!video || !/^[\w-]{11}$/.test(video)) throw new Error("usage: studio-ab.ts --video <id> [--arms <B.jpg> <C.jpg>] [--live | --readonly]");
@@ -218,55 +228,80 @@ async function main() {
     if (!fs.existsSync(f) || !/\.(jpe?g|png)$/i.test(f)) throw new Error(`arm image missing or not jpg/png: ${f}`);
     if (fs.statSync(f).size >= 2 * 1024 * 1024) throw new Error(`arm image ≥ 2 MB: ${f}`);
   }
-  if (profileInUse()) throw new Error("another Chrome is using .yt-profile; close it first (one Studio process at a time)");
+  if (profileInUse()) {
+    console.error("another Chrome is using .yt-profile; close it first (one Studio process at a time)");
+    process.exit(2);
+  }
 
   const modeName = live ? "create-ab" : readonly ? "readonly" : "readonly+thumbnail-upload";
   // upload_ids handed out by studiothumbnail init responses; only those data legs may go.
-  const issuedUploads = new Set<string>();
-  const thumbnailUpload = (url: string) => {
-    if (isThumbnailUpload(url)) return true;
-    const id = uploadIdOf(url);
-    return Boolean(id && issuedUploads.has(id));
-  };
-  const allowed = (url: string, method: string, body: string | null): boolean => {
-    if (isAllowedRequest(url, method, "readonly")) return true;
-    if (readonly) return false;
-    if (thumbnailUpload(url)) return true;
-    return live && isExperimentCreate(url) && isAllowedRequest(url, method, "create-ab", body) && experimentBodyProblems(body, video).length === 0;
-  };
+  const issuedUploadIds = new Set<string>();
+  const guardCtx: GuardContext = { videoId: video, issuedUploadIds, allowThumbnailUpload: !live && !readonly };
+  const mode = live ? "create-ab" : "readonly";
+
   fs.mkdirSync(STUDIO_CACHE, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const logFile = path.join(STUDIO_CACHE, `${video}-${stamp}-requests.jsonl`);
   const logReq = (o: object) => fs.appendFileSync(logFile, JSON.stringify({ t: new Date().toISOString(), ...o }) + "\n");
   const blocked: string[] = [];
-  let created: { status: number; body: string } | null = null;
+  let extraPage = "";
+  // Creation requests: started (allowed through the guard) vs settled.
+  let creationsStarted = 0;
+  let creation: { status: number; body: string } | null = null;
+  let creationFailed = "";
 
   console.log(`${live ? "LIVE" : "dry run"} · ${video} · guard=${modeName}`);
-  const ctx = await launchStudio();
-  const page = ctx.pages()[0] ?? (await ctx.newPage());
-  await page.route("**/*", (route: Route) => {
+  const ctx = await launchStudio({ serviceWorkers: "block" });
+  // Guard the whole context, before anything navigates.
+  await ctx.route("**/*", (route: Route) => {
     const r = route.request();
-    if (allowed(r.url(), r.method(), r.postData())) return route.continue();
+    if (isAllowedRequest(r.url(), r.method(), mode, r.postData(), guardCtx)) {
+      if (isExperimentCreate(r.url()) && r.method() === "POST") creationsStarted++;
+      return route.continue();
+    }
     const url = r.url().split("?")[0];
+    if (isQuietBlock(url)) {
+      logReq({ blocked: true, quiet: true, method: r.method(), url, query: queryKeys(r.url()), body: bodyShape(r) });
+      return route.abort();
+    }
     const why = isExperimentCreate(url) ? experimentBodyProblems(r.postData(), video).join("; ") : "";
     blocked.push(`${r.method()} ${url}${why ? ` (${why})` : ""}`);
     console.log(`BLOCKED ${r.method()} ${url}${why ? ` (${why})` : ""}`);
     logReq({ blocked: true, method: r.method(), url, query: queryKeys(r.url()), body: bodyShape(r), why: why || undefined });
     return route.abort();
   });
-  page.on("response", (resp) => {
+  const page = ctx.pages()[0] ?? (await ctx.newPage());
+  ctx.on("page", (p) => {
+    if (p === page) return;
+    extraPage = p.url() || "(blank)";
+    console.error(`a new page/popup opened (${extraPage}); aborting`);
+    p.close().catch(() => {});
+  });
+  ctx.on("response", (resp) => {
     if (!isThumbnailUpload(resp.url())) return;
     const next = resp.headers()["x-goog-upload-url"];
     const id = next ? uploadIdOf(next) : null;
-    if (id) issuedUploads.add(id);
+    if (id) issuedUploadIds.add(id);
   });
-  page.on("requestfinished", async (r: Request) => {
+  ctx.on("requestfinished", async (r: Request) => {
     const u = r.url();
-    if (!/youtubei\/v1\/|upload\.youtube\.com|\/upload\//.test(u)) return;
+    if (r.method() === "GET" && !/youtubei\/v1\/|upload\.youtube\.com/.test(u)) return;
     const resp = await r.response().catch(() => null);
     logReq({ method: r.method(), url: u.split("?")[0], query: queryKeys(u), status: resp?.status(), body: bodyShape(r) });
-    if (live && isExperimentCreate(u) && resp) created = { status: resp.status(), body: await resp.text().catch(() => "") };
+    if (isExperimentCreate(u) && r.method() === "POST" && resp) creation = { status: resp.status(), body: await resp.text().catch(() => "") };
   });
+  ctx.on("requestfailed", (r: Request) => {
+    if (isExperimentCreate(r.url()) && r.method() === "POST") creationFailed = r.failure()?.errorText ?? "failed";
+  });
+
+  const stopIfUnsafe = (when: string) => {
+    if (extraPage) throw new Abort(`${when}: a new page/popup opened (${extraPage})`);
+    if (live && blocked.length) throw new Abort(`${when}: guard blocked ${blocked.length} request(s): ${blocked.join(", ")}`);
+  };
+  const waitFor = async (cond: () => boolean, ms: number) => {
+    for (let t = 0; t < ms && !cond(); t += 500) { stopIfUnsafe("while waiting"); await page.waitForTimeout(500); }
+    return cond();
+  };
 
   let exit = 0;
   try {
@@ -279,29 +314,48 @@ async function main() {
     console.log(`filled dialog: ${shown(shot)}`);
 
     const setTest = dlg.locator("ytcp-button#set-test-button");
+    const pageSave = page.locator("ytcp-button#save").first();
     if (live) {
+      // Preconditions: nothing blocked so far, no other page, no pending Details edits.
+      stopIfUnsafe("before Set test");
+      if (!(await pageSave.count())) throw new Abort("before Set test: Details Save button not found");
+      if (!(await isOn(pageSave, "aria-disabled"))) throw new Abort("before Set test: the Details page has pending edits (Save enabled)");
       await need(page, setTest, "Set test button");
       if (await isOn(setTest, "aria-disabled")) { await dumpDebug(page, "ab-set-test-disabled"); throw new Error("Set test is disabled"); }
       await setTest.click();
-      for (let i = 0; i < 16 && !created && !blocked.length; i++) await page.waitForTimeout(500);
-      // Studio's JS builds the experiment into the Details form's metadata_update;
-      // if Set test only staged it, the page's own Save sends it (guarded).
-      const pageSave = page.locator("ytcp-button#save").first();
-      if (!created && !blocked.length && (await pageSave.isVisible().catch(() => false)) && !(await isOn(pageSave, "aria-disabled"))) {
-        console.log("Set test staged the experiment; pressing the Details Save");
-        await pageSave.click();
+      console.log("pressed Set test");
+
+      // Either Set test sends the creation itself, or it only stages it and
+      // the Details Save becomes enabled. Give it time to show which.
+      const saveEnabled = async () => (await pageSave.isVisible().catch(() => false)) && !(await isOn(pageSave, "aria-disabled"));
+      let staged = false;
+      for (let t = 0; t < 15000 && creationsStarted === 0; t += 500) {
+        stopIfUnsafe("after Set test");
+        if (t >= 3000 && (staged = await saveEnabled())) break;
+        await page.waitForTimeout(500);
       }
-      for (let i = 0; i < 60 && !created && !blocked.length; i++) await page.waitForTimeout(500);
-      if (blocked.length) throw new Error(`guard blocked: ${blocked.join(", ")}`);
-      const res = created as { status: number; body: string } | null;
-      if (!res) throw new Error("no experiment-creation response seen");
-      if (res.status !== 200 || /"error"/.test(res.body)) throw new Error(`experiment creation returned ${res.status}: ${res.body.slice(0, 300)}`);
+      if (creationsStarted === 0) {
+        if (!staged) throw new Abort("after Set test: no creation request started and the Details Save did not become enabled");
+        console.log("Set test staged the experiment; pressing the Details Save (once)");
+        await pageSave.click();
+        if (!(await waitFor(() => creationsStarted > 0, 15000))) throw new Abort("Details Save pressed but no creation request started");
+      }
+      // Exactly one submission from here on: wait for it to settle, never resend.
+      if (!(await waitFor(() => Boolean(creation) || Boolean(creationFailed), 120000))) {
+        throw new Abort("creation request still in flight after 120 s; not resending — check Studio");
+      }
+      if (creationsStarted > 1) console.error(`warning: ${creationsStarted} creation requests started`);
+      if (creationFailed) throw new Abort(`creation request failed: ${creationFailed} — check Studio before retrying`);
+      const res = creation as { status: number; body: string } | null;
+      if (!res || res.status !== 200 || /"error"/.test(res.body)) throw new Error(`experiment creation returned ${res?.status}: ${res?.body.slice(0, 300)}`);
       await jitter(3000, 4000);
+      stopIfUnsafe("after creation");
       await page.screenshot({ path: path.join(STUDIO_CACHE, `${video}-ab-live-after-${stamp}.png`) });
       console.log("A/B test created");
     } else {
       console.log(`Set test ${(await isOn(setTest, "aria-disabled")) ? "disabled" : "enabled"}; not pressed (dry run)`);
       await discardAndVerify(page, video);
+      if (extraPage) { console.error(`a new page/popup opened during the dry run (${extraPage})`); exit = 2; }
       if (blocked.length) {
         console.log(`guard blocked ${blocked.length} request(s) during the dry run (see ${shown(logFile)})`);
         // A blocked metadata_update means the UI tried to commit something: report it loudly.
@@ -309,11 +363,12 @@ async function main() {
       }
     }
   } catch (e) {
-    if (e instanceof LoginRequired) {
-      console.error(`${e.message} — re-auth with: npx tsx scripts/yt-community-auth.ts`);
+    const login = e instanceof LoginRequired ? e : await checkLogin(page).then(() => null, (le) => (le instanceof LoginRequired ? le : null));
+    if (login) {
+      console.error(`${login.message} — re-auth with: npx tsx scripts/yt-community-auth.ts`);
       exit = 3;
     } else {
-      console.error((e as Error).message);
+      console.error(`${e instanceof Abort ? "ABORTED: " : ""}${(e as Error).message}`);
       await dumpDebug(page, "studio-ab-error");
       exit = 1;
       if (!live && (await dialogOf(page).isVisible().catch(() => false))) {

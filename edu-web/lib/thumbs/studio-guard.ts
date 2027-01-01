@@ -1,26 +1,79 @@
 // Request guard for the Studio A/B automation (scripts/thumbs/studio-ab.ts).
-// Every request the Studio page makes goes through isAllowedRequest via
-// page.route("**/*"); a false answer aborts the request before it leaves the
-// browser.
+// Every request the browser context makes (all pages, service workers blocked)
+// goes through isAllowedRequest via ctx.route("**/*"); a false answer aborts
+// the request before it leaves the browser.
 //
-//   readonly  — reads (GET, and the POSTs Studio uses to read) pass; anything
-//               that could change the channel is aborted.
-//   create-ab — readonly, plus ONLY the pinned requests the A/B dialog needs:
-//               the thumbnail image upload (init + resumable data leg), and a
+// GET/HEAD/OPTIONS always pass. Every other method is an ALLOW-LIST:
+//   readonly  — only the read POSTs Studio was observed making (READ_POSTS,
+//               SESSION_POSTS).
+//               With allowThumbnailUpload (dry runs), also the pinned
+//               thumbnail upload, so the A/B dialog can fill.
+//   create-ab — READ_POSTS, the pinned thumbnail upload (init + the data leg of
+//               an upload_id a studiothumbnail init issued), and a
 //               metadata_update whose body is nothing but a thumbnail-only
-//               initializeExperiment.
+//               initializeExperiment for the run's video.
+// Anything else (metadata_update with any other content, edit_video,
+// creator/update*, any unlisted youtubei POST, any non-GET to another host)
+// is blocked.
 
 export type GuardMode = "readonly" | "create-ab";
 
-/** URLs that write. Blocked in both modes unless they are a pinned request. */
-const MUTATING: RegExp[] = [
-  /youtubei\/v1\/video_manager\/metadata_update/,
-  /youtubei\/v1\/video_editor\/edit_video/,
-  /youtubei\/v1\/creator\/update/,
-  /youtubei\/v1\/upload/,
-  /\/\/upload\.youtube\.com\//,
-  /experiment|thumbnail/i,
+export type GuardContext = {
+  /** The run's video. Required for create-ab to allow an experiment creation. */
+  videoId?: string;
+  /** upload_ids returned by studiothumbnail init responses this run. */
+  issuedUploadIds?: ReadonlySet<string>;
+  /** readonly only: let the pinned thumbnail upload through (dry runs). */
+  allowThumbnailUpload?: boolean;
+};
+
+/**
+ * Read-only youtubei POSTs (host + path), pinned as literals from the request
+ * logs of the 2026-12-31 dry runs on L1Cdz0pCc84 and XQolZDm7tTQ
+ * (scripts/thumbs/.cache/studio/*-requests.jsonl). Each is a get/list/check
+ * call, telemetry (log_event), or anti-abuse attestation (att/*, ars/grst).
+ * `feedback` was also seen once per page load but is left out: it records
+ * dismissals, and the page works without it.
+ */
+export const READ_POSTS: readonly string[] = [
+  "studio.youtube.com/youtubei/v1/ars/grst",
+  "studio.youtube.com/youtubei/v1/att/esr",
+  "studio.youtube.com/youtubei/v1/att/get",
+  "studio.youtube.com/youtubei/v1/creator/get_creator_communications",
+  "studio.youtube.com/youtubei/v1/creator/get_creator_videos",
+  "studio.youtube.com/youtubei/v1/creator/list_creator_playlists",
+  "studio.youtube.com/youtubei/v1/crowdsourcing/get_video_translations",
+  "studio.youtube.com/youtubei/v1/feature_eligibility/check_feature_rate_limit",
+  "studio.youtube.com/youtubei/v1/get_creator_social_suggestions",
+  "studio.youtube.com/youtubei/v1/get_survey",
+  "studio.youtube.com/youtubei/v1/log_event",
+  "studio.youtube.com/youtubei/v1/monetization/get_shopping_settings",
+  "studio.youtube.com/youtubei/v1/notification/get_unseen_count",
+  "studio.youtube.com/youtubei/v1/post/list_creator_posts",
+  "studio.youtube.com/youtubei/v1/promotions/get_account",
+  "studio.youtube.com/youtubei/v1/security/get_web_reauth_url",
 ];
+
+/**
+ * Non-youtubei POSTs every Studio page load makes, OBSERVED 2026-12-31 in the
+ * dry run logged to .cache/studio/L1Cdz0pCc84-2027-01-01T01-08-05-509Z-requests.jsonl
+ * (the first run with the allow-list guard, which blocked them). None can
+ * change the channel: Google account session-cookie rotation (blocking it on
+ * every run risks the profile's sign-in), the Web Anti-Abuse integrity token
+ * (Studio may attach it to writes), and client telemetry.
+ */
+export const SESSION_POSTS: readonly string[] = [
+  "accounts.youtube.com/RotateCookies",
+  "jnn-pa.googleapis.com/$rpc/google.internal.waa.v1.Waa/GenerateIT",
+  "play.google.com/log",
+];
+
+/**
+ * Blocked, but not a safety violation: Studio sends these on every page load
+ * (impression/dismissal feedback tokens), so the script logs them without
+ * aborting a --live run. Still never let through.
+ */
+export const QUIET_BLOCKS: readonly string[] = ["studio.youtube.com/youtubei/v1/feedback"];
 
 // Pinned request endpoints (host + path, query ignored, exact match).
 //
@@ -35,10 +88,11 @@ export const THUMBNAIL_UPLOAD_PATH = "upload.youtube.com/upload/studiothumbnail"
 //
 // THUMBNAIL_UPLOAD_DATA_PATH — OBSERVED 2026-12-31 (dry run on L1Cdz0pCc84,
 // .cache/studio/L1Cdz0pCc84-2027-01-01T00-58-10-772Z-requests.jsonl): the
-// init POST above answers with an upload URL and the image bytes then go to
+// init POST above answers with an upload URL (x-goog-upload-url) and the image
+// bytes then go to
 // https://upload.youtube.com/?authuser&upload_id&upload_protocol=resumable&origin.
-// Allowed only with an upload_id and upload_protocol=resumable; the script
-// further requires that upload_id to have been issued by a studiothumbnail init.
+// Allowed only for an upload_id a studiothumbnail init issued this run (so a
+// video upload's data leg, same URL shape, is never let through).
 export const THUMBNAIL_UPLOAD_DATA_PATH = "upload.youtube.com/";
 //
 // EXPERIMENT_CREATE_PATH — NOT observed on the wire (that needs Set test, which a
@@ -53,6 +107,7 @@ export const EXPERIMENT_CREATE_PATH = "studio.youtube.com/youtubei/v1/video_mana
 
 /** Top-level keys a creation body may carry; anything else (title, description, privacy…) blocks it. */
 const CREATE_BODY_KEYS = new Set(["context", "encryptedVideoId", "videoReadMask", "flowType", "videoCreatorExperiment"]);
+/** isFromAskStudioAbTestCard: a boolean Studio's builder adds when the test starts from the Ask Studio card. */
 const INIT_KEYS = new Set(["experimentArms", "enableThumbnailP13n", "isFromAskStudioAbTestCard"]);
 /** A thumbnail arm is the current image (imageName) or an uploaded one (scottyImage). No title. */
 const ARM_KEYS = new Set(["imageName", "scottyImage"]);
@@ -68,8 +123,12 @@ function pathOf(url: string): string {
   }
 }
 
-export function isMutating(url: string): boolean {
-  return MUTATING.some((re) => re.test(url));
+export function isReadPost(url: string): boolean {
+  const p = pathOf(url);
+  return READ_POSTS.includes(p) || SESSION_POSTS.includes(p);
+}
+export function isQuietBlock(url: string): boolean {
+  return QUIET_BLOCKS.includes(pathOf(url));
 }
 export function isThumbnailUpload(url: string): boolean {
   return pathOf(url) === THUMBNAIL_UPLOAD_PATH;
@@ -122,11 +181,18 @@ export function experimentBodyProblems(body: string | null | undefined, videoId?
   return p;
 }
 
-export function isAllowedRequest(url: string, method: string, mode: GuardMode, body?: string | null): boolean {
-  if (SAFE_METHODS.has(method.toUpperCase())) return true;
-  if (!isMutating(url)) return true;
-  if (mode !== "create-ab") return false;
-  if (isThumbnailUpload(url) || uploadIdOf(url)) return true;
-  if (isExperimentCreate(url)) return experimentBodyProblems(body).length === 0;
+function isPinnedThumbnailUpload(url: string, method: string, g: GuardContext): boolean {
+  if (isThumbnailUpload(url)) return method === "POST";
+  const id = uploadIdOf(url);
+  return Boolean(id && g.issuedUploadIds?.has(id)) && (method === "POST" || method === "PUT");
+}
+
+export function isAllowedRequest(url: string, method: string, mode: GuardMode, body?: string | null, g: GuardContext = {}): boolean {
+  const m = method.toUpperCase();
+  if (SAFE_METHODS.has(m)) return true;
+  if (m === "POST" && isReadPost(url)) return true;
+  if (mode === "readonly") return Boolean(g.allowThumbnailUpload) && isPinnedThumbnailUpload(url, m, g);
+  if (isPinnedThumbnailUpload(url, m, g)) return true;
+  if (m === "POST" && isExperimentCreate(url)) return Boolean(g.videoId) && experimentBodyProblems(body, g.videoId).length === 0;
   return false;
 }
