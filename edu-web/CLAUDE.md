@@ -578,3 +578,50 @@ npx tsx --env-file=.env scripts/yt-endscreens.ts --all | --retry-failed [--dry-r
 - Current state is read from Studio's own `creator/get_creator_endscreens` response; already-standard
   videos are skipped. Picker cards are matched by thumbnail URL (`/vi/<id>/` or `/vi_webp/<id>/`).
 - Template element positions: video left 0.0228 / top 0.5245, subscribe left 0.8228 / top 0.549, 20 s.
+
+## Thumbnails (`scripts/thumbs/`, local-only)
+
+Renders the channel's YouTube thumbnails from JSON specs (HTML templates screenshotted by system
+Chrome) and uploads them with `thumbnails.set`. Engine: `lib/thumbs/` (spec types, layouts, hook
+fitting, validation, ledger, hook placement) and `scripts/thumbs/`. Design:
+`docs/superpowers/specs/2026-12-31-thumbnail-system-design.md`. Signature on every layout: crimson
+band down the left edge, Archivo Black hook of ≤4 words, course + lecture chip, nothing in the
+bottom-right 300×120 (duration stamp).
+
+```bash
+npx tsx scripts/thumbs/fetch-videos.ts --videos id,... | --playlists PL...   # titles+descriptions cache (1 unit / 50 ids)
+npx tsx scripts/thumbs/check-specs.ts [--batch lyceum|ab|new]                # validate specs, no rendering
+npx tsx scripts/thumbs/render.ts --spec <file> | --batch <name> | --fixture   # -> scripts/thumbs/.cache/out/
+npx tsx scripts/thumbs/review-page.ts --batch <lyceum|ab>                    # Keep/Swap review page (artifact)
+npx tsx --env-file=.env scripts/thumbs/upload.ts --batch <lyceum|new> --approved ids.json [--dry-run]
+npx tsx scripts/thumbs/new-upload.ts --latest | --video <id> | --frame <id>  # new uploads (below)
+npx tsx scripts/thumbs/studio-ab.ts --video <id> [--live]                    # Studio A/B test
+scripts/thumbs/.venv/bin/python scripts/thumbs/picker/pick.py <id>           # frame picker (venv: picker/requirements.txt)
+```
+
+- **Specs** live in `scripts/thumbs/specs/<batch>/<videoId>[-arm].json` (`lyceum` = the 36-video
+  replacement batch, `ab` = A/B arms, `new` = new uploads). Hooks must not repeat the title and must
+  cite a chapter start (`hookChapter`; after 10:00 needs `late: true`; `0:00` = main topic). Every
+  asset lives under `scripts/thumbs/assets/` with a `sources.json` row (PD/CC0/CC-BY(-SA) with
+  credit, or `own`). **No AI-generated imagery**, and no paths into `downloads/` or `.parity/`.
+- **Ledger:** `scripts/thumbs/ledger.json` (committed) gets one entry per confirmed upload; an
+  unchanged image is never re-sent. `upload.ts` caps at **80 uploads per local day** across batches,
+  stops on a quota error, refuses real runs before 2027-01-02 and never serves the `ab` batch.
+- **Quota** is shared with the rest of the channel tooling (10,000/day): `thumbnails.set` is 50
+  units; `channels`/`playlistItems`/`videos.list` are 1 each. Never `search.list`.
+- **New uploads:** `/current-quiz` step 11 does this automatically. `new-upload.ts --latest` finds the
+  newest upload via OAuth (private/scheduled too) and prints its status: `done` (in the ledger, or
+  public before 2027-01-02 with Donald's hand-made thumbnail), `pending`, or `overdue` (public or past
+  its publish time with no upload: warn). `--frame` downloads the video with cookies exported from
+  `.yt-profile` (yt-dlp's `--cookies-from-browser` hangs on that profile's mock keychain), deleted
+  right after, and picks a frame whose face leaves room for the hook; the spec's `face` box makes
+  the classroom template keep the hook clear of it. "Swap thumbnail" = redo the spec and re-upload.
+- **Studio A/B tool** (`studio-ab.ts`): no API exists, so it drives Studio with `.yt-profile`, headed,
+  dry-run by default. A context-wide allow-list guard (`lib/thumbs/studio-guard.ts`) aborts every
+  write except the thumbnail upload and, with `--live`, one thumbnail-only experiment for that
+  video. Never touches titles, descriptions or visibility. One `.yt-profile` tool at a time: it,
+  `new-upload.ts --frame` and the end-screen script refuse while another Chrome holds the profile;
+  the community-post scheduler does not check, so don't start anything while it runs.
+- **Cleanup:** `scripts/thumbs/.cache/` (videos, frames, renders, models, cookies) and
+  `scripts/thumbs/.venv/` are git-ignored; `pick.py` deletes each downloaded video unless
+  `--keep-video`. Clear `.cache/video/` and `.cache/frames/` when a batch ships.

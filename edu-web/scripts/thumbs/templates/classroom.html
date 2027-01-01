@@ -14,14 +14,10 @@
 <div id="hookbox"><div class="slab" data-ink><div id="hook" class="hook"></div></div></div>
 {{chrome}}
 <script>
-// Hook goes over the least-busy region of the frame. Candidates avoid the chip
-// (top-left) and the duration stamp (bottom-right 300x120).
-const CANDS = [
-  { name: "rt", cls: "right top",   x: 580, y: 100, w: 660, h: 330 },
-  { name: "rm", cls: "right mid",   x: 580, y: 240, w: 660, h: 330 },
-  { name: "lt", cls: "top",         x: 60,  y: 100, w: 660, h: 330 },
-  { name: "lb", cls: "bottom",      x: 60,  y: 350, w: 660, h: 340 },
-];
+// Hook goes over the least-busy allowed region of the frame. render.ts fills the
+// candidates from lib/thumbs/hookbox.ts (they avoid the chip and the duration
+// stamp; with a spec face box, only those clear of the face).
+const CANDS = {{cands}};
 const SLAB_PAD = { w: 10 + 28 + 30, h: 20 + 24 };
 
 function busyMap(img) {

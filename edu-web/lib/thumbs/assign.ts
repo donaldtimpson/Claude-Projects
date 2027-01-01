@@ -1,4 +1,5 @@
 import { timestampToSeconds } from "./chapters";
+import { clearOfFace, faceToCanvas, HOOK_CANDIDATES } from "./hookbox";
 import type { CourseKey, Layout, ThumbSpec } from "./spec";
 
 /** Default layout: alternating classroom/concept for the live-lecture courses. */
@@ -68,6 +69,9 @@ export function validateSpec(spec: ThumbSpec, ctx: ValidateContext): string[] {
   }
 
   if (spec.layout === "classroom" && !spec.frame) errors.push("classroom layout needs frame");
+  if (spec.layout === "classroom" && spec.face && clearOfFace(HOOK_CANDIDATES, faceToCanvas(spec.face)).length === 0) {
+    errors.push("the hook cannot clear the face on this frame; pick another frame");
+  }
   if (spec.layout === "art" && !spec.art) errors.push("art layout needs art");
   if (spec.layout === "concept" && !spec.diagram && !(spec.tex && spec.tex.length > 0)) {
     errors.push("concept layout needs diagram or tex");

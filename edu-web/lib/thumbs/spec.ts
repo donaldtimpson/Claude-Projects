@@ -31,6 +31,11 @@ export type ThumbSpec = {
   /** The hook's chapter starts after 10:00 (acknowledged). */
   late?: boolean;
   frame?: string;
+  /**
+   * Face box in the classroom frame, fractions [x, y, w, h] (from pick.py). When
+   * set, the hook is placed clear of it (automatic new-upload path).
+   */
+  face?: [number, number, number, number];
   cutout?: string;
   diagram?: { type: string; params?: Record<string, unknown> };
   tex?: string[];

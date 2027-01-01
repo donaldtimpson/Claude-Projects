@@ -9,7 +9,7 @@ import { loadVideoCache, validate } from "./render";
 // overlap, chapter start, assets) against the titles and live descriptions in
 // scripts/thumbs/.cache/videos.json (run fetch-videos.ts first), plus batch rules:
 // file name = videoId[-arm], `batch` matches the folder, lyceum specs use the
-// default layout, A/B specs carry their arm, every asset has a sources.json row,
+// default layout, A/B specs carry their arm, new classroom specs carry a face box, every asset has a sources.json row,
 // diagram types exist.
 //
 // Usage (from edu-web/): npx tsx scripts/thumbs/check-specs.ts [--batch <name>]
@@ -38,6 +38,8 @@ export function checkBatch(batch: string, specs: { file: string; spec: ThumbSpec
       add(`layout ${spec.layout} is not the default ${defaultLayout(spec.course, spec.lecture)} for ${spec.course} L${spec.lecture}`);
     }
     if (batch === "ab" && spec.arm !== "B" && spec.arm !== "C") add("A/B spec needs arm B or C");
+    // Nobody looks at the frame on the automatic path, so the hook must be placed by the face box.
+    if (batch === "new" && spec.layout === "classroom" && !spec.face) add("new classroom spec needs face (from new-upload.ts --frame)");
     if (spec.diagram && !DIAGRAM_TYPES.includes(spec.diagram.type)) add(`unknown diagram type ${spec.diagram.type}`);
     for (const p of [spec.frame, spec.cutout, spec.art]) {
       if (!p) continue;

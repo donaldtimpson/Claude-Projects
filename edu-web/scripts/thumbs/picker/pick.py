@@ -1,12 +1,16 @@
 #!/usr/bin/env python
 """Frame picker: find the best thumbnail frames of Donald at the board.
 
-usage: pick.py <videoId> [--chapter m:ss ...] [--keep-video] [--step 2] [--top 12]
+usage: pick.py <videoId> [--chapter m:ss ...] [--keep-video] [--step 2] [--top 12] [--cookies FILE]
 
 Downloads the 1080p video-only stream (venv yt-dlp) to .cache/video/<id>.mp4,
 samples every STEP seconds, scores faces/gesture/board, refines the best
 moments, writes .cache/frames/<id>/{cand_NN.jpg,candidates.json,contact.jpg}
 and deletes the mp4 unless --keep-video. Exit 2 if the download fails.
+Each candidates.json row carries the detected face box as fractions of the
+frame ("face": [x, y, w, h]) so the hook can be placed clear of it.
+--cookies passes a Netscape cookies.txt to yt-dlp (private / scheduled uploads;
+new-upload.ts --frame exports one from .yt-profile and deletes it afterwards).
 """
 import argparse, json, os, re, subprocess, sys
 
@@ -40,7 +44,7 @@ def chapter_ranges(starts, dur, span=300.0):
     return [(a, min(dur, a + span)) for a in starts]
 
 
-def download(vid, out):
+def download(vid, out, cookies=None):
     os.makedirs(os.path.dirname(out), exist_ok=True)
     ytdlp = os.path.join(os.path.dirname(sys.executable), "yt-dlp")
     url = f"https://www.youtube.com/watch?v={vid}"
@@ -51,8 +55,9 @@ def download(vid, out):
                 os.remove(p)
         # No --http-chunk-size: ranged chunk requests started failing with HTTP 403
         # after the first chunk (Dec 2026); a single stream download works.
+        auth = ["--cookies", cookies] if cookies else []
         r = subprocess.run([ytdlp, "-f", fmt, "--retries", "5", "-o", out,
-                            "--no-playlist", "--no-warnings", "--no-part", url])
+                            "--no-playlist", "--no-warnings", "--no-part", "--no-progress", *auth, url])
         if r.returncode == 0 and os.path.exists(out):
             if fmt != "137":
                 print(f"NOTE: format 137 (1080p) unavailable; fell back to {fmt} ({label})")
@@ -111,6 +116,19 @@ def body_metrics(frame, face):
                 gesture=round(clip01((reach - 1.6) / 1.6), 3))
 
 
+DET_W, DET_H = 640, 360
+
+
+def scale_detection(r, W, H):
+    """A YuNet row found on the DET_W x DET_H resize -> frame pixels (box, 5 landmarks; conf kept).
+    (Was a fixed x2.0, right only for 1280x720 frames; 1080p frames need x3.)"""
+    sx, sy = W / DET_W, H / DET_H
+    out = [float(v) for v in r]
+    for i in range(14):
+        out[i] *= sx if i % 2 == 0 else sy
+    return out
+
+
 class Scorer:
     """Face detection: YuNet (model fetched into .cache/models) with a Haar fallback."""
 
@@ -122,18 +140,19 @@ class Scorer:
         self.det = None
         yunet = os.path.join(CACHE, "models", "yunet.onnx")
         if os.path.exists(yunet) and hasattr(cv2, "FaceDetectorYN"):
-            self.det = cv2.FaceDetectorYN.create(yunet, "", (640, 360), 0.7, 0.3, 50)
+            self.det = cv2.FaceDetectorYN.create(yunet, "", (DET_W, DET_H), 0.7, 0.3, 50)
 
     def faces(self, frame):
         """-> list of dicts {box:(x,y,w,h), conf, yaw(0=frontal) or None, mouth_pts or None}"""
         import numpy as np
         cv2 = self.cv2
         if self.det is not None:
-            small = cv2.resize(frame, (640, 360), interpolation=cv2.INTER_AREA)
+            small = cv2.resize(frame, (DET_W, DET_H), interpolation=cv2.INTER_AREA)
             _, f = self.det.detect(small)
             out = []
+            H, W = frame.shape[:2]
             for r in (f if f is not None else []):
-                r = r.copy(); r[:14] *= 2.0
+                r = np.array(scale_detection(r, W, H), dtype=float)
                 le, re_, nose, ml, mr = r[4:6], r[6:8], r[8:10], r[10:12], r[12:14]
                 eye_d = float(np.hypot(*(re_ - le))) + 1e-6
                 yaw = abs(float(nose[0] - (le[0] + re_[0]) / 2)) / eye_d
@@ -236,11 +255,17 @@ def ensure_yunet():
             print(f"NOTE: YuNet model unavailable ({e}); using Haar face detection")
 
 
-def pick(vid, chapters, step, top, keep_video):
+def face_fraction(face, W, H):
+    """Face box (x, y, w, h) in pixels -> fractions of the frame, 4 decimals."""
+    x, y, w, h = face
+    return [round(x / W, 4), round(y / H, 4), round(w / W, 4), round(h / H, 4)]
+
+
+def pick(vid, chapters, step, top, keep_video, cookies=None):
     import cv2
     ensure_yunet()
     mp4 = os.path.join(CACHE, "video", vid + ".mp4")
-    fmt = download(vid, mp4)
+    fmt = download(vid, mp4, cookies)
     if fmt is None:
         print(f"ERROR: download of {vid} failed (formats 137 and 136); is the venv yt-dlp current?", file=sys.stderr)
         sys.exit(2)
@@ -281,7 +306,8 @@ def pick(vid, chapters, step, top, keep_video):
         for i, (r, fr) in enumerate(final):
             fn = f"cand_{i:02d}.jpg"
             cv2.imwrite(os.path.join(out_dir, fn), fr, [cv2.IMWRITE_JPEG_QUALITY, 95])
-            meta.append({"file": fn, "t": r["t"], "score": r["score"]})
+            H, W = fr.shape[:2]
+            meta.append({"file": fn, "t": r["t"], "score": r["score"], "face": face_fraction(r["face"], W, H)})
         json.dump(meta, open(os.path.join(out_dir, "candidates.json"), "w"), indent=1)
         contact_sheet(final, os.path.join(out_dir, "contact.jpg"))
         cap.release()
@@ -303,7 +329,8 @@ if __name__ == "__main__":
     ap.add_argument("--keep-video", action="store_true")
     ap.add_argument("--step", type=float, default=2.0)
     ap.add_argument("--top", type=int, default=12)
+    ap.add_argument("--cookies", help="Netscape cookies.txt for yt-dlp (private / scheduled videos)")
     a = ap.parse_args()
     if not re.fullmatch(r"[A-Za-z0-9_-]{11}", a.vid):
         print("ERROR: bad video id", file=sys.stderr); sys.exit(2)
-    pick(a.vid, [parse_ts(c) for c in a.chapter], a.step, a.top, a.keep_video)
+    pick(a.vid, [parse_ts(c) for c in a.chapter], a.step, a.top, a.keep_video, a.cookies)

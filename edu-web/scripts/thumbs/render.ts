@@ -9,6 +9,7 @@ import { validateSpec } from "../../lib/thumbs/assign";
 import { parseChapters, type Chapter } from "../../lib/thumbs/chapters";
 import { fitHook } from "../../lib/thumbs/fit";
 import { zoneViolations } from "../../lib/thumbs/zone";
+import { clearOfFace, faceToCanvas, HOOK_CANDIDATES } from "../../lib/thumbs/hookbox";
 
 // Renders a ThumbSpec to a 1280x720 JPEG: fills the layout's HTML template,
 // fits the hook with real font metrics (canvas.measureText -> fitHook), checks
@@ -107,8 +108,11 @@ export function conceptHeroHtml(spec: ThumbSpec): { hero: string; side: string }
 
 function layoutVars(spec: ThumbSpec): Record<string, string> {
   switch (spec.layout) {
-    case "classroom":
-      return { frame: asset(spec.frame!) };
+    case "classroom": {
+      const cands = clearOfFace(HOOK_CANDIDATES, spec.face ? faceToCanvas(spec.face) : null);
+      if (cands.length === 0) throw new Error(`${spec.videoId}: the hook cannot clear the face on this frame`);
+      return { frame: asset(spec.frame!), cands: JSON.stringify(cands) };
+    }
     case "concept": {
       const hasNum = spec.lecture !== null;
       return {
