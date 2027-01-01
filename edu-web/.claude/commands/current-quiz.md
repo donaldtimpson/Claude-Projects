@@ -86,9 +86,11 @@ Run every `npx tsx` command from the **edu-web repo root**. The scripts use `pro
    that lists the `isCurrent: true` courses, picks one as described above, and selects its newest video
    by `publishedAt desc`. Capture the course id, the Prisma `Video.id`, `youtubeVideoId`, the title, and
    `durationSeconds`.
-   - **Scheduled upload not on the site yet.** If a video from step 0 is still private (it has a
-     `publishAt`) and is not this `youtubeVideoId`, the DB only has the previous lecture. Then:
-     - give the thumbnail lines now;
+   - **Scheduled upload not on the site yet.** If step 0's `--latest` `newest` is private with a
+     `publishAt` still in the future and is not this `youtubeVideoId`, the DB only has the previous
+     lecture. This holds on a re-run too, when its thumbnail is already `done`. Then:
+     - give the thumbnail lines now (for a `done` one: its status, and the path
+       `scripts/thumbs/.cache/out/{id}.jpg` if it is there);
      - carry on with steps 2–12 for this DB video only if step 2 finds something missing;
      - set a one-shot `CronCreate` check-in (`recurring: false`) for about **30 minutes after its
        `publishAt`**, on an off-minute, with the prompt `/current-quiz <the same course argument>`.
