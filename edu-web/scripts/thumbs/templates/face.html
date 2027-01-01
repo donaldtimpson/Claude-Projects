@@ -1,0 +1,29 @@
+<!doctype html>
+<html><head>{{head}}
+<style>
+body { background:
+  radial-gradient(circle at 76% 42%, color-mix(in srgb, var(--subject) 22%, #6e2020) 0%, #4a1a1a 34%, #1a0909 78%); }
+#cutout { position: absolute; bottom: 0; right: 0; height: 690px; width: auto; max-width: 640px;
+  object-fit: contain; object-position: bottom right;
+  filter: drop-shadow(0 10px 30px rgba(0, 0, 0, .55)); }
+#hookbox { position: absolute; left: 60px; top: 120px; width: 620px; height: 500px;
+  display: flex; flex-direction: column; justify-content: center; }
+#hook { color: var(--parchment); text-shadow: 0 4px 24px rgba(0, 0, 0, .5); }
+.kicker { margin-bottom: 14px; }
+.accent { width: 150px; height: 10px; border-radius: 5px; background: var(--gold-400); margin-top: 22px; }
+</style></head>
+<body>
+<img id="cutout" data-subject src="{{cutout}}">
+<div id="hookbox">{{kicker}}<div id="hook" class="hook" data-ink></div><div class="accent" data-ink></div></div>
+{{chrome}}
+<script>
+window.prepare = async () => {
+  const img = document.getElementById("cutout");
+  await img.decode();
+  const box = document.getElementById("hookbox");
+  const kick = box.querySelector(".kicker");
+  const used = (kick ? kick.offsetHeight + 14 : 0) + 32; // kicker + accent bar
+  return { w: box.clientWidth, h: box.clientHeight - used };
+};
+</script>
+</body></html>

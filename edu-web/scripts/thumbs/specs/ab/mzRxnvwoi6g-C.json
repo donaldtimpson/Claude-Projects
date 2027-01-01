@@ -1,0 +1,25 @@
+{
+  "videoId": "mzRxnvwoi6g",
+  "course": "phys1",
+  "lecture": 2,
+  "layout": "concept",
+  "hook": "Velocity is a slope",
+  "hookChapter": "7:00",
+  "diagram": {
+    "type": "tangent-slope",
+    "params": {
+      "a": 1,
+      "c": 0,
+      "x0": 1,
+      "xr": [
+        -0.3,
+        2.2
+      ],
+      "xLabel": "t",
+      "yLabel": "x",
+      "eq": "v = \\dfrac{dx}{dt}"
+    }
+  },
+  "batch": "ab",
+  "arm": "C"
+}

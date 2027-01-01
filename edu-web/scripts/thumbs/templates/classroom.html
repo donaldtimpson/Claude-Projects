@@ -1,0 +1,68 @@
+<!doctype html>
+<html><head>{{head}}
+<style>
+.frame { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; object-fit: cover;
+  filter: saturate(.8) contrast(1.04); }
+#hookbox { position: absolute; display: flex; }
+#hookbox.right { justify-content: flex-end; }
+#hookbox.top { align-items: flex-start; }
+#hookbox.mid { align-items: center; }
+#hookbox.bottom { align-items: flex-end; }
+</style></head>
+<body>
+<img class="frame" id="frame" src="{{frame}}">
+<div id="hookbox"><div class="slab" data-ink><div id="hook" class="hook"></div></div></div>
+{{chrome}}
+<script>
+// Hook goes over the least-busy allowed region of the frame. render.ts fills the
+// candidates from lib/thumbs/hookbox.ts (they avoid the chip and the duration
+// stamp; with a spec face box, only those clear of the face).
+const CANDS = {{cands}};
+const SLAB_PAD = { w: 10 + 28 + 30, h: 20 + 24 };
+
+function busyMap(img) {
+  const W = 128, H = 72, c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  const g = c.getContext("2d", { willReadFrequently: true });
+  // object-fit: cover crop
+  const s = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+  const dw = img.naturalWidth * s, dh = img.naturalHeight * s;
+  g.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+  const d = g.getImageData(0, 0, W, H).data;
+  const lum = new Float32Array(W * H), skin = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) {
+    const r = d[4 * i], gg = d[4 * i + 1], b = d[4 * i + 2];
+    lum[i] = 0.299 * r + 0.587 * gg + 0.114 * b;
+    skin[i] = r > 95 && gg > 40 && b > 20 && r > gg && r > b && r - gg > 15 && r - b > 15 ? 1 : 0;
+  }
+  return { W, H, lum, skin };
+}
+
+function score(m, box) {
+  const k = m.W / 1280;
+  const x0 = Math.round(box.x * k), y0 = Math.round(box.y * k);
+  const x1 = Math.round((box.x + box.w) * k), y1 = Math.round((box.y + box.h) * k);
+  let grad = 0, sk = 0, n = 0;
+  for (let y = Math.max(1, y0); y < Math.min(m.H - 1, y1); y++)
+    for (let x = Math.max(1, x0); x < Math.min(m.W - 1, x1); x++) {
+      const i = y * m.W + x;
+      grad += Math.abs(m.lum[i + 1] - m.lum[i - 1]) + Math.abs(m.lum[i + m.W] - m.lum[i - m.W]);
+      sk += m.skin[i]; n++;
+    }
+  return grad / n / 255 + 2.5 * (sk / n); // faces/hands weigh far more than board writing
+}
+
+window.prepare = async () => {
+  const img = document.getElementById("frame");
+  await img.decode();
+  const m = busyMap(img);
+  const ranked = CANDS.map((c) => ({ ...c, s: score(m, c) })).sort((a, b) => a.s - b.s);
+  const box = ranked[0];
+  const el = document.getElementById("hookbox");
+  el.className = box.cls;
+  Object.assign(el.style, { left: box.x + "px", top: box.y + "px", width: box.w + "px", height: box.h + "px" });
+  window.__layoutInfo = { side: box.name, scores: ranked.map((r) => [r.name, +r.s.toFixed(3)]) };
+  return { w: box.w - SLAB_PAD.w, h: box.h - SLAB_PAD.h };
+};
+</script>
+</body></html>

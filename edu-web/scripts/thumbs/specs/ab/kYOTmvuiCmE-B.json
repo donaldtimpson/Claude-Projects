@@ -1,0 +1,16 @@
+{
+  "videoId": "kYOTmvuiCmE",
+  "course": "standalone",
+  "lecture": null,
+  "layout": "art",
+  "hook": "Logic proves God?",
+  "hookChapter": "0:00",
+  "art": "scripts/thumbs/assets/art/godel_1925.jpg",
+  "artFocus": [
+    0.5,
+    0.3
+  ],
+  "caption": "Kurt Gödel, 1925",
+  "batch": "ab",
+  "arm": "B"
+}

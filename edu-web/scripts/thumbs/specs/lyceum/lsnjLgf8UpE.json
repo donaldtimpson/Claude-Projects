@@ -1,0 +1,25 @@
+{
+  "videoId": "lsnjLgf8UpE",
+  "course": "grammar",
+  "lecture": 2,
+  "layout": "concept",
+  "hook": "What every sentence needs",
+  "hookChapter": "30:36",
+  "late": true,
+  "diagram": {
+    "type": "sentence-diagram",
+    "params": {
+      "words": [
+        "Ice",
+        "is",
+        "cold"
+      ],
+      "tags": [
+        "subject",
+        "copula",
+        "predicate"
+      ]
+    }
+  },
+  "batch": "lyceum"
+}

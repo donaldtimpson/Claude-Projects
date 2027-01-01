@@ -1,0 +1,13 @@
+{
+  "videoId": "Xw_VA_8ISnA",
+  "course": "phys2",
+  "lecture": 6,
+  "layout": "concept",
+  "hook": "Energy in empty space",
+  "hookChapter": "23:14",
+  "late": true,
+  "diagram": {
+    "type": "capacitor"
+  },
+  "batch": "lyceum"
+}

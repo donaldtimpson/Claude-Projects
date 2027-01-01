@@ -1,0 +1,12 @@
+{
+  "videoId": "L1Cdz0pCc84",
+  "course": "phys1",
+  "lecture": 0,
+  "layout": "classroom",
+  "hook": "Drop it. Time it.",
+  "hookChapter": "12:30",
+  "late": true,
+  "frame": "scripts/thumbs/assets/frames/L1Cdz0pCc84.jpg",
+  "batch": "ab",
+  "arm": "B"
+}

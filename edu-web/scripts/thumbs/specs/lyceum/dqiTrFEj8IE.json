@@ -1,0 +1,19 @@
+{
+  "videoId": "dqiTrFEj8IE",
+  "course": "phys2",
+  "lecture": 0,
+  "layout": "concept",
+  "hook": "Slopes before sparks",
+  "hookChapter": "12:30",
+  "late": true,
+  "diagram": {
+    "type": "tangent-slope",
+    "params": {
+      "a": 1,
+      "c": -1,
+      "x0": 1,
+      "eq": "f'(1) = 2"
+    }
+  },
+  "batch": "lyceum"
+}

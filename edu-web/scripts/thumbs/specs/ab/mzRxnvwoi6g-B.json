@@ -1,0 +1,12 @@
+{
+  "videoId": "mzRxnvwoi6g",
+  "course": "phys1",
+  "lecture": 2,
+  "layout": "classroom",
+  "hook": "Catch the speeder",
+  "hookChapter": "58:30",
+  "late": true,
+  "frame": "scripts/thumbs/assets/frames/mzRxnvwoi6g.jpg",
+  "batch": "ab",
+  "arm": "B"
+}

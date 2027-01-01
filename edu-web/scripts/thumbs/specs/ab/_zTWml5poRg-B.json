@@ -1,0 +1,17 @@
+{
+  "videoId": "_zTWml5poRg",
+  "course": "rome",
+  "lecture": 1,
+  "layout": "art",
+  "hook": "Raised by a wolf",
+  "hookChapter": "1:21:25",
+  "late": true,
+  "art": "scripts/thumbs/assets/art/capitoline_wolf.jpg",
+  "artFocus": [
+    0.1,
+    0.4
+  ],
+  "caption": "Romulus & Remus",
+  "batch": "ab",
+  "arm": "B"
+}

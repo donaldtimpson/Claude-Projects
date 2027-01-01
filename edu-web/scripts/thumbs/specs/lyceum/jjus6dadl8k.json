@@ -1,0 +1,39 @@
+{
+  "videoId": "jjus6dadl8k",
+  "course": "grammar",
+  "lecture": 8,
+  "layout": "concept",
+  "hook": "Watch where “only” goes",
+  "hookChapter": "48:42",
+  "late": true,
+  "diagram": {
+    "type": "tagged-phrase",
+    "params": {
+      "rows": [
+        {
+          "words": [
+            "John",
+            "only",
+            "studies",
+            "algebra."
+          ],
+          "hi": [
+            1
+          ]
+        },
+        {
+          "words": [
+            "John",
+            "studies",
+            "algebra",
+            "only."
+          ],
+          "hi": [
+            3
+          ]
+        }
+      ]
+    }
+  },
+  "batch": "lyceum"
+}

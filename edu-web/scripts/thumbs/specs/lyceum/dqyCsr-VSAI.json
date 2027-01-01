@@ -1,0 +1,14 @@
+{
+  "videoId": "dqyCsr-VSAI",
+  "course": "phys2",
+  "lecture": 2,
+  "layout": "concept",
+  "hook": "10³⁵ times stronger",
+  "hookChapter": "22:54",
+  "late": true,
+  "tex": [
+    "F = k\\,\\dfrac{q_1 q_2}{r^2}",
+    "\\dfrac{F_e}{F_g}\\approx 3\\times10^{35}"
+  ],
+  "batch": "lyceum"
+}

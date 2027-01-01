@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Thumbnail tooling caches: yt-dlp's venv and generated review pages/renders.
+    "scripts/thumbs/.venv/**",
+    "scripts/thumbs/.cache/**",
   ]),
 ]);
 

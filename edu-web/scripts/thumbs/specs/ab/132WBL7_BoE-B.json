@@ -1,0 +1,12 @@
+{
+  "videoId": "132WBL7_BoE",
+  "course": "phys1",
+  "lecture": 4,
+  "layout": "classroom",
+  "hook": "You pull the Earth",
+  "hookChapter": "48:36",
+  "late": true,
+  "frame": "scripts/thumbs/assets/frames/132WBL7_BoE.jpg",
+  "batch": "ab",
+  "arm": "B"
+}

@@ -1,0 +1,14 @@
+{
+  "videoId": "zLYu5iXEyus",
+  "course": "phys2",
+  "lecture": 4,
+  "layout": "concept",
+  "hook": "What is a volt?",
+  "hookChapter": "1:13:30",
+  "late": true,
+  "tex": [
+    "V = \\dfrac{U}{q}",
+    "1\\ \\text{V} = 1\\ \\text{J/C}"
+  ],
+  "batch": "lyceum"
+}

@@ -17,7 +17,9 @@ export const STUDIO_URL = "https://studio.youtube.com";
 // Launch (or reuse) the persistent Chrome profile. Uses the real installed
 // Google Chrome (channel "chrome") rather than bundled Chromium — closer to a
 // normal session for a logged-in Google account. Headed by default.
-export async function launchStudio(opts: { headless?: boolean } = {}): Promise<BrowserContext> {
+// `serviceWorkers: "block"` keeps every request visible to context.route (a
+// request guard); the default leaves Chrome's behaviour unchanged.
+export async function launchStudio(opts: { headless?: boolean; serviceWorkers?: "allow" | "block" } = {}): Promise<BrowserContext> {
   mkdirSync(PROFILE_DIR, { recursive: true });
   // Google blocks sign-in from sessions that advertise automation ("this browser
   // may not be secure"). Drop the --enable-automation flag and the
@@ -27,6 +29,7 @@ export async function launchStudio(opts: { headless?: boolean } = {}): Promise<B
     headless: opts.headless ?? false,
     channel: "chrome",
     viewport: null,
+    serviceWorkers: opts.serviceWorkers ?? "allow",
     ignoreDefaultArgs: ["--enable-automation"],
     args: ["--start-maximized", "--disable-blink-features=AutomationControlled", "--no-first-run"],
   });

@@ -1,0 +1,14 @@
+{
+  "videoId": "9ldzorgdKLU",
+  "course": "phys2",
+  "lecture": 12,
+  "layout": "concept",
+  "hook": "Where light comes from",
+  "hookChapter": "1:31:14",
+  "late": true,
+  "tex": [
+    "\\oint \\vec E\\cdot d\\vec l = -\\dfrac{d\\Phi_B}{dt}",
+    "c = \\dfrac{1}{\\sqrt{\\mu_0\\varepsilon_0}} \\approx 3.00\\times10^{8}\\ \\text{m/s}"
+  ],
+  "batch": "lyceum"
+}
