@@ -270,7 +270,7 @@ const DIAGRAMS: Record<string, DiagramFn> = {
     return svgBox(w, h, p, g + labels);
   },
 
-  /** Reed-Kellogg diagram of a subject / linking verb / attribute sentence. */
+  /** Reed-Kellogg diagram of a subject / linking verb / attribute sentence. `tags` renames the three labels (e.g. Harvey's subject / copula / predicate). */
   "sentence-diagram"(w, h, p) {
     const words = Array.isArray(p.words) && p.words.length === 3 ? (p.words as string[]) : ["Chalk", "is", "white"];
     const [s, v, c] = words;
@@ -284,7 +284,8 @@ const DIAGRAMS: Record<string, DiagramFn> = {
     let labels = word((x0 + d1) / 2, s) + word((d1 + d2 - 42) / 2, v) + word((d2 + x1) / 2 + 8, c);
     const tag = (x: number, t: string) =>
       lab(x, y + 20, t, { size: 26, color: AC, html: true, ay: 0, style: "font-family:'Inter',sans-serif;font-weight:800;letter-spacing:.14em;text-transform:uppercase" });
-    labels += tag((x0 + d1) / 2, "subject") + tag((d1 + d2 - 42) / 2, "verb") + tag((d2 + x1) / 2 + 8, "attribute");
+    const tags = Array.isArray(p.tags) && p.tags.length === 3 ? (p.tags as string[]) : ["subject", "verb", "attribute"];
+    labels += tag((x0 + d1) / 2, tags[0]) + tag((d1 + d2 - 42) / 2, tags[1]) + tag((d2 + x1) / 2 + 8, tags[2]);
     return svgBox(w, h, p, g + labels);
   },
 
@@ -336,6 +337,331 @@ const DIAGRAMS: Record<string, DiagramFn> = {
     const eq = str(p, "eq", `\\begin{bmatrix}${u[0]}\\\\${u[1]}\\end{bmatrix}+\\begin{bmatrix}${v[0]}\\\\${v[1]}\\end{bmatrix}=\\begin{bmatrix}${sum[0]}\\\\${sum[1]}\\end{bmatrix}`);
     labels += lab(w - 10, h * 0.5, eq, { size: 50, ax: 1 });
     return svgBox(w, h, p, `<desc>u+v=(${sum[0]}, ${sum[1]})</desc>` + g + labels);
+  },
+  // ---------------------------------------------------------------- added for the Lyceum replacement batch
+
+  /** y = a x^2 + c with its tangent at x0; the slope 2 a x0 is computed and shown on a rise/run triangle. */
+  "tangent-slope"(w, h, p) {
+    const a = num(p, "a", 1), c = num(p, "c", -1), x0 = num(p, "x0", 1);
+    const [xa, xb] = pair(p, "xr", [-1.6, 2.4]);
+    const f = (x: number) => a * x * x + c;
+    const m = 2 * a * x0;
+    const tan = (x: number) => f(x0) + m * (x - x0);
+    const ys = [0, f(xa), f(xb), f(0)];
+    const ya = Math.min(...ys) - 0.3, yb = Math.max(...ys) + 0.2;
+    const pw = w * 0.56, top = 18, bot = h - 26, left = 46;
+    const X = (x: number) => left + ((x - xa) / (xb - xa)) * (pw - left);
+    const Y = (y: number) => bot - ((y - ya) / (yb - ya)) * (bot - top);
+    let g = "";
+    g += S.arrow(X(xa), Y(0), X(xb) + 16, Y(0), { sw: 4, stroke: MUTED2 });
+    g += S.arrow(X(Math.max(xa, 0)), bot + 8, X(Math.max(xa, 0)), top - 6, { sw: 4, stroke: MUTED2 });
+    g += S.path(plot(f, xa, xb, X, Y), { sw: 7 });
+    // tangent, clipped to the plot's y range
+    let tx0 = Math.max(xa, x0 - 1.3), tx1 = Math.min(xb, x0 + 1.15);
+    if (m !== 0) {
+      const xAt = (y: number) => x0 + (y - f(x0)) / m;
+      const [lo, hi] = [xAt(ya + 0.05), xAt(yb)].sort((u, v) => u - v);
+      tx0 = Math.max(tx0, lo); tx1 = Math.min(tx1, hi);
+    }
+    g += S.line(X(tx0), Y(tan(tx0)), X(tx1), Y(tan(tx1)), { sw: 6, stroke: AC });
+    // slope triangle: run 1 (or 0.5 when steep), rise m * run
+    const run = Math.abs(m) > 2.5 ? 0.5 : 1;
+    const xr = x0 + run;
+    g += S.path(`M${f1(X(x0))},${f1(Y(f(x0)))} L${f1(X(xr))},${f1(Y(f(x0)))} L${f1(X(xr))},${f1(Y(tan(xr)))}`, { sw: 4, stroke: AC2, dash: "10 7" });
+    g += S.circle(X(x0), Y(f(x0)), 12, { fill: AC, stroke: INK, sw: 3 });
+    let labels = lab((X(x0) + X(xr)) / 2, Y(f(x0)) + 8, str(p, "runLabel", run === 1 ? "1" : "\\tfrac12"), { size: 34, color: AC2, ay: 0 });
+    labels += lab(X(xr) + 10, (Y(f(x0)) + Y(tan(xr))) / 2, String(m * run), { size: 40, color: AC2, ax: 0 });
+    labels += lab(X(xb) + 22, Y(0), str(p, "xLabel", "x"), { size: 38, color: MUTED2, ax: 0 });
+    labels += lab(X(Math.max(xa, 0)) + 14, top - 4, str(p, "yLabel", "y"), { size: 38, color: MUTED2, ax: 0, ay: 0 });
+    const eq = str(p, "eq", `f'(${x0}) = ${m}`);
+    labels += lab(w - 10, h * 0.42, eq, { size: num(p, "eqSize", 58), ax: 1 });
+    const eq2 = str(p, "eq2", "");
+    if (eq2) labels += lab(w - 10, h * 0.42 + 84, eq2, { size: num(p, "eqSize", 58) * 0.8, ax: 1, color: MUTED2 });
+    return svgBox(w, h, p, `<desc>slope=${m}</desc>` + g + labels);
+  },
+
+  /** Parallel-plate capacitor: +Q and -Q plates, uniform field from + to - between them. */
+  "capacitor"(w, h, p) {
+    const px1 = 120, px2 = 400, py0 = 14, py1 = h - 44;
+    let g = "";
+    g += S.rect(px1 - 14, py0, 14, py1 - py0, { fill: AC2, rx: 4 });
+    g += S.rect(px2, py0, 14, py1 - py0, { fill: INK, rx: 4 });
+    const n = 5;
+    for (let i = 0; i < n; i++) {
+      const y = py0 + ((i + 0.5) * (py1 - py0)) / n;
+      g += S.arrow(px1 + 14, y, px2 - 14, y, { sw: 5, stroke: AC, head: 20, headw: 11 });
+    }
+    let labels = "";
+    for (let i = 0; i < n; i++) {
+      const y = py0 + ((i + 0.5) * (py1 - py0)) / n;
+      labels += lab(px1 - 36, y, "+", { size: 46, color: AC2, text: true });
+      labels += lab(px2 + 40, y, "−", { size: 46, text: true });
+    }
+    labels += lab((px1 + px2) / 2, py1 + 2, "\\vec E", { size: 34, color: AC, ay: 0 });
+    const eq = str(p, "eq", "C = \\dfrac{\\varepsilon_0 A}{d}");
+    labels += lab(w - 10, h * 0.3, eq, { size: num(p, "eqSize", 56), ax: 1 });
+    const eq2 = str(p, "eq2", "u = \\tfrac12\\varepsilon_0 E^2");
+    if (eq2) labels += lab(w - 10, h * 0.76, eq2, { size: num(p, "eqSize", 56) * 0.9, ax: 1 });
+    return svgBox(w, h, p, g + labels);
+  },
+
+  /** Charging capacitor q/Q = 1 - e^{-t/RC}; marks t = RC, where it reaches 1 - 1/e = 63%. */
+  "rc-charge"(w, h, p) {
+    const T = 5;
+    const pw = w * 0.6, left = 60, top = 30, bot = h - 40;
+    const X = (t: number) => left + (t / T) * (pw - left);
+    const Y = (q: number) => bot - q * (bot - top) * 0.8;
+    const q = (t: number) => 1 - Math.exp(-t);
+    const pct = Math.round(q(1) * 100);
+    let g = "";
+    g += S.arrow(X(0), bot, X(T) + 20, bot, { sw: 4, stroke: MUTED2 });
+    g += S.arrow(X(0), bot, X(0), top - 18, { sw: 4, stroke: MUTED2 });
+    g += S.line(X(0), Y(1), X(T), Y(1), { sw: 4, stroke: AC2, dash: "14 10" });
+    g += S.line(X(1), bot, X(1), Y(q(1)), { sw: 3, stroke: MUTED2, dash: "6 8" });
+    g += S.line(X(0), Y(q(1)), X(1), Y(q(1)), { sw: 3, stroke: MUTED2, dash: "6 8" });
+    g += S.path(plot(q, 0, T, X, Y), { sw: 7, stroke: AC });
+    g += S.circle(X(1), Y(q(1)), 11, { fill: AC, stroke: INK, sw: 3 });
+    let labels = lab(X(1), bot + 6, "RC", { size: 36, ay: 0 });
+    labels += lab(X(1) + 16, Y(q(1)) + 8, `${pct}\\%`, { size: 44, ax: 0, ay: 0 });
+    labels += lab(X(0) - 12, Y(1), "Q", { size: 40, color: AC2, ax: 1 });
+    labels += lab(X(T) + 26, bot, "t", { size: 38, color: MUTED2, ax: 0 });
+    labels += lab(X(0) + 14, top - 24, "q", { size: 34, color: MUTED2, ax: 0, ay: 0 });
+    const eq = str(p, "eq", "q = Q\\left(1 - e^{-t/RC}\\right)");
+    labels += lab(w - 10, h * 0.5, eq, { size: num(p, "eqSize", 50), ax: 1 });
+    return svgBox(w, h, p, `<desc>q(RC)/Q=${pct}%</desc>` + g + labels);
+  },
+
+  /** Two parallel wires, currents out of the page: B circles counter-clockwise round each, and the wires attract. */
+  "parallel-wires"(w, h, p) {
+    const cy = h * 0.5, xA = 120, xB = 400;
+    let g = "";
+    for (const cx of [xA, xB]) {
+      for (const r of [50, 88]) {
+        g += `<circle cx="${cx}" cy="${f1(cy)}" r="${r}" style="fill:none;stroke:${MUTED2};stroke-width:3"/>`;
+        // counter-clockwise as seen (out-of-page current): at angle t, svg tangent is (-sin t, -cos t)
+        for (const t of [Math.PI / 2, (3 * Math.PI) / 2]) {
+          const x = cx + r * Math.cos(t), y = cy - r * Math.sin(t);
+          const tx = -Math.sin(t), ty = -Math.cos(t);
+          g += S.arrow(x - tx * 10, y - ty * 10, x + tx * 12, y + ty * 12, { sw: 3, stroke: MUTED2, head: 16, headw: 9 });
+        }
+      }
+      g += S.circle(cx, cy, 26, { fill: BG, stroke: INK, sw: 5 });
+      g += S.circle(cx, cy, 7, { fill: INK });
+    }
+    g += S.arrow(xA + 32, cy, xA + 112, cy, { sw: 8, stroke: AC });
+    g += S.arrow(xB - 32, cy, xB - 112, cy, { sw: 8, stroke: AC });
+    let labels = lab(xA, cy - 96, "I_1", { size: 40, ay: 1 });
+    labels += lab(xB, cy - 96, "I_2", { size: 40, ay: 1 });
+    labels += lab(xA + 76, cy + 14, "\\vec F", { size: 38, color: AC, ay: 0 });
+    labels += lab(xB - 76, cy + 14, "\\vec F", { size: 38, color: AC, ay: 0 });
+    labels += lab(xA - 96, cy + 70, "\\vec B", { size: 34, color: MUTED2, ax: 1 });
+    const eq = str(p, "eq", "\\dfrac{F}{L} = \\dfrac{\\mu_0 I_1 I_2}{2\\pi d}");
+    labels += lab(w - 10, h * 0.5, eq, { size: num(p, "eqSize", 54), ax: 1 });
+    return svgBox(w, h, p, g + labels);
+  },
+
+  /** Two lines a1 x + b1 y = c1, a2 x + b2 y = c2 and their intersection, solved by Cramer's rule. */
+  "two-lines"(w, h, p) {
+    const l1 = (Array.isArray(p.l1) ? p.l1 : [1, 1, 3]) as [number, number, number];
+    const l2 = (Array.isArray(p.l2) ? p.l2 : [1, -1, 1]) as [number, number, number];
+    const det = l1[0] * l2[1] - l2[0] * l1[1];
+    if (det === 0) throw new Error("two-lines: parallel lines");
+    const ix = (l1[2] * l2[1] - l2[2] * l1[1]) / det, iy = (l1[0] * l2[2] - l2[0] * l1[2]) / det;
+    const [xa, xb] = [Math.floor(ix) - 2, Math.ceil(ix) + 2];
+    const [ya, yb] = [Math.floor(iy) - 2, Math.ceil(iy) + 2];
+    const pw = w * 0.52;
+    const s = Math.min((pw - 30) / (xb - xa), (h - 20) / (yb - ya));
+    const ox = 20, oy = h - 10;
+    const P = (x: number, y: number): [number, number] => [ox + (x - xa) * s, oy - (y - ya) * s];
+    let g = "";
+    for (let i = xa; i <= xb; i++) g += S.line(...P(i, ya), ...P(i, yb), { sw: 2, stroke: MUTED });
+    for (let j = ya; j <= yb; j++) g += S.line(...P(xa, j), ...P(xb, j), { sw: 2, stroke: MUTED });
+    g += S.line(...P(xa, 0), ...P(xb, 0), { sw: 3, stroke: MUTED2 });
+    g += S.line(...P(0, ya), ...P(0, yb), { sw: 3, stroke: MUTED2 });
+    // each line clipped to the grid box
+    const seg = ([a, b, c]: [number, number, number]): [number, number, number, number] => {
+      const pts: [number, number][] = [];
+      if (b !== 0) for (const x of [xa, xb]) { const y = (c - a * x) / b; if (y >= ya - 1e-9 && y <= yb + 1e-9) pts.push([x, y]); }
+      if (a !== 0) for (const y of [ya, yb]) { const x = (c - b * y) / a; if (x >= xa - 1e-9 && x <= xb + 1e-9) pts.push([x, y]); }
+      let best: [[number, number], [number, number]] = [pts[0], pts[0]], d = -1;
+      for (const u of pts) for (const v of pts) { const dd = Math.hypot(u[0] - v[0], u[1] - v[1]); if (dd > d) { d = dd; best = [u, v]; } }
+      return [...P(...best[0]), ...P(...best[1])];
+    };
+    g += S.line(...seg(l1), { sw: 7, stroke: INK });
+    g += S.line(...seg(l2), { sw: 7, stroke: AC2 });
+    g += S.circle(...P(ix, iy), 14, { fill: AC, stroke: INK, sw: 3 });
+    const fmt = (n: number) => String(Math.round(n * 100) / 100);
+    const eqn = ([a, b, c]: [number, number, number]) => {
+      const t = (k: number, v: string, first: boolean) => k === 0 ? "" : `${k < 0 ? "-" : first ? "" : "+"}${Math.abs(k) === 1 ? "" : Math.abs(k)}${v}`;
+      return `${t(a, "x", true)}${t(b, "y", a === 0)}=${c}`;
+    };
+    const [px, py] = P(ix, iy);
+    let labels = lab(px + 26, py, `(${fmt(ix)},\\ ${fmt(iy)})`, { size: 38, color: AC, ax: 0 });
+    labels += lab(w - 10, h * 0.3, eqn(l1), { size: 56, ax: 1 });
+    labels += lab(w - 10, h * 0.66, eqn(l2), { size: 56, color: AC2, ax: 1 });
+    return svgBox(w, h, p, `<desc>intersection=(${fmt(ix)}, ${fmt(iy)})</desc>` + g + labels);
+  },
+
+  /** The unit square and its image under rotation by theta (degrees): e1 -> (cos, sin), e2 -> (-sin, cos). */
+  "rotate-square"(w, h, p) {
+    const th = (num(p, "deg", 30) * Math.PI) / 180;
+    const c = Math.cos(th), s = Math.sin(th);
+    const e1: [number, number] = [c, s], e2: [number, number] = [-s, c];
+    const xa = -0.8, ya = -0.15, yb = 1.45;
+    const sc = (h - 24) / (yb - ya);
+    const ox = 90 - xa * sc, oy = h - 12 + ya * sc;
+    const P = (x: number, y: number): [number, number] => [ox + x * sc, oy - y * sc];
+    let g = "";
+    g += S.arrow(...P(xa, 0), ...P(1.5, 0), { sw: 3, stroke: MUTED2, head: 14, headw: 8 });
+    g += S.arrow(...P(0, ya), ...P(0, yb), { sw: 3, stroke: MUTED2, head: 14, headw: 8 });
+    g += S.poly([P(0, 0), P(1, 0), P(1, 1), P(0, 1)], { fill: "none", stroke: MUTED2, sw: 3, dash: "9 7" });
+    g += S.poly([P(0, 0), P(...e1), P(e1[0] + e2[0], e1[1] + e2[1]), P(...e2)], { fill: FILL, stroke: AC, sw: 4 });
+    g += S.arrow(...P(0, 0), ...P(...e1), { sw: 7, stroke: INK });
+    g += S.arrow(...P(0, 0), ...P(...e2), { sw: 7, stroke: AC2 });
+    const r = 0.42 * sc;
+    const [ax0, ay0] = P(0.42, 0), [ax1, ay1] = [ox + r * c, oy - r * s];
+    g += `<path d="M${f1(ax0)},${f1(ay0)} A${f1(r)},${f1(r)} 0 0 0 ${f1(ax1)},${f1(ay1)}" style="${sty({ stroke: AC, sw: 4 })}"/>`;
+    const [m0, m1] = [ox + (r + 26) * Math.cos(th / 2), oy - (r + 26) * Math.sin(th / 2)];
+    let labels = lab(m0, m1, "\\theta", { size: 38, color: AC });
+    const E1 = P(...e1), E2 = P(...e2);
+    labels += lab(E1[0] + 6, E1[1] + 14, "T(\\mathbf e_1)", { size: 36, ax: 0.5, ay: 0 });
+    labels += lab(E2[0] - 10, E2[1] - 6, "T(\\mathbf e_2)", { size: 36, color: AC2, ax: 1, ay: 1 });
+    const eq = str(p, "eq", "\\begin{bmatrix}\\cos\\theta & -\\sin\\theta\\\\ \\sin\\theta & \\cos\\theta\\end{bmatrix}");
+    labels += lab(w - 10, h * 0.5, eq, { size: num(p, "eqSize", 46), ax: 1 });
+    const r3 = (n: number) => Math.round(n * 1000) / 1000;
+    return svgBox(w, h, p, `<desc>T(e1)=(${r3(e1[0])}, ${r3(e1[1])}) T(e2)=(${r3(e2[0])}, ${r3(e2[1])})</desc>` + g + labels);
+  },
+
+  /** Rows of words, each word over a small tag; `hi` lists word indexes to set in the accent colour. */
+  "tagged-phrase"(w, h, p) {
+    type Row = { words: string[]; tags?: string[]; hi?: number[] };
+    const rows: Row[] = Array.isArray(p.rows)
+      ? (p.rows as Row[])
+      : [{ words: ["lovely", "little", "old", "red", "wooden", "desk"], tags: ["opinion", "size", "age", "colour", "material", "noun"] }];
+    const chars = Math.max(...rows.map((r) => r.words.join(" ").length + r.words.length * 0.6));
+    const tagged = rows.some((r) => r.tags);
+    const rowH = (h - 10) / rows.length;
+    const size = Math.round(Math.min(num(p, "size", 86), (w - 20) / (chars * 0.38), rowH * (tagged ? 0.55 : 0.7)));
+    const tagSize = Math.max(17, Math.round(size * 0.3));
+    const body = rows
+      .map((r) => {
+        const cells = r.words
+          .map((wd, i) => {
+            const on = r.hi?.includes(i);
+            const word = `<div style="font-family:'Source Serif 4',serif;font-weight:700;font-style:italic;font-size:${size}px;line-height:1.05;color:${on ? AC : INK}">${esc(wd)}</div>`;
+            const tg = r.tags?.[i]
+              ? `<div style="margin-top:6px;font-family:'Inter',sans-serif;font-weight:800;font-size:${tagSize}px;letter-spacing:.1em;text-transform:uppercase;color:${AC2}">${esc(r.tags[i])}</div>`
+              : "";
+            const bar = on ? `border-bottom:6px solid ${AC};` : "";
+            return `<div style="display:flex;flex-direction:column;align-items:center;padding-bottom:4px;${bar}">${word}${tg}</div>`;
+          })
+          .join("");
+        return `<div style="display:flex;gap:${Math.round(size * 0.28)}px;align-items:flex-start;height:${f1(rowH)}px;align-content:center;flex-wrap:nowrap;align-items:center">${cells}</div>`;
+      })
+      .join("");
+    const fo = `<foreignObject x="0" y="0" width="${w}" height="${h}"><div xmlns="http://www.w3.org/1999/xhtml" style="width:${w}px;height:${h}px;display:flex;flex-direction:column;justify-content:center;white-space:nowrap">${body}</div></foreignObject>`;
+    return svgBox(w, h, p, fo);
+  },
+
+  /** Reed-Kellogg compound sentence: two members stacked, verbs joined by a dotted line with the conjunction on a step. */
+  "compound-sentence"(w, h, p) {
+    type Member = { s: string; v: string; c?: string; sMod?: string };
+    const top: Member = (p.top as Member) ?? { s: "wind", v: "blew", sMod: "The" };
+    const bottom: Member = (p.bottom as Member) ?? { s: "ship", v: "was", c: "safe", sMod: "the" };
+    const conj = str(p, "conj", "but");
+    const x0 = 20, x1 = w * 0.8, dv = x0 + (x1 - x0) * 0.4, dc = x0 + (x1 - x0) * 0.72;
+    const ys = [h * 0.3, h * 0.76];
+    let g = "", labels = "";
+    const word = (x: number, y: number, t: string) => lab(x, y - 10, SERIF(t), { size: 62, html: true, ay: 1 });
+    const verbX: number[] = [];
+    [top, bottom].forEach((m, k) => {
+      const y = ys[k];
+      g += S.line(x0, y, x1, y, { sw: 6 });
+      g += S.line(dv, y - 74, dv, y + 26, { sw: 6 });
+      labels += word((x0 + dv) / 2 + 20, y, m.s);
+      if (m.c) {
+        g += S.line(dc - 34, y - 76, dc, y, { sw: 6 });
+        labels += word((dv + dc - 34) / 2, y, m.v) + word((dc + x1) / 2 + 6, y, m.c);
+      } else {
+        labels += word((dv + dc - 34) / 2, y, m.v);
+      }
+      verbX.push(dv + 46 + k * 110);
+      if (m.sMod) {
+        // modifier on a slanted line below the subject, text running along the slant
+        const sx = x0 + 70, ex = sx + 50, ey = y + 60;
+        g += S.line(sx, y, ex, ey, { sw: 4 });
+        const ang = (Math.atan2(ey - y, ex - sx) * 180) / Math.PI;
+        const a = Math.atan2(ey - y, ex - sx);
+        const mx = (sx + ex) / 2 + Math.sin(a) * 9, my = (y + ey) / 2 - Math.cos(a) * 9;
+        g += `<text x="${f1(mx)}" y="${f1(my)}" transform="rotate(${f1(ang)} ${f1(mx)} ${f1(my)})" text-anchor="middle" style="font-family:'Source Serif 4',serif;font-weight:700;font-style:italic;font-size:28px;fill:${INK}">${esc(m.sMod)}</text>`;
+      }
+    });
+    // dotted connector from verb to verb, stepped, with the conjunction on the solid step
+    const mid = (ys[0] + ys[1]) / 2 - 18;
+    g += S.path(`M${f1(verbX[0])},${f1(ys[0] + 4)} L${f1(verbX[0])},${f1(mid)}`, { sw: 4, dash: "3 9" });
+    g += S.line(verbX[0], mid, verbX[1], mid, { sw: 5 });
+    g += S.path(`M${f1(verbX[1])},${f1(mid)} L${f1(verbX[1])},${f1(ys[1] - 4)}`, { sw: 4, dash: "3 9" });
+    labels += lab((verbX[0] + verbX[1]) / 2, mid - 4, SERIF(conj), { size: 40, html: true, ay: 1, color: AC });
+    return svgBox(w, h, p, g + labels);
+  },
+
+  /** Projectiles launched at the same speed and several angles; ranges R = v0^2 sin(2 theta)/g are computed, so 45 deg goes farthest and complementary angles land together. */
+  "projectile"(w, h, p) {
+    const angles = (Array.isArray(p.angles) ? p.angles : [15, 30, 45, 60, 75]) as number[];
+    const v0 = 1, gr = 1;
+    const range = (deg: number) => (v0 * v0 * Math.sin((2 * deg * Math.PI) / 180)) / gr;
+    const peak = (deg: number) => (v0 * Math.sin((deg * Math.PI) / 180)) ** 2 / (2 * gr);
+    const Rmax = Math.max(...angles.map(range)), Hmax = Math.max(...angles.map(peak));
+    const pw = w * 0.6, left = 30, bot = h - 34, top = 20;
+    const sc = Math.min((pw - left - 20) / Rmax, (bot - top) / Hmax);
+    const X = (x: number) => left + x * sc, Y = (y: number) => bot - y * sc;
+    let g = S.line(left - 10, bot, X(Rmax) + 30, bot, { sw: 4, stroke: MUTED2 });
+    const best = angles.reduce((a, b) => (range(b) > range(a) ? b : a));
+    let labels = "";
+    for (const deg of angles) {
+      const t = (deg * Math.PI) / 180;
+      const y = (x: number) => x * Math.tan(t) - (gr * x * x) / (2 * v0 * v0 * Math.cos(t) ** 2);
+      const on = deg === best;
+      g += S.path(plot(y, 0, range(deg), X, Y, 160), { sw: on ? 7 : 4, stroke: on ? AC : MUTED2 });
+    }
+    // landing labels: complementary angles share one spot
+    const spots = new Map<string, number[]>();
+    for (const deg of angles) {
+      const k = range(deg).toFixed(6);
+      spots.set(k, [...(spots.get(k) ?? []), deg]);
+    }
+    for (const [k, degs] of spots) {
+      const x = X(Number(k)), on = degs.includes(best);
+      g += S.circle(x, bot, on ? 9 : 6, { fill: on ? AC : MUTED2 });
+      if (on) labels += lab(x + 14, bot - 10, degs.map((d) => `${d}^\\circ`).join("\\,\\&\\,"), { size: 36, color: AC, ax: 0, ay: 1 });
+      else if (degs.length > 1) labels += lab(x, bot + 6, degs.map((d) => `${d}^\\circ`).join("\\,\\&\\,"), { size: 24, color: MUTED2, ay: 0 });
+    }
+    const eq = str(p, "eq", "R = \\dfrac{v_0^2 \\sin 2\\theta}{g}");
+    labels += lab(w - 10, h * 0.45, eq, { size: num(p, "eqSize", 54), ax: 1 });
+    return svgBox(w, h, p, `<desc>best=${best}</desc>` + g + labels);
+  },
+
+  /** Falling with linear drag: v = v_t (1 - e^{-t/tau}), v_t = mg/k, tau = m/k; the tangent at t = 0 has slope g and meets v_t at tau. */
+  "terminal-velocity"(w, h, p) {
+    const T = 4.2;
+    const pw = w * 0.6, left = 60, top = 34, bot = h - 34;
+    const X = (t: number) => left + (t / T) * (pw - left);
+    const Y = (v: number) => bot - v * (bot - top) * 0.82;
+    const v = (t: number) => 1 - Math.exp(-t);
+    let g = "";
+    g += S.arrow(X(0), bot, X(T) + 20, bot, { sw: 4, stroke: MUTED2 });
+    g += S.arrow(X(0), bot, X(0), top - 20, { sw: 4, stroke: MUTED2 });
+    g += S.line(X(0), Y(1), X(T), Y(1), { sw: 4, stroke: AC2, dash: "14 10" });
+    // initial slope dv/dt = v_t / tau = g reaches v_t at t = tau (= 1 here)
+    g += S.line(X(0), Y(0), X(1), Y(1), { sw: 3, stroke: MUTED2, dash: "6 8" });
+    g += S.path(plot(v, 0, T, X, Y), { sw: 7, stroke: AC });
+    let labels = lab(X(0) - 12, Y(1), "v_t", { size: 40, color: AC2, ax: 1 });
+    labels += lab(X(0.5) - 10, Y(0.5) - 4, "g", { size: 34, color: MUTED2, ax: 1, ay: 1 });
+    labels += lab(X(T) + 26, bot, "t", { size: 38, color: MUTED2, ax: 0 });
+    labels += lab(X(0) + 14, top - 22, "v", { size: 38, color: MUTED2, ax: 0, ay: 0 });
+    const eq = str(p, "eq", "v_t = \\dfrac{mg}{k}");
+    labels += lab(w - 10, h * 0.45, eq, { size: num(p, "eqSize", 58), ax: 1 });
+    return svgBox(w, h, p, `<desc>v(tau)/v_t=${v(1).toFixed(3)}</desc>` + g + labels);
   },
 };
 

@@ -45,10 +45,14 @@ def download(vid, out):
     ytdlp = os.path.join(os.path.dirname(sys.executable), "yt-dlp")
     url = f"https://www.youtube.com/watch?v={vid}"
     for fmt, label in (("137", "1080p"), ("136", "720p")):
-        if os.path.exists(out):
-            os.remove(out)
-        r = subprocess.run([ytdlp, "-f", fmt, "--http-chunk-size", "5M", "-o", out,
-                            "--no-playlist", "--no-warnings", url])
+        # A leftover .part from the other format would be "resumed" into a corrupt mix.
+        for p in (out, out + ".part"):
+            if os.path.exists(p):
+                os.remove(p)
+        # No --http-chunk-size: ranged chunk requests started failing with HTTP 403
+        # after the first chunk (Dec 2026); a single stream download works.
+        r = subprocess.run([ytdlp, "-f", fmt, "--retries", "5", "-o", out,
+                            "--no-playlist", "--no-warnings", "--no-part", url])
         if r.returncode == 0 and os.path.exists(out):
             if fmt != "137":
                 print(f"NOTE: format 137 (1080p) unavailable; fell back to {fmt} ({label})")

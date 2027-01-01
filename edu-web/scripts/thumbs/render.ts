@@ -254,9 +254,9 @@ export function defaultOut(spec: ThumbSpec): string {
 }
 
 // ------------------------------------------------------------------ validation context
-type VideoCache = Record<string, { title: string; description: string }>;
+export type VideoCache = Record<string, { title: string; description: string }>;
 
-function loadVideoCache(): VideoCache {
+export function loadVideoCache(): VideoCache {
   const p = path.join(CACHE, "videos.json");
   return fs.existsSync(p) ? (JSON.parse(fs.readFileSync(p, "utf8")) as VideoCache) : {};
 }
@@ -272,7 +272,7 @@ function chaptersFor(videoId: string, description: string): Chapter[] | null {
   return null;
 }
 
-function validate(spec: ThumbSpec, cache: VideoCache): string[] {
+export function validate(spec: ThumbSpec, cache: VideoCache): string[] {
   const entry = cache[spec.videoId];
   if (!entry) {
     return [
@@ -298,6 +298,9 @@ const FIXTURE_INPUTS: Record<string, { w: number; h: number; color: string }> = 
 const DIAGRAM_FIXTURE_COURSE: Record<string, ThumbSpec["course"]> = {
   "limit-points": "realanalysis", "determinant-area": "linalg", "potential-well": "phys1", "charge-in-B": "phys2",
   "odd-squares": "discrete", "sentence-diagram": "grammar", "word-forms": "grammar", "vectors-sum": "linalg",
+  "tangent-slope": "phys2", capacitor: "phys2", "rc-charge": "phys2", "parallel-wires": "phys2", "two-lines": "linalg",
+  "rotate-square": "linalg", "tagged-phrase": "grammar", "compound-sentence": "grammar", projectile: "phys1",
+  "terminal-velocity": "phys1",
 };
 const base = { hookChapter: "0:00", batch: "new" as const };
 export const FIXTURES: (ThumbSpec & { name: string })[] = [
